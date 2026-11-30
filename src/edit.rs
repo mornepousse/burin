@@ -698,7 +698,10 @@ impl App {
             }
         }
         let (a, c, b) = (path.pts[(i + n - 1) % n], path.pts[i], path.pts[(i + 1) % n]);
-        let Some(replacement) = corner_points(a, c, b, radius, kind) else {
+        // A T-bone goes along the side the click is nearer to: clicking a little on one side of the
+        // corner or the other chooses.
+        let t_on_first = geom::dist2_seg(at, c, a) < geom::dist2_seg(at, c, b);
+        let Some(replacement) = corner_points(a, c, b, radius, kind, t_on_first) else {
             return Err(crate::i18n::tr("That corner is too small or too flat for this radius."));
         };
         let mut pts = path.pts.clone();
@@ -1793,7 +1796,8 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
 }
 
 /// Replaces corner `c` between `a` and `b`, or `None` when the corner can't take this radius.
-fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind) -> Option<Vec<P>> {
+/// `t_on_first`: a T-bone goes along the side from `a` rather than the one to `b`.
+fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind, t_on_first: bool) -> Option<Vec<P>> {
     let unit = |p: P, q: P| {
         let l = (q[0] - p[0]).hypot(q[1] - p[1]);
         (l > 1e-12).then(|| [(q[0] - p[0]) / l, (q[1] - p[1]) / l])
@@ -1841,6 +1845,12 @@ fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind) -> Option<Vec<P>> {
                     return None;
                 }
                 ([c[0] + bis[0] * r, c[1] + bis[1] * r], [c[0] + u[0] * d, c[1] + u[1] * d], [c[0] + v[0] * d, c[1] + v[1] * d])
+            } else if t_on_first {
+                // Along the first side: from 2r back on it, round to the corner.
+                if 2.0 * r >= la {
+                    return None;
+                }
+                ([c[0] + u[0] * r, c[1] + u[1] * r], [c[0] + u[0] * 2.0 * r, c[1] + u[1] * 2.0 * r], c)
             } else {
                 if 2.0 * r >= lb {
                     return None;
@@ -1848,9 +1858,17 @@ fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind) -> Option<Vec<P>> {
                 ([c[0] + v[0] * r, c[1] + v[1] * r], c, [c[0] + v[0] * 2.0 * r, c[1] + v[1] * 2.0 * r])
             };
             // The arc goes round the side away from the shape: through the corner (dog-bone), or
-            // away from the first side (T-bone).
-            let through = if kind == FilletKind::DogBone { c } else { [centre[0] - u[0] * r, centre[1] - u[1] * r] };
-            Some(arc_through(centre, r, from, to, through))
+            // away from the other side (T-bone).
+            let away = if t_on_first { v } else { u };
+            let through = if kind == FilletKind::DogBone { c } else { [centre[0] - away[0] * r, centre[1] - away[1] * r] };
+            let mut pts = arc_through(centre, r, from, to, through);
+            if kind == FilletKind::TBone && t_on_first {
+                // The corner itself stays, the arc ending there.
+                if let Some(last) = pts.last_mut() {
+                    *last = c;
+                }
+            }
+            Some(pts)
         }
         FilletKind::Loop => {
             // Both sides run on past the corner to where a circle outside it touches their lines,
@@ -2108,20 +2126,42 @@ mod tests {
         let (a, c, b) = ([0.0, 10.0], [0.0, 0.0], [10.0, 0.0]);
         let near = |p: P, q: P| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-6;
         let d = 4.0 * 2f64.sqrt();
-        let dog = corner_points(a, c, b, 4.0, FilletKind::DogBone).unwrap();
+        let dog = corner_points(a, c, b, 4.0, FilletKind::DogBone, false).unwrap();
         assert!(near(dog[0], [0.0, d]) && near(*dog.last().unwrap(), [d, 0.0]), "{:?} {:?}", dog[0], dog.last());
         let centre = [d / 2.0, d / 2.0];
         assert!(dog.iter().all(|p| ((p[0] - centre[0]).hypot(p[1] - centre[1]) - 4.0).abs() < 1e-6));
         assert!(dog.iter().any(|p| near(*p, c)), "through the corner");
-        let t = corner_points(a, c, b, 4.0, FilletKind::TBone).unwrap();
+        let t = corner_points(a, c, b, 4.0, FilletKind::TBone, false).unwrap();
         assert!(near(t[0], c) && near(*t.last().unwrap(), [8.0, 0.0]));
         let low = t.iter().map(|p| p[1]).fold(f64::MAX, f64::min);
         assert!((low + 4.0).abs() < 1e-6, "below, away from the first side: {low}");
-        let lp = corner_points(a, c, b, 4.0, FilletKind::Loop).unwrap();
+        // On the first side instead: from 8 up that side, round below... to the corner.
+        let t1 = corner_points(a, c, b, 4.0, FilletKind::TBone, true).unwrap();
+        assert!(near(t1[0], [0.0, 8.0]) && near(*t1.last().unwrap(), c), "{:?} {:?}", t1[0], t1.last());
+        let left = t1.iter().map(|p| p[0]).fold(f64::MAX, f64::min);
+        assert!((left + 4.0).abs() < 1e-6, "out to the left, away from the second side: {left}");
+        let lp = corner_points(a, c, b, 4.0, FilletKind::Loop, false).unwrap();
         assert!(near(lp[0], c) && near(*lp.last().unwrap(), c));
         assert!(near(lp[1], [0.0, -4.0]) && near(lp[lp.len() - 2], [-4.0, 0.0]), "{:?} {:?}", lp[1], lp[lp.len() - 2]);
         let far = lp.iter().map(|p| p[0] + p[1]).fold(f64::MAX, f64::min);
         assert!((far - (-8.0 - 4.0 * 2f64.sqrt())).abs() < 0.1, "round the far side: {far}");
+    }
+
+    /// The person's request: on a corner, the T-bone goes along the side clicked nearer to.
+    #[test]
+    fn t_bone_goes_along_the_side_clicked() {
+        for (click, along_x) in [([3.4, 3.05], true), ([3.05, 3.4], false)] {
+            let mut a = app();
+            add(&mut a, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
+            assert!(a.fillet_at(click, 0.6, 0.25, FilletKind::TBone), "{}", a.status);
+            let (lo, hi) = geom::bbox(&a.doc.vectors[0].paths).unwrap();
+            // Along the bottom side it bulges below it; along the left side, out to the left.
+            if along_x {
+                assert!(lo[1] < 3.0 - 0.2 && (lo[0] - 3.0).abs() < 1e-6, "{lo:?} {hi:?}");
+            } else {
+                assert!(lo[0] < 3.0 - 0.2 && (lo[1] - 3.0).abs() < 1e-6, "{lo:?} {hi:?}");
+            }
+        }
     }
 
     #[test]

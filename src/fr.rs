@@ -885,7 +885,7 @@ pub const FR: &[(&str, &str)] = &[
     ("'Dog-Bone' Fillet", "Congé « os de chien »"),
     ("Clears inside corners so slotted pieces fit together.", "Dégage les angles intérieurs pour que les pièces à emboîter s'assemblent."),
     ("'T-Bone' Fillet", "Congé « en T »"),
-    ("The same clearance, for when the slot is the same size as the tool.", "Le même dégagement, quand la rainure a la largeur de l'outil."),
+    ("The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other.", "Le même dégagement, quand la rainure a la largeur de l\'outil. Il part le long du côté le plus proche du clic : cliquez un peu d\'un côté du coin ou de l\'autre."),
     ("To trim overlapping vectors click on sections of vectors you want to delete, or hold the button and sweep across them.", "Pour ajuster des tracés qui se croisent, cliquez sur les tronçons à supprimer, ou maintenez le bouton et balayez-les."),
     ("To delete closed non-overlapping vectors hold down the Shift key when clicking.", "Pour supprimer des tracés fermés qui ne se croisent pas, maintenez Maj en cliquant."),
     ("Rejoin trimmed sections automatically when form is closed.", "Rejoindre automatiquement les tronçons à la fermeture du formulaire."),

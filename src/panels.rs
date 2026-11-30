@@ -1379,7 +1379,7 @@ impl App {
                     explain(ui, pics[at], match f.fillet {
                         FilletKind::Normal => crate::i18n::tr("Click on an angled corner to change it into a circular fillet. Undo removes a fillet."),
                         FilletKind::DogBone => crate::i18n::tr("Clears inside corners so slotted pieces fit together."),
-                        FilletKind::TBone => crate::i18n::tr("The same clearance, for when the slot is the same size as the tool."),
+                        FilletKind::TBone => crate::i18n::tr("The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other."),
                         FilletKind::Loop => crate::i18n::tr("A loop outside the corner, for a plasma torch or a drag knife to turn without stopping."),
                     });
                     labelled(ui, crate::i18n::tr("Radius or tool"), 0.0, &mut f.distance, 54.0, unit);
