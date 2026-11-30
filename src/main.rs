@@ -39,6 +39,7 @@ mod dxfin;
 mod pcbin;
 mod wavetexture;
 mod plates;
+mod pencil;
 mod merge;
 mod curvefit;
 mod rates;
@@ -1257,6 +1258,12 @@ fn open_state(app: &mut App, state: &str) {
             app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], app::Prim::Free);
             app.start_xform(app::Xform::WaveTexture);
             app.selected.clear();
+        }
+        "pencil" => {
+            app.new_file();
+            app.left = app::LeftForm::None;
+            app.tool = app::Tool2::Pencil;
+            app.pencil_stroke = (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
         }
         "plates" => {
             app.new_file();

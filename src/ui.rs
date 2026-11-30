@@ -1373,7 +1373,7 @@ impl App {
     pub fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         if self.doc.job.keep_sizes_sane() {
-            self.status = tf!("The job's sizes are kept within {} m across and {} m thick.", crate::app::Job::WIDEST_MM / 1000.0, crate::app::Job::THICKEST_MM / 1000.0);
+            self.status = tf!("The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.", crate::app::Job::WIDEST_MM / 1000.0, crate::app::Job::THICKEST_MM / 1000.0);
         }
         crate::icons::set_tint(None);
         crate::formula::set_context(self.formula_context());
@@ -1645,6 +1645,15 @@ impl App {
         }
         use egui::Key;
         let pressed = |k: Key| ctx.input(|i| i.key_pressed(k));
+        if pressed(Key::Escape) && self.tool == Tool2::Pencil {
+            // Escape drops a line being drawn, then leaves the pencil.
+            if self.pencil_stroke.is_empty() {
+                self.tool = Tool2::Select;
+            } else {
+                self.pencil_stroke.clear();
+            }
+            return;
+        }
         if pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure_pending {
             // A measure begun is dropped first; the next Escape leaves the tool.
             self.measure = None;
@@ -2553,6 +2562,8 @@ impl App {
                     self.left_form(ui);
                 } else if self.tool == Tool2::Measure && !self.view3d && self.left_tab == LeftTab::Drawing {
                     self.measure_panel(ui);
+                } else if self.tool == Tool2::Pencil && !self.view3d && self.left_tab == LeftTab::Drawing {
+                    self.pencil_panel(ui);
                 } else {
                     match self.left_tab {
                         LeftTab::Drawing => self.drawing_tab(ui),
@@ -2653,7 +2664,15 @@ impl App {
                             1 => &mut self.doc.job.height,
                             _ => &mut self.doc.job.thickness,
                         };
-                        size_changed |= number(ui, value, 50.0);
+                        // A size of nothing or less isn't taken: the box keeps its last good value.
+                        let before = *value;
+                        if number(ui, value, 50.0) {
+                            if *value > 0.0 && value.is_finite() {
+                                size_changed = true;
+                            } else {
+                                *value = before;
+                            }
+                        }
                         ui.label(RichText::new(caption).size(10.5).color(MUTED()));
                     });
                     if k < 2 {

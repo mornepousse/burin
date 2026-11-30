@@ -8343,3 +8343,53 @@ fn a_text_converts_to_curves_letter_by_letter() {
     assert_eq!(holes, [2, 3], "O with its hole, B with its two");
     assert_eq!(group.paths.iter().map(|p| p.pts.len()).sum::<usize>(), outline.iter().map(|p| p.pts.len()).sum::<usize>(), "the same outline");
 }
+
+/// The person's request, after their own drawing program: a pencil. A drag draws a smoothed line;
+/// ending near the start closes it; starting on a selected open line's end carries it on.
+#[test]
+fn the_pencil_draws_closes_and_carries_on_lines() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().snap = false;
+    h.state_mut().tool = crate::app::Tool2::Pencil;
+    h.run();
+    let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
+        let screen: Vec<Pos2> = pts.iter().map(|p| h.state().to_screen(*p)).collect();
+        h.hover_at(screen[0]);
+        h.run();
+        h.drag_at(screen[0]);
+        h.step();
+        for p in &screen[1..] {
+            h.hover_at(*p);
+            h.step();
+        }
+        h.drop_at(*screen.last().unwrap());
+        h.run();
+    };
+    // A wavy open line.
+    let wave: Vec<[f64; 2]> = (0..=40).map(|i| [2.0 + i as f64 * 0.15, 5.0 + (i as f64 * 0.3).sin()]).collect();
+    stroke(&mut h, &wave);
+    assert_eq!(h.state().doc.vectors.len(), 1, "{}", h.state().status);
+    let line = h.state().doc.vectors[0].clone();
+    assert!(!line.paths[0].closed && line.paths[0].pts.len() >= 3);
+    let (lo, hi) = crate::geom::bbox(&line.paths).unwrap();
+    assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 8.0).abs() < 0.1, "{lo:?} {hi:?}");
+    // A loop ending where it began: closed.
+    let ring: Vec<[f64; 2]> = (0..=48).map(|i| {
+        let t = std::f64::consts::TAU * i as f64 / 48.0;
+        [5.0 + 1.5 * t.cos(), 2.0 + 1.5 * t.sin()]
+    }).collect();
+    stroke(&mut h, &ring);
+    assert_eq!(h.state().doc.vectors.len(), 2);
+    assert!(h.state().doc.vectors[1].paths[0].closed, "{}", h.state().status);
+    // From the end of the selected wave: it carries on, no new shape.
+    h.state_mut().selected = vec![line.id];
+    let end = *line.paths[0].pts.last().unwrap();
+    let more: Vec<[f64; 2]> = (0..=20).map(|i| [end[0] + i as f64 * 0.1, end[1] - i as f64 * 0.05]).collect();
+    stroke(&mut h, &more);
+    assert_eq!(h.state().doc.vectors.len(), 2, "carried on, not a new shape");
+    let longer = h.state().doc.vectors.iter().find(|v| v.id == line.id).unwrap();
+    let (_, hi2) = crate::geom::bbox(&longer.paths).unwrap();
+    assert!(hi2[0] > end[0] + 1.5, "{hi2:?}");
+}

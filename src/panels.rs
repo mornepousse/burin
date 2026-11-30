@@ -198,6 +198,11 @@ impl App {
                         self.start_draw(kind);
                     }
                 }
+                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.tool == Tool2::Pencil).clicked() {
+                    self.tool = Tool2::Pencil;
+                    self.left = LeftForm::None;
+                    self.view3d = false;
+                }
             });
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {

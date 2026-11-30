@@ -7,7 +7,7 @@ pub enum Icon {
     New, Open, Save, Import, Export,
     SelectAll, Cut, Copy, Paste, Undo, Redo,
     Circle, Ellipse, Rect, Polygon, Star,
-    Lines, Arc, Curve, Spiral, Text, Measure,
+    Lines, Arc, Curve, Spiral, Text, Measure, Pencil,
     Move, Scale, Rotate, Mirror, Align,
     Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete,
     Offset, BlockCopy, CircularCopy,
@@ -294,6 +294,19 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             }
             handle(-9.5, 5.0);
             handle(9.5, 5.0);
+        }
+        Icon::Pencil => {
+            // A pencil drawing a wavy line.
+            let wave: Vec<(f32, f32)> = (0..=16).map(|i| {
+                let t = i as f32 / 16.0;
+                (-10.0 + 10.0 * t, 8.0 + 2.0 * (std::f32::consts::TAU * t).sin())
+            })
+            .collect();
+            line(&wave, TEAL, 1.8);
+            let body = [(-1.0, 6.0), (8.5, -3.5), (11.0, -1.0), (1.5, 8.5)];
+            closed(&body, WOOD, 1.4);
+            line(&[(-1.0, 6.0), (0.0, 9.6), (1.5, 8.5)], WOOD_DARK, 1.4);
+            line(&[(8.5, -3.5), (10.5, -5.5), (13.0, -3.0), (11.0, -1.0)], BLACK, 1.2);
         }
         Icon::Curve => {
             // A wave across, with the pull of one of its controls.

@@ -134,9 +134,11 @@ impl Job {
             changed
         };
         let wide = Self::WIDEST_MM * per_mm;
-        let a = fix(&mut self.width, wide, 1e-3 * per_mm);
-        let b = fix(&mut self.height, wide, 1e-3 * per_mm);
-        let c = fix(&mut self.thickness, Self::THICKEST_MM * per_mm, 1e-3 * per_mm);
+        // And no smaller than a millimetre across, a tenth thick: a size typed as nothing or less
+        // would zoom the view in without end.
+        let a = fix(&mut self.width, wide, per_mm);
+        let b = fix(&mut self.height, wide, per_mm);
+        let c = fix(&mut self.thickness, Self::THICKEST_MM * per_mm, 0.1 * per_mm);
         let d = fix(&mut self.spoil_board, Self::THICKEST_MM * per_mm, 0.0);
         let e = fix(&mut self.offset[0], wide, -wide) | fix(&mut self.offset[1], wide, -wide);
         a | b | c | d | e
@@ -1130,6 +1132,8 @@ pub enum Tool2 {
     Select,
     Nodes,
     Measure,
+    /// Drawing by hand (`pencil.rs`).
+    Pencil,
     ZoomBox,
     Pan,
 }
@@ -1471,6 +1475,12 @@ pub struct App {
     pub curve_fit_preview: Option<(String, Vec<Path>)>,
     /// The Plates from Data window, when open.
     pub plates: Option<crate::plates::PlatesForm>,
+    /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
+    /// (in pixels), and how near (pixels) ends must be to close a line or carry one on.
+    pub pencil_stroke: Vec<P>,
+    pub pencil_fidelity: f64,
+    pub pencil_close_px: f64,
+    pub pencil_continue_px: f64,
     /// Writing the machine file from a toolpath's cut on, after a stop: toolpath, cut from 0.
     pub resume: Option<(usize, usize)>,
     pub resume_open: bool,
@@ -1876,6 +1886,10 @@ impl Default for App {
             curve_fit_replace: false,
             curve_fit_preview: None,
             plates: None,
+            pencil_stroke: Vec::new(),
+            pencil_fidelity: 2.5,
+            pencil_close_px: 12.0,
+            pencil_continue_px: 12.0,
             resume: None,
             resume_open: false,
             resume_choice: (0, 1),

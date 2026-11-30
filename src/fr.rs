@@ -2099,7 +2099,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Burin couldn't reach the report service: are you connected to the internet? Try again, or send it another way below.", "Burin n'a pas pu joindre le service de rapports : êtes-vous connecté à internet ? Réessayez, ou envoyez-le autrement ci-dessous."),
     // Damaged files.
     ("{} shapes with impossible coordinates were left out (the file may be damaged).", "{} formes aux coordonnées impossibles ont été laissées de côté (le fichier est peut-être abîmé)."),
-    ("The job's sizes are kept within {} m across and {} m thick.", "Les dimensions du projet restent dans {} m de côté et {} m d'épaisseur."),
+    ("The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.", "Les dimensions du projet restent entre 1 mm et {} m de côté, et jusqu'à {} m d'épaisseur."),
     ("That number is too big.", "Ce nombre est trop grand."),
     ("Working it out...", "Calcul en cours..."),
     ("Plasma / drag knife", "Plasma / couteau"),
@@ -2173,4 +2173,18 @@ pub const FR: &[(&str, &str)] = &[
     ("Letters become shapes whose points can be edited; the text can no longer be retyped.", "Les lettres deviennent des formes dont on peut modifier les points ; le texte ne peut plus être retapé."),
     ("Select a text to convert.", "Sélectionnez un texte à convertir."),
     ("Text converted to curves: its points can be edited now.", "Texte converti en courbes : ses points sont maintenant modifiables."),
+    // The pencil.
+    ("Pencil", "Crayon"),
+    ("Pencil: draw by hand", "Crayon : dessiner à main levée"),
+    ("Hold the button down and draw. The line is smoothed when you let go; sharp turns stay corners.", "Gardez le bouton appuyé et dessinez. La ligne est lissée quand vous relâchez ; les virages serrés restent des coins."),
+    ("Fidelity", "Fidélité"),
+    ("Accurate", "Précis"),
+    ("Close when the ends are within", "Fermer quand les bouts sont à moins de"),
+    ("Carry on a selected line within", "Prolonger une ligne sélectionnée à moins de"),
+    ("pixels", "pixels"),
+    ("Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.", "Alt en relâchant ferme la ligne. Partez du bout d'une ligne ouverte sélectionnée pour la prolonger. Échap quitte le crayon."),
+    ("Line carried on.", "Ligne prolongée."),
+    ("Closed shape drawn.", "Forme fermée dessinée."),
+    ("Line drawn.", "Ligne dessinée."),
+    ("Smoother", "Lisse"),
 ];

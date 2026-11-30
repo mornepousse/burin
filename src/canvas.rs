@@ -166,7 +166,9 @@ impl App {
 
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
     pub fn fit_view(&mut self, rect: Rect) {
-        let (w, h) = (self.doc.job.width as f32, self.doc.job.height as f32);
+        // Never from a size of nothing or less (a value being typed): the view would have no scale.
+        let sane = |v: f64| if v.is_finite() && v > 0.0 { v as f32 } else { 1.0 };
+        let (w, h) = (sane(self.doc.job.width), sane(self.doc.job.height));
         // For pictures of a whole drawing that runs past its sheet: BURIN_FIT_ALL=1.
         if std::env::var_os("BURIN_FIT_ALL").is_some() {
             if let Some((lo, hi)) = geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
@@ -179,6 +181,9 @@ impl App {
             }
         }
         self.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
+        if !self.scale.is_finite() || self.scale <= 0.0 {
+            self.scale = 1.0;
+        }
         let c = rect.center();
         self.origin = pos2(c.x - w * self.scale / 2.0, c.y + h * self.scale / 2.0);
     }
@@ -736,6 +741,7 @@ impl App {
 
         match self.tool {
             Tool2::Measure => self.handle_measure(response, pointer, press),
+            Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
             Tool2::ZoomBox => self.handle_zoom_box(response, pointer, press, rect),
             Tool2::Nodes => self.handle_nodes(response, pointer, press),
             Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
@@ -1321,6 +1327,7 @@ impl App {
             _ => {}
         }
         self.paint_measure(&painter);
+        self.paint_pencil(&painter);
         self.paint_edit_reticle(&painter);
         // What Curve Fit Vectors would make, over the shapes, before it's applied.
         if let Some((_, paths)) = self.curve_fit_preview.as_ref().filter(|_| self.curve_fit_open) {
