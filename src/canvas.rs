@@ -895,6 +895,20 @@ impl App {
         best.map(|(_, id, k, part)| (id, k, part))
     }
 
+    /// Picks a curve point: alone, or with Shift added to those picked (or taken out). A point
+    /// already picked stays with the others, so they can be dragged together.
+    fn pick_node(&mut self, id: u64, anchor: usize, shift: bool) {
+        let at = self.picked_nodes.iter().position(|n| *n == (id, anchor));
+        match (shift, at) {
+            (true, Some(i)) => {
+                self.picked_nodes.remove(i);
+            }
+            (true, None) => self.picked_nodes.push((id, anchor)),
+            (false, None) => self.picked_nodes = vec![(id, anchor)],
+            (false, Some(_)) => {}
+        }
+    }
+
     fn handle_nodes(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
         // A double click on a curve's anchor makes it smooth, or a corner again.
         if response.double_clicked() {
@@ -903,6 +917,7 @@ impl App {
                 if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
                     if let Prim::Bezier { anchors, closed } = &mut v.prim {
                         crate::bezier::toggle_smooth(anchors, *closed, k);
+                        crate::bezier::refresh_smart(anchors, *closed);
                     }
                     v.paths = v.prim.paths();
                 }
@@ -910,14 +925,24 @@ impl App {
             }
         }
         if response.clicked() {
-            if pointer.and_then(|p| self.curve_part_at(p)).is_some() {
+            if let Some((id, anchor, part)) = pointer.and_then(|p| self.curve_part_at(p)) {
+                if part == 0 {
+                    let shift = response.ctx.input(|i| i.modifiers.shift);
+                    self.pick_node(id, anchor, shift);
+                }
                 return;
             }
             self.selected = pointer.and_then(|p| self.pick(p)).into_iter().collect();
+            self.picked_nodes.clear();
             return;
         }
         if let Some(p) = press {
             if let Some((id, anchor, part)) = self.curve_part_at(p) {
+                // Pressing on a point picks it (Shift adds it to those picked, or takes it out).
+                if part == 0 {
+                    let shift = response.ctx.input(|i| i.modifiers.shift);
+                    self.pick_node(id, anchor, shift);
+                }
                 self.checkpoint();
                 self.drag = Drag::Handle { id, anchor, part };
             }
@@ -927,11 +952,25 @@ impl App {
             let world = self.snapped(self.to_world(p));
             // Alt breaks a smooth anchor's handles apart.
             let alt = response.ctx.input(|i| i.modifiers.alt);
+            // The other points picked on the same curve move along with the one held.
+            let along: Vec<usize> = if part == 0 && self.picked_nodes.contains(&(id, k)) {
+                self.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
+            } else {
+                Vec::new()
+            };
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                if let Prim::Bezier { anchors, .. } = &mut v.prim {
+                if let Prim::Bezier { anchors, closed } = &mut v.prim {
                     if let Some(a) = anchors.get_mut(k) {
+                        let d = [world[0] - a.at[0], world[1] - a.at[1]];
                         crate::bezier::drag(a, part, world, alt);
+                        for j in along {
+                            if let Some(b) = anchors.get_mut(j) {
+                                let to = [b.at[0] + d[0], b.at[1] + d[1]];
+                                crate::bezier::drag(b, 0, to, false);
+                            }
+                        }
                     }
+                    crate::bezier::refresh_smart(anchors, *closed);
                 }
                 v.paths = v.prim.paths();
             }
@@ -1337,12 +1376,31 @@ impl App {
                             }
                         }
                     }
-                    for a in anchors {
+                    for (k, a) in anchors.iter().enumerate() {
                         let at = self.to_screen(a.at);
-                        if a.smooth {
-                            painter.circle_filled(at, 4.0, blue);
-                        } else {
-                            painter.rect_filled(Rect::from_center_size(at, vec2(7.0, 7.0)), CornerRadius::ZERO, blue);
+                        // Picked points are drawn hollow and larger, in the accent colour.
+                        let picked = self.picked_nodes.contains(&(v.id, k));
+                        let (size, colour) = if picked { (5.5, theme::ACCENT) } else { (4.0, blue) };
+                        let ring = Stroke::new(2.0, colour);
+                        match a.kind() {
+                            crate::bezier::Kind::Smooth => {
+                                painter.circle_filled(at, size, if picked { Color32::WHITE } else { colour });
+                                if picked {
+                                    painter.circle_stroke(at, size, ring);
+                                }
+                            }
+                            crate::bezier::Kind::Smart => {
+                                let d = size + 1.0;
+                                let diamond = vec![at + vec2(0.0, -d), at + vec2(d, 0.0), at + vec2(0.0, d), at + vec2(-d, 0.0)];
+                                painter.add(Shape::convex_polygon(diamond, if picked { Color32::WHITE } else { colour }, if picked { ring } else { Stroke::NONE }));
+                            }
+                            crate::bezier::Kind::Sharp => {
+                                let r = Rect::from_center_size(at, vec2(size * 1.75, size * 1.75));
+                                painter.rect_filled(r, CornerRadius::ZERO, if picked { Color32::WHITE } else { colour });
+                                if picked {
+                                    painter.rect_stroke(r, CornerRadius::ZERO, ring, egui::StrokeKind::Middle);
+                                }
+                            }
                         }
                     }
                     continue;

@@ -1502,6 +1502,8 @@ pub struct App {
     pub pencil_fidelity: f64,
     pub pencil_close_px: f64,
     pub pencil_continue_px: f64,
+    /// The curve points picked with the node tool: (shape, anchor).
+    pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop: toolpath, cut from 0.
     pub resume: Option<(usize, usize)>,
     pub resume_open: bool,
@@ -1911,6 +1913,7 @@ impl Default for App {
             pencil_fidelity: 2.5,
             pencil_close_px: 12.0,
             pencil_continue_px: 12.0,
+            picked_nodes: Vec::new(),
             resume: None,
             resume_open: false,
             resume_choice: (0, 1),

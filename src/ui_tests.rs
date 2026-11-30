@@ -8438,3 +8438,63 @@ fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
     click_at(&mut h, at);
     assert!(!curve(&h)[1].smooth, "a corner now");
 }
+
+/// The person's request: the node tool shows what kind each point is, and changes it, as in other
+/// drawing programs; the node tool and the pencil each have a button to leave them.
+#[test]
+fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().snap = false;
+    let anchors = crate::bezier::through(&[[2.0, 2.0], [4.0, 4.0], [6.0, 2.0], [8.0, 4.0]], false);
+    let prim = Prim::Bezier { anchors, closed: false };
+    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    h.state_mut().selected = vec![id];
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    let kinds = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors.iter().map(|a| a.kind()).collect::<Vec<_>>(),
+        _ => panic!("still a curve"),
+    };
+    use crate::bezier::Kind;
+    // Nothing picked: the kinds can't be chosen yet.
+    assert!(h.query_by_label("No point picked.").is_some());
+    // Two points picked, the second with Shift: both become sharp, then smart.
+    let a = h.state().to_screen([4.0, 4.0]);
+    click_at(&mut h, a);
+    assert_eq!(h.state().picked_nodes, [(id, 1)]);
+    let b = h.state().to_screen([6.0, 2.0]);
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
+    h.run();
+    click_at(&mut h, b);
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+    h.run();
+    assert!(h.query_by_label("2 points picked.").is_some());
+    click(&mut h, "Sharp point");
+    assert_eq!(kinds(&h)[1..3], [Kind::Sharp, Kind::Sharp]);
+    click(&mut h, "Smart point");
+    assert_eq!(kinds(&h)[1..3], [Kind::Smart, Kind::Smart]);
+    // A smart point follows its neighbour when that one is dragged.
+    let before = match &h.state().doc.vectors[0].prim { Prim::Bezier { anchors, .. } => anchors[2], _ => unreachable!() };
+    h.state_mut().picked_nodes.clear();
+    let end = h.state().to_screen([8.0, 4.0]);
+    let up = h.state().to_screen([8.0, 7.0]);
+    drag(&mut h, end, up);
+    let after = match &h.state().doc.vectors[0].prim { Prim::Bezier { anchors, .. } => anchors[2], _ => unreachable!() };
+    assert!(after.on[1] > before.on[1] + 0.3, "{before:?} {after:?}");
+    // Smooth again from the panel.
+    h.state_mut().picked_nodes = vec![(id, 1)];
+    h.run();
+    click(&mut h, "Smooth point");
+    assert_eq!(kinds(&h)[1], Kind::Smooth);
+    // Close leaves the node tool.
+    click(&mut h, "Close");
+    assert_eq!(h.state().tool, crate::app::Tool2::Select);
+    assert!(h.state().picked_nodes.is_empty());
+    // And the pencil's own Close.
+    h.state_mut().tool = crate::app::Tool2::Pencil;
+    h.run();
+    click(&mut h, "Close");
+    assert_eq!(h.state().tool, crate::app::Tool2::Select);
+}

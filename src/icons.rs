@@ -7,7 +7,7 @@ pub enum Icon {
     New, Open, Save, Import, Export,
     SelectAll, Cut, Copy, Paste, Undo, Redo,
     Circle, Ellipse, Rect, Polygon, Star,
-    Lines, Arc, Curve, Spiral, Text, Measure, Pencil,
+    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart,
     Move, Scale, Rotate, Mirror, Align,
     Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete,
     Offset, BlockCopy, CircularCopy,
@@ -294,6 +294,33 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             }
             handle(-9.5, 5.0);
             handle(9.5, 5.0);
+        }
+        Icon::NodeSharp => {
+            // Two straight lines meeting at a corner point.
+            line(&[(-10.0, 7.0), (0.0, -5.0), (10.0, 7.0)], TEAL, 2.0);
+            filled(-2.6, -7.6, 2.6, -2.4, BLACK);
+        }
+        Icon::NodeSmooth | Icon::NodeSmart => {
+            // A hump with its point on top, its two handles in line.
+            let hump: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let t = i as f32 / 20.0;
+                    (-10.0 + 20.0 * t, 7.0 - 12.0 * (std::f32::consts::PI * t).sin())
+                })
+                .collect();
+            line(&hump, TEAL, 2.0);
+            line(&[(-8.0, -5.0), (8.0, -5.0)], BLACK, 0.9);
+            for x in [-8.0, 8.0] {
+                p.circle_stroke(at(x, -5.0), 1.6 * s, stroke(BLACK, 0.9));
+            }
+            if icon == Icon::NodeSmart {
+                // Set by itself: the point drawn as a diamond, with a spark beside it.
+                fill(&[(0.0, -8.0), (3.0, -5.0), (0.0, -2.0), (-3.0, -5.0)], BLACK);
+                line(&[(7.0, 4.0), (7.0, 10.0)], YELLOW, 1.2);
+                line(&[(4.0, 7.0), (10.0, 7.0)], YELLOW, 1.2);
+            } else {
+                p.circle_filled(at(0.0, -5.0), 2.6 * s, tone(BLACK));
+            }
         }
         Icon::Pencil => {
             // A pencil drawing a wavy line.

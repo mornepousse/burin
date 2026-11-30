@@ -1,0 +1,128 @@
+//! The node tool's panel: what kind of point the picked curve points are (sharp, smooth or smart),
+//! with a button for each kind to change them, and a button to leave the tool.
+
+use crate::app::*;
+use crate::bezier::Kind;
+use crate::i18n::tr;
+use crate::icons::Icon;
+use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
+
+impl App {
+    /// The picked points still on a selected curve, as (shape, anchor).
+    pub(crate) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
+        self.picked_nodes
+            .iter()
+            .copied()
+            .filter(|(id, k)| {
+                self.selected.contains(id)
+                    && self.doc.vectors.iter().any(|v| v.id == *id && matches!(&v.prim, Prim::Bezier { anchors, .. } if *k < anchors.len()))
+            })
+            .collect()
+    }
+
+    /// The kind the picked points share, or None when they differ or none is picked.
+    pub(crate) fn picked_kind(&self) -> Option<Kind> {
+        let mut kinds = self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
+            Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
+            _ => None,
+        });
+        let first = kinds.next()?;
+        kinds.all(|k| k == first).then_some(first)
+    }
+
+    /// Makes every picked point this kind.
+    pub(crate) fn set_picked_kind(&mut self, kind: Kind) {
+        let picked = self.live_picked_nodes();
+        if picked.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for v in self.doc.vectors.iter_mut() {
+            let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
+            if mine.is_empty() {
+                continue;
+            }
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                for k in mine {
+                    crate::bezier::set_kind(anchors, *closed, k, kind);
+                }
+                crate::bezier::refresh_smart(anchors, *closed);
+            }
+            v.paths = v.prim.paths();
+        }
+    }
+
+    pub(crate) fn nodes_panel(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+            crate::icons::paint(ui.painter(), r, Icon::Nodes, true);
+            crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::theme::TEXT());
+        });
+        ui.label(egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::theme::MUTED()));
+        ui.add_space(6.0);
+        let picked = self.live_picked_nodes().len();
+        ui.label(egui::RichText::new(tr("Kind of point")).strong());
+        let current = self.picked_kind();
+        let mut chosen = None;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            for (kind, icon, name, tip) in [
+                (Kind::Sharp, Icon::NodeSharp, tr("Sharp point"), tr("A corner: the lines meet straight at the point.")),
+                (Kind::Smooth, Icon::NodeSmooth, tr("Smooth point"), tr("The line goes through without a bend: its handles stay in line.")),
+                (Kind::Smart, Icon::NodeSmart, tr("Smart point"), tr("Smooth, its handles set by themselves from the points beside it.")),
+            ] {
+                if kind_tile(ui, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
+                    chosen = Some(kind);
+                }
+            }
+        });
+        if let Some(kind) = chosen {
+            self.set_picked_kind(kind);
+        }
+        let note = match picked {
+            0 => tr("No point picked.").to_string(),
+            1 => tr("1 point picked.").to_string(),
+            n => tr("{n} points picked.").replace("{n}", &n.to_string()),
+        };
+        ui.label(egui::RichText::new(note).size(12.0).color(crate::theme::MUTED()));
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(tr("Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.")).size(12.0).color(crate::theme::MUTED()));
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                self.leave_nodes();
+            }
+        });
+    }
+
+    /// Back to choosing shapes.
+    pub(crate) fn leave_nodes(&mut self) {
+        self.tool = Tool2::Select;
+        self.picked_nodes.clear();
+        self.drag = crate::canvas::Drag::None;
+    }
+}
+
+/// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.
+fn kind_tile(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(78.0, 58.0), if enabled { Sense::click() } else { Sense::hover() });
+    let p = ui.painter();
+    let fill = if active {
+        crate::theme::ACCENT_SOFT()
+    } else if enabled && resp.hovered() {
+        crate::theme::BUTTON_HOVER()
+    } else {
+        crate::theme::BUTTON()
+    };
+    p.rect_filled(rect, 7.0, fill);
+    if active {
+        p.rect_stroke(rect, 7.0, Stroke::new(1.2, crate::theme::ACCENT), StrokeKind::Inside);
+    }
+    let pic = egui::Rect::from_center_size(rect.center_top() + vec2(0.0, 20.0), vec2(28.0, 28.0));
+    crate::icons::paint(p, pic, icon, enabled);
+    let colour = if enabled { crate::theme::TEXT() } else { crate::theme::MUTED() };
+    p.text(rect.center_bottom() - vec2(0.0, 10.0), Align2::CENTER_CENTER, name, FontId::proportional(12.0), colour);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
+    resp.on_hover_text(tip)
+}

@@ -40,6 +40,7 @@ mod pcbin;
 mod wavetexture;
 mod plates;
 mod pencil;
+mod nodes;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1275,6 +1276,9 @@ fn open_state(app: &mut App, state: &str) {
             app.scale = 0.92;
             app.finish_pencil(false);
             app.tool = app::Tool2::Nodes;
+            if let Some(id) = app.selected.first().copied() {
+                app.picked_nodes = vec![(id, 2)];
+            }
         }
         "plates" => {
             app.new_file();

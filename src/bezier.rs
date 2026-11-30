@@ -15,11 +15,25 @@ pub struct Anchor {
     /// The handle towards the next anchor.
     pub on: P,
     pub smooth: bool,
+    /// Its handles are worked out from its neighbours, and follow them when they move.
+    #[serde(default)]
+    pub smart: bool,
+}
+
+/// What kind of point an anchor is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A corner: the line may turn there.
+    Sharp,
+    /// The line goes straight through: its two handles stay in line.
+    Smooth,
+    /// Smooth, its handles set by themselves from the points beside it.
+    Smart,
 }
 
 impl Anchor {
     pub fn corner(at: P) -> Self {
-        Anchor { at, back: at, on: at, smooth: false }
+        Anchor { at, back: at, on: at, smooth: false, smart: false }
     }
 
     pub fn moved(mut self, f: &impl Fn(P) -> P) -> Self {
@@ -27,6 +41,16 @@ impl Anchor {
         self.back = f(self.back);
         self.on = f(self.on);
         self
+    }
+
+    pub fn kind(&self) -> Kind {
+        if self.smart {
+            Kind::Smart
+        } else if self.smooth {
+            Kind::Smooth
+        } else {
+            Kind::Sharp
+        }
     }
 }
 
@@ -62,6 +86,8 @@ pub fn drag(a: &mut Anchor, part: u8, to: P, free: bool) {
             a.on = add(a.on, d);
         }
         _ => {
+            // Its handle taken in hand, it no longer sets them itself.
+            a.smart = false;
             if free {
                 a.smooth = false;
             }
@@ -86,6 +112,7 @@ pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
     }
     if anchors[k].smooth {
         anchors[k].smooth = false;
+        anchors[k].smart = false;
         return;
     }
     let prev = if k > 0 { Some(anchors[k - 1].at) } else if closed { Some(anchors[n - 1].at) } else { None };
@@ -106,6 +133,60 @@ pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
         a.on = add(a.at, mul(dir, on_len));
     }
     a.smooth = true;
+}
+
+/// The anchors before and after anchor `k`, if any.
+fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
+    let n = anchors.len();
+    let prev = if k > 0 { Some(anchors[k - 1].at) } else if closed && n > 1 { Some(anchors[n - 1].at) } else { None };
+    let next = if k + 1 < n { Some(anchors[k + 1].at) } else if closed && n > 1 { Some(anchors[0].at) } else { None };
+    (prev, next)
+}
+
+/// Makes anchor `k` a point of this kind. Sharp pulls its handles in, so the line meets it straight
+/// from both sides; smooth puts them in line; smart sets them from its neighbours.
+pub fn set_kind(anchors: &mut [Anchor], closed: bool, k: usize, kind: Kind) {
+    if k >= anchors.len() {
+        return;
+    }
+    match kind {
+        Kind::Sharp => {
+            let a = &mut anchors[k];
+            (a.back, a.on, a.smooth, a.smart) = (a.at, a.at, false, false);
+        }
+        Kind::Smooth => {
+            if !anchors[k].smooth {
+                toggle_smooth(anchors, closed, k);
+            }
+            anchors[k].smart = false;
+        }
+        Kind::Smart => {
+            anchors[k].smart = true;
+            anchors[k].smooth = true;
+            refresh_smart(anchors, closed);
+        }
+    }
+}
+
+/// Sets the handles of every smart anchor from where its neighbours are now: along the line from
+/// the one before to the one after, a third of the way to each.
+pub fn refresh_smart(anchors: &mut [Anchor], closed: bool) {
+    for k in 0..anchors.len() {
+        if !anchors[k].smart {
+            continue;
+        }
+        let (prev, next) = neighbours(anchors, closed, k);
+        let a = &mut anchors[k];
+        let dir = match (prev, next) {
+            (Some(p), Some(q)) => unit(sub(q, p)),
+            (None, Some(q)) => unit(sub(q, a.at)),
+            (Some(p), None) => unit(sub(a.at, p)),
+            (None, None) => continue,
+        };
+        a.back = prev.map_or(a.at, |p| sub(a.at, mul(dir, len(sub(a.at, p)) / 3.0)));
+        a.on = next.map_or(a.at, |q| add(a.at, mul(dir, len(sub(q, a.at)) / 3.0)));
+        a.smooth = true;
+    }
 }
 
 /// A point on the cubic from `p` to `q` with controls `c1`, `c2`.
@@ -160,9 +241,9 @@ pub fn through(points: &[P], closed: bool) -> Vec<Anchor> {
                 // The ends: a third of the way to the neighbour.
                 let other = if i == 0 { points[1] } else { points[n - 2] };
                 let h = add(p, mul(sub(other, p), 1.0 / 3.0));
-                return if i == 0 { Anchor { at: p, back: p, on: h, smooth: false } } else { Anchor { at: p, back: h, on: p, smooth: false } };
+                return if i == 0 { Anchor { at: p, back: p, on: h, smooth: false, smart: false } } else { Anchor { at: p, back: h, on: p, smooth: false, smart: false } };
             }
-            Anchor { at: p, back: sub(p, tangent), on: add(p, tangent), smooth: true }
+            Anchor { at: p, back: sub(p, tangent), on: add(p, tangent), smooth: true, smart: false }
         })
         .collect()
 }
@@ -214,10 +295,10 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
             corner_after.push(j == made - 1 && k + 2 < bounds.len() && !smooth_splits.contains(&w[1]));
         }
     }
-    let mut anchors = vec![Anchor { at: pieces[0][0], back: pieces[0][0], on: pieces[0][1], smooth: false }];
+    let mut anchors = vec![Anchor { at: pieces[0][0], back: pieces[0][0], on: pieces[0][1], smooth: false, smart: false }];
     for (i, piece) in pieces.iter().enumerate() {
         let next = pieces.get(i + 1);
-        anchors.push(Anchor { at: piece[3], back: piece[2], on: next.map_or(piece[3], |n| n[1]), smooth: next.is_some() && !corner_after[i] });
+        anchors.push(Anchor { at: piece[3], back: piece[2], on: next.map_or(piece[3], |n| n[1]), smooth: next.is_some() && !corner_after[i], smart: false });
     }
     if closed && anchors.len() > 2 {
         // The last anchor is the first again: one anchor, a corner where the line began and ended.
@@ -377,6 +458,25 @@ fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_three_kinds_of_point() {
+        let mut a = through(&[[0.0, 0.0], [3.0, 3.0], [6.0, 0.0]], false);
+        set_kind(&mut a, false, 1, Kind::Sharp);
+        assert_eq!((a[1].back, a[1].on, a[1].kind()), ([3.0, 3.0], [3.0, 3.0], Kind::Sharp));
+        set_kind(&mut a, false, 1, Kind::Smooth);
+        assert_eq!(a[1].kind(), Kind::Smooth);
+        assert!(len(sub(a[1].on, a[1].at)) > 0.5);
+        set_kind(&mut a, false, 1, Kind::Smart);
+        assert_eq!(a[1].kind(), Kind::Smart);
+        // A smart point follows its neighbours: the next one moved up, its handles turn.
+        a[2].at = [6.0, 6.0];
+        refresh_smart(&mut a, false);
+        assert!((a[1].on[1] - 4.0).abs() < 1e-9 && (a[1].back[1] - 2.0).abs() < 1e-9, "{:?}", a[1]);
+        // Its handle taken in hand, it is a plain smooth point again.
+        drag(&mut a[1], 2, [4.0, 5.0], false);
+        assert_eq!(a[1].kind(), Kind::Smooth);
+    }
 
     #[test]
     fn a_shaky_start_gives_no_extra_anchor_by_the_ends() {

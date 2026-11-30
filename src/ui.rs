@@ -2564,6 +2564,8 @@ impl App {
                     self.measure_panel(ui);
                 } else if self.tool == Tool2::Pencil && !self.view3d && self.left_tab == LeftTab::Drawing {
                     self.pencil_panel(ui);
+                } else if self.tool == Tool2::Nodes && !self.view3d && self.left_tab == LeftTab::Drawing {
+                    self.nodes_panel(ui);
                 } else {
                     match self.left_tab {
                         LeftTab::Drawing => self.drawing_tab(ui),

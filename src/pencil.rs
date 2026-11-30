@@ -208,5 +208,13 @@ impl App {
         });
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.")).size(12.0).color(crate::theme::MUTED()));
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                self.pencil_stroke.clear();
+                self.tool = Tool2::Select;
+            }
+        });
     }
 }
