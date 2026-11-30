@@ -131,7 +131,7 @@ fn arcs_through(pts: &[P], tol: f64) -> Vec<P> {
 /// Where a line turns sharply: the indexes of points where its way changes by more than
 /// `most_degrees`, judged over a stretch a little longer than the tolerance either side, so a
 /// traced picture's tiny steps don't count.
-fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Vec<usize> {
+pub(crate) fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Vec<usize> {
     let n = pts.len();
     let reach = (tol * 3.0).max(1e-9);
     let step_back = |i: usize| -> Option<P> {

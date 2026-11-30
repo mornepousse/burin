@@ -192,6 +192,8 @@ pub enum Prim {
         #[serde(default, skip_serializing_if = "crate::fonts::TextStyle::is_default")]
         style: crate::fonts::TextStyle,
     },
+    /// A curve of anchors with handles (the pencil, the curve tool).
+    Bezier { anchors: Vec<crate::bezier::Anchor>, closed: bool },
 }
 
 impl Prim {
@@ -212,6 +214,7 @@ impl Prim {
             Prim::Spiral { c, r, turns } => Prim::Spiral { c: place(c), r: r * sx, turns: *turns },
             Prim::Arc { c, r, start, sweep } => Prim::Arc { c: place(c), r: r * sx, start: *start, sweep: *sweep },
             Prim::Text { at, height, text, style } => Prim::Text { at: place(at), height: height * sy, text: text.clone(), style: style.clone() },
+            Prim::Bezier { anchors, closed } => Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed },
         };
         let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(1e-6) * 1e-6;
         let made = fitted.paths();
@@ -235,6 +238,19 @@ impl Prim {
             Prim::Spiral { c, r, turns } => vec![Path::open(geom::spiral(*c, *r, *turns))],
             Prim::Arc { c, r, start, sweep } => vec![Path::open(geom::arc(*c, *r, *start, *sweep))],
             Prim::Text { at, height, text, style } => crate::fonts::text_paths(text, *height, *at, style),
+            Prim::Bezier { anchors, closed } => {
+                let pts = crate::bezier::sample(anchors, *closed);
+                vec![if *closed { Path::closed(pts) } else { Path::open(pts) }]
+            }
+        }
+    }
+
+    /// The same shape with every point moved by `f`: a curve's anchors and handles move with it
+    /// (exact for moves, turns, mirrors and stretches). Other shapes become plain lines.
+    pub(crate) fn mapped(&self, f: &impl Fn(P) -> P) -> Prim {
+        match self {
+            Prim::Bezier { anchors, closed } => Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(f)).collect(), closed: *closed },
+            _ => Prim::Free,
         }
     }
 
@@ -254,6 +270,11 @@ impl Prim {
             Prim::Text { at, .. } => {
                 at[0] += dx;
                 at[1] += dy;
+            }
+            Prim::Bezier { anchors, .. } => {
+                for a in anchors {
+                    *a = a.moved(&|p: P| [p[0] + dx, p[1] + dy]);
+                }
             }
         }
     }
@@ -2653,21 +2674,14 @@ impl App {
         if pts.len() < 2 {
             return;
         }
-        let path = if curve {
-            if close {
-                let mut loop_pts = pts.clone();
-                loop_pts.push(pts[0]);
-                let mut smooth = geom::smooth_curve(&loop_pts);
-                smooth.pop();
-                Path::closed(smooth)
-            } else {
-                Path::open(geom::smooth_curve(&pts))
-            }
-        } else {
-            Path { pts, closed: close }
-        };
         self.checkpoint();
-        let id = self.doc.add_vector(vec![path], Prim::Free);
+        let id = if curve {
+            // A curve keeps its clicked points as anchors with handles, for the node tool.
+            let prim = Prim::Bezier { anchors: crate::bezier::through(&pts, close), closed: close };
+            self.doc.add_vector(prim.paths(), prim)
+        } else {
+            self.doc.add_vector(vec![Path { pts, closed: close }], Prim::Free)
+        };
         self.selected = vec![id];
     }
 
@@ -2753,6 +2767,12 @@ impl App {
 
     pub fn map_selected(&mut self, f: impl Fn(P) -> P) {
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
+            // A curve keeps its anchors and handles, moved the same way.
+            if matches!(v.prim, Prim::Bezier { .. }) {
+                v.prim = v.prim.mapped(&f);
+                v.paths = v.prim.paths();
+                continue;
+            }
             for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                 *p = f(*p);
             }

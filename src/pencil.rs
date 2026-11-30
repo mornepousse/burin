@@ -10,14 +10,19 @@ use crate::i18n::tr;
 use crate::icons::Icon;
 use egui::{vec2, Color32, Sense, Stroke, Ui};
 
+/// Turns sharper than this (degrees) stay corners of the drawn line.
+const PENCIL_CORNER: f64 = 70.0;
+
 impl App {
-    /// The stroke being drawn, smoothed as it would be kept.
-    pub(crate) fn pencil_fitted(&self) -> Option<Path> {
+    /// The stroke being drawn, as the curve it would be kept as: its anchors, and its line.
+    pub(crate) fn pencil_fitted(&self) -> Option<(Vec<crate::bezier::Anchor>, Path)> {
         if self.pencil_stroke.len() < 2 {
             return None;
         }
         let tol = (self.pencil_fidelity / self.scale as f64).max(1e-6);
-        Some(crate::curvefit::fitted_with(&Path::open(self.pencil_stroke.clone()), tol, crate::curvefit::FitKind::Bezier, Some(70.0)))
+        let anchors = crate::bezier::fit(&self.pencil_stroke, false, tol, PENCIL_CORNER);
+        let line = Path::open(crate::bezier::sample(&anchors, false));
+        Some((anchors, line))
     }
 
     /// The selected open line with an end near `at`, and whether that end is its start.
@@ -82,19 +87,45 @@ impl App {
         self.checkpoint();
         if let Some((id, pi, from_start)) = continues {
             // Carried on from the selected line's end: the old line as it was, then the new part.
-            let fitted = crate::curvefit::fitted_with(&Path::open(stroke), tol, crate::curvefit::FitKind::Bezier, Some(70.0)).pts;
+            let added = crate::bezier::fit(&stroke, false, tol, PENCIL_CORNER);
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                let old = &mut v.paths[pi];
-                if from_start {
-                    old.pts.reverse();
+                match &mut v.prim {
+                    Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
+                        if from_start {
+                            anchors.reverse();
+                            for a in anchors.iter_mut() {
+                                std::mem::swap(&mut a.back, &mut a.on);
+                            }
+                        }
+                        // The joint is a corner: the new part may leave in any direction.
+                        if let (Some(last), Some(first)) = (anchors.last_mut(), added.first()) {
+                            last.on = first.on;
+                            last.smooth = false;
+                        }
+                        anchors.extend(added.into_iter().skip(1));
+                        let (s, e) = (anchors[0].at, anchors.last().unwrap().at);
+                        if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && anchors.len() > 2) {
+                            let last = anchors.pop().unwrap();
+                            anchors[0].back = last.back;
+                            *closed = true;
+                        }
+                        v.paths = v.prim.paths();
+                    }
+                    _ => {
+                        let line = crate::bezier::sample(&added, false);
+                        let old = &mut v.paths[pi];
+                        if from_start {
+                            old.pts.reverse();
+                        }
+                        old.pts.extend(line.into_iter().skip(1));
+                        let (s, e) = (old.pts[0], *old.pts.last().unwrap());
+                        if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && old.pts.len() > 3) {
+                            old.pts.pop();
+                            old.closed = true;
+                        }
+                        v.prim = Prim::Free;
+                    }
                 }
-                old.pts.extend(fitted.into_iter().skip(1));
-                let (s, e) = (old.pts[0], *old.pts.last().unwrap());
-                if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && old.pts.len() > 3) {
-                    old.pts.pop();
-                    old.closed = true;
-                }
-                v.prim = Prim::Free;
             }
             self.selected = vec![id];
             self.status = tr("Line carried on.").into();
@@ -104,15 +135,11 @@ impl App {
         if closed && ends_meet {
             // Shut exactly where it began.
             *stroke.last_mut().unwrap() = start;
+            stroke.pop();
         }
-        let mut path = crate::curvefit::fitted_with(&Path::open(stroke), tol, crate::curvefit::FitKind::Bezier, Some(70.0));
-        if closed {
-            if path.pts.len() > 2 && path.pts.first() == path.pts.last() {
-                path.pts.pop();
-            }
-            path.closed = path.pts.len() >= 3;
-        }
-        let id = self.doc.add_vector(vec![path], Prim::Free);
+        let anchors = crate::bezier::fit(&stroke, closed, tol, PENCIL_CORNER);
+        let prim = Prim::Bezier { closed: closed && anchors.len() >= 2, anchors };
+        let id = self.doc.add_vector(prim.paths(), prim);
         self.selected = vec![id];
         self.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
     }
@@ -123,9 +150,15 @@ impl App {
             return;
         }
         let accent = crate::theme::ACCENT;
-        if let Some(path) = self.pencil_fitted() {
+        if let Some((anchors, path)) = self.pencil_fitted() {
             let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| self.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts, Stroke::new(2.0, accent)));
+            // Its anchors as they will be.
+            for a in &anchors {
+                let at = self.to_screen(a.at);
+                painter.rect_filled(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Color32::WHITE);
+                painter.rect_stroke(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Stroke::new(1.0, accent), egui::StrokeKind::Middle);
+            }
             let (start, end) = (self.pencil_stroke[0], *self.pencil_stroke.last().unwrap());
             let close_reach = self.pencil_close_px / self.scale as f64;
             if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.pencil_stroke.len() > 8 {

@@ -1,0 +1,441 @@
+//! Curves made of anchor points with handles (cubic Bézier curves), as drawing programs keep them:
+//! each anchor has a handle back towards the previous one and a handle on towards the next. A
+//! smooth anchor keeps its two handles in line; a corner lets them point anywhere. The pencil and
+//! the curve tool make these, the node tool moves anchors and handles, and the shape's lines are
+//! worked out from them.
+
+use crate::geom::P;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Anchor {
+    pub at: P,
+    /// The handle towards the previous anchor (equal to `at` when there is none).
+    pub back: P,
+    /// The handle towards the next anchor.
+    pub on: P,
+    pub smooth: bool,
+}
+
+impl Anchor {
+    pub fn corner(at: P) -> Self {
+        Anchor { at, back: at, on: at, smooth: false }
+    }
+
+    pub fn moved(mut self, f: &impl Fn(P) -> P) -> Self {
+        self.at = f(self.at);
+        self.back = f(self.back);
+        self.on = f(self.on);
+        self
+    }
+}
+
+fn add(a: P, b: P) -> P {
+    [a[0] + b[0], a[1] + b[1]]
+}
+fn sub(a: P, b: P) -> P {
+    [a[0] - b[0], a[1] - b[1]]
+}
+fn mul(a: P, k: f64) -> P {
+    [a[0] * k, a[1] * k]
+}
+fn dot(a: P, b: P) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+fn len(a: P) -> f64 {
+    a[0].hypot(a[1])
+}
+fn unit(a: P) -> P {
+    let l = len(a);
+    if l > 1e-12 { mul(a, 1.0 / l) } else { [0.0, 0.0] }
+}
+
+/// Moves part of an anchor to `to`: the anchor itself (its handles with it), or one handle. A smooth
+/// anchor's other handle turns to stay in line (keeping its length), unless `free` (Alt) breaks it
+/// into a corner.
+pub fn drag(a: &mut Anchor, part: u8, to: P, free: bool) {
+    match part {
+        0 => {
+            let d = sub(to, a.at);
+            a.at = to;
+            a.back = add(a.back, d);
+            a.on = add(a.on, d);
+        }
+        _ => {
+            if free {
+                a.smooth = false;
+            }
+            let (moved, other) = if part == 1 { (&mut a.back, &mut a.on) } else { (&mut a.on, &mut a.back) };
+            *moved = to;
+            if a.smooth {
+                let keep = len(sub(*other, a.at));
+                let away = unit(sub(a.at, to));
+                if keep > 1e-12 && len(away) > 0.5 {
+                    *other = add(a.at, mul(away, keep));
+                }
+            }
+        }
+    }
+}
+
+/// Makes anchor `k` smooth (its handles brought in line, given some when it had none) or a corner.
+pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
+    let n = anchors.len();
+    if k >= n {
+        return;
+    }
+    if anchors[k].smooth {
+        anchors[k].smooth = false;
+        return;
+    }
+    let prev = if k > 0 { Some(anchors[k - 1].at) } else if closed { Some(anchors[n - 1].at) } else { None };
+    let next = if k + 1 < n { Some(anchors[k + 1].at) } else if closed { Some(anchors[0].at) } else { None };
+    let a = &mut anchors[k];
+    let dir = match (prev, next) {
+        (Some(p), Some(q)) => unit(sub(q, p)),
+        (None, Some(q)) => unit(sub(q, a.at)),
+        (Some(p), None) => unit(sub(a.at, p)),
+        (None, None) => return,
+    };
+    let back_len = prev.map_or(0.0, |p| len(sub(a.at, p)) / 3.0).max(len(sub(a.back, a.at)).min(f64::MAX));
+    let on_len = next.map_or(0.0, |q| len(sub(q, a.at)) / 3.0).max(len(sub(a.on, a.at)).min(f64::MAX));
+    if prev.is_some() {
+        a.back = sub(a.at, mul(dir, back_len));
+    }
+    if next.is_some() {
+        a.on = add(a.at, mul(dir, on_len));
+    }
+    a.smooth = true;
+}
+
+/// A point on the cubic from `p` to `q` with controls `c1`, `c2`.
+pub fn at(p: P, c1: P, c2: P, q: P, t: f64) -> P {
+    let s = 1.0 - t;
+    let (a, b, c, d) = (s * s * s, 3.0 * s * s * t, 3.0 * s * t * t, t * t * t);
+    [a * p[0] + b * c1[0] + c * c2[0] + d * q[0], a * p[1] + b * c1[1] + c * c2[1] + d * q[1]]
+}
+
+/// The lines the curve draws: points close along each piece.
+pub fn sample(anchors: &[Anchor], closed: bool) -> Vec<P> {
+    let n = anchors.len();
+    if n == 0 {
+        return Vec::new();
+    }
+    let mut out = vec![anchors[0].at];
+    let pieces = if closed { n } else { n - 1 };
+    for i in 0..pieces {
+        let (a, b) = (anchors[i], anchors[(i + 1) % n]);
+        // More points on a longer, more bent piece.
+        let span = len(sub(a.on, a.at)) + len(sub(b.back, a.on)) + len(sub(b.at, b.back));
+        let chord = len(sub(b.at, a.at));
+        let steps = if span - chord < 1e-9 * span.max(1.0) { 1 } else { ((span / chord.max(1e-9)).sqrt() * 16.0).clamp(8.0, 64.0) as usize };
+        for k in 1..=steps {
+            out.push(at(a.at, a.on, b.back, b.at, k as f64 / steps as f64));
+        }
+    }
+    if closed && out.len() > 1 {
+        out.pop();
+    }
+    out
+}
+
+/// Anchors for a smooth curve through `points` (each one an anchor), handles along the line from
+/// its neighbours, as the curve tool draws.
+pub fn through(points: &[P], closed: bool) -> Vec<Anchor> {
+    let n = points.len();
+    if n < 2 {
+        return points.iter().map(|p| Anchor::corner(*p)).collect();
+    }
+    (0..n)
+        .map(|i| {
+            let p = points[i];
+            let (prev, next) = if closed {
+                (points[(i + n - 1) % n], points[(i + 1) % n])
+            } else {
+                (points[i.saturating_sub(1)], points[(i + 1).min(n - 1)])
+            };
+            let ends = !closed && (i == 0 || i == n - 1);
+            let tangent = mul(sub(next, prev), 1.0 / 6.0);
+            if ends {
+                // The ends: a third of the way to the neighbour.
+                let other = if i == 0 { points[1] } else { points[n - 2] };
+                let h = add(p, mul(sub(other, p), 1.0 / 3.0));
+                return if i == 0 { Anchor { at: p, back: p, on: h, smooth: false } } else { Anchor { at: p, back: h, on: p, smooth: false } };
+            }
+            Anchor { at: p, back: sub(p, tangent), on: add(p, tangent), smooth: true }
+        })
+        .collect()
+}
+
+/// Few anchors for a line drawn by hand (`points`), the curve kept within `tol` of it; turns of more
+/// than `corner_degrees` stay corners. After Philip J. Schneider's curve fitting (Graphics Gems, 1990).
+pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anchor> {
+    let mut pts: Vec<P> = Vec::with_capacity(points.len());
+    for p in points {
+        if pts.last().is_none_or(|q: &P| len(sub(*p, *q)) > 1e-9) {
+            pts.push(*p);
+        }
+    }
+    if closed && pts.len() > 2 {
+        pts.push(pts[0]);
+    }
+    if pts.len() < 2 {
+        return pts.iter().map(|p| Anchor::corner(*p)).collect();
+    }
+    if pts.len() == 2 {
+        return vec![Anchor::corner(pts[0]), Anchor::corner(pts[1])];
+    }
+    // Split at the corners; each run fitted on its own.
+    let corners = crate::curvefit::sharp_corners(&pts, false, tol, corner_degrees);
+    let mut bounds = vec![0];
+    bounds.extend(corners.iter().copied().filter(|c| *c > 0 && *c < pts.len() - 1));
+    // A loop is split where it is farthest from its start too (smoothly): one piece of curve can't
+    // go all the way round.
+    let mut smooth_splits: Vec<usize> = Vec::new();
+    if closed && pts.len() > 4 {
+        let far = (1..pts.len() - 1).max_by(|a, b| len(sub(pts[*a], pts[0])).total_cmp(&len(sub(pts[*b], pts[0])))).unwrap_or(1);
+        if !bounds.contains(&far) {
+            bounds.push(far);
+            smooth_splits.push(far);
+        }
+        bounds.sort_unstable();
+    }
+    bounds.push(pts.len() - 1);
+    let mut pieces: Vec<[P; 4]> = Vec::new();
+    let mut corner_after: Vec<bool> = Vec::new();
+    for (k, w) in bounds.windows(2).enumerate() {
+        let run = &pts[w[0]..=w[1]];
+        let before = pieces.len();
+        fit_run(run, tol, &mut pieces);
+        let made = pieces.len() - before;
+        for j in 0..made {
+            // The last piece of a run ends on a corner (unless it ends the line, or the run was only
+            // split to go round a loop).
+            corner_after.push(j == made - 1 && k + 2 < bounds.len() && !smooth_splits.contains(&w[1]));
+        }
+    }
+    let mut anchors = vec![Anchor { at: pieces[0][0], back: pieces[0][0], on: pieces[0][1], smooth: false }];
+    for (i, piece) in pieces.iter().enumerate() {
+        let next = pieces.get(i + 1);
+        anchors.push(Anchor { at: piece[3], back: piece[2], on: next.map_or(piece[3], |n| n[1]), smooth: next.is_some() && !corner_after[i] });
+    }
+    if closed && anchors.len() > 2 {
+        // The last anchor is the first again: one anchor, a corner where the line began and ended.
+        let last = anchors.pop().unwrap();
+        anchors[0].back = last.back;
+    }
+    // A smooth anchor's handles in one straight line through it.
+    for a in anchors.iter_mut().filter(|a| a.smooth) {
+        let dir = unit(sub(a.on, a.back));
+        if len(dir) > 0.5 {
+            let (lb, lo) = (len(sub(a.back, a.at)), len(sub(a.on, a.at)));
+            a.back = sub(a.at, mul(dir, lb));
+            a.on = add(a.at, mul(dir, lo));
+        }
+    }
+    anchors
+}
+
+/// Pieces of curve for one run between corners.
+fn fit_run(d: &[P], tol: f64, out: &mut Vec<[P; 4]>) {
+    let run: f64 = d.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let span = (tol * 8.0).min(run / 3.0);
+    let t1 = end_direction(d.iter().copied(), span);
+    let t2 = end_direction(d.iter().rev().copied(), span);
+    fit_cubic(d, t1, t2, tol * tol, out, 0);
+}
+
+/// The direction a line leaves its first point in, read over its first `span` of length: a small
+/// parabola laid through those points (by least squares, from the first point), whose slope at the
+/// start is the answer. A hand's shake and the line's bend both fool the next point alone.
+fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
+    let mut pts = pts;
+    let Some(first) = pts.next() else { return [1.0, 0.0] };
+    let (mut s, mut prev) = (0.0, first);
+    // Sums for the two unknowns b and c of  p(s) - first = b s + c s².
+    let (mut s2, mut s3, mut s4) = (0.0, 0.0, 0.0);
+    let (mut xs, mut xs2) = ([0.0; 2], [0.0; 2]);
+    let mut count = 0;
+    let mut nearest = first;
+    for p in pts {
+        s += len(sub(p, prev));
+        prev = p;
+        if count == 0 {
+            nearest = p;
+        }
+        if count >= 2 && s > span {
+            break;
+        }
+        let q = sub(p, first);
+        s2 += s * s;
+        s3 += s * s * s;
+        s4 += s * s * s * s;
+        for k in 0..2 {
+            xs[k] += q[k] * s;
+            xs2[k] += q[k] * s * s;
+        }
+        count += 1;
+    }
+    let det = s2 * s4 - s3 * s3;
+    if count >= 2 && det.abs() > 1e-18 * s4.max(1e-300) {
+        let b = [(xs[0] * s4 - xs2[0] * s3) / det, (xs[1] * s4 - xs2[1] * s3) / det];
+        if len(b) > 1e-12 {
+            return unit(b);
+        }
+    }
+    unit(sub(nearest, first))
+}
+
+fn chord_params(d: &[P]) -> Vec<f64> {
+    let mut u = vec![0.0];
+    for w in d.windows(2) {
+        u.push(u.last().unwrap() + len(sub(w[1], w[0])));
+    }
+    let total = u.last().copied().unwrap_or(1.0).max(1e-12);
+    u.iter().map(|x| x / total).collect()
+}
+
+fn generate(d: &[P], u: &[f64], t1: P, t2: P) -> [P; 4] {
+    let (first, last) = (d[0], d[d.len() - 1]);
+    let (mut c00, mut c01, mut c11, mut x0, mut x1) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    for (p, &t) in d.iter().zip(u) {
+        let s = 1.0 - t;
+        let (b0, b1, b2, b3) = (s * s * s, 3.0 * s * s * t, 3.0 * s * t * t, t * t * t);
+        let a1 = mul(t1, b1);
+        let a2 = mul(t2, b2);
+        c00 += dot(a1, a1);
+        c01 += dot(a1, a2);
+        c11 += dot(a2, a2);
+        let tmp = sub(*p, add(add(mul(first, b0 + b1), mul(last, b2 + b3)), [0.0, 0.0]));
+        x0 += dot(a1, tmp);
+        x1 += dot(a2, tmp);
+    }
+    let det = c00 * c11 - c01 * c01;
+    let seg = len(sub(last, first));
+    let (mut al, mut ar) = if det.abs() > 1e-12 { ((x0 * c11 - x1 * c01) / det, (c00 * x1 - c01 * x0) / det) } else { (0.0, 0.0) };
+    if al < 1e-6 * seg || ar < 1e-6 * seg || al > seg * 4.0 || ar > seg * 4.0 {
+        al = seg / 3.0;
+        ar = seg / 3.0;
+    }
+    [first, add(first, mul(t1, al)), add(last, mul(t2, ar)), last]
+}
+
+fn worst(d: &[P], bez: &[P; 4], u: &[f64]) -> (f64, usize) {
+    let mut most = (0.0, d.len() / 2);
+    for (i, (p, &t)) in d.iter().zip(u).enumerate() {
+        let q = at(bez[0], bez[1], bez[2], bez[3], t);
+        let e = dot(sub(q, *p), sub(q, *p));
+        if e >= most.0 {
+            most = (e, i);
+        }
+    }
+    most
+}
+
+fn newton(bez: &[P; 4], p: P, t: f64) -> f64 {
+    let q = at(bez[0], bez[1], bez[2], bez[3], t);
+    let s = 1.0 - t;
+    let d1 = add(add(mul(sub(bez[1], bez[0]), 3.0 * s * s), mul(sub(bez[2], bez[1]), 6.0 * s * t)), mul(sub(bez[3], bez[2]), 3.0 * t * t));
+    let d2 = add(mul(add(sub(bez[2], mul(bez[1], 2.0)), bez[0]), 6.0 * s), mul(add(sub(bez[3], mul(bez[2], 2.0)), bez[1]), 6.0 * t));
+    let num = dot(sub(q, p), d1);
+    let den = dot(d1, d1) + dot(sub(q, p), d2);
+    if den.abs() < 1e-12 { t } else { (t - num / den).clamp(0.0, 1.0) }
+}
+
+fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usize) {
+    let n = d.len();
+    if n == 2 || depth > 24 {
+        let dist = len(sub(d[n - 1], d[0])) / 3.0;
+        out.push([d[0], add(d[0], mul(t1, dist)), add(d[n - 1], mul(t2, dist)), d[n - 1]]);
+        return;
+    }
+    let mut u = chord_params(d);
+    let mut bez = generate(d, &u, t1, t2);
+    let (mut e, mut split) = worst(d, &bez, &u);
+    if e < err {
+        out.push(bez);
+        return;
+    }
+    if e < err * 16.0 {
+        for _ in 0..6 {
+            u = d.iter().zip(&u).map(|(p, &t)| newton(&bez, *p, t)).collect();
+            bez = generate(d, &u, t1, t2);
+            (e, split) = worst(d, &bez, &u);
+            if e < err {
+                out.push(bez);
+                return;
+            }
+        }
+    }
+    let split = split.clamp(1, n - 2);
+    let centre = unit(sub(d[split - 1], d[split + 1]));
+    let centre = if len(centre) < 0.5 { unit(sub(d[split - 1], d[split])) } else { centre };
+    fit_cubic(&d[..=split], t1, centre, err, out, depth + 1);
+    fit_cubic(&d[split..], mul(centre, -1.0), t2, err, out, depth + 1);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shaky_start_gives_no_extra_anchor_by_the_ends() {
+        // A wave drawn with a shaking hand, every third point off by 0.8.
+        let pts: Vec<P> = (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
+        let anchors = fit(&pts, false, 2.7, 70.0);
+        assert!(anchors.len() <= 5, "{}", anchors.len());
+        for w in anchors.windows(2) {
+            assert!(len(sub(w[1].at, w[0].at)) > 40.0, "anchors bunched up: {:?}", anchors.iter().map(|a| a.at).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn a_hand_drawn_wave_becomes_a_few_anchors_close_to_it() {
+        let pts: Vec<P> = (0..=200).map(|i| {
+            let x = i as f64 * 0.05;
+            [x, x.sin() * 2.0 + if i % 2 == 0 { 0.01 } else { -0.01 }]
+        }).collect();
+        let anchors = fit(&pts, false, 0.05, 70.0);
+        assert!(anchors.len() >= 3 && anchors.len() <= 12, "{}", anchors.len());
+        assert_eq!(anchors[0].at, pts[0]);
+        assert_eq!(anchors.last().unwrap().at, *pts.last().unwrap());
+        let line = sample(&anchors, false);
+        for p in &line {
+            assert!((p[1] - p[0].sin() * 2.0).abs() < 0.12, "{p:?}");
+        }
+        assert!(anchors[1..anchors.len() - 1].iter().all(|a| a.smooth), "a wave has no corners");
+        for a in anchors.iter().filter(|a| a.smooth) {
+            let (u, w) = (sub(a.at, a.back), sub(a.on, a.at));
+            assert!((u[0] * w[1] - u[1] * w[0]).abs() < 1e-9 * (len(u) * len(w)).max(1e-12), "handles in line");
+        }
+    }
+
+    #[test]
+    fn corners_stay_corners_and_a_loop_closes() {
+        // An L: two straight strokes meeting at a right angle.
+        let mut pts: Vec<P> = (0..=50).map(|i| [0.0, 5.0 - i as f64 * 0.1]).collect();
+        pts.extend((1..=50).map(|i| [i as f64 * 0.1, 0.0]));
+        let anchors = fit(&pts, false, 0.02, 60.0);
+        assert!(anchors.iter().any(|a| !a.smooth && len(sub(a.at, [0.0, 0.0])) < 0.05), "the corner is an anchor");
+        assert!(anchors.len() <= 5, "{}", anchors.len());
+        // A circle drawn round: closed, a handful of anchors.
+        let ring: Vec<P> = (0..120).map(|i| {
+            let t = std::f64::consts::TAU * i as f64 / 120.0;
+            [3.0 * t.cos(), 3.0 * t.sin()]
+        }).collect();
+        let anchors = fit(&ring, true, 0.02, 70.0);
+        assert!(anchors.len() >= 3 && anchors.len() <= 10, "{}", anchors.len());
+        assert!(sample(&anchors, true).iter().all(|p| (len(*p) - 3.0).abs() < 0.05));
+    }
+
+    #[test]
+    fn a_curve_through_points_passes_through_them() {
+        let pts = [[0.0, 0.0], [2.0, 2.0], [4.0, 0.0], [6.0, 2.0]];
+        let anchors = through(&pts, false);
+        assert_eq!(anchors.len(), 4);
+        let line = sample(&anchors, false);
+        for p in pts {
+            assert!(line.iter().any(|q| len(sub(*q, p)) < 1e-9));
+        }
+    }
+}

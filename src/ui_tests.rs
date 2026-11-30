@@ -8393,3 +8393,48 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     let (_, hi2) = crate::geom::bbox(&longer.paths).unwrap();
     assert!(hi2[0] > end[0] + 1.5, "{hi2:?}");
 }
+
+/// The person's request: the pencil's lines have anchors with handles, which the node tool moves.
+#[test]
+fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().snap = false;
+    let anchors = crate::bezier::through(&[[2.0, 2.0], [4.0, 4.0], [6.0, 2.0]], false);
+    let prim = Prim::Bezier { anchors, closed: false };
+    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    h.state_mut().selected = vec![id];
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    let curve = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors.clone(),
+        _ => panic!("still a curve"),
+    };
+    // The middle anchor dragged up: its handles come with it, and the line follows.
+    let before = curve(&h)[1];
+    let from = h.state().to_screen([4.0, 4.0]);
+    let to = h.state().to_screen([4.0, 5.0]);
+    drag(&mut h, from, to);
+    let a = curve(&h)[1];
+    assert!((a.at[1] - 5.0).abs() < 0.05 && (a.on[1] - before.on[1] - 1.0).abs() < 0.05, "{a:?}");
+    let top = h.state().doc.vectors[0].paths[0].pts.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
+    assert!((top - 5.0).abs() < 0.05, "{top}");
+    // Its handle turned: the other one turns too, staying in line.
+    let from = h.state().to_screen(a.on);
+    let to = h.state().to_screen([a.on[0], a.on[1] + 0.6]);
+    drag(&mut h, from, to);
+    let b = curve(&h)[1];
+    let (u, w) = ([b.at[0] - b.back[0], b.at[1] - b.back[1]], [b.on[0] - b.at[0], b.on[1] - b.at[1]]);
+    assert!((u[0] * w[1] - u[1] * w[0]).abs() < 1e-6, "smooth: in line {b:?}");
+    assert!(b.on[1] > a.on[1] + 0.3);
+    // A double click makes it a corner.
+    let at = h.state().to_screen(b.at);
+    h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
+    for _ in 0..20 {
+        h.step();
+    }
+    click_at(&mut h, at);
+    click_at(&mut h, at);
+    assert!(!curve(&h)[1].smooth, "a corner now");
+}

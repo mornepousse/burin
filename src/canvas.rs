@@ -29,6 +29,8 @@ pub enum Drag {
     RotateCentre,
     /// `start`: where the point was when the drag began, for values typed during it.
     Node { id: u64, path: usize, index: usize, start: P },
+    /// An anchor (`part` 0) or one of its handles (1 back, 2 on) of a curve being dragged.
+    Handle { id: u64, anchor: usize, part: u8 },
     Draw { start: P },
     Measure { start: P },
     Zoom(Pos2),
@@ -871,14 +873,77 @@ impl App {
         }
     }
 
+    /// The anchor or handle of a selected curve under `p`: (shape, anchor, part).
+    fn curve_part_at(&self, p: Pos2) -> Option<(u64, usize, u8)> {
+        let mut best: Option<(f32, u64, usize, u8)> = None;
+        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            let Prim::Bezier { anchors, .. } = &v.prim else { continue };
+            for (k, a) in anchors.iter().enumerate() {
+                for (part, q) in [(0u8, a.at), (1, a.back), (2, a.on)] {
+                    if part > 0 && q == a.at {
+                        continue;
+                    }
+                    let d = (self.to_screen(q) - p).length();
+                    // Anchors win a tie with their own handles.
+                    let d = if part == 0 { d - 0.5 } else { d };
+                    if d < 8.0 && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, v.id, k, part));
+                    }
+                }
+            }
+        }
+        best.map(|(_, id, k, part)| (id, k, part))
+    }
+
     fn handle_nodes(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
+        // A double click on a curve's anchor makes it smooth, or a corner again.
+        if response.double_clicked() {
+            if let Some((id, k, 0)) = pointer.and_then(|p| self.curve_part_at(p)) {
+                self.checkpoint();
+                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                    if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                        crate::bezier::toggle_smooth(anchors, *closed, k);
+                    }
+                    v.paths = v.prim.paths();
+                }
+                return;
+            }
+        }
         if response.clicked() {
+            if pointer.and_then(|p| self.curve_part_at(p)).is_some() {
+                return;
+            }
             self.selected = pointer.and_then(|p| self.pick(p)).into_iter().collect();
             return;
         }
         if let Some(p) = press {
+            if let Some((id, anchor, part)) = self.curve_part_at(p) {
+                self.checkpoint();
+                self.drag = Drag::Handle { id, anchor, part };
+            }
+        }
+        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.drag, pointer) {
+            let (id, k, part) = (*id, *anchor, *part);
+            let world = self.snapped(self.to_world(p));
+            // Alt breaks a smooth anchor's handles apart.
+            let alt = response.ctx.input(|i| i.modifiers.alt);
+            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                if let Prim::Bezier { anchors, .. } = &mut v.prim {
+                    if let Some(a) = anchors.get_mut(k) {
+                        crate::bezier::drag(a, part, world, alt);
+                    }
+                }
+                v.paths = v.prim.paths();
+            }
+            if response.drag_stopped() {
+                self.drag = Drag::None;
+            }
+            return;
+        }
+        if let Some(p) = press {
             let mut best: Option<(f32, u64, usize, usize)> = None;
-            for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            // Curves are edited by their anchors and handles, not the points drawn along them.
+            for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && !matches!(v.prim, Prim::Bezier { .. })) {
                 for (pi, path) in v.paths.iter().enumerate() {
                     for (ni, n) in path.pts.iter().enumerate() {
                         let d = (self.to_screen(*n) - p).length();
@@ -1257,10 +1322,34 @@ impl App {
             }
         }
         if self.tool == Tool2::Nodes {
+            let blue = Color32::from_rgb(40, 80, 220);
             for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+                if let Prim::Bezier { anchors, .. } = &v.prim {
+                    // A curve: its anchors, each with its handles on thin lines.
+                    for a in anchors {
+                        let at = self.to_screen(a.at);
+                        for h in [a.back, a.on] {
+                            if h != a.at {
+                                let hs = self.to_screen(h);
+                                painter.line_segment([at, hs], Stroke::new(1.0, Color32::from_rgb(120, 130, 150)));
+                                painter.circle_filled(hs, 3.5, Color32::WHITE);
+                                painter.circle_stroke(hs, 3.5, Stroke::new(1.2, blue));
+                            }
+                        }
+                    }
+                    for a in anchors {
+                        let at = self.to_screen(a.at);
+                        if a.smooth {
+                            painter.circle_filled(at, 4.0, blue);
+                        } else {
+                            painter.rect_filled(Rect::from_center_size(at, vec2(7.0, 7.0)), CornerRadius::ZERO, blue);
+                        }
+                    }
+                    continue;
+                }
                 for n in v.paths.iter().flat_map(|p| p.pts.iter()) {
                     let r = Rect::from_center_size(self.to_screen(*n), vec2(6.0, 6.0));
-                    painter.rect_filled(r, CornerRadius::ZERO, Color32::from_rgb(40, 80, 220));
+                    painter.rect_filled(r, CornerRadius::ZERO, blue);
                 }
             }
         }
