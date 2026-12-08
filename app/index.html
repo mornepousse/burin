@@ -26,8 +26,8 @@
   // kept with a new one: they must come from the same build.
   const message = document.getElementById("message");
   try {
-    const { default: init, start } = await import("./burin.js?v=758d20a73483");
-    await init({ module_or_path: "./burin_bg.wasm?v=758d20a73483" });
+    const { default: init, start } = await import("./burin.js?v=614a0c728cac");
+    await init({ module_or_path: "./burin_bg.wasm?v=614a0c728cac" });
     start("burin");
     document.getElementById("status").classList.add("hidden");
   } catch (e) {
