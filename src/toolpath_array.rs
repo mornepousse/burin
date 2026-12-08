@@ -141,7 +141,7 @@ impl App {
             op.merged = true;
             op.selector = None;
             let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.push(Toolpath { op, visible: true, color, kept_moves: Some(moves.clone()), kept_steps: None, moves, face: src.face, sheet: src.sheet });
+            self.doc.toolpaths.push(Toolpath { group: src.group.clone(), op, visible: true, color, kept_moves: Some(moves.clone()), kept_steps: None, moves, face: src.face, sheet: src.sheet });
         }
         for i in &sources {
             self.doc.toolpaths[*i].visible = false;

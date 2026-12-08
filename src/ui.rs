@@ -1388,6 +1388,7 @@ impl App {
         self.preferences_window(&ctx);
         self.merge_window(&ctx);
         self.array_window(&ctx);
+        self.guide_window(&ctx);
         self.template_window(&ctx);
         self.support_window(&ctx);
         self.help_window(&ctx);
@@ -3323,7 +3324,12 @@ impl App {
                             self.checkpoint();
                             self.doc.toolpaths.swap(i, i - 1);
                             self.selected_tp = Some(i - 1);
+                            self.tidy_toolpath_groups();
                         }
+                    }
+                    let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.toolpath_on_side(t));
+                    if icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false).clicked() {
+                        self.group_visible_toolpaths();
                     }
                 });
             });
@@ -3337,43 +3343,67 @@ impl App {
             }
             let mut clicked_edit = None;
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                // Each group under its own line, where its first toolpath is.
+                let mut shown_groups: Vec<String> = Vec::new();
                 for i in 0..self.doc.toolpaths.len() {
                     if !self.doc.toolpath_on_side(&self.doc.toolpaths[i]) {
                         continue;
                     }
-                    ui.horizontal(|ui| {
-                        ui.add_space(4.0);
-                        ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
-                        let kind = self.doc.toolpaths[i].op.kind;
-                        let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                        icons::paint(ui.painter(), r, crate::panels::op_icon(kind), true);
-                        label_widget(&kind_resp, kind.title());
-                        kind_resp.on_hover_text(kind.title());
-                        let name = self.doc.toolpaths[i].op.name.clone();
-                        let selected = self.selected_tp == Some(i);
-                        let behind = self.behind.contains(&i);
-                        let colour = if behind { theme::ERROR } else if selected { ACCENT } else { TEXT() };
-                        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
-                        let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click());
-                        if selected {
-                            ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
+                    if let Some(g) = self.doc.toolpaths[i].group.clone() {
+                        if shown_groups.contains(&g) {
+                            continue;
                         }
-                        ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
-                        label_widget(&resp, &name);
-                        let resp = if behind { resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready.")) } else { resp };
-                        if resp.clicked() {
-                            self.selected_tp = Some(i);
+                        shown_groups.push(g.clone());
+                        if self.group_header(ui, &g) {
+                            let members: Vec<usize> = (i..self.doc.toolpaths.len()).filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k])).collect();
+                            for k in members {
+                                self.toolpath_row(ui, k, 22.0, &mut clicked_edit);
+                            }
                         }
-                        if resp.double_clicked() {
-                            clicked_edit = Some(i);
-                        }
-                    });
+                        continue;
+                    }
+                    self.toolpath_row(ui, i, 4.0, &mut clicked_edit);
                 }
             });
             if let Some(i) = clicked_edit {
                 self.selected_tp = Some(i);
                 self.edit_toolpath();
             }
+        });
+    }
+
+    /// One toolpath's line in the list, set in by `indent`.
+    fn toolpath_row(&mut self, ui: &mut Ui, i: usize, indent: f32, clicked_edit: &mut Option<usize>) {
+        if i >= self.doc.toolpaths.len() {
+            return;
+        }
+        ui.horizontal(|ui| {
+            ui.add_space(indent);
+            ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
+            let kind = self.doc.toolpaths[i].op.kind;
+            let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+            icons::paint(ui.painter(), r, crate::panels::op_icon(kind), true);
+            label_widget(&kind_resp, kind.title());
+            kind_resp.on_hover_text(kind.title());
+            let name = self.doc.toolpaths[i].op.name.clone();
+            let selected = self.selected_tp == Some(i);
+            let behind = self.behind.contains(&i);
+            let colour = if behind { theme::ERROR } else if selected { ACCENT } else { TEXT() };
+            let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
+            let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click());
+            if selected {
+                ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
+            }
+            ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
+            label_widget(&resp, &name);
+            let resp = if behind { resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready.")) } else { resp };
+            if resp.clicked() {
+                self.selected_tp = Some(i);
+            }
+            if resp.double_clicked() {
+                *clicked_edit = Some(i);
+            }
+            resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
         });
     }
 

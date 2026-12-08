@@ -207,7 +207,7 @@ impl App {
         let moves = Arc::new(moves);
         self.checkpoint();
         let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-        self.doc.toolpaths.push(Toolpath { op, visible: true, color, moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+        self.doc.toolpaths.push(Toolpath { group: None, op, visible: true, color, moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.screen = Screen::Work;
         self.right_open = true;

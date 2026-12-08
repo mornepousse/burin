@@ -43,6 +43,8 @@ mod pencil;
 mod nodes;
 mod toolpath_array;
 mod sheets;
+mod guides;
+mod tpgroups;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1545,6 +1547,29 @@ fn open_state(app: &mut App, state: &str) {
             op.paths.clear();
             op.source.clear();
             app.template_waiting = Some(templates::Waiting { items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }], missing: vec!["Outlines".into()] });
+        }
+        "guideprops" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
+            app.doc.guides.push(snap::Guide::straight(false, h / 3.0));
+            let mut g = snap::Guide::straight(true, w / 3.0);
+            g.pivot = h / 3.0;
+            g.set_angle(60.0);
+            app.doc.guides.push(g);
+            app.guide_form = Some(1);
+        }
+        "tpgroups" => {
+            app.load_sample();
+            app.view3d = false;
+            app.persona = app::Persona::Machining;
+            app.right_open = true;
+            app.right = RightMode::List;
+            if let Some(t) = app.doc.toolpaths.last_mut() {
+                t.visible = false;
+            }
+            app.group_visible_toolpaths();
         }
         "toolpatharray" => {
             app.load_sample();

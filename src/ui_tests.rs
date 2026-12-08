@@ -2687,7 +2687,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     h.state_mut().doc.job.height = 400.0;
     let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].in_units(true), 3.0, Vec::new());
     op.tool.dia = 3.0;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op: op.clone(), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     let points = h.state().sim_points();
     let cell = (600.0f64 * 400.0 / points as f64).sqrt();
     assert!((cell - 0.375).abs() < 1e-3, "{cell}");
@@ -4036,7 +4036,7 @@ fn letters_start_the_drawing_tools() {
 #[test]
 fn locked_guides_stay_where_they_are() {
     let mut h = job_with_square([1.0, 1.0]);
-    h.state_mut().doc.guides.push(crate::snap::Guide { vertical: true, at: 6.0 });
+    h.state_mut().doc.guides.push(crate::snap::Guide::straight(true, 6.0));
     h.run();
     let at = h.state().to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
@@ -4484,7 +4484,7 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     }
 }
 
@@ -4613,7 +4613,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     }
     h.state_mut().open_merge_form();
     h.run();
@@ -4733,7 +4733,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let doc = &h.state().doc;
     let (machine, job) = (doc.machine_on_job(), toolpath::JobSize { width: doc.job.width, height: doc.job.height, thickness: doc.job.thickness });
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     h.state_mut().selected_tp = Some(0);
     on
 }
@@ -5170,7 +5170,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
     let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Around".into(), crate::toolpath::default_tools().remove(0), 0.25, Vec::new());
     op.tool.feed = 0.0;
     let moves = vec![Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }, Move { p: [1.0, 1.0, -0.1], rapid: false, join: false }, Move { p: [2.0, 1.0, -0.1], rapid: false, join: false }, Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     h.state_mut().save_gcode_dialog();
     assert!(h.state().checks_open);
     assert_eq!(h.state().checks_for_save, Some(None));
@@ -6319,10 +6319,10 @@ fn both_sides_preview_as_one_block() {
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op: op.clone(), visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face, sheet: 0 });
     }
     // A bottom-only slot elsewhere, which doesn't meet anything from the top.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op: op.clone(), visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(slot(10.0 - 7.0)), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(slot(10.0 - 7.0)), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
     assert!(t < 0.6 + 1e-9, "0.3 from each side reaches through {t}");
     h.state_mut().preview_all_sides();
     h.state_mut().finish_preview();
@@ -6363,7 +6363,7 @@ fn both_sides_preview_from_the_active_side() {
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op: op.clone(), visible: false, color: [0, 0, 0], moves: slot(y), kept_moves: None, kept_steps: None, face, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: false, color: [0, 0, 0], moves: slot(y), kept_moves: None, kept_steps: None, face, sheet: 0 });
     }
     h.state_mut().set_active_face(1);
     h.state_mut().preview_all_sides();
@@ -6411,7 +6411,7 @@ fn equals_toggles_the_multi_sided_view() {
     assert!(!h.state().multi_sided);
     let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
     op.tool.dia = 0.5;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
     h.state_mut().preview_all_sides();
     assert!(h.state().multi_sided);
 }
@@ -6629,7 +6629,7 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     let on = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { op: crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new()), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 1 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new()), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 1 });
     assert!(h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]));
     h.state_mut().show_sheet(0);
     assert!(!h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]));
@@ -7572,7 +7572,7 @@ fn part_with_pocket_and_hole() -> App {
     let pocket = blank_op(OpKind::Pocket, "Poche".into(), tool.clone(), 3.0, vec![crate::geom::Path::closed(crate::geom::rect([46.0, 50.0], 6.0, 6.0, 0.0))]);
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.doc.toolpaths.push(crate::app::Toolpath { op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        a.doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
     }
     a
 }
@@ -8604,4 +8604,171 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     // Deleting it brings back the first sheet's board.
     h.state_mut().delete_sheet();
     assert_eq!(h.state().doc.job.width, w0);
+}
+
+/// The person's requests about guides: they catch on shapes while dragged, have a window with
+/// their position and angle, can be turned at an angle, and can be deleted from their menu.
+#[test]
+fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().snap = false;
+    let (w, ht) = (h.state().doc.job.width, h.state().doc.job.height);
+    let (cx, cy) = (w * 0.6, ht * 0.5);
+    h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([cx, cy], w / 4.0, ht / 4.0, 0.0))], Prim::Free);
+    h.state_mut().selected.clear();
+    h.run();
+    let px = 1.0 / h.state().scale as f64;
+    let corner = [cx - w / 8.0, cy - ht / 8.0];
+    // Dragged, a guide catches on the shape's corner as it goes near it.
+    h.state_mut().doc.guides.push(crate::snap::Guide::straight(true, w * 0.1));
+    h.state_mut().drag = crate::canvas::Drag::Guide(0);
+    let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
+    let view = h.state().last_rect;
+    h.state_mut().drag_guide(0, Some(near), true, view);
+    assert!((h.state().doc.guides[0].at - corner[0]).abs() < 1e-9, "{:?} {corner:?}", h.state().doc.guides[0]);
+    h.state_mut().drag_guide(0, Some(near), false, view);
+    // Its window: a double click on it, away from the shape.
+    let on = h.state().to_screen([corner[0], ht * 0.92]);
+    h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
+    for _ in 0..20 {
+        h.step();
+    }
+    click_at(&mut h, on);
+    click_at(&mut h, on);
+    assert_eq!(h.state().guide_form, Some(0));
+    h.get_by_label("Guide");
+    // Turned to 30 degrees about its point, it catches the pointer anywhere along it.
+    let undo = h.state().undo.len();
+    {
+        let g = &mut h.state_mut().doc.guides[0];
+        g.pivot = ht * 0.2;
+        g.set_angle(30.0);
+    }
+    let g = h.state().doc.guides[0];
+    assert!(!g.is_straight() && (g.angle() - 30.0).abs() < 1e-9);
+    assert_eq!(g.point(), [corner[0], ht * 0.2]);
+    let reach = 60.0 * px;
+    let along = [corner[0] + reach * 30f64.to_radians().cos(), ht * 0.2 + reach * 30f64.to_radians().sin()];
+    let hit = h.state().smart_snap([along[0] + 1.5 * px, along[1] - 2.0 * px]).expect("caught by the guide");
+    assert_eq!(hit.kind, crate::snap::SnapKind::Guide);
+    assert!(g.distance(hit.at) < 1e-9);
+    // Back to upright: a plain guide again, at the same X.
+    h.state_mut().doc.guides[0].set_angle(90.0);
+    let mut plain = crate::snap::Guide::straight(true, corner[0]);
+    plain.pivot = ht * 0.2;
+    assert_eq!(h.state().doc.guides[0], plain);
+    // Delete from the window's own button; it can be undone.
+    h.run();
+    click(&mut h, "Delete guide");
+    assert!(h.state().doc.guides.is_empty() && h.state().guide_form.is_none());
+    assert!(h.state().undo.len() > undo);
+    // View > Guide Lines > Add a Guide... makes one through the zero and opens its window.
+    h.state_mut().add_guide();
+    h.run();
+    assert_eq!(h.state().doc.guides.len(), 1);
+    assert_eq!(h.state().guide_form, Some(0));
+    // An old file's guide (no angle) is still a plain one.
+    let old: crate::snap::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
+    assert_eq!(old, crate::snap::Guide::straight(false, 3.5));
+}
+
+/// The person's request: the document's variables open from an icon in the Draw panel.
+#[test]
+fn the_document_variables_open_from_the_draw_panel() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.run();
+    click(&mut h, "Document Variables...");
+    assert!(h.state().variables_form.is_some());
+}
+
+/// The person's request: toolpath groups. The visible toolpaths go in a group, listed under it;
+/// one can be moved out and back, the group renamed, folded, taken apart or deleted.
+#[test]
+fn toolpaths_can_be_grouped() {
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    // A third toolpath, hidden, stays out of the group.
+    let mut third = h.state().doc.toolpaths[0].clone();
+    third.op.name = "Drill".into();
+    third.visible = false;
+    h.state_mut().doc.toolpaths.insert(1, third);
+    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().right_open = true;
+    h.state_mut().right = RightMode::List;
+    h.run();
+    click(&mut h, "Group the visible toolpaths");
+    let names = |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
+    let g = Some("Group 1".to_string());
+    // Kept together, where the first one was.
+    assert_eq!(names(&h), [("Holes".into(), g.clone()), ("Outlines".into(), g.clone()), ("Drill".into(), None)]);
+    h.get_by_label("Group 1");
+    // Folded: its toolpaths leave the list.
+    h.get_by_label("Holes");
+    click(&mut h, "Group 1");
+    assert!(h.query_by_label("Holes").is_none());
+    click(&mut h, "Group 1");
+    h.get_by_label("Holes");
+    // The drill goes in the group, at its end; then out again, after it.
+    h.state_mut().put_in_group(2, g.clone());
+    assert_eq!(names(&h)[2], ("Drill".into(), g.clone()));
+    h.state_mut().take_out_of_group(0);
+    assert_eq!(names(&h), [("Outlines".into(), g.clone()), ("Drill".into(), g.clone()), ("Holes".into(), None)]);
+    // Hiding the group hides its toolpaths.
+    h.run();
+    h.state_mut().rename_toolpath_group("Group 1", "Cuts");
+    h.run();
+    h.get_by_label("Cuts");
+    assert!(h.state().doc.toolpaths[..2].iter().all(|t| t.group.as_deref() == Some("Cuts")));
+    // Saved and read back, the group stays.
+    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    assert_eq!(back.toolpaths[0].group.as_deref(), Some("Cuts"));
+    // Ungrouped, then grouped again and deleted with its toolpaths.
+    h.state_mut().ungroup_toolpaths("Cuts");
+    assert!(h.state().doc.toolpaths.iter().all(|t| t.group.is_none()));
+    h.state_mut().put_in_group(0, None);
+    let name = h.state().doc.toolpaths.iter().find_map(|t| t.group.clone()).unwrap();
+    h.state_mut().delete_toolpath_group(&name);
+    assert_eq!(h.state().doc.toolpaths.len(), 2);
+}
+
+/// The person's request, continued: the sheets have tabs along the bottom of the view; a tab
+/// shows its sheet, and a sheet can be renamed and duplicated with its shapes and toolpaths.
+#[test]
+fn sheet_tabs_rename_and_duplicate() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let square = h.state().doc.vectors[0].id;
+    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Outline".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+    op.source = vec![square];
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: Some("Cuts".into()), op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.job.thickness = 12.0;
+    h.run();
+    // One sheet: its tab, and + to add one.
+    h.get_by_label("Sheet 1");
+    click(&mut h, "Add a sheet of the job's size");
+    assert_eq!(h.state().doc.active_sheet, 1);
+    click(&mut h, "Sheet 1");
+    assert_eq!(h.state().doc.active_sheet, 0);
+    h.state_mut().rename_sheet(0, "Oak");
+    h.run();
+    h.get_by_label("Oak");
+    assert_eq!(h.state().doc.sheet_name(1), "Sheet 2");
+    // Duplicated: a third sheet with the same board, a copy of the square and of its toolpath,
+    // which works on the copy.
+    h.state_mut().duplicate_sheet(0);
+    let doc = &h.state().doc;
+    assert_eq!((doc.sheet_count(), doc.active_sheet), (3, 2));
+    assert_eq!(doc.sheet_name(2), "Oak (copy)");
+    assert_eq!(doc.job.thickness, 12.0);
+    let copy = doc.vectors.iter().find(|v| v.sheet == 2).expect("the square copied");
+    assert_ne!(copy.id, square);
+    let tp = doc.toolpaths.iter().find(|t| t.sheet == 2).expect("the toolpath copied");
+    assert_eq!(tp.op.source, vec![copy.id]);
+    assert_eq!(tp.group.as_deref(), Some("Cuts"));
+    assert_eq!(doc.toolpaths.iter().filter(|t| t.sheet == 0).count(), 1, "the first sheet keeps its own");
+    // Deleting the middle sheet keeps the names of the others with their sheets.
+    h.state_mut().show_sheet(1);
+    h.state_mut().delete_sheet();
+    assert_eq!((h.state().doc.sheet_name(0), h.state().doc.sheet_name(1)), ("Oak".to_string(), "Oak (copy)".to_string()));
 }

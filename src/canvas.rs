@@ -470,13 +470,20 @@ impl App {
             // The shape under the pointer is what the menu is about, unless it is already among
             // the chosen ones.
             if response.secondary_clicked() {
-                if let Some(id) = response.interact_pointer_pos().and_then(|p| self.pick(p)) {
+                let at = response.interact_pointer_pos();
+                let shape = at.and_then(|p| self.pick(p));
+                if let Some(id) = shape {
                     if !self.selected.contains(&id) {
                         self.selected = vec![id];
                     }
                 }
+                // On a guide with no shape under it: the guide's own menu.
+                self.menu_guide = if shape.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
             }
-            response.context_menu(|ui| self.canvas_menu(ui));
+            response.context_menu(|ui| match self.menu_guide {
+                Some(i) => self.guide_menu(ui, i),
+                None => self.canvas_menu(ui),
+            });
             // For a picture of a menu: BURIN_MENU_SHOT=1 shows the right-click menu open in the
             // middle of the view, BURIN_MENU_SHOT=edit or file a menu of the top bar.
             if let Some(which) = std::env::var_os("BURIN_MENU_SHOT") {
@@ -506,7 +513,7 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.show_guides = true;
-                self.doc.guides.push(crate::snap::Guide { vertical, at: -1e6 });
+                self.doc.guides.push(crate::snap::Guide::straight(vertical, -1e6));
                 self.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }
@@ -515,6 +522,7 @@ impl App {
             self.drag_guide(index, at, down, sheet_rect);
         }
         self.paint_sheet(ui, sheet_rect);
+        self.sheet_tabs(ui, sheet_rect);
         self.paint_rulers(ui, full, sheet_rect);
         self.scrollbars(ui, sheet_rect);
     }
@@ -550,6 +558,13 @@ impl App {
         if self.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
             self.place_tabs(response, press, pointer);
             return;
+        }
+        // A double click on a guide opens its window, unless a tool or a shape comes first.
+        if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
+            if let Some(i) = pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.any_guide_at(p)) {
+                self.open_guide(i);
+                return;
+            }
         }
         // An existing guide can be picked up, unless a tool or a shape comes first.
         if let Some(p) = press {

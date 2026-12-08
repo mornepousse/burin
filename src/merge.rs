@@ -91,7 +91,7 @@ impl App {
         }
         let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
         self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", chosen.len(), op.name);
-        self.doc.toolpaths.push(Toolpath { op, visible: true, color, kept_moves: Some(moves.clone()), kept_steps: None, moves, face: self.doc.active_face, sheet: self.doc.active_sheet });
+        self.doc.toolpaths.push(Toolpath { group: None, op, visible: true, color, kept_moves: Some(moves.clone()), kept_steps: None, moves, face: self.doc.active_face, sheet: self.doc.active_sheet });
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.reset_preview();
         Ok(())

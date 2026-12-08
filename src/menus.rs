@@ -1313,6 +1313,9 @@ impl App {
         ui.checkbox(&mut self.show_toolpaths, tr("Show Toolpaths"));
         ui.menu_button(tr("Guide Lines"), |ui| {
             ui.checkbox(&mut self.show_guides, tr("Show Guides")).on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
+            if entry(ui, "Add a Guide...", true, None) {
+                self.add_guide();
+            }
             if entry(ui, "Remove All Guides", !self.doc.guides.is_empty(), None) {
                 self.checkpoint();
                 self.doc.guides.clear();

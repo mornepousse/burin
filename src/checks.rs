@@ -326,7 +326,7 @@ mod tests {
         let mut moves = vec![Move { p: [0.0, 0.0, 20.0], rapid: true, join: false }];
         moves.extend(points.iter().map(|(p, rapid)| Move { p: *p, rapid: *rapid, join: false }));
         moves.push(Move { p: [0.0, 0.0, 20.0], rapid: true, join: false });
-        Toolpath { op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
+        Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
     }
 
     fn job() -> Job {
@@ -353,7 +353,7 @@ mod tests {
         let size = toolpath::JobSize { width: 100.0, height: 100.0, thickness: 18.0 };
         let moves = toolpath::generate(&op, machine(), &size, None).unwrap();
         let _ = units;
-        Toolpath { op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
+        Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
     }
 
     #[test]

@@ -324,6 +324,10 @@ impl App {
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
+                let vars_open = self.variables_form.is_some();
+                if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
+                    self.open_variables();
+                }
                 if !self.doc.constraints.is_empty() {
                     ui.label(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()));
                 }
@@ -699,7 +703,8 @@ impl App {
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
     fn sheets_bar(&mut self, ui: &mut Ui) {
         let count = self.doc.sheet_count();
-        let name = |i: usize| tf!("Sheet {}", i + 1);
+        let names: Vec<String> = (0..count).map(|i| self.doc.sheet_name(i)).collect();
+        let name = |i: usize| names[i].clone();
         ui.horizontal(|ui| {
             bold(ui, crate::i18n::tr("Sheet"));
             let mut showing = self.doc.active_sheet as usize;

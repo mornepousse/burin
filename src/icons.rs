@@ -7,7 +7,7 @@ pub enum Icon {
     New, Open, Save, Import, Export,
     SelectAll, Cut, Copy, Paste, Undo, Redo,
     Circle, Ellipse, Rect, Polygon, Star,
-    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart,
+    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart, Variables, TpGroup,
     Move, Scale, Rotate, Mirror, Align,
     Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete,
     Offset, BlockCopy, CircularCopy,
@@ -294,6 +294,20 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             }
             handle(-9.5, 5.0);
             handle(9.5, 5.0);
+        }
+        Icon::Variables => {
+            // A named value: {x} on a small card.
+            boxed(-11.0, -8.0, 11.0, 8.0, SLATE_EDGE, 1.0);
+            line(&[(-4.0, -6.0), (-6.0, -5.0), (-6.0, -1.0), (-8.0, 0.0), (-6.0, 1.0), (-6.0, 5.0), (-4.0, 6.0)], BLACK, 1.3);
+            line(&[(4.0, -6.0), (6.0, -5.0), (6.0, -1.0), (8.0, 0.0), (6.0, 1.0), (6.0, 5.0), (4.0, 6.0)], BLACK, 1.3);
+            line(&[(-2.5, -3.0), (2.5, 3.0)], TEAL, 2.0);
+            line(&[(2.5, -3.0), (-2.5, 3.0)], TEAL, 2.0);
+        }
+        Icon::TpGroup => {
+            // A folder holding two toolpaths.
+            closed(&[(-11.0, -7.0), (-4.0, -7.0), (-2.0, -5.0), (11.0, -5.0), (11.0, 8.0), (-11.0, 8.0)], SLATE_EDGE, 1.2);
+            line(&[(-7.0, 0.0), (7.0, 0.0)], TEAL, 1.8);
+            line(&[(-7.0, 4.0), (4.0, 4.0)], TEAL, 1.8);
         }
         Icon::NodeSharp => {
             // Two straight lines meeting at a corner point.

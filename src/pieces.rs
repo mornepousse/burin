@@ -225,7 +225,7 @@ impl App {
         for (op, color) in ops {
             match toolpath::generate(&op, machine, &job, self.model.as_ref()) {
                 Ok(moves) if moves.is_empty() => return Err(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", op.name)),
-                Ok(moves) => made.push(Toolpath { op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet }),
+                Ok(moves) => made.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(moves), kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet }),
                 Err(why) => return Err(format!("{}: {why}", op.name)),
             }
         }

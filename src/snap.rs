@@ -45,11 +45,104 @@ pub struct SnapHit {
     pub along: [Option<P>; 2],
 }
 
-/// A straight line across the job to draw against.
+/// A straight line across the job to draw against: up and down (`vertical`, at an X) or across
+/// (at a Y), or turned by `turn` degrees about a point on it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Guide {
     pub vertical: bool,
     pub at: f64,
+    /// Where along it the guide turns about (a Y for an upright guide, an X for one across).
+    #[serde(default, skip_serializing_if = "is_nothing")]
+    pub pivot: f64,
+    /// Degrees it is turned from upright, or from across, anticlockwise.
+    #[serde(default, skip_serializing_if = "is_nothing")]
+    pub turn: f64,
+    /// A locked guide stays where it is: it can't be dragged.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+}
+
+fn is_nothing(v: &f64) -> bool {
+    *v == 0.0
+}
+
+impl Guide {
+    pub fn straight(vertical: bool, at: f64) -> Self {
+        Guide { vertical, at, pivot: 0.0, turn: 0.0, locked: false }
+    }
+
+    /// A point it goes through.
+    pub fn point(&self) -> P {
+        if self.vertical { [self.at, self.pivot] } else { [self.pivot, self.at] }
+    }
+
+    /// Its direction, in degrees from the X axis.
+    pub fn angle(&self) -> f64 {
+        (if self.vertical { 90.0 } else { 0.0 }) + self.turn
+    }
+
+    /// Whether it runs straight up or straight across.
+    pub fn is_straight(&self) -> bool {
+        self.turn.abs() < 1e-9
+    }
+
+    fn dir(&self) -> P {
+        let a = self.angle().to_radians();
+        [a.cos(), a.sin()]
+    }
+
+    /// How far `p` is from it.
+    pub fn distance(&self, p: P) -> f64 {
+        let (o, d) = (self.point(), self.dir());
+        ((p[0] - o[0]) * d[1] - (p[1] - o[1]) * d[0]).abs()
+    }
+
+    /// The point on it nearest `p`.
+    pub fn nearest(&self, p: P) -> P {
+        let (o, d) = (self.point(), self.dir());
+        let t = (p[0] - o[0]) * d[0] + (p[1] - o[1]) * d[1];
+        [o[0] + d[0] * t, o[1] + d[1] * t]
+    }
+
+    /// Moves it so it goes through `p`, keeping its angle.
+    pub fn through(&mut self, p: P) {
+        if self.vertical {
+            (self.at, self.pivot) = (p[0], if self.is_straight() { self.pivot } else { p[1] });
+        } else {
+            (self.at, self.pivot) = (p[1], if self.is_straight() { self.pivot } else { p[0] });
+        }
+    }
+
+    /// Turns it to `degrees` from the X axis about the point it goes through. Upright and across
+    /// become plain upright and across guides again.
+    pub fn set_angle(&mut self, degrees: f64) {
+        let p = self.point();
+        let a = degrees.rem_euclid(180.0);
+        if (a - 90.0).abs() < 1e-9 {
+            *self = Guide { vertical: true, at: p[0], pivot: p[1], turn: 0.0, locked: self.locked };
+        } else if a < 1e-9 || (a - 180.0).abs() < 1e-9 {
+            *self = Guide { vertical: false, at: p[1], pivot: p[0], turn: 0.0, locked: self.locked };
+        } else {
+            self.turn = a - if self.vertical { 90.0 } else { 0.0 };
+        }
+    }
+
+    /// Where it crosses `rect` (a screen rectangle), given how the world maps to the screen.
+    pub fn ends_in(&self, rect: Rect, to_screen: impl Fn(P) -> egui::Pos2) -> Option<[egui::Pos2; 2]> {
+        let o = to_screen(self.point());
+        let far = to_screen({
+            let (p, d) = (self.point(), self.dir());
+            [p[0] + d[0], p[1] + d[1]]
+        });
+        let d = far - o;
+        if d.length() < 1e-9 {
+            return None;
+        }
+        let d = d / d.length();
+        let reach = rect.width() + rect.height() + (o - rect.center()).length();
+        let (a, b) = (o - d * reach, o + d * reach);
+        Some([a, b])
+    }
 }
 
 /// A point on the circle `c`, `r` from it, at each quarter turn.
@@ -150,8 +243,19 @@ impl App {
         let px = 1.0 / self.scale as f64;
         let (reach, tight) = (8.0 * px, 5.0 * px);
         let mut guide: [Option<f64>; 2] = [None, None];
+        // A guide turned at an angle catches on the nearest point along it.
+        let mut slant: Option<P> = None;
         if self.show_guides {
-            for g in &self.doc.guides {
+            // The guide being dragged doesn't catch on itself.
+            let dragged = if let Drag::Guide(i) = self.drag { Some(i) } else { None };
+            for (i, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
+                if !g.is_straight() {
+                    if g.distance(w) < tight && slant.is_none_or(|s| (s[0] - w[0]).hypot(s[1] - w[1]) > g.distance(w)) {
+                        slant = Some(g.nearest(w));
+                    }
+                    continue;
+                }
+                let _ = i;
                 let (axis, value) = if g.vertical { (0, w[0]) } else { (1, w[1]) };
                 if (value - g.at).abs() < tight && guide[axis].is_none_or(|old| (value - g.at).abs() < (value - old).abs()) {
                     guide[axis] = Some(g.at);
@@ -159,6 +263,9 @@ impl App {
             }
         }
         if !self.snap_shapes {
+            if guide == [None, None] {
+                return slant.map(|at| SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
+            }
             return (guide[0].is_some() || guide[1].is_some()).then(|| SnapHit {
                 at: [guide[0].unwrap_or(w[0]), guide[1].unwrap_or(w[1])],
                 kind: SnapKind::Guide,
@@ -230,6 +337,9 @@ impl App {
             .min_by(|a, b| gap(*a).total_cmp(&gap(*b)))
         {
             return Some(SnapHit { at: on, kind: SnapKind::Edge, along: [None, None] });
+        }
+        if let (Some(at), [None, None]) = (slant, guide) {
+            return Some(SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
         }
         // Lining up with points elsewhere: the extensions that aren't drawn.
         let mut along: [Option<P>; 2] = [None, None];
@@ -354,7 +464,17 @@ impl App {
             return;
         }
         let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
+        let locked = Stroke::new(1.0, Color32::from_rgb(120, 140, 150));
         for g in &self.doc.guides {
+            let stroke = if g.locked || self.guides_locked { locked } else { stroke };
+            if !g.is_straight() {
+                if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
+                    painter.extend(crate::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
+                    // The point it turns about.
+                    painter.circle_stroke(self.to_screen(g.point()), 3.0, stroke);
+                }
+                continue;
+            }
             let ends = if g.vertical {
                 // On a pixel's centre, so the thin line keeps its colour.
                 let x = self.to_screen([g.at, 0.0]).x.round() + 0.5;
@@ -367,13 +487,23 @@ impl App {
         }
     }
 
-    /// The guide close to a screen position.
+    /// The guide close to a screen position that can be dragged (not locked).
     pub(crate) fn guide_at(&self, p: egui::Pos2) -> Option<usize> {
-        if !self.show_guides || self.guides_locked {
+        if self.guides_locked {
+            return None;
+        }
+        self.any_guide_at(p).filter(|i| !self.doc.guides[*i].locked)
+    }
+
+    /// The guide close to a screen position, locked or not.
+    pub(crate) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
+        if !self.show_guides {
             return None;
         }
         self.doc.guides.iter().position(|g| {
-            if g.vertical {
+            if !g.is_straight() {
+                (g.distance(self.to_world(p)) * self.scale as f64) < 5.0
+            } else if g.vertical {
                 (self.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0
             } else {
                 (self.to_screen([0.0, g.at]).y - p.y).abs() < 5.0
@@ -387,9 +517,19 @@ impl App {
         let world = self.to_world(p);
         let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
         let snap = self.snap;
+        // It catches on the points of the shapes and of the sheet (corners, middles, centres,
+        // crossings) as it goes over them; otherwise on the grid when that is on.
+        let hit = self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
+        self.snap_hit.set(hit);
         if let Some(g) = self.doc.guides.get_mut(index) {
-            let (raw, from) = if g.vertical { (world[0], zero[0]) } else { (world[1], zero[1]) };
-            g.at = if snap { from + ((raw - from) / step).round() * step } else { raw };
+            if let Some(h) = hit {
+                g.through(h.at);
+            } else if !g.is_straight() {
+                g.through(world);
+            } else {
+                let (raw, from) = if g.vertical { (world[0], zero[0]) } else { (world[1], zero[1]) };
+                g.at = if snap { from + ((raw - from) / step).round() * step } else { raw };
+            }
         }
         if !down {
             self.drag = Drag::None;
@@ -530,11 +670,11 @@ mod tests {
     #[test]
     fn guides_catch_alone_and_where_they_cross() {
         let mut a = app();
-        a.doc.guides.push(Guide { vertical: true, at: 2.3 });
+        a.doc.guides.push(Guide::straight(true, 2.3));
         let one = a.smart_snap([2.33, 7.77]).unwrap();
         assert_eq!(one.kind, SnapKind::Guide);
         near(one.at, 2.3, 7.77);
-        a.doc.guides.push(Guide { vertical: false, at: 7.7 });
+        a.doc.guides.push(Guide::straight(false, 7.7));
         let both = a.smart_snap([2.33, 7.73]).unwrap();
         assert_eq!(both.kind, SnapKind::Guide);
         near(both.at, 2.3, 7.7);
@@ -550,7 +690,7 @@ mod tests {
         let mut a = app();
         a.snap = true;
         let step = a.grid_steps().0;
-        a.doc.guides.push(Guide { vertical: true, at: 2.3 });
+        a.doc.guides.push(Guide::straight(true, 2.3));
         let p = a.snapped([2.33, 7.77]);
         assert!((p[0] - 2.3).abs() < 1e-9, "the guide decides X: {p:?}");
         assert!(((p[1] / step).round() * step - p[1]).abs() < 1e-9, "the grid decides Y: {p:?}");
@@ -561,7 +701,7 @@ mod tests {
     #[test]
     fn guides_follow_a_change_of_units_and_saving() {
         let mut a = app();
-        a.doc.guides.push(Guide { vertical: false, at: 2.0 });
+        a.doc.guides.push(Guide::straight(false, 2.0));
         let back: Doc = serde_json::from_str(&serde_json::to_string(&a.doc).unwrap()).unwrap();
         assert_eq!(back.guides, a.doc.guides);
         a.doc.set_units(Units::Mm);

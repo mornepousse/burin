@@ -4,7 +4,8 @@
 //! sheet worked on.
 
 use crate::app::*;
-use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Shape, Stroke};
+use crate::i18n::tr;
+use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};
 
 impl App {
     /// Where sheet `k` is drawn, on the screen.
@@ -30,7 +31,7 @@ impl App {
             let s = format!("{v:.2}");
             s.trim_end_matches('0').trim_end_matches('.').to_string()
         };
-        format!("{}   {} × {} × {} {}", tf!("Sheet {}", k + 1), n(job.width), n(job.height), n(job.thickness), unit)
+        format!("{}   {} × {} × {} {}", self.doc.sheet_name(k), n(job.width), n(job.height), n(job.thickness), unit)
     }
 
     /// The other sheets, greyed, with their shapes and toolpaths; and every sheet's name above it.
@@ -106,6 +107,161 @@ impl App {
             }
             let colour = if k == active { crate::theme::ACCENT } else { crate::theme::MUTED() };
             painter.text(pos2(r.left(), r.top() - 5.0), Align2::LEFT_BOTTOM, self.sheet_caption(k), FontId::proportional(12.0), colour);
+        }
+    }
+}
+
+impl App {
+    /// Gives sheet `k` a name (an empty one goes back to "Sheet n").
+    pub(crate) fn rename_sheet(&mut self, k: usize, name: &str) {
+        if k >= self.doc.sheet_count() || self.doc.sheet_name(k) == name.trim() {
+            return;
+        }
+        self.checkpoint();
+        while self.doc.sheet_names.len() <= k {
+            self.doc.sheet_names.push(String::new());
+        }
+        self.doc.sheet_names[k] = name.trim().to_string();
+        self.dirty = true;
+    }
+
+    /// A copy of sheet `k` after the last one: its material and origin, its shapes and its
+    /// toolpaths (which work on the copied shapes). The copy is shown.
+    pub(crate) fn duplicate_sheet(&mut self, k: usize) {
+        if k >= self.doc.sheet_count() || self.doc.sheet_count() >= u8::MAX as usize {
+            return;
+        }
+        self.checkpoint();
+        self.doc.keep_active_job();
+        let new = self.doc.sheet_count() as u8;
+        let job = self.doc.sheet_job(k).clone();
+        // New ids for the shapes (and what groups hold), and new pieces, so nothing is shared.
+        let mut ids: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+        let mut pieces: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+        let mut copies: Vec<Vector> = Vec::new();
+        for v in self.doc.vectors.clone().into_iter().filter(|v| v.sheet as usize == k) {
+            let mut c = v;
+            c.each_mut(&mut |m: &mut Vector| {
+                let id = self.doc.next_id;
+                self.doc.next_id += 1;
+                ids.insert(m.id, id);
+                m.id = id;
+                m.sheet = new;
+                if let Some(p) = m.piece {
+                    let fresh = *pieces.entry(p).or_insert_with(|| {
+                        let id = self.doc.next_id;
+                        self.doc.next_id += 1;
+                        id
+                    });
+                    m.piece = Some(fresh);
+                }
+            });
+            copies.push(c);
+        }
+        for (old, fresh) in &pieces {
+            if let Some(name) = self.doc.piece_names.get(old).cloned() {
+                self.doc.piece_names.insert(*fresh, name);
+            }
+        }
+        self.doc.vectors.extend(copies);
+        let toolpaths: Vec<Toolpath> = self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).cloned().map(|mut t| {
+            t.sheet = new;
+            t.op.source = t.op.source.iter().map(|id| *ids.get(id).unwrap_or(id)).collect();
+            t
+        }).collect();
+        self.doc.toolpaths.extend(toolpaths);
+        self.doc.extra_sheets += 1;
+        self.doc.sheet_jobs.push(job);
+        let name = tf!("{} (copy)", self.doc.sheet_name(k));
+        while self.doc.sheet_names.len() < new as usize {
+            self.doc.sheet_names.push(String::new());
+        }
+        self.doc.sheet_names.push(name);
+        self.show_sheet(new as usize);
+        if self.auto_fit {
+            self.last_rect = egui::Rect::NOTHING;
+        }
+        self.dirty = true;
+    }
+
+    /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
+    /// it, a right click opens its menu; + adds a sheet.
+    pub(crate) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
+        use crate::icons::Icon;
+        let count = self.doc.sheet_count();
+        let font = FontId::proportional(12.0);
+        let mut x = view.left() + 6.0;
+        let y = view.bottom() - 26.0;
+        let active = self.doc.active_sheet as usize;
+        let mut show = None;
+        for k in 0..count {
+            let name = self.doc.sheet_name(k);
+            let renaming = self.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
+            let galley = ui.painter().layout_no_wrap(name.clone(), font.clone(), crate::theme::TEXT());
+            let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
+            let r = Rect::from_min_size(pos2(x, y), vec2(w, 22.0));
+            x += w + 3.0;
+            let on = k == active;
+            let fill = if on { crate::theme::ACCENT_SOFT() } else { crate::theme::CARD() };
+            ui.painter().rect_filled(r, 5.0, fill);
+            if on {
+                ui.painter().rect_stroke(r, 5.0, Stroke::new(1.2, crate::theme::ACCENT), egui::StrokeKind::Inside);
+            }
+            if renaming {
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(2.0)));
+                let mut text = self.sheet_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+                let edit = child.add(egui::TextEdit::singleline(&mut text).desired_width(w - 8.0));
+                edit.request_focus();
+                if let Some((_, t)) = &mut self.sheet_rename {
+                    *t = text.clone();
+                }
+                if edit.lost_focus() || child.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    self.sheet_rename = None;
+                    self.rename_sheet(k, &text);
+                }
+                continue;
+            }
+            let resp = ui.interact(r, ui.scope_id().with(("sheet-tab", k)), Sense::click());
+            let colour = if on { crate::theme::TEXT() } else { crate::theme::MUTED() };
+            ui.painter().galley(pos2(r.left() + 9.0, r.center().y - galley.size().y / 2.0), galley, colour);
+            crate::ui::label_widget(&resp, &name);
+            if resp.double_clicked() {
+                self.sheet_rename = Some((k, name.clone()));
+            } else if resp.clicked() {
+                show = Some(k);
+            }
+            resp.context_menu(|ui| {
+                ui.set_min_width(220.0);
+                if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
+                    self.sheet_rename = Some((k, name.clone()));
+                    ui.close();
+                }
+                if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
+                    self.show_sheet(k);
+                    self.open_job_setup();
+                    ui.close();
+                }
+                if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate sheet")).clicked() {
+                    self.duplicate_sheet(k);
+                    ui.close();
+                }
+                if crate::ui::worded_button(ui, count > 1, Icon::Trash, tr("Delete this sheet with its shapes and toolpaths")).clicked() {
+                    self.show_sheet(k);
+                    self.delete_sheet();
+                    ui.close();
+                }
+            });
+        }
+        let plus = Rect::from_min_size(pos2(x, y), vec2(24.0, 22.0));
+        let resp = ui.interact(plus, ui.scope_id().with("sheet-add"), Sense::click()).on_hover_text(tr("Add a sheet of the job's size"));
+        ui.painter().rect_filled(plus, 5.0, if resp.hovered() { crate::theme::BUTTON_HOVER() } else { crate::theme::CARD() });
+        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::theme::TEXT());
+        crate::ui::label_widget(&resp, tr("Add a sheet of the job's size"));
+        if resp.clicked() {
+            self.add_sheet();
+        }
+        if let Some(k) = show {
+            self.show_sheet(k);
         }
     }
 }

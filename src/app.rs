@@ -411,6 +411,10 @@ pub struct Toolpath {
     /// The sheet that was showing when it was calculated (0 in every toolpath of the user's files).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub sheet: u8,
+    /// The group it's listed in, by name: a group's toolpaths stay together in the list and can be
+    /// shown, hidden or folded away together.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
 }
 
 /// Everything saved in a project file.
@@ -451,6 +455,9 @@ pub struct Doc {
     /// is only brought up to date when another sheet is shown. A sheet with none here has `job`'s.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sheet_jobs: Vec<Job>,
+    /// The names the person gave sheets, by sheet; an empty or missing one is "Sheet n".
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sheet_names: Vec<String>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -489,6 +496,7 @@ impl Default for Doc {
             active_face: 0,
             extra_sheets: 0,
             sheet_jobs: Vec::new(),
+            sheet_names: Vec::new(),
             nest_copies: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),
@@ -522,6 +530,7 @@ impl Doc {
         }
         for g in &mut self.guides {
             g.at *= k;
+            g.pivot *= k;
         }
         for b in &mut self.bitmaps {
             b.at = [b.at[0] * k, b.at[1] * k];
@@ -582,6 +591,14 @@ impl Doc {
     /// How many sheets the job has.
     pub fn sheet_count(&self) -> usize {
         1 + self.extra_sheets as usize
+    }
+
+    /// A sheet's name: the one given it, or "Sheet n".
+    pub fn sheet_name(&self, k: usize) -> String {
+        match self.sheet_names.get(k).map(|n| n.trim()) {
+            Some(n) if !n.is_empty() => n.to_string(),
+            _ => tf!("Sheet {}", k + 1),
+        }
     }
 
     /// A sheet's material and origin.
@@ -1453,6 +1470,16 @@ pub struct App {
     pub merge_form: Option<crate::merge::MergeForm>,
     /// The window copying the visible toolpaths in a grid, while open.
     pub array_form: Option<crate::toolpath_array::ArrayForm>,
+    /// The guide whose window is open.
+    pub guide_form: Option<usize>,
+    /// The guide the right-click menu is about.
+    pub menu_guide: Option<usize>,
+    /// Toolpath groups folded away in the list.
+    pub tp_folded: Vec<String>,
+    /// A toolpath group being renamed: its name, and the name being typed.
+    pub tp_group_rename: Option<(String, String)>,
+    /// A sheet being renamed from its tab: which, and the name being typed.
+    pub sheet_rename: Option<(usize, String)>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     pub rotate_centre: Option<(Vec<u64>, P)>,
@@ -1893,6 +1920,11 @@ impl Default for App {
             prefs_open: false,
             merge_form: None,
             array_form: None,
+            guide_form: None,
+            menu_guide: None,
+            tp_folded: Vec::new(),
+            tp_group_rename: None,
+            sheet_rename: None,
             merge_choices: Default::default(),
             rotate_centre: None,
             template_waiting: None,
@@ -2476,7 +2508,7 @@ impl App {
                     }
                 })
                 .collect();
-            doc.toolpaths.push(Toolpath { op, visible: true, kept_moves: Some(moves.clone()), kept_steps: Some(Arc::new(steps)), moves, color: palette[k % palette.len()], face: doc.active_face, sheet: doc.active_sheet });
+            doc.toolpaths.push(Toolpath { group: None, op, visible: true, kept_moves: Some(moves.clone()), kept_steps: Some(Arc::new(steps)), moves, color: palette[k % palette.len()], face: doc.active_face, sheet: doc.active_sheet });
         }
         // A V-Carve made with a clearing tool is saved as two toolpaths of one calculation: its own
         // ("VCarveToolpath") and the clearing tool's ("AreaClearToolpath"), which are paired
@@ -2514,14 +2546,20 @@ impl App {
                 doc.vectors.push(v);
             }
         }
-        // Guide lines: Burin's go straight up and down or across; any at another angle stays behind.
+        // Guide lines: straight up and down, across, or at an angle through their point.
         for g in &p.guides {
             let vertical = g.kind == 1 || g.direction[0].abs() < 1e-9;
             let across = g.kind == 2 || g.direction[1].abs() < 1e-9;
+            let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
             if vertical {
-                doc.guides.push(crate::snap::Guide { vertical: true, at: g.point[0] + shift[0] });
+                doc.guides.push(crate::snap::Guide::straight(true, at[0]));
             } else if across {
-                doc.guides.push(crate::snap::Guide { vertical: false, at: g.point[1] + shift[1] });
+                doc.guides.push(crate::snap::Guide::straight(false, at[1]));
+            } else if g.direction[0].is_finite() && g.direction[1].is_finite() {
+                let mut guide = crate::snap::Guide::straight(false, at[1]);
+                guide.pivot = at[0];
+                guide.set_angle(g.direction[1].atan2(g.direction[0]).to_degrees());
+                doc.guides.push(guide);
             }
         }
         if !p.notes.is_empty() {
@@ -3317,7 +3355,7 @@ impl App {
         for (o, moves) in results {
             let n = self.doc.toolpaths.len();
             let color = TOOLPATH_COLOURS[n % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.insert(index, Toolpath { op: o, visible: true, color, moves, kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+            self.doc.toolpaths.insert(index, Toolpath { group: None, op: o, visible: true, color, moves, kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
             index += 1;
         }
         self.selected_tp = Some(index - 1);
@@ -3534,6 +3572,9 @@ impl App {
         let gone = self.doc.active_sheet;
         self.doc.keep_active_job();
         self.doc.sheet_jobs.remove(gone as usize);
+        if (gone as usize) < self.doc.sheet_names.len() {
+            self.doc.sheet_names.remove(gone as usize);
+        }
         self.doc.vectors.retain(|v| v.sheet != gone);
         self.doc.toolpaths.retain(|t| t.sheet != gone);
         for v in &mut self.doc.vectors {
