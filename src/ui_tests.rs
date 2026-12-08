@@ -9241,7 +9241,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     h.run();
     click(&mut h, "Set Value");
     let c = h.state().doc.constraints[0].clone();
-    assert_eq!(h.state().dim_parts(&c).unwrap().text, "len*2 = 6.0");
+    assert_eq!(h.state().dim_parts(&c).unwrap().text, "6.0 (len*2)");
     // A plain number shows alone.
     h.state_mut().open_dimension(0);
     h.state_mut().dim_text = "5".into();
@@ -9270,25 +9270,30 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.run();
     h.get_by_label("Rotation centre");
     let middle = h.state().rotation_centre().unwrap();
-    // Moved and kept: it stays when the selection changes.
-    h.state_mut().rotate_centre = Some((vec![id], [middle[0] + 1.0, middle[1]]));
+    // Moved: the card says so.
+    h.state_mut().set_rotation_centre(Some([middle[0] + 1.0, middle[1]]));
     h.state_mut().keep_rotate_centre = true;
     h.run();
     h.get_by_label("Rotation centre (moved)");
+    // Another shape has its own centre, in its own middle; back on the first, its centre is still there.
     let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![other];
     h.run();
-    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "kept for other shapes");
-    // Back to the middle with the button.
-    click(&mut h, "To the middle");
-    assert!(h.state().rotate_centre.is_none());
     let c = h.state().rotation_centre().unwrap();
     assert!((c[0] - 2.0).abs() < 1e-9 && (c[1] - 2.0).abs() < 1e-9, "{c:?}");
-    // Not kept: another selection has its own middle.
-    h.state_mut().keep_rotate_centre = false;
-    h.state_mut().rotate_centre = Some((vec![other], [9.0, 9.0]));
+    // The person's bug: a centre set on one shape, then reset on another, is kept on the first.
+    h.state_mut().set_rotation_centre(Some([2.5, 2.5]));
+    click(&mut h, "To the middle");
     h.state_mut().selected = vec![id];
-    assert_eq!(h.state().rotation_centre(), Some(middle));
+    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "the first keeps its own");
+    // Moving the shape takes its centre along.
+    h.state_mut().translate_selected(3.0, 0.0);
+    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 4.0, middle[1]]));
+    // Put back in the middle with the button.
+    h.run();
+    click(&mut h, "To the middle");
+    let (lo, hi) = box_of(&h, id);
+    assert_eq!(h.state().rotation_centre(), Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]));
 }
 
 /// The person's report: moving a shape grabbed by its edge, its centre couldn't be put on another's.
@@ -9320,4 +9325,114 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     drag(&mut h, from, to);
     let c = centre(&h);
     assert!((c[0] - target[0]).abs() < 1e-9 && (c[1] - target[1]).abs() < 1e-9, "{c:?} vs {target:?}");
+}
+
+/// The person's request: copies of an object made with variables, a variable stepped at each
+/// copy, texts filled from the lines of a CSV with column names.
+#[test]
+fn copies_with_variables_step_and_fill_from_data() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().set_variables(vec![crate::formula::Variable { name: "a".into(), value: 10.0 }]).unwrap();
+    // A rectangle {a} wide, and a text holding {nom} and {a}.
+    let mut f = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
+    f.formulas.insert("w".into(), "{a}".into());
+    h.state_mut().left = LeftForm::Draw(f);
+    h.state_mut().apply_draw();
+    let rect = h.state().doc.vectors[0].id;
+    let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "{nom} {a}".into(), style: Default::default() };
+    let text = h.state_mut().doc.add_vector(label.paths(), label);
+    h.state_mut().left = LeftForm::None;
+    h.state_mut().selected = vec![rect, text];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        f.steps = vec![("a".into(), 10.0)];
+        f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
+        f.titles = true;
+        f.step = [40.0, 30.0];
+    }
+    h.run();
+    assert!(h.get_all_by_label("Copy with Variables").count() >= 1);
+    click(&mut h, "Make the copies");
+    let doc = &h.state().doc;
+    // Two lines of data: two copies, each a rectangle and a text.
+    assert_eq!(doc.vectors.len(), 6);
+    let texts: Vec<String> = doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
+    assert_eq!(texts, ["{nom} {a}", "Martin 20", "Durand 30"]);
+    // The copies' rectangles are a = 20 and 30 wide, placed one step on each.
+    let widths: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); hi[0] - lo[0] }).collect();
+    assert_eq!(widths, [10.0, 20.0, 30.0]);
+    let middles: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); (lo[0] + hi[0]) / 2.0 }).collect();
+    assert_eq!(middles, [20.0, 60.0, 100.0]);
+    // Without column names, the columns go to the {name}s in order.
+    let (names, lines) = crate::varcopy::read_data("Martin;Anne", false);
+    assert!(names.is_empty() && lines[0][0] == "Martin");
+}
+
+/// The person's requests about dimensions and rules: Escape cancels a dimension just made; a
+/// variable typed that doesn't exist is made; the angle rule is in the menu; the last shape picked
+/// for a rule stays put; the toolpath list has a line for each sheet.
+#[test]
+fn dimension_box_rules_and_sheet_lines() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
+    use crate::constraints::{DimMode, Elem, Kind};
+    // Escape takes away a dimension just made.
+    assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
+    h.run();
+    h.run();
+    h.key_press(egui::Key::Escape);
+    h.run();
+    assert!(h.state().doc.constraints.is_empty() && h.state().dim_edit.is_none());
+    // A click on the drawing away from the box does too.
+    assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
+    h.run();
+    h.run();
+    let away = h.state().view_rect.left_bottom() + vec2(30.0, -30.0);
+    click_at(&mut h, away);
+    assert!(h.state().doc.constraints.is_empty() && h.state().dim_edit.is_none(), "{:?}", h.state().doc.constraints.len());
+    // A variable named in the box that doesn't exist is made, keeping the length (4) as it is.
+    assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
+    h.run();
+    h.state_mut().dim_text = "{side}*2".into();
+    h.run();
+    click(&mut h, "Set Value");
+    let side = h.state().doc.variables.iter().find(|v| v.name == "side").map(|v| v.value);
+    assert_eq!(side, Some(2.0));
+    assert!((h.state().doc.constraints[0].value - 4.0).abs() < 1e-9);
+    // The angle rule, from the menu.
+    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.run();
+    click(&mut h, "Rules");
+    click(&mut h, Kind::Angle.name());
+    assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
+    h.key_press(egui::Key::Escape);
+    h.run();
+    // Two lines made parallel: the first picked turns, the last stays as it was.
+    let a = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 1.0], [5.0, 2.0]])], Prim::Free);
+    let b = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 4.0], [5.0, 4.0]])], Prim::Free);
+    let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
+    assert!(h.state_mut().add_constraint(Kind::Parallel, vec![seg(a), seg(b)]));
+    let pts = |h: &Harness<'static, App>, id| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    assert_eq!(pts(&h, b), [[1.0, 4.0], [5.0, 4.0]], "the last picked stays put");
+    let pa = pts(&h, a);
+    assert!((pa[0][1] - pa[1][1]).abs() < 1e-6, "the first turned level: {pa:?}");
+    // Two sheets: the toolpath list has a line for each, named after it.
+    h.state_mut().add_sheet();
+    h.state_mut().rename_sheet(1, "Walnut");
+    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().right_open = true;
+    h.state_mut().right = RightMode::List;
+    h.run();
+    // The list's lines say "Show this sheet and its toolpaths" when pointed at; the first shows it.
+    assert!(h.get_all_by_label("Walnut").count() >= 2, "a line in the list besides the tab");
+    let lines: Vec<egui::Rect> = h.get_all_by_label("Sheet 1").map(|n| n.rect()).collect();
+    let in_list = lines.into_iter().find(|r| r.left() < 400.0).expect("the first sheet's line in the list");
+    click_at(&mut h, in_list.center());
+    assert_eq!(h.state().doc.active_sheet, 0);
 }

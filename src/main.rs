@@ -45,6 +45,7 @@ mod toolpath_array;
 mod sheets;
 mod guides;
 mod tpgroups;
+mod varcopy;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1585,6 +1586,36 @@ fn open_state(app: &mut App, state: &str) {
             app.selected = vec![id];
             app.start_draw(app::DrawKind::Rect);
         }
+        "varcopy" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
+            let mut f = app::DrawForm::new(app::DrawKind::Rect, &app.doc.job);
+            (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
+            f.formulas.insert("w".into(), "{a}".into());
+            app.left = LeftForm::Draw(f);
+            app.apply_draw();
+            app.left = LeftForm::None;
+            let rect = app.doc.vectors[0].id;
+            let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "{nom} {a}".into(), style: Default::default() };
+            let text = app.doc.add_vector(label.paths(), label);
+            app.selected = vec![rect, text];
+            app.open_var_copy();
+            if let Some(f) = app.var_copy.as_mut() {
+                f.steps = vec![("a".into(), 10.0)];
+                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
+                f.step = [110.0, 80.0];
+            }
+            if let Some(f) = app.var_copy.clone() {
+                let _ = app.make_var_copies(&f);
+            }
+            app.var_copy = app.var_copy.take();
+            app.open_var_copy();
+            if let Some(f) = app.var_copy.as_mut() {
+                f.steps = vec![("a".into(), 10.0)];
+                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
+            }
+        }
         "sketchcard" => {
             app.new_file();
             app.left = LeftForm::None;
@@ -1592,7 +1623,7 @@ fn open_state(app: &mut App, state: &str) {
             let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
             app.selected = vec![id];
             app.handles_on = Some(vec![id]);
-            app.rotate_centre = Some((vec![id], [w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
+            app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
             app.keep_rotate_centre = true;
             app.left_tab = app::LeftTab::Drawing;
         }

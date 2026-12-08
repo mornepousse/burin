@@ -252,6 +252,7 @@ pub(crate) fn relation_icon(kind: Kind) -> crate::icons::Icon {
         Kind::PointOnLine | Kind::PointOnCircle => Icon::RPointOn,
         Kind::Symmetric => Icon::RSymmetric,
         Kind::Fixed => Icon::RFixed,
+        Kind::Angle => Icon::RAngle,
         _ => Icon::RDimension,
     }
 }
@@ -1206,8 +1207,9 @@ impl App {
     }
 
     /// Remembers which end of a dimension stays put when its value changes.
+    /// The last thing picked for a rule stays put; the others move to meet it.
     fn anchor_dimension(&mut self, i: usize) {
-        self.dim_anchor = self.doc.constraints.get(i).and_then(|c| c.items.first().copied());
+        self.dim_anchor = self.doc.constraints.get(i).and_then(|c| c.items.last().copied());
     }
 
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
@@ -1330,6 +1332,7 @@ impl App {
         }
         let i = self.doc.constraints.len() - 1;
         self.open_dimension(i);
+        self.dim_new = true;
         true
     }
 
@@ -1348,8 +1351,39 @@ impl App {
         }
     }
 
+    /// Makes the variables a sum names that the document doesn't have, so that the sum comes to
+    /// `value`: one unknown is worked out (the sum taken as a straight line in it), others start at 0.
+    pub fn create_missing_variables(&mut self, sum: &str, value: f64) {
+        let mut made: Vec<String> = Vec::new();
+        loop {
+            let context = self.formula_context();
+            match crate::formula::evaluate(sum, &context) {
+                Err(crate::formula::FormulaError::Unknown(name)) if crate::formula::valid_name(&name) && !made.contains(&name) => {
+                    let with = |v: f64| {
+                        let mut c = context.clone();
+                        c.variables.push(crate::formula::Variable { name: name.clone(), value: v });
+                        crate::formula::evaluate(sum, &c).ok()
+                    };
+                    // The value of this one that gives `value`, if the others are known.
+                    let found = match (with(0.0), with(1.0)) {
+                        (Some(a), Some(b)) if (b - a).abs() > 1e-12 => (value - a) / (b - a),
+                        _ => 0.0,
+                    };
+                    self.doc.variables.push(crate::formula::Variable { name: name.clone(), value: found });
+                    made.push(name);
+                }
+                _ => break,
+            }
+        }
+        if !made.is_empty() {
+            self.dirty = true;
+            self.status = tf!("New document variable: {}", made.join(", "));
+        }
+    }
+
     /// Starts typing a new value for a dimension.
     pub fn open_dimension(&mut self, i: usize) {
+        self.dim_new = false;
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim_edit = Some(i);
             self.dim_text = if c.formula.is_empty() { crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
@@ -1368,7 +1402,7 @@ impl App {
         // Try it on a copy first: a value the other rules can't allow is simply refused.
         let mut trial = self.doc.clone();
         trial.constraints[i].value = value;
-        let anchor = trial.constraints[i].items.first().copied();
+        let anchor = trial.constraints[i].items.last().copied();
         let saved = std::mem::replace(&mut self.dim_anchor, anchor);
         let pins = self.current_pins();
         self.dim_anchor = saved;
@@ -1431,7 +1465,7 @@ impl App {
         let mut parts = self.dim_parts_of_value(c)?;
         if !c.formula.trim().is_empty() {
             let sum: String = c.formula.trim().chars().filter(|ch| *ch != '{' && *ch != '}').collect();
-            parts.text = format!("{sum} = {}", parts.text);
+            parts.text = format!("{} ({sum})", parts.text);
         }
         Some(parts)
     }
@@ -1555,7 +1589,11 @@ impl App {
         let at = self.dim_parts(c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
         let unit = if kind == Kind::Angle { crate::i18n::tr("degrees") } else { self.doc.job.unit() };
         let mut done: Option<bool> = None;
-        egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
+        // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
+        let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        // The click that made the dimension isn't a click away from its box.
+        let fresh = self.dim_focus;
+        let shown = egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
             crate::ui::bold(ui, kind.name());
             ui.horizontal(|ui| {
                 let edit = ui.add(egui::TextEdit::singleline(&mut self.dim_text).desired_width(70.0));
@@ -1581,11 +1619,32 @@ impl App {
                 }
             });
         });
+        // A click away is one on the drawing, outside the box (not on a panel's buttons).
+        let view = self.view_rect;
+        let clicked_away = !fresh && shown.as_ref().is_some_and(|w| ctx.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !w.response.rect.contains(p) && view.contains(p))));
+        if done.is_none() && (escape || clicked_away) {
+            if self.dim_new {
+                // Made a moment ago: gone again, as if it never was.
+                self.dim_edit = None;
+                self.dim_error = None;
+                self.dim_new = false;
+                self.do_undo();
+                self.status = crate::i18n::tr("Dimension cancelled.").into();
+            } else {
+                done = Some(false);
+            }
+        }
         match done {
             Some(true) => {
                 // A number, or a sum (with the document's variables), which the dimension keeps.
                 let typed = self.dim_text.trim().to_string();
                 let sum = crate::formula::is_formula(&typed);
+                // A variable named that the document doesn't have yet is made, with the value that
+                // leaves the dimension as it is.
+                if sum {
+                    let current = self.doc.constraints.get(i).map_or(0.0, |c| c.value);
+                    self.create_missing_variables(&typed, current);
+                }
                 let value = if sum { crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text()) } else { typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string()) };
                 match value {
                     Ok(v) if self.set_dimension(i, v) => {
@@ -1594,6 +1653,7 @@ impl App {
                         }
                         self.dim_edit = None;
                         self.dim_error = None;
+                        self.dim_new = false;
                     }
                     Ok(_) => self.dim_error = Some(self.status.clone()),
                     Err(why) => self.dim_error = Some(why),
@@ -1602,6 +1662,7 @@ impl App {
             Some(false) => {
                 self.dim_edit = None;
                 self.dim_error = None;
+                self.dim_new = false;
             }
             None => {}
         }
@@ -1688,7 +1749,12 @@ impl App {
         self.picks.push(e);
         if kind.want(&self.picks).is_none() {
             let items = std::mem::take(&mut self.picks);
-            self.add_constraint(kind, items);
+            // An angle is a value: its box opens to type it.
+            if self.add_constraint(kind, items) && kind.has_value() {
+                let i = self.doc.constraints.len() - 1;
+                self.open_dimension(i);
+                self.dim_new = true;
+            }
         }
     }
 
@@ -2007,7 +2073,14 @@ impl App {
             }
             let before = trial.clone();
             trial.constraints.push(rule);
-            if !solve(&mut trial, &Pins::default()) {
+            // The shapes picked first move to meet the one picked last, which stays where it is.
+            let last = items.last().map(|e| e.vector());
+            let moves_others = last.is_some_and(|l| items.iter().any(|e| e.vector() != l));
+            let pinned = Pins { vectors: last.filter(|_| moves_others).into_iter().collect(), ..Pins::default() };
+            let mut held = trial.clone();
+            if moves_others && solve(&mut held, &pinned) && !collapses(&before, &held) {
+                trial = held;
+            } else if !solve(&mut trial, &Pins::default()) {
                 return refuse(self, tf!("A {} rule can't hold together with the rules already there.", kind.name().to_lowercase()));
             }
             if collapses(&before, &trial) {
@@ -2440,7 +2513,7 @@ impl App {
                                     let c = &mut self.doc.constraints[i];
                                     if crate::ui::number_formula(ui, &mut c.value, &mut c.formula, 48.0) {
                                         changed = true;
-                                        self.dim_anchor = self.doc.constraints[i].items.first().copied();
+                                        self.dim_anchor = self.doc.constraints[i].items.last().copied();
                                     }
                                     ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
                                 }

@@ -1090,6 +1090,9 @@ impl App {
         if variables {
             self.open_variables();
         }
+        if entry(ui, "Copy with Variables", !self.selected.is_empty(), None) {
+            self.open_var_copy();
+        }
         ui.menu_button(tr("Snap Options"), |ui| {
             ui.checkbox(&mut self.snap, tr("Snap to Grid"));
             ui.checkbox(&mut self.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));

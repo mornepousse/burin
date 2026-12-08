@@ -291,36 +291,11 @@ impl crate::app::Doc {
     /// Works the shapes typed with sums out again with `context`: the shapes whose lines changed.
     /// Nothing changes when a sum can't be worked out; it says which shape.
     pub fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
-        use crate::app::{DrawForm, Vector};
         let mut changed = Vec::new();
         let mut updates: Vec<(u64, crate::app::Prim)> = Vec::new();
         for (id, sf) in &self.shape_formulas {
             let Some(v) = self.vectors.iter().find(|v| v.id == *id) else { continue };
-            let Some(kind) = DrawForm::kind_of(&v.prim) else { continue };
-            let mut f = DrawForm::new(kind, &self.job);
-            if !f.load_shape(v) {
-                continue;
-            }
-            let shape_name = |_: &Vector| kind_label(kind);
-            for (key, text) in sf.values.iter().filter(|(k, _)| !matches!(k.as_str(), "x" | "y")) {
-                let value = formula::evaluate(text, context).map_err(|e| format!("{} ({}): {}", shape_name(v), text, e.text()))?;
-                f.set_field(key, value);
-            }
-            // Its place: the chosen point of its box, counted from the job's zero.
-            if sf.values.contains_key("x") || sf.values.contains_key("y") {
-                let zero = self.job.origin();
-                let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { continue };
-                let a = crate::edit::anchor_point(lo, hi, sf.anchor);
-                let off = [a[0] - f.c[0], a[1] - f.c[1]];
-                let mut at = [a[0] - zero[0], a[1] - zero[1]];
-                for (axis, key) in ["x", "y"].iter().enumerate() {
-                    if let Some(text) = sf.values.get(*key) {
-                        at[axis] = formula::evaluate(text, context).map_err(|e| format!("{} ({}): {}", shape_name(v), text, e.text()))?;
-                    }
-                }
-                f.c = [at[0] + zero[0] - off[0], at[1] + zero[1] - off[1]];
-            }
-            if let Some(prim) = f.prim() {
+            if let Some(prim) = self.prim_with(v, sf, context)? {
                 if prim != v.prim {
                     updates.push((*id, prim));
                 }
@@ -337,6 +312,37 @@ impl crate::app::Doc {
         let ids: Vec<u64> = self.vectors.iter().map(|v| v.id).collect();
         self.shape_formulas.retain(|id, _| ids.contains(id));
         Ok(changed)
+    }
+
+    /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
+    /// shape a form draws (any more).
+    pub fn prim_with(&self, v: &crate::app::Vector, sf: &crate::app::ShapeFormulas, context: &formula::Context) -> Result<Option<crate::app::Prim>, String> {
+        use crate::app::DrawForm;
+        let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
+        let mut f = DrawForm::new(kind, &self.job);
+        if !f.load_shape(v) {
+            return Ok(None);
+        }
+        let fail = |text: &str, e: formula::FormulaError| format!("{} ({}): {}", kind_label(kind), text, e.text());
+        for (key, text) in sf.values.iter().filter(|(k, _)| !matches!(k.as_str(), "x" | "y")) {
+            let value = formula::evaluate(text, context).map_err(|e| fail(text, e))?;
+            f.set_field(key, value);
+        }
+        // Its place: the chosen point of its box, counted from the job's zero.
+        if sf.values.contains_key("x") || sf.values.contains_key("y") {
+            let zero = self.job.origin();
+            let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { return Ok(None) };
+            let a = crate::edit::anchor_point(lo, hi, sf.anchor);
+            let off = [a[0] - f.c[0], a[1] - f.c[1]];
+            let mut at = [a[0] - zero[0], a[1] - zero[1]];
+            for (axis, key) in ["x", "y"].iter().enumerate() {
+                if let Some(text) = sf.values.get(*key) {
+                    at[axis] = formula::evaluate(text, context).map_err(|e| fail(text, e))?;
+                }
+            }
+            f.c = [at[0] + zero[0] - off[0], at[1] + zero[1] - off[1]];
+        }
+        Ok(f.prim())
     }
 }
 

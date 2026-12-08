@@ -171,40 +171,43 @@ impl App {
     /// is around, and the one caught nearest decides; so its centre catches on another shape's
     /// centre, or lines up with it, wherever it was grabbed. Without a catch, the grid if it's on.
     /// `applied` is how far it has gone already.
-    pub(crate) fn move_snapped(&self, wanted: P, applied: P) -> P {
-        let Some((lo, hi)) = self.moving_bbox() else { return wanted };
+    /// Also what caught: which point of the selection on what ("Centre on Point").
+    pub(crate) fn move_snapped_saying(&self, wanted: P, applied: P) -> (P, Option<String>) {
+        let Some((lo, hi)) = self.moving_bbox() else { return (wanted, None) };
         // The box where it was before the move.
         let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let points = [mid, lo, hi, [lo[0], hi[1]], [hi[0], lo[1]], [mid[0], lo[1]], [mid[0], hi[1]], [lo[0], mid[1]], [hi[0], mid[1]]];
+        let names = [crate::i18n::tr("Centre"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side")];
         // A point, centre or crossing caught beats a line followed or a line-up.
         let rank = |k: crate::snap::SnapKind| match k {
             crate::snap::SnapKind::Point | crate::snap::SnapKind::Center | crate::snap::SnapKind::Middle | crate::snap::SnapKind::Crossing => 0,
             _ => 1,
         };
-        let mut best: Option<(usize, f64, P, crate::snap::SnapHit)> = None;
-        for p in points {
+        let mut best: Option<(usize, f64, P, crate::snap::SnapHit, &str)> = None;
+        // A little wider than the pointer's own reach: the shape's points are what's aimed with.
+        for (p, name) in points.iter().zip(names) {
             let moved = [p[0] + wanted[0], p[1] + wanted[1]];
-            let Some(hit) = self.smart_snap(moved) else { continue };
+            let Some(hit) = self.smart_snap_within(moved, 12.0) else { continue };
             let fix = [hit.at[0] - moved[0], hit.at[1] - moved[1]];
             let d = fix[0].hypot(fix[1]);
             let r = rank(hit.kind);
             if best.as_ref().is_none_or(|b| (r, d) < (b.0, b.1)) {
-                best = Some((r, d, fix, hit));
+                best = Some((r, d, fix, hit, name));
             }
         }
-        if let Some((_, _, fix, hit)) = best {
+        if let Some((_, _, fix, hit, name)) = best {
             self.snap_hit.set(Some(hit));
-            return [wanted[0] + fix[0], wanted[1] + fix[1]];
+            return ([wanted[0] + fix[0], wanted[1] + fix[1]], Some(tf!("{} on {}", name, hit.kind.label())));
         }
         self.snap_hit.set(None);
         if self.snap {
             // On the grid: its bottom left corner on a grid point.
             let corner = [lo[0] + wanted[0], lo[1] + wanted[1]];
             let on = self.snapped(corner);
-            return [on[0] - lo[0], on[1] - lo[1]];
+            return ([on[0] - lo[0], on[1] - lo[1]], None);
         }
-        wanted
+        (wanted, None)
     }
 
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
@@ -467,10 +470,8 @@ impl App {
 
     /// What the selection turns about: the middle of what moves with it, unless it has been moved.
     pub(crate) fn rotation_centre(&self) -> Option<P> {
-        if let Some((ids, c)) = &self.rotate_centre {
-            if self.keep_rotate_centre || ids == &self.selected {
-                return Some(*c);
-            }
+        if let Some(c) = self.rotate_centres.get(&self.centre_key()) {
+            return Some(*c);
         }
         let (lo, hi) = self.moving_bbox()?;
         Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])
@@ -1158,7 +1159,7 @@ impl App {
                     let shown = self.handles_on.as_deref() == Some(self.selected.as_slice());
                     self.handles_on = (!shown).then(|| self.selected.clone());
                     if !self.keep_rotate_centre {
-                        self.rotate_centre = None;
+                        self.set_rotation_centre(None);
                     }
                 }
                 (Some(id), false) => {
@@ -1228,7 +1229,10 @@ impl App {
                 let raw = self.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
                 let applied = [last[0] - start[0], last[1] - start[1]];
-                let delta = self.move_snapped(wanted, applied);
+                let (delta, caught) = self.move_snapped_saying(wanted, applied);
+                if let Some(said) = caught {
+                    self.status = said;
+                }
                 self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
                 self.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
@@ -1260,7 +1264,8 @@ impl App {
                 self.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
-                self.rotate_centre = Some((self.selected.clone(), self.snapped(self.to_world(p))));
+                let at = self.snapped(self.to_world(p));
+                self.set_rotation_centre(Some(at));
             }
             _ => {}
         }

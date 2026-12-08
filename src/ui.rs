@@ -1463,6 +1463,7 @@ impl App {
         self.merge_window(&ctx);
         self.array_window(&ctx);
         self.guide_window(&ctx);
+        self.var_copy_window(&ctx);
         self.template_window(&ctx);
         self.support_window(&ctx);
         self.help_window(&ctx);
@@ -1721,7 +1722,9 @@ impl App {
         }
         use egui::Key;
         let pressed = |k: Key| ctx.input(|i| i.key_pressed(k));
-        if pressed(Key::Escape) && self.tool == Tool2::Pencil {
+        if pressed(Key::Escape) && self.dim_edit.is_some() {
+            // The dimension's box answers Escape itself: the tool behind it stays.
+        } else if pressed(Key::Escape) && self.tool == Tool2::Pencil {
             // Escape drops a line being drawn, then leaves the pencil.
             if self.pencil_stroke.is_empty() {
                 self.tool = Tool2::Select;
@@ -3460,33 +3463,26 @@ impl App {
             let r = ui.available_rect_before_wrap();
             ui.painter().line_segment([r.left_top(), r.right_top() - vec2(0.0, 0.0)], Stroke::new(1.0, LINE()));
             ui.add_space(4.0);
-            if !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
+            if self.doc.sheet_count() < 2 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
                 let rest = ui.available_rect_before_wrap();
                 ui.painter().text(rest.center(), Align2::CENTER_CENTER, crate::i18n::tr("No Toolpaths Created Yet"), FontId::proportional(13.5), MUTED());
                 return;
             }
             let mut clicked_edit = None;
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                // Each group under its own line, where its first toolpath is.
-                let mut shown_groups: Vec<String> = Vec::new();
-                for i in 0..self.doc.toolpaths.len() {
-                    if !self.doc.toolpath_on_side(&self.doc.toolpaths[i]) {
+                // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
+                let sheets = self.doc.sheet_count();
+                for k in 0..sheets {
+                    if sheets > 1 && !self.sheet_header(ui, k) {
                         continue;
                     }
-                    if let Some(g) = self.doc.toolpaths[i].group.clone() {
-                        if shown_groups.contains(&g) {
-                            continue;
-                        }
-                        shown_groups.push(g.clone());
-                        if self.group_header(ui, &g) {
-                            let members: Vec<usize> = (i..self.doc.toolpaths.len()).filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k])).collect();
-                            for k in members {
-                                self.toolpath_row(ui, k, 22.0, &mut clicked_edit);
-                            }
-                        }
+                    if sheets > 1 && k != self.doc.active_sheet as usize {
                         continue;
                     }
-                    self.toolpath_row(ui, i, 4.0, &mut clicked_edit);
+                    if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
+                        ui.label(RichText::new(crate::i18n::tr("No Toolpaths Created Yet")).size(12.0).color(MUTED()));
+                    }
+                    self.toolpath_rows(ui, &mut clicked_edit);
                 }
                 // Dropped under the list: last, in no group.
                 let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
@@ -3506,6 +3502,52 @@ impl App {
                 self.edit_toolpath();
             }
         });
+    }
+
+    /// The toolpaths of the side being worked on, each group under its own line.
+    fn toolpath_rows(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
+        let mut shown_groups: Vec<String> = Vec::new();
+        for i in 0..self.doc.toolpaths.len() {
+            if !self.doc.toolpath_on_side(&self.doc.toolpaths[i]) {
+                continue;
+            }
+            if let Some(g) = self.doc.toolpaths[i].group.clone() {
+                if shown_groups.contains(&g) {
+                    continue;
+                }
+                shown_groups.push(g.clone());
+                if self.group_header(ui, &g) {
+                    let members: Vec<usize> = (i..self.doc.toolpaths.len()).filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k])).collect();
+                    for k in members {
+                        self.toolpath_row(ui, k, 22.0, clicked_edit);
+                    }
+                }
+                continue;
+            }
+            self.toolpath_row(ui, i, 4.0, clicked_edit);
+        }
+    }
+
+    /// A sheet's line in the toolpath list: its name and how many toolpaths it has, open when it's
+    /// the sheet shown; a click shows it. True when it's the one shown.
+    fn sheet_header(&mut self, ui: &mut Ui, k: usize) -> bool {
+        let active = k == self.doc.active_sheet as usize;
+        let count = self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).count();
+        let name = self.doc.sheet_name(k);
+        let resp = ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
+            let c = r.center();
+            let pts = if active { vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)] } else { vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)] };
+            ui.painter().add(egui::Shape::convex_polygon(pts, if active { ACCENT } else { MUTED() }, Stroke::NONE));
+            let label = ui.add(egui::Label::new(RichText::new(&name).strong().color(if active { ACCENT } else { TEXT() })).sense(Sense::click()));
+            ui.label(RichText::new(format!("({count})")).size(12.0).color(MUTED()));
+            label
+        });
+        let clicked = resp.inner.on_hover_text(crate::i18n::tr("Show this sheet and its toolpaths")).clicked();
+        if clicked && !active {
+            self.show_sheet(k);
+        }
+        active
     }
 
     /// One toolpath's line in the list, set in by `indent`.

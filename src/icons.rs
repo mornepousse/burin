@@ -7,7 +7,7 @@ pub enum Icon {
     New, Open, Save, Import, Export,
     SelectAll, Cut, Copy, Paste, Undo, Redo,
     Circle, Ellipse, Rect, Polygon, Star,
-    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart, Variables, TpGroup,
+    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart, Variables, TpGroup, RAngle,
     Move, Scale, Rotate, Mirror, Align,
     Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete,
     Offset, BlockCopy, CircularCopy,
@@ -294,6 +294,16 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             }
             handle(-9.5, 5.0);
             handle(9.5, 5.0);
+        }
+        Icon::RAngle => {
+            // Two lines from a point, and the arc of the angle between them.
+            line(&[(-9.0, 8.0), (10.0, 8.0)], TEAL, 2.0);
+            line(&[(-9.0, 8.0), (6.0, -8.0)], TEAL, 2.0);
+            let arc: Vec<(f32, f32)> = (0..=10).map(|k| {
+                let a = (k as f32 / 10.0) * 46.8_f32.to_radians();
+                (-9.0 + 10.0 * a.cos(), 8.0 - 10.0 * a.sin())
+            }).collect();
+            line(&arc, BLACK, 1.3);
         }
         Icon::Variables => {
             // A named value: {x} on a small card.

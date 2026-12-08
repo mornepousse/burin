@@ -1448,6 +1448,10 @@ pub struct App {
     pub dim_text: String,
     pub dim_focus: bool,
     pub dim_error: Option<String>,
+    /// The dimension being typed was made a moment ago: cancelling it takes it away.
+    pub dim_new: bool,
+    /// The Copy with Variables window, while open.
+    pub var_copy: Option<crate::varcopy::VarCopyForm>,
     pub dim_anchor: Option<crate::constraints::Elem>,
     pub new_fillet: Option<(u64, P, P)>,
     /// The ends the last trim made: which shape, where, and what cut them.
@@ -1553,7 +1557,9 @@ pub struct App {
     pub optimized_cache: std::cell::RefCell<Option<(u64, Vec<(usize, Toolpath)>)>>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
-    pub rotate_centre: Option<(Vec<u64>, P)>,
+    /// Where each selection turns about, once moved away from its middle: by the shapes chosen
+    /// (in order of their ids), so each shape or set of shapes keeps its own.
+    pub rotate_centres: std::collections::HashMap<Vec<u64>, P>,
     /// The rotation centre, once moved, stays where it was put: for the next clicks and for
     /// other shapes chosen, until put back in the middle.
     pub keep_rotate_centre: bool,
@@ -1933,6 +1939,8 @@ impl Default for App {
             dim_text: String::new(),
             dim_focus: false,
             dim_error: None,
+            dim_new: false,
+            var_copy: None,
             dim_anchor: None,
             new_fillet: None,
             trim_ends: Vec::new(),
@@ -2003,7 +2011,7 @@ impl Default for App {
             tp_drop: None,
             optimized_cache: Default::default(),
             merge_choices: Default::default(),
-            rotate_centre: None,
+            rotate_centres: Default::default(),
             keep_rotate_centre: false,
             template_waiting: None,
             support_open: false,
@@ -2981,6 +2989,31 @@ impl App {
     pub fn translate_selected(&mut self, dx: f64, dy: f64) {
         let ids = self.moving_ids();
         self.translate_ids(&ids, dx, dy);
+        // Its rotation centre goes along with it.
+        let key = self.centre_key();
+        if let Some(c) = self.rotate_centres.get_mut(&key) {
+            *c = [c[0] + dx, c[1] + dy];
+        }
+    }
+
+    /// What the selection's rotation centre is kept under: its shapes, in order of their ids.
+    pub(crate) fn centre_key(&self) -> Vec<u64> {
+        let mut ids = self.selected.clone();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// Moves the selection's rotation centre (or, with None, puts it back in the middle).
+    pub(crate) fn set_rotation_centre(&mut self, at: Option<P>) {
+        let key = self.centre_key();
+        match at {
+            Some(p) => {
+                self.rotate_centres.insert(key, p);
+            }
+            None => {
+                self.rotate_centres.remove(&key);
+            }
+        }
     }
 
     pub fn translate_ids(&mut self, ids: &[u64], dx: f64, dy: f64) {

@@ -24,7 +24,7 @@ pub enum SnapKind {
 }
 
 impl SnapKind {
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             SnapKind::Point => crate::i18n::tr("Point"),
             SnapKind::Middle => crate::i18n::tr("Midpoint"),
@@ -237,11 +237,16 @@ impl App {
 
     /// What the pointer at `w` catches on, nearest kind first.
     pub fn smart_snap(&self, w: P) -> Option<SnapHit> {
+        self.smart_snap_within(w, 8.0)
+    }
+
+    /// The same, catching within `reach_px` pixels (lines and line-ups a little closer).
+    pub fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
         if self.snap_held_off {
             return None;
         }
         let px = 1.0 / self.scale as f64;
-        let (reach, tight) = (8.0 * px, 5.0 * px);
+        let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;

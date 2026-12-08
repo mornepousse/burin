@@ -1,0 +1,294 @@
+//! Copy with variables: the selected shapes copied again and again in rows, each copy worked out
+//! with its own values. The document's number variables change by a step at each copy (a = a + 10),
+//! so shapes drawn with them (sizes, places) differ from copy to copy; a text holding `{name}` takes
+//! at each copy the value of that variable, or the text of the column `name` of a line of data (a CSV
+//! file, its first line the column names or not). With data, there is one copy per line.
+
+use crate::app::*;
+use crate::formula::Variable;
+use crate::i18n::tr;
+use egui::{Align2, RichText};
+
+#[derive(Clone, Debug)]
+pub struct VarCopyForm {
+    /// Copies side by side before a new row starts.
+    pub across: usize,
+    /// Rows, when there is no data (with data, as many as its lines need).
+    pub down: usize,
+    /// From one copy to the next: to the right, and down to the next row.
+    pub step: [f64; 2],
+    /// Added to each number variable at each copy, by name.
+    pub steps: Vec<(String, f64)>,
+    /// Lines of data, one per copy.
+    pub data: String,
+    /// The first line of the data holds the column names.
+    pub titles: bool,
+    pub problem: Option<String>,
+}
+
+/// The column separator a piece of data uses: tab, then semicolon, else comma.
+fn separator(data: &str) -> char {
+    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    if first.contains('\t') {
+        '\t'
+    } else if first.contains(';') {
+        ';'
+    } else {
+        ','
+    }
+}
+
+/// The data's column names (or none) and its lines, each split in columns.
+pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
+    let sep = separator(data);
+    let mut lines = data.lines().filter(|l| !l.trim().is_empty()).map(|l| l.split(sep).map(|c| c.trim().trim_matches('"').to_string()).collect::<Vec<_>>());
+    let names = if titles { lines.next().unwrap_or_default() } else { Vec::new() };
+    (names, lines.collect())
+}
+
+/// The `{name}`s a text holds, in order, each once.
+pub fn placeholders(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open..].find('}') else { break };
+        let name = rest[open + 1..open + close].trim().to_string();
+        if !name.is_empty() && !out.contains(&name) {
+            out.push(name);
+        }
+        rest = &rest[open + close + 1..];
+    }
+    out
+}
+
+/// A text with each `{name}` replaced by what `value_of` gives for it (left as it is otherwise).
+pub fn filled(text: &str, value_of: &dyn Fn(&str) -> Option<String>) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open..].find('}') else { break };
+        out.push_str(&rest[..open]);
+        let name = rest[open + 1..open + close].trim();
+        match value_of(name) {
+            Some(v) => out.push_str(&v),
+            None => out.push_str(&rest[open..open + close + 1]),
+        }
+        rest = &rest[open + close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
+impl App {
+    /// The `{name}`s in the selected texts that aren't number variables: they come from the data.
+    fn data_names(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            if let Prim::Text { text, .. } = &v.prim {
+                for name in placeholders(text) {
+                    if !self.doc.variables.iter().any(|x| x.name == name) && !out.contains(&name) {
+                        out.push(name);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    pub(crate) fn open_var_copy(&mut self) {
+        if self.selected.is_empty() {
+            self.status = tr("Select the shapes to copy first.").into();
+            return;
+        }
+        let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
+        let gap = |v: f64| ((v * 1.1) * 100.0).round() / 100.0;
+        let steps = self.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
+        self.var_copy = Some(VarCopyForm { across: 3, down: 1, step: [gap(w), gap(h)], steps, data: String::new(), titles: true, problem: None });
+    }
+
+    /// How many copies the form makes.
+    fn var_copy_count(f: &VarCopyForm) -> usize {
+        let (_, lines) = read_data(&f.data, f.titles);
+        if lines.is_empty() { f.across.max(1) * f.down.max(1) } else { lines.len() }
+    }
+
+    /// Makes the copies, or says why it can't.
+    pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
+        let chosen: Vec<Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).cloned().collect();
+        if chosen.is_empty() {
+            return Err(tr("Select the shapes to copy first.").into());
+        }
+        let (names, lines) = read_data(&f.data, f.titles);
+        let data_names = self.data_names();
+        // Without column names, the data's columns go to the {name}s in the order they come.
+        let column_of = |name: &str| -> Option<usize> { if f.titles { names.iter().position(|n| n == name) } else { data_names.iter().position(|n| n == name) } };
+        let count = Self::var_copy_count(f);
+        if count > 2000 {
+            return Err(tr("That makes more than 2000 copies.").into());
+        }
+        let base = self.formula_context();
+        let across = f.across.max(1);
+        let mut made: Vec<Vector> = Vec::new();
+        let mut new_ids = Vec::new();
+        for k in 0..count {
+            // This copy's values: each variable moved on by its step, k times.
+            let mut context = base.clone();
+            context.variables = base.variables.iter().map(|v| Variable { name: v.name.clone(), value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * (k + 1) as f64 }).collect();
+            let line = lines.get(k);
+            let value_of = |name: &str| -> Option<String> {
+                if let Some(v) = context.variables.iter().find(|v| v.name == name) {
+                    return Some(crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string());
+                }
+                line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned()))
+            };
+            // Placed after the shapes copied: copy k+1 along the row, rows going down.
+            let place = k + 1;
+            let shift = [(place % across) as f64 * f.step[0], -((place / across) as f64) * f.step[1]];
+            for v in &chosen {
+                let mut c = v.clone();
+                // Shapes drawn with sums: worked out with this copy's values.
+                if let Some(sf) = self.doc.shape_formulas.get(&v.id) {
+                    if let Some(prim) = self.doc.prim_with(v, sf, &context)? {
+                        c.paths = prim.paths();
+                        c.prim = prim;
+                    }
+                }
+                if let Prim::Text { at, height, text, style } = &c.prim {
+                    let now = filled(text, &value_of);
+                    if now != *text {
+                        c.prim = Prim::Text { at: *at, height: *height, text: now, style: style.clone() };
+                        c.paths = c.prim.paths();
+                    }
+                }
+                c.each_mut(&mut |m: &mut Vector| {
+                    for p in m.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                        p[0] += shift[0];
+                        p[1] += shift[1];
+                    }
+                    m.prim.translate(shift[0], shift[1]);
+                });
+                made.push(c);
+            }
+        }
+        self.checkpoint();
+        for mut c in made {
+            c.each_mut(&mut |m: &mut Vector| {
+                m.id = self.doc.next_id;
+                self.doc.next_id += 1;
+                m.sheet = self.doc.active_sheet;
+            });
+            new_ids.push(c.id);
+            self.doc.vectors.push(c);
+        }
+        self.selected = new_ids;
+        self.dirty = true;
+        self.status = tf!("{} copies made.", count);
+        Ok(count)
+    }
+
+    pub(crate) fn var_copy_window(&mut self, ctx: &egui::Context) {
+        let Some(mut f) = self.var_copy.take() else { return };
+        let mut open = true;
+        let (mut make, mut close) = (false, false);
+        let unit = self.doc.job.unit();
+        let data_names = self.data_names();
+        // Left of the selection's card, at the top right of the drawing (before the drawing has a
+        // place, at the top right of the window).
+        let view = self.view_rect;
+        let at = if view.is_positive() && view.is_finite() { egui::pos2(view.right() - 240.0, view.top() + 10.0) } else { ctx.content_rect().right_top() + egui::vec2(-330.0, 90.0) };
+        egui::Window::new(tr("Copy with Variables")).id(egui::Id::unique("var-copy")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 5.0;
+            ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::theme::MUTED()));
+            crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("Copies"));
+            let whole = |ui: &mut egui::Ui, label: &str, v: &mut usize| {
+                ui.horizontal(|ui| {
+                    ui.add_sized([150.0, 18.0], egui::Label::new(label));
+                    ui.add(egui::DragValue::new(v).range(1..=200).speed(0.1));
+                });
+            };
+            whole(ui, tr("Side by side"), &mut f.across);
+            let has_data = !read_data(&f.data, f.titles).1.is_empty();
+            ui.add_enabled_ui(!has_data, |ui| whole(ui, tr("Rows"), &mut f.down));
+            crate::ui::labelled(ui, tr("From copy to copy, across"), 0.0, &mut f.step[0], 60.0, unit);
+            crate::ui::labelled(ui, tr("From row to row, down"), 0.0, &mut f.step[1], 60.0, unit);
+            ui.separator();
+            crate::ui::icon_caps(ui, crate::icons::Icon::Variables, tr("Variables at each copy"));
+            if f.steps.is_empty() {
+                ui.label(RichText::new(tr("The document has no number variables (Edit > Document Variables).")).size(12.0).color(crate::theme::MUTED()));
+            }
+            for (name, step) in f.steps.iter_mut() {
+                let now = self.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(format!("{name} = {name} +")).monospace());
+                    crate::ui::number(ui, step, 56.0);
+                    ui.label(RichText::new(tf!("(now {})", crate::toolpath::trim(now))).size(11.5).color(crate::theme::MUTED()));
+                });
+            }
+            ui.separator();
+            crate::ui::icon_caps(ui, crate::icons::Icon::Text, tr("Texts from data"));
+            if data_names.is_empty() {
+                ui.label(RichText::new(tr("Write a column's name between curly brackets in a selected text to fill it from the data.")).size(12.0).color(crate::theme::MUTED()));
+            } else {
+                let (names, _) = read_data(&f.data, f.titles);
+                for (k, name) in data_names.iter().enumerate() {
+                    let found = if f.titles { names.iter().position(|n| n == name).map(|c| tf!("column \"{}\"", names[c])) } else { Some(tf!("column {}", k + 1)) };
+                    let says = found.unwrap_or_else(|| tr("no column of that name").to_string());
+                    ui.label(format!("{{{name}}} : {says}"));
+                }
+            }
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut f.titles, tr("The first line holds the column names"));
+            });
+            ui.add(egui::TextEdit::multiline(&mut f.data).desired_rows(4).desired_width(330.0).hint_text(tr("name;first name\nMartin;Anne\n...")).font(egui::TextStyle::Monospace));
+            if ui.button(tr("Import a CSV file...")).clicked() {
+                if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
+                    match crate::platform::read(&path) {
+                        Ok(bytes) => f.data = String::from_utf8_lossy(&bytes).to_string(),
+                        Err(e) => f.problem = Some(tf!("Could not read {}: {e}", path.display())),
+                    }
+                }
+            }
+            ui.separator();
+            ui.label(RichText::new(tf!("{} copies", Self::var_copy_count(&f))).strong());
+            if let Some(p) = &f.problem {
+                ui.label(RichText::new(p).color(crate::theme::ERROR));
+            }
+            ui.horizontal(|ui| {
+                if ui.button(tr("Make the copies")).clicked() {
+                    make = true;
+                }
+                ui.add_space((ui.available_width() - 80.0).max(0.0));
+                if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                    close = true;
+                }
+            });
+        });
+        if make {
+            match self.make_var_copies(&f) {
+                Ok(_) => return,
+                Err(why) => f.problem = Some(why),
+            }
+        }
+        if open && !close {
+            self.var_copy = Some(f);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn data_and_placeholders_are_read() {
+        assert_eq!(placeholders("Hello {name} {first} {name}"), ["name", "first"]);
+        assert_eq!(filled("Hi {name}!", &|n| (n == "name").then(|| "Anne".to_string())), "Hi Anne!");
+        assert_eq!(filled("{other} stays", &|_| None), "{other} stays");
+        let (names, lines) = read_data("nom;prenom\nMartin;Anne\n\nDurand;Paul\n", true);
+        assert_eq!(names, ["nom", "prenom"]);
+        assert_eq!(lines, [vec!["Martin", "Anne"], vec!["Durand", "Paul"]]);
+        let (names, lines) = read_data("a,b\nc,d", false);
+        assert!(names.is_empty());
+        assert_eq!(lines.len(), 2);
+    }
+}

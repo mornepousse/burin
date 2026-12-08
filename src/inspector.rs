@@ -12,7 +12,9 @@ const CARD_W: f32 = 214.0;
 
 impl App {
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
-        if self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
+        // The windows that open at the top right of the drawing take its place while they're open.
+        let window_there = self.var_copy.is_some() || self.array_form.is_some() || self.guide_form.is_some();
+        if window_there || self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
             self.inspector_editing = false;
             return;
         }
@@ -40,6 +42,7 @@ impl App {
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
             egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
                 ui.set_width(CARD_W - 20.0);
+                ui.set_max_width(CARD_W - 20.0);
                 let count = self.selected.len();
                 let title = if count == 1 { tr("Selected shape").to_string() } else { tf!("{} shapes selected", count) };
                 ui.label(RichText::new(title).strong().color(theme::HUE_BLUE()));
@@ -78,12 +81,11 @@ impl App {
                     centre_typed |= crate::ui::number(ui, &mut pivot[1], 56.0);
                     ui.end_row();
                 });
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut keep_centre, tr("Keep it")).on_hover_text(tr("Once moved, the rotation centre stays where it was put, for the next clicks and for other shapes, until put back in the middle."));
-                    if ui.add_enabled(moved_centre, egui::Button::new(tr("To the middle"))).on_hover_text(tr("Put the rotation centre back in the middle of the selection.")).clicked() {
-                        to_middle = true;
-                    }
-                });
+                // One under the other: side by side they'd make the card wider than its place.
+                ui.toggle_value(&mut keep_centre, tr("Keep the rotation centre")).on_hover_text(tr("Once moved, the rotation centre stays where it was put when the shape is clicked again, until put back in the middle. Each shape keeps its own."));
+                if ui.add_enabled(moved_centre, egui::Button::new(tr("To the middle"))).on_hover_text(tr("Put the rotation centre back in the middle of the selection.")).clicked() {
+                    to_middle = true;
+                }
                 if layers.len() > 1 {
                     let shown = layer.and_then(|l| layers.get(l).cloned()).unwrap_or_else(|| tr("Several layers").to_string());
                     egui::ComboBox::from_id_salt("inspector-layer").selected_text(shown).width(CARD_W - 40.0).show_ui(ui, |ui| {
@@ -97,10 +99,10 @@ impl App {
         self.inspector_keep_ratio = keep_ratio;
         self.keep_rotate_centre = keep_centre;
         if centre_typed {
-            self.rotate_centre = Some((self.selected.clone(), [pivot[0] + zero[0], pivot[1] + zero[1]]));
+            self.set_rotation_centre(Some([pivot[0] + zero[0], pivot[1] + zero[1]]));
         }
         if to_middle {
-            self.rotate_centre = None;
+            self.set_rotation_centre(None);
         }
         let changed = moved || sized || layer != shared_layer;
         if changed && !self.inspector_editing {

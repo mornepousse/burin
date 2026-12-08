@@ -295,7 +295,7 @@ impl App {
                 // Every rule in one menu, each with its picture and its name.
                 let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
                 egui::Popup::menu(&rules).width(230.0).show(|ui| {
-                    for kind in RELATIONS {
+                    for kind in RELATIONS.into_iter().chain([crate::constraints::Kind::Angle]) {
                         if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
                             self.start_sketch_tool(Some(kind), false);
                             ui.close();
@@ -398,6 +398,10 @@ impl App {
             if icon_button(ui, icon, tip, some, false).clicked() {
                 self.start_xform(kind);
             }
+        }
+        // Copies each worked out with its own values: variables stepped, texts from data.
+        if icon_button(ui, Icon::Variables, crate::i18n::tr("Copy with Variables"), some, self.var_copy.is_some()).clicked() {
+            self.open_var_copy();
         }
     }
 
