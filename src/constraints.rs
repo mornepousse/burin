@@ -25,6 +25,16 @@ impl Elem {
         self.vector()
     }
 
+    /// The same element of another shape (a copy of this one's).
+    pub fn on_vector(self, to: u64) -> Elem {
+        match self {
+            Elem::Node { path, node, .. } => Elem::Node { v: to, path, node },
+            Elem::Centre { .. } => Elem::Centre { v: to },
+            Elem::Seg { path, seg, .. } => Elem::Seg { v: to, path, seg },
+            Elem::Round { .. } => Elem::Round { v: to },
+        }
+    }
+
     fn vector(self) -> u64 {
         match self {
             Elem::Node { v, .. } | Elem::Centre { v } | Elem::Seg { v, .. } | Elem::Round { v } => v,
@@ -1369,6 +1379,8 @@ impl App {
                         (Some(a), Some(b)) if (b - a).abs() > 1e-12 => (value - a) / (b - a),
                         _ => 0.0,
                     };
+                    // Tidy: measuring leaves crumbs (10.000000000000002).
+                    let found = (found * 1e6).round() / 1e6;
                     self.doc.variables.push(crate::formula::Variable { name: name.clone(), value: found });
                     made.push(name);
                 }
@@ -1439,6 +1451,23 @@ impl App {
         self.doc.vectors = trial.vectors;
         self.doc.constraints = trial.constraints;
         Ok(changed)
+    }
+
+    /// Adds rules for new shapes and lets the drawing meet them, everything else staying put.
+    /// False (and nothing changed) when they can't all be met.
+    pub(crate) fn add_rules_for(&mut self, rules: Vec<Constraint>, shapes: &[u64]) -> bool {
+        if rules.is_empty() {
+            return true;
+        }
+        let mut trial = self.doc.clone();
+        trial.constraints.extend(rules);
+        let still: Vec<u64> = trial.vectors.iter().map(|v| v.id).filter(|id| !shapes.contains(id)).collect();
+        let pins = Pins { vectors: still, ..Pins::default() };
+        if !solve(&mut trial, &pins) {
+            return false;
+        }
+        self.doc = trial;
+        true
     }
 
     /// Switches the picked and selected shapes between normal and construction geometry.

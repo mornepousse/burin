@@ -9491,3 +9491,40 @@ fn tab_goes_to_the_next_box_with_its_number_chosen() {
     assert!(after != before, "{before:?} {after:?}");
     assert!([after.0, after.1, after.2].contains(&77.0), "{after:?}");
 }
+
+/// The person's report: a square with a circle whose diameter is a dimension typed with a variable
+/// didn't change in the copies. The rules go with each copy and take the copy's value.
+#[test]
+fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let square = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([20.0, 20.0], 30.0, 30.0, 0.0))], Prim::Free);
+    let circle = Prim::Circle { c: [20.0, 20.0], r: 5.0 };
+    let round = h.state_mut().doc.add_vector(circle.paths(), circle);
+    h.run();
+    // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
+    use crate::constraints::{DimMode, Elem};
+    assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
+    h.run();
+    h.state_mut().dim_text = "{d}".into();
+    h.run();
+    click(&mut h, "Set Value");
+    assert_eq!(h.state().doc.variables.iter().find(|v| v.name == "d").map(|v| v.value), Some(10.0));
+    // Two copies with d stepping by 5.
+    h.state_mut().selected = vec![square, round];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        f.steps = vec![("d".into(), 5.0)];
+        (f.across, f.down, f.step) = (2, 1, [50.0, 50.0]);
+    }
+    h.run();
+    click(&mut h, "Make the copies");
+    assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
+    let diameters: Vec<f64> = h.state().doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::bulk::as_circle(&v.paths[0]).is_some()).map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().1 * 2.0).collect();
+    assert_eq!(diameters.len(), 3);
+    assert!((diameters[0] - 10.0).abs() < 1e-3 && (diameters[1] - 15.0).abs() < 1e-3 && (diameters[2] - 20.0).abs() < 1e-3, "{diameters:?}");
+    // The copies keep their own size: changing d later changes only the first.
+    assert!(h.state().doc.constraints.iter().filter(|c| !c.formula.is_empty()).count() == 1);
+}

@@ -130,6 +130,7 @@ impl App {
         let across = f.across.max(1);
         let mut made: Vec<Vector> = Vec::new();
         let mut new_ids = Vec::new();
+        let mut contexts = Vec::with_capacity(count);
         for k in 0..count {
             // This copy's values: each variable moved on by its step, k times.
             let mut context = base.clone();
@@ -141,6 +142,7 @@ impl App {
                 }
                 line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned()))
             };
+            contexts.push(context.clone());
             // Placed after the shapes copied: copy k+1 along the row, rows going down.
             let place = k + 1;
             let shift = [(place % across) as f64 * f.step[0], -((place / across) as f64) * f.step[1]];
@@ -171,14 +173,40 @@ impl App {
             }
         }
         self.checkpoint();
-        for mut c in made {
-            c.each_mut(&mut |m: &mut Vector| {
-                m.id = self.doc.next_id;
-                self.doc.next_id += 1;
-                m.sheet = self.doc.active_sheet;
-            });
+        // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
+        // the copy's value (and keeps it: the copy no longer follows the variable).
+        let rules: Vec<crate::constraints::Constraint> = self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
+        let per_copy = chosen.len();
+        let mut copies: Vec<Vector> = made;
+        let mut new_rules = Vec::new();
+        for (k, chunk) in copies.chunks_mut(per_copy).enumerate() {
+            let mut map: std::collections::HashMap<u64, u64> = std::collections::HashMap::new();
+            for (c, v) in chunk.iter_mut().zip(&chosen) {
+                c.each_mut(&mut |m: &mut Vector| {
+                    m.id = self.doc.next_id;
+                    self.doc.next_id += 1;
+                    m.sheet = self.doc.active_sheet;
+                });
+                map.insert(v.id, c.id);
+            }
+            let context = &contexts[k];
+            for r in &rules {
+                let mut copy = r.clone();
+                copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector_id()])).collect();
+                if !r.formula.trim().is_empty() {
+                    copy.value = crate::formula::evaluate(&r.formula, context).map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
+                    copy.formula.clear();
+                }
+                new_rules.push(copy);
+            }
+        }
+        for c in copies {
             new_ids.push(c.id);
             self.doc.vectors.push(c);
+        }
+        if !self.add_rules_for(new_rules, &new_ids) {
+            self.do_undo();
+            return Err(tr("The copies' dimensions can't all be met with these values.").into());
         }
         self.selected = new_ids;
         self.dirty = true;
@@ -206,11 +234,11 @@ impl App {
                     ui.add(egui::DragValue::new(v).range(1..=200).speed(0.1));
                 });
             };
-            whole(ui, tr("Side by side"), &mut f.across);
+            whole(ui, tr("Columns"), &mut f.across);
             let has_data = !read_data(&f.data, f.titles).1.is_empty();
-            ui.add_enabled_ui(!has_data, |ui| whole(ui, tr("Rows"), &mut f.down));
-            crate::ui::labelled(ui, tr("From copy to copy, across"), 0.0, &mut f.step[0], 60.0, unit);
-            crate::ui::labelled(ui, tr("From row to row, down"), 0.0, &mut f.step[1], 60.0, unit);
+            ui.add_enabled_ui(!has_data, |ui| whole(ui, tr("Lines of copies"), &mut f.down)).response.on_hover_text(tr("With data, one copy per line of data: as many lines as that takes."));
+            crate::ui::labelled(ui, tr("Between columns"), 0.0, &mut f.step[0], 60.0, unit);
+            crate::ui::labelled(ui, tr("Between lines"), 0.0, &mut f.step[1], 60.0, unit);
             ui.separator();
             crate::ui::icon_caps(ui, crate::icons::Icon::Variables, tr("Variables at each copy"));
             if f.steps.is_empty() {
@@ -250,6 +278,10 @@ impl App {
             }
             ui.separator();
             ui.label(RichText::new(tf!("{} copies", Self::var_copy_count(&f))).strong());
+            // Nothing to vary: say so before copies come out all alike.
+            if f.steps.iter().all(|(_, s)| s.abs() < 1e-12) && read_data(&f.data, f.titles).1.is_empty() {
+                ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::theme::WARNING));
+            }
             if let Some(p) = &f.problem {
                 ui.label(RichText::new(p).color(crate::theme::ERROR));
             }
