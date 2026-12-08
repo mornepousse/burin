@@ -17,6 +17,8 @@ pub struct VarCopyForm {
     pub down: usize,
     /// From one copy to the next: to the right, and down to the next row.
     pub step: [f64; 2],
+    /// `step` is the space left between two copies, rather than from one copy to the next.
+    pub gap: bool,
     /// Added to each number variable at each copy, by name.
     pub steps: Vec<(String, f64)>,
     /// Lines of data, one per copy.
@@ -101,15 +103,18 @@ impl App {
             return;
         }
         let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
-        let gap = |v: f64| ((v * 1.1) * 100.0).round() / 100.0;
+        // A tenth of the shapes' size left between copies to begin with.
+        let gap = |v: f64| ((v * 0.1) * 100.0).round() / 100.0;
         let steps = self.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
-        self.var_copy = Some(VarCopyForm { across: 3, down: 1, step: [gap(w), gap(h)], steps, data: String::new(), titles: true, problem: None });
+        self.var_copy = Some(VarCopyForm { across: 3, down: 1, step: [gap(w), gap(h)], gap: true, steps, data: String::new(), titles: true, problem: None });
     }
 
     /// How many copies the form makes.
+    /// How many copies the form makes: the grid of columns and lines holds the shapes copied in its
+    /// first place, so the copies fill the rest; with data, one copy per line of it.
     fn var_copy_count(f: &VarCopyForm) -> usize {
         let (_, lines) = read_data(&f.data, f.titles);
-        if lines.is_empty() { f.across.max(1) * f.down.max(1) } else { lines.len() }
+        if lines.is_empty() { (f.across.max(1) * f.down.max(1)).saturating_sub(1) } else { lines.len() }
     }
 
     /// Makes the copies, or says why it can't.
@@ -123,10 +128,15 @@ impl App {
         // Without column names, the data's columns go to the {name}s in the order they come.
         let column_of = |name: &str| -> Option<usize> { if f.titles { names.iter().position(|n| n == name) } else { data_names.iter().position(|n| n == name) } };
         let count = Self::var_copy_count(f);
+        if count == 0 {
+            return Err(tr("One column and one line hold only the shapes copied: ask for more.").into());
+        }
         if count > 2000 {
             return Err(tr("That makes more than 2000 copies.").into());
         }
         let base = self.formula_context();
+        // The shapes' size, for a step given as the space between copies.
+        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let across = f.across.max(1);
         let mut made: Vec<Vector> = Vec::new();
         let mut new_ids = Vec::new();
@@ -145,7 +155,8 @@ impl App {
             contexts.push(context.clone());
             // Placed after the shapes copied: copy k+1 along the row, rows going down.
             let place = k + 1;
-            let shift = [(place % across) as f64 * f.step[0], -((place / across) as f64) * f.step[1]];
+            let pitch = if f.gap { [size[0] + f.step[0], size[1] + f.step[1]] } else { f.step };
+            let shift = [(place % across) as f64 * pitch[0], -((place / across) as f64) * pitch[1]];
             for v in &chosen {
                 let mut c = v.clone();
                 // Shapes drawn with sums: worked out with this copy's values.
@@ -237,6 +248,17 @@ impl App {
             whole(ui, tr("Columns"), &mut f.across);
             let has_data = !read_data(&f.data, f.titles).1.is_empty();
             ui.add_enabled_ui(!has_data, |ui| whole(ui, tr("Lines of copies"), &mut f.down)).response.on_hover_text(tr("With data, one copy per line of data: as many lines as that takes."));
+            // The spacing: the space left between copies, or the distance from one to the next.
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::GridGap), tr("Gap between")), (Some(crate::ui::Pic::GridOffset), tr("From copy to copy"))], if f.gap { 0 } else { 1 }) {
+                let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+                let now = k == 0;
+                // The copies stay where they were: the numbers change to say the same thing.
+                if now != f.gap {
+                    let sign = if now { -1.0 } else { 1.0 };
+                    f.step = [f.step[0] + sign * size[0], f.step[1] + sign * size[1]];
+                    f.gap = now;
+                }
+            }
             crate::ui::labelled(ui, tr("Between columns"), 0.0, &mut f.step[0], 60.0, unit);
             crate::ui::labelled(ui, tr("Between lines"), 0.0, &mut f.step[1], 60.0, unit);
             ui.separator();
@@ -277,7 +299,7 @@ impl App {
                 }
             }
             ui.separator();
-            ui.label(RichText::new(tf!("{} copies", Self::var_copy_count(&f))).strong());
+            ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", Self::var_copy_count(&f))).strong());
             // Nothing to vary: say so before copies come out all alike.
             if f.steps.iter().all(|(_, s)| s.abs() < 1e-12) && read_data(&f.data, f.titles).1.is_empty() {
                 ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::theme::WARNING));

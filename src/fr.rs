@@ -1627,6 +1627,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Adaptive", "Adaptatif"),
     ("Sheet {}", "Feuille {}"),
     ("Form closed.", "Formulaire fermé."),
+    ("One column and one line hold only the shapes copied: ask for more.", "Une colonne et une ligne ne contiennent que les formes copiées : demandez-en plus."),
+    ("{} copies, beside the shapes copied (the grid's first place)", "{} copies, à côté des formes copiées (la première place de la grille)"),
     ("The copies' dimensions can't all be met with these values.", "Les cotes des copies ne peuvent pas toutes être respectées avec ces valeurs."),
     ("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.", "Tous les pas sont à 0 et il n'y a pas de données : les copies seront toutes pareilles. Donnez un pas à une variable."),
     ("Corner put back as it was.", "Angle remis comme avant."),

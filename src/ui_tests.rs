@@ -9354,6 +9354,7 @@ fn copies_with_variables_step_and_fill_from_data() {
         f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
         f.titles = true;
         f.step = [40.0, 30.0];
+        f.gap = false;
     }
     h.run();
     assert!(h.get_all_by_label("Copy with Variables").count() >= 1);
@@ -9517,7 +9518,8 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
         f.steps = vec![("d".into(), 5.0)];
-        (f.across, f.down, f.step) = (2, 1, [50.0, 50.0]);
+        // Three columns on one line: the square and circle, then two copies beside them.
+        (f.across, f.down, f.step) = (3, 1, [50.0, 50.0]);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -9527,4 +9529,48 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     assert!((diameters[0] - 10.0).abs() < 1e-3 && (diameters[1] - 15.0).abs() < 1e-3 && (diameters[2] - 20.0).abs() < 1e-3, "{diameters:?}");
     // The copies keep their own size: changing d later changes only the first.
     assert!(h.state().doc.constraints.iter().filter(|c| !c.formula.is_empty()).count() == 1);
+}
+
+/// The person's report: 3 columns and 1 line put a copy on a second line. The grid holds the shapes
+/// copied in its first place: 3 by 1 is them and two copies, all on one line.
+#[test]
+fn columns_and_lines_count_the_shapes_copied_too() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let id = h.state().doc.vectors[0].id;
+    h.state_mut().selected = vec![id];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        (f.across, f.down, f.step) = (3, 1, [10.0, 10.0]);
+    }
+    h.run();
+    h.get_by_label_contains("2 copies");
+    click(&mut h, "Make the copies");
+    let ys: Vec<f64> = h.state().doc.vectors.iter().map(|v| crate::geom::bbox(&v.paths).unwrap().0[1]).collect();
+    assert_eq!(h.state().doc.vectors.len(), 3);
+    assert!(ys.iter().all(|y| (y - ys[0]).abs() < 1e-9), "all on one line: {ys:?}");
+    // 2 by 2: the square and three copies, two lines.
+    h.state_mut().selected = vec![id];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        (f.across, f.down, f.step) = (2, 2, [10.0, 10.0]);
+    }
+    h.run();
+    click(&mut h, "Make the copies");
+    assert_eq!(h.state().doc.vectors.len(), 6);
+    // The spacing as the space left between copies: the next starts that far past the last's edge.
+    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap();
+    h.state_mut().selected = vec![id];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        (f.across, f.down, f.step, f.gap) = (2, 1, [3.0, 3.0], true);
+    }
+    h.run();
+    click(&mut h, "Make the copies");
+    let last = h.state().doc.vectors.last().unwrap();
+    let (clo, _) = crate::geom::bbox(&last.paths).unwrap();
+    assert!((clo[0] - (hi[0] + 3.0)).abs() < 1e-9, "{clo:?} after {hi:?}");
+    let _ = lo;
 }
