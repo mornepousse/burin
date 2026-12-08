@@ -29,7 +29,7 @@ pub fn datum_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
 const ALL_SPOTS: [Datum; 9] = [Datum::TopLeft, Datum::Top, Datum::TopRight, Datum::Left, Datum::Centre, Datum::Right, Datum::BottomLeft, Datum::Bottom, Datum::BottomRight];
 
 /// How the grid of copies will look: one square per copy, the rows and columns shifted as asked.
-fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {
+pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {
     let w = ui.available_width();
     let (area, _) = ui.allocate_exact_size(vec2(w, 74.0), Sense::hover());
     let p = ui.painter_at(area);

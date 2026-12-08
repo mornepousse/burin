@@ -9353,8 +9353,8 @@ fn copies_with_variables_step_and_fill_from_data() {
         f.steps = vec![("a".into(), 10.0)];
         f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
         f.titles = true;
-        f.step = [40.0, 30.0];
-        f.gap = false;
+        // Three columns, 40 from one to the next.
+        (f.cols, f.dx, f.dy, f.use_offset) = (3, 40.0, 30.0, true);
     }
     h.run();
     assert!(h.get_all_by_label("Copy with Variables").count() >= 1);
@@ -9519,7 +9519,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
         let f = h.state_mut().var_copy.as_mut().unwrap();
         f.steps = vec![("d".into(), 5.0)];
         // Three columns on one line: the square and circle, then two copies beside them.
-        (f.across, f.down, f.step) = (3, 1, [50.0, 50.0]);
+        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 1, 50.0, 50.0, true);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -9541,7 +9541,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.across, f.down, f.step) = (3, 1, [10.0, 10.0]);
+        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 1, 10.0, 10.0, true);
     }
     h.run();
     h.get_by_label_contains("2 copies");
@@ -9554,7 +9554,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.across, f.down, f.step) = (2, 2, [10.0, 10.0]);
+        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (2, 2, 10.0, 10.0, true);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -9565,7 +9565,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     h.state_mut().open_var_copy();
     {
         let f = h.state_mut().var_copy.as_mut().unwrap();
-        (f.across, f.down, f.step, f.gap) = (2, 1, [3.0, 3.0], true);
+        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (2, 1, 3.0, 3.0, false);
     }
     h.run();
     click(&mut h, "Make the copies");
@@ -9573,4 +9573,29 @@ fn columns_and_lines_count_the_shapes_copied_too() {
     let (clo, _) = crate::geom::bbox(&last.paths).unwrap();
     assert!((clo[0] - (hi[0] + 3.0)).abs() < 1e-9, "{clo:?} after {hi:?}");
     let _ = lo;
+}
+
+/// The person's request: Copy with Variables takes the settings of Copies in a grid: the way the
+/// columns and rows go, the shift of each row or column, and grouping.
+#[test]
+fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let id = h.state().doc.vectors[0].id;
+    let (lo, _) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    h.state_mut().selected = vec![id];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        (f.cols, f.rows, f.dx, f.dy, f.use_offset, f.copy_left, f.copy_down, f.group) = (2, 2, 10.0, 10.0, true, true, true, true);
+    }
+    h.run();
+    click(&mut h, "Make the copies");
+    // One group: the square and its three copies, to the left and below it.
+    let doc = &h.state().doc;
+    assert_eq!(doc.vectors.len(), 1, "grouped");
+    assert_eq!(doc.vectors[0].members.len(), 4);
+    let corners: Vec<[f64; 2]> = doc.vectors[0].members.iter().map(|m| crate::geom::bbox(&m.paths).unwrap().0).collect();
+    for want in [[lo[0] - 10.0, lo[1]], [lo[0], lo[1] - 10.0], [lo[0] - 10.0, lo[1] - 10.0]] {
+        assert!(corners.iter().any(|c| (c[0] - want[0]).abs() < 1e-9 && (c[1] - want[1]).abs() < 1e-9), "{want:?} in {corners:?}");
+    }
 }

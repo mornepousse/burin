@@ -1605,7 +1605,7 @@ fn open_state(app: &mut App, state: &str) {
             if let Some(f) = app.var_copy.as_mut() {
                 f.steps = vec![("a".into(), 10.0)];
                 f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
-                f.step = [110.0, 80.0];
+                (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 2, 110.0, 80.0, true);
             }
             if let Some(f) = app.var_copy.clone() {
                 let _ = app.make_var_copies(&f);

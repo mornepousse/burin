@@ -11,14 +11,21 @@ use egui::{Align2, RichText};
 
 #[derive(Clone, Debug)]
 pub struct VarCopyForm {
-    /// Copies side by side before a new row starts.
-    pub across: usize,
-    /// Rows, when there is no data (with data, as many as its lines need).
-    pub down: usize,
-    /// From one copy to the next: to the right, and down to the next row.
-    pub step: [f64; 2],
-    /// `step` is the space left between two copies, rather than from one copy to the next.
-    pub gap: bool,
+    /// The grid, as Copies in a grid lays it out: the shapes copied in its first place. With data,
+    /// as many rows as its lines need.
+    pub rows: usize,
+    pub cols: usize,
+    /// The spacing, across and up: the gap between copies, or (`use_offset`) from one to the next.
+    pub dx: f64,
+    pub dy: f64,
+    pub use_offset: bool,
+    /// Columns go to the left, rows downwards, when asked.
+    pub copy_left: bool,
+    pub copy_down: bool,
+    /// Each row or column shifted by this much.
+    pub shift: [f64; 2],
+    /// The shapes copied and their copies made one group.
+    pub group: bool,
     /// Added to each number variable at each copy, by name.
     pub steps: Vec<(String, f64)>,
     /// Lines of data, one per copy.
@@ -102,11 +109,10 @@ impl App {
             self.status = tr("Select the shapes to copy first.").into();
             return;
         }
+        // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
         let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
-        // A tenth of the shapes' size left between copies to begin with.
-        let gap = |v: f64| ((v * 0.1) * 100.0).round() / 100.0;
         let steps = self.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
-        self.var_copy = Some(VarCopyForm { across: 3, down: 1, step: [gap(w), gap(h)], gap: true, steps, data: String::new(), titles: true, problem: None });
+        self.var_copy = Some(VarCopyForm { rows: 2, cols: 2, dx: w * 0.25, dy: h * 0.25, use_offset: false, copy_left: false, copy_down: false, shift: [0.0, 0.0], group: false, steps, data: String::new(), titles: true, problem: None });
     }
 
     /// How many copies the form makes.
@@ -114,7 +120,7 @@ impl App {
     /// first place, so the copies fill the rest; with data, one copy per line of it.
     fn var_copy_count(f: &VarCopyForm) -> usize {
         let (_, lines) = read_data(&f.data, f.titles);
-        if lines.is_empty() { (f.across.max(1) * f.down.max(1)).saturating_sub(1) } else { lines.len() }
+        if lines.is_empty() { (f.cols.max(1) * f.rows.max(1)).saturating_sub(1) } else { lines.len() }
     }
 
     /// Makes the copies, or says why it can't.
@@ -137,7 +143,10 @@ impl App {
         let base = self.formula_context();
         // The shapes' size, for a step given as the space between copies.
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-        let across = f.across.max(1);
+        let cols = f.cols.max(1);
+        // From one copy to the next, as Copies in a grid: to the left and downwards when asked.
+        let (w, h) = if f.use_offset { (f.dx, f.dy) } else { (size[0] + f.dx, size[1] + f.dy) };
+        let (w, h) = (if f.copy_left { -w } else { w }, if f.copy_down { -h } else { h });
         let mut made: Vec<Vector> = Vec::new();
         let mut new_ids = Vec::new();
         let mut contexts = Vec::with_capacity(count);
@@ -153,10 +162,10 @@ impl App {
                 line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned()))
             };
             contexts.push(context.clone());
-            // Placed after the shapes copied: copy k+1 along the row, rows going down.
+            // The grid's places after the first (the shapes copied), row by row.
             let place = k + 1;
-            let pitch = if f.gap { [size[0] + f.step[0], size[1] + f.step[1]] } else { f.step };
-            let shift = [(place % across) as f64 * pitch[0], -((place / across) as f64) * pitch[1]];
+            let (row, col) = ((place / cols) as f64, (place % cols) as f64);
+            let shift = [col * w + row * f.shift[0], row * h + col * f.shift[1]];
             for v in &chosen {
                 let mut c = v.clone();
                 // Shapes drawn with sums: worked out with this copy's values.
@@ -219,7 +228,14 @@ impl App {
             self.do_undo();
             return Err(tr("The copies' dimensions can't all be met with these values.").into());
         }
-        self.selected = new_ids;
+        if f.group {
+            // As Copies in a grid: the shapes copied and the copies, one group.
+            let mut all: Vec<u64> = chosen.iter().map(|v| v.id).collect();
+            all.extend(new_ids.iter().copied());
+            self.keep_rules(|a| a.group_now(all));
+        } else {
+            self.selected = new_ids;
+        }
         self.dirty = true;
         self.status = tf!("{} copies made.", count);
         Ok(count)
@@ -238,29 +254,46 @@ impl App {
         egui::Window::new(tr("Copy with Variables")).id(egui::Id::unique("var-copy")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::theme::MUTED()));
-            crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("Copies"));
-            let whole = |ui: &mut egui::Ui, label: &str, v: &mut usize| {
-                ui.horizontal(|ui| {
-                    ui.add_sized([150.0, 18.0], egui::Label::new(label));
-                    ui.add(egui::DragValue::new(v).range(1..=200).speed(0.1));
-                });
-            };
-            whole(ui, tr("Columns"), &mut f.across);
+            // The grid, with the very settings of Copies in a grid.
+            let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
             let has_data = !read_data(&f.data, f.titles).1.is_empty();
-            ui.add_enabled_ui(!has_data, |ui| whole(ui, tr("Lines of copies"), &mut f.down)).response.on_hover_text(tr("With data, one copy per line of data: as many lines as that takes."));
-            // The spacing: the space left between copies, or the distance from one to the next.
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::GridGap), tr("Gap between")), (Some(crate::ui::Pic::GridOffset), tr("From copy to copy"))], if f.gap { 0 } else { 1 }) {
-                let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-                let now = k == 0;
-                // The copies stay where they were: the numbers change to say the same thing.
-                if now != f.gap {
-                    let sign = if now { -1.0 } else { 1.0 };
-                    f.step = [f.step[0] + sign * size[0], f.step[1] + sign * size[1]];
-                    f.gap = now;
+            let shown_rows = if has_data { (Self::var_copy_count(&f) + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
+            crate::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
+            ui.label(RichText::new(tf!("Each one is {} × {} {unit}.", crate::toolpath::trim(size[0]), crate::toolpath::trim(size[1]))).size(12.0).color(crate::theme::MUTED()));
+            crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("How many"));
+            ui.horizontal(|ui| {
+                ui.label(tr("Rows (Y)"));
+                ui.add_enabled_ui(!has_data, |ui| crate::ui::count_box(ui, &mut f.rows, 44.0)).response.on_hover_text(tr("With data, one copy per line of data: as many rows as that takes."));
+                ui.label(tr("Columns"));
+                crate::ui::count_box(ui, &mut f.cols, 44.0);
+            });
+            crate::ui::icon_caps(ui, crate::icons::Icon::Move, tr("Which way"));
+            ui.horizontal(|ui| {
+                ui.label(tr("Columns"));
+                if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("To the right")), (None, tr("To the left"))], usize::from(f.copy_left)) {
+                    f.copy_left = k == 1;
                 }
+            });
+            ui.horizontal(|ui| {
+                ui.label(tr("Rows"));
+                if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("Upwards")), (None, tr("Downwards"))], usize::from(f.copy_down)) {
+                    f.copy_down = k == 1;
+                }
+            });
+            crate::ui::icon_caps(ui, crate::icons::Icon::Measure, tr("Spacing"));
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::GridGap), tr("Gap")), (Some(crate::ui::Pic::GridOffset), tr("Offset"))], usize::from(f.use_offset)) {
+                f.use_offset = k == 1;
             }
-            crate::ui::labelled(ui, tr("Between columns"), 0.0, &mut f.step[0], 60.0, unit);
-            crate::ui::labelled(ui, tr("Between lines"), 0.0, &mut f.step[1], 60.0, unit);
+            ui.horizontal(|ui| {
+                crate::ui::labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
+                crate::ui::labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
+            });
+            ui.label(RichText::new(tr("Each row or column shifted by")).size(12.0).color(crate::theme::MUTED()));
+            ui.horizontal(|ui| {
+                crate::ui::labelled(ui, "X", 12.0, &mut f.shift[0], 54.0, "");
+                crate::ui::labelled(ui, "Y", 12.0, &mut f.shift[1], 54.0, unit);
+            });
+            ui.checkbox(&mut f.group, tr("Group Copies"));
             ui.separator();
             crate::ui::icon_caps(ui, crate::icons::Icon::Variables, tr("Variables at each copy"));
             if f.steps.is_empty() {
