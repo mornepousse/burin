@@ -8772,3 +8772,103 @@ fn sheet_tabs_rename_and_duplicate() {
     h.state_mut().delete_sheet();
     assert_eq!((h.state().doc.sheet_name(0), h.state().doc.sheet_name(1)), ("Oak".to_string(), "Oak (copy)".to_string()));
 }
+
+/// The person's request: the sheets beside the material's size at the top right, and each sheet's
+/// machine file saved at once, each with its own origin.
+#[test]
+fn sheets_at_the_top_and_a_file_for_each() {
+    use crate::toolpath::Move;
+    let mut h = job_with_square([5.0, 5.0]);
+    let tp = |sheet: u8, name: &str| {
+        let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, name.into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+        op.merged = true;
+        let moves = std::sync::Arc::new(vec![
+            Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
+            Move { p: [2.0, 2.0, 0.2], rapid: true, join: false },
+            Move { p: [2.0, 2.0, -0.1], rapid: false, join: false },
+            Move { p: [3.0, 2.0, -0.1], rapid: false, join: false },
+            Move { p: [3.0, 2.0, 0.8], rapid: true, join: false },
+        ]);
+        crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet }
+    };
+    h.state_mut().doc.toolpaths.push(tp(0, "First"));
+    h.state_mut().add_sheet();
+    // The second sheet's zero is in its middle.
+    h.state_mut().doc.job.datum = crate::app::Datum::Centre;
+    h.state_mut().doc.toolpaths.push(tp(1, "Second"));
+    h.state_mut().rename_sheet(1, "Walnut");
+    h.run();
+    // The chip says which sheet is shown; its list shows another.
+    click(&mut h, "Sheets");
+    // The list shows each sheet with its size.
+    h.get_by_label_contains("Walnut   ");
+    h.get_by_label_contains("Sheet 1   ").click();
+    h.run();
+    assert_eq!(h.state().doc.active_sheet, 0);
+    // One file for each sheet, each from its own toolpaths and measured from its own zero.
+    let mut problems = Vec::new();
+    let files = h.state_mut().sheet_files("job", &mut problems);
+    assert!(problems.is_empty(), "{problems:?}");
+    assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Sheet 1", "Walnut"]);
+    let (w, ht) = (h.state().doc.sheet_job(1).width, h.state().doc.sheet_job(1).height);
+    let x_of = |text: &str| -> f64 {
+        let line = text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");
+        line.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN)
+    };
+    assert!((x_of(&files[0].1) - 3.0).abs() < 1e-3, "{}", files[0].1);
+    assert!((x_of(&files[1].1) - (3.0 - w / 2.0)).abs() < 1e-3, "{}", files[1].1);
+    let _ = ht;
+    // Working them out leaves the sheet shown as it was.
+    assert_eq!(h.state().doc.active_sheet, 0);
+    assert_eq!(h.state().doc.job.datum, h.state().doc.sheet_job(0).datum);
+}
+
+
+/// The person's request: a toolpath group can optimise its order. In the machine file all its
+/// drillings go together, always to the nearest hole next, then all its profiles the same way.
+#[test]
+fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
+    use crate::toolpath::{Move, OpKind};
+    let mut h = job_with_square([5.0, 5.0]);
+    let tool = crate::toolpath::default_tools()[0].clone();
+    let holes = |xs: &[f64]| {
+        let mut m = vec![Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }];
+        for x in xs {
+            m.push(Move { p: [*x, 1.0, 0.2], rapid: true, join: false });
+            m.push(Move { p: [*x, 1.0, -0.2], rapid: false, join: false });
+            m.push(Move { p: [*x, 1.0, 0.8], rapid: true, join: false });
+        }
+        std::sync::Arc::new(m)
+    };
+    let tp = |name: &str, kind: OpKind, xs: &[f64]| {
+        let mut op = crate::toolpath::blank_op(kind, name.into(), tool.clone(), 0.5, Vec::new());
+        op.merged = true;
+        let moves = holes(xs);
+        crate::app::Toolpath { group: Some("Parts".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+    };
+    h.state_mut().doc.toolpaths = vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])];
+    let entries = |list: &[crate::app::Toolpath]| -> Vec<Vec<f64>> { list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect() };
+    let chosen: Vec<crate::app::Toolpath> = h.state().doc.toolpaths.clone();
+    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    assert!(h.state().optimized_for_output(&refs).is_none(), "not asked for");
+    h.state_mut().set_group_optimized("Parts", true);
+    let out = h.state().optimized_for_output(&refs).unwrap();
+    // The two drillings as one, nearest hole first from home; then the outline.
+    assert_eq!(entries(&out), [vec![1.0, 2.0, 8.0, 9.0], vec![5.0]]);
+    assert_eq!(out[0].op.name, "Parts - Drilling");
+    // Every cutting move is still there.
+    let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    assert_eq!(cutting(&out), cutting(&chosen));
+    // The machine file follows that order.
+    let text = h.state().gcode_text(None).unwrap();
+    let xs: Vec<f64> = text.lines().filter(|l| l.contains("Z-0.2")).filter_map(|l| {
+        let before = text.lines().take_while(|k| *k != l).filter(|k| k.contains('X')).last()?;
+        before.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok())
+    }).collect();
+    assert_eq!(xs, [1.0, 2.0, 8.0, 9.0, 5.0], "{text}");
+    // Renamed, the group stays optimised; ungrouped, it doesn't.
+    h.state_mut().rename_toolpath_group("Parts", "Batch");
+    assert!(h.state().group_optimized("Batch") && !h.state().group_optimized("Parts"));
+    h.state_mut().ungroup_toolpaths("Batch");
+    assert!(h.state().doc.optimized_groups.is_empty());
+}

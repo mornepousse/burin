@@ -458,6 +458,9 @@ pub struct Doc {
     /// The names the person gave sheets, by sheet; an empty or missing one is "Sheet n".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sheet_names: Vec<String>,
+    /// Toolpath groups whose cuts are put in the shortest order in the machine file.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub optimized_groups: Vec<String>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -497,6 +500,7 @@ impl Default for Doc {
             extra_sheets: 0,
             sheet_jobs: Vec::new(),
             sheet_names: Vec::new(),
+            optimized_groups: Vec::new(),
             nest_copies: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),
@@ -3541,6 +3545,10 @@ impl App {
             self.selected_comp = None;
             self.selected_tp = self.doc.toolpaths.iter().position(|t| self.doc.toolpath_on_side(t));
             self.reset_preview();
+            // The 3D view shows this sheet's board and cuts.
+            self.model_dirty = true;
+            self.sim = None;
+            self.bump_surface();
         }
     }
 
@@ -3651,6 +3659,14 @@ impl App {
         if chosen.is_empty() {
             return None;
         }
+        // Groups to optimise go in the file in their shortest order (not when starting again
+        // from a cut, which follows the toolpaths as they are).
+        let optimised = if self.resume.is_none() { self.optimized_for_output(chosen) } else { None };
+        let refs: Vec<&Toolpath> = match &optimised {
+            Some(list) => list.iter().collect(),
+            None => chosen.to_vec(),
+        };
+        let chosen = refs.as_slice();
         let machine = self.doc.machine_on_job();
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
         let own_format = self.post_index < toolpath::POSTS.len();

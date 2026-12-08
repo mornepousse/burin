@@ -2172,6 +2172,12 @@ impl App {
             if ui.add_enabled(can, egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(ui.available_width(), 30.0))).clicked() {
                 self.save_gcode_dialog();
             }
+            // Several sheets: each one's file at once, with its own material and origin.
+            if self.doc.sheet_count() > 1 {
+                if crate::ui::worded_button(ui, true, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
+                    self.save_all_sheets_dialog();
+                }
+            }
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
                 if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {

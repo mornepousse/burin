@@ -1570,6 +1570,9 @@ fn open_state(app: &mut App, state: &str) {
                 t.visible = false;
             }
             app.group_visible_toolpaths();
+            if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
+                app.set_group_optimized(&g, true);
+            }
         }
         "toolpatharray" => {
             app.load_sample();

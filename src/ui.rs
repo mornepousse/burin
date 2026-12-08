@@ -2064,6 +2064,18 @@ impl App {
         let text = format!("{} \u{d7} {} \u{d7} {} {}", toolpath::trim(job.width), toolpath::trim(job.height), toolpath::trim(job.thickness), job.unit());
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());
         let chip_width = galley.size().x + 44.0;
+        // The sheet chip beside it, as wide as the sheet's name; only its number when room is short.
+        // Too narrow even for that, it gives way: the tabs under the view still show the sheets.
+        let width_of = |app: &App, ui: &Ui, compact: bool| ui.painter().layout_no_wrap(app.sheet_chip_label(compact), FontId::proportional(12.5), TEXT()).size().x + 52.0;
+        let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
+        let (full_width, small_width) = (width_of(self, ui, false), width_of(self, ui, true));
+        let (sheet_chip, compact, sheet_width) = if spare >= full_width {
+            (true, false, full_width)
+        } else if spare >= small_width {
+            (true, true, small_width)
+        } else {
+            (false, true, 0.0)
+        };
         ui.add_space(6.0);
         divider(ui);
         ui.spacing_mut().item_spacing.x = 1.0;
@@ -2087,7 +2099,7 @@ impl App {
         // Everything from here on is also in the menus, so it can give way on a narrow window.
         const ICON: f32 = 29.0;
         const DIVIDER: f32 = 15.0;
-        let room = ui.available_width() - chip_width - 12.0;
+        let room = ui.available_width() - chip_width - sheet_width - 12.0;
         if room >= 4.0 * ICON + DIVIDER {
             divider(ui);
             if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
@@ -2124,6 +2136,9 @@ impl App {
             let tip = tf!("Stock & origin: change the size, thickness, units and origin.\nOrigin: {}", job.datum.label());
             if resp.on_hover_text(tip).clicked() {
                 self.open_job_setup();
+            }
+            if sheet_chip {
+                self.sheet_chip(ui, compact);
             }
         });
     }
