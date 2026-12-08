@@ -195,7 +195,7 @@ impl App {
         let mut tasks = Vec::new();
         let shapes = self.doc.current_paths();
         for (i, tp) in self.doc.toolpaths.iter().enumerate() {
-            if tp.op.source.is_empty() || tp.op.merged {
+            if tp.op.source.is_empty() || tp.op.merged || !self.doc.same_material(tp.sheet as usize) {
                 continue;
             }
             let paths: Vec<Path> = tp.op.source.iter().filter_map(|id| shapes.get(id)).flat_map(|lines| lines.iter().cloned()).collect();

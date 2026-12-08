@@ -8555,3 +8555,53 @@ fn toolpaths_copied_in_a_grid() {
     h.run();
     h.get_by_label("No visible toolpaths!");
 }
+
+/// The person's request: each sheet has its own material and origin, all sheets show side by side
+/// (the others greyed, with their shapes and toolpaths), and a click on a greyed one works on it.
+#[test]
+fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let (w0, t0) = (h.state().doc.job.width, h.state().doc.job.thickness);
+    h.state_mut().add_sheet();
+    // A new sheet starts as the one it was added from, then gets its own board and zero.
+    assert_eq!(h.state().doc.job.width, w0);
+    h.state_mut().doc.job.width = w0 / 2.0;
+    h.state_mut().doc.job.thickness = t0 / 4.0;
+    h.state_mut().doc.job.datum = crate::app::Datum::Centre;
+    h.state_mut().show_sheet(0);
+    assert_eq!((h.state().doc.job.width, h.state().doc.job.thickness), (w0, t0), "the first sheet's own board");
+    assert_ne!(h.state().doc.job.datum, crate::app::Datum::Centre);
+    assert_eq!(h.state().doc.sheet_job(1).width, w0 / 2.0);
+    assert!(!h.state().doc.same_material(1));
+    // Saved and read back, each sheet keeps its own.
+    let text = serde_json::to_string(&h.state().doc).unwrap();
+    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    assert_eq!((back.job.width, back.sheet_job(1).width, back.sheet_job(1).thickness), (w0, w0 / 2.0, t0 / 4.0));
+    // Changing the units changes every sheet's.
+    let other = if h.state().doc.job.units == crate::app::Units::Mm { crate::app::Units::Inches } else { crate::app::Units::Mm };
+    h.state_mut().doc.set_units(other);
+    let k = h.state().doc.job.width / w0;
+    assert!((h.state().doc.sheet_job(1).width - w0 / 2.0 * k).abs() < 1e-9);
+    let other = if h.state().doc.job.units == crate::app::Units::Mm { crate::app::Units::Inches } else { crate::app::Units::Mm };
+    h.state_mut().doc.set_units(other);
+    // The view takes in both sheets, the second to the right of the first.
+    let view = h.state().last_rect;
+    h.state_mut().fit_view(view);
+    h.run();
+    let (a, b) = (h.state().sheet_rect(0), h.state().sheet_rect(1));
+    assert!(b.left() > a.right() && (b.bottom() - a.bottom()).abs() < 0.5, "{a:?} {b:?}");
+    let view = h.state().last_rect;
+    assert!(view.contains_rect(a) && view.contains_rect(b), "{view:?} {a:?} {b:?}");
+    // A click on the greyed sheet works on it, where it was drawn.
+    let at = b.center();
+    let was = b;
+    click_at(&mut h, at);
+    assert_eq!(h.state().doc.active_sheet, 1);
+    assert_eq!(h.state().doc.job.width, w0 / 2.0);
+    let now = h.state().sheet_rect(1);
+    assert!((now.left() - was.left()).abs() < 0.5 && (now.top() - was.top()).abs() < 0.5, "it stays put: {was:?} {now:?}");
+    assert!(h.state().sheet_at(h.state().sheet_rect(0).center()) == Some(0));
+    // Deleting it brings back the first sheet's board.
+    h.state_mut().delete_sheet();
+    assert_eq!(h.state().doc.job.width, w0);
+}

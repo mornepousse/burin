@@ -182,12 +182,22 @@ impl App {
                 return;
             }
         }
+        // Several sheets: all of them side by side, with room above for their names.
+        let count = self.doc.sheet_count();
+        let (left, w, h) = if count > 1 {
+            let left = self.doc.sheet_shift(0);
+            let right = (0..count).map(|k| self.doc.sheet_shift(k) + self.doc.sheet_job(k).width).fold(f64::MIN, f64::max);
+            let tall = (0..count).map(|k| self.doc.sheet_job(k).height).fold(0.0, f64::max);
+            (left as f32, sane(right - left), sane(tall) * 1.08)
+        } else {
+            (0.0, w, h)
+        };
         self.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
         if !self.scale.is_finite() || self.scale <= 0.0 {
             self.scale = 1.0;
         }
         let c = rect.center();
-        self.origin = pos2(c.x - w * self.scale / 2.0, c.y + h * self.scale / 2.0);
+        self.origin = pos2(c.x - (left + w / 2.0) * self.scale, c.y + h * self.scale / 2.0);
     }
 
     /// The furthest out the view zooms: a tenth of the size that fits the whole sheet (or the
@@ -741,6 +751,19 @@ impl App {
             return;
         }
 
+        // A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
+        if self.tool == Tool2::Select {
+            if let Some(k) = pointer.and_then(|p| self.sheet_at(p)) {
+                if self.pick(pointer.unwrap_or_default()).is_none() {
+                    response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
+                    if response.clicked() {
+                        self.show_sheet(k);
+                        self.status = tf!("Working on sheet {}.", k + 1);
+                        return;
+                    }
+                }
+            }
+        }
         match self.tool {
             Tool2::Measure => self.handle_measure(response, pointer, press),
             Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
@@ -1189,6 +1212,9 @@ impl App {
         let zero = self.to_screen([0.0, 0.0]);
         painter.line_segment([pos2(rect.left(), zero.y), pos2(rect.right(), zero.y)], axis);
         painter.line_segment([pos2(zero.x, rect.top()), pos2(zero.x, rect.bottom())], axis);
+        // The other sheets, greyed beside it.
+        let hovered = ui.ctx().pointer_hover_pos().filter(|p| rect.contains(*p)).and_then(|p| self.sheet_at(p));
+        self.paint_other_sheets(&painter, hovered);
         // The sheet lies on the bench.
         painter.rect_filled(sheet.translate(vec2(4.0, 5.0)).expand(1.0), 2.0, Color32::from_rgba_unmultiplied(0, 0, 0, 110));
         painter.rect_filled(sheet, 0.0, theme::SHEET);

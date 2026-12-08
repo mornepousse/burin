@@ -443,10 +443,14 @@ pub struct Doc {
     /// The side being worked on in a two-sided job: 0 the top, 1 the bottom.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub active_face: u8,
-    /// Sheets beyond the first: every sheet is the job's size, each with its own shapes and
-    /// toolpaths, and only the active one shows.
+    /// Sheets beyond the first: each with its own shapes and toolpaths, and its own material and
+    /// origin (`sheet_jobs`). The active one is worked on; the others show greyed beside it.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub extra_sheets: u8,
+    /// Each sheet's material and origin, by sheet. The active sheet's is `job`, and its place here
+    /// is only brought up to date when another sheet is shown. A sheet with none here has `job`'s.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sheet_jobs: Vec<Job>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -484,6 +488,7 @@ impl Default for Doc {
             new_construction: false,
             active_face: 0,
             extra_sheets: 0,
+            sheet_jobs: Vec::new(),
             nest_copies: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),
@@ -507,13 +512,14 @@ impl Doc {
             return;
         }
         let k = if units == Units::Mm { 25.4 } else { 1.0 / 25.4 };
-        let j = &mut self.job;
-        j.units = units;
-        j.width *= k;
-        j.height *= k;
-        j.thickness *= k;
-        j.spoil_board *= k;
-        j.offset = [j.offset[0] * k, j.offset[1] * k];
+        for j in std::iter::once(&mut self.job).chain(self.sheet_jobs.iter_mut()) {
+            j.units = units;
+            j.width *= k;
+            j.height *= k;
+            j.thickness *= k;
+            j.spoil_board *= k;
+            j.offset = [j.offset[0] * k, j.offset[1] * k];
+        }
         for g in &mut self.guides {
             g.at *= k;
         }
@@ -576,6 +582,46 @@ impl Doc {
     /// How many sheets the job has.
     pub fn sheet_count(&self) -> usize {
         1 + self.extra_sheets as usize
+    }
+
+    /// A sheet's material and origin.
+    pub fn sheet_job(&self, k: usize) -> &Job {
+        if k == self.active_sheet as usize {
+            &self.job
+        } else {
+            self.sheet_jobs.get(k).unwrap_or(&self.job)
+        }
+    }
+
+    /// Puts the active sheet's material back in its place in `sheet_jobs`, with one place for every
+    /// sheet (a sheet without one gets the active sheet's).
+    pub fn keep_active_job(&mut self) {
+        let n = self.sheet_count();
+        self.sheet_jobs.truncate(n);
+        while self.sheet_jobs.len() < n {
+            self.sheet_jobs.push(self.job.clone());
+        }
+        self.sheet_jobs[self.active_sheet as usize] = self.job.clone();
+    }
+
+    /// The room left between sheets side by side: a twentieth of the widest, at least a little.
+    pub fn sheet_gap(&self) -> f64 {
+        let widest = (0..self.sheet_count()).map(|k| self.sheet_job(k).width).fold(0.0, f64::max);
+        (widest / 20.0).max(if self.job.units == Units::Mm { 20.0 } else { 0.8 })
+    }
+
+    /// How far to the right of the active sheet sheet `k` is drawn: the sheets lie side by side, in
+    /// order, along their bottom edges.
+    pub fn sheet_shift(&self, k: usize) -> f64 {
+        let gap = self.sheet_gap();
+        let left = |k: usize| (0..k).map(|j| self.sheet_job(j).width + gap).sum::<f64>();
+        left(k) - left(self.active_sheet as usize)
+    }
+
+    /// Whether a sheet's material (size, thickness, origin) is the active sheet's.
+    pub fn same_material(&self, k: usize) -> bool {
+        let (a, b) = (self.sheet_job(k), &self.job);
+        (a.width, a.height, a.thickness, a.spoil_board, a.z_on_bed, a.datum, a.use_offset, a.offset) == (b.width, b.height, b.thickness, b.spoil_board, b.z_on_bed, b.datum, b.use_offset, b.offset)
     }
 
     /// Whether a shape shows: on a visible layer and on the side being worked on.
@@ -3293,8 +3339,11 @@ impl App {
         self.refresh_model();
         let mut tasks = self.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
+        // A toolpath is worked out with its own sheet's material: on a sheet whose material isn't
+        // the one showing, it waits until its sheet is shown.
+        let own_material: Vec<bool> = self.doc.toolpaths.iter().map(|t| self.doc.same_material(t.sheet as usize)).collect();
         for (i, tp) in self.doc.toolpaths.iter_mut().enumerate() {
-            if tasks.iter().any(|(at, _)| *at == i) {
+            if tasks.iter().any(|(at, _)| *at == i) || !own_material[i] {
                 continue;
             }
             // Moves from another program's file stay exactly as they came.
@@ -3444,9 +3493,16 @@ impl App {
     pub fn show_sheet(&mut self, sheet: usize) {
         let sheet = sheet.min(self.doc.sheet_count() - 1) as u8;
         if sheet != self.doc.active_sheet {
+            // The view stays put: the sheet shown is where it was drawn greyed.
+            let shift = self.doc.sheet_shift(sheet as usize);
+            self.origin.x += shift as f32 * self.scale;
+            self.doc.keep_active_job();
             self.doc.active_sheet = sheet;
+            self.doc.job = self.doc.sheet_jobs[sheet as usize].clone();
             self.selected.clear();
             self.selected_comp = None;
+            self.selected_tp = self.doc.toolpaths.iter().position(|t| self.doc.toolpath_on_side(t));
+            self.reset_preview();
         }
     }
 
@@ -3457,8 +3513,15 @@ impl App {
             return;
         }
         self.checkpoint();
+        // The new sheet starts with the material and origin of the one showing.
+        self.doc.keep_active_job();
         self.doc.extra_sheets += 1;
+        self.doc.sheet_jobs.push(self.doc.job.clone());
         self.show_sheet(self.doc.sheet_count() - 1);
+        // A view that follows the sheets takes in the new one too.
+        if self.auto_fit {
+            self.last_rect = egui::Rect::NOTHING;
+        }
         self.dirty = true;
     }
 
@@ -3469,6 +3532,8 @@ impl App {
         }
         self.checkpoint();
         let gone = self.doc.active_sheet;
+        self.doc.keep_active_job();
+        self.doc.sheet_jobs.remove(gone as usize);
         self.doc.vectors.retain(|v| v.sheet != gone);
         self.doc.toolpaths.retain(|t| t.sheet != gone);
         for v in &mut self.doc.vectors {
@@ -3483,7 +3548,12 @@ impl App {
         }
         self.doc.extra_sheets -= 1;
         self.doc.active_sheet = gone.min(self.doc.extra_sheets);
+        self.doc.job = self.doc.sheet_jobs[self.doc.active_sheet as usize].clone();
         self.selected.clear();
+        self.reset_preview();
+        if self.auto_fit {
+            self.last_rect = egui::Rect::NOTHING;
+        }
         self.dirty = true;
     }
 

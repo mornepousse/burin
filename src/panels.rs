@@ -718,6 +718,9 @@ impl App {
                 self.delete_sheet();
             }
         });
+        if count > 1 {
+            note(ui, crate::i18n::tr("Each sheet has its own material, origin, shapes and toolpaths. The others show greyed beside it: click one to work on it."));
+        }
         if count > 1 && !self.selected.is_empty() {
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Move selection to"));
@@ -1873,6 +1876,10 @@ impl App {
                     crate::icons::paint(ui.painter(), r, Icon::JobSetup, true);
                     crate::ui::bold_sized(ui, crate::i18n::tr("Board and heights"), 15.0, theme::TEXT());
                 });
+                if self.doc.sheet_count() > 1 {
+                    let says = tf!("Sheet {} of {}: its material and origin are its own.", self.doc.active_sheet as usize + 1, self.doc.sheet_count());
+                    ui.label(egui::RichText::new(says).color(theme::ACCENT));
+                }
                 self.heights_picture(ui);
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;

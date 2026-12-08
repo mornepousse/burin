@@ -42,6 +42,7 @@ mod plates;
 mod pencil;
 mod nodes;
 mod toolpath_array;
+mod sheets;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -527,10 +528,18 @@ fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             // Two sheets: a circle on the first, a row of squares on the second, which shows.
-            circle(app);
+            let unit = if app.doc.job.units == app::Units::Mm { 25.4 } else { 1.0 };
+            let (c, r) = ([8.0 * unit, 6.0 * unit], 3.0 * unit);
+            app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
             app.add_sheet();
-            for k in 0..3 {
-                app.doc.add_vector(vec![geom::Path::closed(geom::rect([2.5 + 2.5 * k as f64, 5.0], 1.5, 1.5, 0.0))], Prim::Free);
+            // The second sheet is a narrower board of its own, its zero in its middle.
+            let k = if app.doc.job.units == app::Units::Mm { 25.4 } else { 1.0 };
+            app.doc.job.width = 12.0 * k;
+            app.doc.job.height = 9.0 * k;
+            app.doc.job.thickness = 0.25 * k;
+            app.doc.job.datum = app::Datum::Centre;
+            for i in 0..3 {
+                app.doc.add_vector(vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))], Prim::Free);
             }
             app.selected.clear();
             app.left_tab = app::LeftTab::Layers;
