@@ -9131,3 +9131,53 @@ fn the_route_between_parts_is_short() {
     let ring = 2.0 * std::f64::consts::PI * 50.0;
     assert!(length < ring * 1.02, "{length} vs once round {ring}");
 }
+
+/// The person's request: toolpaths with different tools can't be grouped.
+#[test]
+fn only_toolpaths_with_the_same_tool_make_a_group() {
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    // A third toolpath with another cutter.
+    let mut other = h.state().doc.toolpaths[0].clone();
+    other.op.name = "V-carve".into();
+    other.op.tool.dia *= 2.0;
+    other.op.tool.name = "Wide bit".into();
+    h.state_mut().doc.toolpaths.push(other);
+    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().right_open = true;
+    h.state_mut().right = RightMode::List;
+    h.run();
+    // The visible toolpaths use two tools: the group button is off, and grouping says why.
+    assert!(!h.state().visible_share_a_tool());
+    h.state_mut().group_visible_toolpaths();
+    assert!(h.state().doc.toolpaths.iter().all(|t| t.group.is_none()));
+    assert!(h.state().message.as_deref().is_some_and(|m| m.contains("Wide bit")));
+    h.state_mut().message = None;
+    // With the other one hidden they group.
+    h.state_mut().doc.toolpaths[2].visible = false;
+    h.state_mut().group_visible_toolpaths();
+    let g = h.state().doc.toolpaths[0].group.clone().expect("grouped");
+    // The other tool's toolpath can't go in: not from its menu, not dropped on the group, not
+    // dropped among its toolpaths.
+    let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
+    assert!(!h.state().fits_group(other, &g));
+    h.state_mut().put_in_group(other, Some(g.clone()));
+    h.state_mut().drop_toolpath(other, crate::tpgroups::TpDrop::Group(g.clone()));
+    h.state_mut().drop_toolpath(other, crate::tpgroups::TpDrop::Row { target: 0, after: true });
+    let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
+    assert!(h.state().doc.toolpaths[other].group.is_none());
+    assert!(h.state().status.contains("same tool only"), "{}", h.state().status);
+    // Its own group, then renamed as the first group: refused too.
+    h.state_mut().put_in_group(other, None);
+    let own = h.state().doc.toolpaths.iter().find(|t| t.op.name == "V-carve").unwrap().group.clone().unwrap();
+    h.state_mut().rename_toolpath_group(&own, &g);
+    assert_eq!(h.state().doc.toolpaths.iter().find(|t| t.op.name == "V-carve").unwrap().group.as_deref(), Some(own.as_str()));
+    // A toolpath with the same tool still goes in.
+    let mut same = h.state().doc.toolpaths[0].clone();
+    same.op.name = "Drill".into();
+    same.group = None;
+    h.state_mut().doc.toolpaths.push(same);
+    let k = h.state().doc.toolpaths.len() - 1;
+    h.state_mut().put_in_group(k, Some(g.clone()));
+    assert!(h.state().doc.toolpaths.iter().find(|t| t.op.name == "Drill").unwrap().group == Some(g));
+}

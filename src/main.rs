@@ -1585,9 +1585,14 @@ fn open_state(app: &mut App, state: &str) {
             app.persona = app::Persona::Machining;
             app.right_open = true;
             app.right = RightMode::List;
-            if let Some(t) = app.doc.toolpaths.last_mut() {
-                t.visible = false;
+            // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
+            let first = app.doc.toolpaths[0].clone();
+            for (k, t) in app.doc.toolpaths.iter_mut().enumerate() {
+                t.visible = k == 0;
             }
+            let mut copy = first;
+            copy.op.name = format!("{} (2)", copy.op.name);
+            app.doc.toolpaths.insert(1, copy);
             app.group_visible_toolpaths();
             if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
                 app.set_group_optimized(&g, true);

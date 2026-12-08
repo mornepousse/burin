@@ -36,8 +36,15 @@ impl App {
                 if target == src || target >= self.doc.toolpaths.len() {
                     return;
                 }
-                self.checkpoint();
                 let group = self.doc.toolpaths[target].group.clone();
+                // Among a group's toolpaths only one with the group's tool can go.
+                if let Some(g) = &group {
+                    if !self.fits_group(src, g) {
+                        self.refuse_group(src, g);
+                        return;
+                    }
+                }
+                self.checkpoint();
                 let mut t = self.doc.toolpaths.remove(src);
                 let target = if src < target { target - 1 } else { target };
                 let at = (target + usize::from(after)).min(self.doc.toolpaths.len());
@@ -105,11 +112,46 @@ impl App {
         }
     }
 
+    /// The tool of a group: its first toolpath's (but `leaving`'s, which is on its way out).
+    pub(crate) fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::toolpath::Tool> {
+        self.group_members(name).into_iter().find(|i| Some(*i) != leaving).map(|i| self.doc.toolpaths[i].op.tool.clone())
+    }
+
+    /// Whether toolpath `i` can go in group `name`: a group's toolpaths all use the same tool.
+    pub(crate) fn fits_group(&self, i: usize, name: &str) -> bool {
+        let Some(t) = self.doc.toolpaths.get(i) else { return false };
+        self.group_tool(name, Some(i)).is_none_or(|tool| same_tool(&tool, &t.op.tool))
+    }
+
+    fn refuse_group(&mut self, i: usize, name: &str) {
+        let tool = self.group_tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
+        let own = self.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
+        self.status = tf!("{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.", self.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(), own, name, tool);
+    }
+
+    /// Whether the visible toolpaths of this side all use the same tool, so they can be grouped.
+    pub(crate) fn visible_share_a_tool(&self) -> bool {
+        let mut tools = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).map(|t| &t.op.tool);
+        let Some(first) = tools.next() else { return false };
+        tools.all(|t| same_tool(first, t))
+    }
+
     /// Puts the visible toolpaths of this side in a new group.
     pub(crate) fn group_visible_toolpaths(&mut self) {
         let chosen: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i])).collect();
         if chosen.is_empty() {
             self.status = tr("No visible toolpaths!").into();
+            return;
+        }
+        if !self.visible_share_a_tool() {
+            let mut tools: Vec<String> = Vec::new();
+            for i in &chosen {
+                let name = self.doc.toolpaths[*i].op.tool.name.clone();
+                if !tools.contains(&name) {
+                    tools.push(name);
+                }
+            }
+            self.message = Some(tf!("A group holds toolpaths with the same tool only, and the visible ones use several:\n\n{}\n\nShow only those of one tool, then group them.", tools.join("\n")));
             return;
         }
         self.checkpoint();
@@ -125,6 +167,12 @@ impl App {
     pub(crate) fn put_in_group(&mut self, i: usize, name: Option<String>) {
         if i >= self.doc.toolpaths.len() {
             return;
+        }
+        if let Some(g) = &name {
+            if !self.fits_group(i, g) {
+                self.refuse_group(i, g);
+                return;
+            }
         }
         self.checkpoint();
         let name = name.unwrap_or_else(|| self.next_group_name());
@@ -164,6 +212,13 @@ impl App {
         let new = new.trim();
         if new.is_empty() || new == old {
             return;
+        }
+        // Renamed as another group, it joins it: only with the same tool.
+        if let (Some(a), Some(b)) = (self.group_tool(old, None), self.group_tool(new, None)) {
+            if !same_tool(&a, &b) {
+                self.status = tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
+                return;
+            }
         }
         self.checkpoint();
         // Joining a group already called that, it goes in with it.
@@ -242,6 +297,11 @@ impl App {
                 } else if resp.clicked() {
                     toggle = true;
                 }
+                let tools = self.group_members(name);
+                let mixed = tools.windows(2).any(|w| !same_tool(&self.doc.toolpaths[w[0]].op.tool, &self.doc.toolpaths[w[1]].op.tool));
+                if mixed {
+                    ui.label(RichText::new(tr("several tools")).size(11.5).color(theme::WARNING)).on_hover_text(tr("A group should hold toolpaths with the same tool only: take out those with another tool."));
+                }
                 if self.group_optimized(name) {
                     ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part."));
                 }
@@ -294,7 +354,12 @@ impl App {
             ui.close();
         }
         for g in self.toolpath_groups().into_iter().filter(|g| Some(g) != current.as_ref()) {
-            if crate::ui::worded_button(ui, true, Icon::TpGroup, &tf!("Move to {}", g)).clicked() {
+            // Only the groups with this toolpath's tool can take it.
+            let fits = self.fits_group(i, &g);
+            let resp = crate::ui::worded_button(ui, fits, Icon::TpGroup, &tf!("Move to {}", g));
+            if !fits {
+                resp.on_hover_text(tr("Its toolpaths use another tool."));
+            } else if resp.clicked() {
                 self.put_in_group(i, Some(g));
                 ui.close();
             }
@@ -582,3 +647,8 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
 /// The most places whose route is improved beyond nearest first, and how many rounds it gets.
 const MOST_PLACES_IMPROVED: usize = 120;
 const IMPROVING_ROUNDS: usize = 6;
+
+/// Whether two tools are the same cutter: kind, diameter, angle and units.
+pub(crate) fn same_tool(a: &crate::toolpath::Tool, b: &crate::toolpath::Tool) -> bool {
+    a.kind == b.kind && a.metric == b.metric && (a.dia - b.dia).abs() < 1e-9 && (a.angle - b.angle).abs() < 1e-9
+}
