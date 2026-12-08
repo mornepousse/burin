@@ -1,8 +1,9 @@
 //! Copy with variables: the selected shapes copied again and again in rows, each copy worked out
 //! with its own values. The document's number variables change by a step at each copy (a = a + 10),
-//! so shapes drawn with them (sizes, places) differ from copy to copy; a text holding `{name}` takes
-//! at each copy the value of that variable, or the text of the column `name` of a line of data (a CSV
-//! file, its first line the column names or not). With data, there is one copy per line.
+//! so shapes drawn with them (sizes, places) differ from copy to copy; in a text, `{a}` takes at each
+//! copy the value of the variable `a`, and `##name##` the text of the column `name` of a line of data
+//! (a CSV file, its first line the column names or not): two marks, so a column isn't taken for a
+//! variable. With data, there is one copy per line.
 
 use crate::app::*;
 use crate::formula::Variable;
@@ -55,47 +56,52 @@ pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
     (names, lines.collect())
 }
 
-/// The `{name}`s a text holds, in order, each once.
-pub fn placeholders(text: &str) -> Vec<String> {
+/// The names a text holds between `open` and `close` marks, in order, each once.
+pub fn placeholders(text: &str, open: &str, close: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut rest = text;
-    while let Some(open) = rest.find('{') {
-        let Some(close) = rest[open..].find('}') else { break };
-        let name = rest[open + 1..open + close].trim().to_string();
+    while let Some(at) = rest.find(open) {
+        let after = &rest[at + open.len()..];
+        let Some(end) = after.find(close) else { break };
+        let name = after[..end].trim().to_string();
         if !name.is_empty() && !out.contains(&name) {
             out.push(name);
         }
-        rest = &rest[open + close + 1..];
+        rest = &after[end + close.len()..];
     }
     out
 }
 
-/// A text with each `{name}` replaced by what `value_of` gives for it (left as it is otherwise).
-pub fn filled(text: &str, value_of: &dyn Fn(&str) -> Option<String>) -> String {
+/// A text with each name between `open` and `close` replaced by what `value_of` gives for it
+/// (left as it is otherwise).
+pub fn filled(text: &str, open: &str, close: &str, value_of: &dyn Fn(&str) -> Option<String>) -> String {
     let mut out = String::new();
     let mut rest = text;
-    while let Some(open) = rest.find('{') {
-        let Some(close) = rest[open..].find('}') else { break };
-        out.push_str(&rest[..open]);
-        let name = rest[open + 1..open + close].trim();
-        match value_of(name) {
+    while let Some(at) = rest.find(open) {
+        let after = &rest[at + open.len()..];
+        let Some(end) = after.find(close) else { break };
+        out.push_str(&rest[..at]);
+        match value_of(after[..end].trim()) {
             Some(v) => out.push_str(&v),
-            None => out.push_str(&rest[open..open + close + 1]),
+            None => out.push_str(&rest[at..at + open.len() + end + close.len()]),
         }
-        rest = &rest[open + close + 1..];
+        rest = &after[end + close.len()..];
     }
     out.push_str(rest);
     out
 }
 
+/// The marks around a column of data in a text: `##name##`.
+pub const DATA_MARK: &str = "##";
+
 impl App {
-    /// The `{name}`s in the selected texts that aren't number variables: they come from the data.
+    /// The `##name##`s in the selected texts: columns of the data, in the order they come.
     fn data_names(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
             if let Prim::Text { text, .. } = &v.prim {
-                for name in placeholders(text) {
-                    if !self.doc.variables.iter().any(|x| x.name == name) && !out.contains(&name) {
+                for name in placeholders(text, DATA_MARK, DATA_MARK) {
+                    if !out.contains(&name) {
                         out.push(name);
                     }
                 }
@@ -155,12 +161,9 @@ impl App {
             let mut context = base.clone();
             context.variables = base.variables.iter().map(|v| Variable { name: v.name.clone(), value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * (k + 1) as f64 }).collect();
             let line = lines.get(k);
-            let value_of = |name: &str| -> Option<String> {
-                if let Some(v) = context.variables.iter().find(|v| v.name == name) {
-                    return Some(crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string());
-                }
-                line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned()))
-            };
+            // {a}: a variable's value; ##name##: the column of that name in this copy's line of data.
+            let variable = |name: &str| -> Option<String> { context.variables.iter().find(|v| v.name == name).map(|v| crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string()) };
+            let column = |name: &str| -> Option<String> { line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned())) };
             contexts.push(context.clone());
             // The grid's places after the first (the shapes copied), row by row.
             let place = k + 1;
@@ -176,7 +179,7 @@ impl App {
                     }
                 }
                 if let Prim::Text { at, height, text, style } = &c.prim {
-                    let now = filled(text, &value_of);
+                    let now = filled(&filled(text, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
                     if now != *text {
                         c.prim = Prim::Text { at: *at, height: *height, text: now, style: style.clone() };
                         c.paths = c.prim.paths();
@@ -310,13 +313,13 @@ impl App {
             ui.separator();
             crate::ui::icon_caps(ui, crate::icons::Icon::Text, tr("Texts from data"));
             if data_names.is_empty() {
-                ui.label(RichText::new(tr("Write a column's name between curly brackets in a selected text to fill it from the data.")).size(12.0).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tr("In a selected text, write a column's name between ## (##name##) to fill it from the data; {a} gives a variable's value.")).size(12.0).color(crate::theme::MUTED()));
             } else {
                 let (names, _) = read_data(&f.data, f.titles);
                 for (k, name) in data_names.iter().enumerate() {
                     let found = if f.titles { names.iter().position(|n| n == name).map(|c| tf!("column \"{}\"", names[c])) } else { Some(tf!("column {}", k + 1)) };
                     let says = found.unwrap_or_else(|| tr("no column of that name").to_string());
-                    ui.label(format!("{{{name}}} : {says}"));
+                    ui.label(format!("{DATA_MARK}{name}{DATA_MARK} : {says}"));
                 }
             }
             ui.horizontal(|ui| {
@@ -368,9 +371,10 @@ mod tests {
 
     #[test]
     fn data_and_placeholders_are_read() {
-        assert_eq!(placeholders("Hello {name} {first} {name}"), ["name", "first"]);
-        assert_eq!(filled("Hi {name}!", &|n| (n == "name").then(|| "Anne".to_string())), "Hi Anne!");
-        assert_eq!(filled("{other} stays", &|_| None), "{other} stays");
+        assert_eq!(placeholders("Hello ##name## ##first## ##name## {a}", DATA_MARK, DATA_MARK), ["name", "first"]);
+        assert_eq!(placeholders("Hello ##name## {a}", "{", "}"), ["a"]);
+        assert_eq!(filled("Hi ##name##!", DATA_MARK, DATA_MARK, &|n| (n == "name").then(|| "Anne".to_string())), "Hi Anne!");
+        assert_eq!(filled("##other## stays", DATA_MARK, DATA_MARK, &|_| None), "##other## stays");
         let (names, lines) = read_data("nom;prenom\nMartin;Anne\n\nDurand;Paul\n", true);
         assert_eq!(names, ["nom", "prenom"]);
         assert_eq!(lines, [vec!["Martin", "Anne"], vec!["Durand", "Paul"]]);

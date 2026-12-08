@@ -1646,7 +1646,7 @@ pub const FR: &[(&str, &str)] = &[
     ("The document has no number variables (Edit > Document Variables).", "Le document n'a pas de variables numériques (Édition > Variables du document)."),
     ("(now {})", "(maintenant {})"),
     ("Texts from data", "Textes depuis les données"),
-    ("Write a column's name between curly brackets in a selected text to fill it from the data.", "Écrivez le nom d'une colonne entre accolades dans un texte sélectionné pour le remplir depuis les données."),
+    ("In a selected text, write a column's name between ## (##name##) to fill it from the data; {a} gives a variable's value.", "Dans un texte sélectionné, écrivez le nom d'une colonne entre ## (##nom##) pour le remplir depuis les données ; {a} donne la valeur d'une variable."),
     ("column \"{}\"", "colonne « {} »"),
     ("column {}", "colonne {}"),
     ("no column of that name", "aucune colonne de ce nom"),

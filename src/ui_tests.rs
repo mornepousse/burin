@@ -9336,14 +9336,14 @@ fn copies_with_variables_step_and_fill_from_data() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "a".into(), value: 10.0 }]).unwrap();
-    // A rectangle {a} wide, and a text holding {nom} and {a}.
+    // A rectangle {a} wide, and a text holding ##nom## (a column) and {a} (a variable).
     let mut f = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
     (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
     f.formulas.insert("w".into(), "{a}".into());
     h.state_mut().left = LeftForm::Draw(f);
     h.state_mut().apply_draw();
     let rect = h.state().doc.vectors[0].id;
-    let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "{nom} {a}".into(), style: Default::default() };
+    let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "##nom## {a}".into(), style: Default::default() };
     let text = h.state_mut().doc.add_vector(label.paths(), label);
     h.state_mut().left = LeftForm::None;
     h.state_mut().selected = vec![rect, text];
@@ -9363,7 +9363,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     // Two lines of data: two copies, each a rectangle and a text.
     assert_eq!(doc.vectors.len(), 6);
     let texts: Vec<String> = doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
-    assert_eq!(texts, ["{nom} {a}", "Martin 20", "Durand 30"]);
+    assert_eq!(texts, ["##nom## {a}", "Martin 20", "Durand 30"]);
     // The copies' rectangles are a = 20 and 30 wide, placed one step on each.
     let widths: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); hi[0] - lo[0] }).collect();
     assert_eq!(widths, [10.0, 20.0, 30.0]);

@@ -1598,7 +1598,7 @@ fn open_state(app: &mut App, state: &str) {
             app.apply_draw();
             app.left = LeftForm::None;
             let rect = app.doc.vectors[0].id;
-            let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "{nom} {a}".into(), style: Default::default() };
+            let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
             let text = app.doc.add_vector(label.paths(), label);
             app.selected = vec![rect, text];
             app.open_var_copy();
