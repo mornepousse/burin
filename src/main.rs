@@ -1592,6 +1592,7 @@ fn open_state(app: &mut App, state: &str) {
             if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
                 app.set_group_optimized(&g, true);
             }
+            app.time_open = std::env::var_os("BURIN_TIME").is_some();
         }
         "toolpatharray" => {
             app.load_sample();

@@ -1460,7 +1460,7 @@ impl App {
         self.keyboard(ui);
         self.maintain_constraints();
         if self.anim.playing {
-            let total: usize = self.anim.queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).map(|t| t.moves.len()).sum();
+            let total: usize = self.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
             let mut left = if self.anim.rush { usize::MAX } else { 1 + (self.speed.powi(4) * total as f32 / 45.0) as usize };
             // A little at a time, and never for long: the window must go on answering.
             let started = crate::platform::Instant::now();
@@ -4128,6 +4128,15 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 }
                 ui.separator();
                 bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
+                // Optimised groups go in the file in a shorter order: the time that order takes.
+                let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
+                if let Some(list) = self.optimized_for_output(&chosen) {
+                    let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
+                    bold(ui, &tf!("In the optimised order: {}", duration(optimised)));
+                    if total - optimised >= 1.0 {
+                        ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
+                    }
+                }
                 ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. The real time depends on your machine.")).size(11.5));
             });
             self.time_open = open;

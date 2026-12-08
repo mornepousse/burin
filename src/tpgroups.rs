@@ -343,11 +343,16 @@ impl App {
     /// part next, each part's cuts kept together in their order; each kind in the order it first
     /// comes in the group, starting where the one before ended. None when no group asks for it.
     pub(crate) fn optimized_for_output(&self, chosen: &[&Toolpath]) -> Option<Vec<Toolpath>> {
+        self.optimized_with_origin(chosen).map(|list| list.into_iter().map(|(_, t)| t).collect())
+    }
+
+    /// The same, each with where its first toolpath is in `chosen`.
+    pub(crate) fn optimized_with_origin(&self, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
         if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.group_optimized(g))) {
             return None;
         }
         let machine = self.doc.machine_on_job();
-        let mut out: Vec<Toolpath> = Vec::new();
+        let mut out: Vec<(usize, Toolpath)> = Vec::new();
         let mut at = machine.home;
         let mut i = 0;
         while i < chosen.len() {
@@ -356,7 +361,7 @@ impl App {
                 if let Some(m) = t.moves.iter().rev().find(|m| !m.rapid) {
                     at = m.p;
                 }
-                out.push(t.clone());
+                out.push((i, t.clone()));
                 i += 1;
                 continue;
             };
@@ -392,7 +397,8 @@ impl App {
                 joined.moves = moves.clone();
                 joined.kept_moves = Some(moves);
                 joined.kept_steps = None;
-                out.push(joined);
+                let origin = chosen.iter().position(|c| std::ptr::eq(*c, first)).unwrap_or(i);
+                out.push((origin, joined));
             }
             i = end;
         }

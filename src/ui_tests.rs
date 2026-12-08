@@ -9004,3 +9004,57 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     click(&mut h, "Show the drawing constraints");
     assert!(!h.state().show_constraints);
 }
+
+/// The optimised order shows in the carve preview and in the machining time, not only in the file.
+#[test]
+fn the_optimised_order_is_carved_and_timed() {
+    use crate::toolpath::{Move, OpKind};
+    let mut h = job_with_square([5.0, 5.0]);
+    let tool = crate::toolpath::default_tools()[0].clone();
+    let holes = |xs: &[f64]| {
+        let mut m = vec![Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }];
+        for x in xs {
+            m.push(Move { p: [*x, 1.0, 0.2], rapid: true, join: false });
+            m.push(Move { p: [*x, 1.0, -0.2], rapid: false, join: false });
+            m.push(Move { p: [*x, 1.0, 0.8], rapid: true, join: false });
+        }
+        std::sync::Arc::new(m)
+    };
+    let tp = |name: &str, xs: &[f64]| {
+        let mut op = crate::toolpath::blank_op(OpKind::Drill, name.into(), tool.clone(), 0.5, Vec::new());
+        op.merged = true;
+        let moves = holes(xs);
+        crate::app::Toolpath { group: Some("Parts".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+    };
+    // Holes far enough apart for the travel to count.
+    h.state_mut().doc.toolpaths = vec![tp("Drill A", &[100.0, 900.0]), tp("Drill B", &[200.0, 800.0])];
+    // Each joined the way Burin joins a toolpath's cuts, as real toolpaths are.
+    let machine = h.state().doc.machine_on_job();
+    for t in h.state_mut().doc.toolpaths.iter_mut() {
+        let joined = std::sync::Arc::new(crate::toolpath::merged_moves(&[t.moves.as_slice()], Default::default(), true, machine, t.op.tool.metric));
+        t.moves = joined.clone();
+        t.kept_moves = Some(joined);
+    }
+    h.state_mut().set_group_optimized("Parts", true);
+    // The preview carves the two drillings as one, in the file's order.
+    h.state_mut().preview(vec![0, 1]);
+    assert_eq!(h.state().anim.staged.len(), 1);
+    assert_eq!(h.state().queued(0).map(|t| t.op.name.as_str()), Some("Parts - Drilling"));
+    assert_eq!(h.state().anim.staged[0].0, 0, "coloured as the first toolpath of the group");
+    h.state_mut().finish_preview();
+    assert!(!h.state().anim.playing);
+    // The machining time gives the shorter order too.
+    let rapid = crate::toolpath::RAPID_RATE_MM;
+    let list = h.state().doc.toolpaths.clone();
+    let refs: Vec<&crate::app::Toolpath> = list.iter().collect();
+    let plain: f64 = list.iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
+    let optimised: f64 = h.state().optimized_for_output(&refs).unwrap().iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
+    assert!(optimised < plain, "{optimised} < {plain}");
+    h.state_mut().time_open = true;
+    h.run();
+    h.get_by_label_contains("saved by the optimised groups");
+    // Without optimised groups nothing is staged.
+    h.state_mut().set_group_optimized("Parts", false);
+    h.state_mut().preview(vec![0, 1]);
+    assert!(h.state().anim.staged.is_empty());
+}

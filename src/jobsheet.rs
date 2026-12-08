@@ -62,7 +62,14 @@ impl App {
             let time = if calculated(t) { duration(seconds(t)) } else { tr("Not calculated").to_string() };
             out.push_str(&format!("<tr><td>{}</td><td>{}</td><td>{time}</td></tr>\n", escaped(&t.op.name), escaped(&t.op.tool.name)));
         }
-        out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n</table></section>\n", escaped(tr("Total time")), duration(total)));
+        out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("Total time")), duration(total)));
+        // Optimised groups go in the machine file in a shorter order.
+        let chosen: Vec<&Toolpath> = list.iter().filter(|t| calculated(t)).collect();
+        if let Some(optimised) = self.optimized_for_output(&chosen) {
+            let time: f64 = optimised.iter().map(seconds).sum();
+            out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("In the optimised order")), duration(time)));
+        }
+        out.push_str("</table></section>\n");
 
         for t in list {
             let (op, tool) = (&t.op, &t.op.tool);

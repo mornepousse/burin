@@ -1293,6 +1293,17 @@ pub struct Anim {
     pub tool_at: Option<([f64; 3], usize)>,
     /// Straight to the end, as fast as can be without holding up the window.
     pub rush: bool,
+    /// When optimised toolpath groups are carved: the toolpaths as the machine file will cut
+    /// them, each with the list place of the toolpath it comes from; `queue` then counts in here.
+    pub staged: Vec<(usize, Toolpath)>,
+}
+
+impl App {
+    /// The toolpath at this place of the carve's queue.
+    pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
+        if self.anim.staged.is_empty() { self.doc.toolpaths.get(i) } else { self.anim.staged.get(i).map(|(_, t)| t) }
+    }
+
 }
 
 pub struct App {
@@ -3835,7 +3846,11 @@ impl App {
         self.preview_seconds = None;
         self.sim_undo = self.sim.clone();
         self.ensure_sim();
-        self.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false };
+        // Optimised groups carve in the order the machine file cuts them.
+        let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).collect();
+        let staged: Vec<(usize, Toolpath)> = self.optimized_with_origin(&chosen).map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect()).unwrap_or_default();
+        let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };
+        self.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
         self.view3d = true;
         if !self.animate {
             self.rush_preview();
@@ -3898,13 +3913,14 @@ impl App {
 
     pub fn rewind_preview(&mut self) {
         let queue = std::mem::take(&mut self.anim.queue);
+        let staged = std::mem::take(&mut self.anim.staged);
         self.sim = self.sim_undo.clone();
         self.sim_tag.clear();
         if let Some(s) = &self.sim {
             self.sim_tag = vec![255; s.grid.data.len()];
         }
         self.ensure_sim();
-        self.anim = Anim { queue, at: 0, step: 0, playing: false, tool_at: None, rush: false };
+        self.anim = Anim { queue, at: 0, step: 0, playing: false, tool_at: None, rush: false, staged };
         self.bump_surface();
     }
 
@@ -3921,7 +3937,7 @@ impl App {
     /// Carves only this share (0 to 1) of the moves of the preview just started, and stops there
     /// with the tool where it got to: for pictures of the carving under way (the website's).
     pub fn carve_share(&mut self, share: f64) {
-        let total: usize = self.anim.queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).map(|t| toolpath::working_moves(&t.moves).len()).sum();
+        let total: usize = self.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| toolpath::working_moves(&t.moves).len()).sum();
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
         self.anim.playing = true;
         if target > 0 {
@@ -3934,7 +3950,7 @@ impl App {
     /// Carries the preview on to this share (0 to 1) of its moves, from wherever it is, and stops
     /// there with the tool shown: for a series of pictures of the carving under way.
     pub fn carve_to(&mut self, share: f64) {
-        let counts: Vec<usize> = self.anim.queue.iter().map(|i| self.doc.toolpaths.get(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
+        let counts: Vec<usize> = self.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
         let total: usize = counts.iter().sum();
         let done: usize = counts.iter().take(self.anim.at).sum::<usize>() + self.anim.step;
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
@@ -4036,7 +4052,9 @@ impl App {
                 self.anim.tool_at = None;
                 return false;
             };
-            let Some(tp) = self.doc.toolpaths.get(index) else {
+            let origin = if self.anim.staged.is_empty() { index } else { self.anim.staged.get(index).map_or(index, |(o, _)| *o) };
+            let tp = if self.anim.staged.is_empty() { self.doc.toolpaths.get(index) } else { self.anim.staged.get(index).map(|(_, t)| t) };
+            let Some(tp) = tp else {
                 self.anim.at += 1;
                 continue;
             };
@@ -4044,7 +4062,7 @@ impl App {
             let moves = toolpath::working_moves(&all_moves);
             let tool = &tp.op.tool;
             let cutter = relief::Cutter::new(tool.kind, tool.dia, tool.angle, sim.grid.cell);
-            let tag = index.min(254) as u8;
+            let tag = origin.min(254) as u8;
             let end = self.anim.step.saturating_add(left).min(moves.len());
             let from = self.anim.step.max(1);
             for i in from..end {
@@ -4060,7 +4078,7 @@ impl App {
                 self.anim.step = 0;
                 self.anim.tool_at = None;
             } else {
-                self.anim.tool_at = Some((moves[end.saturating_sub(1)].p, index));
+                self.anim.tool_at = Some((moves[end.saturating_sub(1)].p, origin));
                 return true;
             }
         }
