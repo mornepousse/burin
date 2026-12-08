@@ -3298,7 +3298,10 @@ impl App {
                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Select, true);
                 let hint = if editing { crate::i18n::tr("Changes go to the selected shape. Draw on the sheet for a new one.") } else { crate::i18n::tr("Shift-click a shape to change it here.") };
-                ui.add(egui::Label::new(RichText::new(hint).size(11.5).color(MUTED())).wrap());
+                ui.vertical(|ui| {
+                    ui.add(egui::Label::new(RichText::new(hint).size(11.5).color(MUTED())).wrap());
+                    ui.add(egui::Label::new(RichText::new(crate::i18n::tr("A right click on the sheet leaves the form.")).size(11.5).color(MUTED())).wrap());
+                });
             });
         }
         // Keep typed values, then apply them.
@@ -4095,7 +4098,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         };
         let mut x = start;
         let view3d = self.view3d;
-        let items: [(Icon, &str, bool, bool, f32); 14] = [
+        let items: [(Icon, &str, bool, bool, f32); 13] = [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.show_model2d, 27.0),
@@ -4105,8 +4108,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
             (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.show_vectors, 27.0),
-            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.show_toolpaths, 27.0),
-            (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), !view3d, self.show_constraints, 34.0),
+            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.show_toolpaths, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
             (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::app::Tiling::SideBySide), 27.0),
@@ -4115,16 +4117,11 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
         // the panel on the right; each keeps its own 24 points.
         let room = top.right() - 8.0 - start;
-        // In a very narrow window the constraints' button gives way (it's in the View menu too).
-        let crowded = two_rows && items.len() as f32 * 24.5 > room;
-        let wanted: f32 = items.iter().filter(|i| !(crowded && i.0 == Icon::Constraint)).map(|i| i.4).sum();
+        let wanted: f32 = items.iter().map(|i| i.4).sum();
         let squeeze = if two_rows && wanted > room { room / wanted } else { 1.0 };
         // The view's own tools in blue, apart from the drawing and machining ones.
         icons::set_tint(Some(theme::HUE_BLUE()));
         for (i, (icon, tip, enabled, active, step)) in items.into_iter().enumerate() {
-            if crowded && icon == Icon::Constraint {
-                continue;
-            }
             let step = (step * squeeze).max(24.5);
             let rect = Rect::from_min_size(pos2(x, tools_y), vec2(24.0, 24.0));
             let resp = ui.interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() }).on_hover_text(tip);
@@ -4150,7 +4147,6 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                     }
                     Icon::ShowVectors => self.show_vectors = !self.show_vectors,
                     Icon::ShowPaths => self.show_toolpaths = !self.show_toolpaths,
-                    Icon::Constraint => self.show_constraints = !self.show_constraints,
                     Icon::ShowModel => {
                         self.view3d = true;
                         self.sim = None;

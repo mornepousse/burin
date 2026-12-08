@@ -1585,6 +1585,17 @@ fn open_state(app: &mut App, state: &str) {
             app.selected = vec![id];
             app.start_draw(app::DrawKind::Rect);
         }
+        "sketchcard" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
+            app.selected = vec![id];
+            app.handles_on = Some(vec![id]);
+            app.rotate_centre = Some((vec![id], [w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
+            app.keep_rotate_centre = true;
+            app.left_tab = app::LeftTab::Drawing;
+        }
         "guideprops" => {
             app.new_file();
             app.left = LeftForm::None;

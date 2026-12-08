@@ -427,7 +427,7 @@ impl App {
     /// What the selection turns about: the middle of what moves with it, unless it has been moved.
     pub(crate) fn rotation_centre(&self) -> Option<P> {
         if let Some((ids, c)) = &self.rotate_centre {
-            if ids == &self.selected {
+            if self.keep_rotate_centre || ids == &self.selected {
                 return Some(*c);
             }
         }
@@ -465,8 +465,15 @@ impl App {
         self.snap_held_off = ui.input(|i| i.modifiers.alt);
         // A right click ends a line being drawn; otherwise it opens the menu below.
         let drawing_line = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        // A right click leaves a shape's form (circle, rectangle...), as Escape does.
+        let shape_form = matches!(&self.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         self.handle_pointer(ui, &response, sheet_rect);
-        if !drawing_line && self.tool != Tool2::Pan {
+        if shape_form && response.secondary_clicked() {
+            self.close_left_form();
+            self.tool = Tool2::Select;
+            self.status = crate::i18n::tr("Form closed.").into();
+        }
+        if !drawing_line && !shape_form && self.tool != Tool2::Pan {
             // The shape under the pointer is what the menu is about, unless it is already among
             // the chosen ones.
             if response.secondary_clicked() {
@@ -1109,7 +1116,9 @@ impl App {
                 (Some(id), false) if self.selected.contains(&id) => {
                     let shown = self.handles_on.as_deref() == Some(self.selected.as_slice());
                     self.handles_on = (!shown).then(|| self.selected.clone());
-                    self.rotate_centre = None;
+                    if !self.keep_rotate_centre {
+                        self.rotate_centre = None;
+                    }
                 }
                 (Some(id), false) => {
                     self.handles_on = None;

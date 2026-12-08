@@ -29,6 +29,14 @@ impl App {
         let mut layer = shared_layer;
         let mut keep_ratio = self.inspector_keep_ratio;
         let (mut moved, mut sized) = (false, false);
+        // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
+        let zero = self.doc.job.origin();
+        let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let centre = self.rotation_centre().unwrap_or(middle);
+        let moved_centre = (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > 1e-9;
+        let mut pivot = [centre[0] - zero[0], centre[1] - zero[1]];
+        let (mut centre_typed, mut to_middle) = (false, false);
+        let mut keep_centre = self.keep_rotate_centre;
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
             egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
                 ui.set_width(CARD_W - 20.0);
@@ -60,6 +68,22 @@ impl App {
                     ui.checkbox(&mut keep_ratio, tr("Keep proportions"));
                     ui.label(RichText::new(unit).size(11.0).color(theme::MUTED()));
                 });
+                ui.separator();
+                let title = if moved_centre { tr("Rotation centre (moved)") } else { tr("Rotation centre") };
+                ui.label(RichText::new(title).size(12.0).color(theme::MUTED()));
+                egui::Grid::new("inspector-centre").num_columns(4).spacing([6.0, 4.0]).show(ui, |ui| {
+                    ui.label("X");
+                    centre_typed |= crate::ui::number(ui, &mut pivot[0], 56.0);
+                    ui.label("Y");
+                    centre_typed |= crate::ui::number(ui, &mut pivot[1], 56.0);
+                    ui.end_row();
+                });
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut keep_centre, tr("Keep it")).on_hover_text(tr("Once moved, the rotation centre stays where it was put, for the next clicks and for other shapes, until put back in the middle."));
+                    if ui.add_enabled(moved_centre, egui::Button::new(tr("To the middle"))).on_hover_text(tr("Put the rotation centre back in the middle of the selection.")).clicked() {
+                        to_middle = true;
+                    }
+                });
                 if layers.len() > 1 {
                     let shown = layer.and_then(|l| layers.get(l).cloned()).unwrap_or_else(|| tr("Several layers").to_string());
                     egui::ComboBox::from_id_salt("inspector-layer").selected_text(shown).width(CARD_W - 40.0).show_ui(ui, |ui| {
@@ -71,6 +95,13 @@ impl App {
             });
         });
         self.inspector_keep_ratio = keep_ratio;
+        self.keep_rotate_centre = keep_centre;
+        if centre_typed {
+            self.rotate_centre = Some((self.selected.clone(), [pivot[0] + zero[0], pivot[1] + zero[1]]));
+        }
+        if to_middle {
+            self.rotate_centre = None;
+        }
         let changed = moved || sized || layer != shared_layer;
         if changed && !self.inspector_editing {
             // One step to undo for the whole edit, however many keys it took.

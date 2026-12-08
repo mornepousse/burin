@@ -236,7 +236,7 @@ enum Body {
     Rigid,
 }
 
-fn relation_icon(kind: Kind) -> crate::icons::Icon {
+pub(crate) fn relation_icon(kind: Kind) -> crate::icons::Icon {
     use crate::icons::Icon;
     match kind {
         Kind::Coincident => Icon::RCoincident,
@@ -1425,7 +1425,18 @@ impl App {
     }
 
     /// A dimension's lines and label, in screen positions.
+    /// Where a dimension is drawn and what its label says: its value, after the variable or sum it
+    /// was typed as ("len*2 = 8"), braces left out.
     pub fn dim_parts(&self, c: &Constraint) -> Option<DimParts> {
+        let mut parts = self.dim_parts_of_value(c)?;
+        if !c.formula.trim().is_empty() {
+            let sum: String = c.formula.trim().chars().filter(|ch| *ch != '{' && *ch != '}').collect();
+            parts.text = format!("{sum} = {}", parts.text);
+        }
+        Some(parts)
+    }
+
+    fn dim_parts_of_value(&self, c: &Constraint) -> Option<DimParts> {
         let unit_value = crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
         let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.scale;
         match c.kind {

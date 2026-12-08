@@ -9000,7 +9000,10 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     let below = h.get_by_label("Drill").rect().center() + vec2(0.0, 60.0);
     drag(&mut h, from, below);
     assert_eq!(names(&h)[2], ("Holes".into(), None));
-    // The constraints' button in the view's toolbar.
+    // The constraints' button, with the sketch tools of the drawing panel.
+    h.state_mut().persona = crate::app::Persona::Design;
+    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.run();
     assert!(h.state().show_constraints);
     click(&mut h, "Show the drawing constraints");
     assert!(!h.state().show_constraints);
@@ -9209,4 +9212,81 @@ fn allowances_are_spelled_out() {
     h.state_mut().edit_toolpath();
     h.run();
     assert!(h.get_all_by_label_contains("left on the wall").next().is_some());
+}
+
+/// The person's requests: a right click leaves a shape's form; a dimension typed with a variable
+/// shows the variable's name beside its value.
+#[test]
+fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().start_draw(crate::app::DrawKind::Circle);
+    h.run();
+    assert!(matches!(h.state().left, LeftForm::Draw(_)));
+    let at = h.state().view_rect.center();
+    h.hover_at(at);
+    h.run();
+    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: true, modifiers: egui::Modifiers::NONE });
+    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: false, modifiers: egui::Modifiers::NONE });
+    h.run();
+    assert!(matches!(h.state().left, LeftForm::None), "the form is closed");
+    // A dimension typed as {len}*2 says so on the drawing.
+    h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
+    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
+    use crate::constraints::{DimMode, Elem};
+    assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
+    h.run();
+    h.state_mut().dim_text = "{len}*2".into();
+    h.run();
+    click(&mut h, "Set Value");
+    let c = h.state().doc.constraints[0].clone();
+    assert_eq!(h.state().dim_parts(&c).unwrap().text, "len*2 = 6.0");
+    // A plain number shows alone.
+    h.state_mut().open_dimension(0);
+    h.state_mut().dim_text = "5".into();
+    h.run();
+    click(&mut h, "Set Value");
+    let c = h.state().doc.constraints[0].clone();
+    assert_eq!(h.state().dim_parts(&c).unwrap().text, "5.0");
+}
+
+/// The person's requests: the rules in one menu with the sketch tools, and the rotation centre on
+/// the selected shape's card, kept when asked and put back in the middle with a button.
+#[test]
+fn rules_menu_and_the_rotation_centre_on_the_card() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.run();
+    // The rules, in one menu.
+    click(&mut h, "Rules");
+    click(&mut h, crate::constraints::Kind::Parallel.name());
+    assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.kind == crate::app::Xform::Constraints));
+    h.key_press(egui::Key::Escape);
+    h.run();
+    // The card shows the rotation centre, in the middle to begin with.
+    let id = h.state().doc.vectors[0].id;
+    h.state_mut().selected = vec![id];
+    h.run();
+    h.get_by_label("Rotation centre");
+    let middle = h.state().rotation_centre().unwrap();
+    // Moved and kept: it stays when the selection changes.
+    h.state_mut().rotate_centre = Some((vec![id], [middle[0] + 1.0, middle[1]]));
+    h.state_mut().keep_rotate_centre = true;
+    h.run();
+    h.get_by_label("Rotation centre (moved)");
+    let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], Prim::Free);
+    h.state_mut().selected = vec![other];
+    h.run();
+    assert_eq!(h.state().rotation_centre(), Some([middle[0] + 1.0, middle[1]]), "kept for other shapes");
+    // Back to the middle with the button.
+    click(&mut h, "To the middle");
+    assert!(h.state().rotate_centre.is_none());
+    let c = h.state().rotation_centre().unwrap();
+    assert!((c[0] - 2.0).abs() < 1e-9 && (c[1] - 2.0).abs() < 1e-9, "{c:?}");
+    // Not kept: another selection has its own middle.
+    h.state_mut().keep_rotate_centre = false;
+    h.state_mut().rotate_centre = Some((vec![other], [9.0, 9.0]));
+    h.state_mut().selected = vec![id];
+    assert_eq!(h.state().rotation_centre(), Some(middle));
 }

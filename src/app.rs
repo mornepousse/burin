@@ -1554,6 +1554,9 @@ pub struct App {
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     pub rotate_centre: Option<(Vec<u64>, P)>,
+    /// The rotation centre, once moved, stays where it was put: for the next clicks and for
+    /// other shapes chosen, until put back in the middle.
+    pub keep_rotate_centre: bool,
     /// A template waiting for a decision on the layers it needs.
     pub template_waiting: Option<crate::templates::Waiting>,
     pub support_open: bool,
@@ -2001,6 +2004,7 @@ impl Default for App {
             optimized_cache: Default::default(),
             merge_choices: Default::default(),
             rotate_centre: None,
+            keep_rotate_centre: false,
             template_waiting: None,
             support_open: false,
             help_open: false,

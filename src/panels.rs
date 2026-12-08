@@ -287,43 +287,36 @@ impl App {
         }
         ui.add_space(6.0);
         if self.section_open(ui, crate::i18n::tr("Sketch")) {
-            use crate::constraints::Kind;
+            use crate::constraints::{relation_icon, RELATIONS};
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
                     self.start_sketch_tool(None, true);
                 }
-                for (icon, tip, kind) in [
-                    (Icon::RCoincident, crate::i18n::tr("Coincident rule"), Kind::Coincident),
-                    (Icon::RHorizontal, crate::i18n::tr("Horizontal rule"), Kind::Horizontal),
-                    (Icon::RVertical, crate::i18n::tr("Vertical rule"), Kind::Vertical),
-                    (Icon::RParallel, crate::i18n::tr("Parallel rule"), Kind::Parallel),
-                ] {
-                    if icon_button(ui, icon, tip, true, false).clicked() {
-                        self.start_sketch_tool(Some(kind), false);
+                // Every rule in one menu, each with its picture and its name.
+                let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
+                egui::Popup::menu(&rules).width(230.0).show(|ui| {
+                    for kind in RELATIONS {
+                        if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
+                            self.start_sketch_tool(Some(kind), false);
+                            ui.close();
+                        }
                     }
-                }
-            });
-            icon_row(ui, |ui| {
-                for (icon, tip, kind) in [
-                    (Icon::RPerpendicular, crate::i18n::tr("Perpendicular rule"), Kind::Perpendicular),
-                    (Icon::REqual, crate::i18n::tr("Equal rule"), Kind::Equal),
-                    (Icon::RTangent, crate::i18n::tr("Tangent rule"), Kind::Tangent),
-                    (Icon::RConcentric, crate::i18n::tr("Concentric rule"), Kind::Concentric),
-                ] {
-                    if icon_button(ui, icon, tip, true, false).clicked() {
-                        self.start_sketch_tool(Some(kind), false);
-                    }
-                }
+                });
                 let all_guides = some && self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).all(|v| v.construction);
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
                     self.set_construction(!all_guides);
                 }
-            });
-            icon_row(ui, |ui| {
                 let on = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
+                // Showing the rules on the drawing, on or off.
+                let shown = self.show_constraints;
+                if icon_button(ui, if shown { Icon::Eye } else { Icon::EyeOff }, crate::i18n::tr("Show the drawing constraints"), true, shown).clicked() {
+                    self.show_constraints = !shown;
+                }
+            });
+            icon_row(ui, |ui| {
                 let vars_open = self.variables_form.is_some();
                 if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
                     self.open_variables();
