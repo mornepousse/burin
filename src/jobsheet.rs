@@ -87,6 +87,12 @@ impl App {
             row(&mut out, tr("Spindle speed"), &format!("{}", tool.rpm));
             row(&mut out, tr("Pass depth"), &length(tool.pass_depth));
             row(&mut out, tr("Stepover"), &length(op.stepover));
+            if let Some(on) = crate::ui::allowance_on(op) {
+                let unit = self.doc.job.unit();
+                let says = crate::ui::allowance_says(op.allowance, on, unit);
+                let value = if op.allowance.abs() > 1e-12 { format!("{} ({})", crate::ui::allowance_short(op.allowance, unit), says) } else { says };
+                row(&mut out, tr("Allowance"), &value);
+            }
             if !op.notes.trim().is_empty() {
                 row(&mut out, tr("Notes"), op.notes.trim());
             }

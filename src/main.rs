@@ -732,6 +732,16 @@ fn open_state(app: &mut App, state: &str) {
                 app.doc.toolpaths[0].visible = false;
             }
         }
+        "allowance" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.right_open = true;
+            circle(app);
+            app.start_op(toolpath::OpKind::Profile);
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.allowance = if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 };
+            }
+        }
         "tools" => {
             app.new_file();
             app.left = LeftForm::None;

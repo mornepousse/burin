@@ -9181,3 +9181,32 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     h.state_mut().put_in_group(k, Some(g.clone()));
     assert!(h.state().doc.toolpaths.iter().find(|t| t.op.name == "Drill").unwrap().group == Some(g));
 }
+
+/// The person's request: allowances are made explicit. The form says what an allowance does to
+/// the part, the list shows it beside the toolpath, and the job sheet gives it.
+#[test]
+fn allowances_are_spelled_out() {
+    use crate::ui::{allowance_says, AllowanceOn};
+    assert_eq!(allowance_says(0.0, AllowanceOn::Part, "mm"), "No allowance: cut to the size drawn.");
+    assert_eq!(allowance_says(0.5, AllowanceOn::Part, "mm"), "0.5 mm left on the wall: the part comes out 1.0 mm bigger across, for a finishing pass.");
+    assert_eq!(allowance_says(-0.1, AllowanceOn::Hole, "mm"), "0.1 mm past the line: the hole comes out 0.2 mm bigger across (for an easy fit).");
+    assert!(allowance_says(0.3, AllowanceOn::Pocket, "mm").contains("pocket comes out 0.6 mm smaller"));
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    let unit = h.state().doc.job.unit();
+    h.state_mut().doc.toolpaths[1].op.allowance = 0.25;
+    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().right_open = true;
+    h.state_mut().right = RightMode::List;
+    h.run();
+    // Beside the toolpath in the list.
+    h.get_by_label(&format!("+0.25 {unit}"));
+    // In the job sheet.
+    let sheet = h.state().job_sheet_html("job");
+    assert!(sheet.contains(&format!("+0.25 {unit}")) && sheet.contains("left on the wall"), "{sheet}");
+    // In the form, with what it does.
+    h.state_mut().selected_tp = Some(1);
+    h.state_mut().edit_toolpath();
+    h.run();
+    assert!(h.get_all_by_label_contains("left on the wall").next().is_some());
+}

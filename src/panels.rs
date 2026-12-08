@@ -2608,7 +2608,7 @@ impl App {
                     labelled(ui, crate::i18n::tr("Rows stop short by"), 0.0, &mut op.raster_allowance, 46.0, unit);
                 }
             }
-            labelled_formula(ui, crate::i18n::tr("Leave on the wall"), 0.0, &mut op.allowance, &mut op.formulas.allowance, 46.0, unit);
+            crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
             if op.ramp {
                 labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
@@ -3144,7 +3144,7 @@ fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     if op.kind == OpKind::Rough3D {
         card(ui, |ui| {
             bold(ui, crate::i18n::tr("Machining Allowance"));
-            labelled_formula(ui, "", 4.0, &mut op.allowance, &mut op.formulas.allowance, 56.0, unit);
+            crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Model, unit);
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;

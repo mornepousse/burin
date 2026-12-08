@@ -332,6 +332,10 @@ pub(crate) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str)
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Pic {
     Icon(Icon),
+    /// The wall cut with no allowance, some left on it, or cut past the line.
+    AllowanceNone,
+    AllowanceMore,
+    AllowanceLess,
     SideOutside,
     SideInside,
     SideOn,
@@ -472,6 +476,25 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     };
     let w = r.width();
     match pic {
+        Pic::AllowanceNone | Pic::AllowanceMore | Pic::AllowanceLess => {
+            // The part on the right, the line drawn dashed, and where the tool leaves the wall.
+            let wall = match pic {
+                Pic::AllowanceMore => 0.3,
+                Pic::AllowanceLess => 0.7,
+                _ => 0.5,
+            };
+            p.rect_filled(Rect::from_two_pos(at(wall, 0.15), at(1.0, 0.85)), 1.0, theme::BUTTON());
+            for k in 0..5 {
+                let y = 0.1 + k as f32 * 0.17;
+                line(&[(0.5, y), (0.5, y + 0.09)], faint);
+            }
+            line(&[(wall, 0.1), (wall, 0.9)], s);
+            if pic != Pic::AllowanceNone {
+                line(&[(0.5, 0.5), (wall, 0.5)], s);
+                let d = if wall < 0.5 { 0.06 } else { -0.06 };
+                line(&[(wall + d, 0.43), (wall, 0.5), (wall + d, 0.57)], s);
+            }
+        }
         Pic::SideOutside | Pic::SideInside | Pic::SideOn => {
             p.rect_filled(Rect::from_two_pos(at(0.5, 0.15), at(1.0, 0.85)), 1.0, theme::BUTTON());
             line(&[(0.5, 0.1), (0.5, 0.9)], s);
@@ -3470,6 +3493,13 @@ impl App {
                 *clicked_edit = Some(i);
             }
             resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
+            // Its allowance, when it leaves some (or cuts past the line), in plain sight.
+            let op = &self.doc.toolpaths[i].op;
+            if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > 1e-12) {
+                let unit = self.doc.job.unit();
+                let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
+                badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
+            }
         }).response;
         // Another toolpath dragged over it: a line where it would go, above or below.
         if let Some(src) = row.dnd_hover_payload::<usize>() {
@@ -3511,7 +3541,12 @@ impl App {
                 op.climb = k == 0;
             }
             explain_direction(ui, op.climb);
-            labelled(ui, crate::i18n::tr("Leave on the wall"), 0.0, &mut op.allowance, 50.0, unit);
+            let on = match op.side {
+                Side::Outside => AllowanceOn::Part,
+                Side::Inside => AllowanceOn::Hole,
+                Side::On => AllowanceOn::Line,
+            };
+            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, on, unit);
         });
         if !self.show_advanced {
             return;
@@ -4298,4 +4333,85 @@ fn look_tile(ui: &mut Ui, light: bool, name: &str, chosen: bool) -> egui::Respon
 /// The place a box keeps its sum in, for one field of a shape's form.
 fn slot<'a>(sums: &'a mut std::collections::BTreeMap<String, String>, key: &str) -> &'a mut String {
     sums.entry(key.to_string()).or_default()
+}
+
+/// What an allowance is left on: decides what "bigger" and "smaller" mean.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum AllowanceOn {
+    /// A profile outside a part: the part keeps the allowance.
+    Part,
+    /// A profile inside: the hole.
+    Hole,
+    /// A profile on the line.
+    Line,
+    /// A pocket's walls.
+    Pocket,
+    /// A 3D roughing: over the model.
+    Model,
+}
+
+/// What an allowance does, in plain words.
+pub(crate) fn allowance_says(v: f64, on: AllowanceOn, unit: &str) -> String {
+    let n = |x: f64| toolpath::trim((x.abs() * 10_000.0).round() / 10_000.0);
+    if v.abs() < 1e-12 {
+        return crate::i18n::tr("No allowance: cut to the size drawn.").to_string();
+    }
+    let (one, two) = (n(v), n(2.0 * v));
+    if v > 0.0 {
+        match on {
+            AllowanceOn::Part => tf!("{} {} left on the wall: the part comes out {} {} bigger across, for a finishing pass.", one, unit, two, unit),
+            AllowanceOn::Hole => tf!("{} {} left on the wall: the hole comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit),
+            AllowanceOn::Pocket => tf!("{} {} left on the walls: the pocket comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit),
+            AllowanceOn::Line => tf!("The tool keeps {} {} away from the line.", one, unit),
+            AllowanceOn::Model => tf!("{} {} left over the model, for the finishing pass.", one, unit),
+        }
+    } else {
+        match on {
+            AllowanceOn::Part => tf!("{} {} past the line: the part comes out {} {} smaller across (for a tight fit).", one, unit, two, unit),
+            AllowanceOn::Hole => tf!("{} {} past the line: the hole comes out {} {} bigger across (for an easy fit).", one, unit, two, unit),
+            AllowanceOn::Pocket => tf!("{} {} past the line: the pocket comes out {} {} bigger across (for an easy fit).", one, unit, two, unit),
+            AllowanceOn::Line => tf!("The tool goes {} {} past the line.", one, unit),
+            AllowanceOn::Model => tf!("{} {} cut into the model.", one, unit),
+        }
+    }
+}
+
+/// The allowance box: its value (a number or a sum), and what it does, with a picture.
+pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, on: AllowanceOn, unit: &str) -> bool {
+    let says = allowance_says(*value, on, unit);
+    let boxed = ui.scope(|ui| labelled_formula(ui, crate::i18n::tr("Allowance"), 0.0, value, formula, 50.0, unit));
+    let changed = boxed.inner;
+    boxed.response.on_hover_text(&says);
+    // With none, the box alone (its tip says so); with some, what it does to the part, in sight.
+    if value.abs() >= 1e-12 {
+        // More is always more material left; what that means for the part is in the words.
+        let pic = if *value > 0.0 { Pic::AllowanceMore } else { Pic::AllowanceLess };
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+            ui.painter().rect_filled(r, 6.0, CARD());
+            draw_pic(ui.painter(), r.shrink(4.0), pic, ACCENT);
+            ui.add(egui::Label::new(RichText::new(says).size(11.5).color(MUTED())).wrap());
+        });
+    }
+    changed
+}
+
+/// What a toolpath's allowance is left on, for the kinds that have one.
+pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
+    use toolpath::OpKind;
+    Some(match op.kind {
+        OpKind::Profile => match op.side {
+            Side::Outside => AllowanceOn::Part,
+            Side::Inside => AllowanceOn::Hole,
+            Side::On => AllowanceOn::Line,
+        },
+        OpKind::Pocket => AllowanceOn::Pocket,
+        OpKind::Rough3D => AllowanceOn::Model,
+        _ => return None,
+    })
+}
+
+/// An allowance as a short signed value: "+0.5 mm", "-0.2 mm".
+pub(crate) fn allowance_short(v: f64, unit: &str) -> String {
+    format!("{}{} {}", if v > 0.0 { "+" } else { "-" }, toolpath::trim((v.abs() * 10_000.0).round() / 10_000.0), unit)
 }
