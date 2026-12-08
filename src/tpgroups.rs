@@ -8,7 +8,58 @@ use crate::icons::Icon;
 use crate::theme;
 use egui::{vec2, FontId, RichText, Sense, Stroke, Ui};
 
+/// Where a toolpath dragged in the list was dropped.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TpDrop {
+    /// Before or after another toolpath: it goes there, in that toolpath's group (or none).
+    Row { target: usize, after: bool },
+    /// On a group's line: it goes at the end of that group.
+    Group(String),
+    /// Under the list: it goes last, in no group.
+    End,
+}
+
 impl App {
+    /// Moves toolpath `src` where it was dropped. The list stays the cutting order, a group's
+    /// toolpaths together.
+    pub(crate) fn drop_toolpath(&mut self, src: usize, drop: TpDrop) {
+        if src >= self.doc.toolpaths.len() {
+            return;
+        }
+        match drop {
+            TpDrop::Group(name) => {
+                if self.doc.toolpaths[src].group.as_deref() != Some(name.as_str()) {
+                    self.put_in_group(src, Some(name));
+                }
+            }
+            TpDrop::Row { target, after } => {
+                if target == src || target >= self.doc.toolpaths.len() {
+                    return;
+                }
+                self.checkpoint();
+                let group = self.doc.toolpaths[target].group.clone();
+                let mut t = self.doc.toolpaths.remove(src);
+                let target = if src < target { target - 1 } else { target };
+                let at = (target + usize::from(after)).min(self.doc.toolpaths.len());
+                t.group = group;
+                let name = t.op.name.clone();
+                self.doc.toolpaths.insert(at, t);
+                self.selected_tp = Some(at);
+                self.tidy_toolpath_groups();
+                self.status = tf!("{} moved.", name);
+            }
+            TpDrop::End => {
+                self.checkpoint();
+                let mut t = self.doc.toolpaths.remove(src);
+                t.group = None;
+                self.doc.toolpaths.push(t);
+                self.selected_tp = Some(self.doc.toolpaths.len() - 1);
+                self.tidy_toolpath_groups();
+            }
+        }
+        self.reset_preview();
+    }
+
     /// The groups of the toolpaths on the side being worked on, in list order.
     pub(crate) fn toolpath_groups(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
@@ -152,7 +203,7 @@ impl App {
         let members = self.group_members(name);
         let folded = self.tp_folded.iter().any(|f| f == name);
         let mut open = !folded;
-        ui.horizontal(|ui| {
+        let row = ui.horizontal(|ui| {
             ui.add_space(4.0);
             let mut all = members.iter().all(|i| self.doc.toolpaths[*i].visible);
             if ui.checkbox(&mut all, "").on_hover_text(tr("Show or hide the group's toolpaths")).changed() {
@@ -223,7 +274,14 @@ impl App {
                 }
                 open = folded;
             }
-        });
+        }).response;
+        // A toolpath dropped on the group's line goes in the group.
+        if row.dnd_hover_payload::<usize>().is_some() {
+            ui.painter().rect_stroke(row.rect.expand(1.0), 4.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
+        }
+        if let Some(src) = row.dnd_release_payload::<usize>() {
+            self.tp_drop = Some((*src, TpDrop::Group(name.to_string())));
+        }
         open
     }
 
@@ -262,24 +320,6 @@ fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
         && (s.rpm - t.rpm).abs() < 1e-9
 }
 
-/// The cuts in the order that always goes to the nearest one next, starting from `from`.
-pub(crate) fn nearest_order(cuts: Vec<crate::toolpath::Cut>, from: [f64; 3]) -> Vec<crate::toolpath::Cut> {
-    let mut left = cuts;
-    let mut out = Vec::with_capacity(left.len());
-    let mut at = from;
-    while !left.is_empty() {
-        let gap = |c: &crate::toolpath::Cut| {
-            let p = c.moves[0].p;
-            (p[0] - at[0]).hypot(p[1] - at[1])
-        };
-        let k = (0..left.len()).min_by(|a, b| gap(&left[*a]).total_cmp(&gap(&left[*b]))).unwrap_or(0);
-        let cut = left.remove(k);
-        at = cut.moves[cut.moves.len() - 1].p;
-        out.push(cut);
-    }
-    out
-}
-
 impl App {
     pub(crate) fn group_optimized(&self, name: &str) -> bool {
         self.doc.optimized_groups.iter().any(|g| g == name)
@@ -299,9 +339,9 @@ impl App {
     }
 
     /// The toolpaths going in the machine file with the optimised groups put in order: in each
-    /// such group, the toolpaths of one kind (same cutter and rates) are cut together, always
-    /// going to the nearest cut next; each kind in the order it first comes in the group, starting
-    /// where the one before ended. None when no group chosen asks for it.
+    /// such group, the toolpaths of one kind (same cutter and rates) are cut together, the nearest
+    /// part next, each part's cuts kept together in their order; each kind in the order it first
+    /// comes in the group, starting where the one before ended. None when no group asks for it.
     pub(crate) fn optimized_for_output(&self, chosen: &[&Toolpath]) -> Option<Vec<Toolpath>> {
         if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.group_optimized(g))) {
             return None;
@@ -335,15 +375,16 @@ impl App {
             }
             for kind in kinds {
                 let first = kind[0];
-                let cuts: Vec<crate::toolpath::Cut> = kind.iter().enumerate().flat_map(|(n, t)| crate::toolpath::cuts_of(&t.moves, n)).collect();
-                if cuts.is_empty() {
+                let lists: Vec<&[crate::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
+                if lists.iter().all(|m| crate::toolpath::cuts_of(m, 0).is_empty()) {
                     continue;
                 }
-                let ordered = nearest_order(cuts, at);
-                at = ordered.last().map_or(at, |c| c.moves[c.moves.len() - 1].p);
-                let metric = first.op.tool.metric;
-                let same_spot = if metric { crate::toolpath::SAME_SPOT_MM } else { crate::toolpath::SAME_SPOT_MM / 25.4 };
-                let moves = std::sync::Arc::new(crate::toolpath::join_cuts(ordered.iter(), machine, same_spot));
+                // Each part's cuts together, in their own order (passes depth by depth); the parts
+                // nearest first, from where the kind before ended.
+                let moves = std::sync::Arc::new(crate::toolpath::shortest_by_part(&lists, machine, at, first.op.tool.metric));
+                if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
+                    at = m.p;
+                }
                 let mut joined = first.clone();
                 if kind.len() > 1 {
                     joined.op.name = format!("{} - {}", g, first.op.kind.title());

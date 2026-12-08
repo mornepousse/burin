@@ -126,13 +126,35 @@ impl App {
             let moved = t.op.formulas.apply(&mut op, &context).map_err(|e| tf!("{}: {}", t.op.name, e.text()))?;
             ops.push((op, moved));
         }
+        // The shapes typed with sums, worked out again on a copy first: all or nothing too.
+        let mut trial = self.doc.clone();
+        trial.refresh_shape_formulas(&context)?;
+        let before = self.doc.vectors.clone();
         self.checkpoint();
         self.doc.variables = variables;
+        self.doc.vectors = trial.vectors;
+        self.doc.shape_formulas = trial.shape_formulas;
+        // Then the dimensions typed with sums; the rules move the drawing to meet them. When
+        // they can't, all of it goes back as it was.
+        if let Err(why) = self.refresh_dimension_formulas(&context) {
+            self.do_undo();
+            return Err(why);
+        }
+        if self.doc.constraints.iter().any(|c| c.kind != crate::constraints::Kind::Keep) {
+            self.maintain_constraints();
+        }
+        // The shapes whose lines changed, by a sum of their own or by a rule.
+        let reshaped: Vec<u64> = self.doc.vectors.iter().filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths)).map(|v| v.id).collect();
+        if !reshaped.is_empty() {
+            self.status = tf!("{} shapes redrawn with the new values.", reshaped.len());
+        }
         let mut behind = Vec::new();
         for (t, (op, moved)) in self.doc.toolpaths.iter_mut().zip(ops) {
             let uses = changed.iter().any(|name| t.op.formulas.uses(name));
             t.op = op;
-            if moved || uses {
+            // A toolpath on a redrawn shape needs working out again too.
+            let on_reshaped = t.op.source.iter().any(|id| reshaped.contains(id));
+            if moved || uses || on_reshaped {
                 behind.push(t.op.name.clone());
             }
         }
@@ -252,5 +274,85 @@ mod tests {
         assert!(App::variables_problem(&[("depth".into(), 1.0), ("width2".into(), 2.0)]).is_none());
         assert!(App::variables_problem(&[("2nd".into(), 1.0)]).is_some());
         assert!(App::variables_problem(&[("a".into(), 1.0), ("a".into(), 2.0)]).is_some());
+    }
+}
+
+impl crate::app::Doc {
+    /// Fills the open form with the sums the shape it edits was typed with.
+    pub fn formulas_into_form(&self, f: &mut crate::app::DrawForm) {
+        let Some(sf) = f.editing.and_then(|id| self.shape_formulas.get(&id)) else { return };
+        f.formulas = sf.values.clone();
+        if sf.values.contains_key("x") || sf.values.contains_key("y") {
+            f.anchor = sf.anchor;
+            f.relative = false;
+        }
+    }
+
+    /// Works the shapes typed with sums out again with `context`: the shapes whose lines changed.
+    /// Nothing changes when a sum can't be worked out; it says which shape.
+    pub fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
+        use crate::app::{DrawForm, Vector};
+        let mut changed = Vec::new();
+        let mut updates: Vec<(u64, crate::app::Prim)> = Vec::new();
+        for (id, sf) in &self.shape_formulas {
+            let Some(v) = self.vectors.iter().find(|v| v.id == *id) else { continue };
+            let Some(kind) = DrawForm::kind_of(&v.prim) else { continue };
+            let mut f = DrawForm::new(kind, &self.job);
+            if !f.load_shape(v) {
+                continue;
+            }
+            let shape_name = |_: &Vector| kind_label(kind);
+            for (key, text) in sf.values.iter().filter(|(k, _)| !matches!(k.as_str(), "x" | "y")) {
+                let value = formula::evaluate(text, context).map_err(|e| format!("{} ({}): {}", shape_name(v), text, e.text()))?;
+                f.set_field(key, value);
+            }
+            // Its place: the chosen point of its box, counted from the job's zero.
+            if sf.values.contains_key("x") || sf.values.contains_key("y") {
+                let zero = self.job.origin();
+                let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { continue };
+                let a = crate::edit::anchor_point(lo, hi, sf.anchor);
+                let off = [a[0] - f.c[0], a[1] - f.c[1]];
+                let mut at = [a[0] - zero[0], a[1] - zero[1]];
+                for (axis, key) in ["x", "y"].iter().enumerate() {
+                    if let Some(text) = sf.values.get(*key) {
+                        at[axis] = formula::evaluate(text, context).map_err(|e| format!("{} ({}): {}", shape_name(v), text, e.text()))?;
+                    }
+                }
+                f.c = [at[0] + zero[0] - off[0], at[1] + zero[1] - off[1]];
+            }
+            if let Some(prim) = f.prim() {
+                if prim != v.prim {
+                    updates.push((*id, prim));
+                }
+            }
+        }
+        for (id, prim) in updates {
+            if let Some(v) = self.vectors.iter_mut().find(|v| v.id == id) {
+                v.paths = prim.paths();
+                v.prim = prim;
+                changed.push(id);
+            }
+        }
+        // Shapes no longer there forget their sums.
+        let ids: Vec<u64> = self.vectors.iter().map(|v| v.id).collect();
+        self.shape_formulas.retain(|id, _| ids.contains(id));
+        Ok(changed)
+    }
+}
+
+/// A shape's kind, as the forms name it.
+fn kind_label(kind: crate::app::DrawKind) -> &'static str {
+    use crate::app::DrawKind;
+    match kind {
+        DrawKind::Circle => tr("Circle"),
+        DrawKind::Ellipse => tr("Ellipse"),
+        DrawKind::Rect => tr("Rectangle"),
+        DrawKind::Polygon => tr("Polygon"),
+        DrawKind::Star => tr("Star"),
+        DrawKind::Polyline => tr("Lines"),
+        DrawKind::Arc => tr("Arc"),
+        DrawKind::Curve => tr("Curve"),
+        DrawKind::Spiral => tr("Spiral"),
+        DrawKind::Text => tr("Text"),
     }
 }

@@ -5252,6 +5252,17 @@ fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: b
     parts.into_iter().flatten().collect()
 }
 
+/// The cuts of several toolpaths in the shortest order that keeps each part's cuts together, in
+/// their own order (a pocket's passes one depth after the other), starting from `from`: the order,
+/// and the moves joined the way the tool gets to any other cut.
+pub fn shortest_by_part(lists: &[&[Move]], machine: Machine, from: [f64; 3], metric: bool) -> Vec<Move> {
+    let same_spot = if metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
+    let cuts: Vec<Cut> = lists.iter().enumerate().flat_map(|(t, moves)| cuts_of(moves, t)).collect();
+    let choices = OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: true };
+    let order = merge_order(&cuts, lists.len(), choices, true, from, same_spot);
+    join_cuts(order.iter().map(|i| &cuts[*i]), machine, same_spot)
+}
+
 /// The moves of several toolpaths as one, joined the way the tool gets to any other cut.
 pub fn merged_moves(lists: &[&[Move]], choices: OrderChoices, by_part: bool, machine: Machine, metric: bool) -> Vec<Move> {
     let same_spot = if metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };

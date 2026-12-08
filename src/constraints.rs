@@ -221,6 +221,10 @@ pub struct Constraint {
     /// How far a dimension's label was dragged from its usual place.
     #[serde(default)]
     pub place: P,
+    /// The sum a dimension's value was typed as (`{name}` of a variable, say): changing the
+    /// variable changes the dimension.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub formula: String,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1105,7 +1109,7 @@ fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
         let is_rect = doc.vectors.iter().any(|v| v.id == id && matches!(v.paths.as_slice(), [only] if crate::bulk::is_rectangle(only)) && matches!(v.prim, Prim::Rect { .. } | Prim::Free));
         if is_rect && !doc.constraints.iter().any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id) {
             for (seg, k) in [(0, Kind::Horizontal), (1, Kind::Vertical), (2, Kind::Horizontal), (3, Kind::Vertical)] {
-                doc.constraints.push(Constraint { kind: k, items: vec![Elem::Seg { v: id, path: 0, seg }], value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0] });
+                doc.constraints.push(Constraint { kind: k, items: vec![Elem::Seg { v: id, path: 0, seg }], value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() });
             }
         }
     }
@@ -1329,11 +1333,26 @@ impl App {
         true
     }
 
+    /// The right-click menu of a dimension on the drawing.
+    pub(crate) fn dimension_menu(&mut self, ui: &mut egui::Ui, i: usize) {
+        let Some(c) = self.doc.constraints.get(i) else { return };
+        ui.set_min_width(220.0);
+        ui.label(egui::RichText::new(c.kind.name()).strong());
+        if crate::ui::worded_button(ui, true, crate::icons::Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
+            self.open_dimension(i);
+            ui.close();
+        }
+        if crate::ui::worded_button(ui, true, crate::icons::Icon::Trash, crate::i18n::tr("Remove this rule")).clicked() {
+            self.remove_rule(i);
+            ui.close();
+        }
+    }
+
     /// Starts typing a new value for a dimension.
     pub fn open_dimension(&mut self, i: usize) {
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim_edit = Some(i);
-            self.dim_text = crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
+            self.dim_text = if c.formula.is_empty() { crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim_focus = true;
         }
     }
@@ -1362,6 +1381,30 @@ impl App {
         self.failed_print = None;
         self.anchor_dimension(i);
         true
+    }
+
+    /// Works out again the dimensions typed as sums, with `context`, and lets the drawing follow.
+    /// Nothing changes when a sum breaks or the rules can't all be met; it says why.
+    pub fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
+        let mut trial = self.doc.clone();
+        let mut changed = 0;
+        for c in trial.constraints.iter_mut().filter(|c| !c.formula.is_empty() && c.kind.has_value()) {
+            let v = crate::formula::evaluate(&c.formula, context).map_err(|e| format!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
+            if (v - c.value).abs() > 1e-12 {
+                c.value = v;
+                changed += 1;
+            }
+        }
+        if changed == 0 {
+            return Ok(0);
+        }
+        let pins = self.current_pins();
+        if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
+            return Err(crate::i18n::tr("With these values the drawing's rules can't all be met.").into());
+        }
+        self.doc.vectors = trial.vectors;
+        self.doc.constraints = trial.constraints;
+        Ok(changed)
     }
 
     /// Switches the picked and selected shapes between normal and construction geometry.
@@ -1528,14 +1571,23 @@ impl App {
             });
         });
         match done {
-            Some(true) => match self.dim_text.trim().replace(',', ".").parse::<f64>() {
-                Ok(v) if self.set_dimension(i, v) => {
-                    self.dim_edit = None;
-                    self.dim_error = None;
+            Some(true) => {
+                // A number, or a sum (with the document's variables), which the dimension keeps.
+                let typed = self.dim_text.trim().to_string();
+                let sum = crate::formula::is_formula(&typed);
+                let value = if sum { crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text()) } else { typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string()) };
+                match value {
+                    Ok(v) if self.set_dimension(i, v) => {
+                        if let Some(c) = self.doc.constraints.get_mut(i) {
+                            c.formula = if sum { typed } else { String::new() };
+                        }
+                        self.dim_edit = None;
+                        self.dim_error = None;
+                    }
+                    Ok(_) => self.dim_error = Some(self.status.clone()),
+                    Err(why) => self.dim_error = Some(why),
                 }
-                Ok(_) => self.dim_error = Some(self.status.clone()),
-                Err(_) => self.dim_error = Some(crate::i18n::tr("Type a number, for example 4 or 12.5.").into()),
-            },
+            }
             Some(false) => {
                 self.dim_edit = None;
                 self.dim_error = None;
@@ -1763,7 +1815,7 @@ impl App {
             for other in &pieces[1..] {
                 let pair = vec![pieces[0], *other];
                 if !kept.iter().any(|c| c.kind == Kind::Collinear && c.items == pair) {
-                    kept.push(Constraint { kind: Kind::Collinear, items: pair, value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0] });
+                    kept.push(Constraint { kind: Kind::Collinear, items: pair, value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() });
                 }
             }
         }
@@ -1879,7 +1931,7 @@ impl App {
             };
             if let Some((kind, items)) = rule {
                 let exists = self.doc.constraints.iter().any(|c| c.kind == kind && c.items == items);
-                let valid = Constraint { kind, items: items.clone(), value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0] };
+                let valid = Constraint { kind, items: items.clone(), value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() };
                 if !exists && valid.valid(&self.doc) {
                     // Two ends now joined don't also need one to stay on the other's line.
                     if let (Kind::Coincident, Some(other)) = (kind, items.get(1).copied()) {
@@ -1917,7 +1969,7 @@ impl App {
         let (dx, dy) = (end[0] - start[0], end[1] - start[1]);
         let at = [dx * ux + dy * uy, -dx * uy + dy * ux];
         let node = |node| Elem::Node { v: id, path: pi, node };
-        self.doc.constraints.push(Constraint { kind: Kind::Keep, items: vec![node(si), node(ei), node(before)], value: 0.0, at, place: [0.0, 0.0] });
+        self.doc.constraints.push(Constraint { kind: Kind::Keep, items: vec![node(si), node(ei), node(before)], value: 0.0, at, place: [0.0, 0.0], formula: String::new() });
     }
 
     /// Adds a rule, measuring its value from the drawing as it stands.
@@ -1938,7 +1990,7 @@ impl App {
         }
         // Keeping a rectangle square may have just made this very rule.
         if !trial.constraints.iter().any(same) {
-            let rule = Constraint { kind, items: items.clone(), value, at, place: [0.0, 0.0] };
+            let rule = Constraint { kind, items: items.clone(), value, at, place: [0.0, 0.0], formula: String::new() };
             if is_implied(&trial, &rule) {
                 return refuse(self, tf!("No need for a {} rule: the others already make this true.", kind.name().to_lowercase()));
             }
@@ -2207,7 +2259,7 @@ impl App {
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
     pub fn constraint_form(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
         use crate::icons::{self, Icon};
-        use crate::ui::{explain, icon_caps, number, pic_button, pictured_pills, worded_button, Pic};
+        use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};
         let unit = self.doc.job.unit();
         let mut list_hover = None;
         ui.spacing_mut().item_spacing.y = 6.0;
@@ -2374,7 +2426,8 @@ impl App {
                                     self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
                                 }
                                 if kind.has_value() {
-                                    if number(ui, &mut self.doc.constraints[i].value, 48.0) {
+                                    let c = &mut self.doc.constraints[i];
+                                    if crate::ui::number_formula(ui, &mut c.value, &mut c.formula, 48.0) {
                                         changed = true;
                                         self.dim_anchor = self.doc.constraints[i].items.first().copied();
                                     }

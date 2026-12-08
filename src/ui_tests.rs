@@ -8872,3 +8872,135 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     h.state_mut().ungroup_toolpaths("Batch");
     assert!(h.state().doc.optimized_groups.is_empty());
 }
+
+/// The person's request: changing a variable changes the shapes and dimensions typed with it,
+/// not only what is typed afterwards.
+#[test]
+fn changing_a_variable_redraws_what_uses_it() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
+    // A rectangle typed with {len} wide and {len}/2 high, its corner at x = 1.
+    let mut f = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    f.w = 3.0;
+    f.h = 1.5;
+    f.anchor = crate::app::Datum::BottomLeft;
+    f.c = [2.5, 2.75];
+    f.formulas.insert("w".into(), "{len}".into());
+    f.formulas.insert("h".into(), "{len}/2".into());
+    f.formulas.insert("x".into(), "1".into());
+    h.state_mut().left = LeftForm::Draw(f);
+    h.state_mut().apply_draw();
+    let rect = h.state().doc.vectors[0].id;
+    // A toolpath cuts it.
+    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Outline".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new());
+    op.source = vec![rect];
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    // A line with a dimension typed as {len}*2.
+    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
+    use crate::constraints::{DimMode, Elem};
+    assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
+    h.run();
+    h.state_mut().dim_text = "{len}*2".into();
+    h.run();
+    click(&mut h, "Set Value");
+    assert_eq!(h.state().doc.constraints[0].formula, "{len}*2");
+    let length = |h: &Harness<'static, App>| {
+        let v = h.state().doc.vectors.iter().find(|v| v.id == line).unwrap();
+        let (a, b) = (v.paths[0].pts[0], v.paths[0].pts[1]);
+        (b[0] - a[0]).hypot(b[1] - a[1])
+    };
+    assert!((length(&h) - 6.0).abs() < 1e-6, "{}", length(&h));
+    // len becomes 4: the rectangle is 4 by 2, its corner still at x = 1; the line 8 long.
+    let behind = h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 4.0 }]).unwrap();
+    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == rect).unwrap().paths).unwrap();
+    assert!((hi[0] - lo[0] - 4.0).abs() < 1e-9 && (hi[1] - lo[1] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
+    let zero = h.state().doc.job.origin();
+    assert!((lo[0] - zero[0] - 1.0).abs() < 1e-9, "{lo:?}");
+    assert!((length(&h) - 8.0).abs() < 1e-6, "{}", length(&h));
+    assert_eq!(behind, ["Outline"], "the toolpath on the rectangle is to be recalculated");
+    // Opened again, the form shows the sums.
+    h.state_mut().selected = vec![rect];
+    h.state_mut().start_draw(crate::app::DrawKind::Rect);
+    match &h.state().left {
+        LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
+        _ => panic!("the rectangle's form"),
+    }
+    // A value the sums can't take leaves everything as it was.
+    let err = h.state_mut().set_variables(vec![]);
+    assert!(err.is_err());
+    assert_eq!(h.state().doc.variables.len(), 1);
+}
+
+/// The person's report: the group optimisation worked badly. Each part's cuts stay together in
+/// their order (a pass then the deeper one), and only the parts are put nearest first.
+#[test]
+fn an_optimised_group_keeps_each_parts_passes_in_order() {
+    use crate::toolpath::{Move, OpKind};
+    let mut h = job_with_square([5.0, 5.0]);
+    let tool = crate::toolpath::default_tools()[0].clone();
+    // Two squares cut in two passes each, the far one listed first.
+    let square = |x: f64, z: f64| -> Vec<Move> {
+        let mut m = vec![Move { p: [x, 1.0, 0.2], rapid: true, join: false }, Move { p: [x, 1.0, z], rapid: false, join: false }];
+        for p in [[x + 1.0, 1.0], [x + 1.0, 2.0], [x, 2.0], [x, 1.0]] {
+            m.push(Move { p: [p[0], p[1], z], rapid: false, join: false });
+        }
+        m.push(Move { p: [x, 1.0, 0.8], rapid: true, join: false });
+        m
+    };
+    let mut moves = vec![Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }];
+    for x in [8.0, 2.0] {
+        moves.extend(square(x, -0.1));
+        moves.extend(square(x, -0.2));
+    }
+    let moves = std::sync::Arc::new(moves);
+    let mut op = crate::toolpath::blank_op(OpKind::Pocket, "Pockets".into(), tool, 0.2, Vec::new());
+    op.merged = true;
+    h.state_mut().doc.toolpaths = vec![crate::app::Toolpath { group: Some("G".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }];
+    h.state_mut().set_group_optimized("G", true);
+    let chosen = h.state().doc.toolpaths.clone();
+    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    let out = h.state().optimized_for_output(&refs).unwrap();
+    let plunges: Vec<[f64; 2]> = out[0].moves.windows(2).filter(|w| w[0].p[2] > w[1].p[2] && !w[1].rapid && w[1].p[2] < 0.0).map(|w| [w[1].p[0], w[1].p[2]]).collect();
+    // The near square first, its shallow pass then its deep one; then the far square the same way.
+    assert_eq!(plunges, [[2.0, -0.1], [2.0, -0.2], [8.0, -0.1], [8.0, -0.2]], "{:?}", out[0].moves);
+}
+
+/// The person's request: toolpaths move in the list by dragging, into and out of groups; the
+/// drawing constraints show or hide from the view's toolbar; a click on a dimension opens it.
+#[test]
+fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    let mut third = h.state().doc.toolpaths[0].clone();
+    third.op.name = "Drill".into();
+    h.state_mut().doc.toolpaths.push(third);
+    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().right_open = true;
+    h.state_mut().right = RightMode::List;
+    h.run();
+    let names = |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
+    // Drill dragged above Holes.
+    let from = h.get_by_label("Drill").rect().center();
+    let holes = h.get_by_label("Holes").rect();
+    drag(&mut h, from, egui::pos2(holes.center().x, holes.top() + 2.0));
+    assert_eq!(names(&h).iter().map(|n| n.0.as_str()).collect::<Vec<_>>(), ["Drill", "Holes", "Outlines"]);
+    // Holes and Outlines in a group; Drill dropped on the group's line goes in it, at its end.
+    h.state_mut().put_in_group(1, Some("G".into()));
+    h.state_mut().put_in_group(2, Some("G".into()));
+    h.run();
+    let from = h.get_by_label("Drill").rect().center();
+    let line = h.get_by_label("G").rect().center();
+    drag(&mut h, from, line);
+    assert_eq!(names(&h), [("Holes".into(), Some("G".into())), ("Outlines".into(), Some("G".into())), ("Drill".into(), Some("G".into()))]);
+    // Dragged under the list, it leaves the group, last.
+    let from = h.get_by_label("Holes").rect().center();
+    let below = h.get_by_label("Drill").rect().center() + vec2(0.0, 60.0);
+    drag(&mut h, from, below);
+    assert_eq!(names(&h)[2], ("Holes".into(), None));
+    // The constraints' button in the view's toolbar.
+    assert!(h.state().show_constraints);
+    click(&mut h, "Show the drawing constraints");
+    assert!(!h.state().show_constraints);
+}

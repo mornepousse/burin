@@ -1548,6 +1548,25 @@ fn open_state(app: &mut App, state: &str) {
             op.source.clear();
             app.template_waiting = Some(templates::Waiting { items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }], missing: vec!["Outlines".into()] });
         }
+        "varshape" => {
+            app.new_file();
+            let _ = app.set_variables(vec![formula::Variable { name: "len".into(), value: 200.0 }, formula::Variable { name: "margin".into(), value: 40.0 }]);
+            app.start_draw(app::DrawKind::Rect);
+            if let LeftForm::Draw(f) = &mut app.left {
+                f.anchor = app::Datum::BottomLeft;
+                f.formulas.insert("w".into(), "{len}".into());
+                f.formulas.insert("h".into(), "{len}/2".into());
+                f.formulas.insert("x".into(), "{margin}".into());
+                f.formulas.insert("y".into(), "{margin}".into());
+                (f.w, f.h) = (200.0, 100.0);
+                f.c = [140.0, 90.0];
+            }
+            app.apply_draw();
+            let _ = app.set_variables(vec![formula::Variable { name: "len".into(), value: 300.0 }, formula::Variable { name: "margin".into(), value: 40.0 }]);
+            let id = app.doc.vectors[0].id;
+            app.selected = vec![id];
+            app.start_draw(app::DrawKind::Rect);
+        }
         "guideprops" => {
             app.new_file();
             app.left = LeftForm::None;

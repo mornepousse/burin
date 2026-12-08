@@ -2647,6 +2647,9 @@ impl App {
         // Already open: keep the state it started from, so Cancel still goes all the way back.
         if !matches!(self.left, LeftForm::Job { .. }) {
             self.left = LeftForm::Job { backup: Some(Box::new(self.doc.clone())), first: false };
+            // The form changes the job as it is typed: a step undone before can't be redone over
+            // it, or Redo would bring back the old job and lose what was typed.
+            self.redo.clear();
         }
         self.left_open = true;
         self.auto_fit = true;
@@ -2654,7 +2657,13 @@ impl App {
     }
 
     fn job_setup(&mut self, ui: &mut Ui) {
+        let before = serde_json::to_string(&self.doc.job).ok();
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.job_setup_body(ui));
+        // The form changes the job as it is typed: a step undone before can't be redone over it,
+        // or Redo would bring back the old job and lose what was typed.
+        if serde_json::to_string(&self.doc.job).ok() != before {
+            self.redo.clear();
+        }
     }
 
     fn job_setup_body(&mut self, ui: &mut Ui) {
@@ -2950,6 +2959,9 @@ impl App {
         // A text keeps the shapes chosen before it: it can be fitted into them. A new shape
         // keeps their box, to be placed from it.
         let editing = chosen.is_some_and(|v| form.load_shape(v));
+        if editing {
+            self.doc.formulas_into_form(&mut form);
+        }
         if !editing {
             form.reference = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter()));
             if kind != DrawKind::Text {
@@ -3096,11 +3108,23 @@ impl App {
                     let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
                     let mut typed = false;
                     ui.horizontal(|ui| {
-                        ui.label("X");
-                        typed |= number(ui, &mut at[0], 54.0);
-                        ui.add_space(4.0);
-                        ui.label("Y");
-                        typed |= number(ui, &mut at[1], 54.0);
+                        // From the job's zero a place can be a sum, kept with the shape; from the
+                        // selection it is a plain number.
+                        if f.relative {
+                            f.formulas.remove("x");
+                            f.formulas.remove("y");
+                            ui.label("X");
+                            typed |= number(ui, &mut at[0], 54.0);
+                            ui.add_space(4.0);
+                            ui.label("Y");
+                            typed |= number(ui, &mut at[1], 54.0);
+                        } else {
+                            ui.label("X");
+                            typed |= crate::ui::number_formula(ui, &mut at[0], slot(&mut f.formulas, "x"), 54.0);
+                            ui.add_space(4.0);
+                            ui.label("Y");
+                            typed |= crate::ui::number_formula(ui, &mut at[1], slot(&mut f.formulas, "y"), 54.0);
+                        }
                     });
                     if typed {
                         f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
@@ -3117,52 +3141,56 @@ impl App {
                         if let Some(k) = pictured_pills(ui, &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))], usize::from(f.use_dia)) {
                             f.use_dia = k == 1;
                             self.circle_use_dia = f.use_dia;
+                            // A sum typed for the one is no longer what the box shows.
+                            f.formulas.remove("r");
+                            f.formulas.remove("d");
                         }
                         ui.horizontal(|ui| {
                             let mut shown = if f.use_dia { f.r * 2.0 } else { f.r };
-                            if number(ui, &mut shown, 54.0) {
+                            let key = if f.use_dia { "d" } else { "r" };
+                            if crate::ui::number_formula(ui, &mut shown, slot(&mut f.formulas, key), 54.0) {
                                 f.r = if f.use_dia { shown / 2.0 } else { shown };
                             }
                             ui.label(unit);
                         });
                     }
                     DrawKind::Ellipse => {
-                        labelled(ui, crate::i18n::tr("Across"), 54.0, &mut f.rx, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Up"), 54.0, &mut f.ry, 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Across"), 54.0, &mut f.rx, slot(&mut f.formulas, "rx"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Up"), 54.0, &mut f.ry, slot(&mut f.formulas, "ry"), 54.0, unit);
                     }
                     DrawKind::Rect => {
-                        labelled(ui, crate::i18n::tr("Width"), 54.0, &mut f.w, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Height"), 54.0, &mut f.h, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Rounded corners"), 54.0, &mut f.corner, 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Width"), 54.0, &mut f.w, slot(&mut f.formulas, "w"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.h, slot(&mut f.formulas, "h"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Rounded corners"), 54.0, &mut f.corner, slot(&mut f.formulas, "corner"), 54.0, unit);
                     }
                     DrawKind::Polygon => {
-                        labelled(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
                         ui.horizontal(|ui| {
                             ui.label(crate::i18n::tr("Sides"));
                             count_box(ui, &mut f.sides, 54.0);
                         });
                     }
                     DrawKind::Star => {
-                        labelled(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Hollows at"), 54.0, &mut f.inner, 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Hollows at"), 54.0, &mut f.inner, slot(&mut f.formulas, "inner"), 54.0, unit);
                         ui.horizontal(|ui| {
                             ui.label(crate::i18n::tr("Points"));
                             count_box(ui, &mut f.sides, 54.0);
                         });
                     }
                     DrawKind::Spiral => {
-                        labelled(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Turns"), 54.0, &mut f.turns, 54.0, "");
+                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Turns"), 54.0, &mut f.turns, slot(&mut f.formulas, "turns"), 54.0, "");
                     }
                     DrawKind::Arc => {
-                        labelled(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, 54.0, unit);
-                        labelled(ui, crate::i18n::tr("Starts at angle"), 54.0, &mut f.start, 54.0, crate::i18n::tr("degrees"));
-                        labelled(ui, crate::i18n::tr("Goes round"), 54.0, &mut f.sweep, 54.0, crate::i18n::tr("degrees"));
+                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Starts at angle"), 54.0, &mut f.start, slot(&mut f.formulas, "start"), 54.0, crate::i18n::tr("degrees"));
+                        labelled_formula(ui, crate::i18n::tr("Goes round"), 54.0, &mut f.sweep, slot(&mut f.formulas, "sweep"), 54.0, crate::i18n::tr("degrees"));
                     }
                     DrawKind::Text => {
                         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
                         crate::fonts::style_picker(ui, &mut f.text_style);
-                        labelled(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, 54.0, unit);
+                        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
                         // Filling a shape: the selected shapes that aren't this text.
                         let target = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. })).flat_map(|v| v.paths.iter()));
                         ui.horizontal(|ui| {
@@ -3379,7 +3407,19 @@ impl App {
                     }
                     self.toolpath_row(ui, i, 4.0, &mut clicked_edit);
                 }
+                // Dropped under the list: last, in no group.
+                let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
+                if rest.dnd_hover_payload::<usize>().is_some() {
+                    let y = rest.rect.top() + 1.0;
+                    ui.painter().line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
+                }
+                if let Some(src) = rest.dnd_release_payload::<usize>() {
+                    self.tp_drop = Some((*src, crate::tpgroups::TpDrop::End));
+                }
             });
+            if let Some((src, drop)) = self.tp_drop.take() {
+                self.drop_toolpath(src, drop);
+            }
             if let Some(i) = clicked_edit {
                 self.selected_tp = Some(i);
                 self.edit_toolpath();
@@ -3392,7 +3432,7 @@ impl App {
         if i >= self.doc.toolpaths.len() {
             return;
         }
-        ui.horizontal(|ui| {
+        let row = ui.horizontal(|ui| {
             ui.add_space(indent);
             ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
             let kind = self.doc.toolpaths[i].op.kind;
@@ -3405,7 +3445,14 @@ impl App {
             let behind = self.behind.contains(&i);
             let colour = if behind { theme::ERROR } else if selected { ACCENT } else { TEXT() };
             let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
-            let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click());
+            // Dragged by its name, it moves in the list (and into or out of a group).
+            let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
+            if resp.drag_started() {
+                egui::DragAndDrop::set_payload(ui.ctx(), i);
+            }
+            if resp.dragged() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            }
             if selected {
                 ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
             }
@@ -3419,7 +3466,19 @@ impl App {
                 *clicked_edit = Some(i);
             }
             resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
-        });
+        }).response;
+        // Another toolpath dragged over it: a line where it would go, above or below.
+        if let Some(src) = row.dnd_hover_payload::<usize>() {
+            if *src != i {
+                let below = ui.input(|inp| inp.pointer.hover_pos()).is_some_and(|p| p.y > row.rect.center().y);
+                let y = if below { row.rect.bottom() } else { row.rect.top() };
+                ui.painter().line_segment([egui::pos2(row.rect.left() + indent, y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
+            }
+        }
+        if let Some(src) = row.dnd_release_payload::<usize>() {
+            let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
+            self.tp_drop = Some((*src, crate::tpgroups::TpDrop::Row { target: i, after: below }));
+        }
     }
 
 
@@ -3946,7 +4005,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         };
         let mut x = start;
         let view3d = self.view3d;
-        let items: [(Icon, &str, bool, bool, f32); 13] = [
+        let items: [(Icon, &str, bool, bool, f32); 14] = [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.show_model2d, 27.0),
@@ -3956,7 +4015,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
             (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.show_vectors, 27.0),
-            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.show_toolpaths, 34.0),
+            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.show_toolpaths, 27.0),
+            (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), !view3d, self.show_constraints, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
             (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::app::Tiling::SideBySide), 27.0),
@@ -3964,12 +4024,17 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         ];
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
         // the panel on the right; each keeps its own 24 points.
-        let wanted: f32 = items.iter().map(|i| i.4).sum();
         let room = top.right() - 8.0 - start;
+        // In a very narrow window the constraints' button gives way (it's in the View menu too).
+        let crowded = two_rows && items.len() as f32 * 24.5 > room;
+        let wanted: f32 = items.iter().filter(|i| !(crowded && i.0 == Icon::Constraint)).map(|i| i.4).sum();
         let squeeze = if two_rows && wanted > room { room / wanted } else { 1.0 };
         // The view's own tools in blue, apart from the drawing and machining ones.
         icons::set_tint(Some(theme::HUE_BLUE()));
         for (i, (icon, tip, enabled, active, step)) in items.into_iter().enumerate() {
+            if crowded && icon == Icon::Constraint {
+                continue;
+            }
             let step = (step * squeeze).max(24.5);
             let rect = Rect::from_min_size(pos2(x, tools_y), vec2(24.0, 24.0));
             let resp = ui.interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() }).on_hover_text(tip);
@@ -3995,6 +4060,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                     }
                     Icon::ShowVectors => self.show_vectors = !self.show_vectors,
                     Icon::ShowPaths => self.show_toolpaths = !self.show_toolpaths,
+                    Icon::Constraint => self.show_constraints = !self.show_constraints,
                     Icon::ShowModel => {
                         self.view3d = true;
                         self.sim = None;
@@ -4214,4 +4280,9 @@ fn look_tile(ui: &mut Ui, light: bool, name: &str, chosen: bool) -> egui::Respon
     p.text(pos2(r.center().x, r.bottom() - 10.0), Align2::CENTER_CENTER, name, FontId::proportional(11.5), colour);
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, chosen, name));
     resp
+}
+
+/// The place a box keeps its sum in, for one field of a shape's form.
+fn slot<'a>(sums: &'a mut std::collections::BTreeMap<String, String>, key: &str) -> &'a mut String {
+    sums.entry(key.to_string()).or_default()
 }

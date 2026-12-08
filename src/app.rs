@@ -461,6 +461,10 @@ pub struct Doc {
     /// Toolpath groups whose cuts are put in the shortest order in the machine file.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub optimized_groups: Vec<String>,
+    /// The sums a shape's sizes and place were typed as (`{name}` of a variable, or a sum), by
+    /// shape: changing a variable redraws the shapes that use it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub shape_formulas: std::collections::BTreeMap<u64, ShapeFormulas>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -501,6 +505,7 @@ impl Default for Doc {
             sheet_jobs: Vec::new(),
             sheet_names: Vec::new(),
             optimized_groups: Vec::new(),
+            shape_formulas: Default::default(),
             nest_copies: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),
@@ -801,6 +806,14 @@ pub enum DrawKind {
     Text,
 }
 
+/// The sums one shape was typed with: by field ("w", "h", "r", "d", "x", "y"...), and the point of
+/// its box X and Y place.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ShapeFormulas {
+    pub values: std::collections::BTreeMap<String, String>,
+    pub anchor: Datum,
+}
+
 /// The values of the open "Draw ..." form.
 #[derive(Clone, Debug)]
 pub struct DrawForm {
@@ -839,6 +852,8 @@ pub struct DrawForm {
     pub relative: bool,
     /// The box of the shapes chosen when the form opened, which X and Y can count from.
     pub reference: Option<(P, P)>,
+    /// The sums typed in its boxes, kept with the shape so variables can change it later.
+    pub formulas: std::collections::BTreeMap<String, String>,
 }
 
 impl DrawForm {
@@ -873,6 +888,7 @@ impl DrawForm {
             anchor: Datum::Centre,
             relative: false,
             reference: None,
+            formulas: Default::default(),
         }
     }
 
@@ -941,6 +957,40 @@ impl DrawForm {
         }
         self.editing = Some(v.id);
         true
+    }
+
+    /// Sets the field a formula is kept for ("x" and "y" aside, which depend on the shape's box).
+    pub fn set_field(&mut self, key: &str, v: f64) {
+        match key {
+            "r" => self.r = v,
+            "d" => self.r = v / 2.0,
+            "rx" => self.rx = v,
+            "ry" => self.ry = v,
+            "w" => self.w = v,
+            "h" => self.h = v,
+            "corner" => self.corner = v,
+            "inner" => self.inner = v,
+            "turns" => self.turns = v,
+            "start" => self.start = v,
+            "sweep" => self.sweep = v,
+            "text_height" => self.text_height = v,
+            _ => {}
+        }
+    }
+
+    /// The kind of form that draws this shape.
+    pub fn kind_of(prim: &Prim) -> Option<DrawKind> {
+        Some(match prim {
+            Prim::Circle { .. } => DrawKind::Circle,
+            Prim::Ellipse { .. } => DrawKind::Ellipse,
+            Prim::Rect { .. } => DrawKind::Rect,
+            Prim::Polygon { .. } => DrawKind::Polygon,
+            Prim::Star { .. } => DrawKind::Star,
+            Prim::Spiral { .. } => DrawKind::Spiral,
+            Prim::Arc { .. } => DrawKind::Arc,
+            Prim::Text { .. } => DrawKind::Text,
+            _ => return None,
+        })
     }
 
     /// Fills the form from what a shape was drawn as; false when that is another kind.
@@ -1478,12 +1528,16 @@ pub struct App {
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
     pub menu_guide: Option<usize>,
+    /// The dimension the right-click menu is about.
+    pub menu_dim: Option<usize>,
     /// Toolpath groups folded away in the list.
     pub tp_folded: Vec<String>,
     /// A toolpath group being renamed: its name, and the name being typed.
     pub tp_group_rename: Option<(String, String)>,
     /// A sheet being renamed from its tab: which, and the name being typed.
     pub sheet_rename: Option<(usize, String)>,
+    /// A toolpath dropped in the list this frame, moved once the list is drawn.
+    pub tp_drop: Option<(usize, crate::tpgroups::TpDrop)>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     pub rotate_centre: Option<(Vec<u64>, P)>,
@@ -1926,9 +1980,11 @@ impl Default for App {
             array_form: None,
             guide_form: None,
             menu_guide: None,
+            menu_dim: None,
             tp_folded: Vec::new(),
             tp_group_rename: None,
             sheet_rename: None,
+            tp_drop: None,
             merge_choices: Default::default(),
             rotate_centre: None,
             template_waiting: None,
@@ -2739,6 +2795,13 @@ impl App {
             }
             None => self.doc.add_vector(paths.clone(), prim),
         };
+        // The sums it was typed with stay with it, so a variable changed later redraws it.
+        let sums: std::collections::BTreeMap<String, String> = form.formulas.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
+        if sums.is_empty() {
+            self.doc.shape_formulas.remove(&id);
+        } else {
+            self.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
+        }
         self.selected = vec![id];
         if let LeftForm::Draw(f) = &mut self.left {
             f.editing = Some(id);

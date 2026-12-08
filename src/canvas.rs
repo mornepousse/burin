@@ -477,12 +477,14 @@ impl App {
                         self.selected = vec![id];
                     }
                 }
-                // On a guide with no shape under it: the guide's own menu.
-                self.menu_guide = if shape.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
+                // On a dimension, or a guide with no shape under it: their own menus.
+                self.menu_dim = at.and_then(|p| self.dim_at(p));
+                self.menu_guide = if shape.is_none() && self.menu_dim.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
             }
-            response.context_menu(|ui| match self.menu_guide {
-                Some(i) => self.guide_menu(ui, i),
-                None => self.canvas_menu(ui),
+            response.context_menu(|ui| match (self.menu_dim, self.menu_guide) {
+                (Some(i), _) => self.dimension_menu(ui, i),
+                (None, Some(i)) => self.guide_menu(ui, i),
+                (None, None) => self.canvas_menu(ui),
             });
             // For a picture of a menu: BURIN_MENU_SHOT=1 shows the right-click menu open in the
             // middle of the view, BURIN_MENU_SHOT=edit or file a menu of the top bar.
@@ -596,7 +598,8 @@ impl App {
             self.drag = Drag::DimLabel { index: i, last: press.unwrap() };
             return;
         }
-        if response.double_clicked() && !trimming {
+        // A click on a dimension opens its value to change it.
+        if (response.clicked() || response.double_clicked()) && !trimming {
             if let Some(i) = pointer.and_then(|p| self.dim_at(p)) {
                 self.open_dimension(i);
                 return;
@@ -795,6 +798,8 @@ impl App {
                 let shape = self.doc.vectors.iter().find(|v| v.id == id).cloned();
                 if let (Some(shape), LeftForm::Draw(f)) = (shape, &mut self.left) {
                     if f.load_shape(&shape) {
+                        f.formulas.clear();
+                        self.doc.formulas_into_form(f);
                         self.selected = vec![id];
                     } else {
                         self.status = crate::i18n::tr("That shape is a different kind, so this form can't edit it.").into();
@@ -819,6 +824,9 @@ impl App {
                 if let LeftForm::Draw(f) = &mut self.left {
                     f.c = [world[0] - off[0], world[1] - off[1]];
                     f.editing = None;
+                    // Placed by the click, not by a sum.
+                    f.formulas.remove("x");
+                    f.formulas.remove("y");
                 }
                 self.apply_draw();
             }
@@ -829,6 +837,8 @@ impl App {
             self.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.left {
                 f.editing = None;
+                // Drawn by hand: its size and place come from the drag, not from sums.
+                f.formulas.clear();
             }
         }
         if let (Drag::Draw { start }, Some(p)) = (&self.drag, pointer) {
