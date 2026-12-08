@@ -449,6 +449,11 @@ pub(crate) enum Pic {
 }
 
 /// Draws a choice's picture into a square, in the given colour.
+/// The allowance pictures' colours, shared with their key.
+const ALLOWANCE_WOOD: Color32 = Color32::from_rgb(236, 200, 150);
+const ALLOWANCE_CUT: Color32 = Color32::from_rgb(255, 138, 40);
+const ALLOWANCE_TOOL: Color32 = Color32::from_rgb(120, 190, 255);
+
 pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     if let Pic::Icon(icon) = pic {
         icons::paint(p, r, icon, true);
@@ -476,43 +481,57 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     let w = r.width();
     match pic {
         Pic::Allowance { on, more } => {
-            // Wood is the material; the dashed line is what was drawn, the solid one the cut, the
-            // circle the tool, on its side of the cut.
-            let wood = Color32::from_rgb(205, 160, 112);
-            let bare = CARD();
-            let dashed = |pts: &[(f32, f32)]| {
-                for w in pts.windows(2) {
-                    let (a, b) = (at(w[0].0, w[0].1), at(w[1].0, w[1].1));
-                    p.extend(Shape::dashed_line(&[a, b], faint, 3.0, 2.5));
-                }
+            // Colours chosen to read on the dark panel and on the wood alike: the material in light
+            // wood with a darker edge, a hole dark, the line drawn as white dashes edged in dark,
+            // the cut a thick orange edged in dark, the tool a filled circle.
+            let (wood, edge) = (ALLOWANCE_WOOD, Color32::from_rgb(150, 105, 62));
+            let hole = Color32::from_rgb(28, 31, 38);
+            let floor = Color32::from_rgb(150, 105, 62);
+            let ink = Color32::from_rgb(20, 20, 24);
+            let cut = Stroke::new(2.2, ALLOWANCE_CUT);
+            let drawn_line = |pts: &[(f32, f32)]| {
+                let pts: Vec<egui::Pos2> = pts.iter().map(|(x, y)| at(*x, *y)).collect();
+                p.extend(Shape::dashed_line(&pts, Stroke::new(3.0, ink), 3.5, 2.5));
+                p.extend(Shape::dashed_line(&pts, Stroke::new(1.4, Color32::WHITE), 3.5, 2.5));
+            };
+            let cut_line = |pts: &[(f32, f32)]| {
+                let pts: Vec<egui::Pos2> = pts.iter().map(|(x, y)| at(*x, *y)).collect();
+                p.add(Shape::line(pts.clone(), Stroke::new(3.6, ink)));
+                p.add(Shape::line(pts, cut));
+            };
+            let tool = |x: f32, y: f32| {
+                p.circle(at(x, y), w * 0.1, ALLOWANCE_TOOL, Stroke::new(1.2, ink));
+            };
+            let block = |m: f32, fill: Color32, border: Color32| {
+                let r = Rect::from_two_pos(at(m, m), at(1.0 - m, 1.0 - m));
+                p.rect(r, 1.0, fill, Stroke::new(1.0, border), StrokeKind::Inside);
             };
             let square = |m: f32| [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)];
             let d = if more { 0.08 } else { -0.08 };
             match on {
                 AllowanceOn::Part => {
                     // The part in the middle: it comes out bigger with material left.
-                    let cut = 0.28 - d;
-                    p.rect_filled(Rect::from_two_pos(at(cut, cut), at(1.0 - cut, 1.0 - cut)), 1.0, wood);
-                    dashed(&square(0.28));
-                    line(&square(cut), s);
-                    p.circle_stroke(at(1.0 - cut + 0.1, 0.5), w * 0.1, s);
+                    let m = 0.28 - d;
+                    block(m, wood, edge);
+                    drawn_line(&square(0.28));
+                    cut_line(&square(m));
+                    tool(1.0 - m + 0.1, 0.5);
                 }
                 AllowanceOn::Hole | AllowanceOn::Pocket => {
                     // Wood all round, the hole in the middle: it comes out smaller with material left.
-                    p.rect_filled(Rect::from_two_pos(at(0.02, 0.02), at(0.98, 0.98)), 1.0, wood);
-                    let cut = 0.28 + d;
-                    let floor = if on == AllowanceOn::Pocket { Color32::from_rgb(160, 120, 82) } else { bare };
-                    p.rect_filled(Rect::from_two_pos(at(cut, cut), at(1.0 - cut, 1.0 - cut)), 1.0, floor);
-                    dashed(&square(0.28));
-                    line(&square(cut), s);
-                    p.circle_stroke(at(1.0 - cut - 0.1, 0.5), w * 0.1, s);
+                    block(0.02, wood, edge);
+                    let m = 0.28 + d;
+                    block(m, if on == AllowanceOn::Pocket { floor } else { hole }, ink);
+                    drawn_line(&square(0.28));
+                    cut_line(&square(m));
+                    tool(1.0 - m - 0.1, 0.5);
                 }
                 AllowanceOn::Line => {
-                    p.rect_filled(Rect::from_two_pos(at(0.02, 0.1), at(0.98, 0.9)), 1.0, wood);
-                    dashed(&[(0.5, 0.05), (0.5, 0.95)]);
+                    p.rect(Rect::from_two_pos(at(0.02, 0.1), at(0.98, 0.9)), 1.0, wood, Stroke::new(1.0, edge), StrokeKind::Inside);
+                    drawn_line(&[(0.5, 0.05), (0.5, 0.95)]);
                     let x = 0.5 + if more { 0.18 } else { -0.18 };
-                    line(&[(x, 0.05), (x, 0.95)], s);
-                    p.circle_stroke(at(x, 0.5), w * 0.1, s);
+                    cut_line(&[(x, 0.05), (x, 0.95)]);
+                    tool(x, 0.5);
                 }
                 AllowanceOn::Model => {
                     // The model's surface, and where the roughing stops above it (or below).
@@ -522,8 +541,8 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
                     fill.push(at(1.0, 0.98));
                     fill.push(at(0.0, 0.98));
                     p.add(Shape::Path(egui::epaint::PathShape { points: fill, closed: true, fill: wood, stroke: egui::epaint::PathStroke::NONE }));
-                    dashed(&surface);
-                    line(&wave(if more { 0.44 } else { 0.78 }), s);
+                    drawn_line(&surface);
+                    cut_line(&wave(if more { 0.44 } else { 0.78 }));
                 }
             }
         }
@@ -4419,14 +4438,12 @@ pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, 
         // The part (or hole, pocket, line, model) in wood, the line drawn dashed, the cut solid.
         let pic = Pic::Allowance { on, more: *value > 0.0 };
         ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(60.0, 60.0), Sense::hover());
             ui.painter().rect_filled(r, 6.0, CARD());
             draw_pic(ui.painter(), r.shrink(5.0), pic, ACCENT);
-            ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(says).size(11.5).color(MUTED())).wrap());
-                ui.label(RichText::new(crate::i18n::tr("In wood: the material. Dashed: the line drawn. Solid: the cut.")).size(10.5).color(MUTED()));
-            });
+            ui.add(egui::Label::new(RichText::new(says).size(11.5).color(MUTED())).wrap());
         });
+        allowance_key(ui);
     }
     changed
 }
@@ -4449,4 +4466,36 @@ pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
 /// An allowance as a short signed value: "+0.5 mm", "-0.2 mm".
 pub(crate) fn allowance_short(v: f64, unit: &str) -> String {
     format!("{}{} {}", if v > 0.0 { "+" } else { "-" }, toolpath::trim((v.abs() * 10_000.0).round() / 10_000.0), unit)
+}
+
+/// The key under an allowance picture: each colour with what it stands for.
+fn allowance_key(ui: &mut Ui) {
+    let ink = Color32::from_rgb(20, 20, 24);
+    // Each colour and its word stay together when the line wraps.
+    let entry = |ui: &mut Ui, t: &str, draw: &dyn Fn(&egui::Painter, Rect)| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 3.0;
+            let (r, _) = ui.allocate_exact_size(vec2(18.0, 12.0), Sense::hover());
+            draw(ui.painter(), r);
+            ui.label(RichText::new(t).size(10.5).color(TEXT()));
+        });
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        entry(ui, crate::i18n::tr("material"), &|p, r| {
+            p.rect(r.shrink2(vec2(2.0, 1.0)), 1.0, ALLOWANCE_WOOD, Stroke::new(1.0, Color32::from_rgb(150, 105, 62)), StrokeKind::Inside);
+        });
+        entry(ui, crate::i18n::tr("line drawn"), &|p, r| {
+            let pts = [r.left_center(), r.right_center()];
+            p.extend(Shape::dashed_line(&pts, Stroke::new(3.0, ink), 3.5, 2.5));
+            p.extend(Shape::dashed_line(&pts, Stroke::new(1.4, Color32::WHITE), 3.5, 2.5));
+        });
+        entry(ui, crate::i18n::tr("cut"), &|p, r| {
+            p.line_segment([r.left_center(), r.right_center()], Stroke::new(3.6, ink));
+            p.line_segment([r.left_center(), r.right_center()], Stroke::new(2.2, ALLOWANCE_CUT));
+        });
+        entry(ui, crate::i18n::tr("tool"), &|p, r| {
+            p.circle(r.center(), 4.5, ALLOWANCE_TOOL, Stroke::new(1.2, ink));
+        });
+    });
 }
