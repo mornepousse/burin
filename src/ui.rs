@@ -1387,6 +1387,7 @@ impl App {
         self.leave_window(&ctx);
         self.preferences_window(&ctx);
         self.merge_window(&ctx);
+        self.array_window(&ctx);
         self.template_window(&ctx);
         self.support_window(&ctx);
         self.help_window(&ctx);

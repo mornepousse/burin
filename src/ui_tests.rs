@@ -8498,3 +8498,60 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     click(&mut h, "Close");
     assert_eq!(h.state().tool, crate::app::Tool2::Select);
 }
+
+/// The person's picture: the visible toolpaths copied in rows and columns, by a step from copy to
+/// copy or by the gap between them, each toolpath's copies together or each copy finished in turn.
+#[test]
+fn toolpaths_copied_in_a_grid() {
+    let plunges = |m: &[crate::toolpath::Move]| -> Vec<[f64; 2]> { m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect() };
+    let cutting = |m: &[crate::toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    let before: Vec<usize> = h.state().doc.toolpaths.iter().map(|t| cutting(&t.moves)).collect();
+    h.state_mut().open_array_form();
+    h.run();
+    h.get_by_label("Copy Toolpaths in a Grid");
+    {
+        let f = h.state_mut().array_form.as_mut().unwrap();
+        assert_eq!(f.name, "Toolpath Array 1");
+        // The copies don't overlap to begin with: the cuts span 8 by 3.
+        assert!(f.x > 8.0 && f.y > 3.0, "{f:?}");
+        (f.rows, f.columns, f.x, f.y) = (2, 3, 20.0, 10.0);
+    }
+    h.run();
+    click(&mut h, "Calculate");
+    assert!(h.state().array_form.is_none(), "{:?}", h.state().array_form);
+    let list = &h.state().doc.toolpaths;
+    assert_eq!(list.len(), 4, "one new toolpath for each one copied");
+    assert!(!list[0].visible && !list[1].visible && list[2].visible && list[3].visible);
+    assert_eq!(list[2].op.name, "Toolpath Array 1 - Holes");
+    assert!(list[2].op.merged && list[2].kept_moves.is_some(), "kept as made when recalculating");
+    assert_eq!(cutting(&list[2].moves), before[0] * 6);
+    assert_eq!(cutting(&list[3].moves), before[1] * 6);
+    // Along the bottom row, then back along the next one up.
+    let p = plunges(&list[2].moves);
+    assert_eq!(&p[..6], &[[2.0, 2.0], [7.0, 2.0], [22.0, 2.0], [27.0, 2.0], [42.0, 2.0], [47.0, 2.0]]);
+    assert_eq!(&p[6..8], &[[42.0, 12.0], [47.0, 12.0]]);
+
+    // Each copy finished in turn; the two toolpaths share a tool, so one toolpath per copy.
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    h.state_mut().open_array_form();
+    {
+        let f = h.state_mut().array_form.as_mut().unwrap();
+        (f.rows, f.columns, f.gap, f.x, f.y, f.fewer_tool_changes) = (1, 2, true, 2.0, 0.0, false);
+    }
+    h.run();
+    click(&mut h, "Calculate");
+    let list = &h.state().doc.toolpaths;
+    assert_eq!(list.len(), 4, "{:?}", list.iter().map(|t| &t.op.name).collect::<Vec<_>>());
+    assert_eq!(cutting(&list[2].moves), before[0] + before[1]);
+    // A gap of 2 after cuts 8 wide: the next copy 10 further on, its hole then its outline.
+    assert_eq!(plunges(&list[3].moves)[..2], [[12.0, 2.0], [11.0, 1.0]]);
+
+    // Nothing showing: it says so.
+    h.state_mut().doc.toolpaths.iter_mut().for_each(|t| t.visible = false);
+    h.state_mut().open_array_form();
+    h.run();
+    h.get_by_label("No visible toolpaths!");
+}

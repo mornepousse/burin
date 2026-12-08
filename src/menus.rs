@@ -1259,6 +1259,9 @@ impl App {
         if entry(ui, "Merge Visible Toolpaths", true, None) {
             self.open_merge_form();
         }
+        if entry(ui, "Copy Toolpaths in a Grid", true, None) {
+            self.open_array_form();
+        }
         if entry(ui, "Create Job Sheet", true, None) {
             let open_after = ui.input(|i| i.modifiers.ctrl);
             self.save_job_sheet_dialog(ui.ctx(), open_after);

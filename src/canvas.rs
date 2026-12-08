@@ -1475,6 +1475,7 @@ impl App {
         }
         self.paint_measure(&painter);
         self.paint_pencil(&painter);
+        self.paint_array_preview(&painter);
         self.paint_edit_reticle(&painter);
         // What Curve Fit Vectors would make, over the shapes, before it's applied.
         if let Some((_, paths)) = self.curve_fit_preview.as_ref().filter(|_| self.curve_fit_open) {

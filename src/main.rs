@@ -41,6 +41,7 @@ mod wavetexture;
 mod plates;
 mod pencil;
 mod nodes;
+mod toolpath_array;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1535,6 +1536,11 @@ fn open_state(app: &mut App, state: &str) {
             op.paths.clear();
             op.source.clear();
             app.template_waiting = Some(templates::Waiting { items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }], missing: vec!["Outlines".into()] });
+        }
+        "toolpatharray" => {
+            app.load_sample();
+            app.view3d = false;
+            app.open_array_form();
         }
         "merge" => {
             app.load_sample();

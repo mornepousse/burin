@@ -1405,6 +1405,8 @@ pub struct App {
     pub prefs_open: bool,
     /// The form for merging the visible toolpaths, and what it was last set to.
     pub merge_form: Option<crate::merge::MergeForm>,
+    /// The window copying the visible toolpaths in a grid, while open.
+    pub array_form: Option<crate::toolpath_array::ArrayForm>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     pub rotate_centre: Option<(Vec<u64>, P)>,
@@ -1844,6 +1846,7 @@ impl Default for App {
             keys: crate::keys::load(),
             prefs_open: false,
             merge_form: None,
+            array_form: None,
             merge_choices: Default::default(),
             rotate_centre: None,
             template_waiting: None,
