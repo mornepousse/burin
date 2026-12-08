@@ -332,10 +332,9 @@ pub(crate) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str)
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Pic {
     Icon(Icon),
-    /// The wall cut with no allowance, some left on it, or cut past the line.
-    AllowanceNone,
-    AllowanceMore,
-    AllowanceLess,
+    /// What an allowance does where it is left: on a part, a hole, a pocket, beside a line or over
+    /// a model; `more` when material is left, otherwise cut past the line.
+    Allowance { on: AllowanceOn, more: bool },
     SideOutside,
     SideInside,
     SideOn,
@@ -476,23 +475,56 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     };
     let w = r.width();
     match pic {
-        Pic::AllowanceNone | Pic::AllowanceMore | Pic::AllowanceLess => {
-            // The part on the right, the line drawn dashed, and where the tool leaves the wall.
-            let wall = match pic {
-                Pic::AllowanceMore => 0.3,
-                Pic::AllowanceLess => 0.7,
-                _ => 0.5,
+        Pic::Allowance { on, more } => {
+            // Wood is the material; the dashed line is what was drawn, the solid one the cut, the
+            // circle the tool, on its side of the cut.
+            let wood = Color32::from_rgb(205, 160, 112);
+            let bare = CARD();
+            let dashed = |pts: &[(f32, f32)]| {
+                for w in pts.windows(2) {
+                    let (a, b) = (at(w[0].0, w[0].1), at(w[1].0, w[1].1));
+                    p.extend(Shape::dashed_line(&[a, b], faint, 3.0, 2.5));
+                }
             };
-            p.rect_filled(Rect::from_two_pos(at(wall, 0.15), at(1.0, 0.85)), 1.0, theme::BUTTON());
-            for k in 0..5 {
-                let y = 0.1 + k as f32 * 0.17;
-                line(&[(0.5, y), (0.5, y + 0.09)], faint);
-            }
-            line(&[(wall, 0.1), (wall, 0.9)], s);
-            if pic != Pic::AllowanceNone {
-                line(&[(0.5, 0.5), (wall, 0.5)], s);
-                let d = if wall < 0.5 { 0.06 } else { -0.06 };
-                line(&[(wall + d, 0.43), (wall, 0.5), (wall + d, 0.57)], s);
+            let square = |m: f32| [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)];
+            let d = if more { 0.08 } else { -0.08 };
+            match on {
+                AllowanceOn::Part => {
+                    // The part in the middle: it comes out bigger with material left.
+                    let cut = 0.28 - d;
+                    p.rect_filled(Rect::from_two_pos(at(cut, cut), at(1.0 - cut, 1.0 - cut)), 1.0, wood);
+                    dashed(&square(0.28));
+                    line(&square(cut), s);
+                    p.circle_stroke(at(1.0 - cut + 0.1, 0.5), w * 0.1, s);
+                }
+                AllowanceOn::Hole | AllowanceOn::Pocket => {
+                    // Wood all round, the hole in the middle: it comes out smaller with material left.
+                    p.rect_filled(Rect::from_two_pos(at(0.02, 0.02), at(0.98, 0.98)), 1.0, wood);
+                    let cut = 0.28 + d;
+                    let floor = if on == AllowanceOn::Pocket { Color32::from_rgb(160, 120, 82) } else { bare };
+                    p.rect_filled(Rect::from_two_pos(at(cut, cut), at(1.0 - cut, 1.0 - cut)), 1.0, floor);
+                    dashed(&square(0.28));
+                    line(&square(cut), s);
+                    p.circle_stroke(at(1.0 - cut - 0.1, 0.5), w * 0.1, s);
+                }
+                AllowanceOn::Line => {
+                    p.rect_filled(Rect::from_two_pos(at(0.02, 0.1), at(0.98, 0.9)), 1.0, wood);
+                    dashed(&[(0.5, 0.05), (0.5, 0.95)]);
+                    let x = 0.5 + if more { 0.18 } else { -0.18 };
+                    line(&[(x, 0.05), (x, 0.95)], s);
+                    p.circle_stroke(at(x, 0.5), w * 0.1, s);
+                }
+                AllowanceOn::Model => {
+                    // The model's surface, and where the roughing stops above it (or below).
+                    let wave = |y0: f32| -> Vec<(f32, f32)> { (0..=12).map(|k| { let x = k as f32 / 12.0; (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin()) }).collect() };
+                    let surface = wave(0.62);
+                    let mut fill: Vec<egui::Pos2> = surface.iter().map(|(x, y)| at(*x, *y)).collect();
+                    fill.push(at(1.0, 0.98));
+                    fill.push(at(0.0, 0.98));
+                    p.add(Shape::Path(egui::epaint::PathShape { points: fill, closed: true, fill: wood, stroke: egui::epaint::PathStroke::NONE }));
+                    dashed(&surface);
+                    line(&wave(if more { 0.44 } else { 0.78 }), s);
+                }
             }
         }
         Pic::SideOutside | Pic::SideInside | Pic::SideOn => {
@@ -4384,13 +4416,16 @@ pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, 
     boxed.response.on_hover_text(&says);
     // With none, the box alone (its tip says so); with some, what it does to the part, in sight.
     if value.abs() >= 1e-12 {
-        // More is always more material left; what that means for the part is in the words.
-        let pic = if *value > 0.0 { Pic::AllowanceMore } else { Pic::AllowanceLess };
+        // The part (or hole, pocket, line, model) in wood, the line drawn dashed, the cut solid.
+        let pic = Pic::Allowance { on, more: *value > 0.0 };
         ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+            let (r, _) = ui.allocate_exact_size(vec2(52.0, 52.0), Sense::hover());
             ui.painter().rect_filled(r, 6.0, CARD());
-            draw_pic(ui.painter(), r.shrink(4.0), pic, ACCENT);
-            ui.add(egui::Label::new(RichText::new(says).size(11.5).color(MUTED())).wrap());
+            draw_pic(ui.painter(), r.shrink(5.0), pic, ACCENT);
+            ui.vertical(|ui| {
+                ui.add(egui::Label::new(RichText::new(says).size(11.5).color(MUTED())).wrap());
+                ui.label(RichText::new(crate::i18n::tr("In wood: the material. Dashed: the line drawn. Solid: the cut.")).size(10.5).color(MUTED()));
+            });
         });
     }
     changed

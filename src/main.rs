@@ -738,8 +738,16 @@ fn open_state(app: &mut App, state: &str) {
             app.right_open = true;
             circle(app);
             app.start_op(toolpath::OpKind::Profile);
+            // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
+            let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
+            let side = std::env::var("BURIN_SIDE").unwrap_or_default();
             if let RightMode::Op { op, .. } = &mut app.right {
-                op.allowance = if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 };
+                op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
+                op.side = match side.as_str() {
+                    "inside" => toolpath::Side::Inside,
+                    "on" => toolpath::Side::On,
+                    _ => op.side,
+                };
             }
         }
         "tools" => {
