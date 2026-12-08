@@ -46,6 +46,7 @@ mod sheets;
 mod guides;
 mod tpgroups;
 mod varcopy;
+mod filletmarks;
 mod bezier;
 mod merge;
 mod curvefit;

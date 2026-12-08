@@ -76,6 +76,12 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
     let resting = if keep && !formula.is_empty() { formula.clone() } else { toolpath::trim(*value) };
     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(resting);
     let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
+    // Reached with Tab (or a click), the whole number is chosen: typing replaces it.
+    if resp.gained_focus() {
+        let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::select_all_str(&text)));
+        TextEdit::store_state(ui.ctx(), id, state);
+    }
     let context = crate::formula::context();
     let unit = if context.metric { "mm" } else { "in" };
     let mut changed = false;

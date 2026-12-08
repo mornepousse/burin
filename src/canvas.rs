@@ -706,7 +706,10 @@ impl App {
                     if response.clicked() {
                         if let Some(p) = pointer {
                             let at = self.to_world(p);
-                            self.fillet_at(at, reach, f.distance, f.fillet);
+                            // A corner rounded before: put back as it was, or rounded the new way.
+                            if !self.refillet_at(at, reach, f.distance, f.fillet) {
+                                self.fillet_at(at, reach, f.distance, f.fillet);
+                            }
                         }
                     }
                     return;

@@ -1627,6 +1627,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Adaptive", "Adaptatif"),
     ("Sheet {}", "Feuille {}"),
     ("Form closed.", "Formulaire fermé."),
+    ("Corner put back as it was.", "Angle remis comme avant."),
+    ("Fillet changed.", "Congé modifié."),
     ("Copy with Variables", "Copier avec variables"),
     ("Select the shapes to copy first.", "Sélectionnez d'abord les formes à copier."),
     ("That makes more than 2000 copies.", "Cela fait plus de 2000 copies."),

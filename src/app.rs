@@ -465,6 +465,10 @@ pub struct Doc {
     /// shape: changing a variable redraws the shapes that use it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub shape_formulas: std::collections::BTreeMap<u64, ShapeFormulas>,
+    /// The corners rounded with Create Fillets, as they were: a click on one later puts it back or
+    /// changes its fillet.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fillets: Vec<crate::filletmarks::FilletMark>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -506,6 +510,7 @@ impl Default for Doc {
             sheet_names: Vec::new(),
             optimized_groups: Vec::new(),
             shape_formulas: Default::default(),
+            fillets: Vec::new(),
             nest_copies: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),

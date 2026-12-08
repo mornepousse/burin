@@ -17,7 +17,7 @@ pub struct Issue {
     pub at: P,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum FilletKind {
     Normal,
     DogBone,
@@ -631,6 +631,12 @@ impl App {
         if kind == FilletKind::Normal {
             self.new_fillet = Some((self.doc.vectors[plan.vi].id, plan.start, plan.end));
         }
+        // What the corner was, kept so a click on it later can put it back or change the fillet.
+        let id = self.doc.vectors[plan.vi].id;
+        let old = self.doc.vectors[plan.vi].paths[plan.pi].pts.clone();
+        if let Some(mark) = crate::filletmarks::FilletMark::between(id, plan.pi, &old, &plan.pts, kind, radius) {
+            self.doc.fillets.push(mark);
+        }
         let v = &mut self.doc.vectors[plan.vi];
         v.paths[plan.pi].pts = plan.pts;
         v.prim = Prim::Free;
@@ -674,6 +680,10 @@ impl App {
 
     /// The corner under `at` and the rounded corner a click would make there, to show beforehand.
     pub(crate) fn fillet_preview(&self, at: P, reach: f64, radius: f64, kind: FilletKind) -> Option<(P, Option<Vec<P>>)> {
+        // A corner rounded before: what a click gives back (the corner as it was).
+        if let Some(m) = self.fillet_mark_at(at, reach) {
+            return self.fillet_mark_preview(m, at);
+        }
         let (vi, pi, i) = self.fillet_corner(at, reach)?;
         let corner = self.doc.vectors[vi].paths[pi].pts[i];
         let arc = self.fillet_plan(at, reach, radius, kind).ok().map(|p| p.arc);

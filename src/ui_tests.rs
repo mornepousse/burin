@@ -865,8 +865,8 @@ fn positions_are_shown_and_typed_from_the_chosen_origin() {
     h.get_all_by_value("3.0").next().unwrap().type_text("1");
     h.run();
     let LeftForm::Xform(f) = &h.state().left else { panic!("the move form is open") };
-    // "3.0" became "3.01" from the origin, which is 8.01 on the sheet.
-    assert!((f.dx - 8.01).abs() < 1e-9, "typed value counts from the origin: {}", f.dx);
+    // A box reached is all chosen, so "1" replaced "3.0": 1 from the origin, which is 6 on the sheet.
+    assert!((f.dx - 6.0).abs() < 1e-9, "typed value counts from the origin: {}", f.dx);
     assert_eq!(f.dy, 8.0);
 }
 
@@ -7884,7 +7884,8 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     h.run();
     assert_eq!(h.state().doc.vectors.len(), 2, "Enter drew it");
     let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[1].paths).unwrap();
-    assert!((lo[0] - 9.01).abs() < 1e-9 && (lo[1] - 9.5).abs() < 1e-9 && (hi[0] - lo[0] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
+    // "1" replaced the whole of "5.0" (a box reached is all chosen): 1 from the triangle's corner.
+    assert!((lo[0] - 5.0).abs() < 1e-9 && (lo[1] - 9.5).abs() < 1e-9 && (hi[0] - lo[0] - 2.0).abs() < 1e-9, "{lo:?} {hi:?}");
 }
 
 /// The middles of the sides can hold a shape too: Set Size grows from the middle of the left side.
@@ -9435,4 +9436,58 @@ fn dimension_box_rules_and_sheet_lines() {
     let in_list = lines.into_iter().find(|r| r.left() < 400.0).expect("the first sheet's line in the list");
     click_at(&mut h, in_list.center());
     assert_eq!(h.state().doc.active_sheet, 0);
+}
+
+/// The person's request: a second click on a rounded corner puts it back; with another kind or
+/// radius set, it's rounded that way instead; and that works later on too (saved, moved).
+#[test]
+fn a_rounded_corner_is_put_back_or_changed_by_clicking_it_again() {
+    use crate::edit::FilletKind;
+    let mut h = job_with_square([5.0, 5.0]);
+    let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
+    let pts = |h: &Harness<'static, App>| h.state().doc.vectors.iter().find(|v| v.id == sq).unwrap().paths[0].pts.clone();
+    let square = pts(&h);
+    // Rounded, then the same click puts the corner back exactly.
+    assert!(h.state_mut().fillet_at([13.05, 13.05], 0.3, 0.5, FilletKind::Normal));
+    assert!(pts(&h).len() > 4);
+    assert_eq!(h.state().doc.fillets.len(), 1);
+    assert!(h.state_mut().refillet_at([13.2, 13.2], 0.3, 0.5, FilletKind::Normal));
+    assert_eq!(pts(&h), square, "the corner as it was");
+    assert!(h.state().doc.fillets.is_empty());
+    // Rounded again, then a dog-bone chosen: the corner changes to it.
+    assert!(h.state_mut().fillet_at([13.05, 13.05], 0.3, 0.5, FilletKind::Normal));
+    assert!(h.state_mut().refillet_at([13.2, 13.2], 0.3, 0.3, FilletKind::DogBone));
+    assert_eq!(h.state().doc.fillets.len(), 1);
+    assert_eq!(h.state().doc.fillets[0].kind, FilletKind::DogBone);
+    // Later: saved and read back, and the shape moved; a click still puts the corner back.
+    let text = serde_json::to_string(&h.state().doc).unwrap();
+    h.state_mut().doc = serde_json::from_str(&text).unwrap();
+    h.state_mut().selected = vec![sq];
+    h.state_mut().translate_selected(2.0, 1.0);
+    assert!(h.state_mut().refillet_at([15.0, 14.0], 0.4, 0.3, FilletKind::DogBone));
+    let moved: Vec<[f64; 2]> = square.iter().map(|p| [p[0] + 2.0, p[1] + 1.0]).collect();
+    assert_eq!(pts(&h), moved);
+    // The other corners are left alone by a click away from any rounded one.
+    assert!(!h.state_mut().refillet_at([30.0, 30.0], 0.3, 0.3, FilletKind::DogBone));
+}
+
+/// The person's request: in the material window, Tab goes to the next box with all of it chosen,
+/// so typing replaces it.
+#[test]
+fn tab_goes_to_the_next_box_with_its_number_chosen() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().open_job_setup();
+    h.run();
+    let boxes: Vec<egui::Rect> = h.get_all_by_role(egui::accesskit::Role::TextInput).map(|n| n.rect()).collect();
+    assert!(boxes.len() >= 2);
+    click_at(&mut h, boxes[0].center());
+    let before = (h.state().doc.job.width, h.state().doc.job.height, h.state().doc.job.thickness);
+    h.key_press(egui::Key::Tab);
+    h.run();
+    h.event(egui::Event::Text("77".into()));
+    h.run();
+    let after = (h.state().doc.job.width, h.state().doc.job.height, h.state().doc.job.thickness);
+    // One of the next boxes now holds exactly 77: what was there was replaced, not added to.
+    assert!(after != before, "{before:?} {after:?}");
+    assert!([after.0, after.1, after.2].contains(&77.0), "{after:?}");
 }

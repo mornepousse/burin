@@ -21,7 +21,9 @@ impl App {
         let Some((lo, hi)) = self.moving_bbox() else { return };
         let unit = self.doc.job.unit();
         let at = pos2(self.view_rect.right() - CARD_W - 10.0, self.view_rect.top() + 10.0);
-        let (mut x, mut y, mut w, mut h) = (lo[0], lo[1], hi[0] - lo[0], hi[1] - lo[1]);
+        // Places counted from the job's zero, as on the rulers.
+        let zero = self.doc.job.origin();
+        let (mut x, mut y, mut w, mut h) = (lo[0] - zero[0], lo[1] - zero[1], hi[0] - lo[0], hi[1] - lo[1]);
         let layers: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = {
             let mut found = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| v.layer);
@@ -32,7 +34,6 @@ impl App {
         let mut keep_ratio = self.inspector_keep_ratio;
         let (mut moved, mut sized) = (false, false);
         // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
-        let zero = self.doc.job.origin();
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let centre = self.rotation_centre().unwrap_or(middle);
         let moved_centre = (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > 1e-9;
@@ -113,7 +114,7 @@ impl App {
             self.inspector_editing = false;
         }
         if moved {
-            self.translate_selected(x - lo[0], y - lo[1]);
+            self.translate_selected(x + zero[0] - lo[0], y + zero[1] - lo[1]);
             self.dirty = true;
         }
         if sized {
