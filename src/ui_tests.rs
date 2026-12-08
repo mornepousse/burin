@@ -9290,3 +9290,34 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.state_mut().selected = vec![id];
     assert_eq!(h.state().rotation_centre(), Some(middle));
 }
+
+/// The person's report: moving a shape grabbed by its edge, its centre couldn't be put on another's.
+/// Now the selection's own points (its centre among them) catch, wherever it was grabbed.
+#[test]
+fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().snap = false;
+    let (w, ht) = (h.state().doc.job.width, h.state().doc.job.height);
+    let unit = w.min(ht) / 10.0;
+    // A circle to line up on, and a square to move.
+    let target = [w * 0.3, ht * 0.5];
+    let circle = Prim::Circle { c: target, r: unit };
+    h.state_mut().doc.add_vector(circle.paths(), circle);
+    let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([w * 0.7, ht * 0.3], unit, unit, 0.0))], Prim::Free);
+    h.state_mut().selected = vec![sq];
+    h.state_mut().handles_on = Some(vec![sq]);
+    h.run();
+    let px = 1.0 / h.state().scale as f64;
+    let centre = |h: &Harness<'static, App>| {
+        let (lo, hi) = box_of(h, sq);
+        [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
+    };
+    // Grabbed on its right edge, dropped with its centre 3 pixels off the circle's centre.
+    let c0 = centre(&h);
+    let grab = [c0[0] + unit / 2.0 - 1.0 * px, c0[1]];
+    let drop = [grab[0] + (target[0] - c0[0]) + 3.0 * px, grab[1] + (target[1] - c0[1]) - 2.0 * px];
+    let (from, to) = (h.state().to_screen(grab), h.state().to_screen(drop));
+    drag(&mut h, from, to);
+    let c = centre(&h);
+    assert!((c[0] - target[0]).abs() < 1e-9 && (c[1] - target[1]).abs() < 1e-9, "{c:?} vs {target:?}");
+}

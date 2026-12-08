@@ -166,6 +166,47 @@ impl App {
         [((p.x - self.origin.x) / self.scale) as f64, ((self.origin.y - p.y) / self.scale) as f64]
     }
 
+    /// How far a moved selection goes when the pointer has gone `wanted` from where it was grabbed:
+    /// its nine points (corners, middles of the sides and its centre) are each tried against what
+    /// is around, and the one caught nearest decides; so its centre catches on another shape's
+    /// centre, or lines up with it, wherever it was grabbed. Without a catch, the grid if it's on.
+    /// `applied` is how far it has gone already.
+    pub(crate) fn move_snapped(&self, wanted: P, applied: P) -> P {
+        let Some((lo, hi)) = self.moving_bbox() else { return wanted };
+        // The box where it was before the move.
+        let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
+        let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let points = [mid, lo, hi, [lo[0], hi[1]], [hi[0], lo[1]], [mid[0], lo[1]], [mid[0], hi[1]], [lo[0], mid[1]], [hi[0], mid[1]]];
+        // A point, centre or crossing caught beats a line followed or a line-up.
+        let rank = |k: crate::snap::SnapKind| match k {
+            crate::snap::SnapKind::Point | crate::snap::SnapKind::Center | crate::snap::SnapKind::Middle | crate::snap::SnapKind::Crossing => 0,
+            _ => 1,
+        };
+        let mut best: Option<(usize, f64, P, crate::snap::SnapHit)> = None;
+        for p in points {
+            let moved = [p[0] + wanted[0], p[1] + wanted[1]];
+            let Some(hit) = self.smart_snap(moved) else { continue };
+            let fix = [hit.at[0] - moved[0], hit.at[1] - moved[1]];
+            let d = fix[0].hypot(fix[1]);
+            let r = rank(hit.kind);
+            if best.as_ref().is_none_or(|b| (r, d) < (b.0, b.1)) {
+                best = Some((r, d, fix, hit));
+            }
+        }
+        if let Some((_, _, fix, hit)) = best {
+            self.snap_hit.set(Some(hit));
+            return [wanted[0] + fix[0], wanted[1] + fix[1]];
+        }
+        self.snap_hit.set(None);
+        if self.snap {
+            // On the grid: its bottom left corner on a grid point.
+            let corner = [lo[0] + wanted[0], lo[1] + wanted[1]];
+            let on = self.snapped(corner);
+            return [on[0] - lo[0], on[1] - lo[1]];
+        }
+        wanted
+    }
+
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
     pub fn fit_view(&mut self, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
@@ -1170,7 +1211,8 @@ impl App {
                     }
                     Some(_) => {
                         self.checkpoint();
-                        let at = self.snapped(self.to_world(p));
+                        // Where it was grabbed, as it is: the selection's own points do the catching.
+                        let at = self.to_world(p);
                         self.drag = Drag::Move { last: at, start: at };
                     }
                     None => self.drag = Drag::Box(p),
@@ -1183,9 +1225,12 @@ impl App {
         let Some(p) = pointer else { return };
         match self.drag.clone() {
             Drag::Move { last, start } => {
-                let now = self.snapped(self.to_world(p));
-                self.translate_selected(now[0] - last[0], now[1] - last[1]);
-                self.drag = Drag::Move { last: now, start };
+                let raw = self.to_world(p);
+                let wanted = [raw[0] - start[0], raw[1] - start[1]];
+                let applied = [last[0] - start[0], last[1] - start[1]];
+                let delta = self.move_snapped(wanted, applied);
+                self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
+                self.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
             Drag::Scale { anchor, middle, start, corner, out, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
