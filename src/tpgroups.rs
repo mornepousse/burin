@@ -243,12 +243,12 @@ impl App {
                     toggle = true;
                 }
                 if self.group_optimized(name) {
-                    ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file, each kind of cut in this group goes to the nearest cut next, across all its toolpaths."));
+                    ui.label(RichText::new(tr("optimised")).size(11.5).color(theme::ACCENT)).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part."));
                 }
                 resp.context_menu(|ui| {
                     ui.set_min_width(260.0);
                     let mut on = self.group_optimized(name);
-                    if ui.checkbox(&mut on, tr("Optimise the order")).on_hover_text(tr("In the machine file, each kind of cut in this group goes to the nearest cut next, across all its toolpaths.")).changed() {
+                    if ui.checkbox(&mut on, tr("Optimise the order")).on_hover_text(tr("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part.")).changed() {
                         self.set_group_optimized(name, on);
                     }
                     ui.separator();
@@ -306,12 +306,11 @@ impl App {
     }
 }
 
-/// Toolpaths whose cuts can go together in one run of the machine: the same kind, the same cutter
-/// and the same rates.
+/// Toolpaths whose cuts can go together in one run of the machine, whatever kind of cut they are:
+/// the same cutter and the same rates.
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
     let (s, t) = (&a.op.tool, &b.op.tool);
-    a.op.kind == b.op.kind
-        && s.kind == t.kind
+    s.kind == t.kind
         && s.metric == t.metric
         && (s.dia - t.dia).abs() < 1e-9
         && (s.angle - t.angle).abs() < 1e-9
@@ -351,6 +350,29 @@ impl App {
         if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.group_optimized(g))) {
             return None;
         }
+        // Worked out once for the same toolpaths: windows ask again at every frame.
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for t in chosen {
+            (std::sync::Arc::as_ptr(&t.moves) as usize, t.moves.len(), &t.group, &t.op.name).hash(&mut h);
+        }
+        self.doc.optimized_groups.hash(&mut h);
+        let m = self.doc.machine_on_job();
+        for v in [m.home[0], m.home[1], m.home[2], m.safe_z] {
+            v.to_bits().hash(&mut h);
+        }
+        let key = h.finish();
+        if let Some((k, list)) = self.optimized_cache.borrow().as_ref() {
+            if *k == key {
+                return Some(list.clone());
+            }
+        }
+        let list = self.optimized_uncached(chosen);
+        *self.optimized_cache.borrow_mut() = Some((key, list.clone()));
+        Some(list)
+    }
+
+    fn optimized_uncached(&self, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
         let machine = self.doc.machine_on_job();
         let mut out: Vec<(usize, Toolpath)> = Vec::new();
         let mut at = machine.home;
@@ -365,7 +387,7 @@ impl App {
                 i += 1;
                 continue;
             };
-            // The run of this group's toolpaths, then its kinds in the order they first come.
+            // The run of this group's toolpaths, then its tools in the order they first come.
             let mut end = i;
             while end < chosen.len() && chosen[end].group.as_deref() == Some(g.as_str()) {
                 end += 1;
@@ -384,15 +406,20 @@ impl App {
                 if lists.iter().all(|m| crate::toolpath::cuts_of(m, 0).is_empty()) {
                     continue;
                 }
-                // Each part's cuts together, in their own order (passes depth by depth); the parts
-                // nearest first, from where the kind before ended.
-                let moves = std::sync::Arc::new(crate::toolpath::shortest_by_part(&lists, machine, at, first.op.tool.metric));
+                // Part by part: each part's cuts in the list's order (passes depth by depth), the
+                // parts in the shortest way found, from where the tool before ended.
+                let metric = first.op.tool.metric;
+                let same_spot = if metric { crate::toolpath::SAME_SPOT_MM } else { crate::toolpath::SAME_SPOT_MM / 25.4 };
+                let ordered = parts_in_order(&lists, at);
+                let moves = std::sync::Arc::new(crate::toolpath::join_cuts(ordered.iter(), machine, same_spot));
                 if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
                     at = m.p;
                 }
                 let mut joined = first.clone();
                 if kind.len() > 1 {
-                    joined.op.name = format!("{} - {}", g, first.op.kind.title());
+                    // Named by its kind of cut when they share one, else by its tool.
+                    let one_kind = kind.iter().all(|t| t.op.kind == first.op.kind);
+                    joined.op.name = format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
                 }
                 joined.moves = moves.clone();
                 joined.kept_moves = Some(moves);
@@ -402,6 +429,156 @@ impl App {
             }
             i = end;
         }
-        Some(out)
+        out
     }
 }
+
+/// The cuts of one tool's toolpaths, part by part. A part is the cuts that overlap seen from above
+/// (a pocket's passes, the holes and pockets inside an outline and the outline itself); its cuts go
+/// in the order of the list, so a pocket listed before its outline is cut first, each pass before
+/// the deeper one. The parts go in the shortest way found, starting from `from`.
+pub(crate) fn parts_in_order(lists: &[&[crate::toolpath::Move]], from: [f64; 3]) -> Vec<crate::toolpath::Cut> {
+    let cuts: Vec<crate::toolpath::Cut> = lists.iter().enumerate().flat_map(|(t, m)| crate::toolpath::cuts_of(m, t)).collect();
+    if cuts.is_empty() {
+        return cuts;
+    }
+    // Each cut's box seen from above.
+    let boxes: Vec<([f64; 2], [f64; 2])> = cuts
+        .iter()
+        .map(|c| {
+            let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+            for m in &c.moves {
+                for k in 0..2 {
+                    lo[k] = lo[k].min(m.p[k]);
+                    hi[k] = hi[k].max(m.p[k]);
+                }
+            }
+            (lo, hi)
+        })
+        .collect();
+    // Overlapping boxes make one part: swept from left to right, so only neighbours are compared.
+    let mut root: Vec<usize> = (0..cuts.len()).collect();
+    fn find(root: &mut [usize], mut i: usize) -> usize {
+        while root[i] != i {
+            root[i] = root[root[i]];
+            i = root[i];
+        }
+        i
+    }
+    let mut by_left: Vec<usize> = (0..cuts.len()).collect();
+    by_left.sort_by(|a, b| boxes[*a].0[0].total_cmp(&boxes[*b].0[0]));
+    let hair = 1e-9;
+    for (n, &a) in by_left.iter().enumerate() {
+        for &b in &by_left[n + 1..] {
+            if boxes[b].0[0] > boxes[a].1[0] + hair {
+                break;
+            }
+            let overlap_y = boxes[b].0[1] <= boxes[a].1[1] + hair && boxes[a].0[1] <= boxes[b].1[1] + hair;
+            if overlap_y {
+                let (ra, rb) = (find(&mut root, a), find(&mut root, b));
+                if ra != rb {
+                    root[ra.max(rb)] = ra.min(rb);
+                }
+            }
+        }
+    }
+    let mut parts: Vec<Vec<usize>> = Vec::new();
+    let mut part_of: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
+    for i in 0..cuts.len() {
+        let r = find(&mut root, i);
+        let k = *part_of.entry(r).or_insert_with(|| {
+            parts.push(Vec::new());
+            parts.len() - 1
+        });
+        parts[k].push(i);
+    }
+    // In each part: the list's order, then each toolpath's own order.
+    for part in &mut parts {
+        part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
+    }
+    let starts: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[0]].moves[0].p)).collect();
+    let ends: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[p.len() - 1]].moves[cuts[p[p.len() - 1]].moves.len() - 1].p)).collect();
+    let order = route(&starts, &ends, xy(from));
+    let mut slots: Vec<Option<crate::toolpath::Cut>> = cuts.into_iter().map(Some).collect();
+    order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
+}
+
+fn xy(p: [f64; 3]) -> [f64; 2] {
+    [p[0], p[1]]
+}
+
+/// The order to visit places that are entered at `starts` and left at `ends`, beginning from
+/// `from`, the travel between them as short as can be found: nearest first, then stretches turned
+/// round or moved elsewhere while that shortens it.
+pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> Vec<usize> {
+    let n = starts.len();
+    let gap = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let mut order: Vec<usize> = Vec::with_capacity(n);
+    let mut left: Vec<usize> = (0..n).collect();
+    let mut at = from;
+    while !left.is_empty() {
+        let k = (0..left.len()).min_by(|a, b| gap(at, starts[left[*a]]).total_cmp(&gap(at, starts[left[*b]]))).unwrap_or(0);
+        let next = left.swap_remove(k);
+        at = ends[next];
+        order.push(next);
+    }
+    // Worth improving up to a few hundred places; past that nearest first is kept.
+    if n < 3 || n > MOST_PLACES_IMPROVED {
+        return order;
+    }
+    let cost = |o: &[usize]| {
+        let (mut at, mut sum) = (from, 0.0);
+        for k in o {
+            sum += gap(at, starts[*k]);
+            at = ends[*k];
+        }
+        sum
+    };
+    let mut best = cost(&order);
+    for _ in 0..IMPROVING_ROUNDS {
+        let mut better = false;
+        // A stretch turned round.
+        for i in 0..n - 1 {
+            for j in i + 1..n {
+                order[i..=j].reverse();
+                let c = cost(&order);
+                if c + 1e-9 < best {
+                    best = c;
+                    better = true;
+                } else {
+                    order[i..=j].reverse();
+                }
+            }
+        }
+        // One place, or two or three in a row, moved elsewhere.
+        for len in 1..=3usize.min(n - 1) {
+            for i in 0..=n - len {
+                for j in 0..=n - len {
+                    if j == i {
+                        continue;
+                    }
+                    let mut tried = order.clone();
+                    let piece: Vec<usize> = tried.drain(i..i + len).collect();
+                    let at = j.min(tried.len());
+                    for (k, p) in piece.into_iter().enumerate() {
+                        tried.insert(at + k, p);
+                    }
+                    let c = cost(&tried);
+                    if c + 1e-9 < best {
+                        best = c;
+                        order = tried;
+                        better = true;
+                    }
+                }
+            }
+        }
+        if !better {
+            break;
+        }
+    }
+    order
+}
+
+/// The most places whose route is improved beyond nearest first, and how many rounds it gets.
+const MOST_PLACES_IMPROVED: usize = 120;
+const IMPROVING_ROUNDS: usize = 6;

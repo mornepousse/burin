@@ -1549,6 +1549,8 @@ pub struct App {
     pub sheet_rename: Option<(usize, String)>,
     /// A toolpath dropped in the list this frame, moved once the list is drawn.
     pub tp_drop: Option<(usize, crate::tpgroups::TpDrop)>,
+    /// The optimised groups' order last worked out, by what it was worked out from.
+    pub optimized_cache: std::cell::RefCell<Option<(u64, Vec<(usize, Toolpath)>)>>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     pub rotate_centre: Option<(Vec<u64>, P)>,
@@ -1996,6 +1998,7 @@ impl Default for App {
             tp_group_rename: None,
             sheet_rename: None,
             tp_drop: None,
+            optimized_cache: Default::default(),
             merge_choices: Default::default(),
             rotate_centre: None,
             template_waiting: None,

@@ -1636,7 +1636,7 @@ pub const FR: &[(&str, &str)] = &[
     ("{} shapes redrawn with the new values.", "{} formes redessinées avec les nouvelles valeurs."),
     ("optimised", "optimisé"),
     ("Optimise the order", "Optimiser l'ordre"),
-    ("In the machine file, each kind of cut in this group goes to the nearest cut next, across all its toolpaths.", "Dans le fichier machine, chaque sorte de coupe de ce groupe va à la coupe la plus proche, parmi tous ses parcours."),
+    ("In the machine file this group is cut tool by tool, and with each tool part by part: a part's cuts in the list's order, then the nearest part.", "Dans le fichier machine, ce groupe est usiné outil par outil et, avec chaque outil, pièce par pièce : les coupes d'une pièce dans l'ordre de la liste, puis la pièce la plus proche."),
     ("The sheets: each has its own material, origin, shapes and toolpaths.", "Les feuilles : chacune a son matériau, son origine, ses formes et ses parcours."),
     ("Save every sheet's file...", "Enregistrer le fichier de chaque feuille..."),
     ("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.", "Un fichier machine par feuille, avec ses parcours visibles, chacun avec son matériau et son origine."),

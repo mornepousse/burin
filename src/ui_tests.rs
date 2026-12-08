@@ -8853,9 +8853,10 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert!(h.state().optimized_for_output(&refs).is_none(), "not asked for");
     h.state_mut().set_group_optimized("Parts", true);
     let out = h.state().optimized_for_output(&refs).unwrap();
-    // The two drillings as one, nearest hole first from home; then the outline.
-    assert_eq!(entries(&out), [vec![1.0, 2.0, 8.0, 9.0], vec![5.0]]);
-    assert_eq!(out[0].op.name, "Parts - Drilling");
+    // The drillings and the outline as one (the same cutter), nearest first from home.
+    // All three share the cutter: one run, nearest hole first, the outline's spot on the way.
+    assert_eq!(entries(&out), [vec![1.0, 2.0, 5.0, 8.0, 9.0]]);
+    assert_eq!(out[0].op.name, format!("Parts - {}", h.state().doc.toolpaths[0].op.tool.name));
     // Every cutting move is still there.
     let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert_eq!(cutting(&out), cutting(&chosen));
@@ -8865,7 +8866,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
         let before = text.lines().take_while(|k| *k != l).filter(|k| k.contains('X')).last()?;
         before.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok())
     }).collect();
-    assert_eq!(xs, [1.0, 2.0, 8.0, 9.0, 5.0], "{text}");
+    assert_eq!(xs, [1.0, 2.0, 5.0, 8.0, 9.0], "{text}");
     // Renamed, the group stays optimised; ungrouped, it doesn't.
     h.state_mut().rename_toolpath_group("Parts", "Batch");
     assert!(h.state().group_optimized("Batch") && !h.state().group_optimized("Parts"));
@@ -9057,4 +9058,76 @@ fn the_optimised_order_is_carved_and_timed() {
     h.state_mut().set_group_optimized("Parts", false);
     h.state_mut().preview(vec![0, 1]);
     assert!(h.state().anim.staged.is_empty());
+}
+
+/// The person's report: the group optimisation wasn't good enough. Now a group works tool by tool
+/// and, with each tool, part by part: a part's pocket passes then its outline (as listed), then the
+/// nearest part, even when the pocket and the outline are separate toolpaths of different kinds.
+#[test]
+fn an_optimised_group_works_part_by_part_with_each_tool() {
+    use crate::toolpath::{Move, OpKind};
+    let mut h = job_with_square([5.0, 5.0]);
+    let mill = crate::toolpath::default_tools()[0].clone();
+    let mut drill = mill.clone();
+    drill.name = "Drill bit".into();
+    drill.dia = mill.dia * 0.5;
+    let square = |x: f64, size: f64, z: f64| -> Vec<Move> {
+        let mut m = vec![Move { p: [x, 100.0, 5.0], rapid: true, join: false }, Move { p: [x, 100.0, z], rapid: false, join: false }];
+        for p in [[x + size, 100.0], [x + size, 100.0 + size], [x, 100.0 + size], [x, 100.0]] {
+            m.push(Move { p: [p[0], p[1], z], rapid: false, join: false });
+        }
+        m.push(Move { p: [x, 100.0, 5.0], rapid: true, join: false });
+        m
+    };
+    let home = Move { p: [0.0, 0.0, 10.0], rapid: true, join: false };
+    let path = |parts: Vec<Vec<Move>>| {
+        let mut m = vec![home];
+        m.extend(parts.into_iter().flatten());
+        std::sync::Arc::new(m)
+    };
+    // Three parts along X, listed far first: pockets (two passes) inside outlines.
+    let xs = [600.0, 100.0, 350.0];
+    let pockets = path(xs.iter().flat_map(|x| vec![square(x + 10.0, 30.0, -2.0), square(x + 10.0, 30.0, -4.0)]).collect());
+    let outlines = path(xs.iter().map(|x| square(*x, 50.0, -6.0)).collect());
+    let holes = path(xs.iter().map(|x| vec![Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false }, Move { p: [x + 45.0, 145.0, -6.0], rapid: false, join: false }, Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false }]).collect());
+    let tp = |name: &str, kind: OpKind, tool: &crate::toolpath::Tool, moves: std::sync::Arc<Vec<Move>>| {
+        let mut op = crate::toolpath::blank_op(kind, name.into(), tool.clone(), 6.0, Vec::new());
+        op.merged = true;
+        crate::app::Toolpath { group: Some("Batch".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+    };
+    h.state_mut().doc.toolpaths = vec![tp("Holes", OpKind::Drill, &drill, holes), tp("Pockets", OpKind::Pocket, &mill, pockets), tp("Outlines", OpKind::Profile, &mill, outlines)];
+    h.state_mut().set_group_optimized("Batch", true);
+    let chosen = h.state().doc.toolpaths.clone();
+    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    let out = h.state().optimized_for_output(&refs).unwrap();
+    // One toolpath per tool: the drill first (listed first), then the end mill's pockets and outlines.
+    assert_eq!(out.len(), 2);
+    assert_eq!(out[0].op.name, "Holes");
+    assert_eq!(out[1].op.name, format!("Batch - {}", mill.name));
+    let plunges = |t: &crate::app::Toolpath| -> Vec<(f64, f64)> { t.moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] && (w[1].p[0] - w[0].p[0]).abs() < 1e-9).map(|w| (w[1].p[0], w[1].p[2])).collect() };
+    // The holes nearest first, from home.
+    assert_eq!(plunges(&out[0]), [(145.0, -6.0), (395.0, -6.0), (645.0, -6.0)]);
+    // The drill ended at the far part: the mill starts there and comes back, part by part,
+    // each pocket's two passes then its outline.
+    assert_eq!(plunges(&out[1]), [(610.0, -2.0), (610.0, -4.0), (600.0, -6.0), (360.0, -2.0), (360.0, -4.0), (350.0, -6.0), (110.0, -2.0), (110.0, -4.0), (100.0, -6.0)]);
+    // Every cutting move is still there (going from a pass down to the next adds a short one).
+    let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    assert!(cutting(&out) >= cutting(&chosen));
+}
+
+#[test]
+fn the_route_between_parts_is_short() {
+    // Places on a ring, given in a muddled order: the route found goes round, not back and forth.
+    let n = 24;
+    let spots: Vec<[f64; 2]> = (0..n).map(|k| {
+        let a = (k * 7 % n) as f64 / n as f64 * std::f64::consts::TAU;
+        [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
+    }).collect();
+    let order = crate::tpgroups::route(&spots, &spots, [150.0, 100.0]);
+    let mut seen = order.clone();
+    seen.sort_unstable();
+    assert_eq!(seen, (0..n).collect::<Vec<_>>());
+    let length: f64 = std::iter::once([150.0, 100.0]).chain(order.iter().map(|k| spots[*k])).collect::<Vec<_>>().windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    let ring = 2.0 * std::f64::consts::PI * 50.0;
+    assert!(length < ring * 1.02, "{length} vs once round {ring}");
 }
