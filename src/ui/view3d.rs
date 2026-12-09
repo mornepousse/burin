@@ -1603,12 +1603,15 @@ mod tests {
         Baked::new(&g, None, 0.0, 0.5, 10.0, 10.0)
     }
 
+    static PLAIN: crate::layers::BoardLayers = crate::layers::BoardLayers { kind: crate::layers::LayerKind::Plain, coats: Vec::new() };
+
     fn scene(baked: &Baked) -> Scene<'_> {
         Scene {
             proj: Projection::new(Camera::iso(), VIEW, 10.0, 10.0),
             baked,
             wood: None,
             solid: [200.0, 200.0, 200.0],
+            layers: &PLAIN,
             tags: None,
             machined: Machined::Material,
             fill: [255.0, 255.0, 255.0],
