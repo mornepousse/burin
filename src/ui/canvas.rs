@@ -249,6 +249,8 @@ impl App {
     /// The furthest out the view zooms: a tenth of the size that fits the whole sheet (or the
     /// old 0.2 pixel per unit, when that is further), so a sheet of two metres or more can still
     /// be seen whole with room around it in a small window.
+    // min then max rather than clamp: a NaN gives 0.2 here, where clamp would pass it on.
+    #[allow(clippy::manual_clamp)]
     fn least_scale(&self) -> f32 {
         let (w, h) = (self.doc.job.width.max(1.0) as f32, self.doc.job.height.max(1.0) as f32);
         let r = if self.last_rect.is_positive() { self.last_rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
