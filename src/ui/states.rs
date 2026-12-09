@@ -1477,8 +1477,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             };
             crash::save_in(&dir.join("crashes"), sample, 1794041400);
             app.data_dir = Some(dir);
-            app.after_crash_checked = true;
-            app.crashes_open = true;
+            app.crashes.checked = true;
+            app.crashes.open = true;
         }
         "lasttime" => {
             app.load_sample();

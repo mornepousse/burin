@@ -917,20 +917,20 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
     a_saved_crash(&dir);
     let mut h = harness();
     h.state_mut().data_dir = Some(dir.clone());
-    h.state_mut().after_crash_checked = false;
+    h.state_mut().crashes.checked = false;
     h.state_mut().issues_page = Some("https://example.org/issues/new".into());
     // The draft on the project's page, as in a copy built without a mail address.
     h.state_mut().report_address = None;
     h.run();
     h.get_by_label("Burin didn't close normally last time. A report is on this computer, and nothing has been sent.");
     click(&mut h, "See the Report...");
-    assert!(h.state().crashes_open);
-    assert_eq!(h.state().new_crashes, 0);
+    assert!(h.state().crashes.open);
+    assert_eq!(h.state().crashes.unseen, 0);
     h.run();
     assert!(crate::crash::list_in(&dir.join("crashes"))[0].seen, "told once");
 
     click(&mut h, "Report This...");
-    assert!(!h.state().crashes_open);
+    assert!(!h.state().crashes.open);
     {
         let form = h.state().feedback.as_ref().unwrap();
         assert_eq!(form.title_of_draft(), "[Crash] index out of bounds");
@@ -944,15 +944,15 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
     // A second start has nothing new to say.
     let mut again = harness();
     again.state_mut().data_dir = Some(dir.clone());
-    again.state_mut().after_crash_checked = false;
+    again.state_mut().crashes.checked = false;
     again.run();
     assert!(again.query_by_label("See the Report...").is_none());
 
     // And it can be deleted.
     let mut h = harness();
     h.state_mut().data_dir = Some(dir.clone());
-    h.state_mut().after_crash_checked = false;
-    h.state_mut().crashes_open = true;
+    h.state_mut().crashes.checked = false;
+    h.state_mut().crashes.open = true;
     h.run();
     click(&mut h, "Delete");
     assert!(crate::crash::list_in(&dir.join("crashes")).is_empty());
@@ -1004,7 +1004,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let dir = scratch_folder("recovery");
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().data_dir = Some(dir.clone());
-    h.state_mut().after_crash_checked = true;
+    h.state_mut().crashes.checked = true;
     h.state_mut().recovery_every = Some(0);
     h.state_mut().path = Some("/nowhere/wheel.burin".into());
     h.state_mut().dirty = true;
@@ -1016,7 +1016,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     // A new start offers it, and takes it back unsaved under the same name.
     let mut next = harness();
     next.state_mut().data_dir = Some(dir.clone());
-    next.state_mut().after_crash_checked = false;
+    next.state_mut().crashes.checked = false;
     next.run();
     next.get_by_label("Get It Back");
     assert!(next.query_by_label("See the Report...").is_none());
@@ -1036,7 +1036,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let before = std::fs::read(dir.join("recovery.burin")).unwrap();
     let mut later = harness();
     later.state_mut().data_dir = Some(dir.clone());
-    later.state_mut().after_crash_checked = false;
+    later.state_mut().crashes.checked = false;
     later.run();
     later.get_by_label("Delete It");
     later.state_mut().recovery_every = Some(0);
@@ -1050,7 +1050,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     // Refused, it's gone.
     let mut last = harness();
     last.state_mut().data_dir = Some(dir.clone());
-    last.state_mut().after_crash_checked = false;
+    last.state_mut().crashes.checked = false;
     last.run();
     click(&mut last, "Delete It");
     assert!(crate::recovery::find(&dir).is_none());

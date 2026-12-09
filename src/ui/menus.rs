@@ -1300,7 +1300,7 @@ impl App {
             self.open_feedback(ui.ctx(), None);
         }
         if entry(ui, "Crash Reports...", true, None) {
-            self.crashes_open = true;
+            self.crashes.open = true;
         }
         if entry(ui, "Details for Support...", true, None) {
             self.support_open = true;

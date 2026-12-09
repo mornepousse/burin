@@ -337,7 +337,7 @@ impl App {
 
     /// The list of crash reports, and the one chosen.
     pub(crate) fn crash_window(&mut self, ctx: &egui::Context) {
-        if !self.crashes_open {
+        if !self.crashes.open {
             return;
         }
         let dir = self.data_dir.as_ref().map(|d| d.join("crashes"));
@@ -370,12 +370,12 @@ impl App {
                     for (i, r) in reports.iter().enumerate() {
                         let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
                         let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                        if ui.selectable_label(self.crash_chosen == i, line).clicked() {
-                            self.crash_chosen = i;
+                        if ui.selectable_label(self.crashes.chosen == i, line).clicked() {
+                            self.crashes.chosen = i;
                         }
                     }
                 });
-                let chosen = self.crash_chosen.min(reports.len() - 1);
+                let chosen = self.crashes.chosen.min(reports.len() - 1);
                 ui.separator();
                 let text = reports[chosen].text();
                 egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
@@ -406,23 +406,23 @@ impl App {
                 let _ = std::fs::remove_file(&r.file);
             }
         }
-        self.crashes_open = open;
+        self.crashes.open = open;
         if let Some(report) = report_it {
-            self.crashes_open = false;
+            self.crashes.open = false;
             self.open_feedback(ctx, Some(report));
         }
     }
 
     /// Said once at the start, after a crash: what was kept, and what can be got back.
     pub(crate) fn after_crash_window(&mut self, ctx: &egui::Context) {
-        if !self.after_crash_checked {
-            self.after_crash_checked = true;
+        if !self.crashes.checked {
+            self.crashes.checked = true;
             if let Some(data) = self.data_dir.clone() {
-                self.new_crashes = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
+                self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
                 self.recovery = crate::recovery::find(&data);
             }
         }
-        if self.new_crashes == 0 && self.recovery.is_none() {
+        if self.crashes.unseen == 0 && self.recovery.is_none() {
             return;
         }
         let mut open = true;
@@ -436,7 +436,7 @@ impl App {
             .pivot(Align2::CENTER_CENTER)
             .default_pos(ctx.content_rect().center())
             .show(ctx, |ui| {
-                if self.new_crashes > 0 {
+                if self.crashes.unseen > 0 {
                     ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
                     ui.add_space(4.0);
                     if ui.button(tr("See the Report...")).clicked() {
@@ -458,8 +458,8 @@ impl App {
                 }
             });
         if see {
-            self.crashes_open = true;
-            self.new_crashes = 0;
+            self.crashes.open = true;
+            self.crashes.unseen = 0;
         }
         if restore {
             if let Some(found) = self.recovery.take() {
@@ -475,7 +475,7 @@ impl App {
         }
         if !open {
             // Closed unanswered: the copy stays for next time, and the report in its list.
-            self.new_crashes = 0;
+            self.crashes.unseen = 0;
             self.recovery_left = self.recovery.take().is_some();
             if let Some(data) = &self.data_dir {
                 crash::mark_seen(&mut crash::list_in(&data.join("crashes")));

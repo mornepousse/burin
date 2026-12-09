@@ -1803,10 +1803,8 @@ pub struct App {
     /// The last draft's address, for checking what it would say.
     pub last_draft: Option<String>,
     pub want_picture: Option<std::sync::Arc<std::sync::Mutex<Option<egui::ColorImage>>>>,
-    pub crashes_open: bool,
-    pub crash_chosen: usize,
-    pub new_crashes: usize,
-    pub after_crash_checked: bool,
+    /// The reports of Burin stopping by itself, and the window that lists them.
+    pub crashes: crate::crash::CrashState,
     /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
     pub data_dir: Option<PathBuf>,
     pub recovery: Option<crate::recovery::Found>,
@@ -2232,10 +2230,7 @@ impl Default for App {
             report_relay: crate::feedback::RELAY.map(str::to_string),
             last_draft: None,
             want_picture: None,
-            crashes_open: false,
-            crash_chosen: 0,
-            new_crashes: 0,
-            after_crash_checked: false,
+            crashes: Default::default(),
             data_dir: None,
             recovery: None,
             recovery_at: None,

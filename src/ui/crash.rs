@@ -362,6 +362,15 @@ pub fn check_last_run(log: &str) {
     }
 }
 
+/// The reports of Burin stopping by itself, and the window that lists them.
+#[derive(Default)]
+pub struct CrashState {
+    pub open: bool,
+    pub chosen: usize,
+    pub unseen: usize,
+    pub checked: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
