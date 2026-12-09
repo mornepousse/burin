@@ -2282,17 +2282,15 @@ impl App {
                 self.save_gcode_dialog();
             }
             // Several tools: a file for each, so no file asks for a tool change.
-            if self.tool_files().len() > 1 {
-                if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
+            if self.tool_files().len() > 1
+                && crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
                     self.save_per_tool_dialog();
                 }
-            }
             // Several sheets: each one's file at once, with its own material and origin.
-            if self.doc.sheet_count() > 1 {
-                if crate::ui::worded_button(ui, true, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
+            if self.doc.sheet_count() > 1
+                && crate::ui::worded_button(ui, true, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
                     self.save_all_sheets_dialog();
                 }
-            }
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
                 if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
