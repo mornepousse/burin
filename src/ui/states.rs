@@ -105,7 +105,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
             None => app.finish_preview(),
         }
-        eprintln!("carved in {:?}, {} cells", started.elapsed(), app.sim.as_ref().map_or(0, |s| s.grid.data.len()));
+        eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
         for t in &mut app.doc.toolpaths {
             t.visible = false;
         }

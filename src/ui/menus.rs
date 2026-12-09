@@ -1020,7 +1020,7 @@ impl App {
             }
             if ui
                 .push_id(crate::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
-                    entry(ui, "Create Component from Toolpath Preview", self.sim.is_some(), None)
+                    entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
                 })
                 .inner
             {
@@ -1239,7 +1239,7 @@ impl App {
         ui.separator();
         let two = self.doc.job.two_sided;
         ui.push_id(crate::view3d::MULTI_SIDED_COMMAND, |ui| {
-            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.multi_sided, tr("Multi-Sided View")));
+            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
         later(ui, "Auto-Wrapping View");

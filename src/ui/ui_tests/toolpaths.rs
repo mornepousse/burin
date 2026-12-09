@@ -369,42 +369,42 @@ fn a_toolpath_stays_as_it_is_after_any_other_change_of_its_shape() {
 fn recalculating_says_what_it_did_and_clears_the_old_carving() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().anim.playing = false;
-    assert!(h.state().sim.is_some());
+    h.state_mut().carve.anim.playing = false;
+    assert!(h.state().carve.sim.is_some());
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     assert!(h.state().status.contains("Recalculated 1"), "{}", h.state().status);
-    assert!(h.state().sim.is_none(), "the carving came from the old moves");
+    assert!(h.state().carve.sim.is_none(), "the carving came from the old moves");
 }
 
 #[test]
 fn a_carving_stays_until_its_toolpaths_are_recalculated() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().anim.playing = false;
+    h.state_mut().carve.anim.playing = false;
     h.run();
-    assert!(h.state().sim.is_some());
+    assert!(h.state().carve.sim.is_some());
     for q in h.state_mut().doc.vectors[0].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
         q[1] += 1.0;
     }
     h.run();
-    assert!(h.state().sim.is_some(), "its toolpath hasn't changed");
+    assert!(h.state().carve.sim.is_some(), "its toolpath hasn't changed");
     h.state_mut().recalculate_all();
     h.run();
-    assert!(h.state().sim.is_none());
+    assert!(h.state().carve.sim.is_none());
 }
 
 #[test]
 fn an_unrelated_shape_leaves_the_toolpath_and_its_carving_alone() {
     let mut h = square_with_profile();
     h.state_mut().preview(vec![0]);
-    h.state_mut().anim.playing = false;
+    h.state_mut().carve.anim.playing = false;
     h.run();
     let moves = h.state().doc.toolpaths[0].moves.clone();
     h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([8.0, 8.0], 0.5))], Prim::Free);
     h.run();
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
-    assert!(h.state().sim.is_some());
+    assert!(h.state().carve.sim.is_some());
 }
 
 #[test]
@@ -1882,11 +1882,11 @@ fn the_optimised_order_is_carved_and_timed() {
     h.state_mut().set_group_optimized("Parts", true);
     // The preview carves the two drillings as one, in the file's order.
     h.state_mut().preview(vec![0, 1]);
-    assert_eq!(h.state().anim.staged.len(), 1);
+    assert_eq!(h.state().carve.anim.staged.len(), 1);
     assert_eq!(h.state().queued(0).map(|t| t.op.name.as_str()), Some("Parts - Drilling"));
-    assert_eq!(h.state().anim.staged[0].0, 0, "coloured as the first toolpath of the group");
+    assert_eq!(h.state().carve.anim.staged[0].0, 0, "coloured as the first toolpath of the group");
     h.state_mut().finish_preview();
-    assert!(!h.state().anim.playing);
+    assert!(!h.state().carve.anim.playing);
     // The machining time gives the shorter order too.
     let rapid = crate::toolpath::RAPID_RATE_MM;
     let list = h.state().doc.toolpaths.clone();
@@ -1900,7 +1900,7 @@ fn the_optimised_order_is_carved_and_timed() {
     // Without optimised groups nothing is staged.
     h.state_mut().set_group_optimized("Parts", false);
     h.state_mut().preview(vec![0, 1]);
-    assert!(h.state().anim.staged.is_empty());
+    assert!(h.state().carve.anim.staged.is_empty());
 }
 
 /// The person's report: the group optimisation wasn't good enough. Now a group works tool by tool

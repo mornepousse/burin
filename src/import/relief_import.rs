@@ -267,7 +267,7 @@ impl App {
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.view3d = true;
         self.left = LeftForm::None;
         self.status = tf!("Added {} as a 3D shape.", f.name);

@@ -1204,7 +1204,7 @@ impl Default for SurfaceState {
 impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     fn shown_material(&self) -> Option<usize> {
-        if self.sim.is_some() || matches!(self.right, crate::app::RightMode::Preview) {
+        if self.carve.sim.is_some() || matches!(self.right, crate::app::RightMode::Preview) {
             self.doc.job.preview_material
         } else {
             self.doc.job.material
@@ -1225,11 +1225,11 @@ impl App {
     }
 
     fn wanted_baked(&self, key: &ImageKey) -> (BakedFor, f32) {
-        let carved = self.sim.is_some();
+        let carved = self.carve.sim.is_some();
         let model = if carved { None } else { self.model.as_ref() };
         let top = model.map_or(0.0, |g| self.doc.machine.model_top(self.doc.job.thickness, g.max() as f64) as f32);
         // While the tool is moving there's a new surface at every frame: a smaller one will do.
-        let small = self.anim.playing && carved;
+        let small = self.carve.anim.playing && carved;
         let shadows = self.shadow_light().map(|l| l.map(f32::to_bits));
         ((self.surface.rev, key.size, carved, top.to_bits(), small, key.quality == Quality3d::Light, shadows), top)
     }
@@ -1242,7 +1242,7 @@ impl App {
         let old = self.surface.mesh.as_ref();
         let source = match old.filter(|c| c.baked_for == baked_for) {
             Some(c) => Source::Ready(c.baked.clone()),
-            None => match (&self.sim, &self.model) {
+            None => match (&self.carve.sim, &self.model) {
                 (Some(s), _) if baked_for.4 => Source::Small(s.grid.clone()),
                 (Some(s), _) if baked_for.5 => Source::Whole(Box::new(WholeSource::Grid(s.grid.clone()))),
                 (Some(s), _) => Source::Whole(Box::new(WholeSource::Carved(s.clone()))),
@@ -1260,19 +1260,19 @@ impl App {
             wood_for,
             wood: old.filter(|c| c.wood_for == wood_for).and_then(|c| c.wood.clone()),
             // Only when it shows: on a fine carve this is many millions of cells.
-            tags: (self.sim.is_some() && self.machined != Machined::Material).then(|| self.sim_tag.clone()),
+            tags: (self.carve.sim.is_some() && self.carve.machined != Machined::Material).then(|| self.carve.tag.clone()),
             proj: *proj,
             rect,
             solid: job.solid.map(|v| v as f32),
-            fill: self.global_fill.map(|v| v as f32),
+            fill: self.carve.fill.map(|v| v as f32),
             palette: self.doc.toolpaths.iter().map(|t| t.color.map(|v| v as f32)).collect(),
-            machined: self.machined,
+            machined: self.carve.machined,
             quick_pixels: self.surface.quick_pixels,
             layers: job.layers.clone(),
             light: key_light(&self.cam, self.shown.light_follows_viewer),
             shadow_light: self.shadow_light(),
             // The plane lies at the model's zero; over a carving there's no model to show it against.
-            plane: (self.shown.modeling_plane && self.sim.is_none() && self.model.is_some()).then_some(-top),
+            plane: (self.shown.modeling_plane && self.carve.sim.is_none() && self.model.is_some()).then_some(-top),
             key,
         }
     }
@@ -1280,7 +1280,7 @@ impl App {
     fn keep_picture(&mut self, ctx: &egui::Context, done: Finished) {
         if done.key.fine {
             self.surface.picture_seconds = Some(done.seconds);
-            if let Some(started) = self.surface.preview_started.filter(|_| !self.anim.playing) {
+            if let Some(started) = self.surface.preview_started.filter(|_| !self.carve.anim.playing) {
                 self.surface.preview_seconds = Some(started.elapsed().as_secs_f32());
                 self.surface.preview_started = None;
             }
@@ -1363,11 +1363,11 @@ impl App {
     fn order_surface(&mut self, ctx: &egui::Context, proj: &Projection, rect: Rect, key: ImageKey) {
         if let Some(job) = &self.surface.job {
             // Already on its way, or the tool is cutting: the latest wins when the last is done.
-            if job.key == key || self.anim.playing {
+            if job.key == key || self.carve.anim.playing {
                 return;
             }
         }
-        let cutting = self.anim.playing && self.surface.in_background;
+        let cutting = self.carve.anim.playing && self.surface.in_background;
         if cutting && self.surface.next_cut.is_some_and(|t| crate::platform::Instant::now() < t) {
             return;
         }
@@ -1426,8 +1426,8 @@ impl App {
             material: self.shown_material(),
             solid: job.solid,
             layers: job.layers.clone(),
-            machined: self.machined,
-            fill: self.global_fill,
+            machined: self.carve.machined,
+            fill: self.carve.fill,
             colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
             quality: self.surface.quality,
@@ -1510,7 +1510,7 @@ impl App {
         if response.double_clicked() {
             if let Some(p) = response.interact_pointer_pos() {
                 let at = proj.unproject(p);
-                let removed = self.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
+                let removed = self.carve.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
                 if removed {
                     self.bump_surface();
                     self.status = crate::i18n::tr("Removed the loose piece").into();
@@ -1521,7 +1521,7 @@ impl App {
         }
 
         // Quick while the view moves or the tool cuts, then one sharp picture.
-        let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.anim.playing;
+        let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.carve.anim.playing;
         let key = self.image_key(rect, ui.ctx().pixels_per_point(), !moving);
         self.poll_surface(ui.ctx());
         if self.surface.mesh.as_ref().is_none_or(|m| m.key != key) {
@@ -1535,7 +1535,7 @@ impl App {
                     && m.baked_for.3 == wanted.3
                     && m.baked_for.5 == wanted.5
             });
-            if moving && !self.anim.playing && same_surface && self.surface.in_background {
+            if moving && !self.carve.anim.playing && same_surface && self.surface.in_background {
                 self.quick_picture(ui.ctx(), &proj, rect, key);
             } else {
                 self.order_surface(ui.ctx(), &proj, rect, key);
@@ -1552,7 +1552,8 @@ impl App {
             painter.image(cache.texture.id(), rect, whole, Color32::WHITE);
         }
         // Saying so once it's been a moment, so a slow computer doesn't look stuck.
-        if let Some(job) = self.surface.job.as_ref().filter(|j| j.key.fine && !self.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
+        if let Some(job) =
+            self.surface.job.as_ref().filter(|j| j.key.fine && !self.carve.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
         {
             let seconds = job.started.elapsed().as_secs_f32() as u32;
             painter.text(
@@ -1615,7 +1616,7 @@ impl App {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
-            let both = self.multi_sided && self.doc.job.two_sided;
+            let both = self.carve.multi_sided && self.doc.job.two_sided;
             let (w, h, t, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.thickness, self.doc.job.flip_around_y);
             for tp in self.doc.toolpaths.iter().filter(|t| t.visible && (both || self.doc.toolpath_on_side(t))) {
                 let turned = both && !self.doc.toolpath_on_side(tp);
@@ -1680,7 +1681,7 @@ impl App {
         }
 
         if self.shown.tool {
-            if let Some((p, index)) = self.anim.tool_at {
+            if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = self.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);
                     let long = job.width.max(job.height) as f32 * 0.14;

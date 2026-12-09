@@ -98,7 +98,7 @@ impl App {
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.dirty = true;
         true
     }
@@ -256,7 +256,7 @@ impl App {
             self.selected_comp = Some(self.doc.components.len() - 1);
         }
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.dirty = true;
         true
     }

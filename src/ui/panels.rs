@@ -506,7 +506,7 @@ impl App {
                         self.doc.components.insert(i + 1, c);
                         self.selected_comp = Some(i + 1);
                         self.model_dirty = true;
-                        self.sim = None;
+                        self.carve.sim = None;
                     }
                 }
                 if icon_button(ui, Icon::ReliefPicture, crate::i18n::tr("3D relief from picture"), true, false).clicked() {
@@ -542,7 +542,7 @@ impl App {
                     c.visible = all;
                 }
                 self.model_dirty = true;
-                self.sim = None;
+                self.carve.sim = None;
             }
             bold(ui, crate::i18n::tr("Components"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -569,7 +569,7 @@ impl App {
         }
         if toggled {
             self.model_dirty = true;
-            self.sim = None;
+            self.carve.sim = None;
         }
     }
 
@@ -580,7 +580,7 @@ impl App {
             self.doc.components.remove(i);
             self.selected_comp = None;
             self.model_dirty = true;
-            self.sim = None;
+            self.carve.sim = None;
         }
     }
 
@@ -594,7 +594,7 @@ impl App {
         self.doc.components.swap(i, j as usize);
         self.selected_comp = Some(j as usize);
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
     }
 
     fn insert_paths_centred(&mut self, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {
@@ -2298,7 +2298,7 @@ impl App {
             Some(true) => {
                 self.doc.job.thickness = self.doc.job.thickness.max(0.001);
                 self.right = RightMode::List;
-                self.sim = None;
+                self.carve.sim = None;
                 self.material_accepted(&backup);
                 self.bump_surface();
             }

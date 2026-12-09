@@ -1804,9 +1804,9 @@ impl App {
         }
         self.keyboard(ui);
         self.maintain_constraints();
-        if self.anim.playing {
-            let total: usize = self.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
-            let mut left = if self.anim.rush { usize::MAX } else { 1 + (self.speed.powi(4) * total as f32 / 45.0) as usize };
+        if self.carve.anim.playing {
+            let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
+            let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };
             // A little at a time, and never for long: the window must go on answering.
             let started = crate::platform::Instant::now();
             let budget = if self.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
@@ -1818,8 +1818,8 @@ impl App {
                     break;
                 }
             }
-            if !self.anim.playing {
-                self.anim.rush = false;
+            if !self.carve.anim.playing {
+                self.carve.anim.rush = false;
             }
             self.bump_surface();
             ui.ctx().request_repaint();
@@ -2144,7 +2144,7 @@ impl App {
             self.set_active_face(1);
         }
         if fired(Action::MultiSided) && self.doc.job.two_sided {
-            self.multi_sided = !self.multi_sided;
+            self.carve.multi_sided = !self.carve.multi_sided;
         }
         if fired(Action::TileSideBySide) {
             self.tile(crate::app::Tiling::SideBySide);
@@ -3320,7 +3320,7 @@ impl App {
             if size_changed {
                 self.auto_fit = true;
                 self.last_rect = Rect::NOTHING;
-                self.sim = None;
+                self.carve.sim = None;
                 self.model_dirty = true;
             }
         });
@@ -3479,7 +3479,7 @@ impl App {
         self.auto_fit = true;
         self.last_rect = Rect::NOTHING;
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.bump_surface();
     }
 
@@ -3490,7 +3490,7 @@ impl App {
                 self.auto_fit = true;
                 self.last_rect = Rect::NOTHING;
                 self.model_dirty = true;
-                self.sim = None;
+                self.carve.sim = None;
             }
             LeftForm::Job { first: true, .. } => self.screen = Screen::Start,
             other => self.left = other,
@@ -4674,8 +4674,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             if carve.clicked() {
                 if scope < 3 {
                     // One side at a time again: a carve that joined both is started afresh.
-                    if scope > 0 && self.sim_floor.take().is_some() {
-                        self.sim = None;
+                    if scope > 0 && self.carve.floor.take().is_some() {
+                        self.carve.sim = None;
                     }
                 }
                 match scope {
@@ -4690,7 +4690,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 }
             }
             // The player: one rounded bar, its speed beside it.
-            let running = !self.anim.queue.is_empty();
+            let running = !self.carve.anim.queue.is_empty();
             Frame::new().fill(theme::INPUT()).corner_radius(14).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
@@ -4705,14 +4705,14 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                         if resp.on_hover_text(tip).clicked() {
                             match icon {
                                 Icon::Play => {
-                                    if self.anim.at >= self.anim.queue.len() {
+                                    if self.carve.anim.at >= self.carve.anim.queue.len() {
                                         self.rewind_preview();
                                     }
-                                    self.anim.playing = true;
+                                    self.carve.anim.playing = true;
                                 }
-                                Icon::Pause => self.anim.playing = false,
+                                Icon::Pause => self.carve.anim.playing = false,
                                 Icon::Step => {
-                                    self.anim.playing = false;
+                                    self.carve.anim.playing = false;
                                     self.advance_preview(1);
                                     self.bump_surface();
                                 }
@@ -4728,10 +4728,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                     w.inactive.bg_fill = LINE();
                     w.hovered.bg_fill = LINE();
                     w.active.bg_fill = LINE();
-                    ui.add(egui::Slider::new(&mut self.speed, 0.0..=1.0).show_value(false)).on_hover_text(crate::i18n::tr("Speed"));
+                    ui.add(egui::Slider::new(&mut self.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(crate::i18n::tr("Speed"));
                 });
             });
-            let has_sim = self.sim.is_some();
+            let has_sim = self.carve.sim.is_some();
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 if worded_button(ui, has_sim, Icon::JobSetup, crate::i18n::tr("Start over")).on_hover_text(crate::i18n::tr("Back to the uncut board")).clicked() {
@@ -4783,28 +4783,28 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             });
             self.board_layers_card(ui);
             ui.label(RichText::new(crate::i18n::tr("Cut areas")).size(12.0).color(MUTED()));
-            let chosen = match self.machined {
+            let chosen = match self.carve.machined {
                 Machined::Material => 0,
                 Machined::Global => 1,
                 Machined::Toolpath => 2,
             };
             if let Some(k) = pictured_pills(ui, &[(Some(Pic::CutBoard), crate::i18n::tr("as the board")), (Some(Pic::CutOneColour), crate::i18n::tr("one colour")), (Some(Pic::CutByToolpath), crate::i18n::tr("by toolpath"))], chosen) {
-                self.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
+                self.carve.machined = [Machined::Material, Machined::Global, Machined::Toolpath][k];
             }
-            match self.machined {
+            match self.carve.machined {
                 Machined::Global => {
                     ui.horizontal(|ui| {
-                        ui.color_edit_button_srgb(&mut self.global_fill);
+                        ui.color_edit_button_srgb(&mut self.carve.fill);
                         if ui.small_button(crate::i18n::tr("Give it to every toolpath")).clicked() {
                             for t in &mut self.doc.toolpaths {
-                                t.color = self.global_fill;
+                                t.color = self.carve.fill;
                             }
                         }
                     });
                 }
                 Machined::Toolpath => {
                     ui.horizontal(|ui| {
-                        let mut chosen = self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.global_fill);
+                        let mut chosen = self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)).map(|t| t.color).unwrap_or(self.carve.fill);
                         if ui.color_edit_button_srgb(&mut chosen).changed() {
                             if let Some(tp) = self.selected_tp.and_then(|i| self.doc.toolpaths.get_mut(i)) {
                                 tp.color = chosen;
@@ -4816,7 +4816,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 Machined::Material => {}
             }
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.animate, crate::i18n::tr("Animate"));
+                ui.checkbox(&mut self.carve.animate, crate::i18n::tr("Animate"));
                 ui.checkbox(&mut self.shown.tool, crate::i18n::tr("Show the tool"));
             });
             ui.horizontal(|ui| {
@@ -4880,8 +4880,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.selected.clear();
         self.handles_on = None;
         self.selected_tp = None;
-        self.sim = None;
-        self.sim_floor = None;
+        self.carve.sim = None;
+        self.carve.floor = None;
         self.status =
             if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
     }
@@ -4996,8 +4996,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                     Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
                     Icon::ShowModel => {
                         self.view3d = true;
-                        self.sim = None;
-                        self.anim = Anim::default();
+                        self.carve.sim = None;
+                        self.carve.anim = Anim::default();
                         self.bump_surface();
                     }
                     Icon::TileSide => self.tile(crate::app::Tiling::SideBySide),

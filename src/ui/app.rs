@@ -1486,10 +1486,10 @@ pub struct Anim {
 impl App {
     /// The toolpath at this place of the carve's queue.
     pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        if self.anim.staged.is_empty() {
+        if self.carve.anim.staged.is_empty() {
             self.doc.toolpaths.get(i)
         } else {
-            self.anim.staged.get(i).map(|(_, t)| t)
+            self.carve.anim.staged.get(i).map(|(_, t)| t)
         }
     }
 }
@@ -1602,6 +1602,40 @@ pub struct ToolpathListState {
     pub drop: Option<(usize, crate::tpgroups::TpDrop)>,
     /// The optimised groups' order last worked out, by what it was worked out from.
     pub optimized: std::cell::RefCell<Option<OptimizedOrder>>,
+}
+
+/// The carving preview: the carved block, the animation and how it looks.
+pub struct CarveState {
+    pub sim: Option<Sim>,
+    pub undo: Option<Sim>,
+    /// For Preview All Sides: the bottom side carved on its own, as seen from underneath, which
+    /// is joined to the top side's carve when that is done.
+    pub floor: Option<Sim>,
+    /// Multi-Sided View: both sides' toolpaths in the 3D view at once.
+    pub multi_sided: bool,
+    pub tag: Vec<u8>,
+    pub anim: Anim,
+    pub speed: f32,
+    pub animate: bool,
+    pub machined: Machined,
+    pub fill: [u8; 3],
+}
+
+impl Default for CarveState {
+    fn default() -> Self {
+        CarveState {
+            sim: None,
+            undo: None,
+            floor: None,
+            multi_sided: false,
+            tag: Vec::new(),
+            anim: Anim::default(),
+            speed: 0.9,
+            animate: true,
+            machined: Machined::Material,
+            fill: [230, 230, 230],
+        }
+    }
 }
 
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
@@ -1744,21 +1778,10 @@ pub struct App {
     // Model and preview
     pub model: Option<Grid>,
     pub model_dirty: bool,
-    pub sim: Option<Sim>,
-    pub sim_undo: Option<Sim>,
-    /// For Preview All Sides: the bottom side carved on its own, as seen from underneath, which
-    /// is joined to the top side's carve when that is done.
-    pub sim_floor: Option<Sim>,
-    /// Multi-Sided View: both sides' toolpaths in the 3D view at once.
-    pub multi_sided: bool,
+    /// The carving preview: the carved block, the animation and how it looks.
+    pub carve: CarveState,
     /// Sculpting a component, while its form is open.
     pub sculpt: Option<crate::sculpt::Sculpt>,
-    pub sim_tag: Vec<u8>,
-    pub anim: Anim,
-    pub speed: f32,
-    pub animate: bool,
-    pub machined: Machined,
-    pub global_fill: [u8; 3],
     pub save_preview: Option<PathBuf>,
     pub cam: crate::view3d::Camera,
     /// The 3D view's pictures: the last one, the one being made, and how long they take.
@@ -2071,17 +2094,8 @@ impl Default for App {
             cursor: None,
             model: None,
             model_dirty: false,
-            sim: None,
-            sim_undo: None,
-            sim_floor: None,
-            multi_sided: false,
+            carve: Default::default(),
             sculpt: None,
-            sim_tag: Vec::new(),
-            anim: Anim::default(),
-            speed: 0.9,
-            animate: true,
-            machined: Machined::Material,
-            global_fill: [230, 230, 230],
             save_preview: None,
             cam: crate::view3d::Camera::default(),
             surface: Default::default(),
@@ -2458,7 +2472,7 @@ impl App {
         if (was.width, was.height, was.thickness, was.units) != (j.width, j.height, j.thickness, j.units) {
             self.auto_fit = true;
             self.last_rect = egui::Rect::NOTHING;
-            self.sim = None;
+            self.carve.sim = None;
             self.bump_surface();
         }
     }
@@ -2512,9 +2526,9 @@ impl App {
         self.selected.clear();
         self.selected_tp = None;
         self.selected_comp = None;
-        self.sim = None;
-        self.sim_undo = None;
-        self.anim = Anim::default();
+        self.carve.sim = None;
+        self.carve.undo = None;
+        self.carve.anim = Anim::default();
         self.model = None;
         self.model_dirty = true;
         self.view3d = false;
@@ -3502,7 +3516,7 @@ impl App {
             self.selected_comp = Some(n - 1);
         }
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.view3d = true;
     }
 
@@ -3958,7 +3972,7 @@ impl App {
             self.reset_preview();
             // The 3D view shows this sheet's board and cuts.
             self.model_dirty = true;
-            self.sim = None;
+            self.carve.sim = None;
             self.bump_surface();
         }
     }
@@ -4321,7 +4335,7 @@ impl App {
         self.warn_if_too_deep(&queue);
         self.surface.preview_started = Some(crate::platform::Instant::now());
         self.surface.preview_seconds = None;
-        self.sim_undo = self.sim.clone();
+        self.carve.undo = self.carve.sim.clone();
         self.ensure_sim();
         // Optimised groups carve in the order the machine file cuts them.
         let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).collect();
@@ -4330,9 +4344,9 @@ impl App {
             .map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect())
             .unwrap_or_default();
         let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };
-        self.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
+        self.carve.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
         self.view3d = true;
-        if !self.animate {
+        if !self.carve.animate {
             self.rush_preview();
         }
     }
@@ -4359,12 +4373,12 @@ impl App {
     }
 
     fn ensure_sim(&mut self) {
-        if self.sim.is_none() {
+        if self.carve.sim.is_none() {
             let points = self.sim_points();
             let j = &self.doc.job;
             let sim = Sim::new(j.width, j.height, j.thickness, points);
-            self.sim_tag = vec![255; sim.grid.data.len()];
-            self.sim = Some(sim);
+            self.carve.tag = vec![255; sim.grid.data.len()];
+            self.carve.sim = Some(sim);
         }
     }
 
@@ -4384,37 +4398,37 @@ impl App {
     }
 
     pub fn reset_preview(&mut self) {
-        self.sim = None;
-        self.sim_undo = None;
-        self.sim_floor = None;
-        self.anim = Anim::default();
+        self.carve.sim = None;
+        self.carve.undo = None;
+        self.carve.floor = None;
+        self.carve.anim = Anim::default();
         self.bump_surface();
     }
 
     pub fn undo_preview(&mut self) {
-        self.sim = self.sim_undo.take();
-        self.anim = Anim::default();
+        self.carve.sim = self.carve.undo.take();
+        self.carve.anim = Anim::default();
         self.bump_surface();
     }
 
     pub fn rewind_preview(&mut self) {
-        let queue = std::mem::take(&mut self.anim.queue);
-        let staged = std::mem::take(&mut self.anim.staged);
-        self.sim = self.sim_undo.clone();
-        self.sim_tag.clear();
-        if let Some(s) = &self.sim {
-            self.sim_tag = vec![255; s.grid.data.len()];
+        let queue = std::mem::take(&mut self.carve.anim.queue);
+        let staged = std::mem::take(&mut self.carve.anim.staged);
+        self.carve.sim = self.carve.undo.clone();
+        self.carve.tag.clear();
+        if let Some(s) = &self.carve.sim {
+            self.carve.tag = vec![255; s.grid.data.len()];
         }
         self.ensure_sim();
-        self.anim = Anim { queue, at: 0, step: 0, playing: false, tool_at: None, rush: false, staged };
+        self.carve.anim = Anim { queue, at: 0, step: 0, playing: false, tool_at: None, rush: false, staged };
         self.bump_surface();
     }
 
     /// Goes to the end of the carve: at once for the tests, otherwise a little at each frame.
     pub fn rush_preview(&mut self) {
         if self.surface.in_background {
-            self.anim.playing = true;
-            self.anim.rush = true;
+            self.carve.anim.playing = true;
+            self.carve.anim.rush = true;
         } else {
             self.finish_preview();
         }
@@ -4423,13 +4437,14 @@ impl App {
     /// Carves only this share (0 to 1) of the moves of the preview just started, and stops there
     /// with the tool where it got to: for pictures of the carving under way (the website's).
     pub fn carve_share(&mut self, share: f64) {
-        let total: usize = self.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| toolpath::working_moves(&t.moves).len()).sum();
+        let total: usize =
+            self.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| toolpath::working_moves(&t.moves).len()).sum();
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
-        self.anim.playing = true;
+        self.carve.anim.playing = true;
         if target > 0 {
             self.advance_preview(target);
         }
-        self.anim.playing = false;
+        self.carve.anim.playing = false;
         self.bump_surface();
     }
 
@@ -4437,20 +4452,20 @@ impl App {
     /// there with the tool shown: for a series of pictures of the carving under way.
     pub fn carve_to(&mut self, share: f64) {
         let counts: Vec<usize> =
-            self.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
+            self.carve.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
         let total: usize = counts.iter().sum();
-        let done: usize = counts.iter().take(self.anim.at).sum::<usize>() + self.anim.step;
+        let done: usize = counts.iter().take(self.carve.anim.at).sum::<usize>() + self.carve.anim.step;
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
         if target > done {
-            self.anim.playing = true;
+            self.carve.anim.playing = true;
             self.advance_preview(target - done);
-            self.anim.playing = false;
+            self.carve.anim.playing = false;
             self.bump_surface();
         }
     }
 
     pub fn finish_preview(&mut self) {
-        self.anim.playing = true;
+        self.carve.anim.playing = true;
         while self.advance_preview(usize::MAX) {}
         self.bump_surface();
     }
@@ -4482,10 +4497,10 @@ impl App {
                 }
             }
         }
-        self.sim = None;
-        self.sim_floor = Some(under);
+        self.carve.sim = None;
+        self.carve.floor = Some(under);
         // The Multi-Sided View is turned on when this is done.
-        self.multi_sided = true;
+        self.carve.multi_sided = true;
         if top.is_empty() {
             self.ensure_sim();
             self.join_sides();
@@ -4498,7 +4513,7 @@ impl App {
 
     /// Takes away the material wherever the bottom side's carve reaches up to the top side's.
     fn join_sides(&mut self) {
-        let (Some(sim), Some(under)) = (self.sim.as_mut(), self.sim_floor.as_ref()) else { return };
+        let (Some(sim), Some(under)) = (self.carve.sim.as_mut(), self.carve.floor.as_ref()) else { return };
         let (w, h, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.flip_around_y);
         let t = sim.thickness;
         let (nx, ny, cell) = (sim.grid.nx, sim.grid.ny, sim.grid.cell);
@@ -4520,29 +4535,34 @@ impl App {
 
     /// Cuts up to `budget` moves; returns true while more remain.
     pub fn advance_preview(&mut self, budget: usize) -> bool {
-        if self.sim.is_none() {
+        if self.carve.sim.is_none() {
             return false;
         }
         let more = self.advance_cuts(budget);
-        if !more && self.sim_floor.is_some() {
+        if !more && self.carve.floor.is_some() {
             self.join_sides();
         }
         more
     }
 
     fn advance_cuts(&mut self, budget: usize) -> bool {
-        let Some(sim) = self.sim.as_mut() else { return false };
+        let Some(sim) = self.carve.sim.as_mut() else { return false };
         let mut left = budget;
         while left > 0 {
-            let Some(&index) = self.anim.queue.get(self.anim.at) else {
-                self.anim.playing = false;
-                self.anim.tool_at = None;
+            let Some(&index) = self.carve.anim.queue.get(self.carve.anim.at) else {
+                self.carve.anim.playing = false;
+                self.carve.anim.tool_at = None;
                 return false;
             };
-            let origin = if self.anim.staged.is_empty() { index } else { self.anim.staged.get(index).map_or(index, |(o, _)| *o) };
-            let tp = if self.anim.staged.is_empty() { self.doc.toolpaths.get(index) } else { self.anim.staged.get(index).map(|(_, t)| t) };
+            let origin =
+                if self.carve.anim.staged.is_empty() { index } else { self.carve.anim.staged.get(index).map_or(index, |(o, _)| *o) };
+            let tp = if self.carve.anim.staged.is_empty() {
+                self.doc.toolpaths.get(index)
+            } else {
+                self.carve.anim.staged.get(index).map(|(_, t)| t)
+            };
             let Some(tp) = tp else {
-                self.anim.at += 1;
+                self.carve.anim.at += 1;
                 continue;
             };
             let all_moves = tp.moves.clone();
@@ -4550,26 +4570,26 @@ impl App {
             let tool = &tp.op.tool;
             let cutter = relief::Cutter::new(tool.kind, tool.dia, tool.angle, sim.grid.cell);
             let tag = origin.min(254) as u8;
-            let end = self.anim.step.saturating_add(left).min(moves.len());
-            let from = self.anim.step.max(1);
+            let end = self.carve.anim.step.saturating_add(left).min(moves.len());
+            let from = self.carve.anim.step.max(1);
             for i in from..end {
                 let (a, b) = (moves[i - 1], moves[i]);
                 if !b.rapid && (a.p[2] < 0.0 || b.p[2] < 0.0) {
-                    sim.cut_move(&cutter, &mut self.sim_tag, a.p, b.p, tag);
+                    sim.cut_move(&cutter, &mut self.carve.tag, a.p, b.p, tag);
                 }
             }
-            left -= (end - self.anim.step.min(end)).max(1).min(left);
-            self.anim.step = end;
+            left -= (end - self.carve.anim.step.min(end)).max(1).min(left);
+            self.carve.anim.step = end;
             if end >= moves.len() {
-                self.anim.at += 1;
-                self.anim.step = 0;
-                self.anim.tool_at = None;
+                self.carve.anim.at += 1;
+                self.carve.anim.step = 0;
+                self.carve.anim.tool_at = None;
             } else {
-                self.anim.tool_at = Some((moves[end.saturating_sub(1)].p, origin));
+                self.carve.anim.tool_at = Some((moves[end.saturating_sub(1)].p, origin));
                 return true;
             }
         }
-        self.anim.at < self.anim.queue.len()
+        self.carve.anim.at < self.carve.anim.queue.len()
     }
 }
 
@@ -5280,12 +5300,12 @@ mod tests {
         assert!(a.view3d);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.sim.as_ref().unwrap();
+        let sim = a.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(4.3 + 1.325, 6.0) <= -0.49, "the ring goes through");
         assert_eq!(sim.grid.sample(4.3, 6.0), 0.0, "the disc is untouched");
         assert_eq!(sim.grid.sample(1.0, 1.0), 0.0, "the sheet is untouched");
         a.undo_preview();
-        assert!(a.sim.is_none());
+        assert!(a.carve.sim.is_none());
     }
 
     #[test]
@@ -5317,7 +5337,7 @@ mod tests {
         assert_eq!(a.doc.toolpaths.len(), 1);
         a.preview(vec![0]);
         a.finish_preview();
-        let sim = a.sim.as_ref().unwrap();
+        let sim = a.carve.sim.as_ref().unwrap();
         assert!(sim.grid.sample(5.0, 5.0) > -0.03, "peak is near the top");
         assert!(sim.grid.sample(0.5, 0.5) < -0.35, "around the shape is cut down");
     }

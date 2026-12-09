@@ -446,10 +446,10 @@ mod peck_tests {
         a.calculate_op();
         assert_eq!(a.doc.toolpaths.len(), 1);
         a.preview(vec![0]);
-        a.anim.playing = false;
+        a.carve.anim.playing = false;
         let mut heights = Vec::new();
         while a.advance_preview(1) {
-            if let Some((p, _)) = a.anim.tool_at {
+            if let Some((p, _)) = a.carve.anim.tool_at {
                 heights.push(p[2]);
             }
         }

@@ -275,7 +275,7 @@ fn job_on_board(board: f64, depth: f64) -> Harness<'static, App> {
 
 /// How long each tab is in the carve along the middle of the cut, and how many there are.
 fn tabs_in_the_carve(app: &App) -> (f64, usize) {
-    let sim = app.sim.as_ref().unwrap();
+    let sim = app.carve.sim.as_ref().unwrap();
     let height = |x: f64, y: f64| {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64

@@ -227,7 +227,7 @@ impl App {
             None => c.height = 0.0,
         }
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.dirty = true;
     }
 

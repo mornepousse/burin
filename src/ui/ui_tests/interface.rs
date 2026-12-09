@@ -572,14 +572,14 @@ fn equals_toggles_the_multi_sided_view() {
     let mut h = job_with_square([5.0, 5.0]);
     h.key_press(egui::Key::Equals);
     h.run();
-    assert!(!h.state().multi_sided, "a one-sided job has no other side");
+    assert!(!h.state().carve.multi_sided, "a one-sided job has no other side");
     h.state_mut().doc.job.two_sided = true;
     h.key_press(egui::Key::Equals);
     h.run();
-    assert!(h.state().multi_sided);
+    assert!(h.state().carve.multi_sided);
     h.key_press(egui::Key::Equals);
     h.run();
-    assert!(!h.state().multi_sided);
+    assert!(!h.state().carve.multi_sided);
     let mut op = crate::toolpath::blank_op(
         crate::toolpath::OpKind::Profile,
         "p".into(),
@@ -600,7 +600,7 @@ fn equals_toggles_the_multi_sided_view() {
         sheet: 0,
     });
     h.state_mut().preview_all_sides();
-    assert!(h.state().multi_sided);
+    assert!(h.state().carve.multi_sided);
 }
 
 /// Two workspaces, as Affinity's personas: Design shows the drawing panel alone, Machining the

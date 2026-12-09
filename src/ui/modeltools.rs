@@ -966,7 +966,7 @@ impl App {
         self.doc.components.insert(0, plane);
         self.selected_comp = Some(0);
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.status = tr("Added a zero plane under the model: shapes subtracted from it now go below zero.").into();
     }
 
@@ -1026,7 +1026,7 @@ impl App {
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_tools.last_texture = Some(form.clamped());
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.dirty = true;
         true
     }
@@ -1099,7 +1099,7 @@ impl App {
         c.profile = Profile::Flat;
         c.base = 0.0;
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
         self.dirty = true;
         true
     }
@@ -1192,7 +1192,7 @@ impl App {
         self.doc.components.extend(cs);
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
-        self.sim = None;
+        self.carve.sim = None;
     }
 
     pub fn import_3d_clipart(&mut self, path: &std::path::Path) -> Result<(), String> {
@@ -1445,7 +1445,7 @@ impl App {
 
     /// Makes a component from the carve preview.
     pub fn component_from_preview(&mut self) -> bool {
-        let Some(sim) = self.sim.as_ref() else {
+        let Some(sim) = self.carve.sim.as_ref() else {
             self.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
         };
