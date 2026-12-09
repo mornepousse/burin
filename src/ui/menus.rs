@@ -567,7 +567,6 @@ impl App {
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
     /// SolidCraft builds the design in the background; without its command line on this computer,
     /// the script is kept instead, for SolidCraft to replay. Burin's own.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn open_in_solidcraft(&mut self) {
         // Tests never start another program on the person's screen.
         if cfg!(test) {
@@ -607,7 +606,6 @@ impl App {
     }
 
     /// Once SolidCraft has built the design: opens it there, or says what went wrong.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn poll_solidcraft(&mut self) {
         let Some(job) = &self.solidcraft_job else { return };
         let Ok(done) = job.try_recv() else { return };
@@ -651,17 +649,12 @@ impl App {
             return;
         }
         let meshes = self.carved_piece_files_as(&stem, false);
-        #[cfg(not(target_arch = "wasm32"))]
-        let folder = {
-            let folder = crate::pieces::unused_path(parent.join(&stem));
-            if let Err(e) = std::fs::create_dir_all(&folder) {
-                self.message = Some(tf!("Could not write {}: {e}", folder.display()));
-                return;
-            }
-            folder
-        };
-        #[cfg(target_arch = "wasm32")]
-        let folder = parent;
+        // A web page has no folders: there the files are downloaded one by one.
+        let folder = if crate::platform::WEB { parent } else { crate::pieces::unused_path(parent.join(&stem)) };
+        if let Err(e) = crate::platform::create_folder(&folder) {
+            self.message = Some(tf!("Could not write {}: {e}", folder.display()));
+            return;
+        }
         for (files, extension) in [(&steps, "step"), (&meshes, "stl")] {
             for (file, bytes) in files {
                 let target = crate::pieces::unused_path(folder.join(format!("{file}.{extension}")));

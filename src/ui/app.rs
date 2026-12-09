@@ -1618,7 +1618,6 @@ pub struct App {
     /// Frames the note has been drawn: a window shows on its second.
     pub web_opening_shown: u8,
     /// The parts being built into a SolidCraft design, in the background.
-    #[cfg(not(target_arch = "wasm32"))]
     pub solidcraft_job: Option<std::sync::mpsc::Receiver<Result<PathBuf, String>>>,
     /// A form's Apply that takes a while (an offset): frames left to show "working" before it runs,
     /// so the window says so first (the web version can't draw while it works).
@@ -2135,7 +2134,6 @@ impl Default for App {
             recalc: None,
             web_opening: Vec::new(),
             web_opening_shown: 0,
-            #[cfg(not(target_arch = "wasm32"))]
             solidcraft_job: None,
             busy_apply: None,
             wave_preview: None,

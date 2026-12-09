@@ -107,33 +107,10 @@ pub fn start(ctx: &egui::Context) {
     });
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn fetch(address: &str) -> Option<String> {
-    let mut command = std::process::Command::new("curl");
-    command.args([
-        "-fsSL",
-        "--max-time",
-        "10",
-        "-H",
-        "Accept: application/vnd.github+json",
-        "-A",
-        concat!("Burin/", env!("CARGO_PKG_VERSION")),
-        address,
-    ]);
-    command.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // No console window flashing up.
-        command.creation_flags(0x0800_0000);
-    }
-    let out = command.output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
-#[cfg(target_arch = "wasm32")]
-fn fetch(_address: &str) -> Option<String> {
-    None
+    let (worked, answer) =
+        crate::platform::curl(&["-fsSL", "--max-time", "10", "-H", "Accept: application/vnd.github+json", address], &[])?;
+    worked.then_some(answer)
 }
 
 /// The release GitHub gives, when its number is above `current`: the number and its page.

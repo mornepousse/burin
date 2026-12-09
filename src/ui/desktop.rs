@@ -1,0 +1,301 @@
+//! Burin on a computer: its window, what its command line asks for, and what it does when the window
+//! can't open. The web version has `web.rs` in its place.
+
+use crate::app::App;
+use crate::startup::Engine;
+use crate::{app, crash, fit_scale, geom, icon, recovery, startup, states, ui, write_png};
+use std::path::PathBuf;
+
+/// Once the window has been drawn, trying another way of drawing it no longer helps.
+static SHOWING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+struct Program {
+    app: App,
+    screenshot: Option<PathBuf>,
+    frames: u32,
+    /// True while the window is being driven only by `--screenshot`.
+    requested: bool,
+    engine: startup::Engine,
+    drawn: u32,
+    crash_later: Option<String>,
+    /// BURIN_CARVE_FRAMES: how many steps of the carving to save as pictures of the 3D view, and
+    /// how many are saved, all in one window so they match (for the website's animation).
+    carve_frames: Option<(u32, u32)>,
+}
+
+impl eframe::App for Program {
+    /// Closing normally: nothing to get back next time.
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        if let (Some(data), None, false) = (&self.app.data_dir, &self.app.recovery, self.app.recovery_left) {
+            recovery::remove(data);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if !SHOWING.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            startup::log("The window is showing.");
+        }
+        let ctx = ui.ctx().clone();
+        fit_scale(&ctx);
+        self.app.frame(ui);
+        // Drawn more than once: this way of drawing works on this computer.
+        self.drawn = self.drawn.saturating_add(1);
+        if self.drawn == 3 {
+            startup::log(&format!("Drawing: {}", self.engine.word()));
+            match self.crash_later.as_deref() {
+                Some("panic") => panic!("This is a test of the crash report, asked for with --test-crash"),
+                Some("abort") => std::process::abort(),
+                _ => {}
+            }
+        }
+        // A picture of the window for a report, which may come to want it.
+        if let Some(slot) = self.app.want_picture.take() {
+            ctx.request_screenshot(move |image| {
+                if let Ok(mut held) = slot.lock() {
+                    *held = Some((*image).clone());
+                }
+            });
+        }
+        // Saving a picture of the 3D view from the preview panel.
+        if let Some(path) = self.app.save_preview.take() {
+            let area = self.app.view_rect;
+            let ppp = ctx.pixels_per_point();
+            ctx.request_screenshot(move |image| {
+                let _ = write_png(&path, &image.region(&area, Some(ppp)));
+            });
+        }
+        if self.screenshot.is_some() {
+            self.frames += 1;
+            ctx.request_repaint();
+            // Every few frames, the carving moves on a step and the 3D view is saved as
+            // <picture>-NN.png beside the picture asked for.
+            if let (Some((total, done)), Some(path)) = (self.carve_frames, self.screenshot.clone()) {
+                if done <= total && self.frames >= 40 + done * 10 {
+                    self.app.carve_to(done as f64 / total as f64);
+                    let stem = path.with_extension("");
+                    let shot = PathBuf::from(format!("{}-{done:02}.png", stem.display()));
+                    let area = self.app.view_rect;
+                    let ppp = ctx.pixels_per_point();
+                    // The picture is taken once the step above is drawn.
+                    if self.frames >= 45 + done * 10 {
+                        ctx.request_screenshot(move |image| {
+                            let _ = write_png(&shot, &image.region(&area, Some(ppp)));
+                        });
+                        self.carve_frames = Some((total, done + 1));
+                    }
+                }
+            }
+            let carving = self.carve_frames.is_some_and(|(total, done)| done <= total);
+            if let Some(path) = self.screenshot.clone().filter(|_| self.frames >= 120 && !self.requested && !carving) {
+                self.requested = true;
+                ctx.request_screenshot(move |image| match write_png(&path, &image) {
+                    Ok(()) => {
+                        startup::log(startup::CLOSED);
+                        std::process::exit(0)
+                    }
+                    Err(e) => {
+                        eprintln!("Could not save {}: {e}", path.display());
+                        std::process::exit(1);
+                    }
+                });
+            }
+        }
+    }
+}
+
+/// The window's settings for a way of drawing.
+pub fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOptions {
+    use eframe::egui_wgpu::{wgpu, WgpuSetupCreateNew};
+    let mut options = base;
+    match engine {
+        Engine::Graphics => options.renderer = eframe::Renderer::Wgpu,
+        Engine::OpenGl => options.renderer = eframe::Renderer::Glow,
+        Engine::Software => {
+            options.renderer = eframe::Renderer::Wgpu;
+            let mut setup = WgpuSetupCreateNew::without_display_handle();
+            setup.native_adapter_selector = Some(std::sync::Arc::new(|adapters, _| {
+                adapters
+                    .iter()
+                    .find(|a| a.get_info().device_type == wgpu::DeviceType::Cpu)
+                    .cloned()
+                    .ok_or_else(|| "no software drawing on this computer".to_string())
+            }));
+            options.wgpu_options.wgpu_setup = setup.into();
+        }
+    }
+    options
+}
+
+/// Tells the person in a message box why Burin stopped or could not open.
+fn show_failure(text: &str) {
+    eprintln!("{text}");
+    let answer = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Burin")
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+    startup::log(&format!("Message box closed: {answer:?}"));
+}
+
+pub fn main() {
+    let mut screenshot = None;
+    let mut state = None;
+    let mut asked = None;
+    let mut test_crash = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--screenshot" => screenshot = args.next().map(PathBuf::from),
+            "--open" => state = args.next(),
+            "--renderer" => asked = args.next(),
+            // Dies while opening with this way of drawing, or `panic` or `abort` once running,
+            // to try out what happens next.
+            "--test-crash" => test_crash = args.next(),
+            flag if flag.starts_with("--") => {}
+            // As given by the desktop when a project's file is opened.
+            file => {
+                if state.is_none() {
+                    state = Some(format!("project:{file}"));
+                }
+            }
+        }
+    }
+    let first_copy = startup::claim_session();
+    let previous = startup::previous_log();
+    let mut avoid = if first_copy { startup::stopped_before(&previous, env!("CARGO_PKG_VERSION")) } else { Vec::new() };
+    // And what died while opening before, whatever the version (kept across versions).
+    if first_copy && screenshot.is_none() {
+        for engine in startup::remembered_failures(startup::died_opening(&previous)) {
+            if !avoid.contains(&engine) {
+                avoid.push(engine);
+            }
+        }
+        // None left to try: try them all again rather than none.
+        if startup::attempts(None).iter().all(|e| avoid.contains(e)) {
+            avoid.clear();
+        }
+    }
+    if first_copy && (screenshot.is_none() || state.as_deref() == Some("lasttime")) {
+        crash::check_last_run(&previous);
+    }
+    startup::begin_log();
+    startup::log_panics();
+    crash::begin_session();
+    let mut reasons = Vec::new();
+    for engine in startup::attempts(asked.as_deref()) {
+        if asked.is_none() && avoid.contains(&engine) {
+            startup::log(&format!("Avoiding: {}", engine.word()));
+            continue;
+        }
+        startup::log(&format!("Trying: {}", engine.word()));
+        let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            open_window(engine, screenshot.clone(), state.clone(), test_crash.as_deref())
+        }));
+        let reason = match opened {
+            Ok(Ok(())) => {
+                startup::log(startup::CLOSED);
+                return;
+            }
+            Ok(Err(e)) => e.to_string(),
+            Err(crash) => startup::panic_text(crash.as_ref()),
+        };
+        let line = format!("{}: {reason}", engine.word());
+        startup::log(&line);
+        reasons.push(line);
+        if SHOWING.load(std::sync::atomic::Ordering::Relaxed) {
+            break;
+        }
+    }
+    if !SHOWING.load(std::sync::atomic::Ordering::Relaxed) {
+        crash::record_no_window(&reasons);
+    }
+    show_failure(&startup::failure_text(SHOWING.load(std::sync::atomic::Ordering::Relaxed), &reasons));
+    startup::log(startup::CLOSED);
+    std::process::exit(1);
+}
+
+fn open_window(
+    engine: startup::Engine,
+    screenshot: Option<PathBuf>,
+    mut state: Option<String>,
+    test_crash: Option<&str>,
+) -> eframe::Result {
+    let crash_now = test_crash == Some(engine.word());
+    let crash_later = test_crash.filter(|t| matches!(*t, "panic" | "abort")).map(str::to_string);
+    let options = options(
+        engine,
+        eframe::NativeOptions {
+            viewport: egui::ViewportBuilder::default()
+                .with_title("Burin")
+                .with_icon(icon())
+                .with_inner_size([1910.0, 1040.0])
+                .with_min_inner_size([900.0, 600.0]),
+            ..Default::default()
+        },
+    );
+    eframe::run_native(
+        "Burin",
+        options,
+        Box::new(move |cc| {
+            if crash_now {
+                // On purpose: nothing below this line can be reached.
+                unsafe { std::ptr::null_mut::<u8>().write_volatile(1) };
+            }
+            crate::theme::load_look();
+            ui::setup_style(&cc.egui_ctx);
+            let adapter = cc
+                .wgpu_render_state
+                .as_ref()
+                .map(|s| s.adapter.get_info())
+                .map(|i| format!("{} ({:?}, {:?}, driver {})", i.name, i.backend, i.device_type, i.driver));
+            let gl = cc.gl.as_ref().map(|gl| {
+                use eframe::glow::HasContext;
+                unsafe { gl.get_parameter_string(eframe::glow::RENDERER) }
+            });
+            if let Some(card) = adapter.or(gl) {
+                startup::set_graphics(&card);
+            }
+            // The picture to save has to be the finished one.
+            let mut app = App { surface_in_background: screenshot.is_none(), ..App::default() };
+            app.restore_posts();
+            app.restore_machines();
+            app.restore_tools();
+            // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
+            let quiet = screenshot.is_some() && state.as_deref().is_none_or(|s| s != "lasttime");
+            app.data_dir =
+                if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };
+            // For pictures of an imported drawing: a new job of the drawing's size, then the file.
+            if let Some(file) = state.as_deref().and_then(|s| s.strip_prefix("import:")) {
+                app.new_file();
+                app.left = app::LeftForm::None;
+                if let Err(why) = app.import_drawing(std::path::Path::new(file)) {
+                    app.message = Some(why);
+                }
+                if let Some((lo, hi)) = geom::bbox(app.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
+                    (app.doc.job.width, app.doc.job.height) =
+                        ((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0), (hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
+                }
+                state = None;
+            }
+            match state.as_deref().and_then(|s| s.strip_prefix("project:")) {
+                Some(file) => {
+                    if let Err(why) = app.open_path(file.into()) {
+                        app.message = Some(why);
+                    }
+                }
+                None => {
+                    if let Some(s) = &state {
+                        states::open_state(&mut app, s);
+                    }
+                }
+            }
+            let carve_frames = std::env::var("BURIN_CARVE_FRAMES")
+                .ok()
+                .and_then(|v| v.parse::<u32>().ok())
+                .filter(|n| *n > 0 && screenshot.is_some())
+                .map(|n| (n, 0));
+            Ok(Box::new(Program { app, screenshot, frames: 0, requested: false, engine, drawn: 0, crash_later, carve_frames }))
+        }),
+    )
+}

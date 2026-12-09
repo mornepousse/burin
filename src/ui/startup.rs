@@ -23,29 +23,6 @@ impl Engine {
             Engine::Software => "software",
         }
     }
-
-    #[cfg(not(target_arch = "wasm32"))]
-    pub fn options(self, base: eframe::NativeOptions) -> eframe::NativeOptions {
-        use eframe::egui_wgpu::{wgpu, WgpuSetupCreateNew};
-        let mut options = base;
-        match self {
-            Engine::Graphics => options.renderer = eframe::Renderer::Wgpu,
-            Engine::OpenGl => options.renderer = eframe::Renderer::Glow,
-            Engine::Software => {
-                options.renderer = eframe::Renderer::Wgpu;
-                let mut setup = WgpuSetupCreateNew::without_display_handle();
-                setup.native_adapter_selector = Some(std::sync::Arc::new(|adapters, _| {
-                    adapters
-                        .iter()
-                        .find(|a| a.get_info().device_type == wgpu::DeviceType::Cpu)
-                        .cloned()
-                        .ok_or_else(|| "no software drawing on this computer".to_string())
-                }));
-                options.wgpu_options.wgpu_setup = setup.into();
-            }
-        }
-        options
-    }
 }
 
 /// What to try: all of them, or only the one asked for on the command line.
@@ -357,19 +334,6 @@ pub fn failure_text(started: bool, reasons: &[String]) -> String {
     format!("{heading}\n\n{advice}\n\n{}{where_to}", reasons.join("\n"))
 }
 
-pub fn show_failure(text: &str) {
-    eprintln!("{text}");
-    #[cfg(not(target_arch = "wasm32"))]
-    let answer = rfd::MessageDialog::new()
-        .set_level(rfd::MessageLevel::Error)
-        .set_title("Burin")
-        .set_description(text)
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show();
-    #[cfg(not(target_arch = "wasm32"))]
-    log(&format!("Message box closed: {answer:?}"));
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,9 +359,9 @@ mod tests {
 
     #[test]
     fn each_way_of_drawing_chooses_its_renderer() {
-        assert_eq!(Engine::OpenGl.options(Default::default()).renderer, eframe::Renderer::Glow);
-        assert_eq!(Engine::Graphics.options(Default::default()).renderer, eframe::Renderer::Wgpu);
-        assert_eq!(Engine::Software.options(Default::default()).renderer, eframe::Renderer::Wgpu);
+        assert_eq!(crate::desktop::options(Engine::OpenGl, Default::default()).renderer, eframe::Renderer::Glow);
+        assert_eq!(crate::desktop::options(Engine::Graphics, Default::default()).renderer, eframe::Renderer::Wgpu);
+        assert_eq!(crate::desktop::options(Engine::Software, Default::default()).renderer, eframe::Renderer::Wgpu);
     }
 
     #[test]

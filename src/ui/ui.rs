@@ -1764,12 +1764,9 @@ impl App {
         if let Some(text) = self.clipboard_out.take() {
             ctx.copy_text(text);
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.poll_solidcraft();
-            if self.solidcraft_job.is_some() {
-                ctx.request_repaint_after(std::time::Duration::from_millis(200));
-            }
+        self.poll_solidcraft();
+        if self.solidcraft_job.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         self.keyboard(ui);
         self.maintain_constraints();
@@ -4717,8 +4714,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 {
                     self.export_carved_pieces();
                 }
-                #[cfg(not(target_arch = "wasm32"))]
-                if worded_button(ui, !self.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, crate::i18n::tr("Open in SolidCraft..."))
+                // A web page can't start a program.
+                if !crate::platform::WEB && worded_button(ui, !self.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, crate::i18n::tr("Open in SolidCraft..."))
                     .on_hover_text(crate::i18n::tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
                     .clicked()
                 {

@@ -81,6 +81,62 @@ pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<(
     return web::write(path.as_ref(), contents.as_ref());
 }
 
+/// Makes a folder, and those it is in. Nothing to make in a browser, which has none.
+pub fn create_folder(path: impl AsRef<Path>) -> io::Result<()> {
+    if WEB {
+        return Ok(());
+    }
+    std::fs::create_dir_all(path)
+}
+
+/// Runs the computer's `curl` with these options, giving it `input` to send: whether it worked and
+/// what it answered, or nothing when it can't be run (a browser runs no programs).
+pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let mut command = Command::new("curl");
+    command.args(["-A", concat!("Burin/", env!("CARGO_PKG_VERSION"))]).args(options);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // No console window flashing up.
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    if let Some(mut pipe) = child.stdin.take() {
+        // When it can't be given what to send, its answer says so.
+        let _ = pipe.write_all(input);
+    }
+    let out = child.wait_with_output().ok()?;
+    Some((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+/// Whether the computer speaks French to the person: what Windows is set to.
+#[cfg(windows)]
+pub fn speaks_french() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+    }
+    // The low ten bits are the language, and 0x0c is French wherever it's spoken.
+    unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x0c }
+}
+
+/// In a browser: the language the browser asks pages for.
+#[cfg(target_arch = "wasm32")]
+pub fn speaks_french() -> bool {
+    web_sys::window().and_then(|w| w.navigator().language()).is_some_and(|l| l.starts_with("fr"))
+}
+
+#[cfg(not(any(windows, target_arch = "wasm32")))]
+pub fn speaks_french() -> bool {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .is_some_and(|value| value.starts_with("fr"))
+}
+
 /// The file dialogs, with the calls Burin makes. In a browser, saving gives a name to download to,
 /// and opening shows the browser's picker: what's chosen arrives a moment later, through `picked`.
 #[derive(Default)]

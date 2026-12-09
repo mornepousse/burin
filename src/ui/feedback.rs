@@ -20,13 +20,14 @@ pub const REPORT_ADDRESS: Option<&str> = option_env!("BURIN_REPORT_EMAIL");
 
 /// Where Send posts a report: the relay on Burin's site, which passes it on to the author by mail.
 /// A build can name another with BURIN_REPORT_RELAY. Tests and the web version send nothing.
-#[cfg(not(any(test, target_arch = "wasm32")))]
-pub const RELAY: Option<&str> = match option_env!("BURIN_REPORT_RELAY") {
-    Some(url) => Some(url),
-    None => Some("https://burin.cc/api/report"),
+pub const RELAY: Option<&str> = if cfg!(test) || crate::platform::WEB {
+    None
+} else {
+    match option_env!("BURIN_REPORT_RELAY") {
+        Some(url) => Some(url),
+        None => Some("https://burin.cc/api/report"),
+    }
 };
-#[cfg(any(test, target_arch = "wasm32"))]
-pub const RELAY: Option<&str> = None;
 
 /// What a report sent by the relay holds, as JSON: what kind, its title and text, which version.
 pub fn relay_message(kind: &str, title: &str, text: &str) -> String {
@@ -53,43 +54,12 @@ pub fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
 }
 
 /// Posts a report to the relay and says how it went (curl, as for the update check).
-#[cfg(not(target_arch = "wasm32"))]
 pub fn post_report(url: &str, message: &str) -> Result<(), String> {
-    use std::io::Write;
-    let mut command = std::process::Command::new("curl");
-    command.args([
-        "-sS",
-        "--max-time",
-        "20",
-        "-w",
-        "\n%{http_code}",
-        "-H",
-        "Content-Type: application/json",
-        "-A",
-        concat!("Burin/", env!("CARGO_PKG_VERSION")),
-        "--data-binary",
-        "@-",
-        url,
-    ]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000);
-    }
-    command.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
-    let Ok(mut child) = command.spawn() else { return relay_answer(0, false) };
-    if let Some(mut input) = child.stdin.take() {
-        let _ = input.write_all(message.as_bytes());
-    }
-    let Ok(out) = child.wait_with_output() else { return relay_answer(0, false) };
+    let options = ["-sS", "--max-time", "20", "-w", "\n%{http_code}", "-H", "Content-Type: application/json", "--data-binary", "@-", url];
+    let Some((_, answer)) = crate::platform::curl(&options, message.as_bytes()) else { return relay_answer(0, false) };
     // The answer's body, then the status code on the last line.
-    let code: u16 = String::from_utf8_lossy(&out.stdout).lines().last().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
+    let code: u16 = answer.lines().last().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
     relay_answer(code, code != 0)
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn post_report(_url: &str, _message: &str) -> Result<(), String> {
-    relay_answer(0, false)
 }
 
 /// Past this a mail link gets cut off by some mail programs, so the text goes by the clipboard.

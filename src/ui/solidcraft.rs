@@ -522,7 +522,6 @@ pub fn inner_point(shape: &[Vec<P>]) -> P {
 /// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
 /// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
 /// newest AppImage where people keep them.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn command_line() -> Option<std::process::Command> {
     let from_image = |image: PathBuf| {
         let mut command = std::process::Command::new(image);
@@ -539,7 +538,6 @@ pub fn command_line() -> Option<std::process::Command> {
 }
 
 /// SolidCraft itself, to open a design in.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn program() -> Option<PathBuf> {
     desktop_image()
         .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
@@ -548,7 +546,6 @@ pub fn program() -> Option<PathBuf> {
 
 /// Whether a program found on the path can start: a small launcher script naming a program that
 /// is no longer there can't.
-#[cfg(not(target_arch = "wasm32"))]
 fn launcher_works(file: &std::path::Path) -> bool {
     let Ok(text) = std::fs::read(file) else { return false };
     if text.len() > 64 * 1024 || !text.starts_with(b"#!") {
@@ -559,7 +556,6 @@ fn launcher_works(file: &std::path::Path) -> bool {
 }
 
 /// The AppImage SolidCraft's desktop entry starts, when it is there.
-#[cfg(not(target_arch = "wasm32"))]
 fn desktop_image() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     let folder = home.join(".local/share/applications");
@@ -584,7 +580,6 @@ fn desktop_image() -> Option<PathBuf> {
         .next()
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn on_path(name: &str) -> Option<PathBuf> {
     let mut places: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
     if let Some(home) = std::env::var_os("HOME") {
@@ -594,7 +589,6 @@ fn on_path(name: &str) -> Option<PathBuf> {
 }
 
 /// The newest SolidCraft AppImage where people keep them.
-#[cfg(not(target_arch = "wasm32"))]
 fn app_image() -> Option<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME")?);
     let mut found: Vec<PathBuf> = ["Applications", "Downloads", "Téléchargements", "bin", ".local/bin"]
@@ -612,7 +606,6 @@ fn app_image() -> Option<PathBuf> {
 }
 
 /// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
     let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
     // A folder of its own, even with two built at once.
