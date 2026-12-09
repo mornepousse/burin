@@ -637,8 +637,8 @@ impl Rings<'_> {
 
     /// One level's rings, nearest first; only the first may go on from what came before.
     fn ring(&self, e: &mut Emit, level: f64, z: f64, from: f64) {
-        let mut rings = area_contours(&self.field, level, toolpath_tolerance(self.op), self.exact);
-        let inner = area_contours(&self.field, level + self.step, toolpath_tolerance(self.op), self.exact);
+        let mut rings = area_contours(self.field, level, toolpath_tolerance(self.op), self.exact);
+        let inner = area_contours(self.field, level + self.step, toolpath_tolerance(self.op), self.exact);
         // Kept apart from `rings`, which empties as they're cut.
         let owned: Vec<Vec<P>> = rings.iter().chain(&inner).cloned().collect();
         let walls: Vec<&[P]> = owned.iter().map(|w| w.as_slice()).collect();
@@ -655,7 +655,7 @@ impl Rings<'_> {
     /// after one of its own, so the tool goes on from the last child to its parent and lifts only to
     /// start another branch, as rings chain from parent to child.
     fn ring_tree(&self, e: &mut Emit, levels: &[f64], z: f64, from: f64) {
-        let mut rings: Vec<Vec<Vec<P>>> = levels.iter().map(|l| area_contours(&self.field, *l, toolpath_tolerance(self.op), self.exact)).collect();
+        let mut rings: Vec<Vec<Vec<P>>> = levels.iter().map(|l| area_contours(self.field, *l, toolpath_tolerance(self.op), self.exact)).collect();
         // Each ring after the first reaches into its sharp corners, out to where the ring before
         // stopped clearing (saved jobs: ears 1.96 mm long at the corners of a slot's second ring
         // with a 94% stepover, their tips 3.18 from the walls, the first ring's level and the
@@ -676,7 +676,7 @@ impl Rings<'_> {
                     let engine = tolerance * OFFSET_TOLERANCE_SHARE;
                     crate::solid::shrunk(loops, level, (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5))
                 }).collect();
-                let mut pieces = leftover_pieces(&self.field, loops, levels[i - 1], levels[i], self.op.tool.dia / 2.0, tolerance);
+                let mut pieces = leftover_pieces(self.field, loops, levels[i - 1], levels[i], self.op.tool.dia / 2.0, tolerance);
                 for r in rings[i].iter_mut() {
                     *r = with_corner_ears(std::mem::take(r), levels[i] - target, &between, &mut pieces, self.op.tool.dia / 2.0 + self.field.cell, self.field.cell);
                 }
@@ -698,9 +698,9 @@ impl Rings<'_> {
             // Exact when the shapes are closed: the loop's corners, where the strokes' ears end,
             // are sharp there and rounded off on the grid (the person's desk, "ruban leds": a
             // stroke round a corner of the slot 0.35 and 0.53 mm short at its two ends).
-            let whole: Vec<Vec<P>> = area_contours(&self.field, half, toolpath_tolerance(self.op), self.exact)
+            let whole: Vec<Vec<P>> = area_contours(self.field, half, toolpath_tolerance(self.op), self.exact)
                 .into_iter()
-                .filter(|l| l.len() >= 3 && encloses_higher(&self.field, l, half))
+                .filter(|l| l.len() >= 3 && encloses_higher(self.field, l, half))
                 .filter(|l| {
                     let around = [Path::closed(l.clone())];
                     // No next ring inside it, nor round it (with a stepover under the tool's
@@ -716,7 +716,7 @@ impl Rings<'_> {
                     // Into the corners too, as the saved jobs' strokes do: the loop's corners lie on the
                     // middle line's branches into the corners, where the ring before stops
                     // clearing (its level and the tool's radius in), and stay there.
-                    without_repeats(crate::geom::simplify_loop(&middle_line_of(&self.field, l, self.exact.is_some()), self.field.cell * STROKE_THIN_CELLS), self.field.cell)
+                    without_repeats(crate::geom::simplify_loop(&middle_line_of(self.field, l, self.exact.is_some()), self.field.cell * STROKE_THIN_CELLS), self.field.cell)
                 })
                 .collect();
             // Where there is a next ring: the pieces the ring before leaves and the next ring's
@@ -726,7 +726,7 @@ impl Rings<'_> {
             // corners are left to its ears, which clear them.
             let mut strokes = strokes;
             if let (Some(next), Some(pieces)) = (rings.get(i + 1).filter(|_| self.exact.is_some()), leftovers.get(i + 1)) {
-                strokes.extend(leftover_strokes(&self.field, pieces, self.op.tool.dia / 2.0, next, &whole));
+                strokes.extend(leftover_strokes(self.field, pieces, self.op.tool.dia / 2.0, next, &whole));
             }
             if strokes.is_empty() {
                 continue;

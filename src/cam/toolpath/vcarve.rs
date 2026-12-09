@@ -218,7 +218,7 @@ impl Carve<'_> {
     let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
     let key = |q: &P| ((q[0] / seen_cell).floor() as i64, (q[1] / seen_cell).floor() as i64);
     for outline in outlines_and_holes {
-        let middle = onto_middle_line(&self.field, &outline);
+        let middle = onto_middle_line(self.field, &outline);
         let (lo, hi) = middle.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]));
         if (hi[0] - lo[0]).max(hi[1] - lo[1]) <= self.field.cell * 2.0 {
             // A round hole's middle is a point: a plunge there.
@@ -316,7 +316,7 @@ impl Carve<'_> {
         // where that tool can't get in, the middle line nearer than that (the
         // limit is L + the clearing tool's radius), as for an end mill.
         let clearing_limit = self.op.last_clearance().filter(|_| n >= passes && self.op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
-        let reached = clearing_limit.map(|limit| middle_reach(&self.field, first + step, limit));
+        let reached = clearing_limit.map(|limit| middle_reach(self.field, first + step, limit));
         let mut level = first;
         loop {
             let found: Vec<Vec<P>> = match (clearing_limit, &reached) {
