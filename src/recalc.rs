@@ -94,16 +94,27 @@ impl App {
             self.recalc = Some(Running { total, results: Vec::with_capacity(total), current: names, messages, stop, started: Instant::now(), finish: Some(finish), step: Some(step), shown: 0 });
             return 0;
         }
+        // Toolpaths don't depend on one another: several are worked out at once, each by one
+        // worker taking the next in the list, leaving a core for the window.
+        let workers = crate::platform::threads(true).min(total);
         crate::platform::spawn(move || {
-            for (at, op) in tasks {
-                if stopped.load(Ordering::Relaxed) || send.send(Message::Starting(op.name.clone())).is_err() {
-                    return;
+            let queue = std::sync::Mutex::new(std::collections::VecDeque::from(tasks));
+            let next = || queue.lock().ok()?.pop_front();
+            crate::platform::scope(|s| {
+                for _ in 0..workers {
+                    s.spawn(|| {
+                        while let Some((at, op)) = next() {
+                            if stopped.load(Ordering::Relaxed) || send.send(Message::Starting(op.name.clone())).is_err() {
+                                return;
+                            }
+                            let made = toolpath::generate(&op, machine, &job, model.as_ref());
+                            if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
+                                return;
+                            }
+                        }
+                    });
                 }
-                let made = toolpath::generate(&op, machine, &job, model.as_ref());
-                if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
-                    return;
-                }
-            }
+            });
         });
         self.recalc = Some(Running { total, results: Vec::with_capacity(total), current: names, messages, stop, started: Instant::now(), finish: Some(finish), step: None, shown: 0 });
         0
@@ -151,7 +162,11 @@ impl App {
     fn finish_tasks(&mut self, results: Vec<Outcome>, finish: Finish, stopped: bool) -> usize {
         match finish {
             Finish::All { unchanged, no_shapes, warn, queued } => {
+                // Worked out side by side, they come back in any order: back to the list's.
+                let mut results = results;
+                results.sort_by_key(|(at, _, _)| *at);
                 let tried = results.len();
+                let reached: Vec<String> = results.iter().map(|(_, op, _)| op.name.clone()).collect();
                 let failed: Vec<String> = results.iter().filter(|(_, _, r)| r.is_err()).map(|(_, op, _)| op.name.clone()).collect();
                 let done = self.keep_results(results);
                 let mut told = tf!("Recalculated {done} toolpath(s).");
@@ -168,13 +183,20 @@ impl App {
                     told = tf!("Stopped after {done} toolpath(s). The others still have their old moves: Recalculate finishes them.");
                 }
                 self.status = told;
-                // After Recalculate All: a box naming
-                // the toolpaths that failed (its message 0x1E8), or, once stopped, those that
-                // failed or weren't reached (0x346). Asked by the person only, not on opening.
+                // After Recalculate All: a box naming the toolpaths that failed, or, once
+                // stopped, those that failed or weren't reached. Asked by the person only, not
+                // on opening.
                 if warn && (stopped || !failed.is_empty()) {
                     let mut names = failed;
                     if stopped {
-                        names.extend(queued.into_iter().skip(tried));
+                        // Not reached: those queued with no result, whatever order they finished in.
+                        let mut left = queued;
+                        for name in &reached {
+                            if let Some(i) = left.iter().position(|n| n == name) {
+                                left.remove(i);
+                            }
+                        }
+                        names.extend(left);
                     }
                     let list = names.join("\n");
                     self.message = Some(if stopped {
@@ -286,5 +308,77 @@ impl App {
         if stop {
             self.stop_recalc();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::toolpath::OpKind;
+
+    /// Invented shapes, each with its own toolpath: round profiles and rectangle pockets.
+    fn many_toolpaths() -> App {
+        let mut a = App::default();
+        a.new_file();
+        a.confirm_job();
+        for k in 0..8 {
+            let (x, y) = (1.5 + (k % 4) as f64 * 2.6, 2.0 + (k / 4) as f64 * 4.0);
+            let prim = if k % 2 == 0 { Prim::Circle { c: [x, y], r: 1.0 } } else { Prim::Rect { c: [x, y], w: 2.0, h: 3.0, corner: 0.2 } };
+            let id = a.doc.add_vector(prim.paths(), prim);
+            a.selected = vec![id];
+            a.start_op(if k % 2 == 0 { OpKind::Profile } else { OpKind::Pocket });
+            a.calculate_op();
+        }
+        a
+    }
+
+    #[test]
+    fn toolpaths_worked_out_side_by_side_are_the_same_as_one_after_another() {
+        let mut a = many_toolpaths();
+        assert_eq!(a.doc.toolpaths.len(), 8);
+        let before: Vec<Vec<Move>> = a.doc.toolpaths.iter().map(|t| t.moves.to_vec()).collect();
+        assert!(before.iter().all(|m| m.iter().any(|m| !m.rapid)));
+        for tp in &mut a.doc.toolpaths {
+            tp.moves = Arc::new(Vec::new());
+        }
+        a.background_recalc = true;
+        a.recalculate_all();
+        let started = Instant::now();
+        while a.recalc.is_some() {
+            assert!(started.elapsed() < Duration::from_secs(120), "never finished");
+            a.poll_recalc();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let after: Vec<Vec<Move>> = a.doc.toolpaths.iter().map(|t| t.moves.to_vec()).collect();
+        assert_eq!(before, after, "the same moves, on the same toolpaths");
+        assert!(a.status.contains("Recalculated 8 toolpath"), "{}", a.status);
+    }
+}
+
+#[cfg(test)]
+mod timing {
+    use super::*;
+
+    /// How long Recalculate takes on the local job named by BURIN_TIME_JOB (never in the repository).
+    #[test]
+    #[ignore]
+    fn time_recalculate_all_on_a_local_job() {
+        let Ok(job) = std::env::var("BURIN_TIME_JOB") else { return };
+        let mut a = App::default();
+        a.open_path(std::path::PathBuf::from(job)).unwrap();
+        for tp in &mut a.doc.toolpaths {
+            tp.kept_moves = None;
+        }
+        a.background_recalc = true;
+        let started = Instant::now();
+        a.recalculate_all();
+        while a.recalc.is_some() {
+            a.poll_recalc();
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        let total: usize = a.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
+        let print = format!("{:?}", a.doc.toolpaths.iter().map(|t| t.moves.clone()).collect::<Vec<_>>());
+        let sum = print.bytes().fold(0u64, |h, b| h.wrapping_mul(1099511628211).wrapping_add(b as u64));
+        eprintln!("TIMING {} toolpaths, {total} moves, {:.2} s, moves {sum:x}", a.doc.toolpaths.len(), started.elapsed().as_secs_f64());
     }
 }
