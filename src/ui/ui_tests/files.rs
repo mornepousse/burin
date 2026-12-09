@@ -1224,7 +1224,7 @@ fn a_file_picked_in_the_web_version_opens_by_its_kind() {
     h.state_mut().open_picked(dir.join("notes.odt"));
     assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")), "anything else is explained");
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(!crate::platform::WEB);
+    const { assert!(!crate::platform::WEB) };
     assert!(crate::platform::threads(true) >= 1);
 }
 
