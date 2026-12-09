@@ -10161,3 +10161,20 @@ fn web_addresses_in_tool_notes_are_found() {
     let found = crate::panels::web_links("Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com");
     assert_eq!(found, ["https://example.com/bits/6mm", "http://example.org/sheet.pdf"]);
 }
+
+/// The job's material picks a tool's own rates for it when the tool is chosen for a toolpath.
+#[test]
+fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
+    let mut h = square_with_profile();
+    let mut tool = h.state().doc.tools[0].clone();
+    tool.feed = 77.0;
+    crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf);
+    tool.feed = 11.0;
+    h.state_mut().doc.cut_material = Some("mdf".into());
+    h.state_mut().edit_toolpath();
+    h.state_mut().picked_tool = Some((0, tool));
+    h.run();
+    let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
+    let k = if op.tool.metric == h.state().doc.tools[0].metric { 1.0 } else if op.tool.metric { 25.4 } else { 1.0 / 25.4 };
+    assert!((op.tool.feed - 77.0 * k).abs() < 1e-9, "{}", op.tool.feed);
+}

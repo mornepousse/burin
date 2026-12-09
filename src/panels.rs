@@ -2468,7 +2468,11 @@ impl App {
     pub fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
         let unit = self.doc.job.unit();
-        if let Some((target, tool)) = self.picked_tool.take() {
+        if let Some((target, mut tool)) = self.picked_tool.take() {
+            // The tool's own rates for the material being cut, when it has some.
+            if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key) {
+                crate::rates::use_for(&mut tool, m);
+            }
             let tool = tool.in_units(self.doc.job.units == Units::Mm);
             if target == 0 {
                 if op.stepover > 0.0 {
@@ -2894,6 +2898,9 @@ impl App {
 
     pub fn tool_list(&mut self, ctx: &egui::Context) {
         let Some(mut tools) = self.tool_edit.clone() else { return };
+        // The material being cut, the job's: chosen in the tool's form, kept with the job.
+        let mut chosen = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key).and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m)).unwrap_or(0);
+        let chosen_before = chosen;
         let mut close: Option<bool> = None;
         let mut open = true;
         self.tool_index = self.tool_index.min(tools.len().saturating_sub(1));
@@ -3100,14 +3107,16 @@ impl App {
                     crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("How fast"));
                     labelled(ui, crate::i18n::tr("Spindle Speed"), 86.0, &mut t.rpm, 64.0, crate::i18n::tr("rpm"));
                     rate_fields(ui, t, unit, 86.0, 64.0);
-                    // Starting points from the material and the tool's size.
+                    // The material being cut (the job's): starting points from it and the tool's
+                    // size, and the tool's own rates for it, kept and brought back.
                     let memory = egui::Id::unique("rates-material");
-                    let mut chosen: usize = ui.data(|d| d.get_temp(memory)).unwrap_or(0);
+                    let before = chosen;
                     let mut flutes: u32 = ui.data(|d| d.get_temp(memory.with("flutes"))).unwrap_or(2);
                     ui.horizontal(|ui| {
                         egui::ComboBox::from_id_salt("rates-material").selected_text(crate::rates::MATERIALS[chosen].name()).width(130.0).show_ui(ui, |ui| {
                             for (i, m) in crate::rates::MATERIALS.iter().enumerate() {
-                                ui.selectable_value(&mut chosen, i, m.name());
+                                let own = if t.for_materials.iter().any(|r| r.material == m.key()) { format!("{} ✓", m.name()) } else { m.name().to_string() };
+                                ui.selectable_value(&mut chosen, i, own);
                             }
                         });
                         let mut many = flutes as usize;
@@ -3119,8 +3128,20 @@ impl App {
                             *t = crate::rates::suggest(t, crate::rates::MATERIALS[chosen], flutes);
                         }
                     });
+                    let material = crate::rates::MATERIALS[chosen];
+                    if chosen != before {
+                        crate::rates::use_for(t, material);
+                    }
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.button(tf!("Keep for {}", material.name())).on_hover_text(crate::i18n::tr("These rates become this tool's own for this material: choosing the material again, or this tool while cutting it, brings them back.")).clicked() {
+                            crate::rates::keep_for(t, material);
+                        }
+                        let kept: Vec<&str> = crate::rates::MATERIALS.iter().filter(|m| t.for_materials.iter().any(|r| r.material == m.key())).map(|m| m.name()).collect();
+                        if !kept.is_empty() {
+                            ui.label(RichText::new(tf!("Kept for: {}", kept.join(", "))).size(11.5).color(theme::MUTED()));
+                        }
+                    });
                     ui.data_mut(|d| {
-                        d.insert_temp(memory, chosen);
                         d.insert_temp(memory.with("flutes"), flutes);
                     });
                     ui.add_space(4.0);
@@ -3160,6 +3181,10 @@ impl App {
         });
         if !open {
             close = Some(false);
+        }
+        if chosen != chosen_before {
+            self.doc.cut_material = Some(crate::rates::MATERIALS[chosen].key().to_string());
+            self.dirty = true;
         }
         match close {
             Some(true) => {

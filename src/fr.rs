@@ -2510,4 +2510,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Each row, across (X)", "Chaque rangée, en X"),
     ("Each column, up (Y)", "Chaque colonne, en Y"),
     ("Used lately", "Utilisés récemment"),
+    // A tool's own rates for each material.
+    ("Keep for {}", "Garder pour {}"),
+    ("These rates become this tool's own for this material: choosing the material again, or this tool while cutting it, brings them back.", "Ces vitesses deviennent celles de cet outil pour ce matériau : choisir de nouveau ce matériau, ou cet outil quand on l'usine, les remet."),
+    ("Kept for: {}", "Gardées pour : {}"),
 ];

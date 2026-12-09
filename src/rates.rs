@@ -18,6 +18,22 @@ pub enum Material {
 pub const MATERIALS: [Material; 6] = [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
 
 impl Material {
+    /// How it is kept in files: the same in every language.
+    pub fn key(self) -> &'static str {
+        match self {
+            Material::Softwood => "softwood",
+            Material::Hardwood => "hardwood",
+            Material::Mdf => "mdf",
+            Material::Plywood => "plywood",
+            Material::Plastic => "plastic",
+            Material::Aluminium => "aluminium",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<Material> {
+        MATERIALS.iter().copied().find(|m| m.key() == key)
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             Material::Softwood => crate::i18n::tr("Softwood"),
@@ -49,6 +65,31 @@ impl Material {
             _ => 1.0,
         }
     }
+}
+
+/// A tool's own rates for one material, kept with the tool, in its unit.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct MaterialRates {
+    pub material: String,
+    pub feed: f64,
+    pub plunge: f64,
+    pub rpm: f64,
+    pub pass_depth: f64,
+    pub stepover: f64,
+}
+
+/// Keeps the tool's present rates as its own for `material`, in place of any it had.
+pub fn keep_for(tool: &mut Tool, material: Material) {
+    let rates = MaterialRates { material: material.key().into(), feed: tool.feed, plunge: tool.plunge, rpm: tool.rpm, pass_depth: tool.pass_depth, stepover: tool.stepover };
+    tool.for_materials.retain(|r| r.material != rates.material);
+    tool.for_materials.push(rates);
+}
+
+/// Puts the tool's own rates for `material` back, when it has some: whether it did.
+pub fn use_for(tool: &mut Tool, material: Material) -> bool {
+    let Some(r) = tool.for_materials.iter().find(|r| r.material == material.key()).cloned() else { return false };
+    (tool.feed, tool.plunge, tool.rpm, tool.pass_depth, tool.stepover) = (r.feed, r.plunge, r.rpm, r.pass_depth, r.stepover);
+    true
 }
 
 /// Between the three sizes in a straight line, held at the ends.
@@ -101,3 +142,31 @@ mod tests {
         assert!((s.feed * 25.4 - 0.05 * 3.0 * 18000.0).abs() < 1e-6);
     }
 }
+
+#[cfg(test)]
+mod own_rates_tests {
+    use super::*;
+
+    #[test]
+    fn a_tool_keeps_its_own_rates_for_each_material() {
+        let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        (t.feed, t.plunge, t.rpm) = (2000.0, 600.0, 18000.0);
+        keep_for(&mut t, Material::Mdf);
+        (t.feed, t.plunge, t.rpm) = (900.0, 300.0, 16000.0);
+        keep_for(&mut t, Material::Hardwood);
+        assert!(use_for(&mut t, Material::Mdf));
+        assert_eq!((t.feed, t.plunge, t.rpm), (2000.0, 600.0, 18000.0));
+        assert!(!use_for(&mut t, Material::Aluminium), "none kept for it: left as they are");
+        assert_eq!(t.feed, 2000.0);
+        // Kept again for the same material: replaced, not added.
+        keep_for(&mut t, Material::Mdf);
+        assert_eq!(t.for_materials.len(), 2);
+        // In inches, its own rates follow.
+        let inch = t.in_units(false);
+        let mut back = inch.clone();
+        assert!(use_for(&mut back, Material::Hardwood));
+        assert!((back.feed - 900.0 / 25.4).abs() < 1e-9 && back.rpm == 16000.0);
+        assert_eq!(Material::from_key("mdf"), Some(Material::Mdf));
+    }
+}
+

@@ -456,6 +456,10 @@ pub struct Doc {
     /// Lines across the job to draw against.
     #[serde(default)]
     pub guides: Vec<crate::snap::Guide>,
+    /// The material being cut (a key of `rates::MATERIALS`): tools with rates of their own for it
+    /// take them when chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut_material: Option<String>,
     /// Places on the table fast moves go round (clamps, fixtures), in job coordinates.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub no_go: Vec<Path>,
@@ -541,6 +545,7 @@ impl Default for Doc {
             guides: Vec::new(),
             no_go: Vec::new(),
             no_go_gap: 0.0,
+            cut_material: None,
         }
     }
 }

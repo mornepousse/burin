@@ -27,6 +27,9 @@ pub struct Tool {
     pub notes: String,
     #[serde(default)]
     pub number: u32,
+    /// Its own rates for some materials, kept with it: chosen again with the material.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub for_materials: Vec<crate::rates::MaterialRates>,
     /// How deep the tool can cut before its shank or holder would rub. 0 when not given.
     #[serde(default)]
     pub flute_length: f64,
@@ -84,6 +87,9 @@ impl Tool {
             t.clear_step *= k;
             t.feed *= k;
             t.plunge *= k;
+            for r in &mut t.for_materials {
+                (r.feed, r.plunge, r.pass_depth) = (r.feed * k, r.plunge * k, r.pass_depth * k);
+            }
             t.metric = metric;
         }
         t
@@ -117,6 +123,7 @@ pub fn default_tools() -> Vec<Tool> {
             notes: String::new(),
             number,
             flute_length: 0.0,
+            for_materials: Vec::new(),
             group: String::new(),
             clear_step: 0.0,
         };
