@@ -2247,8 +2247,7 @@ impl App {
         let same = self.undo.last().is_some_and(|before| before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths));
         if same {
             self.undo.pop();
-        } else {
-            }
+        } 
     }
 
     /// Where a rule's badge goes for one of the things it holds, and which way to shift when crowded.
