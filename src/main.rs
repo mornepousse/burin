@@ -1623,6 +1623,20 @@ fn open_state(app: &mut App, state: &str) {
                 f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
             }
         }
+        "anglearc" => {
+            use constraints::{Elem, Kind};
+            app.new_file();
+            app.left = LeftForm::None;
+            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+            let a = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
+            let b = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);
+            let c = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);
+            let d = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [14.0 * k, 2.5 * k]])], Prim::Free);
+            let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
+            app.add_constraint(Kind::Angle, vec![seg(a), seg(b)]);
+            app.add_constraint(Kind::Angle, vec![seg(c), seg(d)]);
+            app.selected.clear();
+        }
         "sketchcard" => {
             app.new_file();
             app.left = LeftForm::None;

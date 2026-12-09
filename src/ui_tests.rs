@@ -9734,3 +9734,62 @@ fn the_selection_card_stays_beside_the_rules_window() {
     let window = h.get_by_label_contains("Rules in this drawing (").rect();
     assert!(window.right() <= card.left() + 1.0, "the window beside the card: {window:?} {card:?}");
 }
+
+/// The person's report: the arc of an angle dimension was drawn outside the corner. It sits between
+/// the two lines, whichever way they were drawn.
+#[test]
+fn an_angle_arc_sits_between_its_lines() {
+    use crate::constraints::{Elem, Kind};
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    // A corner at (100, 100): one line going right from it, the other coming up to it from below.
+    let right = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 100.0], [200.0, 100.0]])], Prim::Free);
+    let down = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 0.0], [100.0, 100.0]])], Prim::Free);
+    for (a, b) in [(right, down), (down, right)] {
+        h.state_mut().doc.constraints.clear();
+        assert!(h.state_mut().add_constraint(Kind::Angle, vec![Elem::Seg { v: a, path: 0, seg: 0 }, Elem::Seg { v: b, path: 0, seg: 0 }]));
+        h.run();
+        let c = h.state().doc.constraints[0].clone();
+        assert!((h.state().shown_value(&c) - 90.0).abs() < 1e-6, "{}", c.value);
+        let parts = h.state().dim_parts(&c).unwrap();
+        let corner = h.state().to_screen([100.0, 100.0]);
+        // Every point of the arc to the right of the corner and below it on the screen.
+        for (p, q) in &parts.lines {
+            for pt in [p, q] {
+                assert!(pt.x >= corner.x - 0.5 && pt.y >= corner.y - 0.5, "{pt:?} vs corner {corner:?}");
+            }
+        }
+        assert!(parts.label.x > corner.x && parts.label.y > corner.y);
+    }
+}
+
+/// An angle dimension shows the angle seen between its lines where they meet (52°, not 128°), and
+/// a value typed there turns the lines to it, whichever way they were drawn.
+#[test]
+fn an_angle_shows_and_takes_the_angle_seen() {
+    use crate::constraints::{Elem, Kind};
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let a = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [130.0, 100.0]])], Prim::Free);
+    let b = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[100.0, 50.0], [140.0, 55.0]])], Prim::Free);
+    let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
+    assert!(h.state_mut().add_constraint(Kind::Angle, vec![seg(a), seg(b)]));
+    h.run();
+    let seen = |h: &Harness<'static, App>| { let c = h.state().doc.constraints[0].clone(); h.state().shown_value(&c) };
+    let angle = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]);
+    let between = (angle([100.0, 50.0], [130.0, 100.0]) - angle([100.0, 50.0], [140.0, 55.0])).to_degrees();
+    assert!((seen(&h) - between).abs() < 1e-6, "{} vs {between}", seen(&h));
+    let c = h.state().doc.constraints[0].clone();
+    assert!(h.state().dim_parts(&c).unwrap().text.starts_with(&format!("{:.2}", between)));
+    // Typed 30 as seen: the lines end up 30° apart at their corner.
+    assert!(h.state_mut().set_dimension(0, 30.0));
+    h.run();
+    h.run();
+    let pts = |id| h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0].pts.clone();
+    let (pa, pb) = (pts(a), pts(b));
+    let now = (angle(pa[0], pa[1]) - angle(pb[0], pb[1])).to_degrees().abs();
+    assert!((now - 30.0).abs() < 1e-3, "{now}");
+    assert!((seen(&h) - 30.0).abs() < 1e-3);
+}

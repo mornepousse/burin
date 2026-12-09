@@ -1398,13 +1398,72 @@ impl App {
         self.dim_new = false;
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim_edit = Some(i);
-            self.dim_text = if c.formula.is_empty() { crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
+            let shown = self.shown_value(c);
+            self.dim_text = if c.formula.is_empty() { crate::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim_focus = true;
         }
     }
 
-    /// Sets a dimension's value; the drawing follows on the next frame.
+    /// Where an angle rule's two lines meet, and each one's direction going away from there.
+    fn angle_corner(&self, c: &Constraint) -> Option<(P, f64, f64)> {
+        let (a, b) = self.seg_points(*c.items.first()?)?;
+        let (e, f) = self.seg_points(*c.items.get(1)?)?;
+        let (dx1, dy1, dx2, dy2) = (b[0] - a[0], b[1] - a[1], f[0] - e[0], f[1] - e[1]);
+        let cross = dx1 * dy2 - dy1 * dx2;
+        let pivot = if cross.abs() > 1e-9 {
+            let t = ((e[0] - a[0]) * dy2 - (e[1] - a[1]) * dx2) / cross;
+            [a[0] + dx1 * t, a[1] + dy1 * t]
+        } else {
+            [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
+        };
+        let away = |p: P, q: P| {
+            let far = if (p[0] - pivot[0]).hypot(p[1] - pivot[1]) >= (q[0] - pivot[0]).hypot(q[1] - pivot[1]) { p } else { q };
+            (far[1] - pivot[1]).atan2(far[0] - pivot[0])
+        };
+        Some((pivot, away(a, b), away(e, f)))
+    }
+
+    /// An angle rule as it's seen: the angle between its two lines at the corner where they meet
+    /// (0 to 180 degrees), and whether the rule's own value (taken along the lines as drawn) counts
+    /// the same way (+1) or the other (-1).
+    fn angle_seen(&self, c: &Constraint) -> Option<(f64, f64)> {
+        let (_, t1, t2) = self.angle_corner(c)?;
+        let wrap = |x: f64| (x + 180.0).rem_euclid(360.0) - 180.0;
+        let between = wrap((t2 - t1).to_degrees()).abs();
+        let half = |x: f64| (x + 90.0).rem_euclid(180.0) - 90.0;
+        let sign = if half(c.value - between).abs() <= half(c.value + between).abs() { 1.0 } else { -1.0 };
+        Some((between, sign))
+    }
+
+    /// The value shown for a rule: for an angle, the angle seen at the corner.
+    pub(crate) fn shown_value(&self, c: &Constraint) -> f64 {
+        if c.kind == Kind::Angle {
+            if let Some((between, _)) = self.angle_seen(c) {
+                return between;
+            }
+        }
+        c.value
+    }
+
+    /// The rule's own value for a value typed as it's shown (an angle at the corner).
+    pub(crate) fn rule_value(&self, c: &Constraint, shown: f64) -> f64 {
+        if c.kind == Kind::Angle {
+            if let Some((_, sign)) = self.angle_seen(c) {
+                return (sign * shown).rem_euclid(180.0);
+            }
+        }
+        shown
+    }
+
+    /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
+    /// the next frame.
     pub fn set_dimension(&mut self, i: usize, value: f64) -> bool {
+        let Some(c) = self.doc.constraints.get(i).cloned() else { return false };
+        let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { self.rule_value(&c, value) } else { value };
+        self.set_rule_value(i, value)
+    }
+
+    fn set_rule_value(&mut self, i: usize, value: f64) -> bool {
         let Some(kind) = self.doc.constraints.get(i).map(|c| c.kind) else { return false };
         let lowest = if kind == Kind::Angle { 0.0 } else { 1e-6 };
         if !value.is_finite() || value < lowest {
@@ -1434,8 +1493,14 @@ impl App {
     pub fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
         let mut trial = self.doc.clone();
         let mut changed = 0;
-        for c in trial.constraints.iter_mut().filter(|c| !c.formula.is_empty() && c.kind.has_value()) {
+        // Angles typed as seen at their corner.
+        let as_rule: Vec<(usize, f64)> = self.doc.constraints.iter().enumerate().filter(|(_, c)| c.kind == Kind::Angle).filter_map(|(i, c)| self.angle_seen(c).map(|s| (i, s.1))).collect();
+        for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value()) {
             let v = crate::formula::evaluate(&c.formula, context).map_err(|e| format!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
+            let v = match as_rule.iter().find(|(k, _)| *k == i) {
+                Some((_, sign)) => (sign * v).rem_euclid(180.0),
+                None => v,
+            };
             if (v - c.value).abs() > 1e-12 {
                 c.value = v;
                 changed += 1;
@@ -1567,19 +1632,12 @@ impl App {
                 Some(DimParts { lines, label, text })
             }
             Kind::Angle => {
-                let (a, b) = self.seg_points(c.items[0])?;
-                let (e, f) = self.seg_points(c.items[1])?;
-                let (dx1, dy1, dx2, dy2) = (b[0] - a[0], b[1] - a[1], f[0] - e[0], f[1] - e[1]);
-                let cross = dx1 * dy2 - dy1 * dx2;
-                let pivot = if cross.abs() > 1e-9 {
-                    let t = ((e[0] - a[0]) * dy2 - (e[1] - a[1]) * dx2) / cross;
-                    [a[0] + dx1 * t, a[1] + dy1 * t]
-                } else {
-                    [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0]
-                };
+                // The arc between the two lines, going away from where they meet: the angle seen.
+                let (pivot, t1, t2) = self.angle_corner(c)?;
                 let s = self.to_screen(pivot);
-                let start = dy1.atan2(dx1) as f32;
-                let sweep = (c.value as f32).to_radians();
+                let wrap = |x: f64| (x + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
+                let start = t1 as f32;
+                let sweep = wrap(t2 - t1) as f32;
                 let radius = 34.0;
                 let at = |t: f32| s + vec2(t.cos(), -t.sin()) * radius;
                 let mut lines = Vec::new();
@@ -1589,7 +1647,7 @@ impl App {
                 }
                 let middle = start + sweep / 2.0;
                 let label = s + vec2(middle.cos(), -middle.sin()) * (radius + 16.0) + place;
-                Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", c.value) })
+                Some(DimParts { lines, label, text: format!("{:.2}\u{00B0}", self.shown_value(c)) })
             }
             _ => None,
         }
@@ -1671,7 +1729,7 @@ impl App {
                 // A variable named that the document doesn't have yet is made, with the value that
                 // leaves the dimension as it is.
                 if sum {
-                    let current = self.doc.constraints.get(i).map_or(0.0, |c| c.value);
+                    let current = self.doc.constraints.get(i).map_or(0.0, |c| self.shown_value(c));
                     self.create_missing_variables(&typed, current);
                 }
                 let value = if sum { crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text()) } else { typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string()) };
@@ -2469,8 +2527,15 @@ impl App {
                                     self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
                                 }
                                 if kind.has_value() {
-                                    let c = &mut self.doc.constraints[i];
-                                    if crate::ui::number_formula(ui, &mut c.value, &mut c.formula, 48.0) {
+                                    // Shown as seen (an angle at its corner), kept as the rule counts it.
+                                    let rule = self.doc.constraints[i].clone();
+                                    let mut shown = self.shown_value(&rule);
+                                    let mut formula = rule.formula.clone();
+                                    if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
+                                        let value = self.rule_value(&rule, shown);
+                                        let c = &mut self.doc.constraints[i];
+                                        c.value = value;
+                                        c.formula = formula;
                                         changed = true;
                                         self.dim_anchor = self.doc.constraints[i].items.last().copied();
                                     }

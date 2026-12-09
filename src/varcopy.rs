@@ -217,7 +217,9 @@ impl App {
                 let mut copy = r.clone();
                 copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector_id()])).collect();
                 if !r.formula.trim().is_empty() {
-                    copy.value = crate::formula::evaluate(&r.formula, context).map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
+                    let shown = crate::formula::evaluate(&r.formula, context).map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
+                    // An angle typed as seen at its corner, counted as the rule counts it.
+                    copy.value = self.rule_value(r, shown);
                     copy.formula.clear();
                 }
                 new_rules.push(copy);
