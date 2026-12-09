@@ -1591,6 +1591,8 @@ pub struct App {
     pub keep_rotate_centre: bool,
     /// A template waiting for a decision on the layers it needs.
     pub template_waiting: Option<crate::templates::Waiting>,
+    /// A template's toolpaths waiting for the answer: every sheet, or this one.
+    pub template_sheets: Option<Vec<crate::templates::Item>>,
     pub support_open: bool,
     pub help_open: bool,
     /// The Scale Model Z Height window, with the height asked for.
@@ -2047,6 +2049,7 @@ impl Default for App {
             rotate_centres: Default::default(),
             keep_rotate_centre: false,
             template_waiting: None,
+            template_sheets: None,
             support_open: false,
             help_open: false,
             scale_z: None,

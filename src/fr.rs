@@ -2496,4 +2496,10 @@ pub const FR: &[(&str, &str)] = &[
     ("Move to the other face", "Déplacer vers l'autre face"),
     ("{} moved to the top face.", "{} déplacé sur la face du dessus."),
     ("{} moved to the bottom face.", "{} déplacé sur la face du dessous."),
+    // A template on every sheet.
+    ("{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.", "Parcours chargés depuis le modèle, sur chaque feuille : {}. Modifiez-les pour choisir leurs formes, ou Recalculez."),
+    ("This job has {} sheets. Put the template's toolpaths on every sheet, each with that sheet's shapes and named after it, or only on this one?", "Ce projet a {} feuilles. Mettre les parcours du modèle sur chaque feuille, chacun avec les formes de cette feuille et à son nom, ou seulement sur celle-ci ?"),
+    ("Every sheet", "Toutes les feuilles"),
+    ("Only this sheet", "Seulement celle-ci"),
+    ("Toolpath Template", "Modèle de parcours"),
 ];

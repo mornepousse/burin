@@ -10083,3 +10083,27 @@ fn a_toolpath_moves_to_the_other_face() {
     h.state_mut().do_undo();
     assert_eq!(h.state().doc.toolpaths[0].face, 0);
 }
+
+/// A toolpath template on a job of several sheets: asked first, then on every sheet, each with
+/// that sheet's shapes and named after it, undone in one step.
+#[test]
+fn a_template_goes_on_every_sheet() {
+    let mut h = square_with_profile();
+    let template = serde_json::to_string(&h.state().template_of(false).unwrap()).unwrap();
+    h.state_mut().doc.toolpaths.clear();
+    h.state_mut().add_sheet();
+    h.state_mut().show_sheet(0);
+    let steps = h.state().undo.len();
+    h.state_mut().load_template(&template).unwrap();
+    assert!(h.state().template_sheets.is_some(), "asked first");
+    h.run();
+    click(&mut h, "Every sheet");
+    let t = &h.state().doc.toolpaths;
+    assert_eq!(t.len(), 2);
+    assert_eq!((t[0].sheet, t[1].sheet), (0, 1));
+    assert!(t[0].op.name.starts_with(&h.state().doc.sheet_name(0)) && t[1].op.name.starts_with(&h.state().doc.sheet_name(1)), "{} / {}", t[0].op.name, t[1].op.name);
+    assert_eq!(h.state().doc.active_sheet, 0, "back on the sheet shown");
+    assert_eq!(h.state().undo.len(), steps + 1, "one step of undo");
+    h.state_mut().do_undo();
+    assert!(h.state().doc.toolpaths.is_empty());
+}

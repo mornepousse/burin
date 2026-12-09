@@ -133,18 +133,47 @@ impl App {
     }
 
     /// Adds the toolpaths, each with the shapes its layers now hold. None is calculated yet: the user
-    /// may still be moving shapes onto those layers.
+    /// may still be moving shapes onto those layers. With several sheets, asks first whether they
+    /// go on every sheet or only this one.
     pub fn add_template_items(&mut self, items: Vec<Item>) {
         if items.is_empty() {
             self.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
             return;
         }
+        if self.doc.sheet_count() > 1 {
+            self.template_sheets = Some(items);
+            return;
+        }
+        self.add_template_items_here(items, None);
+    }
+
+    /// The template's toolpaths on every sheet: on each, the same toolpaths with that sheet's shapes,
+    /// named after the sheet.
+    pub fn add_template_items_everywhere(&mut self, items: Vec<Item>) {
+        let shown = self.doc.active_sheet as usize;
+        let before = self.doc.toolpaths.len();
+        let undo_from = self.undo.len();
+        for k in 0..self.doc.sheet_count() {
+            self.show_sheet(k);
+            let prefix = self.doc.sheet_name(k);
+            self.add_template_items_here(items.clone(), Some(&prefix));
+        }
+        self.show_sheet(shown);
+        // One step of undo for them all: the one made before the first sheet's.
+        self.undo.truncate(undo_from + 1);
+        self.status = tf!("{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.", self.doc.toolpaths.len() - before);
+    }
+
+    fn add_template_items_here(&mut self, items: Vec<Item>, prefix: Option<&str>) {
         self.checkpoint();
         let count = items.len();
         let lines = self.doc.current_paths();
         for item in items {
             let layer_at = |name: &String| self.doc.layers.iter().position(|l| l.name == *name);
             let mut op = item.op;
+            if let Some(p) = prefix {
+                op.name = format!("{p} - {}", op.name);
+            }
             if let Some(i) = item.layer.as_ref().and_then(layer_at) {
                 op.selector = Some(VectorFilter { open: true, closed: true, visible_layers: false, layers: vec![i], associate: true, ..Default::default() });
             } else if let Some(f) = &mut op.selector {
@@ -176,7 +205,33 @@ impl App {
         self.add_template_items(items);
     }
 
+    /// With several sheets: every sheet, or only the one showing.
+    pub(crate) fn template_sheets_window(&mut self, ctx: &egui::Context) {
+        let Some(items) = self.template_sheets.take() else { return };
+        let mut open = true;
+        let mut answer = 0;
+        egui::Window::new(tr("Toolpath Template")).id(egui::Id::unique("template-sheets")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.label(tf!("This job has {} sheets. Put the template's toolpaths on every sheet, each with that sheet's shapes and named after it, or only on this one?", self.doc.sheet_count()));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if crate::ui::primary(ui, tr("Every sheet"), 120.0).clicked() {
+                    answer = 1;
+                }
+                if ui.button(tr("Only this sheet")).clicked() {
+                    answer = 2;
+                }
+            });
+        });
+        match answer {
+            1 => self.add_template_items_everywhere(items),
+            2 => self.add_template_items_here(items, None),
+            _ if open => self.template_sheets = Some(items),
+            _ => {}
+        }
+    }
+
     pub(crate) fn template_window(&mut self, ctx: &egui::Context) {
+        self.template_sheets_window(ctx);
         let Some(waiting) = self.template_waiting.take() else { return };
         let mut open = true;
         let mut answer = 0;
