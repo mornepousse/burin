@@ -812,7 +812,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
             app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
             app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
-            app.dim_edit = None;
+            app.dim.edit = None;
             app.selected.clear();
             app.start_xform(app::Xform::Trim);
             if state == "trim_after" {
@@ -832,7 +832,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
             app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
             app.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
-            app.dim_edit = None;
+            app.dim.edit = None;
             app.trim_at([5.0, 4.0], 0.05, false);
             app.trim_at([5.0, 3.0], 0.05, false);
             app.rejoin_all(0.01);
@@ -1216,7 +1216,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
             app.add_constraint(Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
             app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
-            app.dim_edit = None;
+            app.dim.edit = None;
             app.selected.clear();
             app.start_constraint_form();
             app.rules_open = std::env::var_os("BURIN_RULES").is_some();

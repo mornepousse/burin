@@ -588,10 +588,10 @@ impl App {
                     }
                 }
                 // On a dimension, or a guide with no shape under it: their own menus.
-                self.menu_dim = at.and_then(|p| self.dim_at(p));
-                self.menu_guide = if shape.is_none() && self.menu_dim.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
+                self.dim.menu = at.and_then(|p| self.dim_at(p));
+                self.menu_guide = if shape.is_none() && self.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
             }
-            response.context_menu(|ui| match (self.menu_dim, self.menu_guide) {
+            response.context_menu(|ui| match (self.dim.menu, self.menu_guide) {
                 (Some(i), _) => self.dimension_menu(ui, i),
                 (None, Some(i)) => self.guide_menu(ui, i),
                 (None, None) => self.canvas_menu(ui),

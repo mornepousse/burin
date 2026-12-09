@@ -2043,7 +2043,7 @@ impl App {
         }
         use egui::Key;
         let pressed = |k: Key| ctx.input(|i| i.key_pressed(k));
-        if pressed(Key::Escape) && self.dim_edit.is_some() {
+        if pressed(Key::Escape) && self.dim.edit.is_some() {
             // The dimension's box answers Escape itself: the tool behind it stays.
         } else if pressed(Key::Escape) && self.tool == Tool2::Pencil {
             // Escape drops a line being drawn, then leaves the pencil.

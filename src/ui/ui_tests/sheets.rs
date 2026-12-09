@@ -694,7 +694,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     use crate::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
-    h.state_mut().dim_text = "{len}*2".into();
+    h.state_mut().dim.text = "{len}*2".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().doc.constraints[0].formula, "{len}*2");
@@ -741,7 +741,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     use crate::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
-    h.state_mut().dim_text = "{d}".into();
+    h.state_mut().dim.text = "{d}".into();
     h.run();
     click(&mut h, "Set Value");
     assert_eq!(h.state().doc.variables.iter().find(|v| v.name == "d").map(|v| v.value), Some(10.0));

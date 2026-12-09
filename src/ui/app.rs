@@ -1647,17 +1647,12 @@ pub struct App {
     pub adjust_piece: bool,
     pub defined: std::collections::HashMap<u64, bool>,
     pub defined_print: Option<u64>,
-    pub dim_edit: Option<usize>,
-    pub dim_text: String,
-    pub dim_focus: bool,
-    pub dim_error: Option<String>,
-    /// The dimension being typed was made a moment ago: cancelling it takes it away.
-    pub dim_new: bool,
+    /// The dimension being typed, and the one the right-click menu is about.
+    pub dim: crate::constraints::DimEdit,
     /// The Copy with Variables window, while open.
     pub var_copy: Option<crate::varcopy::VarCopyForm>,
     /// The window listing the drawing's rules is open.
     pub rules_open: bool,
-    pub dim_anchor: Option<crate::constraints::Elem>,
     pub new_fillet: Option<(u64, P, P)>,
     /// The ends the last trim made: which shape, where, and what cut them.
     pub trim_ends: Vec<(u64, P, crate::constraints::Elem)>,
@@ -1752,8 +1747,6 @@ pub struct App {
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
     pub menu_guide: Option<usize>,
-    /// The dimension the right-click menu is about.
-    pub menu_dim: Option<usize>,
     /// Toolpath groups folded away in the list.
     pub tp_folded: Vec<String>,
     /// A toolpath group being renamed: its name, and the name being typed.
@@ -2149,14 +2142,9 @@ impl Default for App {
             adjust_piece: false,
             defined: std::collections::HashMap::new(),
             defined_print: None,
-            dim_edit: None,
-            dim_text: String::new(),
-            dim_focus: false,
-            dim_error: None,
-            dim_new: false,
+            dim: Default::default(),
             var_copy: None,
             rules_open: false,
-            dim_anchor: None,
             new_fillet: None,
             trim_ends: Vec::new(),
             trim_stroke: None,
@@ -2221,7 +2209,6 @@ impl Default for App {
             array_form: None,
             guide_form: None,
             menu_guide: None,
-            menu_dim: None,
             tp_folded: Vec::new(),
             tp_group_rename: None,
             sheet_rename: None,

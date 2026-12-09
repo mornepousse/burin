@@ -1256,9 +1256,23 @@ fn holds(doc: &Doc) -> bool {
     all_hold(&doc.constraints, &x, doc, tol)
 }
 
+/// The dimension being typed, and the one the right-click menu is about.
+#[derive(Default)]
+pub struct DimEdit {
+    pub edit: Option<usize>,
+    pub text: String,
+    pub focus: bool,
+    pub error: Option<String>,
+    /// The dimension being typed was made a moment ago: cancelling it takes it away.
+    pub just_made: bool,
+    pub anchor: Option<crate::constraints::Elem>,
+    /// The dimension the right-click menu is about.
+    pub menu: Option<usize>,
+}
+
 impl App {
     fn current_pins(&self) -> Pins {
-        if let Some(e) = self.dim_anchor {
+        if let Some(e) = self.dim.anchor {
             return match e {
                 Elem::Node { v, path, node } => Pins { node: Some((v, path, node)), ..Pins::default() },
                 Elem::Seg { v, path, seg } => Pins { node: Some((v, path, seg)), ..Pins::default() },
@@ -1274,7 +1288,7 @@ impl App {
     /// Remembers which end of a dimension stays put when its value changes.
     /// The last thing picked for a rule stays put; the others move to meet it.
     fn anchor_dimension(&mut self, i: usize) {
-        self.dim_anchor = self.doc.constraints.get(i).and_then(|c| c.items.last().copied());
+        self.dim.anchor = self.doc.constraints.get(i).and_then(|c| c.items.last().copied());
     }
 
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
@@ -1308,7 +1322,7 @@ impl App {
                 return;
             }
             let pins = self.current_pins();
-            self.dim_anchor = None;
+            self.dim.anchor = None;
             let solved = solve(&mut self.doc, &pins) || solve(&mut self.doc, &Pins::default());
             self.constraint_conflict = !solved;
             if solved {
@@ -1397,7 +1411,7 @@ impl App {
         }
         let i = self.doc.constraints.len() - 1;
         self.open_dimension(i);
-        self.dim_new = true;
+        self.dim.just_made = true;
         true
     }
 
@@ -1450,13 +1464,13 @@ impl App {
 
     /// Starts typing a new value for a dimension.
     pub fn open_dimension(&mut self, i: usize) {
-        self.dim_new = false;
+        self.dim.just_made = false;
         if let Some(c) = self.doc.constraints.get(i) {
-            self.dim_edit = Some(i);
+            self.dim.edit = Some(i);
             let shown = self.shown_value(c);
-            self.dim_text =
+            self.dim.text =
                 if c.formula.is_empty() { crate::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
-            self.dim_focus = true;
+            self.dim.focus = true;
         }
     }
 
@@ -1530,9 +1544,9 @@ impl App {
         let mut trial = self.doc.clone();
         trial.constraints[i].value = value;
         let anchor = trial.constraints[i].items.last().copied();
-        let saved = std::mem::replace(&mut self.dim_anchor, anchor);
+        let saved = std::mem::replace(&mut self.dim.anchor, anchor);
         let pins = self.current_pins();
-        self.dim_anchor = saved;
+        self.dim.anchor = saved;
         if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
             self.status = tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::toolpath::trim(value));
             return false;
@@ -1735,9 +1749,9 @@ impl App {
 
     /// The small box for typing a dimension's value, next to its label.
     pub fn dim_editor(&mut self, ctx: &egui::Context) {
-        let Some(i) = self.dim_edit else { return };
+        let Some(i) = self.dim.edit else { return };
         let Some(c) = self.doc.constraints.get(i) else {
-            self.dim_edit = None;
+            self.dim.edit = None;
             return;
         };
         let kind = c.kind;
@@ -1747,21 +1761,21 @@ impl App {
         // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
         let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         // The click that made the dimension isn't a click away from its box.
-        let fresh = self.dim_focus;
+        let fresh = self.dim.focus;
         let shown = egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
             crate::ui::bold(ui, kind.name());
             ui.horizontal(|ui| {
-                let edit = ui.add(egui::TextEdit::singleline(&mut self.dim_text).desired_width(70.0));
-                if self.dim_focus {
+                let edit = ui.add(egui::TextEdit::singleline(&mut self.dim.text).desired_width(70.0));
+                if self.dim.focus {
                     edit.request_focus();
-                    self.dim_focus = false;
+                    self.dim.focus = false;
                 }
                 if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     done = Some(true);
                 }
                 ui.label(unit);
             });
-            if let Some(why) = &self.dim_error {
+            if let Some(why) = &self.dim.error {
                 ui.set_max_width(210.0);
                 ui.colored_label(theme::ERROR, why);
             }
@@ -1784,11 +1798,11 @@ impl App {
                 })
             });
         if done.is_none() && (escape || clicked_away) {
-            if self.dim_new {
+            if self.dim.just_made {
                 // Made a moment ago: gone again, as if it never was.
-                self.dim_edit = None;
-                self.dim_error = None;
-                self.dim_new = false;
+                self.dim.edit = None;
+                self.dim.error = None;
+                self.dim.just_made = false;
                 self.do_undo();
                 self.status = crate::i18n::tr("Dimension cancelled.").into();
             } else {
@@ -1798,7 +1812,7 @@ impl App {
         match done {
             Some(true) => {
                 // A number, or a sum (with the document's variables), which the dimension keeps.
-                let typed = self.dim_text.trim().to_string();
+                let typed = self.dim.text.trim().to_string();
                 let sum = crate::formula::is_formula(&typed);
                 // A variable named that the document doesn't have yet is made, with the value that
                 // leaves the dimension as it is.
@@ -1816,18 +1830,18 @@ impl App {
                         if let Some(c) = self.doc.constraints.get_mut(i) {
                             c.formula = if sum { typed } else { String::new() };
                         }
-                        self.dim_edit = None;
-                        self.dim_error = None;
-                        self.dim_new = false;
+                        self.dim.edit = None;
+                        self.dim.error = None;
+                        self.dim.just_made = false;
                     }
-                    Ok(_) => self.dim_error = Some(self.status.clone()),
-                    Err(why) => self.dim_error = Some(why),
+                    Ok(_) => self.dim.error = Some(self.status.clone()),
+                    Err(why) => self.dim.error = Some(why),
                 }
             }
             Some(false) => {
-                self.dim_edit = None;
-                self.dim_error = None;
-                self.dim_new = false;
+                self.dim.edit = None;
+                self.dim.error = None;
+                self.dim.just_made = false;
             }
             None => {}
         }
@@ -1924,7 +1938,7 @@ impl App {
             if self.add_constraint(kind, items) && kind.has_value() {
                 let i = self.doc.constraints.len() - 1;
                 self.open_dimension(i);
-                self.dim_new = true;
+                self.dim.just_made = true;
             }
         }
     }
@@ -2690,7 +2704,7 @@ impl App {
                                             c.value = value;
                                             c.formula = formula;
                                             changed = true;
-                                            self.dim_anchor = self.doc.constraints[i].items.last().copied();
+                                            self.dim.anchor = self.doc.constraints[i].items.last().copied();
                                         }
                                         ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
                                     }
@@ -2926,7 +2940,7 @@ impl App {
             if self.add_constraint(kind, items) && kind.has_value() {
                 let i = self.doc.constraints.len() - 1;
                 self.open_dimension(i);
-                self.dim_new = true;
+                self.dim.just_made = true;
             }
         }
         // The rules already made are listed in their own window, beside the drawing.
@@ -3371,7 +3385,7 @@ mod tests {
         assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
         assert_eq!(a.doc.constraints.last().unwrap().kind, Kind::Distance);
         assert!((a.doc.constraints.last().unwrap().value - 5.0).abs() < 1e-6);
-        assert!(a.dim_edit.is_some(), "the value box opens straight away");
+        assert!(a.dim.edit.is_some(), "the value box opens straight away");
         // Across only.
         assert!(a.make_dimension(&[seg(l)], DimMode::Horizontal));
         assert!((a.doc.constraints.last().unwrap().value - 3.0).abs() < 1e-6);
@@ -3515,7 +3529,7 @@ mod tests {
         assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
         assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart));
         assert!(a.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         a.selected.clear();
         (plate, cutter)
     }
@@ -3608,7 +3622,7 @@ mod tests {
         let cutter = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
         assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
         assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         let before = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap();
         assert!(a.trim_at([5.0, 7.0], 0.1, false));
         a.maintain_constraints();
@@ -3654,7 +3668,7 @@ mod tests {
         let l = line(&mut a, [1.0, 5.0], [9.0, 5.0]);
         let _c = line(&mut a, [6.0, 1.0], [6.0, 9.0]);
         assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         assert!(a.trim_at([8.0, 5.0], 0.1, false));
         a.maintain_constraints();
         assert_eq!(pts(&a, l), vec![[1.0, 5.0], [6.0, 5.0]], "stays where the cut left it");
@@ -3755,7 +3769,7 @@ mod tests {
         assert!(a.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart));
         assert!(a.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart));
         assert!(a.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 1 }], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         // The base's top between the post's sides, then the post's bottom inside the base.
         assert!(a.trim_at([5.0, 4.0], 0.05, false));
         assert!(a.trim_at([5.0, 3.0], 0.05, false));
@@ -3861,7 +3875,7 @@ mod tests {
         let d = disc(&mut a, [5.0, 5.0], 2.0);
         line(&mut a, [1.0, 5.0], [9.0, 5.0]);
         assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         assert!(a.trim_at([5.0, 7.0], 0.05, false));
         a.maintain_constraints();
         assert_eq!(a.doc.constraints.iter().filter(|c| c.kind == Kind::Diameter).count(), 1, "{:?}", a.doc.constraints);
@@ -3922,7 +3936,7 @@ mod tests {
         let mut a = app();
         let l = line(&mut a, [1.0, 5.0], [4.0, 5.0]);
         assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         assert!(a.set_dimension(0, 6.0));
         a.maintain_constraints();
         assert_eq!(pts(&a, l)[0], [1.0, 5.0], "only the far end moves");
@@ -3944,7 +3958,7 @@ mod tests {
         let left = a.pick_element([4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
         assert_eq!(left.vector_id(), post);
         assert!(a.make_dimension(&[left], DimMode::Smart));
-        a.dim_edit = None;
+        a.dim.edit = None;
         let i = a.doc.constraints.len() - 1;
         assert!((a.doc.constraints[i].value - 4.0).abs() < 1e-3, "{}", a.doc.constraints[i].value);
         for (value, width) in [(6.0, 2.5), (3.0, 1.5), (5.0, 3.0)] {
