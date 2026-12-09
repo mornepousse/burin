@@ -26,7 +26,7 @@ struct Program {
 impl eframe::App for Program {
     /// Closing normally: nothing to get back next time.
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        if let (Some(data), None, false) = (&self.app.data_dir, &self.app.recovery, self.app.recovery_left) {
+        if let (Some(data), None, false) = (&self.app.data_dir, &self.app.unsaved.found, self.app.unsaved.left) {
             recovery::remove(data);
         }
     }

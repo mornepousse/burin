@@ -1005,7 +1005,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().data_dir = Some(dir.clone());
     h.state_mut().crashes.checked = true;
-    h.state_mut().recovery_every = Some(0);
+    h.state_mut().unsaved.every = Some(0);
     h.state_mut().path = Some("/nowhere/wheel.burin".into());
     h.state_mut().dirty = true;
     h.run();
@@ -1039,9 +1039,9 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     later.state_mut().crashes.checked = false;
     later.run();
     later.get_by_label("Delete It");
-    later.state_mut().recovery_every = Some(0);
-    later.state_mut().recovery_left = true;
-    later.state_mut().recovery = None;
+    later.state_mut().unsaved.every = Some(0);
+    later.state_mut().unsaved.left = true;
+    later.state_mut().unsaved.found = None;
     later.state_mut().load_sample();
     later.state_mut().dirty = true;
     later.run();

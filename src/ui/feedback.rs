@@ -419,10 +419,10 @@ impl App {
             self.crashes.checked = true;
             if let Some(data) = self.data_dir.clone() {
                 self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.recovery = crate::recovery::find(&data);
+                self.unsaved.found = crate::recovery::find(&data);
             }
         }
-        if self.crashes.unseen == 0 && self.recovery.is_none() {
+        if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
             return;
         }
         let mut open = true;
@@ -444,7 +444,7 @@ impl App {
                     }
                     ui.add_space(8.0);
                 }
-                if let Some(found) = &self.recovery {
+                if let Some(found) = &self.unsaved.found {
                     ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
@@ -462,21 +462,21 @@ impl App {
             self.crashes.unseen = 0;
         }
         if restore {
-            if let Some(found) = self.recovery.take() {
+            if let Some(found) = self.unsaved.found.take() {
                 if let Err(why) = self.restore_recovery(&found) {
                     self.message = Some(why);
                 }
             }
         }
         if forget {
-            if let (Some(data), Some(_)) = (self.data_dir.clone(), self.recovery.take()) {
+            if let (Some(data), Some(_)) = (self.data_dir.clone(), self.unsaved.found.take()) {
                 crate::recovery::remove(&data);
             }
         }
         if !open {
             // Closed unanswered: the copy stays for next time, and the report in its list.
             self.crashes.unseen = 0;
-            self.recovery_left = self.recovery.take().is_some();
+            self.unsaved.left = self.unsaved.found.take().is_some();
             if let Some(data) = &self.data_dir {
                 crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
             }

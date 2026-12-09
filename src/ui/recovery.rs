@@ -45,25 +45,36 @@ pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), Strin
         .map_err(|e| e.to_string())
 }
 
+/// The copy of unsaved work, kept in case Burin stops by itself.
+#[derive(Default)]
+pub struct RecoveryState {
+    pub found: Option<crate::recovery::Found>,
+    pub at: Option<crate::platform::Instant>,
+    pub every: Option<u64>,
+    pub written: bool,
+    /// The person put off deciding about the last copy: it stays as it is for next time.
+    pub left: bool,
+}
+
 impl App {
     /// Called every frame: keeps the copy up to date, on another thread, and clears it once saved.
     pub(crate) fn keep_recovery(&mut self) {
         let Some(data) = self.data_dir.clone() else { return };
         // Waiting on an answer about the last copy: it mustn't be overwritten yet.
-        if self.recovery.is_some() || self.recovery_left {
+        if self.unsaved.found.is_some() || self.unsaved.left {
             return;
         }
         if !self.has_unsaved_work() {
-            if self.recovery_written {
+            if self.unsaved.written {
                 remove(&data);
-                self.recovery_written = false;
+                self.unsaved.written = false;
             }
             return;
         }
-        let due = self.recovery_at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.recovery_every.unwrap_or(EVERY_SECONDS);
+        let due = self.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.unsaved.every.unwrap_or(EVERY_SECONDS);
         if due && !WRITING.swap(true, Ordering::Relaxed) {
-            self.recovery_at = Some(Instant::now());
-            self.recovery_written = true;
+            self.unsaved.at = Some(Instant::now());
+            self.unsaved.written = true;
             let (doc, project) = (self.doc.clone(), self.path.clone());
             let run = move || {
                 let _ = write(&data, &doc, project.as_deref());
@@ -87,7 +98,7 @@ impl App {
         self.recalculate_all();
         self.path = found.project.clone();
         self.dirty = true;
-        self.recovery_written = true;
+        self.unsaved.written = true;
         self.status = crate::i18n::tr("Work brought back. Save it to keep it.").into();
         Ok(())
     }

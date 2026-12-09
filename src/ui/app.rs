@@ -1807,12 +1807,8 @@ pub struct App {
     pub crashes: crate::crash::CrashState,
     /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
     pub data_dir: Option<PathBuf>,
-    pub recovery: Option<crate::recovery::Found>,
-    pub recovery_at: Option<crate::platform::Instant>,
-    pub recovery_every: Option<u64>,
-    pub recovery_written: bool,
-    /// The person put off deciding about the last copy: it stays as it is for next time.
-    pub recovery_left: bool,
+    /// The copy of unsaved work, kept in case Burin stops by itself.
+    pub unsaved: crate::recovery::RecoveryState,
     pub notes_open: bool,
     /// Earlier versions kept beside each project, and the window that lists them.
     pub backup_settings: crate::backups::Settings,
@@ -2232,11 +2228,7 @@ impl Default for App {
             want_picture: None,
             crashes: Default::default(),
             data_dir: None,
-            recovery: None,
-            recovery_at: None,
-            recovery_every: None,
-            recovery_written: false,
-            recovery_left: false,
+            unsaved: Default::default(),
             notes_open: false,
             backup_settings: crate::backups::load_settings(),
             backups_open: false,
