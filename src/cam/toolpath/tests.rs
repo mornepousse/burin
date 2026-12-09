@@ -234,8 +234,8 @@ fn vcarve_with_an_end_mill_follows_the_outline_once_at_the_flat_depth() {
     // On the ring one radius inside the rectangle.
     assert!(cut.iter().all(|p| {
         let (dx, dy) = ((p[0] - 5.0).abs(), (p[1] - 5.0).abs());
-        let on_side = ((dx - (1.0 - r)).abs() < 0.01 && dy <= 0.5 - r + 0.01) || ((dy - (0.5 - r)).abs() < 0.01 && dx <= 1.0 - r + 0.01);
-        on_side
+        
+        ((dx - (1.0 - r)).abs() < 0.01 && dy <= 0.5 - r + 0.01) || ((dy - (0.5 - r)).abs() < 0.01 && dx <= 1.0 - r + 0.01)
     }), "on the ring a radius inside");
     assert_eq!(m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count(), 1, "one trace, one lift");
 }
