@@ -138,6 +138,7 @@ pub fn smooth_curve(points: &[P]) -> Vec<P> {
             out.push([f(0), f(1)]);
         }
     }
+    // Shorter than three points returned early, so there is a last one.
     out.push(*points.last().unwrap());
     out
 }
@@ -730,6 +731,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
     }
     let n = open.len();
     // End 2k is line k's start, 2k+1 its end.
+    // Only lines of two points or more are in `open`.
     let end_point = |e: usize| if e.is_multiple_of(2) { open[e / 2][0] } else { *open[e / 2].last().unwrap() };
     // Nearby ends found through a grid of cells as big as the tolerance.
     let cell = tolerance.max(1e-9);
@@ -793,6 +795,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
             match link[other] {
                 Some(next) if next / 2 == first && next == e => {
                     // Back where it began: the last joint closes the shape.
+                    // `out` holds at least this line's points by now.
                     let last = out.pop().unwrap();
                     out[0] = mid(last, out[0]);
                     return (out, true);

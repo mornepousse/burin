@@ -257,8 +257,9 @@ impl Carve<'_> {
             let mut runs: Vec<Vec<P>> = vec![Vec::new()];
             for q in pts {
                 if walked(&q) {
+                    // `runs` starts with one run and is only ever added to here.
                     runs.last_mut().unwrap().push(q);
-                } else if !runs.last().unwrap().is_empty() {
+                } else if runs.last().is_some_and(|r| !r.is_empty()) {
                     runs.push(Vec::new());
                 }
             }
@@ -288,6 +289,7 @@ impl Carve<'_> {
             let mut chains: Vec<Vec<P>> = Vec::new();
             while let Some(mut chain) = runs.pop() {
                 loop {
+                    // Empty runs were dropped before chaining, and chains only grow, so none is empty.
                     let end = *chain.last().unwrap();
                     let Some((k, flip)) = runs.iter().enumerate().find_map(|(k, r)| {
                         if close(&end, &r[0]) {
@@ -388,6 +390,7 @@ impl Carve<'_> {
             while !outlines.is_empty() {
                 let last = e.last();
                 let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
+                // The loop runs while `outlines` isn't empty, so there is a nearest.
                 let i = (0..outlines.len()).min_by(|a, b| near(&outlines[*a]).total_cmp(&near(&outlines[*b]))).unwrap();
                 let outline = outlines.swap_remove(i);
                 let around = [Path::closed(outline.clone())];
@@ -473,6 +476,7 @@ impl Carve<'_> {
                             let mut k = 0;
                             while k < chains.len() {
                                 let c = &chains[k];
+                                // Chains are never empty (see above).
                                 match (near_ring(&c[0]), near_ring(c.last().unwrap())) {
                                     (Some((at, t, f, _)), Some(_)) if c.len() >= 2 => taken.push((at, t, f, chains.swap_remove(k))),
                                     _ => k += 1,
@@ -531,6 +535,7 @@ impl Carve<'_> {
                 let (k, flip) = chains
                     .iter()
                     .enumerate()
+                    // The loop runs while `chains` isn't empty, and no chain is: there is a nearest end.
                     .flat_map(|(k, c)| [(k, false, far(&c[0])), (k, true, far(c.last().unwrap()))])
                     .min_by(|a, b| a.2.total_cmp(&b.2))
                     .map(|(k, f, _)| (k, f))

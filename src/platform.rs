@@ -234,7 +234,12 @@ mod web {
         if let Some((storage, key)) = stored(path) {
             return storage.get_item(&key).ok().flatten().map(String::into_bytes).ok_or_else(|| unsupported(path));
         }
-        FILES.lock().unwrap().as_ref().and_then(|f| f.get(path).cloned()).ok_or_else(|| unsupported(path))
+        FILES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .and_then(|f| f.get(path).cloned())
+            .ok_or_else(|| unsupported(path))
     }
 
     pub fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
@@ -248,23 +253,27 @@ mod web {
             let name = path.file_name().map_or("burin".into(), |n| n.to_string_lossy().to_string());
             download(&name, contents).map_err(|e| io::Error::other(format!("{e:?}")))?;
         }
-        FILES.lock().unwrap().get_or_insert_with(HashMap::new).insert(path.to_path_buf(), contents.to_vec());
+        FILES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_or_insert_with(HashMap::new)
+            .insert(path.to_path_buf(), contents.to_vec());
         Ok(())
     }
 
     pub fn keep(name: &str, bytes: Vec<u8>) -> PathBuf {
         let path = Path::new(UPLOADS).join(name);
-        FILES.lock().unwrap().get_or_insert_with(HashMap::new).insert(path.clone(), bytes);
+        FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(HashMap::new).insert(path.clone(), bytes);
         path
     }
 
     pub fn arrived(path: PathBuf) {
-        PICKED.lock().unwrap().push(path);
+        PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path);
         super::wake();
     }
 
     pub fn take_picked() -> Vec<PathBuf> {
-        std::mem::take(&mut *PICKED.lock().unwrap())
+        std::mem::take(&mut *PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
     }
 
     /// Hands the bytes to the browser as a file to save.
@@ -377,12 +386,12 @@ static WAKE: std::sync::Mutex<Option<egui::Context>> = std::sync::Mutex::new(Non
 
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub fn set_waker(ctx: &egui::Context) {
-    *WAKE.lock().unwrap() = Some(ctx.clone());
+    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ctx.clone());
 }
 
 #[allow(dead_code)]
 fn wake() {
-    if let Some(ctx) = WAKE.lock().unwrap().as_ref() {
+    if let Some(ctx) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
         ctx.request_repaint();
     }
 }

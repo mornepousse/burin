@@ -500,9 +500,11 @@ fn stacked(solid: &Solid) -> Vec<Ring> {
     };
     let mut by_foot: HashMap<(i64, Vec<K2>), usize> = HashMap::new();
     for (i, r) in rings.iter().enumerate() {
+        // Every ring is still there (Some) until the merging below takes them.
         by_foot.insert((kz(r.as_ref().unwrap().low), sign(r.as_ref().unwrap())), i);
     }
     let mut order: Vec<usize> = (0..rings.len()).collect();
+    // Still all there before the merging.
     order.sort_by(|a, b| rings[*a].as_ref().unwrap().low.total_cmp(&rings[*b].as_ref().unwrap().low));
     for i in order {
         let Some(mut r) = rings[i].take() else { continue };

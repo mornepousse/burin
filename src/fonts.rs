@@ -708,6 +708,7 @@ pub fn parse_jhf(src: &str) -> Vec<Stroked> {
                     strokes.push(Vec::new());
                 } else {
                     let (x, y) = pair(i);
+                    // `strokes` starts with one stroke and only grows.
                     strokes.last_mut().unwrap().push((x, -y));
                 }
                 i += 2;

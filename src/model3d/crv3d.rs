@@ -532,6 +532,7 @@ fn read_tool(d: &[u8]) -> Option<SavedTool> {
         let kind = d[i + 4];
         let tip_ok = || {
             let (r, h) =
+                // Slices of exactly four bytes, inside `d` as the loop keeps 80 bytes ahead.
                 (f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()), f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()));
             r.is_finite() && h.is_finite() && (0.0..1000.0).contains(&r) && (0.0..1000.0).contains(&h)
         };
@@ -551,6 +552,7 @@ fn read_tool(d: &[u8]) -> Option<SavedTool> {
                     // The file's own text ends in a zero, which must not reach a machine file.
                     let name: String = raw.iter().take_while(|b| **b != 0).map(|b| *b as char).collect();
                     let tip = (
+                        // Four bytes, inside `d` as the loop keeps 80 bytes ahead.
                         f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()) * k as f32,
                         f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()) * k as f32,
                     );
@@ -998,6 +1000,7 @@ fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
     for (k, &t) in starts.iter().enumerate() {
         let end = starts.get(k + 1).copied().unwrap_or(d.len());
         let (Some(mark), Some(layer)) = (d.get(t + 12..t + 28), d.get(t + 28..t + 44)) else { continue };
+        // Both were taken 16 bytes long just above.
         let (mark, layer): ([u8; 16], [u8; 16]) = (mark.try_into().unwrap(), layer.try_into().unwrap());
         let region = &d[t..end];
         let find = |name: &[u8]| region.windows(name.len()).position(|w| w == name).map(|p| p + t);

@@ -296,6 +296,7 @@ pub fn remove(anchors: &mut Vec<Anchor>, closed: bool, k: usize) -> bool {
             a.back = a.at;
             a.smooth = false;
         } else {
+            // There were more than two anchors before this one went, so some are left.
             let a = anchors.last_mut().unwrap();
             a.on = a.at;
             a.smooth = false;
@@ -466,6 +467,7 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
     }
     if closed && anchors.len() > 2 {
         // The last anchor is the first again: one anchor, a corner where the line began and ended.
+        // More than two anchors, checked just above.
         let last = anchors.pop().unwrap();
         anchors[0].back = last.back;
     }
@@ -534,7 +536,7 @@ fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
 fn chord_params(d: &[P]) -> Vec<f64> {
     let mut u = vec![0.0];
     for w in d.windows(2) {
-        u.push(u.last().unwrap() + len(sub(w[1], w[0])));
+        u.push(u.last().copied().unwrap_or(0.0) + len(sub(w[1], w[0])));
     }
     let total = u.last().copied().unwrap_or(1.0).max(1e-12);
     u.iter().map(|x| x / total).collect()

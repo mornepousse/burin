@@ -124,6 +124,7 @@ pub fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
                     None => hi = mid,
                 }
             }
+            // `best` was set together with `last_good`, so there is one.
             out.push(best.expect("a fit was found"));
             i = lo;
         } else {

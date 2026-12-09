@@ -777,6 +777,7 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
         let mut seen: HashMap<Ends, Vec<f64>> = HashMap::new();
         let mut kept: Vec<Vec<P>> = Vec::new();
         for l in lines.into_iter().filter(|l| l.len() >= 2) {
+            // Lines shorter than two points were filtered out just above.
             let (a, b, len) = (grid(l[0]), grid(*l.last().unwrap()), length(&l));
             // Specks no longer than the drawing is exact add nothing and would stay alone.
             if len <= 2.0 * tol {

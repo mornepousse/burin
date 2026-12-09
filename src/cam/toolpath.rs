@@ -1198,6 +1198,7 @@ fn without_straight_points(pts: Vec<P>) -> Vec<P> {
     };
     let mut out = vec![pts[0]];
     for k in 1..n {
+        // `out` starts with the first point, so it is never empty.
         if !on_line(*out.last().unwrap(), pts[k], pts[(k + 1) % n]) {
             out.push(pts[k]);
         }
@@ -1807,9 +1808,9 @@ fn walk_from(e: &mut Emit, pts: &[P], closed: bool, z: f64, op: &Op, ramp_from: 
     }
     let mut stations = vec![0.0];
     for w in route.windows(2) {
-        stations.push(stations.last().unwrap() + ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt());
+        stations.push(stations.last().copied().unwrap_or(0.0) + ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt());
     }
-    let total = *stations.last().unwrap();
+    let total = stations.last().copied().unwrap_or(0.0);
     if total <= 0.0 {
         return;
     }
@@ -2431,6 +2432,7 @@ fn engrave(e: &mut Emit, op: &Op) {
     let lines: Vec<Path> = op.paths.clone();
     if op.fill {
         if let Some(field) = Field::build(&op.paths, op.tool.dia.max(step), 900) {
+            // The field was built, so there are closed shapes and a box round them.
             let (lo, hi) = bbox(&op.paths).unwrap();
             if op.hatch {
                 let mut angles = vec![op.raster_angle];
@@ -2789,7 +2791,7 @@ fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
 
 fn moulding(e: &mut Emit, op: &Op) {
     let Some((profile, rails)) = moulding_parts(op) else { return };
-    let (lo, hi) = bbox([profile]).unwrap();
+    let Some((lo, hi)) = bbox([profile]) else { return };
     let width = (hi[0] - lo[0]).max(1e-6);
     let step = step_of(op);
     let across = (width / step).ceil().max(1.0) as usize;
@@ -2869,6 +2871,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     let Some(field) = Field::build(limits, margin, 800) else { return };
     let offset = op.boundary_offset;
     let inside = |x: f64, y: f64| field.sample(x, y) >= -offset && (0.0..=job.width).contains(&x) && (0.0..=job.height).contains(&y);
+    // The field was built from these limits, so they have a box.
     let (lo, hi) = bbox(limits).unwrap();
     let lo = [lo[0] - offset, lo[1] - offset];
     let hi = [hi[0] + offset, hi[1] + offset];
@@ -2938,6 +2941,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     // grid cells it holds, joined side by side.
     let regions = |within: Option<&Vec<bool>>, li: usize| -> Vec<Vec<usize>> {
         // From the top of the material: what's already at it needs nothing.
+        // Only the last level is None (the model's own surface), so the one above any level is a height.
         let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
         let (nx, ny) = (tip.nx, tip.ny);
         let wanted = |c: usize| {
@@ -2979,6 +2983,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         Some(list.swap_remove(k))
     };
     for (li, level) in levels.iter().enumerate() {
+        // Only the last level is None, so the one above any level is a height.
         let above = if li == 0 { top.max(0.0) } else { levels[li - 1].unwrap() };
         if offset_strategy {
             let mut ring_level = -offset;
@@ -3024,6 +3029,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
             for c in &next {
                 member[*c] = true;
             }
+            // Only the last level is None (the model's own surface), so the one above any level is a height.
             let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
             rows_at(e, levels[li], above, Some(&member));
             let below = if li + 1 < levels.len() { regions(Some(&member), li + 1) } else { Vec::new() };
@@ -3115,7 +3121,12 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         OpKind::Chamfer => chamfer(&mut e, op),
         OpKind::Thread => thread(&mut e, op)?,
         OpKind::Photo => photo(&mut e, op)?,
-        OpKind::Rough3D | OpKind::Finish3D => machine_model(&mut e, op, model.unwrap(), top, job),
+        OpKind::Rough3D | OpKind::Finish3D => {
+            // Checked above: a toolpath that works from the model has one.
+            if let Some(model) = model {
+                machine_model(&mut e, op, model, top, job)
+            }
+        }
     }
     e.retract();
     e.rapid(home);
@@ -3631,10 +3642,10 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
         let pts: Vec<[f64; 3]> = moves[i - 1..j].iter().map(|m| m.p).collect();
         let mut along = vec![0.0];
         for w in pts.windows(2) {
-            along.push(along.last().unwrap() + (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]));
+            along.push(along.last().copied().unwrap_or(0.0) + (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]));
         }
         let at = |d: f64| {
-            let d = d.clamp(0.0, *along.last().unwrap());
+            let d = d.clamp(0.0, along.last().copied().unwrap_or(0.0));
             let k = along.partition_point(|a| *a < d).clamp(1, pts.len() - 1);
             let t = (d - along[k - 1]) / (along[k] - along[k - 1]).max(1e-12);
             [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t]
