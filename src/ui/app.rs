@@ -1761,15 +1761,8 @@ pub struct App {
     pub global_fill: [u8; 3],
     pub save_preview: Option<PathBuf>,
     pub cam: crate::view3d::Camera,
-    pub mesh: Option<crate::view3d::SurfaceCache>,
-    /// The 3D picture being made away from the window.
-    pub surface_job: Option<crate::view3d::SurfaceJob>,
-    /// The tests and the screenshot option want each picture at once.
-    pub surface_in_background: bool,
-    /// Pictures are made a slice at a time between frames instead of on a thread: in a browser,
-    /// which has no threads.
-    pub surface_sliced: bool,
-    pub quality3d: Quality3d,
+    /// The 3D view's pictures: the last one, the one being made, and how long they take.
+    pub surface: crate::view3d::SurfaceState,
     /// The keyboard shortcuts in use, and the window that changes them.
     pub keys: crate::keys::Keys,
     /// The preferences window, and changing a shortcut in it.
@@ -1839,16 +1832,6 @@ pub struct App {
     pub guides_locked: bool,
     /// Whether calculating a toolpath shows it in the 3D view at once.
     pub auto_open_3d: bool,
-    /// How long the last sharp picture took, and the last preview from its start to that picture.
-    pub picture_seconds: Option<f32>,
-    pub preview_seconds: Option<f32>,
-    pub preview_started: Option<crate::platform::Instant>,
-    /// While the tool cuts: not before this, so copying the carve can't take up the window's time.
-    pub next_cut_picture: Option<crate::platform::Instant>,
-    /// How big the quick picture is, to suit how fast this computer is.
-    pub quick_pixels: f32,
-    pub surface_rev: u64,
-    pub ornament: Option<egui::TextureHandle>,
     pub view_rect: egui::Rect,
 }
 
@@ -1983,7 +1966,7 @@ fn quality_file() -> Option<PathBuf> {
     recent_file().map(|f| f.with_file_name("3d-quality.txt"))
 }
 
-fn load_quality() -> Quality3d {
+pub(crate) fn load_quality() -> Quality3d {
     let saved = if cfg!(test) { None } else { quality_file().and_then(|f| crate::platform::read_to_string(f).ok()) };
     // A browser works the picture out on one core: it starts on the lightest.
     let first = if crate::platform::WEB { Quality3d::Light } else { Quality3d::Balanced };
@@ -2101,11 +2084,7 @@ impl Default for App {
             global_fill: [230, 230, 230],
             save_preview: None,
             cam: crate::view3d::Camera::default(),
-            mesh: None,
-            surface_job: None,
-            surface_in_background: !cfg!(test),
-            surface_sliced: crate::platform::WEB,
-            quality3d: load_quality(),
+            surface: Default::default(),
             keys: crate::keys::load(),
             prefs: Default::default(),
             merge_form: None,
@@ -2144,20 +2123,6 @@ impl Default for App {
             save_piece: None,
             guides_locked: false,
             auto_open_3d: true,
-            picture_seconds: None,
-            preview_seconds: None,
-            preview_started: None,
-            next_cut_picture: None,
-            // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
-            quick_pixels: if cfg!(test) {
-                crate::view3d::MOST_QUICK_PIXELS
-            } else if crate::platform::WEB {
-                100_000.0
-            } else {
-                400_000.0
-            },
-            surface_rev: 1,
-            ornament: None,
             view_rect: egui::Rect::NOTHING,
         }
     }
@@ -2541,7 +2506,7 @@ impl App {
         self.stale.ask = false;
         self.stale.all = false;
         self.recalc = None;
-        self.surface_job = None;
+        self.surface.job = None;
         self.undo.clear();
         self.redo.clear();
         self.selected.clear();
@@ -2579,7 +2544,7 @@ impl App {
     }
 
     pub fn bump_surface(&mut self) {
-        self.surface_rev += 1;
+        self.surface.rev += 1;
     }
 
     pub fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
@@ -4354,8 +4319,8 @@ impl App {
         }
         // A toolpath made before the material got thinner would go through it now.
         self.warn_if_too_deep(&queue);
-        self.preview_started = Some(crate::platform::Instant::now());
-        self.preview_seconds = None;
+        self.surface.preview_started = Some(crate::platform::Instant::now());
+        self.surface.preview_seconds = None;
         self.sim_undo = self.sim.clone();
         self.ensure_sim();
         // Optimised groups carve in the order the machine file cuts them.
@@ -4390,7 +4355,7 @@ impl App {
             .filter(|c| *c > 0.0)
             .fold(f64::MAX, f64::min);
         let wanted = if finest == f64::MAX { 0.0 } else { j.width * j.height / (finest * finest) };
-        (wanted.ceil() as usize).clamp(1_000_000, self.quality3d.most_points())
+        (wanted.ceil() as usize).clamp(1_000_000, self.surface.quality.most_points())
     }
 
     fn ensure_sim(&mut self) {
@@ -4406,7 +4371,7 @@ impl App {
     /// Chooses how much the 3D view may use, and remembers it for next time. A carve already made
     /// keeps its points until it's reset; only its picture changes.
     pub fn set_quality3d(&mut self, quality: Quality3d) {
-        self.quality3d = quality;
+        self.surface.quality = quality;
         if cfg!(test) {
             return;
         }
@@ -4447,7 +4412,7 @@ impl App {
 
     /// Goes to the end of the carve: at once for the tests, otherwise a little at each frame.
     pub fn rush_preview(&mut self) {
-        if self.surface_in_background {
+        if self.surface.in_background {
             self.anim.playing = true;
             self.anim.rush = true;
         } else {

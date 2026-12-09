@@ -79,7 +79,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
     // The numbers below are in inches; only this one shows a new job as it really starts.
     app.metric_by_default = state == "millimetres";
     app.background_recalc = false;
-    app.surface_in_background = false;
+    app.surface.in_background = false;
     // A real job carved in the preview, for looking at it closely: BURIN_CAM is zoom,yaw,tilt,pan x,pan y.
     // `sample3d`: the same with the sample project, for the website's picture of the 3D preview.
     if state == "sample3d" || state.starts_with("file:") {

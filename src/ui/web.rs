@@ -46,7 +46,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     platform::set_waker(&cc.egui_ctx);
                     let mut app = App::default();
                     // Nothing can run beside the page, and nothing is kept on disk.
-                    app.surface_in_background = false;
+                    app.surface.in_background = false;
                     app.background_recalc = false;
                     app.data_dir = None;
                     app.restore_posts();
@@ -56,7 +56,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
                     if let Some(state) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("open=")) {
                         open_state(&mut app, state);
-                        app.surface_in_background = false;
+                        app.surface.in_background = false;
                         app.background_recalc = false;
                     }
                     Ok(Box::new(WebProgram { app }))

@@ -110,12 +110,12 @@ fn the_sharp_3d_picture_is_made_away_from_the_window() {
     let mut h = carved_square();
     h.step();
     // Ordered, and the window goes on while it is made.
-    assert!(h.state().surface_job.is_some() || h.state().mesh.is_some());
+    assert!(h.state().surface.job.is_some() || h.state().surface.mesh.is_some());
     wait_for_picture(&mut h);
     assert!(h.state().mesh_is_sharp());
     // Nothing new is ordered while nothing changes.
     h.step();
-    assert!(h.state().surface_job.is_none());
+    assert!(h.state().surface.job.is_none());
 }
 
 /// In a browser, which has no threads, the sharp picture is made a slice at a time between frames,
@@ -124,12 +124,12 @@ fn the_sharp_3d_picture_is_made_away_from_the_window() {
 #[test]
 fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     let mut h = carved_square();
-    h.state_mut().surface_sliced = true;
+    h.state_mut().surface.sliced = true;
     h.step();
-    assert!(h.state().surface_job.is_some(), "ordered, not made at once");
+    assert!(h.state().surface.job.is_some(), "ordered, not made at once");
     let mut frames = 0;
     let mut longest = 0f32;
-    while h.state().surface_job.is_some() {
+    while h.state().surface.job.is_some() {
         let started = std::time::Instant::now();
         h.step();
         longest = longest.max(started.elapsed().as_secs_f32() * 1000.0);
@@ -145,7 +145,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     // Moving the view drops the picture on its way and shows a quick one instead.
     h.state_mut().cam.yaw += 0.2;
     h.step();
-    assert!(h.state().surface_job.is_some());
+    assert!(h.state().surface.job.is_some());
     let at = egui::pos2(900.0, 500.0);
     h.hover_at(at);
     h.step();
@@ -153,7 +153,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
     h.step();
     h.hover_at(egui::pos2(920.0, 500.0));
     h.step();
-    assert!(h.state().surface_job.is_none(), "nothing is waited for while it moves");
+    assert!(h.state().surface.job.is_none(), "nothing is waited for while it moves");
     h.drop_at(egui::pos2(930.0, 500.0));
     wait_for_picture(&mut h);
     assert!(h.state().mesh_is_sharp());
@@ -173,7 +173,7 @@ fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
     for k in 1..6 {
         h.hover_at(egui::pos2(900.0 + k as f32 * 8.0, 500.0));
         h.step();
-        assert!(h.state().surface_job.is_none(), "nothing is waited for while it moves");
+        assert!(h.state().surface.job.is_none(), "nothing is waited for while it moves");
         assert!(!h.state().mesh_is_sharp(), "the quick picture");
     }
     h.drop_at(egui::pos2(950.0, 500.0));
@@ -194,7 +194,7 @@ fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(cut);
     h.state_mut().doc.toolpaths[0].visible = false;
     h.state_mut().right = RightMode::Preview;
-    h.state_mut().surface_in_background = true;
+    h.state_mut().surface.in_background = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().rush_preview();
     h.step();
@@ -218,7 +218,7 @@ fn starting_something_new_drops_the_picture_being_made() {
     let mut h = carved_square();
     h.step();
     h.state_mut().new_file();
-    assert!(h.state().surface_job.is_none());
+    assert!(h.state().surface.job.is_none());
 }
 
 #[test]
@@ -226,9 +226,9 @@ fn the_3d_quality_can_be_chosen_from_the_preview_panel() {
     use crate::app::Quality3d;
     let mut h = carved_square();
     wait_for_picture(&mut h);
-    assert_eq!(h.state().quality3d, Quality3d::Balanced);
+    assert_eq!(h.state().surface.quality, Quality3d::Balanced);
     assert!(h.state().mesh_is_sharp());
-    assert!(h.state().picture_seconds.is_some(), "the time it took is told");
+    assert!(h.state().surface.picture_seconds.is_some(), "the time it took is told");
     h.state_mut().set_quality3d(Quality3d::Light);
     h.run();
     wait_for_picture(&mut h);

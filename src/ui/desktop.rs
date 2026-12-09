@@ -257,7 +257,8 @@ fn open_window(
                 startup::set_graphics(&card);
             }
             // The picture to save has to be the finished one.
-            let mut app = App { surface_in_background: screenshot.is_none(), ..App::default() };
+            let mut app = App::default();
+            app.surface.in_background = screenshot.is_none();
             app.restore_posts();
             app.restore_machines();
             app.restore_tools();

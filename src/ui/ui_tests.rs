@@ -238,7 +238,7 @@ fn carved_square() -> Harness<'static, App> {
     h.state_mut().view3d = true;
     h.state_mut().preview(vec![0]);
     h.state_mut().finish_preview();
-    h.state_mut().surface_in_background = true;
+    h.state_mut().surface.in_background = true;
     h
 }
 
@@ -246,7 +246,7 @@ fn wait_for_picture(h: &mut Harness<'static, App>) {
     h.step();
     for _ in 0..4000 {
         h.step();
-        if h.state().surface_job.is_none() {
+        if h.state().surface.job.is_none() {
             h.step();
             return;
         }

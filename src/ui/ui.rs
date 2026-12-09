@@ -1809,7 +1809,7 @@ impl App {
             let mut left = if self.anim.rush { usize::MAX } else { 1 + (self.speed.powi(4) * total as f32 / 45.0) as usize };
             // A little at a time, and never for long: the window must go on answering.
             let started = crate::platform::Instant::now();
-            let budget = if self.surface_in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
+            let budget = if self.surface.in_background { std::time::Duration::from_millis(14) } else { std::time::Duration::MAX };
             while left > 0 {
                 let some = left.min(500);
                 let more = self.advance_preview(some);
@@ -2629,7 +2629,8 @@ impl App {
     // ----- Start screen -----
 
     fn ornament(&mut self, ctx: &egui::Context) -> egui::TextureId {
-        self.ornament
+        self.surface
+            .ornament
             .get_or_insert_with(|| {
                 // A carved rosette, lit from the top left and blended with the panel grey.
                 let (w, h) = (250usize, 340usize);
@@ -4618,7 +4619,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
 
     pub(crate) fn quality_list(&mut self, ui: &mut Ui) {
         for q in Quality3d::ALL {
-            if ui.selectable_label(self.quality3d == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
+            if ui.selectable_label(self.surface.quality == q, tr(q.name())).on_hover_text(q.hint()).clicked() {
                 self.set_quality3d(q);
                 ui.close();
             }
@@ -4761,8 +4762,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 icons::paint(ui.painter(), r, Icon::Select, true);
                 ui.add(egui::Label::new(RichText::new(crate::i18n::tr("Double-click a loose offcut in the 3D view to take it away.")).size(11.0).color(MUTED())).wrap());
             });
-            if let Some(picture) = self.picture_seconds {
-                let whole = self.preview_seconds.map_or(String::new(), |s| tf!(", whole preview {s:.1} s"));
+            if let Some(picture) = self.surface.picture_seconds {
+                let whole = self.surface.preview_seconds.map_or(String::new(), |s| tf!(", whole preview {s:.1} s"));
                 ui.label(RichText::new(tf!("Last picture {picture:.1} s{whole}")).size(11.0).color(MUTED()));
             }
             // How the carving looks.
@@ -4820,7 +4821,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             });
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("3D quality"));
-                egui::ComboBox::from_id_salt("quality3d").selected_text(tr(self.quality3d.name())).width(100.0).show_ui(ui, |ui| self.quality_list(ui));
+                egui::ComboBox::from_id_salt("quality3d").selected_text(tr(self.surface.quality.name())).width(100.0).show_ui(ui, |ui| self.quality_list(ui));
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {

@@ -1152,6 +1152,55 @@ fn picture_size(rect: Rect, pixels_per_point: f32, scale: f32, cell: f32, fine: 
     (w, h, samples)
 }
 
+/// The 3D view's pictures: the last one, the one being made, and how long they take.
+pub struct SurfaceState {
+    pub mesh: Option<crate::view3d::SurfaceCache>,
+    /// The 3D picture being made away from the window.
+    pub job: Option<crate::view3d::SurfaceJob>,
+    /// The tests and the screenshot option want each picture at once.
+    pub in_background: bool,
+    /// Pictures are made a slice at a time between frames instead of on a thread: in a browser,
+    /// which has no threads.
+    pub sliced: bool,
+    pub quality: Quality3d,
+    /// How long the last sharp picture took, and the last preview from its start to that picture.
+    pub picture_seconds: Option<f32>,
+    pub preview_seconds: Option<f32>,
+    pub preview_started: Option<crate::platform::Instant>,
+    /// While the tool cuts: not before this, so copying the carve can't take up the window's time.
+    pub next_cut: Option<crate::platform::Instant>,
+    /// How big the quick picture is, to suit how fast this computer is.
+    pub quick_pixels: f32,
+    pub rev: u64,
+    pub ornament: Option<egui::TextureHandle>,
+}
+
+impl Default for SurfaceState {
+    fn default() -> Self {
+        SurfaceState {
+            mesh: None,
+            job: None,
+            in_background: !cfg!(test),
+            sliced: crate::platform::WEB,
+            quality: crate::app::load_quality(),
+            picture_seconds: None,
+            preview_seconds: None,
+            preview_started: None,
+            next_cut: None,
+            // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
+            quick_pixels: if cfg!(test) {
+                crate::view3d::MOST_QUICK_PIXELS
+            } else if crate::platform::WEB {
+                100_000.0
+            } else {
+                400_000.0
+            },
+            rev: 1,
+            ornament: None,
+        }
+    }
+}
+
 impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     fn shown_material(&self) -> Option<usize> {
@@ -1165,7 +1214,7 @@ impl App {
     /// Whether the picture on the screen is the sharp one.
     #[cfg(test)]
     pub fn mesh_is_sharp(&self) -> bool {
-        self.mesh.as_ref().is_some_and(|m| m.key.fine)
+        self.surface.mesh.as_ref().is_some_and(|m| m.key.fine)
     }
 
     /// What the surface should be made from now.
@@ -1182,7 +1231,7 @@ impl App {
         // While the tool is moving there's a new surface at every frame: a smaller one will do.
         let small = self.anim.playing && carved;
         let shadows = self.shadow_light().map(|l| l.map(f32::to_bits));
-        ((self.surface_rev, key.size, carved, top.to_bits(), small, key.quality == Quality3d::Light, shadows), top)
+        ((self.surface.rev, key.size, carved, top.to_bits(), small, key.quality == Quality3d::Light, shadows), top)
     }
 
     /// Everything a picture needs, with the surface and wood kept if they haven't changed.
@@ -1190,7 +1239,7 @@ impl App {
         let job = &self.doc.job;
         let (baked_for, top) = self.wanted_baked(&key);
         let wood_for = (self.shown_material(), key.size);
-        let old = self.mesh.as_ref();
+        let old = self.surface.mesh.as_ref();
         let source = match old.filter(|c| c.baked_for == baked_for) {
             Some(c) => Source::Ready(c.baked.clone()),
             None => match (&self.sim, &self.model) {
@@ -1218,7 +1267,7 @@ impl App {
             fill: self.global_fill.map(|v| v as f32),
             palette: self.doc.toolpaths.iter().map(|t| t.color.map(|v| v as f32)).collect(),
             machined: self.machined,
-            quick_pixels: self.quick_pixels,
+            quick_pixels: self.surface.quick_pixels,
             layers: job.layers.clone(),
             light: key_light(&self.cam, self.shown.light_follows_viewer),
             shadow_light: self.shadow_light(),
@@ -1230,13 +1279,13 @@ impl App {
 
     fn keep_picture(&mut self, ctx: &egui::Context, done: Finished) {
         if done.key.fine {
-            self.picture_seconds = Some(done.seconds);
-            if let Some(started) = self.preview_started.filter(|_| !self.anim.playing) {
-                self.preview_seconds = Some(started.elapsed().as_secs_f32());
-                self.preview_started = None;
+            self.surface.picture_seconds = Some(done.seconds);
+            if let Some(started) = self.surface.preview_started.filter(|_| !self.anim.playing) {
+                self.surface.preview_seconds = Some(started.elapsed().as_secs_f32());
+                self.surface.preview_started = None;
             }
         }
-        let old = self.mesh.take();
+        let old = self.surface.mesh.take();
         let texture = match old {
             Some(mut c) => {
                 c.texture.set(done.picture, egui::TextureOptions::LINEAR);
@@ -1244,7 +1293,7 @@ impl App {
             }
             None => ctx.load_texture("surface", done.picture, egui::TextureOptions::LINEAR),
         };
-        self.mesh = Some(SurfaceCache {
+        self.surface.mesh = Some(SurfaceCache {
             key: done.key,
             baked_for: done.baked_for,
             baked: done.baked,
@@ -1256,7 +1305,7 @@ impl App {
 
     /// Takes in the picture made away from the window, if it's ready.
     fn poll_surface(&mut self, ctx: &egui::Context) {
-        let Some(job) = &mut self.surface_job else { return };
+        let Some(job) = &mut self.surface.job else { return };
         if let Some(steps) = job.steps.as_mut() {
             if steps.step(PICTURE_SLICE_MS) {
                 // Done: the last picture is in the channel, and nothing more will come.
@@ -1279,7 +1328,7 @@ impl App {
             }
         }
         if ended {
-            self.surface_job = None;
+            self.surface.job = None;
         }
         if let Some(done) = latest {
             self.keep_picture(ctx, done);
@@ -1288,10 +1337,10 @@ impl App {
 
     /// Moving the view: a picture right now from the surface already made, small enough to keep up.
     fn quick_picture(&mut self, ctx: &egui::Context, proj: &Projection, rect: Rect, key: ImageKey) {
-        self.surface_job = None;
+        self.surface.job = None;
         let started = crate::platform::Instant::now();
         let mut order = self.order(proj, rect, key);
-        if let Some(c) = &self.mesh {
+        if let Some(c) = &self.surface.mesh {
             // Even if it's still only the small copy: the sharp one comes when the view stops.
             order.source = Source::Ready(c.baked.clone());
             order.baked_for = c.baked_for;
@@ -1304,31 +1353,31 @@ impl App {
         }
         // Next time as big as can be done in time.
         let took = started.elapsed().as_secs_f32() * 1000.0;
-        if self.surface_in_background {
-            self.quick_pixels =
-                (self.quick_pixels * (QUICK_PICTURE_MS / took.max(1.0)).clamp(0.6, 1.25)).clamp(FEWEST_QUICK_PIXELS, MOST_QUICK_PIXELS);
+        if self.surface.in_background {
+            self.surface.quick_pixels = (self.surface.quick_pixels * (QUICK_PICTURE_MS / took.max(1.0)).clamp(0.6, 1.25))
+                .clamp(FEWEST_QUICK_PIXELS, MOST_QUICK_PIXELS);
         }
     }
 
     /// Orders a picture, away from the window unless the tests want it at once.
     fn order_surface(&mut self, ctx: &egui::Context, proj: &Projection, rect: Rect, key: ImageKey) {
-        if let Some(job) = &self.surface_job {
+        if let Some(job) = &self.surface.job {
             // Already on its way, or the tool is cutting: the latest wins when the last is done.
             if job.key == key || self.anim.playing {
                 return;
             }
         }
-        let cutting = self.anim.playing && self.surface_in_background;
-        if cutting && self.next_cut_picture.is_some_and(|t| crate::platform::Instant::now() < t) {
+        let cutting = self.anim.playing && self.surface.in_background;
+        if cutting && self.surface.next_cut.is_some_and(|t| crate::platform::Instant::now() < t) {
             return;
         }
-        self.surface_job = None;
+        self.surface.job = None;
         let before = crate::platform::Instant::now();
         let order = self.order(proj, rect, key.clone());
         // Copying a big carve is done on the window's time, so it may only take a share of it.
-        self.next_cut_picture = cutting.then(|| crate::platform::Instant::now() + before.elapsed() * 4);
+        self.surface.next_cut = cutting.then(|| crate::platform::Instant::now() + before.elapsed() * 4);
         let stop = Arc::new(AtomicBool::new(false));
-        if !self.surface_in_background {
+        if !self.surface.in_background {
             let mut last = None;
             order.run(&stop, &mut |done| last = Some(done));
             if let Some(done) = last {
@@ -1337,9 +1386,9 @@ impl App {
             return;
         }
         let (send, pictures) = channel();
-        if self.surface_sliced {
+        if self.surface.sliced {
             let steps = Steps::new(order, send);
-            self.surface_job =
+            self.surface.job =
                 Some(SurfaceJob { started: crate::platform::Instant::now(), key, stop, pictures, steps: Some(Box::new(steps)) });
             ctx.request_repaint();
             return;
@@ -1352,7 +1401,7 @@ impl App {
             });
             repaint.request_repaint();
         });
-        self.surface_job = Some(SurfaceJob { started: crate::platform::Instant::now(), key, stop, pictures, steps: None });
+        self.surface.job = Some(SurfaceJob { started: crate::platform::Instant::now(), key, stop, pictures, steps: None });
     }
 
     fn gradient_background(painter: &egui::Painter, rect: Rect) {
@@ -1369,7 +1418,7 @@ impl App {
     fn image_key(&self, rect: Rect, pixels_per_point: f32, fine: bool) -> ImageKey {
         let job = &self.doc.job;
         ImageKey {
-            rev: self.surface_rev,
+            rev: self.surface.rev,
             cam: self.cam,
             rect,
             pixels_per_point,
@@ -1381,7 +1430,7 @@ impl App {
             fill: self.global_fill,
             colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
-            quality: self.quality3d,
+            quality: self.surface.quality,
             shadows: self.shown.shadows,
             light_follows: self.shown.light_follows_viewer,
             plane: self.shown.modeling_plane,
@@ -1475,35 +1524,35 @@ impl App {
         let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.anim.playing;
         let key = self.image_key(rect, ui.ctx().pixels_per_point(), !moving);
         self.poll_surface(ui.ctx());
-        if self.mesh.as_ref().is_none_or(|m| m.key != key) {
+        if self.surface.mesh.as_ref().is_none_or(|m| m.key != key) {
             // Only the view moved, and there's a surface: a quick picture at once. All else takes
             // its time away from the window, which goes on showing the last picture meanwhile.
             let (wanted, _) = self.wanted_baked(&key);
-            let same_surface = self.mesh.as_ref().is_some_and(|m| {
+            let same_surface = self.surface.mesh.as_ref().is_some_and(|m| {
                 m.baked_for.0 == wanted.0
                     && m.baked_for.1 == wanted.1
                     && m.baked_for.2 == wanted.2
                     && m.baked_for.3 == wanted.3
                     && m.baked_for.5 == wanted.5
             });
-            if moving && !self.anim.playing && same_surface && self.surface_in_background {
+            if moving && !self.anim.playing && same_surface && self.surface.in_background {
                 self.quick_picture(ui.ctx(), &proj, rect, key);
             } else {
                 self.order_surface(ui.ctx(), &proj, rect, key);
             }
         }
-        if self.surface_job.is_some() {
+        if self.surface.job.is_some() {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(40));
         }
         if moving {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
-        if let Some(cache) = &self.mesh {
+        if let Some(cache) = &self.surface.mesh {
             let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(cache.texture.id(), rect, whole, Color32::WHITE);
         }
         // Saying so once it's been a moment, so a slow computer doesn't look stuck.
-        if let Some(job) = self.surface_job.as_ref().filter(|j| j.key.fine && !self.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
+        if let Some(job) = self.surface.job.as_ref().filter(|j| j.key.fine && !self.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
         {
             let seconds = job.started.elapsed().as_secs_f32() as u32;
             painter.text(
@@ -1942,10 +1991,10 @@ mod tests {
             (stages, surfaces)
         };
         for q in [Quality3d::Balanced, Quality3d::Sharp] {
-            a.quality3d = q;
+            a.surface.quality = q;
             assert_eq!(handed(&a), (vec![false, true], 2), "{q:?}");
         }
-        a.quality3d = Quality3d::Light;
+        a.surface.quality = Quality3d::Light;
         assert_eq!(handed(&a), (vec![true], 0), "the light picture needs nothing more than the grid");
     }
 
@@ -1957,7 +2006,7 @@ mod tests {
         a.load_sample();
         a.doc.toolpaths[0].op.tool.dia = 0.001;
         for (q, most) in [(Quality3d::Light, 4_000_000), (Quality3d::Balanced, 8_000_000), (Quality3d::Sharp, 16_000_000)] {
-            a.quality3d = q;
+            a.surface.quality = q;
             assert_eq!(a.sim_points(), most);
         }
     }

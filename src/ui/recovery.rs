@@ -80,7 +80,7 @@ impl App {
                 let _ = write(&data, &doc, project.as_deref());
                 WRITING.store(false, Ordering::Relaxed);
             };
-            if self.surface_in_background {
+            if self.surface.in_background {
                 crate::platform::spawn(run);
             } else {
                 run();
