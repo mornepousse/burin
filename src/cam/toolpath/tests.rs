@@ -3408,3 +3408,31 @@ fn time_a_large_pocket() {
         );
     }
 }
+
+/// How long toolpaths on many small shapes take:
+/// `cargo test --release time_many_shapes -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn time_many_shapes() {
+    let side = std::env::var("BURIN_SIDE").ok().and_then(|v| v.parse().ok()).unwrap_or(20);
+    let mut shapes = Vec::new();
+    for i in 0..side * side {
+        let c = [0.25 + (i % side) as f64 * 0.5, 0.25 + (i / side) as f64 * 0.5];
+        shapes.push(Path::closed(circle(c, 0.2)));
+    }
+    let big = JobSize { width: side as f64 * 0.5, height: side as f64 * 0.5, thickness: 0.5 };
+    for kind in [OpKind::Profile, OpKind::Pocket, OpKind::VCarve, OpKind::Drill] {
+        let mut o = op(kind, shapes.clone());
+        o.tool.dia = 0.125;
+        o.stepover = 0.05;
+        if kind == OpKind::VCarve {
+            o.tool.kind = ToolKind::VBit;
+            o.tool.angle = 90.0;
+        }
+        let start = std::time::Instant::now();
+        match generate(&o, M, &big, None) {
+            Ok(moves) => eprintln!("{kind:?}, {} shapes: {:.3} s, {} moves", shapes.len(), start.elapsed().as_secs_f64(), moves.len()),
+            Err(e) => eprintln!("{kind:?}: {e}"),
+        }
+    }
+}

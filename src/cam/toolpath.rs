@@ -1155,6 +1155,12 @@ fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Option<&[Vec<
     // on the grid). The arcs are drawn within the engine's tolerance; points are put a quarter of
     // a tool apart along straight stretches, so a ring can be started near the tool anywhere.
     if let Some(loops) = exact {
+        // Further in than any point of the shape, nothing is left; found out from the grid, as
+        // offsetting a loop past its own middle tangles it and takes a hundred times as long.
+        let deepest = field.d.iter().copied().fold(f32::MIN, f32::max) as f64;
+        if level > deepest + 2.0 * field.cell {
+            return Vec::new();
+        }
         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
         let arc_step = (8.0 * engine / level.max(field.cell)).sqrt().clamp(0.02, 0.5);
         return crate::solid::shrunk(loops, level, arc_step)
