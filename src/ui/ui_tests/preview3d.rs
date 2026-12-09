@@ -534,7 +534,7 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     f.height = 0.25;
     h.state_mut().add_component(f);
     h.state_mut().refresh_model();
-    assert!(h.state().model.as_ref().map_or(true, |m| m.data.iter().all(|v| *v == 0.0)), "nothing to cut into");
+    assert!(h.state().model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)), "nothing to cut into");
     h.state_mut().left_tab = crate::app::LeftTab::Modeling;
     h.state_mut().left = LeftForm::None;
     h.run();
