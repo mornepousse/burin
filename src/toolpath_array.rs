@@ -179,7 +179,7 @@ impl App {
         let mut close = false;
         let unit = self.doc.job.unit();
         let sources = self.array_sources();
-        egui::Window::new(tr("Copy Toolpaths in a Grid")).id(egui::Id::unique("toolpath-array")).open(&mut open).collapsible(false).resizable(false).default_width(340.0).pivot(Align2::RIGHT_TOP).default_pos(ctx.content_rect().right_top() + egui::vec2(-330.0, 90.0)).show(ctx, |ui| {
+        egui::Window::new(tr("Copy Toolpaths in a Grid")).id(egui::Id::unique("toolpath-array")).open(&mut open).collapsible(false).resizable(false).default_width(340.0).pivot(Align2::RIGHT_TOP).default_pos(self.beside_card(ctx)).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             crate::ui::icon_caps(ui, crate::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
             if sources.is_empty() {

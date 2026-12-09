@@ -1125,6 +1125,9 @@ fn open_state(app: &mut App, state: &str) {
             app.selected.clear();
             app.start_constraint_form();
             app.rules_open = std::env::var_os("BURIN_RULES").is_some();
+            if app.rules_open {
+                app.selected = vec![plate];
+            }
         }
         "similar" | "rules" | "paths2d" => {
             app.new_file();

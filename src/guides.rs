@@ -75,7 +75,7 @@ impl App {
         let zero = self.doc.job.origin();
         let mut open = true;
         let (mut close, mut delete) = (false, false);
-        egui::Window::new(tr("Guide")).id(egui::Id::unique("guide-properties")).open(&mut open).collapsible(false).resizable(false).default_width(260.0).pivot(Align2::RIGHT_TOP).default_pos(ctx.content_rect().right_top() + egui::vec2(-330.0, 90.0)).show(ctx, |ui| {
+        egui::Window::new(tr("Guide")).id(egui::Id::unique("guide-properties")).open(&mut open).collapsible(false).resizable(false).default_width(260.0).pivot(Align2::RIGHT_TOP).default_pos(self.beside_card(ctx)).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             let kind = if !g.is_straight() { 2 } else if g.vertical { 0 } else { 1 };
             if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("Vertical")), (None, tr("Horizontal")), (None, tr("At an angle"))], kind) {

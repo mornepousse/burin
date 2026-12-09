@@ -2415,7 +2415,8 @@ impl App {
         }
         let mut open = true;
         let view = self.view_rect;
-        let at = if view.is_positive() && view.is_finite() { egui::pos2(view.right() - 10.0, view.top() + 10.0) } else { ctx.content_rect().right_top() + vec2(-20.0, 90.0) };
+        let _ = view;
+        let at = self.beside_card(ctx);
         let title = tf!("Rules in this drawing ({})", self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());
         egui::Window::new(title).id(egui::Id::unique("rules-window")).open(&mut open).collapsible(true).resizable(true).default_width(300.0).pivot(egui::Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
             self.rules_list(ui);

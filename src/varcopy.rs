@@ -253,7 +253,8 @@ impl App {
         // Left of the selection's card, at the top right of the drawing (before the drawing has a
         // place, at the top right of the window).
         let view = self.view_rect;
-        let at = if view.is_positive() && view.is_finite() { egui::pos2(view.right() - 240.0, view.top() + 10.0) } else { ctx.content_rect().right_top() + egui::vec2(-330.0, 90.0) };
+        let _ = view;
+        let at = self.beside_card(ctx);
         egui::Window::new(tr("Copy with Variables")).id(egui::Id::unique("var-copy")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::theme::MUTED()));

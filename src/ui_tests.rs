@@ -9720,3 +9720,17 @@ fn the_rules_list_says_what_each_rule_ties() {
     assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
     assert_eq!(h.state().shape_label(hole), "Circle 1");
 }
+
+/// The person's report: opening the rules window made the selected shape's card disappear. The
+/// card stays, and the windows of that corner open beside it rather than over it.
+#[test]
+fn the_selection_card_stays_beside_the_rules_window() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().persona = crate::app::Persona::Design;
+    h.state_mut().rules_open = true;
+    h.run();
+    h.run();
+    let card = h.get_by_label_contains("Selected shape").rect();
+    let window = h.get_by_label_contains("Rules in this drawing (").rect();
+    assert!(window.right() <= card.left() + 1.0, "the window beside the card: {window:?} {card:?}");
+}

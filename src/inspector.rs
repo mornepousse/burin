@@ -11,10 +11,19 @@ use egui::{pos2, RichText};
 const CARD_W: f32 = 214.0;
 
 impl App {
+    /// Where the windows that open at the top right of the drawing go: just left of this card, so
+    /// it stays in sight beside them (their right edge, top).
+    pub(crate) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
+        let view = self.view_rect;
+        if view.is_positive() && view.is_finite() && view.width() > 2.0 * CARD_W {
+            pos2(view.right() - CARD_W - 20.0, view.top() + 10.0)
+        } else {
+            ctx.content_rect().right_top() + egui::vec2(-CARD_W - 40.0, 90.0)
+        }
+    }
+
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
-        // The windows that open at the top right of the drawing take its place while they're open.
-        let window_there = self.var_copy.is_some() || self.array_form.is_some() || self.guide_form.is_some() || self.rules_open;
-        if window_there || self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
+        if self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
             self.inspector_editing = false;
             return;
         }
