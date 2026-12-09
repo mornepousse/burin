@@ -512,6 +512,10 @@ impl App {
     /// the script is kept instead, for SolidCraft to replay. Burin's own.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open_in_solidcraft(&mut self) {
+        // Tests never start another program on the person's screen.
+        if cfg!(test) {
+            return;
+        }
         let Some(script) = self.solidcraft_script() else {
             self.message = Some(crate::i18n::tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;

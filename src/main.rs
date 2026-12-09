@@ -9,7 +9,53 @@
 // The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
 extern crate burin;
-use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, pcbin, pdfin, planetcnc, platform, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
+use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, pcbin, pdfin, planetcnc, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
+
+/// The library's platform, except that in the program's tests file dialogs never open. The library's
+/// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
+/// it the test monkeys put real "open file" and "choose folder" windows on the screen.
+mod platform {
+    pub use burin::platform::*;
+
+    #[cfg(test)]
+    pub use quiet::FileDialog;
+
+    #[cfg(test)]
+    mod quiet {
+        use std::path::{Path, PathBuf};
+
+        /// Every pick answers "nothing chosen" and no window is shown.
+        #[derive(Default)]
+        pub struct FileDialog;
+
+        impl FileDialog {
+            pub fn new() -> Self {
+                FileDialog
+            }
+            pub fn add_filter(self, _name: impl Into<String>, _extensions: &[impl ToString]) -> Self {
+                self
+            }
+            pub fn set_file_name(self, _name: impl Into<String>) -> Self {
+                self
+            }
+            pub fn set_directory(self, _dir: impl AsRef<Path>) -> Self {
+                self
+            }
+            pub fn pick_file(self) -> Option<PathBuf> {
+                None
+            }
+            pub fn pick_files(self) -> Option<Vec<PathBuf>> {
+                None
+            }
+            pub fn pick_folder(self) -> Option<PathBuf> {
+                None
+            }
+            pub fn save_file(self) -> Option<PathBuf> {
+                None
+            }
+        }
+    }
+}
 
 
 /// The language of the whole program; in tests, of the test's own thread, as tests run side by side.
