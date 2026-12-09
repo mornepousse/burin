@@ -716,7 +716,7 @@ struct Emit<'a> {
 }
 
 /// A thousandth of a millimetre.
-pub(crate) const SAME_SPOT_MM: f64 = 0.001;
+pub const SAME_SPOT_MM: f64 = 0.001;
 
 impl Emit<'_> {
     fn z_at(&self, x: f64, y: f64, z: f64) -> f64 {

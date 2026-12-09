@@ -750,7 +750,7 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
             kept.push(l);
         }
         let paths: Vec<Path> = kept.into_iter().map(Path::open).collect();
-        for p in crate::edit::join_paths(paths, 2.0 * tol) {
+        for p in crate::geom::join_paths(paths, 2.0 * tol) {
             board.objects.push((stem.clone(), vec![p]));
         }
     } else {

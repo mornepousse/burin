@@ -3771,13 +3771,13 @@ fn with_handles_a_side_stretches_one_way_and_without_them_nothing_moves() {
 struct InFrench;
 impl InFrench {
     fn start() -> InFrench {
-        crate::i18n::set_language(crate::i18n::Lang::French);
+        crate::set_language(crate::i18n::Lang::French);
         InFrench
     }
 }
 impl Drop for InFrench {
     fn drop(&mut self) {
-        crate::i18n::set_language(crate::i18n::Lang::English);
+        crate::set_language(crate::i18n::Lang::English);
     }
 }
 
@@ -3854,7 +3854,7 @@ fn a_key_can_be_chosen_by_clicking_its_button() {
 #[test]
 fn the_language_changes_at_once_from_the_preferences() {
     let _english_again = InFrench::start();
-    crate::i18n::set_language(crate::i18n::Lang::English);
+    crate::set_language(crate::i18n::Lang::English);
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().prefs_open = true;
     h.run();

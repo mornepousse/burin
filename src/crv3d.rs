@@ -1153,7 +1153,7 @@ fn contour_body(d: &[u8], at: usize) -> Option<usize> {
 /// no more than `geom::ARC_SAG` from the curve (steps of 1/n stray at most 3/4 × the larger second
 /// difference of its points / n²; on the foot supports a 110 mm gentle side in the old 64 steps
 /// missed the curve by 0.06 mm).
-pub(crate) fn bezier_steps(a: P, c1: P, c2: P, b: P) -> usize {
+pub fn bezier_steps(a: P, c1: P, c2: P, b: P) -> usize {
     let span = (a[0] - c1[0]).hypot(a[1] - c1[1]) + (c1[0] - c2[0]).hypot(c1[1] - c2[1]) + (c2[0] - b[0]).hypot(c2[1] - b[1]);
     let chord = (a[0] - b[0]).hypot(a[1] - b[1]);
     let second = (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
@@ -1621,8 +1621,10 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     Ok(Project { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip, layers, shapes, marks, tabs, texts, groups: tree, toolpaths, guides, guides_shown, snap_grid, look, notes })
 }
 
-#[cfg(test)]
-pub(crate) mod tests {
+// Always compiled: the program's interface tests build their invented files with these helpers,
+// and they live in another crate. The #[test] functions themselves exist only in test builds.
+#[doc(hidden)]
+pub mod tests {
     use super::*;
 
 
@@ -1748,12 +1750,12 @@ pub(crate) mod tests {
         compound_with(material, vectors, &[])
     }
 
-    pub(crate) fn sample_with_toolpath(material: &[u8]) -> Vec<u8> {
+    pub fn sample_with_toolpath(material: &[u8]) -> Vec<u8> {
         compound_with(material, &sample(), &toolpath_stream(&SHAPE_MARK))
     }
 
     /// A version 8 material with its Z zero on top, its job type and its flip.
-    pub(crate) fn material_with_sides(min: [f64; 3], max: [f64; 3], datum: u32, job_type: u32, flip: u32) -> Vec<u8> {
+    pub fn material_with_sides(min: [f64; 3], max: [f64; 3], datum: u32, job_type: u32, flip: u32) -> Vec<u8> {
         let mut m = material(min, max, datum);
         for v in [0u32, job_type, flip, 0] {
             m.extend_from_slice(&v.to_le_bytes());
@@ -1770,7 +1772,7 @@ pub(crate) mod tests {
         assert_eq!((p.job_type, p.side_flip), (0, 0));
     }
 
-    pub(crate) fn material(min: [f64; 3], max: [f64; 3], datum: u32) -> Vec<u8> {
+    pub fn material(min: [f64; 3], max: [f64; 3], datum: u32) -> Vec<u8> {
         let mut m = vec![8, 0, 0, 0, 1, 1];
         for v in min.iter().chain(&max) {
             m.extend_from_slice(&v.to_le_bytes());
@@ -1847,9 +1849,9 @@ pub(crate) mod tests {
     }
 
     /// The mark of the first shape in `sample`, for a toolpath to refer to.
-    pub(crate) const SHAPE_MARK: [u8; 16] = [0x5A; 16];
+    pub const SHAPE_MARK: [u8; 16] = [0x5A; 16];
 
-    pub(crate) fn sample() -> Vec<u8> {
+    pub fn sample() -> Vec<u8> {
         let (red, blue) = ([7u8; 16], [9u8; 16]);
         let mut v = 1u32.to_le_bytes().to_vec();
         v.extend(layer(&[3u8; 16], "Pr\u{e9}visualisation", [0, 0, 0]));
@@ -1870,7 +1872,7 @@ pub(crate) mod tests {
     }
 
     /// The records of a toolpath: start at home, go over, down, cut, a curve, up, home again.
-    pub(crate) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
+    pub fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
         let rec = |kind: u32, a: [f32; 3], b: [f32; 3]| -> Vec<u8> {
             let mut r = 0x20u32.to_le_bytes().to_vec();
             r.extend_from_slice(&kind.to_le_bytes());
@@ -1971,6 +1973,7 @@ pub(crate) mod tests {
         out
     }
 
+    #[cfg(test)]
     fn object(version: u32, mark: u8, layer: u8, count: Option<u32>, next_is_object: bool) -> Vec<u8> {
         let mut r = vec![0x34, 0x80];
         r.extend_from_slice(&version.to_le_bytes());
@@ -2457,10 +2460,11 @@ pub(crate) mod tests {
         assert!(read_toolpaths(b"nothing here at all").is_empty());
     }
 
-    pub(crate) fn sample_compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
+    pub fn sample_compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
         compound(material, vectors)
     }
 
+    #[cfg(test)]
     fn sample_file() -> Vec<u8> {
         compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())
     }
@@ -2573,6 +2577,7 @@ pub(crate) mod tests {
         assert!(c[0].abs() < 1e-6 && c[1].abs() < 1e-6 && (r - 10.0).abs() < 1e-6);
     }
 
+    #[cfg(test)]
     fn text_bytes(t: &str) -> Vec<u8> {
         let units: Vec<u16> = t.encode_utf16().collect();
         let mut b = vec![0xFF, 0xFE, 0xFF];

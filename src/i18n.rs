@@ -34,29 +34,29 @@ impl Lang {
     }
 }
 
-// Tests run side by side, so there each one keeps its own language.
-#[cfg(test)]
+// One language for the whole program, so threads working in the background write in it too.
+// A thread may also keep its own, which comes first: tests run side by side and each keeps its own.
 thread_local! {
-    static LANG: std::cell::Cell<Lang> = const { std::cell::Cell::new(Lang::English) };
+    static HERE: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
 }
-#[cfg(test)]
+static FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn language() -> Lang {
-    LANG.with(|l| l.get())
-}
-#[cfg(test)]
-pub fn set_language(lang: Lang) {
-    LANG.with(|l| l.set(lang));
+    HERE.with(|l| l.get()).unwrap_or_else(|| if FRENCH.load(std::sync::atomic::Ordering::Relaxed) { Lang::French } else { Lang::English })
 }
 
-#[cfg(not(test))]
-static FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-#[cfg(not(test))]
-pub fn language() -> Lang {
-    if FRENCH.load(std::sync::atomic::Ordering::Relaxed) { Lang::French } else { Lang::English }
-}
-#[cfg(not(test))]
+/// The language of the whole program (in this crate's own tests, of the test's thread only).
 pub fn set_language(lang: Lang) {
-    FRENCH.store(lang == Lang::French, std::sync::atomic::Ordering::Relaxed);
+    if cfg!(test) {
+        set_language_here(lang);
+    } else {
+        FRENCH.store(lang == Lang::French, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// The language of this thread only, before the program's: for tests, which run side by side.
+pub fn set_language_here(lang: Lang) {
+    HERE.with(|l| l.set(Some(lang)));
 }
 
 fn french() -> &'static HashMap<&'static str, &'static str> {

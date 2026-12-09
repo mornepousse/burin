@@ -111,7 +111,7 @@ fn arcs_through(pts: &[P], tol: f64) -> Vec<P> {
         }
         match best_arc {
             Some((c, r, m)) => {
-                let arc = crate::edit::arc_through(c, r, pts[s], pts[best], pts[m]);
+                let arc = crate::geom::arc_through(c, r, pts[s], pts[best], pts[m]);
                 out.extend(arc.into_iter().skip(1));
                 // The arc's end exactly where the shape's point is.
                 if let Some(last) = out.last_mut() {

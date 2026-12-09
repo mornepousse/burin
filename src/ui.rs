@@ -2037,7 +2037,7 @@ impl App {
                 let at = langs.iter().position(|l| *l == crate::i18n::language()).unwrap_or(0);
                 if let Some(k) = pills(ui, &names, at) {
                     if langs[k] != crate::i18n::language() {
-                        crate::i18n::set_language(langs[k]);
+                        crate::set_language(langs[k]);
                         crate::keys::save(self.keys);
                     }
                 }

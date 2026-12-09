@@ -469,7 +469,7 @@ pub fn bow_points(a: P, b: P, bulge: f64) -> Vec<P> {
 }
 
 /// Turns the bowed sides of a polyline into curves of small straight steps.
-pub(crate) fn unbow(pts: &[P], bulges: &[f64], closed: bool) -> Vec<P> {
+pub fn unbow(pts: &[P], bulges: &[f64], closed: bool) -> Vec<P> {
     let n = pts.len();
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
@@ -484,7 +484,7 @@ pub(crate) fn unbow(pts: &[P], bulges: &[f64], closed: bool) -> Vec<P> {
 }
 
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
-pub(crate) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
+pub fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
     let (mut flags, mut degree) = (0i64, 3usize);
     let (mut knots, mut weights, mut control, mut fit) = (Vec::new(), Vec::new(), Vec::<P>::new(), Vec::<P>::new());
@@ -697,6 +697,128 @@ pub fn is_rectangle(path: &Path) -> bool {
         })
 }
 
+
+/// Connects open lines whose ends touch within `tolerance`. The closest pairs of ends over the whole
+/// drawing are joined first (so an end goes to its nearest neighbour, not merely the first found),
+/// a chain whose ends meet is closed, and two ends a little apart meet halfway, leaving no tiny
+/// step at the joint.
+pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
+    let dist = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let mid = |a: P, b: P| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+    let mut keep = Vec::new();
+    let mut open: Vec<Vec<P>> = Vec::new();
+    for p in paths {
+        if p.closed {
+            keep.push(p);
+        } else if p.pts.len() >= 2 {
+            open.push(p.pts);
+        }
+    }
+    let n = open.len();
+    // End 2k is line k's start, 2k+1 its end.
+    let end_point = |e: usize| if e % 2 == 0 { open[e / 2][0] } else { *open[e / 2].last().unwrap() };
+    // Nearby ends found through a grid of cells as big as the tolerance.
+    let cell = tolerance.max(1e-9);
+    let key = |p: P| ((p[0] / cell).floor() as i64, (p[1] / cell).floor() as i64);
+    let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
+    for e in 0..2 * n {
+        grid.entry(key(end_point(e))).or_default().push(e);
+    }
+    let mut pairs: Vec<(f64, usize, usize)> = Vec::new();
+    for a in 0..2 * n {
+        let (cx, cy) = key(end_point(a));
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for &b in grid.get(&(cx + dx, cy + dy)).map_or(&[][..], |v| &v[..]) {
+                    // A line's own two ends close it only when it is more than one straight piece.
+                    if b <= a || (a / 2 == b / 2 && open[a / 2].len() <= 2) {
+                        continue;
+                    }
+                    let d = dist(end_point(a), end_point(b));
+                    if d <= tolerance {
+                        pairs.push((d, a, b));
+                    }
+                }
+            }
+        }
+    }
+    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut link: Vec<Option<usize>> = vec![None; 2 * n];
+    for (_, a, b) in pairs {
+        if link[a].is_none() && link[b].is_none() {
+            link[a] = Some(b);
+            link[b] = Some(a);
+        }
+    }
+    let oriented = |k: usize, from_start: bool| -> Vec<P> {
+        let mut pts = open[k].clone();
+        if !from_start {
+            pts.reverse();
+        }
+        pts
+    };
+    let mut used = vec![false; n];
+    // Walks from end `e` of its line, along it and on through the joints. True when it came back
+    // round to where it started (a closed chain).
+    let walk = |e: usize, used: &mut Vec<bool>| -> (Vec<P>, bool) {
+        let first = e / 2;
+        let mut out: Vec<P> = Vec::new();
+        let mut at = e;
+        loop {
+            let k = at / 2;
+            used[k] = true;
+            let seq = oriented(k, at % 2 == 0);
+            match out.last_mut() {
+                Some(last) => {
+                    *last = mid(*last, seq[0]);
+                    out.extend(seq.into_iter().skip(1));
+                }
+                None => out = seq,
+            }
+            let other = k * 2 + 1 - at % 2;
+            match link[other] {
+                Some(next) if next / 2 == first && next == e => {
+                    // Back where it began: the last joint closes the shape.
+                    let last = out.pop().unwrap();
+                    out[0] = mid(last, out[0]);
+                    return (out, true);
+                }
+                Some(next) if !used[next / 2] => at = next,
+                _ => return (out, false),
+            }
+        }
+    };
+    // Chains with a loose end first, then what's left goes round in loops.
+    for e in 0..2 * n {
+        if link[e].is_none() && !used[e / 2] {
+            let (pts, closed) = walk(e, &mut used);
+            keep.push(if closed { Path::closed(pts) } else { Path::open(pts) });
+        }
+    }
+    for k in 0..n {
+        if !used[k] {
+            let (pts, closed) = walk(2 * k, &mut used);
+            keep.push(if closed && pts.len() >= 3 { Path::closed(pts) } else { Path::open(pts) });
+        }
+    }
+    keep
+}
+
+/// Points round a circle from `from` to `to` (both on it), the way that passes `through`.
+pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
+    let tau = std::f64::consts::TAU;
+    let angle = |p: P| (p[1] - centre[1]).atan2(p[0] - centre[0]);
+    let (a0, a1, am) = (angle(from), angle(to), angle(through));
+    let ccw = (a1 - a0).rem_euclid(tau);
+    let d = if (am - a0).rem_euclid(tau) <= ccw { ccw } else { ccw - tau };
+    let d = if d.abs() < 1e-9 { tau } else { d };
+    let n = ((d.abs() / 5f64.to_radians()).ceil() as usize).max(8);
+    (0..=n).map(|k| {
+        let t = a0 + d * k as f64 / n as f64;
+        [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
+    })
+    .collect()
+}
 
 #[cfg(test)]
 mod tests {

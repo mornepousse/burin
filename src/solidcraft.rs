@@ -397,12 +397,6 @@ enum Curve {
     Lines(Vec<P>),
 }
 
-impl PartialEq for crate::solid::Circle {
-    fn eq(&self, o: &Self) -> bool {
-        self.c == o.c && self.r == o.r
-    }
-}
-
 /// A closed loop as the curves it is drawn with, end to end.
 fn curves(l: &[P]) -> Vec<Curve> {
     let n = l.len();

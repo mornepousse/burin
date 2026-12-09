@@ -111,7 +111,7 @@ pub fn band(path: &[P], closed: bool, width: f64) -> Vec<Vec<P>> {
 
 /// The union of several regions, each read even-odd on its own: overlapping regions stay
 /// removed where they overlap (put together as loops, even-odd would cancel the overlap).
-pub(crate) fn union_all<'a>(regions: impl IntoIterator<Item = &'a Vec<Vec<P>>>) -> Vec<Vec<P>> {
+pub fn union_all<'a>(regions: impl IntoIterator<Item = &'a Vec<Vec<P>>>) -> Vec<Vec<P>> {
     let mut acc: Vec<Vec<P>> = Vec::new();
     for r in regions {
         let own = loops_of(&overlay(r, &[], OverlayRule::Subject));
@@ -343,13 +343,19 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
 
 /// A circle the drawing's points lie on, in millimetres.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Circle {
+pub struct Circle {
     pub c: P,
     pub r: f64,
 }
 
+impl PartialEq for Circle {
+    fn eq(&self, o: &Self) -> bool {
+        self.c == o.c && self.r == o.r
+    }
+}
+
 /// The circle through three points, if they aren't in a line.
-pub(crate) fn circle_through(a: P, b: P, c: P) -> Option<Circle> {
+pub fn circle_through(a: P, b: P, c: P) -> Option<Circle> {
     let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
     let d = 2.0 * (bx * cy - by * cx);
     if d.abs() < 1e-15 {
@@ -372,7 +378,7 @@ const ARC_WIDEST: f64 = 10_000.0;
 
 /// For each edge of a closed outline (from point k to k + 1), the circle it runs along: runs of
 /// at least four short edges turning one way, every point on one circle within `tol`.
-pub(crate) fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
+pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
     let n = pts.len();
     let mut out = vec![None; n];
     if n <= ARC_LEAST_EDGES {

@@ -1738,7 +1738,7 @@ impl App {
     fn rejoin_inner(&mut self, tolerance: f64) {
         for v in &mut self.doc.vectors {
             if v.paths.iter().any(|p| !p.closed) && v.paths.len() > 1 {
-                v.paths = crate::edit::join_paths(std::mem::take(&mut v.paths), tolerance);
+                v.paths = crate::geom::join_paths(std::mem::take(&mut v.paths), tolerance);
             }
         }
     }

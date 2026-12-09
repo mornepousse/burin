@@ -6,42 +6,42 @@
 
 //! Burin: a desktop program for designing and carving with a CNC machine.
 
+// The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
-mod i18n;
-mod platform;
-mod formula;
+extern crate burin;
+use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, pcbin, pdfin, planetcnc, platform, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
+
+
+/// The language of the whole program; in tests, of the test's own thread, as tests run side by side.
+pub fn set_language(lang: i18n::Lang) {
+    if cfg!(test) {
+        i18n::set_language_here(lang);
+    } else {
+        i18n::set_language(lang);
+    }
+}
+
 mod modeltools;
-mod solid;
 mod solidcraft;
-mod fonts;
 mod variables;
 mod printing;
 mod viewprefs;
 #[cfg(target_arch = "wasm32")]
 mod web;
 mod app;
-mod arcs;
 mod bitmap;
 mod bulk;
 mod canvas;
 mod constraints;
-mod crv3d;
 mod distort;
 mod edit;
-mod geom;
-mod fr;
 mod icons;
 mod keys;
 mod menus;
-mod export;
-mod fit;
 mod fontpick;
 mod sweepwin;
 mod gcodeimport;
 mod measure;
-mod pdfin;
-mod dxfin;
-mod pcbin;
 mod wavetexture;
 mod plates;
 mod pencil;
@@ -55,12 +55,8 @@ mod filletmarks;
 mod machines;
 mod nogo;
 mod inlay;
-mod postlib;
-mod bezier;
 mod merge;
 mod curvefit;
-mod rates;
-mod gcodein;
 mod help;
 mod checks;
 mod backups;
@@ -79,17 +75,11 @@ mod inspector;
 mod palette;
 mod pieces;
 mod recalc;
-mod planetcnc;
-mod postp;
 mod snap;
 mod startup;
-mod svg;
 mod theme;
-mod relief;
 mod relief_import;
 mod sculpt;
-mod sweep;
-mod toolpath;
 mod ui;
 mod update;
 mod view3d;

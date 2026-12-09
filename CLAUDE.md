@@ -18,9 +18,13 @@ states are in `open_state` (src/main.rs).
 
 ## How the code is laid out
 
-- The core (geometry, toolpaths, imports, post processors, 3D) works without egui and without
-  `App`. It must not call into the interface. When the core needs a small function that lives
-  in an interface file, move the function into the core; don't call across.
+- The core (geometry, toolpaths, imports, post processors, 3D) is the `burin` library: the
+  modules listed in src/lib.rs. It works without `App` and the compiler keeps it from calling
+  the interface. When the core needs a small function that lives in an interface file, move the
+  function into the core; don't call across. The program (src/main.rs and the other modules)
+  imports the core modules at its root, so `crate::geom` and the like work there as before.
+- The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
+  program's tests run. Helpers both need are compiled always (see `crv3d::tests`).
 - `App` is already too big. A new feature adds one field to `App`, of its own state type, and
   its calculation lives in the core without egui.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same

@@ -374,7 +374,7 @@ pub fn load() -> Keys {
     }
     let text = crate::app::settings_file("preferences.txt").and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default();
     let prefs = from_text(&text);
-    i18n::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
+    crate::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
     prefs.keys
 }
 
@@ -437,9 +437,9 @@ mod tests {
 
     #[test]
     fn keys_are_written_in_the_language() {
-        i18n::set_language(Lang::French);
+        crate::set_language(Lang::French);
         assert_eq!(ctrl_shift(Key::U).text(), "Ctrl+Maj+U");
-        i18n::set_language(Lang::English);
+        crate::set_language(Lang::English);
         assert_eq!(ctrl_shift(Key::U).text(), "Ctrl+Shift+U");
         assert_eq!(plain(Key::Num9).text(), "9");
     }
