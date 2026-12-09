@@ -36,6 +36,8 @@ mod menus;
 mod export;
 mod fit;
 mod fontpick;
+mod sweepwin;
+mod gcodeimport;
 mod measure;
 mod pdfin;
 mod dxfin;

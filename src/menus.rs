@@ -875,10 +875,10 @@ impl App {
             if entry(ui, "Create Shape from Selection...", true, None) {
                 self.open_shape_form(None);
             }
-            if ui.push_id(crate::sweep::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
+            if ui.push_id(crate::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
                 self.open_two_rail_sweep();
             }
-            if ui.push_id(crate::sweep::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
+            if ui.push_id(crate::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
                 self.open_extrude();
             }
             if ui.push_id(crate::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
