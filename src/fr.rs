@@ -2492,4 +2492,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Each circle is the thread's outside diameter. A hole must be drilled to the inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch matches.", "Chaque cercle est le diamètre extérieur du filetage. Un trou doit d'abord être percé au diamètre intérieur. La profondeur ci-dessus donne la longueur du filetage. Utilisez une fraise à fileter du même pas."),
     ("The thread needs a pitch above zero.", "Le filetage demande un pas supérieur à zéro."),
     ("The tool is too wide for this hole: its thread needs a tool under {} across.", "L'outil est trop large pour ce trou : son filetage demande un outil de moins de {} de diamètre."),
+    // A toolpath moved to the other face.
+    ("Move to the other face", "Déplacer vers l'autre face"),
+    ("{} moved to the top face.", "{} déplacé sur la face du dessus."),
+    ("{} moved to the bottom face.", "{} déplacé sur la face du dessous."),
 ];

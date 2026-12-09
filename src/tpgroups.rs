@@ -368,6 +368,14 @@ impl App {
             self.take_out_of_group(i);
             ui.close();
         }
+        // To the other face of a two-sided job.
+        if self.doc.job.two_sided {
+            ui.separator();
+            if crate::ui::worded_button(ui, true, Icon::SideBottom, tr("Move to the other face")).clicked() {
+                self.move_toolpath_to_other_face(i);
+                ui.close();
+            }
+        }
         // To another sheet, with its moves.
         let here = self.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
         if self.doc.sheet_count() > 1 {

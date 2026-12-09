@@ -10069,3 +10069,17 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     h.state_mut().selected.clear();
     assert!(h.state_mut().make_inlay(&form).unwrap_err().contains("Select"));
 }
+
+/// In a two-sided job, a toolpath moves to the other face from its right-click menu.
+#[test]
+fn a_toolpath_moves_to_the_other_face() {
+    let mut h = square_with_profile();
+    h.state_mut().move_toolpath_to_other_face(0);
+    assert_eq!(h.state().doc.toolpaths[0].face, 0, "only in a two-sided job");
+    h.state_mut().doc.job.two_sided = true;
+    h.state_mut().move_toolpath_to_other_face(0);
+    assert_eq!(h.state().doc.toolpaths[0].face, 1);
+    assert!(!h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]), "no longer on the face shown");
+    h.state_mut().do_undo();
+    assert_eq!(h.state().doc.toolpaths[0].face, 0);
+}

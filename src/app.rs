@@ -3848,6 +3848,22 @@ impl App {
         self.dirty = true;
     }
 
+    /// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
+    /// drawn as seen from its own side, so the moves stay where they are on the screen.
+    pub(crate) fn move_toolpath_to_other_face(&mut self, i: usize) {
+        if i >= self.doc.toolpaths.len() || !self.doc.job.two_sided {
+            return;
+        }
+        self.checkpoint();
+        let t = &mut self.doc.toolpaths[i];
+        t.face = 1 - t.face.min(1);
+        t.group = None;
+        let (name, face) = (t.op.name.clone(), t.face);
+        self.selected_tp = None;
+        self.status = if face == 0 { tf!("{} moved to the top face.", name) } else { tf!("{} moved to the bottom face.", name) };
+        self.dirty = true;
+    }
+
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
