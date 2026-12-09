@@ -125,19 +125,18 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     let radius = op.tool.dia / 2.0;
     let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
     let ball = op.tool.kind == ToolKind::BallNose;
-    let offset_at = |d: f64| if ball { if d < radius { (2.0 * radius * d - d * d).max(0.0).sqrt() } else { radius } } else { d * half };
-    let depth_for = |f: f64| if ball { if f < radius { radius - (radius * radius - f * f).max(0.0).sqrt() } else { radius } } else { f / half };
     // How deep it may go at all: the flat depth when asked for, and a ball's own radius.
     let cap = if op.flat_depth > 0.0 { op.flat_depth } else { f64::MAX }.min(if ball { radius } else { f64::MAX });
+    let join = toolpath_tolerance(op) * 10.0 + field.cell * 1.5;
+    let carve = Carve { op, field: &field, radius, half, ball, cap, join };
     let deepest_middle = field.d.iter().copied().fold(0f32, f32::max) as f64;
-    let full = depth_for((deepest_middle - op.allowance).max(0.0)).min(cap);
+    let full = carve.depth_for((deepest_middle - op.allowance).max(0.0)).min(cap);
     // Capped where the middle lies further in than the tool's side reaches at its full depth.
-    let capped = deepest_middle - op.allowance > offset_at(full) + 1e-6;
+    let capped = deepest_middle - op.allowance > carve.offset_at(full) + 1e-6;
     // Between passes the tool's clearing stepover, else its usual one;
     // at the full depth, its usual stepover.
     let usual = (op.tool.dia * op.tool.stepover).max(field.cell);
     let clearing = if op.tool.clear_step > 0.0 { op.tool.clear_step.max(field.cell) } else { usual };
-    let roots = |level: f64| -> Vec<Vec<P>> { field.contours(level).into_iter().filter(|l| l.len() >= 3 && encloses_higher(&field, l, level)).collect() };
     // Every whole pass depth above the full depth, then, where the tool can't reach the middle
     // (a flat depth, or a ball's radius), the full depth itself, cleared by rings.
     let pass = op.tool.pass_depth;
@@ -153,8 +152,49 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     }
     // How deep the walk goes at a point, and how near two of its pieces' ends must be to be one cut
     // (the tolerance times 10.0).
-    let walk_z = |q: &P| -(op.start_depth + depth_for((field.sample(q[0], q[1]) - op.allowance).max(0.0)).min(cap));
-    let join = toolpath_tolerance(op) * 10.0 + field.cell * 1.5;
+    let mut walks = carve.middle_walks(full, capped);
+    carve.cut_rings(e, depths, passes, capped, clearing, usual, &mut walks);
+    carve.cut_walks(e, walks);
+}
+
+/// What carving a prism takes: its settings, the distance field of its shapes, and the tool's
+/// shape (its radius, the tangent of half its angle, a ball nose or not), the deepest it may go and
+/// how near two pieces of the walk must be to join.
+struct Carve<'a> {
+    op: &'a Op,
+    field: &'a Field,
+    radius: f64,
+    half: f64,
+    ball: bool,
+    cap: f64,
+    join: f64,
+}
+
+impl Carve<'_> {
+    /// How far in from the outline the tool's side touches at a depth: for a V-bit, depth ×
+    /// tan(half the angle); for a ball nose, the ball's radius at that height, then its radius.
+    fn offset_at(&self, d: f64) -> f64 {
+        if self.ball { if d < self.radius { (2.0 * self.radius * d - d * d).max(0.0).sqrt() } else { self.radius } } else { d * self.half }
+    }
+
+    /// How deep the tool goes where its middle is `f` in: f / tan, or from the ball's profile and
+    /// no deeper than its radius.
+    fn depth_for(&self, f: f64) -> f64 {
+        if self.ball { if f < self.radius { self.radius - (self.radius * self.radius - f * f).max(0.0).sqrt() } else { self.radius } } else { f / self.half }
+    }
+
+    /// The rings at `level` that enclose higher ground.
+    fn roots(&self, level: f64) -> Vec<Vec<P>> {
+        self.field.contours(level).into_iter().filter(|l| l.len() >= 3 && encloses_higher(self.field, l, level)).collect()
+    }
+
+    /// How deep the walk goes at a point.
+    fn walk_z(&self, q: &P) -> f64 {
+        -(self.op.start_depth + self.depth_for((self.field.sample(q[0], q[1]) - self.op.allowance).max(0.0)).min(self.cap))
+    }
+
+    /// The walks along the middle line, outline by outline: its pieces, or the one plunge of a round hole.
+    fn middle_walks(&self, full: f64, capped: bool) -> Vec<(Vec<Vec<P>>, Option<P>)> {
     // Per outline: its walk's pieces, or the one plunge of a round hole.
     let mut walks: Vec<(Vec<Vec<P>>, Option<P>)> = Vec::new();
     // The last pass's walk, worked out before the rings: along the middle line, each point as deep as the tool reaches there (no
@@ -165,22 +205,22 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     // on the person's 80 cm plates the saved cuts rise only in two necks, 0.6 to 0.8 mm from the
     // outline, and on the 100 plate nowhere; the person's test without a clearing tool climbs
     // into every corner up to the surface.
-    let no_corners = op.clearance_tool.is_some() && op.flat_depth > 0.0 && capped;
+    let no_corners = self.op.clearance_tool.is_some() && self.op.flat_depth > 0.0 && capped;
     // The outlines, then the holes in them: a neck between two holes of a letter (an 8's waist)
     // is only seen from the holes. Pieces already walked from another outline aren't walked again.
-    let mut outlines_and_holes = roots(field.cell * 0.5);
-    for ring in field.contours(field.cell * 0.5).into_iter().filter(|l| l.len() >= 3) {
+    let mut outlines_and_holes = self.roots(self.field.cell * 0.5);
+    for ring in self.field.contours(self.field.cell * 0.5).into_iter().filter(|l| l.len() >= 3) {
         if !outlines_and_holes.iter().any(|o| o.len() == ring.len() && o[0] == ring[0]) {
             outlines_and_holes.push(ring);
         }
     }
-    let seen_cell = field.cell * 1.5;
+    let seen_cell = self.field.cell * 1.5;
     let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
     let key = |q: &P| ((q[0] / seen_cell).floor() as i64, (q[1] / seen_cell).floor() as i64);
     for outline in outlines_and_holes {
-        let middle = onto_middle_line(&field, &outline);
+        let middle = onto_middle_line(&self.field, &outline);
         let (lo, hi) = middle.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]));
-        if (hi[0] - lo[0]).max(hi[1] - lo[1]) <= field.cell * 2.0 {
+        if (hi[0] - lo[0]).max(hi[1] - lo[1]) <= self.field.cell * 2.0 {
             // A round hole's middle is a point: a plunge there.
             walks.push((Vec::new(), Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
             continue;
@@ -188,8 +228,8 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
         // Only the middle line's parts no further in than the full depth's offset (the pass's offset
         // is the walk's limit): wider parts are
         // the rings'. Uncapped, that is the whole line.
-        let limit = offset_at(full) + op.allowance + field.cell * 0.5;
-        let walked = |q: &P| field.sample(q[0], q[1]) <= limit;
+        let limit = self.offset_at(full) + self.op.allowance + self.field.cell * 0.5;
+        let walked = |q: &P| self.field.sample(q[0], q[1]) <= limit;
         let mut pts = middle.clone();
         if let Some(out) = pts.iter().position(|q| !walked(q)) {
             pts.rotate_left(out);
@@ -206,7 +246,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
         }
         // A corner's piece goes out to the outline and comes back where it left; a neck's runs
         // from one flat part to the other.
-        let into_corner = |r: &Vec<P>| r.iter().any(|q| field.sample(q[0], q[1]) < field.cell * 2.0) && (r[0][0] - r[r.len() - 1][0]).hypot(r[0][1] - r[r.len() - 1][1]) < limit;
+        let into_corner = |r: &Vec<P>| r.iter().any(|q| self.field.sample(q[0], q[1]) < self.field.cell * 2.0) && (r[0][0] - r[r.len() - 1][0]).hypot(r[0][1] - r[r.len() - 1][1]) < limit;
         runs.retain(|r| r.len() >= 2 && !(no_corners && into_corner(r)));
         // Most of a piece where pieces already go: walked already.
         runs.retain(|r| {
@@ -220,7 +260,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
         }
         // Pieces whose ends are within ten times the tolerance are one cut (the
         // tolerance times 10.0): the tool goes on, without lifting.
-        let close = |a: &P, b: &P| (a[0] - b[0]).hypot(a[1] - b[1]) <= join;
+        let close = |a: &P, b: &P| (a[0] - b[0]).hypot(a[1] - b[1]) <= self.join;
         let mut chains: Vec<Vec<P>> = Vec::new();
         while let Some(mut chain) = runs.pop() {
             loop {
@@ -258,20 +298,25 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
         }
         walks.push((chains, None));
     }
+        walks
+    }
+
+    /// The rings at each pass depth, then at the full depth where the tool can't reach the middle.
+    fn cut_rings(&self, e: &mut Emit, depths: Vec<f64>, passes: usize, capped: bool, clearing: f64, usual: f64, walks: &mut Vec<(Vec<Vec<P>>, Option<P>)>) {
     let last_depth = depths.len().saturating_sub(1);
     for (n, depth) in depths.into_iter().enumerate() {
         let pass_no = n;
         let step = if n < passes { clearing } else { usual };
-        let z = -(op.start_depth + depth);
-        let first = offset_at(depth) + op.allowance;
+        let z = -(self.op.start_depth + depth);
+        let first = self.offset_at(depth) + self.op.allowance;
         // Every ring of this pass, by level, then each kept with the outline ring it lies in.
         let mut levels: Vec<Vec<Vec<P>>> = Vec::new();
         // At the flat depth with a clearing tool, which clears the flat itself: past the first
         // ring, rings only below the first ring's level and the clearing tool's radius, and only
         // where that tool can't get in, the middle line nearer than that (the
         // limit is L + the clearing tool's radius), as for an end mill.
-        let clearing_limit = op.last_clearance().filter(|_| n >= passes && op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
-        let reached = clearing_limit.map(|limit| middle_reach(&field, first + step, limit));
+        let clearing_limit = self.op.last_clearance().filter(|_| n >= passes && self.op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
+        let reached = clearing_limit.map(|limit| middle_reach(&self.field, first + step, limit));
         let mut level = first;
         loop {
             let found: Vec<Vec<P>> = match (clearing_limit, &reached) {
@@ -279,13 +324,13 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
                     if level >= limit {
                         break;
                     }
-                    let mut band = field.clone();
+                    let mut band = self.field.clone();
                     for (i, v) in band.d.iter_mut().enumerate() {
                         *v = (*v - level as f32).min(limit as f32 - reached[i]);
                     }
                     band.contours(0.0).into_iter().filter(|l| l.len() >= 3).collect()
                 }
-                _ => field.contours(level).into_iter().filter(|l| l.len() >= 3).collect(),
+                _ => self.field.contours(level).into_iter().filter(|l| l.len() >= 3).collect(),
             };
             if found.is_empty() && clearing_limit.is_none() {
                 break;
@@ -297,7 +342,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
             levels.push(found);
             level += step;
         }
-        let mut outlines = roots(first);
+        let mut outlines = self.roots(first);
         // The first level's other rings go round holes in the shapes (a letter's inside): cut
         // with the outline they lie in, last before it.
         if let Some(found) = levels.first_mut() {
@@ -323,7 +368,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
             for (g, ring) in group.into_iter().enumerate() {
                 let is_outline = g == inner;
                 let at_full = pass_no == last_depth;
-                let mut pts = oriented(ring, op.climb);
+                let mut pts = oriented(ring, self.op.climb);
                 let last = e.last();
                 let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
                 // From the place on the ring nearest the tool, between its points if need be: its
@@ -352,13 +397,13 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
                 // their rings (26 traces saved).
                 let in_flat = |a: P, b: P| {
                     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    let n = (len / (field.cell * 0.5)).ceil().max(1.0) as usize;
+                    let n = (len / (self.field.cell * 0.5)).ceil().max(1.0) as usize;
                     (0..=n).all(|i| {
                         let t = i as f64 / n as f64;
-                        field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= first - field.cell * 0.5
+                        self.field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= first - self.field.cell * 0.5
                     })
                 };
-                if started && (last[2] - z).abs() < 1e-9 && (far(&pts[0]) <= step * RING_LINK_STEPS + field.cell * 0.1 || (capped && pass_no == last_depth && op.clearance_tool.is_none() && in_flat([last[0], last[1]], pts[0]))) {
+                if started && (last[2] - z).abs() < 1e-9 && (far(&pts[0]) <= step * RING_LINK_STEPS + self.field.cell * 0.1 || (capped && pass_no == last_depth && self.op.clearance_tool.is_none() && in_flat([last[0], last[1]], pts[0]))) {
                     e.feed(pts[0][0], pts[0][1], z);
                 } else {
                     e.go_to(pts[0][0], pts[0][1], z);
@@ -378,7 +423,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
                                 (k, t, f, (f[0] - q[0]).hypot(f[1] - q[1]))
                             })
                             .min_by(|a, b| a.3.total_cmp(&b.3))
-                            .filter(|x| x.3 <= join)
+                            .filter(|x| x.3 <= self.join)
                     };
                     let mut taken = Vec::new();
                     for (chains, _) in walks.iter_mut() {
@@ -397,7 +442,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
                     Vec::new()
                 };
                 if spliced.is_empty() {
-                    walk(e, &pts, true, z, op, None, None);
+                    walk(e, &pts, true, z, self.op, None, None);
                 } else {
                     let mut next = 0;
                     for k in 0..=pts.len() {
@@ -410,7 +455,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
                             let (_, _, foot, run) = &spliced[next];
                             e.feed(foot[0], foot[1], z);
                             for r in run {
-                                e.feed(r[0], r[1], walk_z(r));
+                                e.feed(r[0], r[1], self.walk_z(r));
                             }
                             e.feed(foot[0], foot[1], z);
                             next += 1;
@@ -422,10 +467,14 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
             e.retract();
         }
     }
+    }
+
+    /// What is left of the walks, cut outline by outline.
+    fn cut_walks(&self, e: &mut Emit, walks: Vec<(Vec<Vec<P>>, Option<P>)>) {
     // What is left of the walk, outline by outline.
     for (mut chains, plunge) in walks {
         if let Some(c) = plunge {
-            e.go_to(c[0], c[1], walk_z(&c));
+            e.go_to(c[0], c[1], self.walk_z(&c));
             e.retract();
             continue;
         }
@@ -447,16 +496,17 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
             if flip {
                 run.reverse();
             }
-            if l[2] < 0.0 && far(&run[0]) <= join {
-                e.join(run[0][0], run[0][1], walk_z(&run[0]));
+            if l[2] < 0.0 && far(&run[0]) <= self.join {
+                e.join(run[0][0], run[0][1], self.walk_z(&run[0]));
             } else {
-                e.go_to(run[0][0], run[0][1], walk_z(&run[0]));
+                e.go_to(run[0][0], run[0][1], self.walk_z(&run[0]));
             }
             for q in run.iter().skip(1) {
-                e.feed(q[0], q[1], walk_z(q));
+                e.feed(q[0], q[1], self.walk_z(q));
             }
         }
         e.retract();
+    }
     }
 }
 
