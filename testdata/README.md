@@ -2,7 +2,7 @@
 
 One invented project per released version of Burin (never a real job): a circle cut round, a
 rectangle pocketed and a text. The test `every_sample_project_of_a_released_version_still_opens`
-(src/app.rs) opens each one, so a change that would stop old projects from opening fails.
+(src/ui/app.rs) opens each one, so a change that would stop old projects from opening fails.
 
 At each release, add that version's file:
 

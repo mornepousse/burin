@@ -199,7 +199,7 @@ pub fn hue_soft(c: Color32) -> Color32 {
 /// stay behind it for any sign it lacks.
 fn install_fonts(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
-    let mut data = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoSans-Medium-latin.ttf"));
+    let mut data = egui::FontData::from_static(include_bytes!("../../assets/fonts/NotoSans-Medium-latin.ttf"));
     data.tweak.scale = TEXT_SCALE;
     fonts.font_data.insert("burin-sans".into(), std::sync::Arc::new(data));
     fonts.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "burin-sans".into());

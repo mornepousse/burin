@@ -2389,7 +2389,7 @@ impl App {
             let (_, picture) = self.start_logo.get_or_insert_with(|| {
                 // Made small here, as its fine lines would shimmer if the screen did it.
                 let full = if theme::light() {
-                    image::load_from_memory(include_bytes!("../release/burin-light.png")).expect("the light logo is part of the program").into_rgba8()
+                    image::load_from_memory(include_bytes!("../../release/burin-light.png")).expect("the light logo is part of the program").into_rgba8()
                 } else {
                     let icon = crate::icon();
                     image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).expect("the icon has its full size")

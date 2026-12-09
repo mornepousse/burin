@@ -23,6 +23,13 @@ states are in `open_state` (src/main.rs).
   the interface. When the core needs a small function that lives in an interface file, move the
   function into the core; don't call across. The program (src/main.rs and the other modules)
   imports the core modules at its root, so `crate::geom` and the like work there as before.
+- Files sit in folders by subject: src/cam/ (toolpaths, machine files, rates), src/import/
+  (files read in, pictures), src/model3d/ (3D model, solids, sculpting), src/ui/ (the window
+  and every `impl App` file); the shared basics (geometry, curves, words, platform, fonts) stay
+  in src/. Folders are for finding files only: each module keeps its flat name through a
+  `#[path]` in lib.rs or main.rs (`crate::toolpath`, not `crate::cam::toolpath`), so a new
+  module is declared there with its folder's path. The core and the program share cam/,
+  import/ and model3d/; which crate a file belongs to is whichever of lib.rs or main.rs names it.
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
   program's tests run. Helpers both need are compiled always (see `crv3d::tests`).
   So a guard that keeps tests from opening windows or starting programs belongs in the
@@ -60,4 +67,4 @@ states are in `open_state` (src/main.rs).
 - Nothing is pushed or released unless the person asks for it.
 - At each release, add the version's sample project to testdata/ (see testdata/README.md).
 - When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
-  (src/app.rs): older versions then refuse it with a clear message instead of losing parts.
+  (src/ui/app.rs): older versions then refuse it with a clear message instead of losing parts.

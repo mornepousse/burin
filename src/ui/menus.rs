@@ -1213,7 +1213,7 @@ impl App {
             return;
         }
         let Some(program) = crate::linuxmenu::program_file() else { return };
-        match crate::linuxmenu::install_in(data, &program, include_bytes!("../release/burin.png")) {
+        match crate::linuxmenu::install_in(data, &program, include_bytes!("../../release/burin.png")) {
             Ok(()) => {
                 crate::linuxmenu::refresh(data);
                 self.status = tr("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.").into();

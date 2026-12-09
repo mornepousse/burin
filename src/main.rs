@@ -67,71 +67,134 @@ pub fn set_language(lang: i18n::Lang) {
     }
 }
 
+#[path = "ui/modeltools.rs"]
 mod modeltools;
+#[path = "ui/solidcraft.rs"]
 mod solidcraft;
+#[path = "ui/variables.rs"]
 mod variables;
+#[path = "ui/printing.rs"]
 mod printing;
+#[path = "ui/viewprefs.rs"]
 mod viewprefs;
 #[cfg(target_arch = "wasm32")]
+#[path = "ui/web.rs"]
 mod web;
+#[path = "ui/app.rs"]
 mod app;
+#[path = "import/bitmap.rs"]
 mod bitmap;
+#[path = "ui/bulk.rs"]
 mod bulk;
+#[path = "ui/canvas.rs"]
 mod canvas;
+#[path = "ui/constraints.rs"]
 mod constraints;
+#[path = "ui/distort.rs"]
 mod distort;
+#[path = "ui/edit.rs"]
 mod edit;
+#[path = "ui/icons.rs"]
 mod icons;
+#[path = "ui/keys.rs"]
 mod keys;
+#[path = "ui/menus.rs"]
 mod menus;
+#[path = "ui/fontpick.rs"]
 mod fontpick;
+#[path = "ui/sweepwin.rs"]
 mod sweepwin;
+#[path = "ui/gcodeimport.rs"]
 mod gcodeimport;
+#[path = "ui/measure.rs"]
 mod measure;
+#[path = "ui/wavetexture.rs"]
 mod wavetexture;
+#[path = "ui/plates.rs"]
 mod plates;
+#[path = "ui/pencil.rs"]
 mod pencil;
+#[path = "ui/nodes.rs"]
 mod nodes;
+#[path = "cam/toolpath_array.rs"]
 mod toolpath_array;
+#[path = "ui/sheets.rs"]
 mod sheets;
+#[path = "ui/guides.rs"]
 mod guides;
+#[path = "cam/tpgroups.rs"]
 mod tpgroups;
+#[path = "ui/varcopy.rs"]
 mod varcopy;
+#[path = "ui/filletmarks.rs"]
 mod filletmarks;
+#[path = "ui/machines.rs"]
 mod machines;
+#[path = "ui/nogo.rs"]
 mod nogo;
+#[path = "ui/inlay.rs"]
 mod inlay;
+#[path = "ui/merge.rs"]
 mod merge;
+#[path = "ui/curvefit.rs"]
 mod curvefit;
+#[path = "ui/help.rs"]
 mod help;
+#[path = "ui/checks.rs"]
 mod checks;
+#[path = "ui/backups.rs"]
 mod backups;
+#[path = "ui/crash.rs"]
 mod crash;
+#[path = "ui/feedback.rs"]
 mod feedback;
+#[path = "ui/linuxmenu.rs"]
 mod linuxmenu;
+#[path = "ui/recovery.rs"]
 mod recovery;
+#[path = "ui/jobsheet.rs"]
 mod jobsheet;
+#[path = "ui/support.rs"]
 mod support;
+#[path = "ui/templates.rs"]
 mod templates;
+#[path = "ui/opdialogs.rs"]
 mod opdialogs;
+#[path = "ui/panels.rs"]
 mod panels;
+#[path = "ui/starters.rs"]
 mod starters;
+#[path = "ui/thumbs.rs"]
 mod thumbs;
+#[path = "ui/inspector.rs"]
 mod inspector;
+#[path = "ui/palette.rs"]
 mod palette;
+#[path = "ui/pieces.rs"]
 mod pieces;
+#[path = "ui/recalc.rs"]
 mod recalc;
+#[path = "ui/snap.rs"]
 mod snap;
+#[path = "ui/startup.rs"]
 mod startup;
+#[path = "ui/theme.rs"]
 mod theme;
+#[path = "import/relief_import.rs"]
 mod relief_import;
+#[path = "model3d/sculpt.rs"]
 mod sculpt;
+#[path = "ui/ui.rs"]
 mod ui;
+#[path = "ui/update.rs"]
 mod update;
+#[path = "ui/view3d.rs"]
 mod view3d;
 #[cfg(test)]
+#[path = "ui/ui_tests.rs"]
 mod ui_tests;
 #[cfg(test)]
+#[path = "ui/monkey.rs"]
 mod monkey;
 
 use app::App;
