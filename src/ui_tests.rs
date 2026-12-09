@@ -9793,3 +9793,53 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     assert!((now - 30.0).abs() < 1e-3, "{now}");
     assert!((seen(&h) - 30.0).abs() < 1e-3);
 }
+
+/// The person asked for a tab of CNC machines in Machining: each keeps its post processor, its
+/// travel, its speeds and acceleration. The one in use picks the post processor, checks the job and
+/// gives the machining time.
+#[test]
+fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
+    let mut h = square_with_profile();
+    h.state_mut().set_persona(crate::app::Persona::Machining);
+    h.run();
+    click(&mut h, "CNC machines");
+    assert!(matches!(h.state().right, RightMode::Machines));
+    h.get_by_label_contains("No machine yet");
+    click(&mut h, "Add a machine");
+    assert_eq!(h.state().machines.len(), 1);
+    assert_eq!(h.state().machine_edit, Some(0));
+    // Its post processor is another one than the file form's; using it chooses that one.
+    let other = h.state().post_name(3);
+    assert_ne!(h.state().post_index, 3);
+    h.state_mut().machines[0].post = other.clone();
+    let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), crate::toolpath::RAPID_RATE_MM);
+    click(&mut h, "Use this machine");
+    assert_eq!(h.state().machine_chosen, Some(0));
+    assert_eq!(h.state().post_index, 3);
+    h.get_by_label_contains("fit this machine");
+    // The time now follows the machine: a slow one takes longer.
+    let t = h.state().doc.toolpaths[0].clone();
+    let fast = h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM);
+    assert!(fast > 0.0 && (fast - plain).abs() > 1e-6, "{fast} vs {plain}");
+    h.state_mut().machines[0].accel = 5.0;
+    let slow = h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM);
+    assert!(slow > fast, "{slow} > {fast}");
+    // A machine too small for the material says so, here and in the checks.
+    let width = h.state().doc.job.width;
+    let mm = if h.state().doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
+    h.state_mut().machines[0].travel[0] = width * mm / 2.0;
+    h.run();
+    h.get_by_label_contains("past the machine's");
+    let found = crate::checks::check_all(h.state(), None);
+    assert!(found.iter().any(|f| f.text.contains("past the machine's")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
+    // The file form names it.
+    h.state_mut().right = RightMode::Save;
+    h.run();
+    h.get_by_label_contains("Machine in use: Machine 1.");
+    // Deleting it leaves no machine in use.
+    h.state_mut().right = RightMode::Machines;
+    h.run();
+    click(&mut h, "Delete");
+    assert!(h.state().machines.is_empty());
+    assert_eq!(h.state().machine_chosen, None);
+}

@@ -1268,6 +1268,7 @@ pub enum RightMode {
     Preview,
     Material(Box<Doc>),
     Save,
+    Machines,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1371,6 +1372,10 @@ pub struct App {
     pub post_index: usize,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
     pub loaded_posts: Vec<crate::postp::PostDef>,
+    /// The CNC machines kept on this computer, the one in use and the one whose form is open.
+    pub machines: Vec<crate::machines::MachineProfile>,
+    pub machine_chosen: Option<usize>,
+    pub machine_edit: Option<usize>,
     pub one_file: bool,
     /// Writes curves as true arcs in machine files.
     pub output_arcs: bool,
@@ -1894,6 +1899,9 @@ impl Default for App {
             // The first of the list that writes millimetres.
             post_index: usize::from(!cfg!(test)),
             loaded_posts: Vec::new(),
+            machines: Vec::new(),
+            machine_chosen: None,
+            machine_edit: None,
             one_file: crate::pieces::load_one_file(),
             output_arcs: false,
             corner_slow: kept_output.corner_slow,
@@ -3745,11 +3753,30 @@ impl App {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         let moves = toolpath::working_moves(&t.moves);
+        // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
+        if let Some((rapid, max_feed, accel)) = self.machine_rates() {
+            let tool = &t.op.tool;
+            let seconds = if self.corner_slow && t.kept_steps.is_none() {
+                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.corner_share, toolpath::CORNER_REACH);
+                toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
+            } else {
+                toolpath::estimate_moving(moves, tool, rapid, max_feed, accel, t.op.dwell, None)
+            };
+            return seconds;
+        }
         if self.corner_slow && t.kept_steps.is_none() {
             let (split, slow) = toolpath::slow_corners(moves, t.op.tool.dia, self.corner_share, toolpath::CORNER_REACH);
             return toolpath::estimate_with(&split, &t.op.tool, rapid, t.op.dwell, Some(&slow));
         }
         toolpath::estimate_seconds(moves, &t.op.tool, rapid, t.op.dwell)
+    }
+
+    /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
+    /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
+    pub(crate) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
+        let m = self.machine_in_use().filter(|m| m.rapid > 0.0)?;
+        let k = if self.doc.job.units == Units::Inches { 1.0 / 25.4 } else { 1.0 };
+        Some((m.rapid * k, m.max_feed * k, m.accel * k))
     }
 
     /// How the machine file places a point of the job: less the origin, raised by `z_shift`, times

@@ -50,6 +50,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     app.background_recalc = false;
                     app.data_dir = None;
                     app.restore_posts();
+                    app.restore_machines();
                     // `?open=carved` and the like show one of the known screens, as `--open` does.
                     let search = web_sys::window().and_then(|w| w.location().search().ok()).unwrap_or_default();
                     if let Some(state) = search.trim_start_matches('?').split('&').find_map(|p| p.strip_prefix("open=")) {

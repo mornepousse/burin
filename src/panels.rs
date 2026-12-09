@@ -2107,6 +2107,19 @@ impl App {
             if self.is_planetcnc() {
                 note(ui, crate::i18n::tr("Laid out like your own PlanetCNC file, in millimetres."));
             }
+            // The machine in use, what it finds past it, and whether this post is its own.
+            if let Some(m) = self.machine_in_use().cloned() {
+                let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
+                let problems = crate::machines::job_fits(&m, &self.doc.job, &chosen).len();
+                let mut line = tf!("Machine in use: {}.", m.name);
+                if m.post != self.post_name(self.post_index) {
+                    line = tf!("{} Its own post processor is {}.", line, m.post);
+                }
+                if problems > 0 {
+                    line = tf!("{} {} things are past it: see CNC machines.", line, problems);
+                }
+                note(ui, &line);
+            }
             if let Some(def) = self.post_index.checked_sub(POSTS.len()).and_then(|k| self.loaded_posts.get(k)) {
                 let unit = match def.metric {
                     Some(true) => crate::i18n::tr("millimetres").to_string(),

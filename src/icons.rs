@@ -20,7 +20,7 @@ pub enum Icon {
     Doc, Folder, Sample,
     TextCurve, Dimension, Trim, Fillet, Validate, CopyAlong, Nest,
     TpPrism, TpTexture, TpMoulding, Eye, EyeOff, Locked, Unlocked,
-    Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes,
+    Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes, Machine,
     RDimension, RCoincident, RHorizontal, RVertical, RParallel, RPerpendicular, REqual, RCollinear,
     RTangent, RConcentric, RMidpoint, RPointOn, RSymmetric, RFixed, RConstruction,
 }
@@ -666,6 +666,15 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
                 p.circle_filled(at(k, y), 2.6 * s, tone(TEAL));
             }
         }
+        Icon::Machine => {
+            // A gantry machine: its table, the bridge on two legs and the spindle hanging down.
+            filled(-10.0, 6.0, 10.0, 9.0, SLATE_EDGE);
+            filled(-9.0, -8.0, -6.5, 6.0, SLATE);
+            filled(6.5, -8.0, 9.0, 6.0, SLATE);
+            filled(-9.0, -9.0, 9.0, -6.0, TEAL);
+            filled(-2.0, -6.0, 2.0, 0.0, SLATE_EDGE);
+            line(&[(0.0, 0.0), (0.0, 4.0)], TEAL, 1.4);
+        }
         Icon::Clock => {
             // A stopwatch.
             p.circle_filled(at(0.0, 2.0), 8.0 * s, tone(SLATE));
@@ -1129,7 +1138,7 @@ mod tests {
         let shown: Vec<Icon> = {
             use Icon::*;
             vec![
-                New, Open, Save, Import, Export, SelectAll, Cut, Copy, Paste, Undo, Redo, Circle, Ellipse, Rect, Polygon, Star, Lines, Arc, Curve, Spiral, Text, Measure, Move, Scale, Rotate, Mirror, Align, Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete, Offset, BlockCopy, CircularCopy, Dome, Layer, Up, Down, TpProfile, TpPocket, TpDrill, TpEngrave, TpVCarve, TpRough, TpFinish, Tools, Edit, Duplicate, Trash, Clock, Preview, Recalc, SaveTp, Snap, SnapObjects, Grid, Pan, ZoomBox, ZoomFit, ZoomSel, ShowVectors, ShowPaths, ShowModel, TileSide, TileStacked, FlipAroundX, FlipAroundY, SideTop, SideBottom, ViewFit, ViewIso, ViewZ, ViewX, ViewY, Play, Pause, Step, End, Rewind, Pin, Collapse, Doc, Folder, Sample, TextCurve, Dimension, Trim, Fillet, Validate, CopyAlong, Nest, TpPrism, TpTexture, TpMoulding, Eye, EyeOff, Locked, Unlocked, Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes,
+                New, Open, Save, Import, Export, SelectAll, Cut, Copy, Paste, Undo, Redo, Circle, Ellipse, Rect, Polygon, Star, Lines, Arc, Curve, Spiral, Text, Measure, Move, Scale, Rotate, Mirror, Align, Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete, Offset, BlockCopy, CircularCopy, Dome, Layer, Up, Down, TpProfile, TpPocket, TpDrill, TpEngrave, TpVCarve, TpRough, TpFinish, Tools, Edit, Duplicate, Trash, Clock, Preview, Recalc, SaveTp, Snap, SnapObjects, Grid, Pan, ZoomBox, ZoomFit, ZoomSel, ShowVectors, ShowPaths, ShowModel, TileSide, TileStacked, FlipAroundX, FlipAroundY, SideTop, SideBottom, ViewFit, ViewIso, ViewZ, ViewX, ViewY, Play, Pause, Step, End, Rewind, Pin, Collapse, Doc, Folder, Sample, TextCurve, Dimension, Trim, Fillet, Validate, CopyAlong, Nest, TpPrism, TpTexture, TpMoulding, Eye, EyeOff, Locked, Unlocked, Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes, Machine,
             ]
         };
         for icon in shown {

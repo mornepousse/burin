@@ -2490,6 +2490,7 @@ impl App {
             RightMode::Preview => 2,
             RightMode::Material(_) => 3,
             RightMode::Save => 4,
+            RightMode::Machines => 5,
         };
         let left = match self.left {
             LeftForm::Job { .. } => 2,
@@ -2612,10 +2613,12 @@ impl App {
                 (0, Icon::TpPocket, crate::i18n::tr("Toolpath list"), theme::HUE_AMBER()),
                 (1, Icon::Preview, crate::i18n::tr("Toolpath preview"), theme::HUE_BLUE()),
                 (2, Icon::SaveTp, crate::i18n::tr("Machine files"), theme::HUE_GREEN()),
+                (3, Icon::Machine, crate::i18n::tr("CNC machines"), theme::HUE_VIOLET()),
             ];
             let showing = match self.right {
                 RightMode::Preview => 1,
                 RightMode::Save => 2,
+                RightMode::Machines => 3,
                 _ => 0,
             };
             let mut y = whole.top() + 8.0;
@@ -2645,6 +2648,7 @@ impl App {
                                 self.view3d = true;
                             }
                             2 => self.right = RightMode::Save,
+                            3 => self.right = RightMode::Machines,
                             // Back to the list, unless a form is half filled in.
                             _ if !matches!(self.right, RightMode::Op { .. } | RightMode::Material(_)) => self.right = RightMode::List,
                             _ => {}
@@ -3443,6 +3447,7 @@ impl App {
                     self.toolpath_list(&mut child);
                 }
                 RightMode::Material(backup) => self.material_form(&mut child, backup),
+                RightMode::Machines => self.machines_panel(&mut child),
             }
             crate::icons::set_tint(None);
         });
@@ -4300,7 +4305,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                         ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
                     }
                 }
-                ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. The real time depends on your machine.")).size(11.5));
+                match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
+                    Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
+                    None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. The real time depends on your machine.")).size(11.5)),
+                };
             });
             self.time_open = open;
         }

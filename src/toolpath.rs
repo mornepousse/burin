@@ -5334,6 +5334,69 @@ pub fn estimate_with(moves: &[Move], tool: &Tool, rapid_rate: f64, dwell: f64, s
     (working * 60.0 * TIME_ALLOWANCE).trunc() + fast * 60.0 + paused
 }
 
+/// Machining time, in seconds, worked out the way a machine moves: each move at its rate (the
+/// feed, the plunge, or the fast rate; never past `max_feed`, 0 for none), speeding up and slowing
+/// down at `accel` (in the job's units a second squared), carrying its speed through gentle bends
+/// and slowing for sharp ones, stopping where it turns back or pauses. Rates are a minute.
+pub fn estimate_moving(moves: &[Move], tool: &Tool, rapid_rate: f64, max_feed: f64, accel: f64, dwell: f64, slow: Option<&SlowMoves>) -> f64 {
+    if accel <= 0.0 {
+        return estimate_with(moves, tool, rapid_rate, dwell, slow);
+    }
+    let cap = |r: f64| if max_feed > 0.0 { r.min(max_feed) } else { r };
+    // Each move: its length, its top speed (a second) and its direction.
+    let mut legs: Vec<(f64, f64, [f64; 3])> = Vec::new();
+    let mut paused = 0.0;
+    let mut stops: Vec<bool> = Vec::new();
+    for (i, w) in moves.windows(2).enumerate() {
+        let (a, b) = (w[0].p, w[1].p);
+        let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if length < 1e-12 {
+            continue;
+        }
+        let flat = d[0].hypot(d[1]);
+        let rate = if w[1].rapid { rapid_rate } else if flat < 1e-9 && d[2] < 0.0 { cap(tool.plunge) } else { cap(tool.feed * SlowMoves::share_at(slow, b)) };
+        let pause = !w[1].rapid && flat < 1e-9 && moves.get(i + 2).is_some_and(|n| n.rapid);
+        if pause {
+            paused += dwell;
+        }
+        legs.push((length, rate.max(1e-4) / 60.0, [d[0] / length, d[1] / length, d[2] / length]));
+        stops.push(pause);
+    }
+    let n = legs.len();
+    if n == 0 {
+        return paused;
+    }
+    // The fastest speed through each joint: the slower leg's, less as the turn sharpens.
+    let mut joint = vec![0.0; n + 1];
+    for i in 1..n {
+        let (u, w) = (legs[i - 1].2, legs[i].2);
+        let cos = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+        let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > 1e-9;
+        joint[i] = if stops[i - 1] { 0.0 } else { legs[i - 1].1.min(legs[i].1) * cos.clamp(0.0, 1.0).powi(if changes_kind { 2 } else { 4 }) };
+    }
+    // What can be reached speeding up from the start, then slowing down to each stop.
+    for i in 0..n {
+        joint[i + 1] = joint[i + 1].min((joint[i] * joint[i] + 2.0 * accel * legs[i].0).sqrt());
+    }
+    for i in (0..n).rev() {
+        joint[i] = joint[i].min((joint[i + 1] * joint[i + 1] + 2.0 * accel * legs[i].0).sqrt());
+    }
+    let mut time = paused;
+    for (i, (length, top, _)) in legs.iter().enumerate() {
+        let (u, w) = (joint[i], joint[i + 1]);
+        let peak = ((2.0 * accel * length + u * u + w * w) / 2.0).sqrt();
+        time += if peak <= *top {
+            (2.0 * peak - u - w) / accel
+        } else {
+            let up = (top * top - u * u) / (2.0 * accel);
+            let down = (top * top - w * w) / (2.0 * accel);
+            (top - u) / accel + (top - w) / accel + (length - up - down).max(0.0) / top
+        };
+    }
+    time
+}
+
 pub struct PostSettings {
     pub inches: bool,
     /// Where the machine's origin sits, in job coordinates.
@@ -7220,6 +7283,30 @@ mod tests {
 
     fn circle_at(c: P, r: f64) -> Path {
         Path::closed(circle(c, r))
+    }
+
+    #[test]
+    fn the_time_follows_acceleration() {
+        let mut tool = default_tools().remove(0);
+        tool.feed = 600.0;
+        tool.plunge = 600.0;
+        let mv = |x: f64, y: f64| Move { p: [x, y, -1.0], rapid: false, join: false };
+        // A straight 100 long at 10 a second: 10 s, plus the time to speed up and slow down.
+        let straight = [mv(0.0, 0.0), mv(50.0, 0.0), mv(100.0, 0.0)];
+        let t = estimate_moving(&straight, &tool, 6000.0, 0.0, 100.0, 0.0, None);
+        assert!((t - (10.0 + 10.0 / 100.0)).abs() < 1e-6, "{t}");
+        // A square: it stops at each corner, so it takes longer than its length alone.
+        let square = [mv(0.0, 0.0), mv(25.0, 0.0), mv(25.0, 25.0), mv(0.0, 25.0), mv(0.0, 0.0)];
+        let t2 = estimate_moving(&square, &tool, 6000.0, 0.0, 100.0, 0.0, None);
+        assert!((t2 - (10.0 + 4.0 * 0.1)).abs() < 1e-6, "{t2}");
+        // A gentle curve keeps its speed.
+        let curve: Vec<Move> = (0..=100).map(|k| { let a = k as f64 / 100.0 * 0.5; mv(100.0 * a.cos(), 100.0 * a.sin()) }).collect();
+        let len: f64 = curve.windows(2).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum();
+        let t3 = estimate_moving(&curve, &tool, 6000.0, 0.0, 100.0, 0.0, None);
+        assert!(t3 < len / 10.0 + 0.2, "{t3} vs {}", len / 10.0);
+        // A machine slower than the feed caps it.
+        let t4 = estimate_moving(&straight, &tool, 6000.0, 300.0, 100.0, 0.0, None);
+        assert!((t4 - (20.0 + 5.0 / 100.0)).abs() < 1e-6, "{t4}");
     }
 
     #[test]

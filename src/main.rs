@@ -47,6 +47,7 @@ mod guides;
 mod tpgroups;
 mod varcopy;
 mod filletmarks;
+mod machines;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1685,6 +1686,22 @@ fn open_state(app: &mut App, state: &str) {
             app.view3d = false;
             app.open_array_form();
         }
+        // The CNC machines tab: two machines, the first in use, its form open.
+        "machines" => {
+            app.load_sample();
+            app.view3d = false;
+            app.set_persona(app::Persona::Machining);
+            app.right_open = true;
+            app.right = RightMode::Machines;
+            let mut m = machines::MachineProfile::new("Atelier 600", &app.post_name(1));
+            m.travel = [600.0, 400.0, 90.0];
+            m.notes = "Broche 2,2 kW".into();
+            let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
+            (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) = ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
+            app.machines = vec![m, small];
+            // Set here rather than with use_machine, which would keep them on this computer.
+            (app.machine_chosen, app.machine_edit, app.post_index) = (Some(0), Some(0), 1);
+        }
         "merge" => {
             app.load_sample();
             app.view3d = false;
@@ -1849,6 +1866,7 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
             // The picture to save has to be the finished one.
             app.surface_in_background = screenshot.is_none();
             app.restore_posts();
+            app.restore_machines();
             // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
             let quiet = screenshot.is_some() && !state.as_deref().is_some_and(|s| s == "lasttime");
             app.data_dir = if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };
