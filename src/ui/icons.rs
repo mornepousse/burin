@@ -220,7 +220,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
                 })
                 .collect();
             line(&curve, SKY, 2.2);
-            line(&[(k * -8.0, -5.0), (k * -6.5, 2.5), (k * -1.0, -1.0)], BLUE, 1.6);
+            line(&[(k * -8.0, -5.0), (k * -6.5, 2.5), (-k, -1.0)], BLUE, 1.6);
         }
         Icon::Circle => {
             p.circle_filled(at(0.0, 0.0), 8.5 * s, wash(TEAL));
@@ -592,7 +592,7 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::Up | Icon::Down => {
             let k = if icon == Icon::Up { 1.0 } else { -1.0 };
-            let pts = [(0.0, -9.0 * k), (8.0, -1.0 * k), (3.0, -1.0 * k), (3.0, 8.0 * k), (-3.0, 8.0 * k), (-3.0, -1.0 * k), (-8.0, -1.0 * k)];
+            let pts = [(0.0, -9.0 * k), (8.0, -k), (3.0, -k), (3.0, 8.0 * k), (-3.0, 8.0 * k), (-3.0, -k), (-8.0, -k)];
             closed(&pts, Color32::from_gray(190), 1.2);
         }
         Icon::TpProfile => {
