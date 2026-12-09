@@ -1,5 +1,6 @@
 //! A board seen as layers in the carve preview: coats of paint on top, or plies that repeat down
-//! the board, so a carving shows which layer each cut reaches. Burin's own extra.
+//! the board, so a carving shows which layer each cut reaches; or a thin board lit from behind,
+//! as a lithophane looks hanging in a window. Burin's own extra.
 
 use serde::{Deserialize, Serialize};
 
@@ -27,6 +28,9 @@ pub enum LayerKind {
     Painted,
     /// The coats over and over again, all the way down.
     Laminated,
+    /// Lit from behind: the light that comes through what is left of the board. The one coat
+    /// holds the lamp's colour and the thickness that lets half of its light through.
+    Backlit,
 }
 
 impl BoardLayers {
@@ -36,7 +40,7 @@ impl BoardLayers {
 
     /// The colour at `depth` below the top, or None where the board's own material shows.
     pub fn colour_at(&self, depth: f64) -> Option<[u8; 3]> {
-        if self.is_plain() || depth < 0.0 {
+        if self.is_plain() || depth < 0.0 || self.kind == LayerKind::Backlit {
             return None;
         }
         let total: f64 = self.coats.iter().map(|c| c.thickness.max(0.0)).sum();
@@ -53,6 +57,23 @@ impl BoardLayers {
             }
         }
         self.coats.last().map(|c| c.colour)
+    }
+
+    /// What shows through `left` of material, lit from behind: the lamp's colour, halved for each
+    /// half-light thickness it crosses. None unless the board is lit from behind.
+    pub fn glow(&self, left: f64) -> Option<[f32; 3]> {
+        if self.kind != LayerKind::Backlit || self.is_plain() {
+            return None;
+        }
+        let lamp = self.coats[0];
+        let through = 0.5f64.powf(left.max(0.0) / lamp.thickness) as f32;
+        Some(lamp.colour.map(|v| v as f32 * through))
+    }
+
+    /// A lamp behind the board to start from: warm white, half the light through a quarter of the
+    /// board, so a lithophane's thin and thick parts show clearly apart.
+    pub fn backlit(thickness: f64) -> Self {
+        BoardLayers { kind: LayerKind::Backlit, coats: vec![Coat { thickness: thickness / 4.0, colour: [255, 236, 200] }] }
     }
 
     /// A painted top to start from: one coat, a fiftieth of the board's thickness.
@@ -85,6 +106,17 @@ mod tests {
         assert_eq!(l.colour_at(1.5), Some(b));
         assert_eq!(l.colour_at(2.5), Some(a));
         assert_eq!(l.colour_at(9.5), Some(b));
+    }
+
+    #[test]
+    fn a_thin_spot_lets_more_light_through_than_a_thick_one() {
+        let l = BoardLayers::backlit(2.0);
+        let thin = l.glow(0.5).unwrap();
+        let thick = l.glow(2.5).unwrap();
+        assert!(thin[0] > thick[0] * 8.0, "{thin:?} {thick:?}");
+        assert!((l.glow(0.5).unwrap()[0] - 127.5).abs() < 0.01, "half the light through half a millimetre");
+        assert_eq!(l.colour_at(1.0), None, "a lit board has no coloured layers");
+        assert_eq!(BoardLayers::painted(3.0).glow(1.0), None);
     }
 
     #[test]

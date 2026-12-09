@@ -350,6 +350,7 @@ pub(crate) enum Pic {
     BoardPlain,
     BoardPainted,
     BoardLaminated,
+    BoardBacklit,
     /// Open lines: passes there and back; started from the nearer end.
     OpenThereAndBack,
     OpenEitherWay,
@@ -990,7 +991,7 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
 fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
-        Pic::BoardPlain | Pic::BoardPainted | Pic::BoardLaminated => {
+        Pic::BoardPlain | Pic::BoardPainted | Pic::BoardLaminated | Pic::BoardBacklit => {
             // The board's edge, with a V cut down into it showing what lies below the top.
             let wood = Color32::from_rgb(200, 160, 110);
             let bands: Vec<(f32, f32, Color32)> = match pic {
@@ -1000,6 +1001,11 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             };
             for (top, bottom, colour) in bands {
                 p.rect_filled(Rect::from_two_pos(at(0.05, top), at(0.95, bottom)), 0.0, colour);
+            }
+            if pic == Pic::BoardBacklit {
+                // A lamp below; its light comes up through the thin bottom of the cut.
+                p.circle_filled(at(0.5, 0.97), 0.06 * r.width(), Color32::from_rgb(255, 225, 140));
+                p.rect_filled(Rect::from_two_pos(at(0.44, 0.7), at(0.56, 0.9)), 0.0, Color32::from_rgba_unmultiplied(255, 240, 190, 200));
             }
             let notch = vec![at(0.35, 0.3), at(0.5, 0.7), at(0.65, 0.3)];
             p.add(Shape::convex_polygon(notch, theme::PANEL(), Stroke::NONE));
@@ -3801,17 +3807,35 @@ impl App {
             LayerKind::Plain => 0,
             LayerKind::Painted => 1,
             LayerKind::Laminated => 2,
+            LayerKind::Backlit => 3,
         };
         ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
-        if let Some(k) = pictured_pills(ui, &[(Some(Pic::BoardPlain), crate::i18n::tr("one material")), (Some(Pic::BoardPainted), crate::i18n::tr("painted")), (Some(Pic::BoardLaminated), crate::i18n::tr("plies"))], chosen) {
+        if let Some(k) = pictured_pills(ui, &[(Some(Pic::BoardPlain), crate::i18n::tr("one material")), (Some(Pic::BoardPainted), crate::i18n::tr("painted")), (Some(Pic::BoardLaminated), crate::i18n::tr("plies")), (Some(Pic::BoardBacklit), crate::i18n::tr("lit from behind"))], chosen) {
             *layers = match k {
                 1 if layers.kind != LayerKind::Painted => BoardLayers::painted(thickness),
                 2 if layers.kind != LayerKind::Laminated => BoardLayers::laminated(thickness),
+                3 if layers.kind != LayerKind::Backlit => BoardLayers::backlit(thickness),
                 0 => BoardLayers::default(),
                 _ => layers.clone(),
             };
         }
         if layers.kind == LayerKind::Plain {
+            return;
+        }
+        if layers.kind == LayerKind::Backlit {
+            explain(ui, Pic::BoardBacklit, crate::i18n::tr("A lamp behind the board, as a lithophane is seen: thin spots glow, thick ones stay dark. Burin's own extra."));
+            if let Some(lamp) = layers.coats.first_mut() {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Lamp"));
+                    ui.color_edit_button_srgb(&mut lamp.colour);
+                });
+                ui.label(crate::i18n::tr("Half the light gets through"));
+                ui.horizontal(|ui| {
+                    crate::ui::number(ui, &mut lamp.thickness, 54.0);
+                    lamp.thickness = lamp.thickness.max(0.0);
+                    ui.label(unit);
+                });
+            }
             return;
         }
         explain(ui, if layers.kind == LayerKind::Painted { Pic::BoardPainted } else { Pic::BoardLaminated }, if layers.kind == LayerKind::Painted {

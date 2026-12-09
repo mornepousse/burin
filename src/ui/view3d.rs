@@ -938,6 +938,10 @@ impl Scene<'_> {
 
     fn colour(&self, hit: Hit) -> [f32; 3] {
         let [x, y, z] = hit.p;
+        // Lit from behind: only the light coming through what is left below this spot shows.
+        if let Some(glow) = self.layers.glow((z - self.baked.floor) as f64) {
+            return glow;
+        }
         let mut base = match self.wood {
             Some(table) => table.at(x, y + z * GRAIN_PER_DEPTH),
             None => self.solid,
@@ -1927,6 +1931,18 @@ mod tests {
             deg += 0.1;
         }
         assert!(worst < 0.02, "brightness jumps by {worst} between neighbouring spots");
+    }
+
+    #[test]
+    fn lit_from_behind_the_thin_floor_of_a_pocket_glows_brighter_than_the_top() {
+        let baked = surface(40_000, |x, y| inside(x, y, 3.0, 7.0).then_some(-0.4));
+        let lamp = crate::layers::BoardLayers::backlit(0.5);
+        let mut s = scene(&baked);
+        s.layers = &lamp;
+        let floor = s.colour(s.trace(s.proj.project(5.0, 5.0, -0.4)).unwrap());
+        let top = s.colour(s.trace(s.proj.project(1.0, 1.0, 0.0)).unwrap());
+        // 0.1 left against 0.5, the light halving every 0.125.
+        assert!(floor[0] > top[0] * 8.0, "floor {floor:?} top {top:?}");
     }
 
     #[test]

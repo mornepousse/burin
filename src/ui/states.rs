@@ -762,9 +762,13 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
         // with its form open.
-        "photo" | "photo3d" | "painted3d" | "plies3d" => {
+        "photo" | "photo3d" | "painted3d" | "plies3d" | "lithophane3d" => {
             app.new_file();
             app.confirm_job();
+            if state == "lithophane3d" {
+                // A lithophane's thin board: the carving goes most of the way through.
+                app.doc.job.thickness = if app.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
+            }
             let file = std::env::temp_dir().join("burin-photo-sample.png");
             let _ = invented_picture().save(&file);
             if app.import_bitmap(&file).is_ok() {
@@ -773,12 +777,22 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.doc.bitmaps[0].width = w;
                 app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
                 app.start_op(toolpath::OpKind::Photo);
+                if state == "lithophane3d" {
+                    // Light parts thin, so they glow.
+                    if let RightMode::Op { op, .. } = &mut app.right {
+                        if let Some(photo) = op.photo.as_mut() {
+                            photo.light_deep = true;
+                        }
+                    }
+                }
                 app.calculate_op();
                 // The same carving on a painted board, or on plies.
                 if state == "painted3d" {
                     app.doc.job.layers = layers::BoardLayers::painted(app.doc.job.thickness);
                 } else if state == "plies3d" {
                     app.doc.job.layers = layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
+                } else if state == "lithophane3d" {
+                    app.doc.job.layers = layers::BoardLayers::backlit(app.doc.job.thickness);
                 }
                 if state != "photo" {
                     app.right_open = true;
