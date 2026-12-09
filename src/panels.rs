@@ -2099,7 +2099,16 @@ impl App {
                 let before = self.post_index;
                 // Burin's own formats, those that come with it as files, then the person's files.
                 let rows: Vec<(usize, String, bool)> = self.post_order().into_iter().map(|i| (i, self.post_name(i), self.is_loaded_post(i))).collect();
+                let recent: Vec<(usize, String)> = self.recent_post_places().into_iter().map(|i| (i, self.post_name(i))).collect();
                 egui::ComboBox::from_id_salt("post").selected_text(self.post_name(self.post_index)).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+                    // The ones chosen last first, then the whole list.
+                    if !recent.is_empty() {
+                        ui.label(RichText::new(crate::i18n::tr("Used lately")).size(11.0).color(theme::MUTED()));
+                        for (i, name) in &recent {
+                            ui.selectable_value(&mut self.post_index, *i, name.as_str());
+                        }
+                        ui.separator();
+                    }
                     let mut group = 0;
                     for (i, name, loaded) in &rows {
                         let now = if *i < POSTS.len() { 0 } else if *loaded { 2 } else { 1 };
@@ -2111,6 +2120,7 @@ impl App {
                     }
                 });
                 if self.post_index != before {
+                    self.note_recent_post();
                     self.remember_posts();
                     // Files for this machine use arcs; it can still be turned off below.
                     if self.is_planetcnc() {
@@ -2382,6 +2392,9 @@ impl App {
             let text = self.gcode_text_named(only, &stem).unwrap_or_default();
             let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
             let written = crate::platform::write(&path, bytes);
+            if written.is_ok() {
+                self.note_recent_post();
+            }
             crate::pieces::report_written(self, &path, written);
         }
     }
@@ -3045,6 +3058,10 @@ impl App {
                         t.kind = kinds[k];
                     }
                     ui.add(TextEdit::multiline(&mut t.notes).desired_rows(2).desired_width(340.0).hint_text(crate::i18n::tr("Notes")));
+                    // Web addresses in the notes (where the tool was bought, its data sheet) open in the browser.
+                    for link in web_links(&t.notes) {
+                        ui.hyperlink_to(RichText::new(&link).size(11.5), &link);
+                    }
                     ui.add_space(4.0);
                     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Its size"));
                     ui.horizontal(|ui| {
@@ -3285,6 +3302,16 @@ fn flute_cards(ui: &mut Ui, op: &mut Op) {
             op.flute_ramp = share as f64;
         }
     });
+}
+
+/// The web addresses in a text: words starting with http:// or https://, without the punctuation
+/// that ends a sentence.
+pub(crate) fn web_links(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .filter(|w| w.starts_with("http://") || w.starts_with("https://"))
+        .map(|w| w.trim_end_matches(['.', ',', ';', ':', ')', '!', '?']).to_string())
+        .filter(|w| w.len() > 10)
+        .collect()
 }
 
 /// The spacing of copies in a grid, the same in Copies in a grid and Copy with variables: the space

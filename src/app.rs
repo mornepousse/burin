@@ -1398,6 +1398,8 @@ pub struct App {
     pub post_index: usize,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
     pub loaded_posts: Vec<crate::postp::PostDef>,
+    /// The post processors chosen last, newest first (5 at most), at the top of the list.
+    pub recent_posts: Vec<String>,
     /// The CNC machines kept on this computer, the one in use and the one whose form is open.
     pub machines: Vec<crate::machines::MachineProfile>,
     pub machine_chosen: Option<usize>,
@@ -1933,6 +1935,7 @@ impl Default for App {
             // The first of the list that writes millimetres.
             post_index: usize::from(!cfg!(test)),
             loaded_posts: Vec::new(),
+            recent_posts: Vec::new(),
             machines: Vec::new(),
             machine_chosen: None,
             machine_edit: None,
@@ -2310,6 +2313,24 @@ impl App {
         }
     }
 
+    /// Puts the chosen post processor first among the recent ones.
+    pub fn note_recent_post(&mut self) {
+        let name = self.post_name(self.post_index);
+        self.recent_posts.retain(|n| *n != name);
+        self.recent_posts.insert(0, name);
+        self.recent_posts.truncate(5);
+        if !cfg!(test) {
+            if let Some(file) = settings_file("recent-posts.txt") {
+                let _ = crate::platform::write(file, self.recent_posts.join("\n"));
+            }
+        }
+    }
+
+    /// The recent post processors still in the list: their places in it.
+    pub fn recent_post_places(&self) -> Vec<usize> {
+        self.recent_posts.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
+    }
+
     /// Keeps the list for next time: the chosen name first, then the files.
     pub fn remember_posts(&self) {
         if cfg!(test) {
@@ -2329,6 +2350,9 @@ impl App {
     pub fn restore_posts(&mut self) {
         if cfg!(test) {
             return;
+        }
+        if let Some(recent) = settings_file("recent-posts.txt").and_then(|f| crate::platform::read_to_string(f).ok()) {
+            self.recent_posts = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
         }
         let Some(text) = post_list_file().and_then(|f| crate::platform::read_to_string(f).ok()) else { return };
         let mut lines = text.lines();

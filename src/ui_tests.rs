@@ -10141,3 +10141,23 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
         }
     }
 }
+
+/// The post processors chosen last come first in the list, the newest at the top, five at most.
+#[test]
+fn recent_post_processors_come_first() {
+    let mut h = square_with_profile();
+    for k in [2, 3, 2, 4, 5, 6, 0] {
+        h.state_mut().post_index = k;
+        h.state_mut().note_recent_post();
+    }
+    assert_eq!(h.state().recent_post_places(), vec![0, 6, 5, 4, 2], "newest first, no twice, five at most");
+    h.state_mut().right = RightMode::Save;
+    h.run();
+}
+
+/// Web addresses in a tool's notes become links.
+#[test]
+fn web_addresses_in_tool_notes_are_found() {
+    let found = crate::panels::web_links("Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com");
+    assert_eq!(found, ["https://example.com/bits/6mm", "http://example.org/sheet.pdf"]);
+}

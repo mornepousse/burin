@@ -807,6 +807,12 @@ fn open_state(app: &mut App, state: &str) {
             app.right_open = true;
             app.start_op(toolpath::OpKind::Profile);
             app.open_tool_list(Some(0));
+            // A link in the first tool's notes, shown under them.
+            if let Some(tools) = app.tool_edit.as_mut() {
+                if let Some(t) = tools.get_mut(app.tool_index) {
+                    t.notes = "Bought at https://example.com/end-mills".into();
+                }
+            }
         }
         // The models to start from.
         "plaque" => app.load_starter(starters::Starter::Plaque),

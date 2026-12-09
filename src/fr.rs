@@ -2509,4 +2509,5 @@ pub const FR: &[(&str, &str)] = &[
     ("Staggered, if wanted", "En quinconce, si besoin"),
     ("Each row, across (X)", "Chaque rangée, en X"),
     ("Each column, up (Y)", "Chaque colonne, en Y"),
+    ("Used lately", "Utilisés récemment"),
 ];
