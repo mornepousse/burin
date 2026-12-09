@@ -49,7 +49,7 @@ impl eframe::App for Program {
             }
         }
         // A picture of the window for a report, which may come to want it.
-        if let Some(slot) = self.app.want_picture.take() {
+        if let Some(slot) = self.app.report.want_picture.take() {
             ctx.request_screenshot(move |image| {
                 if let Ok(mut held) = slot.lock() {
                     *held = Some((*image).clone());

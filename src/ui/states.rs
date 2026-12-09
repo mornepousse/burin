@@ -1444,11 +1444,11 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "feedback" => {
             app.load_sample();
             app.view3d = false;
-            app.issues_page = Some("https://example.org/issues/new".into());
+            app.report.issues_page = Some("https://example.org/issues/new".into());
             let ctx = egui::Context::default();
             app.open_feedback(&ctx, None);
-            app.want_picture = None;
-            if let Some(form) = &mut app.feedback {
+            app.report.want_picture = None;
+            if let Some(form) = &mut app.report.form {
                 form.title = "Le perçage saute un trou".into();
                 form.text = "Sur un cercle de 6 mm, le troisième trou est oublié.".into();
             }

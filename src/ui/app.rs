@@ -1793,16 +1793,8 @@ pub struct App {
     /// Kept for the session.
     pub print_setup: crate::printing::PrintSetup,
     pub help_page: usize,
-    /// The form for telling the author something, and where drafts go.
-    pub feedback: Option<crate::feedback::FeedbackForm>,
-    pub issues_page: Option<String>,
-    /// Where reports go by mail (`feedback::REPORT_ADDRESS`).
-    pub report_address: Option<String>,
-    /// Where Send posts reports (`feedback::RELAY`).
-    pub report_relay: Option<String>,
-    /// The last draft's address, for checking what it would say.
-    pub last_draft: Option<String>,
-    pub want_picture: Option<std::sync::Arc<std::sync::Mutex<Option<egui::ColorImage>>>>,
+    /// Telling the author something: the form, and where what it makes goes.
+    pub report: crate::feedback::ReportState,
     /// The reports of Burin stopping by itself, and the window that lists them.
     pub crashes: crate::crash::CrashState,
     /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
@@ -2220,12 +2212,7 @@ impl Default for App {
             print_setup_open: false,
             print_setup: Default::default(),
             help_page: 0,
-            feedback: None,
-            issues_page: crate::feedback::ISSUES_PAGE.map(str::to_string),
-            report_address: crate::feedback::REPORT_ADDRESS.map(str::to_string),
-            report_relay: crate::feedback::RELAY.map(str::to_string),
-            last_draft: None,
-            want_picture: None,
+            report: Default::default(),
             crashes: Default::default(),
             data_dir: None,
             unsaved: Default::default(),

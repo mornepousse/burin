@@ -179,12 +179,39 @@ impl FeedbackForm {
     }
 }
 
+/// Telling the author something: the form, and where what it makes goes.
+pub struct ReportState {
+    /// The form for telling the author something, and where drafts go.
+    pub form: Option<crate::feedback::FeedbackForm>,
+    pub issues_page: Option<String>,
+    /// Where reports go by mail (`feedback::REPORT_ADDRESS`).
+    pub address: Option<String>,
+    /// Where Send posts reports (`feedback::RELAY`).
+    pub relay: Option<String>,
+    /// The last draft's address, for checking what it would say.
+    pub last_draft: Option<String>,
+    pub want_picture: Option<std::sync::Arc<std::sync::Mutex<Option<egui::ColorImage>>>>,
+}
+
+impl Default for ReportState {
+    fn default() -> Self {
+        ReportState {
+            form: None,
+            issues_page: crate::feedback::ISSUES_PAGE.map(str::to_string),
+            address: crate::feedback::REPORT_ADDRESS.map(str::to_string),
+            relay: crate::feedback::RELAY.map(str::to_string),
+            last_draft: None,
+            want_picture: None,
+        }
+    }
+}
+
 impl App {
     pub fn open_feedback(&mut self, ctx: &egui::Context, crash: Option<Report>) {
         let picture = Arc::new(Mutex::new(None));
         let title = crash.as_ref().map_or(String::new(), Report::headline);
         let text = if crash.is_some() { tr("What were you doing when it stopped?").to_string() } else { String::new() };
-        self.feedback = Some(FeedbackForm {
+        self.report.form = Some(FeedbackForm {
             kind: Kind::Problem,
             title,
             text,
@@ -196,12 +223,12 @@ impl App {
             sent: false,
         });
         // Taken at once, so the picture shows the work rather than this form.
-        self.want_picture = Some(picture);
+        self.report.want_picture = Some(picture);
         ctx.request_repaint();
     }
 
     pub(crate) fn feedback_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.feedback.take() else { return };
+        let Some(mut form) = self.report.form.take() else { return };
         let details = self.support_text();
         let mut open = true;
         egui::Window::new(tr("Send Feedback")).id(egui::Id::unique("feedback")).open(&mut open).collapsible(false).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
@@ -230,8 +257,8 @@ impl App {
                 });
             });
             ui.add_space(4.0);
-            let by_mail = self.report_address.clone();
-            let relay = self.report_relay.clone();
+            let by_mail = self.report.address.clone();
+            let relay = self.report.relay.clone();
             let note = if relay.is_some() {
                 tr("Nothing leaves until you press Send. Then exactly the text shown above goes to Burin's author over the internet, and nothing else: your job and its file names are never in it.")
             } else if by_mail.is_some() {
@@ -264,7 +291,7 @@ impl App {
                         let answer = Arc::new(Mutex::new(None));
                         form.sending = Some(answer.clone());
                         form.said = None;
-                        self.last_draft = Some(message.clone());
+                        self.report.last_draft = Some(message.clone());
                         let ctx = ui.ctx().clone();
                         std::thread::spawn(move || {
                             let result = post_report(&url, &message);
@@ -290,11 +317,11 @@ impl App {
                         } else {
                             form.said = Some(tr("The message is open in your mail program. Send it when you're happy with it.").to_string());
                         }
-                        self.last_draft = Some(link.clone());
+                        self.report.last_draft = Some(link.clone());
                         ui.ctx().open_url(egui::OpenUrl::same_tab(link));
                     }
                 }
-                if let Some(page) = self.issues_page.clone().filter(|_| by_mail.is_none()) {
+                if let Some(page) = self.report.issues_page.clone().filter(|_| by_mail.is_none()) {
                     if ui.add_enabled(ready, egui::Button::new(tr("Open a Draft in the Browser"))).clicked() {
                         crash::note("Open a Draft in the Browser");
                         let (address, too_long) = draft_address(&page, &form.title_of_draft(), &body);
@@ -304,7 +331,7 @@ impl App {
                         } else {
                             form.said = Some(tr("The draft is open in your browser. Submit it there when you're happy with it.").to_string());
                         }
-                        self.last_draft = Some(address.clone());
+                        self.report.last_draft = Some(address.clone());
                         ui.ctx().open_url(egui::OpenUrl::new_tab(address));
                     }
                 }
@@ -323,7 +350,7 @@ impl App {
                     }
                 }
             });
-            if self.issues_page.is_none() && self.report_address.is_none() && self.report_relay.is_none() {
+            if self.report.issues_page.is_none() && self.report.address.is_none() && self.report.relay.is_none() {
                 ui.label(RichText::new(tr("This copy of Burin doesn't know where to send drafts. Copy the text instead.")).size(12.0).color(theme::MUTED()));
             }
             if let Some(said) = &form.said {
@@ -331,7 +358,7 @@ impl App {
             }
         });
         if open {
-            self.feedback = Some(form);
+            self.report.form = Some(form);
         }
     }
 
