@@ -429,6 +429,8 @@ pub(crate) enum Pic {
     MoveTo,
     MoveBy,
     OffsetOut,
+    CornersRound,
+    CornersSharp,
     OffsetIn,
     AlignLeft,
     AlignCentreX,
@@ -896,6 +898,21 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             rect(0.6, 0.15, 0.9, 0.45, s);
             line(&[(0.3, 0.6), (0.6, 0.4)], s);
             line(&[(0.5, 0.4), (0.6, 0.4), (0.57, 0.5)], s);
+        }
+        Pic::CornersRound | Pic::CornersSharp => {
+            // A corner, and the outline around it.
+            line(&[(0.0, 0.5), (0.5, 0.5), (0.5, 1.0)], faint);
+            if pic == Pic::CornersSharp {
+                line(&[(0.0, 0.12), (0.88, 0.12), (0.88, 1.0)], s);
+            } else {
+                let round: Vec<(f32, f32)> = (0..=10)
+                    .map(|k| {
+                        let a = std::f32::consts::FRAC_PI_2 * k as f32 / 10.0;
+                        (0.5 + 0.38 * a.sin(), 0.5 - 0.38 * a.cos())
+                    })
+                    .collect();
+                line(&[&[(0.0, 0.12)][..], &round, &[(0.88, 1.0)]].concat(), s);
+            }
         }
         Pic::OffsetOut | Pic::OffsetIn => {
             let (inner, outer) = if pic == Pic::OffsetOut { (faint, s) } else { (s, faint) };

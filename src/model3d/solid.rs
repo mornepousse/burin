@@ -95,6 +95,27 @@ pub fn shrunk(loops: &[Vec<P>], inset: f64, arc_step: f64) -> Vec<Vec<P>> {
     out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
 }
 
+/// The region the closed loops enclose (even-odd) grown by `by` all round (shrunk below 0),
+/// exactly. Corners left open by that come out `sharp`, or rounded keeping `by` from the old
+/// corner, in steps straying no more than `sag` from the round.
+pub fn grown(loops: &[Vec<P>], by: f64, sharp: bool, sag: f64) -> Vec<Vec<P>> {
+    use i_overlay::mesh::float::outline::offset::OutlineOffset;
+    use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
+    let region = overlay(loops, &[], OverlayRule::Subject);
+    if region.is_empty() || by == 0.0 {
+        return loops_of(&region);
+    }
+    // Points sharper than this many degrees would run out endlessly: those are cut off square.
+    const POINTIEST: f64 = 15.0;
+    let join = if sharp {
+        LineJoin::Miter(POINTIEST.to_radians())
+    } else {
+        LineJoin::Round((2.0 * (1.0 - sag / by.abs()).clamp(0.5, 1.0).acos()).clamp(0.01, 0.4))
+    };
+    let out: Shapes = region.outline(&OutlineStyle::new(by).line_join(join));
+    out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
+}
+
 pub fn loops_of(shapes: &Shapes) -> Vec<Vec<P>> {
     shapes.iter().flatten().cloned().collect()
 }
@@ -951,4 +972,27 @@ pub fn stl_bytes(solid: &Solid) -> Vec<u8> {
         out.extend_from_slice(&[0u8; 2]);
     }
     out
+}
+
+#[cfg(test)]
+mod grown_tests {
+    use super::*;
+
+    #[test]
+    fn a_region_grows_and_shrinks_exactly() {
+        let square = vec![[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [0.0, 4.0]];
+        let hole = vec![[1.0, 1.0], [3.0, 1.0], [3.0, 3.0], [1.0, 3.0]];
+        let area = |loops: &[Vec<P>]| loops.iter().map(|l| signed_area(l)).sum::<f64>();
+        let sharp = grown(std::slice::from_ref(&square), 0.5, true, 0.005);
+        assert_eq!(sharp[0].len(), 4, "a square still: {sharp:?}");
+        assert!((area(&sharp) - 25.0).abs() < 1e-6);
+        let round = grown(std::slice::from_ref(&square), 0.5, false, 0.005);
+        let exact = 16.0 + 4.0 * 2.0 + std::f64::consts::PI * 0.25;
+        assert!((area(&round) - exact).abs() < 0.02 && round[0].len() > 12, "{} for {exact}", area(&round));
+        assert!((area(&grown(std::slice::from_ref(&square), -0.5, false, 0.005)) - 9.0).abs() < 1e-6, "inside, corners stay sharp");
+        // With a hole: it closes in as the outline goes out.
+        let ring = grown(&[square.clone(), hole], 0.5, true, 0.005);
+        assert!((area(&ring) - (25.0 - 1.0)).abs() < 1e-6, "{ring:?}");
+        assert!(grown(&[square], -2.5, false, 0.005).is_empty(), "nothing left");
+    }
 }

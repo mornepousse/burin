@@ -1,6 +1,6 @@
 //! The project document and everything that can be done to it, without any drawing code.
 
-use crate::geom::{self, BoolOp, Field, Path, P};
+use crate::geom::{self, BoolOp, Path, P};
 use crate::relief::{self, Combine, Component, Grid, Profile, Sim};
 use crate::toolpath::{self, blank_op, default_tools, Machine, Move, Op, OpKind, Tool};
 use serde::{Deserialize, Serialize};
@@ -1287,6 +1287,8 @@ pub struct XformForm {
     pub pivot: P,
     pub distance: f64,
     pub outward: bool,
+    /// An offset's outline has sharp corners, rather than round ones.
+    pub sharp_corners: bool,
     pub cols: usize,
     pub rows: usize,
     pub count: usize,
@@ -1381,6 +1383,7 @@ impl XformForm {
                 _ => job.width.min(job.height) * 0.025,
             },
             outward: true,
+            sharp_corners: false,
             cols: 2,
             rows: 2,
             count: if kind == Xform::CopyAlong { 6 } else { 12 },
@@ -3243,14 +3246,18 @@ impl App {
         self.translate_selected(dx, dy);
     }
 
-    pub fn offset_selected(&mut self, distance: f64, outward: bool) {
-        let paths = self.selected_paths();
-        let Some(field) = Field::build(&paths, distance.abs() + self.doc.job.width.min(self.doc.job.height) * 0.01, 900) else {
+    /// Draws the outline `distance` outside the selected closed shapes (or inside them), its
+    /// corners `sharp` or rounded.
+    pub fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
+        let loops: Vec<Vec<P>> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts).collect();
+        if loops.is_empty() {
             self.status = crate::i18n::tr("Offset needs a closed shape.").into();
             return;
-        };
-        let level = if outward { -distance.abs() } else { distance.abs() };
-        let loops = field.contours(level);
+        }
+        let by = if outward { distance.abs() } else { -distance.abs() };
+        // Rounds drawn to a two hundredth of a millimetre.
+        let sag = if self.doc.job.units == Units::Mm { geom::ARC_SAG } else { geom::ARC_SAG / 25.4 };
+        let loops = crate::solid::grown(&loops, by, sharp, sag);
         if loops.is_empty() {
             self.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;

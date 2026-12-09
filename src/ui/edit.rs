@@ -207,7 +207,7 @@ impl App {
                     [c[0] + x * k - y * s, c[1] + x * s + y * k]
                 });
             }
-            Xform::Offset => self.offset_selected(f.distance, f.outward),
+            Xform::Offset => self.offset_selected(f.distance, f.outward, f.sharp_corners),
             Xform::BlockCopy => self.array_copy(&f, lo, hi),
             Xform::CircularCopy => self.circular_copy(&f),
             Xform::CopyAlong => self.copy_along(&f),

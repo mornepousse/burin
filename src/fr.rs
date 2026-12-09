@@ -2150,6 +2150,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Join the ends with a curve", "Joindre les extrémités par une courbe"),
     ("Join the ends halfway", "Joindre les extrémités à mi-chemin"),
     ("The other size of each shape follows, so none is stretched.", "L'autre dimension de chaque forme suit : aucune n'est étirée."),
+    ("Round corners", "Arrondis"),
+    ("Sharp corners", "Vifs"),
     ("Edit its points", "Modifier ses points"),
     ("Closes this form and shows the shape's points, to move, add or take away (N).", "Ferme ce formulaire et montre les points de la forme, à déplacer, ajouter ou retirer (N)."),
     ("Two ends of lines", "Deux extrémités de lignes"),

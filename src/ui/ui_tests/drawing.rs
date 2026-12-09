@@ -1734,7 +1734,7 @@ fn what_is_made_from_a_piece_stays_in_it_and_one_shape_left_is_no_piece() {
     let third = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
     h.state_mut().doc.put_in_piece(&[third], piece);
     h.state_mut().selected = vec![outline, third];
-    h.state_mut().offset_selected(0.1, true);
+    h.state_mut().offset_selected(0.1, true, false);
     let offset = h.state().selected[0];
     assert_eq!(h.state().doc.vectors.iter().find(|v| v.id == offset).unwrap().piece, piece);
     // Deleting all but one ends the piece.

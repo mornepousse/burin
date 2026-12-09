@@ -1123,6 +1123,17 @@ impl App {
                         },
                     );
                     labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
+                    crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
+                    if let Some(k) = pictured_pills(
+                        ui,
+                        &[
+                            (Some(Pic::CornersRound), crate::i18n::tr("Round corners")),
+                            (Some(Pic::CornersSharp), crate::i18n::tr("Sharp corners")),
+                        ],
+                        usize::from(f.sharp_corners),
+                    ) {
+                        f.sharp_corners = k == 1;
+                    }
                 });
             }
             Xform::BlockCopy => self.xform_block_copy(ui, &mut f, unit, &mut apply_label),
