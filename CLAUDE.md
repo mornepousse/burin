@@ -11,6 +11,7 @@ cargo build                                               # the debug build
 cargo test --release                                      # all tests pass, none skipped to get there
 cargo check --release --target wasm32-unknown-unknown     # the web version still compiles
 cargo clippy --release --all-targets                      # says nothing; an #[allow] only with its reason beside it
+cargo fmt --check                                         # rustfmt.toml: 140 columns
 ```
 
 A picture of a screen: `target/release/burin --open <state> --screenshot out.png`, with
