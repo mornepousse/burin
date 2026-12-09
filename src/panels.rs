@@ -2395,6 +2395,10 @@ impl App {
                     op.stepover = (tool.dia * tool.stepover).max(1e-4);
                 }
                 op.tool = tool;
+            } else if target == 2 {
+                // Another, smaller clearing tool: the list stays largest first.
+                op.more_clearance.push(tool);
+                op.more_clearance.sort_by(|a, b| b.dia.total_cmp(&a.dia));
             } else {
                 op.clearance_tool = Some(tool);
             }
@@ -2633,16 +2637,32 @@ impl App {
                         op.clearance_tool = None;
                     }
                 }
-                match &op.clearance_tool {
-                    Some(t) => {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(t.label()).strong());
-                            if ui.small_button(crate::i18n::tr("Change...")).clicked() {
-                                self.open_tool_list(Some(1));
-                            }
-                        });
+                let Some(first) = op.clearance_tool.clone() else { return };
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(first.label()).strong());
+                    if ui.small_button(crate::i18n::tr("Change...")).clicked() {
+                        self.open_tool_list(Some(1));
                     }
-                    None => {}
+                });
+                // Smaller ones after it, each only where the one before couldn't reach.
+                let chain = op.clearing_chain();
+                let mut gone = None;
+                for (k, t) in op.more_clearance.iter().enumerate() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(tf!("then {}", t.label())).strong());
+                        if crate::ui::icon_button_saying(ui, Icon::Trash, crate::i18n::tr("Take this tool out"), crate::i18n::tr("Take this tool out"), true, false).clicked() {
+                            gone = Some(k);
+                        }
+                    });
+                    if !chain.iter().any(|c| c.same_cutter(t)) {
+                        ui.label(RichText::new(crate::i18n::tr("Not used: it has to be smaller than the one before and bigger than the toolpath's own tool.")).size(11.5).color(theme::WARNING));
+                    }
+                }
+                if let Some(k) = gone {
+                    op.more_clearance.remove(k);
+                }
+                if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Add a smaller one...")).on_hover_text(crate::i18n::tr("Each smaller tool clears only where the one before it couldn't reach: corners and narrow parts. The toolpath's own tool comes last.")).clicked() {
+                    self.open_tool_list(Some(2));
                 }
             });
         });

@@ -400,6 +400,10 @@ pub struct Op {
     /// A larger tool that clears the area first.
     #[serde(default)]
     pub clearance_tool: Option<Tool>,
+    /// Smaller clearing tools after that one, largest first: each clears only where the one
+    /// before it couldn't reach, and the toolpath's own tool only where the last couldn't.
+    #[serde(default)]
+    pub more_clearance: Vec<Tool>,
     /// Only cut around the wall: a larger tool has already cleared the rest.
     #[serde(default)]
     pub rest_only: bool,
@@ -3360,7 +3364,7 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             ring(e, radius, *z, previous);
             // Then what the larger tool couldn't reach: corners and slots too narrow for it, as
             // other CAM programs' rest machining does. Both tools are worked out in one go.
-            if let Some(big) = &op.clearance_tool {
+            if let Some(big) = &op.last_clearance() {
                 let big_r = big.dia / 2.0;
                 let rest = spots.get_or_insert_with(|| leftovers_after(&field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..], Some((big_r, big_r + op.allowance))));
                 e.retract();
@@ -4351,7 +4355,7 @@ fn vcarve(e: &mut Emit, op: &Op) {
         // With a clearing tool, the end mill also cuts where that tool can't get in: rings at
         // L + k * stepover (k from 1) below L + the clearing tool's radius, each only along the
         // parts of the shape too narrow for a disc of that size.
-        if let (Some(ct), true) = (&op.clearance_tool, op.flat_depth > 0.0) {
+        if let (Some(ct), true) = (&op.last_clearance(), op.flat_depth > 0.0) {
             let limit = reach + ct.dia / 2.0;
             let step = step_of(op).max(field.cell);
             let reached = middle_reach(&field, reach + step, limit);
@@ -4588,7 +4592,7 @@ fn profile_carve(e: &mut Emit, op: &Op) {
         // ring, rings only below the first ring's level and the clearing tool's radius, and only
         // where that tool can't get in, the middle line nearer than that (the
         // limit is L + the clearing tool's radius), as for an end mill.
-        let clearing_limit = op.clearance_tool.as_ref().filter(|_| n >= passes && op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
+        let clearing_limit = op.last_clearance().filter(|_| n >= passes && op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
         let reached = clearing_limit.map(|limit| middle_reach(&field, first + step, limit));
         let mut level = first;
         loop {
@@ -5645,6 +5649,24 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
     s
 }
 
+impl Op {
+    /// The clearing tools in the order they cut: the first one, then the smaller ones that are
+    /// still bigger than the toolpath's own tool, largest first. Each clears where the one before
+    /// it couldn't reach.
+    pub fn clearing_chain(&self) -> Vec<Tool> {
+        let Some(first) = &self.clearance_tool else { return Vec::new() };
+        let mut more: Vec<&Tool> = self.more_clearance.iter().filter(|t| t.dia < first.dia - 1e-9 && t.dia > self.tool.dia + 1e-9).collect();
+        more.sort_by(|a, b| b.dia.total_cmp(&a.dia));
+        more.dedup_by(|a, b| (a.dia - b.dia).abs() < 1e-9);
+        std::iter::once(first).chain(more).cloned().collect()
+    }
+
+    /// The last clearing tool: the one whose leftovers this toolpath's own tool cuts.
+    pub fn last_clearance(&self) -> Option<Tool> {
+        self.clearing_chain().pop()
+    }
+}
+
 pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<Path>) -> Op {
     let k = tool.dia / 0.25;
     let unit = if tool.metric { 25.4 } else { 1.0 };
@@ -5695,6 +5717,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         raster_along_x: true,
         paths,
         clearance_tool: None,
+        more_clearance: Vec::new(),
         rest_only: false,
         adaptive: false,
         raster_angle: 0.0,
@@ -8571,6 +8594,39 @@ mod tests {
         assert!(near_mid(&with_rest), "the slot is cleared");
         // The open room, which the large tool reaches, isn't cut again in its middle.
         assert!(!with_rest.iter().any(|m| !m.rapid && (m.p[0] - 2.0).abs() < 0.5 && (m.p[1] - 2.0).abs() < 0.5));
+    }
+
+    /// Several clearing tools, largest first: each smaller one clears only what the one before it
+    /// couldn't reach, and the toolpath's own tool only what the smallest couldn't.
+    #[test]
+    fn a_chain_of_clearing_tools_leaves_each_only_what_the_one_before_missed() {
+        let shape = Path::closed(vec![[0.0, 0.0], [4.0, 0.0], [4.0, 4.0], [2.25, 4.0], [2.25, 7.0], [1.75, 7.0], [1.75, 4.0], [0.0, 4.0]]);
+        let mut o = op(OpKind::Pocket, vec![shape]);
+        o.tool.dia = 0.125;
+        let tool = |dia: f64| Tool { dia, ..o.tool.clone() };
+        // Out of order, one too big, one smaller than the toolpath's own tool, one twice.
+        o.clearance_tool = Some(tool(1.0));
+        o.more_clearance = vec![tool(0.0625), tool(0.375), tool(1.5), tool(0.375)];
+        let chain: Vec<f64> = o.clearing_chain().iter().map(|t| t.dia).collect();
+        assert_eq!(chain, vec![1.0, 0.375], "largest first, only those in between");
+        assert_eq!(o.last_clearance().map(|t| t.dia), Some(0.375));
+        // The middle tool, after the big one: it clears the slot. A cut runs along the slot's
+        // middle when a cutting move near x = 2 passes through its middle stretch.
+        let near_mid = |moves: &[Move]| {
+            moves.windows(2).any(|w| {
+                let (p, q) = (w[0].p, w[1].p);
+                !w[1].rapid && q[2] < 0.0 && (p[0] - 2.0).abs() < 0.12 && (q[0] - 2.0).abs() < 0.12 && p[1].min(q[1]) < 6.5 && p[1].max(q[1]) > 4.8
+            })
+        };
+        let mut middle = o.clone();
+        (middle.tool, middle.clearance_tool, middle.more_clearance, middle.rest_only) = (tool(0.375), Some(tool(1.0)), Vec::new(), true);
+        assert!(near_mid(&generate(&middle, M, &J, None).unwrap()), "the middle tool clears the slot");
+        // The toolpath's own tool after both: the slot is already cleared, so only its wall.
+        o.rest_only = true;
+        assert!(!near_mid(&generate(&o, M, &J, None).unwrap()), "the small tool leaves the slot's middle alone");
+        // With only the big one before it, the small tool would clear the slot itself.
+        o.more_clearance.clear();
+        assert!(near_mid(&generate(&o, M, &J, None).unwrap()));
     }
 
     #[test]

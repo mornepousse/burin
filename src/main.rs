@@ -447,6 +447,51 @@ fn open_state(app: &mut App, state: &str) {
             app.finish_preview();
             app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO };
         }
+        // Three clearing steps in a room with two slots: a 1 inch tool clears the room, a 3/8 inch
+        // one the wide slot, the 1/8 inch toolpath tool the narrow one; the form lists them.
+        "pocketchain" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [6.0, 6.0], [6.0, 8.5], [5.5, 8.5], [5.5, 6.0], [3.6, 6.0], [3.6, 8.5], [3.4, 8.5], [3.4, 6.0], [2.0, 6.0]]);
+            app.doc.add_vector(vec![shape.clone()], Prim::Free);
+            let machine = app.doc.machine_on_job();
+            let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let mut small = toolpath::default_tools().into_iter().find(|t| !t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in inches");
+            small.dia = 0.125;
+            small.name = "End Mill (1/8 inch)".into();
+            let (mut big, mut mid) = (small.clone(), small.clone());
+            (big.dia, big.name, mid.dia, mid.name) = (1.0, "End Mill (1 inch)".into(), 0.375, "End Mill (3/8 inch)".into());
+            let mut own = toolpath::blank_op(toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+            own.clearance_tool = Some(big.clone());
+            own.more_clearance = vec![mid.clone()];
+            let chain = own.clearing_chain();
+            let mut ops: Vec<toolpath::Op> = chain
+                .iter()
+                .enumerate()
+                .map(|(k, t)| {
+                    let mut o = own.clone();
+                    (o.clearance_tool, o.more_clearance, o.tool, o.name) = (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
+                    if k > 0 {
+                        (o.rest_only, o.clearance_tool) = (true, Some(chain[k - 1].clone()));
+                    }
+                    o
+                })
+                .collect();
+            own.rest_only = true;
+            ops.push(own.clone());
+            let made: Vec<(toolpath::Op, std::sync::Arc<Vec<toolpath::Move>>)> = ops.into_iter().map(|o| {
+                let m = toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
+                (o, std::sync::Arc::new(m))
+            }).collect();
+            app.keep_calculated(made, None);
+            app.message = None;
+            app.view3d = true;
+            app.preview(vec![0, 1, 2]);
+            app.finish_preview();
+            app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO };
+            app.show_advanced = true;
+            app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
+        }
         "nestshape" => {
             app.new_file();
             // Triangles, L shapes and rings nested by their true shape, turning and mirroring.

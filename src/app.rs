@@ -3491,27 +3491,38 @@ impl App {
             // Remember which shapes these were, so the path can follow them when they change.
             op.source = if model_based { Vec::new() } else { self.cut_ids() };
         }
-        // A larger tool clears the area first, in a path of its own.
-        let clearance = op.clearance_tool.clone().filter(|_| matches!(op.kind, OpKind::Pocket | OpKind::VCarve));
-        let clear_op = clearance.map(|tool| {
-            let mut first = (*op).clone();
-            first.clearance_tool = None;
-            first.name = tf!("{} [Clear]", op.name);
-            if op.kind == OpKind::VCarve {
-                let half = (op.tool.angle.to_radians() / 2.0).tan();
-                first.kind = OpKind::Pocket;
-                first.start_depth = op.start_depth;
-                first.cut_depth = op.start_depth + op.flat_depth;
-                first.allowance = op.flat_depth * half;
-            }
-            first.tool = tool;
-            first
-        });
+        // Larger tools clear the area first, each in a path of its own: the largest wherever it
+        // reaches, each smaller one only where the one before it couldn't, and the toolpath's own
+        // tool last, only where the smallest of them couldn't.
+        let chain = if matches!(op.kind, OpKind::Pocket | OpKind::VCarve) { op.clearing_chain() } else { Vec::new() };
+        let clear_ops: Vec<toolpath::Op> = chain
+            .iter()
+            .enumerate()
+            .map(|(k, tool)| {
+                let mut first = (*op).clone();
+                first.clearance_tool = None;
+                first.more_clearance.clear();
+                first.name = if chain.len() == 1 { tf!("{} [Clear]", op.name) } else { tf!("{} [Clear {}: {}]", op.name, k + 1, tool.name) };
+                if op.kind == OpKind::VCarve {
+                    let half = (op.tool.angle.to_radians() / 2.0).tan();
+                    first.kind = OpKind::Pocket;
+                    first.start_depth = op.start_depth;
+                    first.cut_depth = op.start_depth + op.flat_depth;
+                    first.allowance = op.flat_depth * half;
+                }
+                if k > 0 {
+                    first.rest_only = true;
+                    first.clearance_tool = Some(chain[k - 1].clone());
+                }
+                first.tool = tool.clone();
+                first
+            })
+            .collect();
         let mut main = (*op).clone();
-        if clear_op.is_some() && op.kind == OpKind::Pocket {
+        if !clear_ops.is_empty() && op.kind == OpKind::Pocket {
             main.rest_only = true;
         }
-        let tasks: Vec<crate::recalc::Task> = clear_op.into_iter().chain(std::iter::once(main)).enumerate().collect();
+        let tasks: Vec<crate::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
         self.run_tasks(tasks, crate::recalc::Finish::Calculate { form: op, editing, tab }, background);
     }
 
@@ -3520,7 +3531,16 @@ impl App {
         self.checkpoint();
         let mut index = editing.unwrap_or(self.doc.toolpaths.len());
         if let Some(i) = editing {
-            self.doc.toolpaths.remove(i);
+            let old = self.doc.toolpaths.remove(i);
+            // Its clearing toolpaths, just above it, are made again with it: the old ones go.
+            // Named in either language: the one shown now, or English from a file made in it.
+            let shown = tf!("{} [Clear]", old.op.name);
+            let prefixes = [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name)];
+            let clearing = |name: &str| prefixes.iter().any(|p| name.starts_with(p.as_str()));
+            while index > 0 && clearing(&self.doc.toolpaths[index - 1].op.name) && self.doc.toolpaths[index - 1].sheet == old.sheet {
+                self.doc.toolpaths.remove(index - 1);
+                index -= 1;
+            }
         }
         for (o, moves) in results {
             let n = self.doc.toolpaths.len();
@@ -4209,6 +4229,7 @@ impl App {
 pub(crate) fn op_in_units(o: &mut toolpath::Op, k: f64, metric: bool) {
     o.tool = o.tool.in_units(metric);
     o.clearance_tool = o.clearance_tool.as_ref().map(|t| t.in_units(metric));
+    o.more_clearance = o.more_clearance.iter().map(|t| t.in_units(metric)).collect();
     o.stepover *= k;
     o.retract_gap *= k;
     o.boundary_offset *= k;
@@ -4954,6 +4975,37 @@ mod tests {
         assert_eq!(a.doc.toolpaths[0].op.name, "Pocket 1 [Clear]");
         assert_eq!(a.doc.toolpaths[1].op.name, "Pocket 1");
         assert!(a.doc.toolpaths[1].op.rest_only);
+    }
+
+    /// Three clearing tools: a toolpath for each, the smaller ones cutting only what was left;
+    /// changing the pocket again replaces them rather than adding more.
+    #[test]
+    fn clearing_tools_make_a_toolpath_each_and_editing_replaces_them() {
+        let mut a = working();
+        a.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
+        a.select_all();
+        a.start_op(OpKind::Pocket);
+        let tool = |a: &App, label: &str| a.doc.tools.iter().find(|t| t.label() == label).unwrap().clone();
+        let (big, mid) = (tool(&a, "End Mill (0.5 inch)"), tool(&a, "End Mill (0.25 inch)"));
+        if let RightMode::Op { op, .. } = &mut a.right {
+            op.clearance_tool = Some(big.clone());
+            op.more_clearance = vec![mid.clone()];
+            assert!(op.tool.dia < mid.dia, "the toolpath's own tool is the smallest");
+        }
+        a.calculate_op();
+        let names: Vec<&str> = a.doc.toolpaths.iter().map(|t| t.op.name.as_str()).collect();
+        assert_eq!(names.len(), 3, "{names:?}");
+        assert!(names[0].starts_with("Pocket 1 [Clear 1: ") && names[1].starts_with("Pocket 1 [Clear 2: "), "{names:?}");
+        assert_eq!(names[2], "Pocket 1");
+        let t = &a.doc.toolpaths;
+        assert!(!t[0].op.rest_only && t[1].op.rest_only && t[2].op.rest_only);
+        assert_eq!(t[1].op.clearance_tool.as_ref().map(|c| c.dia), Some(big.dia), "the middle one follows the big one");
+        assert_eq!(t[2].op.last_clearance().map(|c| c.dia), Some(mid.dia), "the toolpath's own tool follows the middle one");
+        // Edited again: still three.
+        a.selected_tp = Some(2);
+        a.edit_toolpath();
+        a.calculate_op();
+        assert_eq!(a.doc.toolpaths.len(), 3, "{:?}", a.doc.toolpaths.iter().map(|t| t.op.name.as_str()).collect::<Vec<_>>());
     }
 
     /// A V-Carve's clearing toolpath that would cut nothing is left out, with a message that
