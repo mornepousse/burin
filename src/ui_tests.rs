@@ -10178,3 +10178,32 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     let k = if op.tool.metric == h.state().doc.tools[0].metric { 1.0 } else if op.tool.metric { 25.4 } else { 1.0 / 25.4 };
     assert!((op.tool.feed - 77.0 * k).abs() < 1e-9, "{}", op.tool.feed);
 }
+
+/// The tool list can show only the tools set for the job's material.
+#[test]
+fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
+    let mut h = square_with_profile();
+    h.state_mut().doc.cut_material = Some("mdf".into());
+    let names: Vec<String> = h.state().doc.tools.iter().map(|t| t.name.clone()).collect();
+    crate::rates::keep_for(&mut h.state_mut().doc.tools[1], crate::rates::Material::Mdf);
+    h.state_mut().open_tool_list(None);
+    h.run();
+    assert!(h.query_by_label(&names[2]).is_some(), "every tool at first");
+    h.state_mut().tools_for_material = true;
+    h.run();
+    h.run();
+    assert!(h.query_by_label(&names[1]).is_some(), "the one set for MDF");
+    assert!(h.query_by_label(&names[2]).is_none(), "the others not");
+}
+
+/// With no job open, the tool database and the post processors can be reached from the start screen.
+#[test]
+fn the_tool_database_opens_with_no_job() {
+    let mut h = harness();
+    assert!(h.state().screen == crate::app::Screen::Start);
+    h.get_all_by_role_and_label(egui::accesskit::Role::Button, "Toolpaths").next().unwrap().click();
+    h.run();
+    h.get_by_label("Install Post Processor...");
+    click(&mut h, "Tool Database...");
+    assert!(h.state().tools_open, "the tool list is open");
+}

@@ -2514,4 +2514,6 @@ pub const FR: &[(&str, &str)] = &[
     ("Keep for {}", "Garder pour {}"),
     ("These rates become this tool's own for this material: choosing the material again, or this tool while cutting it, brings them back.", "Ces vitesses deviennent celles de cet outil pour ce matériau : choisir de nouveau ce matériau, ou cet outil quand on l'usine, les remet."),
     ("Kept for: {}", "Gardées pour : {}"),
+    ("Only those set for {}", "Seulement ceux réglés pour {}"),
+    ("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form).", "N'affiche que les outils qui ont leurs propres vitesses pour le matériau usiné (Garder pour ... dans la fiche d'un outil)."),
 ];

@@ -1403,6 +1403,8 @@ pub struct App {
     pub post_index: usize,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
     pub loaded_posts: Vec<crate::postp::PostDef>,
+    /// The tool list shows only the tools with rates of their own for the job's material.
+    pub tools_for_material: bool,
     /// The post processors chosen last, newest first (5 at most), at the top of the list.
     pub recent_posts: Vec<String>,
     /// The CNC machines kept on this computer, the one in use and the one whose form is open.
@@ -1940,6 +1942,7 @@ impl Default for App {
             // The first of the list that writes millimetres.
             post_index: usize::from(!cfg!(test)),
             loaded_posts: Vec::new(),
+            tools_for_material: false,
             recent_posts: Vec::new(),
             machines: Vec::new(),
             machine_chosen: None,
@@ -2374,6 +2377,47 @@ impl App {
     }
 }
 
+/// This computer's tool list: the tools and their groups, kept each time the tool list is accepted
+/// and given to every new job.
+#[derive(Serialize, Deserialize)]
+struct KeptTools {
+    tools: Vec<Tool>,
+    #[serde(default)]
+    groups: Vec<String>,
+}
+
+pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
+    if cfg!(test) {
+        return None;
+    }
+    let text = settings_file("tools.json").and_then(|f| crate::platform::read_to_string(f).ok())?;
+    let kept: KeptTools = serde_json::from_str(&text).ok()?;
+    (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
+}
+
+impl App {
+    /// Keeps the tool list for this computer: new jobs start with it.
+    pub(crate) fn remember_tools(&self) {
+        if cfg!(test) {
+            return;
+        }
+        let kept = KeptTools { tools: self.doc.tools.clone(), groups: self.doc.tool_groups.clone() };
+        if let (Some(file), Ok(text)) = (settings_file("tools.json"), serde_json::to_string_pretty(&kept)) {
+            if let Some(dir) = file.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = crate::platform::write(file, text);
+        }
+    }
+
+    /// At start, before any job: the tool list kept on this computer.
+    pub fn restore_tools(&mut self) {
+        if let Some((tools, groups)) = saved_tools() {
+            (self.doc.tools, self.doc.tool_groups) = (tools, groups);
+        }
+    }
+}
+
 fn folded_file() -> Option<PathBuf> {
     recent_file().map(|f| f.with_file_name("folded-sections.txt"))
 }
@@ -2469,6 +2513,10 @@ impl App {
 
     pub fn new_file(&mut self) {
         self.doc = Doc::default();
+        // This computer's own tool list, when one is kept.
+        if let Some((tools, groups)) = saved_tools() {
+            (self.doc.tools, self.doc.tool_groups) = (tools, groups);
+        }
         if self.metric_by_default {
             self.doc.set_units(Units::Mm);
             (self.doc.job.width, self.doc.job.height, self.doc.job.thickness) = (600.0, 400.0, 18.0);

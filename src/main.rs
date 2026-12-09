@@ -1975,6 +1975,7 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
             app.surface_in_background = screenshot.is_none();
             app.restore_posts();
             app.restore_machines();
+            app.restore_tools();
             // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
             let quiet = screenshot.is_some() && !state.as_deref().is_some_and(|s| s == "lasttime");
             app.data_dir = if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };

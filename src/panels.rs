@@ -2901,6 +2901,8 @@ impl App {
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
         let mut chosen = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key).and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m)).unwrap_or(0);
         let chosen_before = chosen;
+        // Only the tools set for the job's material, when asked.
+        let keep_to: Option<String> = self.tools_for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
         let mut open = true;
         self.tool_index = self.tool_index.min(tools.len().saturating_sub(1));
@@ -2908,6 +2910,8 @@ impl App {
             ui.allocate_ui(vec2(600.0, 470.0), |ui| ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(226.0);
+                    let material_name = crate::rates::MATERIALS[chosen].name();
+                    ui.checkbox(&mut self.tools_for_material, tf!("Only those set for {}", material_name)).on_hover_text(crate::i18n::tr("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form)."));
                     egui::Frame::new().fill(theme::INPUT()).corner_radius(5).inner_margin(6).show(ui, |ui| {
                         ui.set_width(214.0);
                         let mut dropped: Option<(usize, String)> = None;
@@ -2916,7 +2920,7 @@ impl App {
                             // The user's own groups first, each a folder tools and groups can be dragged onto,
                             // with groups inside groups (types 11 and 12).
                             let groups = group_paths(&self.tool_groups_edit, &tools);
-                            let mut tree = GroupTree { tools: &tools, groups: &groups, index: &mut self.tool_index, picked: &mut self.tool_group_picked, dropped: &mut dropped, moved: &mut moved };
+                            let mut tree = GroupTree { tools: &tools, groups: &groups, index: &mut self.tool_index, picked: &mut self.tool_group_picked, dropped: &mut dropped, moved: &mut moved, material: keep_to.as_deref() };
                             for top in groups.iter().filter(|g| !g.contains(GROUP_SEP)) {
                                 tree.show(ui, top);
                             }
@@ -2929,7 +2933,7 @@ impl App {
                                         (ToolKind::Engraving, crate::i18n::tr("Engraving")),
                                         (ToolKind::Drill, crate::i18n::tr("Drills")),
                                     ] {
-                                        let ids: Vec<usize> = (0..tools.len()).filter(|i| tools[*i].metric == metric && tools[*i].kind == kind && tools[*i].group.is_empty()).collect();
+                                        let ids: Vec<usize> = (0..tools.len()).filter(|i| tools[*i].metric == metric && tools[*i].kind == kind && tools[*i].group.is_empty() && listed(&tools[*i], keep_to.as_deref())).collect();
                                         if ids.is_empty() {
                                             continue;
                                         }
@@ -3193,6 +3197,8 @@ impl App {
                 }
                 self.doc.tools = tools;
                 self.doc.tool_groups = std::mem::take(&mut self.tool_groups_edit);
+                // Kept for this computer too: new jobs start with this list.
+                self.remember_tools();
                 self.tool_edit = None;
                 self.tools_open = false;
             }
@@ -3594,6 +3600,13 @@ struct GroupTree<'a> {
     picked: &'a mut Option<String>,
     dropped: &'a mut Option<(usize, String)>,
     moved: &'a mut Option<(String, String)>,
+    /// Only the tools with rates of their own for this material, when given.
+    material: Option<&'a str>,
+}
+
+/// Whether a tool is listed: with a material to keep to, only one with its own rates for it.
+fn listed(tool: &Tool, material: Option<&str>) -> bool {
+    material.is_none_or(|m| tool.for_materials.iter().any(|r| r.material == m))
 }
 
 impl GroupTree<'_> {
@@ -3620,7 +3633,7 @@ impl GroupTree<'_> {
                 for inner in self.groups.iter().filter(|g| g.strip_prefix(&prefix).is_some_and(|rest| !rest.contains(GROUP_SEP))) {
                     self.show(ui, inner);
                 }
-                for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group) {
+                for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group && listed(&self.tools[*i], self.material)) {
                     let r = ui.selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str()).interact(egui::Sense::click_and_drag());
                     // Where the tool sits among the groups.
                     let r = r.on_hover_text(group.replace(GROUP_SEP, " > "));

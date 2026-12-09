@@ -1453,6 +1453,19 @@ impl App {
     /// The menus, in order.
     pub(crate) fn main_menus(&mut self, ui: &mut Ui, work: bool) {
         ui.menu_button(tr("File"), |ui| self.file_menu(ui, work));
+        // With no job open: the tools and post processors, kept for every job.
+        if !work {
+            ui.menu_button(tr("Toolpaths"), |ui| {
+                if entry(ui, "Tool Database...", true, None) {
+                    self.open_tool_list(None);
+                }
+                if entry(ui, "Install Post Processor...", true, None) {
+                    if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
+                        self.report_loaded_posts(files);
+                    }
+                }
+            });
+        }
         if work {
             ui.menu_button(tr("Edit"), |ui| self.edit_menu(ui));
             ui.menu_button(tr("Model"), |ui| self.model_menu(ui));
