@@ -438,6 +438,12 @@ pub struct Doc {
     /// Lines across the job to draw against.
     #[serde(default)]
     pub guides: Vec<crate::snap::Guide>,
+    /// Places on the table fast moves go round (clamps, fixtures), in job coordinates.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub no_go: Vec<Path>,
+    /// How far clear of a no-go zone, besides the tool's radius.
+    #[serde(default)]
+    pub no_go_gap: f64,
     /// Pictures placed on the job.
     #[serde(default)]
     pub bitmaps: Vec<crate::bitmap::BitmapRef>,
@@ -515,6 +521,8 @@ impl Default for Doc {
             active_sheet: 0,
             bitmaps: Vec::new(),
             guides: Vec::new(),
+            no_go: Vec::new(),
+            no_go_gap: 0.0,
         }
     }
 }
@@ -1480,6 +1488,8 @@ pub struct App {
     pub tools_open: bool,
     pub about_open: bool,
     pub time_open: bool,
+    /// The no-go zones' window.
+    pub no_go_open: bool,
     pub edit_passes: bool,
     pub show_advanced: bool,
     pub message: Option<String>,
@@ -1973,6 +1983,7 @@ impl Default for App {
             tools_open: false,
             about_open: false,
             time_open: false,
+            no_go_open: false,
             edit_passes: false,
             show_advanced: true,
             message: None,
@@ -2827,7 +2838,9 @@ impl App {
         self.calculate_op();
         self.selected.clear();
         self.selected_tp = Some(0);
+        // A new start: nothing of the project before can be undone or redone into it.
         self.undo.clear();
+        self.redo.clear();
         self.dirty = false;
         if self.metric_by_default {
             self.doc.set_units(Units::Mm);
@@ -3807,7 +3820,9 @@ impl App {
 
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
-        let moves = toolpath::working_moves(&t.moves);
+        // Fast moves go round the no-go zones, as the machine does.
+        let round = self.moves_round_zones(&t.moves, t.op.tool.dia);
+        let moves = toolpath::working_moves(&round);
         // The moves are in the job's units: the tool's rates too.
         let tool = &t.op.tool.in_units(self.doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
@@ -3885,6 +3900,27 @@ impl App {
             .enumerate()
             .map(|(k, t)| toolpath::route_in_file(&t.moves, t.kept_steps.as_ref().map(|s| s.as_slice()), machine.home, own_format && k == 0, own_format && k + 1 == chosen.len()))
             .collect();
+        // Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
+        // next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
+        let mut routes = routes;
+        if !self.doc.no_go.is_empty() {
+            for k in 0..routes.len() {
+                if routes[k].1.is_some() {
+                    continue;
+                }
+                let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
+                let loops = self.zone_loops(dia);
+                let mut moves = crate::nogo::detour(&routes[k].0, &loops);
+                if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
+                    if first.rapid {
+                        let z = prev.p[2].max(first.p[2]);
+                        let link: Vec<Move> = crate::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops).into_iter().map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false }).collect();
+                        moves.splice(0..0, link);
+                    }
+                }
+                routes[k].0 = moves;
+            }
+        }
         // Slower near tight corners, when asked: the moves there are split off first. Paths that
         // keep exact arcs from another program's file stay as they are.
         let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>)> = chosen

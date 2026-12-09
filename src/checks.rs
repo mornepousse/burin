@@ -208,6 +208,14 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
             found
         })
         .collect();
+    // Cutting inside a no-go zone: a clamp or a fixture is there.
+    if !app.doc.no_go.is_empty() {
+        for t in app.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i)).map(|(_, t)| t) {
+            if crate::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
+                out.push(Finding { level: Level::Danger, toolpath: t.op.name.clone(), text: crate::i18n::tr("It cuts inside a no-go zone, where a clamp or a fixture is.").into() });
+            }
+        }
+    }
     // What the machine in use can't do: material past its travel, feeds and speeds past its own.
     if let Some(m) = app.machine_in_use() {
         out.extend(app.machine_problems(only).into_iter().map(|text| Finding { level: Level::Check, toolpath: m.name.clone(), text }));

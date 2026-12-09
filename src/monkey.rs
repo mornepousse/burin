@@ -358,7 +358,11 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
         pointer_click(h, at, PointerButton::Secondary, Modifiers::NONE);
         return format!("right click at {at:?}");
     }
-    // Undo then redo must give the same project back.
+    // Undo then redo must give the same project back. With nothing to undo, redo would bring
+    // back a change undone earlier, as it should: that isn't checked.
+    if h.state().undo.is_empty() {
+        return "undo, redo (nothing to undo)".into();
+    }
     let before = serde_json::to_string(&h.state().doc).unwrap();
     h.state_mut().do_undo();
     h.state_mut().do_redo();

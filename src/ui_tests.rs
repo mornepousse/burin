@@ -9932,3 +9932,63 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     h.state_mut().use_machine(0);
     assert_eq!(h.state().post_index, linuxcnc);
 }
+
+/// No-go zones, as the person asked: fast moves in the machine file go round a clamp between the
+/// start and the part; a zone over the cut is pointed out before saving.
+#[test]
+fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
+    let mut h = square_with_profile();
+    let plain = h.state().gcode_text(None).unwrap();
+    let start = h.state().doc.toolpaths[0].moves.iter().find(|m| !m.rapid).map(|m| m.p).unwrap();
+    let home = h.state().doc.machine_on_job().home;
+    // A small clamp halfway along the straight way from home to the start of the cut.
+    let mid = [(home[0] + start[0]) / 2.0, (home[1] + start[1]) / 2.0];
+    let clamp = crate::geom::Path::closed(crate::geom::rect(mid, 0.3, 0.3, 0.0));
+    h.state_mut().doc.no_go = vec![clamp.clone()];
+    let round = h.state().gcode_text(None).unwrap();
+    assert!(round.lines().count() > plain.lines().count(), "the fast move went round");
+    // No fast move in the file passes over the clamp.
+    let dia = h.state().doc.toolpaths[0].op.tool.dia;
+    let mut at = [home[0], home[1]];
+    for line in round.lines() {
+        let word = |c: char| line.split_whitespace().find_map(|w| w.strip_prefix(c).and_then(|v| v.parse::<f64>().ok()));
+        let next = [word('X').unwrap_or(at[0]), word('Y').unwrap_or(at[1])];
+        if line.starts_with("G0") {
+            for k in 0..=20 {
+                let t = k as f64 / 20.0;
+                let p = [at[0] + (next[0] - at[0]) * t, at[1] + (next[1] - at[1]) * t];
+                let away = ((p[0] - mid[0]).abs() - 0.15).max(0.0).hypot(((p[1] - mid[1]).abs() - 0.15).max(0.0));
+                assert!(away > dia / 2.0 - 0.01, "{line}: {p:?} is {away} from the clamp");
+            }
+        }
+        at = next;
+    }
+    // The time follows the longer way.
+    let t = h.state().doc.toolpaths[0].clone();
+    let rapid = crate::toolpath::RAPID_RATE_MM;
+    let with_zone = h.state().toolpath_seconds(&t, rapid);
+    h.state_mut().doc.no_go.clear();
+    assert!(with_zone >= h.state().toolpath_seconds(&t, rapid));
+    // A zone over the cut itself: pointed out before cutting.
+    h.state_mut().doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect(start[..2].try_into().unwrap(), 0.2, 0.2, 0.0))];
+    let found = crate::checks::check_all(h.state(), None);
+    assert!(found.iter().any(|f| f.level == crate::checks::Level::Danger && f.text.contains("no-go zone")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
+    // The window opens from the Toolpaths menu and takes selected closed shapes.
+    h.state_mut().no_go_open = true;
+    h.state_mut().doc.no_go.clear();
+    h.run();
+    click(&mut h, "Use the selected closed shapes");
+    assert_eq!(h.state().doc.no_go.len(), 1, "the square selected");
+}
+
+/// Opening the sample starts afresh: a change undone in the project before can't be redone into it.
+#[test]
+fn opening_the_sample_leaves_nothing_to_redo_from_before() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().checkpoint();
+    h.state_mut().doc.vectors.clear();
+    h.state_mut().do_undo();
+    assert_eq!(h.state().redo.len(), 1);
+    h.state_mut().load_sample();
+    assert!(h.state().redo.is_empty() && h.state().undo.is_empty());
+}

@@ -1490,7 +1490,8 @@ impl App {
                         points.clear();
                     }
                 };
-                for m in crate::toolpath::working_moves(&tp.moves) {
+                let round = self.moves_round_zones(&tp.moves, tp.op.tool.dia);
+                for m in crate::toolpath::working_moves(&round) {
                     let at = place(m.p);
                     let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
                     let kind = last_at.map_or(crate::toolpath::MoveKind::Cut, |from| crate::toolpath::move_kind(from, m));

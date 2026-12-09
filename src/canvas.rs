@@ -1444,6 +1444,7 @@ impl App {
 
         self.paint_constraints(&painter);
         self.paint_guides(&painter, rect);
+        self.paint_zones(&painter);
         self.paint_snap(&painter);
         // Where an imported relief will land.
         if let LeftForm::Relief(f) = &self.left {
@@ -1967,11 +1968,12 @@ impl App {
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL));
         let total_x = w + 2.0 * sheet.width();
-        let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width());
+        // A view not yet given its size (the first frame) may have none: the thumbs then stay 30 long.
+        let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width().max(30.0));
         let pos_x = (sheet.left() - self.origin.x + sheet.width()) / total_x;
         let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL, sheet.bottom()));
         let total_y = h + 2.0 * sheet.height();
-        let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height());
+        let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height().max(30.0));
         let pos_y = (self.origin.y - h - sheet.top() + sheet.height()) / total_y;
 
         let painter = ui.painter();

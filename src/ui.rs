@@ -2933,7 +2933,8 @@ impl App {
         let (dx, dy) = (0.7 * 40f32.to_radians().cos(), -0.7 * 40f32.to_radians().sin());
         let (left, right, top, bottom) = (30.0, 64.0, 16.0, 38.0);
         let s = (w - left - right) / (a + b * dx);
-        let t = ((job.thickness / big) as f32).clamp(12.0 / s, 0.3);
+        // A picture too narrow for its margins would ask for more than 0.3: it gets 0.3.
+        let t = ((job.thickness / big) as f32).clamp((12.0 / s.max(1e-3)).min(0.3), 0.3);
         let raw = |x: f32, y: f32, z: f32| vec2(x + y * dx, y * dy - z);
         let tall = (b * -dy + t) * s;
         let (area, _) = ui.allocate_exact_size(vec2(w, tall + top + bottom), Sense::hover());
@@ -4292,6 +4293,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.dim_editor(&ctx);
         self.op_windows(&ctx);
         self.recalc_window(&ctx);
+        self.no_go_window(&ctx);
         if self.tools_open {
             self.tool_list(&ctx);
         }

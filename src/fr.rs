@@ -2424,4 +2424,16 @@ pub const FR: &[(&str, &str)] = &[
     // A circular lead set by how far round it turns.
     ("Turn", "Angle d'arc"),
     ("A quarter turn at most. That's {} {} of lead.", "Un quart de tour au plus. Cela fait une amorce de {} {}."),
+    // No-go zones for fast moves.
+    ("No-Go Zones...", "Zones interdites..."),
+    ("No-go zones", "Zones interdites"),
+    ("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.", "Endroits de la table que la machine doit éviter dans ses déplacements rapides : brides, montages, gabarit. Les déplacements rapides les contournent, à la distance du rayon de l'outil plus l'écart."),
+    ("No zone yet.", "Aucune zone pour l'instant."),
+    ("{} zones.", "Zones : {}."),
+    ("Use the selected closed shapes", "Utiliser les formes fermées sélectionnées"),
+    ("Remove the zones", "Retirer les zones"),
+    ("Shown in red on the drawing. Cutting inside one is pointed out before saving.", "Affichées en rouge sur le dessin. Usiner dans l'une d'elles est signalé avant l'enregistrement."),
+    ("Select closed shapes first: the outlines of the clamps or fixtures.", "Sélectionnez d'abord des formes fermées : le contour des brides ou des montages."),
+    ("{} no-go zones.", "Zones interdites : {}."),
+    ("It cuts inside a no-go zone, where a clamp or a fixture is.", "Il usine dans une zone interdite, là où se trouve une bride ou un montage."),
 ];

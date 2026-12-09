@@ -84,7 +84,9 @@ impl App {
         // Opened on its drawing, its toolpaths listed.
         self.right = RightMode::List;
         self.view3d = false;
+        // A new start: nothing of the project before can be undone or redone into it.
         self.undo.clear();
+        self.redo.clear();
         self.dirty = false;
         self.auto_fit = true;
     }

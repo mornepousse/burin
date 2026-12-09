@@ -48,6 +48,7 @@ mod tpgroups;
 mod varcopy;
 mod filletmarks;
 mod machines;
+mod nogo;
 mod postlib;
 mod bezier;
 mod merge;
@@ -1759,6 +1760,14 @@ fn open_state(app: &mut App, state: &str) {
             app.right_open = true;
             app.right = RightMode::Save;
             app.post_index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
+        }
+        // Two clamps on the sample, drawn in red, with their window open.
+        "nogo" => {
+            app.load_sample();
+            app.view3d = false;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            app.doc.no_go = vec![geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)), geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0))];
+            app.no_go_open = true;
         }
         "merge" => {
             app.load_sample();
