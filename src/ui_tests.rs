@@ -414,6 +414,8 @@ fn a_rule_is_added_by_clicking_on_the_sheet() {
     assert_eq!(h.state().doc.constraints.len(), 1);
     let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().0).collect();
     assert!((centres[0][0] - centres[1][0]).hypot(centres[0][1] - centres[1][1]) < 1e-3, "{centres:?}");
+    // The rules are listed in their own window.
+    click(&mut h, "Rules in this drawing (1)...");
     click(&mut h, "Remove rule 1");
     assert!(h.state().doc.constraints.is_empty());
 }
@@ -9704,6 +9706,9 @@ fn the_rules_list_says_what_each_rule_ties() {
     h.state_mut().make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
     h.state_mut().dim_edit = None;
     h.state_mut().start_constraint_form();
+    h.run();
+    // The list is in its own window, opened from the panel.
+    h.get_by_label_contains("Rules in this drawing (").click();
     h.run();
     h.get_by_label("Rectangle 1, side 1");
     h.get_by_label("Circle 1");

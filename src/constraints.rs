@@ -2408,14 +2408,121 @@ impl App {
         c.items.iter().map(part).collect::<Vec<_>>().join(" · ")
     }
 
+    /// The rules of the drawing in their own window: what each ties, their values, removing them.
+    pub(crate) fn rules_window(&mut self, ctx: &egui::Context) {
+        if !self.rules_open {
+            return;
+        }
+        let mut open = true;
+        let view = self.view_rect;
+        let at = if view.is_positive() && view.is_finite() { egui::pos2(view.right() - 10.0, view.top() + 10.0) } else { ctx.content_rect().right_top() + vec2(-20.0, 90.0) };
+        let title = tf!("Rules in this drawing ({})", self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());
+        egui::Window::new(title).id(egui::Id::unique("rules-window")).open(&mut open).collapsible(true).resizable(true).default_width(300.0).pivot(egui::Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
+            self.rules_list(ui);
+        });
+        if !open {
+            self.rules_open = false;
+            self.hover_rule = None;
+        }
+    }
+
+    fn rules_list(&mut self, ui: &mut egui::Ui) {
+        use crate::icons::{self, Icon};
+        use crate::ui::worded_button;
+        let unit = self.doc.job.unit();
+        let mut list_hover = None;
+        let mut remove = None;
+        let mut changed = false;
+        if self.constraint_conflict {
+            ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
+        }
+        if self.doc.constraints.is_empty() {
+            ui.label(egui::RichText::new(crate::i18n::tr("None yet. Pick a rule above, then click on the drawing.")).size(11.5).color(theme::MUTED()));
+        }
+        // Dimensions first: those are the numbers worth reaching for.
+        let mut order: Vec<usize> = (0..self.doc.constraints.len()).filter(|i| self.doc.constraints[*i].kind != Kind::Keep).collect();
+        order.sort_by_key(|i| !self.doc.constraints[*i].kind.has_value());
+        if !order.is_empty() {
+            egui::Frame::new().fill(theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(4, 3)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                egui::ScrollArea::vertical().max_height(420.0).id_salt("rule_list").show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    let mut heading: Option<bool> = None;
+                    for i in order {
+                        // The measures first, then the relations, each under its heading.
+                        let valued = self.doc.constraints[i].kind.has_value();
+                        if heading != Some(valued) {
+                            heading = Some(valued);
+                            let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
+                            ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
+                        }
+                        let on = self.selected_rule == Some(i) || self.hover_rule == Some(i);
+                        let row = egui::Frame::new().fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT }).corner_radius(4).inner_margin(egui::Margin::symmetric(3, 1)).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            ui.horizontal(|ui| {
+                                let kind = self.doc.constraints[i].kind;
+                                ui.spacing_mut().item_spacing.x = 4.0;
+                                let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
+                                icons::paint(ui.painter(), r, relation_icon(kind), true);
+                                if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
+                                    self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
+                                }
+                                if kind.has_value() {
+                                    let c = &mut self.doc.constraints[i];
+                                    if crate::ui::number_formula(ui, &mut c.value, &mut c.formula, 48.0) {
+                                        changed = true;
+                                        self.dim_anchor = self.doc.constraints[i].items.last().copied();
+                                    }
+                                    ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
+                                }
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
+                                    icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
+                                    crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
+                                    if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
+                                        remove = Some(i);
+                                    }
+                                });
+                            });
+                            // What it ties, under its name.
+                            let targets = self.rule_targets(&self.doc.constraints[i]);
+                            ui.horizontal(|ui| {
+                                ui.add_space(20.0);
+                                ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
+                            });
+                        });
+                        if ui.rect_contains_pointer(row.response.rect) {
+                            list_hover = Some(i);
+                        }
+                    }
+                });
+            });
+        }
+        if !self.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
+            self.checkpoint();
+            self.doc.constraints.clear();
+            self.selected_rule = None;
+        }
+        self.hover_rule = list_hover;
+        if let Some(i) = remove {
+            self.remove_rule(i);
+        }
+        if changed {
+            self.failed_print = None;
+            for c in &mut self.doc.constraints {
+                if c.kind.has_value() && c.kind != Kind::Angle {
+                    c.value = c.value.max(1e-6);
+                }
+            }
+        }
+    }
+
     /// The form with the dimension tool, line types, relations, and the rules in the drawing.
     /// Burin's own layout: what to click next drawn large at the top, then Measure, Keep in
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
     pub fn constraint_form(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
         use crate::icons::{self, Icon};
         use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};
-        let unit = self.doc.job.unit();
-        let mut list_hover = None;
         ui.spacing_mut().item_spacing.y = 6.0;
         if let Some((text, colour)) = self.definition_text() {
             ui.horizontal(|ui| {
@@ -2558,11 +2665,14 @@ impl App {
                 self.dim_new = true;
             }
         }
-        let mut remove = None;
-        let mut changed = false;
+        // The rules already made are listed in their own window, beside the drawing.
         ui.separator();
         ui.horizontal(|ui| {
-            icon_caps(ui, Icon::Validate, &tf!("Rules in this drawing: {}", self.doc.constraints.len()));
+            let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
+            let label = tf!("Rules in this drawing ({})...", count);
+            if worded_button(ui, true, Icon::Validate, &label).on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them.")).clicked() {
+                self.rules_open = !self.rules_open;
+            }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let icon = if self.show_constraints { Icon::Eye } else { Icon::EyeOff };
                 let (r, response) = ui.allocate_exact_size(vec2(22.0, 20.0), egui::Sense::click());
@@ -2575,85 +2685,6 @@ impl App {
         });
         if self.constraint_conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
-        }
-        if self.doc.constraints.is_empty() {
-            ui.label(egui::RichText::new(crate::i18n::tr("None yet. Pick a rule above, then click on the drawing.")).size(11.5).color(theme::MUTED()));
-        }
-        // Dimensions first: those are the numbers worth reaching for.
-        let mut order: Vec<usize> = (0..self.doc.constraints.len()).filter(|i| self.doc.constraints[*i].kind != Kind::Keep).collect();
-        order.sort_by_key(|i| !self.doc.constraints[*i].kind.has_value());
-        if !order.is_empty() {
-            egui::Frame::new().fill(theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(4, 3)).show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                egui::ScrollArea::vertical().max_height(230.0).id_salt("rule_list").show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    let mut heading: Option<bool> = None;
-                    for i in order {
-                        // The measures first, then the relations, each under its heading.
-                        let valued = self.doc.constraints[i].kind.has_value();
-                        if heading != Some(valued) {
-                            heading = Some(valued);
-                            let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
-                            ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
-                        }
-                        let on = self.selected_rule == Some(i) || self.hover_rule == Some(i);
-                        let row = egui::Frame::new().fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT }).corner_radius(4).inner_margin(egui::Margin::symmetric(3, 1)).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                let kind = self.doc.constraints[i].kind;
-                                ui.spacing_mut().item_spacing.x = 4.0;
-                                let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
-                                icons::paint(ui.painter(), r, relation_icon(kind), true);
-                                if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-                                    self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
-                                }
-                                if kind.has_value() {
-                                    let c = &mut self.doc.constraints[i];
-                                    if crate::ui::number_formula(ui, &mut c.value, &mut c.formula, 48.0) {
-                                        changed = true;
-                                        self.dim_anchor = self.doc.constraints[i].items.last().copied();
-                                    }
-                                    ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
-                                }
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
-                                    icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
-                                    crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
-                                    if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
-                                        remove = Some(i);
-                                    }
-                                });
-                            });
-                            // What it ties, under its name.
-                            let targets = self.rule_targets(&self.doc.constraints[i]);
-                            ui.horizontal(|ui| {
-                                ui.add_space(20.0);
-                                ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
-                            });
-                        });
-                        if ui.rect_contains_pointer(row.response.rect) {
-                            list_hover = Some(i);
-                        }
-                    }
-                });
-            });
-        }
-        if !self.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
-            self.checkpoint();
-            self.doc.constraints.clear();
-            self.selected_rule = None;
-        }
-        self.hover_rule = list_hover;
-        if let Some(i) = remove {
-            self.remove_rule(i);
-        }
-        if changed {
-            self.failed_print = None;
-            for c in &mut self.doc.constraints {
-                if c.kind.has_value() && c.kind != Kind::Angle {
-                    c.value = c.value.max(1e-6);
-                }
-            }
         }
         ui.separator();
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));

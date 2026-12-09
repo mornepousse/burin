@@ -322,7 +322,10 @@ impl App {
                     self.open_variables();
                 }
                 if !self.doc.constraints.is_empty() {
-                    ui.label(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()));
+                    // The count opens the list of the rules.
+                    if ui.add(egui::Label::new(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()).underline()).sense(Sense::click())).on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them.")).clicked() {
+                        self.rules_open = !self.rules_open;
+                    }
                 }
             });
         }

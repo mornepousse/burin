@@ -1457,6 +1457,8 @@ pub struct App {
     pub dim_new: bool,
     /// The Copy with Variables window, while open.
     pub var_copy: Option<crate::varcopy::VarCopyForm>,
+    /// The window listing the drawing's rules is open.
+    pub rules_open: bool,
     pub dim_anchor: Option<crate::constraints::Elem>,
     pub new_fillet: Option<(u64, P, P)>,
     /// The ends the last trim made: which shape, where, and what cut them.
@@ -1946,6 +1948,7 @@ impl Default for App {
             dim_error: None,
             dim_new: false,
             var_copy: None,
+            rules_open: false,
             dim_anchor: None,
             new_fillet: None,
             trim_ends: Vec::new(),

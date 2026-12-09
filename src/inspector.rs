@@ -13,7 +13,7 @@ const CARD_W: f32 = 214.0;
 impl App {
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
         // The windows that open at the top right of the drawing take its place while they're open.
-        let window_there = self.var_copy.is_some() || self.array_form.is_some() || self.guide_form.is_some();
+        let window_there = self.var_copy.is_some() || self.array_form.is_some() || self.guide_form.is_some() || self.rules_open;
         if window_there || self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
             self.inspector_editing = false;
             return;

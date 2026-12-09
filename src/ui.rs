@@ -1470,6 +1470,7 @@ impl App {
         self.array_window(&ctx);
         self.guide_window(&ctx);
         self.var_copy_window(&ctx);
+        self.rules_window(&ctx);
         self.template_window(&ctx);
         self.support_window(&ctx);
         self.help_window(&ctx);
