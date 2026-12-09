@@ -1,0 +1,53 @@
+# Working on Burin
+
+Burin is a CAM program in Rust (eframe/egui 0.37): native for Linux, Windows and macOS, and a
+web version (wasm32). These rules hold for every change, whoever makes it.
+
+## Checks before a commit
+
+```sh
+cargo build --release                                     # the program
+cargo build                                               # the debug build
+cargo test --release                                      # all tests pass, none skipped to get there
+cargo check --release --target wasm32-unknown-unknown     # the web version still compiles
+```
+
+A picture of a screen: `target/release/burin --open <state> --screenshot out.png`, with
+`XDG_CONFIG_HOME` set to an empty temporary folder so no settings of this computer leak in. The
+states are in `open_state` (src/main.rs).
+
+## How the code is laid out
+
+- The core (geometry, toolpaths, imports, post processors, 3D) works without egui and without
+  `App`. It must not call into the interface. When the core needs a small function that lives
+  in an interface file, move the function into the core; don't call across.
+- `App` is already too big. A new feature adds one field to `App`, of its own state type, and
+  its calculation lives in the core without egui.
+- Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
+  G-code byte for byte, same saved files. One structure step per commit, never mixed with a
+  new feature.
+- For anything touching toolpath.rs: compare the G-code before and after on test jobs; it must
+  be identical.
+
+## Words
+
+- Code, comments, tests, interface text and published notes speak of Burin only. Don't name
+  other CAM products, their makers or their file formats' owners, and don't describe a feature
+  as copied from somewhere ("as the original does"). The byte literals that real files contain
+  stay as they are.
+- Every interface text goes through `crate::i18n::tr` and has a French wording in src/fr.rs.
+  One English text has one wording (a test checks it).
+- Interface text is for people who don't code: plain words, no jargon.
+
+## Privacy
+
+- No real customer job, file name or person's name in code, tests or test files. Test shapes
+  are invented.
+- No absolute paths of a computer, no e-mail addresses, no host names in anything committed or
+  built. Release builds remap paths (see release/).
+- Files listed under "Working notes" in .gitignore stay on the computer they were written on.
+
+## Commits and publishing
+
+- Commit author: `mornepousse <48982737+mornepousse@users.noreply.github.com>`.
+- Nothing is pushed or released unless the person asks for it.
