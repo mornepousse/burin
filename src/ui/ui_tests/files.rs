@@ -645,10 +645,10 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
     h.key_press(egui::Key::ArrowRight);
     h.run();
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "not recalculated");
-    assert_eq!(h.state().behind, [0], "the hole went with the piece");
+    assert_eq!(h.state().stale.behind, [0], "the hole went with the piece");
     assert!(h.state_mut().output_problem(None).is_some_and(|m| m.contains("Recalculate")));
     click(&mut h, "Recalculate all toolpaths");
-    assert!(h.state().behind.is_empty());
+    assert!(h.state().stale.behind.is_empty());
     assert_eq!(h.state_mut().output_problem(None), None);
 }
 

@@ -339,7 +339,7 @@ impl App {
                 tf!("{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
             ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::theme::MUTED())).wrap());
-            if !self.all_behind && cutting.iter().any(|i| self.behind.contains(i)) {
+            if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
                 if response.clicked() {
                     self.recalculate_piece(&row.shapes);

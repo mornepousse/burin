@@ -113,11 +113,11 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
         h.state().doc.toolpaths[0].moves.iter().any(|m| !m.rapid && (m.p[0] - 7.0).abs() < 1e-6 && (m.p[1] - 7.0).abs() < 1e-6)
     };
     assert!(!drilled(&h), "nothing is worked out on its own");
-    assert_eq!(h.state().behind, [0], "it's noted as out of date");
+    assert_eq!(h.state().stale.behind, [0], "it's noted as out of date");
     h.state_mut().recalculate_all();
     h.run();
     assert!(drilled(&h), "the drill moved with the circle");
-    assert!(h.state().behind.is_empty());
+    assert!(h.state().stale.behind.is_empty());
 }
 
 #[test]
@@ -338,12 +338,12 @@ fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     h.drop_at(to);
     h.run();
     assert_eq!(cut_right_edge(&h), before, "moving a shape doesn't recalculate");
-    assert_eq!(h.state().behind, [0]);
+    assert_eq!(h.state().stale.behind, [0]);
     assert!(h.state().status.contains("no longer match"), "{}", h.state().status);
     click(&mut h, "Recalculate all toolpaths");
     assert!((cut_right_edge(&h) - before - 2.0).abs() < 0.03, "{before} then {}", cut_right_edge(&h));
     assert!(h.state().status.contains("Recalculated 1"), "{}", h.state().status);
-    assert!(h.state().behind.is_empty());
+    assert!(h.state().stale.behind.is_empty());
     // Undo brings the path back with the shape.
     h.state_mut().do_undo();
     h.run();
@@ -360,7 +360,7 @@ fn a_toolpath_stays_as_it_is_after_any_other_change_of_its_shape() {
     }
     h.run();
     assert_eq!(cut_right_edge(&h), before);
-    assert_eq!(h.state().behind, [0]);
+    assert_eq!(h.state().stale.behind, [0]);
     click(&mut h, "Recalculate all toolpaths");
     assert!((cut_right_edge(&h) - before - 1.0).abs() < 0.03);
 }
@@ -462,11 +462,11 @@ fn holding_an_arrow_is_one_undo_and_the_toolpath_stays() {
     }
     assert!((square_left(&h) - x - 0.25).abs() < 1e-9, "five steps");
     assert_eq!(cut_right_edge(&h), cut, "not while the key is held");
-    assert!(h.state().behind.is_empty(), "nor is it even looked at yet");
+    assert!(h.state().stale.behind.is_empty(), "nor is it even looked at yet");
     h.event(Event::Key { key: Key::ArrowRight, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE });
     h.run();
     assert_eq!(cut_right_edge(&h), cut, "nor on release");
-    assert_eq!(h.state().behind, [0]);
+    assert_eq!(h.state().stale.behind, [0]);
     assert_eq!(h.state().undo.len(), steps + 1);
     h.state_mut().do_undo();
     h.run();
@@ -992,34 +992,34 @@ fn changing_the_material_asks_before_recalculating() {
     let before = h.state().doc.clone();
     h.state_mut().material_accepted(&before);
     h.run();
-    assert!(!h.state().ask_recalc);
+    assert!(!h.state().stale.ask);
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
     // Thicker: it asks, and still hasn't worked anything out.
     h.state_mut().doc.job.thickness += 0.1;
     h.state_mut().material_accepted(&before);
     h.run();
-    assert!(h.state().ask_recalc);
+    assert!(h.state().stale.ask);
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
     click(&mut h, "Later");
-    assert!(!h.state().ask_recalc);
+    assert!(!h.state().stale.ask);
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "still as it was");
     h.run();
-    assert_eq!(h.state().behind, [0], "and marked out of date");
+    assert_eq!(h.state().stale.behind, [0], "and marked out of date");
     assert!(h.state_mut().output_problem(None).is_some());
     // Asked again, the answer can be now.
     h.state_mut().material_accepted(&before);
     h.run();
     click(&mut h, "Recalculate Now");
-    assert!(!h.state().all_behind);
+    assert!(!h.state().stale.all);
     assert!(!std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves), "worked out");
     h.run();
-    assert!(h.state().behind.is_empty());
+    assert!(h.state().stale.behind.is_empty());
     assert_eq!(h.state_mut().output_problem(None), None);
     // With no toolpaths there's nothing to ask.
     h.state_mut().doc.toolpaths.clear();
     h.state_mut().doc.job.thickness += 0.1;
     h.state_mut().material_accepted(&before);
-    assert!(!h.state().ask_recalc);
+    assert!(!h.state().stale.ask);
 }
 
 #[test]
@@ -1039,10 +1039,10 @@ fn a_copied_piece_joins_the_toolpaths_of_what_it_came_from() {
     assert_eq!(h.state().doc.toolpaths[1].op.source, [outline, outline_copy]);
     // Not worked out yet, as for any change: it says so and waits.
     assert!(std::sync::Arc::ptr_eq(&moves, &h.state().doc.toolpaths[0].moves));
-    assert_eq!(h.state().behind, [0, 1]);
+    assert_eq!(h.state().stale.behind, [0, 1]);
     h.state_mut().recalculate_all();
     h.run();
-    assert!(h.state().behind.is_empty());
+    assert!(h.state().stale.behind.is_empty());
     assert_eq!(h.state().doc.toolpaths[0].op.paths.len(), 2);
     // A shape in no piece stays out of it, however it's copied.
     h.state_mut().selected = vec![beside];
@@ -1079,9 +1079,9 @@ fn the_toolpaths_of_one_piece_can_be_recalculated_from_the_list() {
     h.state_mut().selected = vec![hole];
     h.state_mut().translate_selected(0.5, 0.0);
     h.run();
-    assert_eq!(h.state().behind, [0, 1, 2]);
+    assert_eq!(h.state().stale.behind, [0, 1, 2]);
     click(&mut h, "Recalculate for Piece 1");
-    assert_eq!(h.state().behind, [2]);
+    assert_eq!(h.state().stale.behind, [2]);
 }
 
 #[test]

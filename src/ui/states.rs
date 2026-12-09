@@ -1313,7 +1313,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.load_sample();
             app.view3d = false;
             app.right = RightMode::List;
-            app.ask_recalc = true;
+            app.stale.ask = true;
         }
         // A piece with one of its shapes selected, on a layer with a long name.
         "piece" => {

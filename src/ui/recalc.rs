@@ -54,6 +54,21 @@ impl Drop for Running {
 /// The bar only appears for work long enough to need it, so short jobs don't flash.
 const SHOW_AFTER: Duration = Duration::from_millis(250);
 
+/// The toolpaths whose shapes or material have changed since they were calculated.
+#[derive(Default)]
+pub struct StaleState {
+    /// What the drawing looked like when the toolpaths last followed it.
+    pub shapes_print: Option<u64>,
+    /// The toolpaths whose shapes have changed since they were calculated.
+    pub behind: Vec<usize>,
+    /// The material has changed and the toolpaths exist: asking whether to work them out again.
+    pub ask: bool,
+    /// The answer was not yet, so all of them are out of date.
+    pub all: bool,
+    /// Why the toolpaths should be recalculated, when it isn't the material.
+    pub note: Option<String>,
+}
+
 impl App {
     /// Starts the work, here and now or away from the window. Returns how many were finished now.
     pub(crate) fn run_tasks(&mut self, tasks: Vec<Task>, finish: Finish, background: bool) -> usize {

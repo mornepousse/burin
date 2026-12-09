@@ -201,18 +201,18 @@ impl App {
         for t in &self.doc.toolpaths {
             eat(std::sync::Arc::as_ptr(&t.moves) as usize as u64);
         }
-        eat(u64::from(self.all_behind));
-        if self.shapes_print == Some(print) {
+        eat(u64::from(self.stale.all));
+        if self.stale.shapes_print == Some(print) {
             return;
         }
-        self.shapes_print = Some(print);
-        let before = self.behind.len();
-        self.behind = self.follow_tasks().into_iter().map(|(i, _)| i).collect();
-        if self.all_behind {
-            self.behind = (0..self.doc.toolpaths.len()).collect();
+        self.stale.shapes_print = Some(print);
+        let before = self.stale.behind.len();
+        self.stale.behind = self.follow_tasks().into_iter().map(|(i, _)| i).collect();
+        if self.stale.all {
+            self.stale.behind = (0..self.doc.toolpaths.len()).collect();
         }
-        if self.behind.len() > before {
-            self.status = tf!("{} toolpath(s) no longer match their shapes. Use Recalculate when you're ready.", self.behind.len());
+        if self.stale.behind.len() > before {
+            self.status = tf!("{} toolpath(s) no longer match their shapes. Use Recalculate when you're ready.", self.stale.behind.len());
         }
     }
 }

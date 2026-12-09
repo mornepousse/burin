@@ -1683,14 +1683,8 @@ pub struct App {
     pub metric_by_default: bool,
     /// An arrow key is moving the selection: one step of undo, and toolpaths wait for the end.
     pub nudging: bool,
-    /// What the drawing looked like when the toolpaths last followed it.
-    pub shapes_print: Option<u64>,
-    /// The toolpaths whose shapes have changed since they were calculated.
-    pub behind: Vec<usize>,
-    /// The material has changed and the toolpaths exist: asking whether to work them out again.
-    pub ask_recalc: bool,
-    /// The answer was not yet, so all of them are out of date.
-    pub all_behind: bool,
+    /// The toolpaths whose shapes or material have changed since they were calculated.
+    pub stale: crate::recalc::StaleState,
     /// The selection whose resizing handles are showing, after a click on what was already selected.
     pub handles_on: Option<Vec<u64>>,
     /// Moving a shape of a piece leaves the rest of the piece where it is.
@@ -1834,8 +1828,6 @@ pub struct App {
     /// For the screen of known states: the text form's font list opens at once.
     pub open_font_list: Option<String>,
     pub variables_form: Option<crate::variables::VariablesForm>,
-    /// Why the toolpaths should be recalculated, when it isn't the material.
-    pub recalc_note: Option<String>,
     pub print_setup_open: bool,
     /// Kept for the session.
     pub print_setup: crate::printing::PrintSetup,
@@ -2119,10 +2111,7 @@ impl Default for App {
             background_recalc: !cfg!(test),
             metric_by_default: !cfg!(test),
             nudging: false,
-            shapes_print: None,
-            behind: Vec::new(),
-            ask_recalc: false,
-            all_behind: false,
+            stale: Default::default(),
             handles_on: None,
             adjust_piece: false,
             defined: std::collections::HashMap::new(),
@@ -2213,7 +2202,6 @@ impl Default for App {
             offset_distance: None,
             open_font_list: None,
             variables_form: None,
-            recalc_note: None,
             print_setup_open: false,
             print_setup: Default::default(),
             help_page: 0,
@@ -2641,8 +2629,8 @@ impl App {
     pub fn reset_state(&mut self) {
         self.handles_on = None;
         self.adjust_piece = false;
-        self.ask_recalc = false;
-        self.all_behind = false;
+        self.stale.ask = false;
+        self.stale.all = false;
         self.recalc = None;
         self.surface_job = None;
         self.undo.clear();
@@ -3900,7 +3888,7 @@ impl App {
         if self.recalc.is_some() {
             return;
         }
-        self.all_behind = false;
+        self.stale.all = false;
         self.refresh_model();
         let mut tasks = self.follow_tasks();
         let (mut unchanged, mut no_shapes) = (0, 0);
@@ -3972,7 +3960,7 @@ impl App {
             return;
         }
         if changed {
-            self.ask_recalc = true;
+            self.stale.ask = true;
         } else {
             let all: Vec<usize> = (0..self.doc.toolpaths.len()).collect();
             self.warn_if_too_deep(&all);
@@ -3981,7 +3969,7 @@ impl App {
 
     /// Why this machine file must not be written: it would cut something other than what's on screen.
     pub fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
-        if self.all_behind {
+        if self.stale.all {
             return Some(
                 crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.")
                     .into(),

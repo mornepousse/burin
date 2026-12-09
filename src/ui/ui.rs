@@ -1445,7 +1445,7 @@ impl App {
     }
 
     fn recalc_question(&mut self, ctx: &egui::Context) {
-        if !self.ask_recalc {
+        if !self.stale.ask {
             return;
         }
         let (mut now, mut later) = (false, false);
@@ -1453,7 +1453,7 @@ impl App {
             ui.set_width(350.0);
             bold_sized(ui, crate::i18n::tr("Recalculate the toolpaths?"), 14.0, TEXT());
             ui.add_space(6.0);
-            match &self.recalc_note {
+            match &self.stale.note {
                 Some(note) => ui.label(note.as_str()),
                 None => ui.label(crate::i18n::tr(
                     "The material's settings have changed, so all the toolpaths have to be worked out again to be right.",
@@ -1467,13 +1467,13 @@ impl App {
             });
         });
         if now {
-            self.ask_recalc = false;
-            self.recalc_note = None;
+            self.stale.ask = false;
+            self.stale.note = None;
             self.recalculate_all();
         } else if later || shown.should_close() {
-            self.ask_recalc = false;
-            self.recalc_note = None;
-            self.all_behind = true;
+            self.stale.ask = false;
+            self.stale.note = None;
+            self.stale.all = true;
         }
     }
 
@@ -4180,7 +4180,7 @@ impl App {
                 kind_resp.on_hover_text(kind.title());
                 let name = self.doc.toolpaths[i].op.name.clone();
                 let selected = self.selected_tp == Some(i);
-                let behind = self.behind.contains(&i);
+                let behind = self.stale.behind.contains(&i);
                 let colour = if behind {
                     theme::ERROR
                 } else if selected {
