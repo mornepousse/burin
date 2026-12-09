@@ -536,7 +536,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
         }
         // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
         let last_depth = zs.last().is_none_or(|l| (l - z).abs() < 1e-12);
-        if !(op.fewer_lifts && !op.rest_only) || last_depth {
+        if !op.fewer_lifts || op.rest_only || last_depth {
             e.retract();
         }
         previous = *z;
