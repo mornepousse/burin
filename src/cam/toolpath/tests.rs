@@ -3159,3 +3159,24 @@ fn adaptive_clearing_comes_down_in_a_helix_with_ramping_on() {
     let sideways = downs.iter().filter(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) > 1e-6).count();
     assert!(sideways >= 48, "{sideways}");
 }
+
+#[test]
+fn open_lines_start_from_the_nearer_end_when_either_way_is_ticked() {
+    let lines = vec![Path::open(vec![[1.0, 1.0], [4.0, 1.0]]), Path::open(vec![[8.0, 2.0], [4.0, 2.0]])];
+    let mut o = op(OpKind::Profile, lines);
+    o.side = Side::On;
+    o.order = Order::AsDrawn;
+    o.order_choices = None;
+    o.tool.pass_depth = 10.0;
+    // Between the lines: the trips out from home and back left out.
+    let travel = |o: &Op| rapid_travel(working_moves(&generate(o, M, &J, None).unwrap()));
+    let drawn = travel(&o);
+    o.open_either_way = true;
+    let moves = generate(&o, M, &J, None).unwrap();
+    let second_start = moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0 && (m.p[1] - 2.0).abs() < 1e-9).map(|m| m.p[0]).next().unwrap();
+    assert!((second_start - 4.0).abs() < 1e-9, "the second line from its end at x = 4, not 8: {second_start}");
+    assert!(travel(&o) < drawn - 3.0, "{} against {drawn}", travel(&o));
+    // Off, nothing changes: the second line from where it was drawn to start.
+    o.open_either_way = false;
+    assert!((travel(&o) - drawn).abs() < 1e-12);
+}

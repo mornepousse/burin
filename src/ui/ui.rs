@@ -346,6 +346,9 @@ pub(crate) enum Pic {
     PhotoLightDeep,
     /// The direction of a photo V-carve's lines.
     LinesAcross,
+    /// Open lines: passes there and back; started from the nearer end.
+    OpenThereAndBack,
+    OpenEitherWay,
     LinesSlanted,
     LinesUp,
     SideOutside,
@@ -596,6 +599,19 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
                 let pts: Vec<egui::Pos2> = (0..=10).map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row - half(i as f32 / 10.0))).chain((0..=10).rev().map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row + half(i as f32 / 10.0)))).collect();
                 p.add(Shape::closed_line(pts, Stroke::new(1.2, c)));
             }
+        }
+        Pic::OpenThereAndBack => {
+            // A line, and the tool's way along it and back, a little lower each time.
+            line(&[(0.1, 0.2), (0.9, 0.2)], faint);
+            line(&[(0.1, 0.35), (0.9, 0.35), (0.9, 0.55), (0.1, 0.55), (0.1, 0.75), (0.9, 0.75)], s);
+            line(&[(0.78, 0.69), (0.9, 0.75), (0.78, 0.81)], s);
+        }
+        Pic::OpenEitherWay => {
+            // The tool where the last line ended, and the next line entered from its nearer end.
+            p.circle_filled(at(0.85, 0.2), 2.4, c);
+            line(&[(0.85, 0.2), (0.85, 0.55)], faint);
+            line(&[(0.85, 0.6), (0.12, 0.6)], s);
+            line(&[(0.24, 0.53), (0.12, 0.6), (0.24, 0.67)], s);
         }
         Pic::LinesAcross | Pic::LinesSlanted | Pic::LinesUp => {
             rect(0.05, 0.05, 0.95, 0.95, faint);
@@ -3794,6 +3810,22 @@ impl App {
                 }
             }
         });
+        // Open lines: how a line that doesn't close is gone over.
+        let has_open = op.paths.iter().any(|p| !p.closed) || self.selected.iter().any(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
+        if has_open {
+            card(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
+                icon_caps(ui, Icon::Lines, crate::i18n::tr("Open lines"));
+                ui.checkbox(&mut op.zigzag_open, crate::i18n::tr("There and back, without lifting"));
+                if op.zigzag_open {
+                    explain(ui, Pic::OpenThereAndBack, crate::i18n::tr("Each pass goes back along the line from where the last one ended, instead of lifting to start again."));
+                }
+                ui.checkbox(&mut op.open_either_way, crate::i18n::tr("From whichever end is nearer"));
+                if op.open_either_way {
+                    explain(ui, Pic::OpenEitherWay, crate::i18n::tr("A line is started from its end nearer the tool: less travel between lines. Burin's own extra."));
+                }
+            });
+        }
         // The rarer choices, one section open at a time.
         for (i, name) in [crate::i18n::tr("Ramps"), crate::i18n::tr("Leads"), crate::i18n::tr("Order"), crate::i18n::tr("Start point"), crate::i18n::tr("Corners")].into_iter().enumerate() {
             let shown = egui::CollapsingHeader::new(RichText::new(name).strong()).id_salt(("op-section", i)).open(Some(*tab == i)).show(ui, |ui| match i {

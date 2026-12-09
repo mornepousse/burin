@@ -519,6 +519,10 @@ pub struct Op {
     /// Open lines are cut there and back, one pass each way, without lifting.
     #[serde(default)]
     pub zigzag_open: bool,
+    /// Open lines may be cut from either end, whichever is nearer the tool, rather than the way
+    /// they were drawn. Burin's own extra, off at first.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open_either_way: bool,
     /// How much further from the walls raster rows stop, when an outline pass cleans up after them.
     #[serde(default)]
     pub raster_allowance: f64,
@@ -3656,6 +3660,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         last_thickness: 0.0,
         keep_exact: false,
         zigzag_open: false,
+        open_either_way: false,
         stepover: if matches!(kind, OpKind::Finish3D | OpKind::Texture | OpKind::Engrave) { (tool.dia * tool.stepover).max(0.002 * unit) } else { 0.0 },
         retract_gap: 0.0,
         retract_to_start: true,

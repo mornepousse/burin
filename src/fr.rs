@@ -2546,4 +2546,10 @@ pub const FR: &[(&str, &str)] = &[
     ("The dark parts are carved deepest, so their grooves are widest: the picture shows in the shadows of the grooves.", "Les parties sombres sont creusées le plus profond, donc leurs sillons sont les plus larges : l'image apparaît dans l'ombre des sillons."),
     ("The light parts are carved deepest: for a carving filled with light paint, or on dark wood.", "Les parties claires sont creusées le plus profond : pour une gravure remplie de peinture claire, ou sur un bois sombre."),
     ("{} × {} {unit}, where the picture sits on the job. Chosen shapes keep the carving inside them.", "{} × {} {unit}, là où l'image est posée sur le travail. Les formes choisies gardent la gravure à l'intérieur."),
+    // Open lines in a profile.
+    ("Open lines", "Lignes ouvertes"),
+    ("There and back, without lifting", "Aller-retour, sans remonter"),
+    ("Each pass goes back along the line from where the last one ended, instead of lifting to start again.", "Chaque passe repart le long de la ligne depuis là où la précédente s'est arrêtée, au lieu de remonter pour recommencer."),
+    ("From whichever end is nearer", "Par le bout le plus proche"),
+    ("A line is started from its end nearer the tool: less travel between lines. Burin's own extra.", "Une ligne commence par son bout le plus proche de l'outil : moins de trajets entre les lignes. Propre à Burin."),
 ];

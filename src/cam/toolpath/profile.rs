@@ -107,6 +107,19 @@ pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
         let finish = matches!(stage, Stage::Finish { .. });
         // A finish loop always starts at its point nearest the tool, whatever start was chosen.
         let mut ordered = if finish { items } else { settle(items, from) };
+        // Open lines turned round where their far end is the nearer, in the order settled. After
+        // an even number of passes there and back, a line ends where it began.
+        if op.open_either_way && !finish {
+            let back_where_begun = op.zigzag_open && pass_zs.len() % 2 == 0;
+            let mut at = [from[0], from[1]];
+            for (pts, closed) in &mut ordered {
+                let gap = |q: P| (q[0] - at[0]).hypot(q[1] - at[1]);
+                if !*closed && gap(pts[pts.len() - 1]) < gap(pts[0]) - 1e-9 {
+                    pts.reverse();
+                }
+                at = if *closed || back_where_begun { pts[0] } else { pts[pts.len() - 1] };
+            }
+        }
         match if finish { StartAt::Optimize } else { start } {
             StartAt::Keep => {}
             StartAt::Near(place) => {
