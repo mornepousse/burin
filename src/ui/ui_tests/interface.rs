@@ -465,7 +465,7 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
     assert_eq!(h.state().help_page, 5);
     assert!(h.query_by_label_contains("Start Again From a Cut writes a file").is_some(), "the page's text shows");
 
-    assert!(!h.state().shadow_shading && !h.state().light_follows_viewer, "both off at the start");
+    assert!(!h.state().shown.shadows && !h.state().shown.light_follows_viewer, "both off at the start");
     h.get_all_by_role_and_label(egui::accesskit::Role::Button, "View").next().unwrap().click();
     h.run();
     h.get_by_label("Use Shadow Shading").click();
@@ -476,7 +476,7 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
     }
     h.get_by_label("Light Follows Viewer").click();
     h.run();
-    assert!(h.state().shadow_shading && h.state().light_follows_viewer);
+    assert!(h.state().shown.shadows && h.state().shown.light_follows_viewer);
 }
 
 /// Page Up puts the 2D and 3D views side by side, Page Down one above the other, the view in

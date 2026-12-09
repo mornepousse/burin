@@ -58,6 +58,53 @@ pub fn save(p: ViewPrefs) {
     }
 }
 
+/// What the views show of toolpaths, the block and the model.
+pub struct ShownState {
+    pub guides: bool,
+    pub vectors: bool,
+    pub toolpaths: bool,
+    pub model2d: bool,
+    pub tool: bool,
+    /// How toolpaths are drawn: each kind of move can be shown or not, and 2D previews filled.
+    pub plunges: bool,
+    pub retracts: bool,
+    pub joins: bool,
+    /// The main light turns with the view. Off at the start.
+    pub light_follows_viewer: bool,
+    /// Higher parts cast shadows in the 3D view. Off at the start.
+    pub shadows: bool,
+    /// Draw Modeling Plane, on at first and not kept.
+    pub modeling_plane: bool,
+    pub solid_previews: bool,
+    pub shaded_background: bool,
+    pub origin: bool,
+    pub block: bool,
+    pub rapids: bool,
+}
+
+impl Default for ShownState {
+    fn default() -> Self {
+        ShownState {
+            guides: true,
+            vectors: true,
+            toolpaths: true,
+            model2d: false,
+            tool: true,
+            plunges: true,
+            retracts: true,
+            joins: true,
+            light_follows_viewer: false,
+            shadows: false,
+            modeling_plane: true,
+            solid_previews: false,
+            shaded_background: crate::viewprefs::load().shaded_background,
+            origin: crate::viewprefs::load().draw_origin,
+            block: crate::viewprefs::load().draw_block,
+            rapids: true,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

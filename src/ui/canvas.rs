@@ -626,7 +626,7 @@ impl App {
             crate::ui::label_widget(&ruler, name);
             if ruler.drag_started() {
                 self.checkpoint();
-                self.show_guides = true;
+                self.shown.guides = true;
                 self.doc.guides.push(crate::snap::Guide::straight(vertical, -1e6));
                 self.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
@@ -1420,7 +1420,7 @@ impl App {
         if self.grid {
             self.paint_grid(&painter, rect, sheet);
         }
-        if self.show_model2d {
+        if self.shown.model2d {
             if let Some(model) = &self.model {
                 self.paint_model_outline(&painter, model);
             }
@@ -1439,11 +1439,11 @@ impl App {
         }
         painter.circle_filled(datum, 1.6, crate::theme::ACCENT);
 
-        if self.show_toolpaths {
+        if self.shown.toolpaths {
             self.paint_toolpaths_2d(&painter);
         }
 
-        if self.show_vectors {
+        if self.shown.vectors {
             let dash = Stroke::new(1.2, MAGENTA);
             let in_selected_piece = self.doc.with_their_pieces(&self.selected);
             for v in self.visible_vectors() {
@@ -1500,7 +1500,7 @@ impl App {
         }
 
         // A frame around each piece with something selected in it.
-        if self.show_vectors {
+        if self.shown.vectors {
             let mut pieces: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(|v| v.piece).collect();
             pieces.sort_unstable();
             pieces.dedup();
@@ -1915,7 +1915,7 @@ impl App {
         let arrow = Stroke::new(1.0, theme::SHEET_INK);
         let view = painter.clip_rect().expand(12.0);
         // Filled: each cut as wide as its tool, to see what will be taken away.
-        if self.solid_previews {
+        if self.shown.solid_previews {
             for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
                 let width = (tp.op.tool.dia as f32 * self.scale).max(1.0);
                 let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);

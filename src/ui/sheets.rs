@@ -68,7 +68,7 @@ impl App {
             );
             let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
             // Its shapes, in grey.
-            if self.show_vectors {
+            if self.shown.vectors {
                 let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
                 let shown = |v: &&Vector| {
                     v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.doc.layers.get(v.layer).is_none_or(|l| l.visible)
@@ -81,7 +81,7 @@ impl App {
                 }
             }
             // Its toolpaths' cuts, faded in their colour.
-            if self.show_toolpaths {
+            if self.shown.toolpaths {
                 for t in self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
                     let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
                     let mut run: Vec<Pos2> = Vec::new();

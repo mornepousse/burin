@@ -571,7 +571,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             }
             app.left_tab = app::LeftTab::Modeling;
             app.reset_preview();
-            app.show_toolpaths = false;
+            app.shown.toolpaths = false;
             app.view3d = true;
             app.right_open = false;
             app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
@@ -1374,9 +1374,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.load_sample();
             app.view3d = true;
             app.right = RightMode::Preview;
-            app.draw_block = true;
-            app.draw_origin = true;
-            app.solid_previews = true;
+            app.shown.block = true;
+            app.shown.origin = true;
+            app.shown.solid_previews = true;
         }
         "backups" => {
             app.load_sample();
@@ -1690,7 +1690,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             for t in &mut app.doc.toolpaths {
                 t.visible = false;
             }
-            app.shadow_shading = true;
+            app.shown.shadows = true;
         }
         "missinglayers" => {
             app.load_sample();

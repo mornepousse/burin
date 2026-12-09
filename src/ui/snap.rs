@@ -254,7 +254,7 @@ impl App {
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;
-        if self.show_guides {
+        if self.shown.guides {
             // The guide being dragged doesn't catch on itself.
             let dragged = if let Drag::Guide(i) = self.drag { Some(i) } else { None };
             for (i, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
@@ -485,7 +485,7 @@ impl App {
 
     /// Draws the guide lines across the view.
     pub(crate) fn paint_guides(&self, painter: &Painter, rect: Rect) {
-        if !self.show_guides {
+        if !self.shown.guides {
             return;
         }
         let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
@@ -522,7 +522,7 @@ impl App {
 
     /// The guide close to a screen position, locked or not.
     pub(crate) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
-        if !self.show_guides {
+        if !self.shown.guides {
             return None;
         }
         self.doc.guides.iter().position(|g| {
@@ -704,9 +704,9 @@ mod tests {
         let both = a.smart_snap([2.33, 7.73]).unwrap();
         assert_eq!(both.kind, SnapKind::Guide);
         near(both.at, 2.3, 7.7);
-        a.show_guides = false;
+        a.shown.guides = false;
         assert!(a.smart_snap([2.33, 7.77]).is_none());
-        a.show_guides = true;
+        a.shown.guides = true;
         a.snap_shapes = false;
         assert_eq!(a.smart_snap([2.33, 7.77]).unwrap().kind, SnapKind::Guide, "guides work on their own");
     }

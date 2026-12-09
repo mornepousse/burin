@@ -1172,7 +1172,7 @@ impl App {
     /// The light that casts shadows, when shadow shading is on. While it follows the viewer, the
     /// shadows are worked out again for each view, so they come in a step behind the turning.
     fn shadow_light(&self) -> Option<[f32; 3]> {
-        self.shadow_shading.then(|| key_light(&self.cam, self.light_follows_viewer))
+        self.shown.shadows.then(|| key_light(&self.cam, self.shown.light_follows_viewer))
     }
 
     fn wanted_baked(&self, key: &ImageKey) -> (BakedFor, f32) {
@@ -1220,10 +1220,10 @@ impl App {
             machined: self.machined,
             quick_pixels: self.quick_pixels,
             layers: job.layers.clone(),
-            light: key_light(&self.cam, self.light_follows_viewer),
+            light: key_light(&self.cam, self.shown.light_follows_viewer),
             shadow_light: self.shadow_light(),
             // The plane lies at the model's zero; over a carving there's no model to show it against.
-            plane: (self.draw_modeling_plane && self.sim.is_none() && self.model.is_some()).then_some(-top),
+            plane: (self.shown.modeling_plane && self.sim.is_none() && self.model.is_some()).then_some(-top),
             key,
         }
     }
@@ -1382,9 +1382,9 @@ impl App {
             colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
             fine,
             quality: self.quality3d,
-            shadows: self.shadow_shading,
-            light_follows: self.light_follows_viewer,
-            plane: self.draw_modeling_plane,
+            shadows: self.shown.shadows,
+            light_follows: self.shown.light_follows_viewer,
+            plane: self.shown.modeling_plane,
         }
     }
 
@@ -1392,7 +1392,7 @@ impl App {
         self.refresh_model();
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
-        if self.shaded_background {
+        if self.shown.shaded_background {
             Self::gradient_background(&painter, rect);
         } else {
             // Plain, both ends are painted with the top colour.
@@ -1534,7 +1534,7 @@ impl App {
         }
 
         // The material's outline, and where the job's zero is (View menu).
-        if self.draw_block {
+        if self.shown.block {
             let (w, h, t) = (job.width as f32, job.height as f32, job.thickness as f32);
             let edge = Stroke::new(1.0, Color32::from_rgba_unmultiplied(230, 230, 235, 170));
             let corner = |x: f32, y: f32, z: f32| proj.project(x, y, z);
@@ -1547,7 +1547,7 @@ impl App {
                 painter.line_segment([corner(x, y, 0.0), corner(x, y, -t)], edge);
             }
         }
-        if self.draw_origin {
+        if self.shown.origin {
             let o = self.doc.job.origin();
             let (ox, oy) = (o[0] as f32, o[1] as f32);
             let long = (job.width.max(job.height) * 0.12) as f32;
@@ -1562,7 +1562,7 @@ impl App {
         }
 
         // Cutting paths: blue where cutting, red where travelling, cyan going down, green coming up, purple across.
-        if self.show_toolpaths {
+        if self.shown.toolpaths {
             let view = rect.expand(12.0);
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
@@ -1583,7 +1583,7 @@ impl App {
                 let mut fast = crate::toolpath::MoveKind::Cut;
                 let mut last: Option<Pos2> = None;
                 let mut last_at: Option<[f64; 3]> = None;
-                let shown = [true, self.draw_rapids, self.draw_plunges, self.draw_retracts, self.draw_joins];
+                let shown = [true, self.shown.rapids, self.shown.plunges, self.shown.retracts, self.shown.joins];
                 let flush = |points: &mut Vec<Pos2>, kind: crate::toolpath::MoveKind| {
                     if points.len() >= 2 && shown[kind as usize] {
                         let colour = match kind {
@@ -1630,7 +1630,7 @@ impl App {
             }
         }
 
-        if self.draw_tool {
+        if self.shown.tool {
             if let Some((p, index)) = self.anim.tool_at {
                 if let Some(tp) = self.doc.toolpaths.get(index) {
                     let (x, y, z) = (p[0] as f32, p[1] as f32, p[2] as f32);

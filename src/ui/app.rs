@@ -1639,7 +1639,8 @@ pub struct App {
     /// Clicks on the toolpath form's shapes put tabs on them or take them off, and tabs can be
     /// slid along.
     pub placing_tabs: bool,
-    pub show_guides: bool,
+    /// What the views show of toolpaths, the block and the model.
+    pub shown: crate::viewprefs::ShownState,
     /// Alt is held: nothing catches for now.
     pub snap_held_off: bool,
     pub snap_hit: std::cell::Cell<Option<crate::snap::SnapHit>>,
@@ -1712,9 +1713,6 @@ pub struct App {
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,
     pub grid: bool,
-    pub show_vectors: bool,
-    pub show_toolpaths: bool,
-    pub show_model2d: bool,
     pub drag: crate::canvas::Drag,
     /// The measure tool: what it measures and what it has been given.
     pub measure: crate::measure::MeasureState,
@@ -1742,7 +1740,6 @@ pub struct App {
     pub anim: Anim,
     pub speed: f32,
     pub animate: bool,
-    pub draw_tool: bool,
     pub machined: Machined,
     pub global_fill: [u8; 3],
     pub save_preview: Option<PathBuf>,
@@ -1815,19 +1812,6 @@ pub struct App {
     pub backups_open: bool,
     /// The look over the toolpaths before cutting.
     pub checks: crate::checks::ChecksState,
-    /// How toolpaths are drawn: each kind of move can be shown or not, and 2D previews filled.
-    pub draw_plunges: bool,
-    pub draw_retracts: bool,
-    pub draw_joins: bool,
-    /// The main light turns with the view. Off at the start.
-    pub light_follows_viewer: bool,
-    /// Higher parts cast shadows in the 3D view. Off at the start.
-    pub shadow_shading: bool,
-    /// Draw Modeling Plane, on at first and not kept.
-    pub draw_modeling_plane: bool,
-    pub solid_previews: bool,
-    pub shaded_background: bool,
-    pub draw_origin: bool,
     /// The Fit Curves window.
     pub curve_fit: crate::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
@@ -1840,7 +1824,6 @@ pub struct App {
     pub resume: crate::checks::ResumeState,
     /// A value typed while dragging, made exact with Enter.
     pub typed: String,
-    pub draw_block: bool,
     pub recent_wanted: Option<PathBuf>,
     /// The picture on the first screen, once it has been shown.
     pub start_logo: Option<(bool, egui::TextureHandle)>,
@@ -1849,7 +1832,6 @@ pub struct App {
     pub guides_locked: bool,
     /// Whether calculating a toolpath shows it in the 3D view at once.
     pub auto_open_3d: bool,
-    pub draw_rapids: bool,
     /// How long the last sharp picture took, and the last preview from its start to that picture.
     pub picture_seconds: Option<f32>,
     pub preview_seconds: Option<f32>,
@@ -2054,7 +2036,7 @@ impl Default for App {
             output: Default::default(),
             snap_shapes: true,
             placing_tabs: false,
-            show_guides: true,
+            shown: Default::default(),
             snap_held_off: false,
             snap_hit: std::cell::Cell::new(None),
             issues: Vec::new(),
@@ -2096,9 +2078,6 @@ impl Default for App {
             snap: false,
             grid_spacing: 0.0,
             grid: false,
-            show_vectors: true,
-            show_toolpaths: true,
-            show_model2d: false,
             drag: crate::canvas::Drag::None,
             measure: Default::default(),
             circle_use_dia: false,
@@ -2115,7 +2094,6 @@ impl Default for App {
             anim: Anim::default(),
             speed: 0.9,
             animate: true,
-            draw_tool: true,
             machined: Machined::Material,
             global_fill: [230, 230, 230],
             save_preview: None,
@@ -2157,28 +2135,17 @@ impl Default for App {
             backup_settings: crate::backups::load_settings(),
             backups_open: false,
             checks: Default::default(),
-            draw_plunges: true,
-            draw_retracts: true,
-            draw_joins: true,
-            light_follows_viewer: false,
-            draw_modeling_plane: true,
-            shadow_shading: false,
-            solid_previews: false,
-            shaded_background: crate::viewprefs::load().shaded_background,
-            draw_origin: crate::viewprefs::load().draw_origin,
             curve_fit: Default::default(),
             plates: None,
             pencil: Default::default(),
             picked_nodes: Vec::new(),
             resume: Default::default(),
             typed: String::new(),
-            draw_block: crate::viewprefs::load().draw_block,
             recent_wanted: None,
             start_logo: None,
             save_piece: None,
             guides_locked: false,
             auto_open_3d: true,
-            draw_rapids: true,
             picture_seconds: None,
             preview_seconds: None,
             preview_started: None,
@@ -2607,9 +2574,9 @@ impl App {
     /// The 3D view's choices that are kept between sessions.
     pub fn view_prefs(&self) -> crate::viewprefs::ViewPrefs {
         crate::viewprefs::ViewPrefs {
-            draw_origin: self.draw_origin,
-            draw_block: self.draw_block,
-            shaded_background: self.shaded_background,
+            draw_origin: self.shown.origin,
+            draw_block: self.shown.block,
+            shaded_background: self.shown.shaded_background,
         }
     }
 
@@ -2915,7 +2882,7 @@ impl App {
         let (shapes, layers, toolpaths) = (p.shapes.len(), p.layers.len().max(1), p.toolpaths.len());
         self.doc = doc;
         self.reset_state();
-        self.show_guides = p.guides_shown;
+        self.shown.guides = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
         if let Some(g) = p.snap_grid {
             self.grid = g.visible;

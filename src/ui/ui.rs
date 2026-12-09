@@ -4816,7 +4816,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             }
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.animate, crate::i18n::tr("Animate"));
-                ui.checkbox(&mut self.draw_tool, crate::i18n::tr("Show the tool"));
+                ui.checkbox(&mut self.shown.tool, crate::i18n::tr("Show the tool"));
             });
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("3D quality"));
@@ -4945,14 +4945,14 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         let items: [(Icon, &str, bool, bool, f32); 13] = [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.snap_shapes, 27.0),
-            (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.show_model2d, 27.0),
+            (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
             (Icon::Grid, crate::i18n::tr("Show grid"), true, self.grid, 34.0),
             (Icon::Pan, crate::i18n::tr("Pan"), !view3d, self.tool == Tool2::Pan, 27.0),
             (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, self.tool == Tool2::ZoomBox, 27.0),
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
-            (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.show_vectors, 27.0),
-            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.show_toolpaths, 34.0),
+            (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.shown.vectors, 27.0),
+            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
             (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::app::Tiling::SideBySide), 27.0),
@@ -4982,7 +4982,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                 match icon {
                     Icon::Snap => self.snap = !self.snap,
                     Icon::SnapShapes => self.snap_shapes = !self.snap_shapes,
-                    Icon::SnapObjects => self.show_model2d = !self.show_model2d,
+                    Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
                     Icon::Grid => self.grid = !self.grid,
                     Icon::Pan => self.tool = if self.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
                     Icon::ZoomBox => self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
@@ -4991,8 +4991,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                         let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
                         self.fit_selection(inner);
                     }
-                    Icon::ShowVectors => self.show_vectors = !self.show_vectors,
-                    Icon::ShowPaths => self.show_toolpaths = !self.show_toolpaths,
+                    Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
+                    Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
                     Icon::ShowModel => {
                         self.view3d = true;
                         self.sim = None;

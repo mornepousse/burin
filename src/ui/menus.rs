@@ -1118,18 +1118,18 @@ impl App {
             self.recalculate_all();
         }
         ui.menu_button(tr("Toolpath Drawing"), |ui| {
-            ui.checkbox(&mut self.show_toolpaths, tr("Draw 2D Previews"));
-            ui.checkbox(&mut self.solid_previews, tr("Make 2D Previews Solid"));
+            ui.checkbox(&mut self.shown.toolpaths, tr("Draw 2D Previews"));
+            ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
             ui.checkbox(&mut self.auto_open_3d, tr("Auto Open 3D View"));
-            ui.checkbox(&mut self.draw_rapids, tr("Draw rapid moves"));
+            ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
             ui.push_id(crate::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
-                ui.checkbox(&mut self.draw_plunges, tr("Draw plunge moves"));
+                ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
             });
             ui.push_id(crate::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
-                ui.checkbox(&mut self.draw_retracts, tr("Draw retract moves"));
+                ui.checkbox(&mut self.shown.retracts, tr("Draw retract moves"));
             });
             ui.push_id(crate::toolpath::DRAW_JOINS_COMMAND, |ui| {
-                ui.checkbox(&mut self.draw_joins, tr("Draw join moves"));
+                ui.checkbox(&mut self.shown.joins, tr("Draw join moves"));
             });
         });
         ui.menu_button(tr("Preview Simulation Quality"), |ui| self.quality_list(ui));
@@ -1209,11 +1209,11 @@ impl App {
             self.grid_spacing = self.grid_spacing.max(0.0);
             ui.label(self.doc.job.unit());
         });
-        ui.checkbox(&mut self.show_vectors, tr("Show Shapes"));
-        ui.checkbox(&mut self.show_toolpaths, tr("Show Toolpaths"));
+        ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
+        ui.checkbox(&mut self.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.rules.shown, tr("Show the drawing constraints"));
         ui.menu_button(tr("Guide Lines"), |ui| {
-            ui.checkbox(&mut self.show_guides, tr("Show Guides"))
+            ui.checkbox(&mut self.shown.guides, tr("Show Guides"))
                 .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
             if entry(ui, "Add a Guide...", true, None) {
                 self.add_guide();
@@ -1231,11 +1231,11 @@ impl App {
         });
         ui.separator();
         let kept = self.view_prefs();
-        ui.checkbox(&mut self.draw_origin, tr("Draw Origin"));
+        ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
         ui.push_id(crate::view3d::MODELING_PLANE_COMMAND, |ui| {
-            ui.checkbox(&mut self.draw_modeling_plane, tr("Draw Modeling Plane"));
+            ui.checkbox(&mut self.shown.modeling_plane, tr("Draw Modeling Plane"));
         });
-        ui.checkbox(&mut self.draw_block, tr("Draw Material Block"));
+        ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
         ui.separator();
         let two = self.doc.job.two_sided;
         ui.push_id(crate::view3d::MULTI_SIDED_COMMAND, |ui| {
@@ -1244,15 +1244,15 @@ impl App {
         });
         later(ui, "Auto-Wrapping View");
         later(ui, "Color Shaded View");
-        ui.checkbox(&mut self.shaded_background, tr("Use Shaded Background"));
+        ui.checkbox(&mut self.shown.shaded_background, tr("Use Shaded Background"));
         if self.view_prefs() != kept {
             crate::viewprefs::save(self.view_prefs());
         }
         ui.push_id(crate::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
-            ui.checkbox(&mut self.light_follows_viewer, tr("Light Follows Viewer"));
+            ui.checkbox(&mut self.shown.light_follows_viewer, tr("Light Follows Viewer"));
         });
         ui.push_id(crate::view3d::SHADOW_SHADING_COMMAND, |ui| {
-            ui.checkbox(&mut self.shadow_shading, tr("Use Shadow Shading"));
+            ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
         ui.separator();

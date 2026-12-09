@@ -1112,7 +1112,7 @@ fn the_grid_and_the_snap_count_from_the_moved_zero() {
     h.state_mut().doc.job.set_origin([3.137, 2.271]);
     h.state_mut().snap = true;
     h.state_mut().snap_shapes = false;
-    h.state_mut().show_guides = false;
+    h.state_mut().shown.guides = false;
     h.run();
     let step = h.state().grid_steps().0;
     let got = h.state().snapped([6.0, 7.0]);
@@ -1997,7 +1997,7 @@ fn a_set_grid_spacing_is_snapped_to() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().snap = true;
     h.state_mut().snap_shapes = false;
-    h.state_mut().show_guides = false;
+    h.state_mut().shown.guides = false;
     h.state_mut().grid_spacing = 0.75;
     let p = h.state().snapped([1.1, 2.0]);
     let zero = h.state().doc.job.origin();
