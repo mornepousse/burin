@@ -559,6 +559,7 @@ impl App {
         ui.separator();
         row(ui, Icon::SelectAll, Action::SelectAll, !self.doc.vectors.is_empty());
         row(ui, Icon::Similar, Action::SelectSimilar, some);
+        row(ui, Icon::Edit, Action::EditShape, self.selected_shape_tool().is_some());
         ui.separator();
         row(ui, Icon::Group, Action::Group, many);
         row(ui, Icon::Ungroup, Action::Ungroup, some);

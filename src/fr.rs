@@ -172,6 +172,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Middle at", "Milieu à"),
     ("Rounded corners", "Coins arrondis"),
     ("Sides", "Côtés"),
+    ("Side length", "Longueur d'un côté"),
+    ("Change the selected shape with its tool", "Modifier la forme choisie avec son outil"),
     ("Tips at", "Pointes à"),
     ("Hollows at", "Creux à"),
     ("Points", "Branches"),

@@ -2492,3 +2492,61 @@ fn crossing_with_slack(a: P, b: P, c: P, d: P, slack: f64) -> Option<P> {
     let ok = |x: f64| (-slack..=1.0 + slack).contains(&x);
     (ok(t) && ok(u)).then(|| [a[0] + r[0] * t, a[1] + r[1] * t])
 }
+
+#[cfg(test)]
+mod shape_tool_tests {
+    use crate::app::*;
+    use crate::geom;
+
+    fn app() -> App {
+        let mut a = App::default();
+        a.new_file();
+        a.left = LeftForm::None;
+        a
+    }
+
+    #[test]
+    fn a_side_length_gives_the_radius_and_back() {
+        // A hexagon's side is its radius; a square's is the radius times the square root of two.
+        assert!((DrawForm::side_of(2.0, 6) - 2.0).abs() < 1e-9);
+        assert!((DrawForm::radius_for_side(2.0, 6) - 2.0).abs() < 1e-9);
+        assert!((DrawForm::side_of(1.0, 4) - 2f64.sqrt()).abs() < 1e-9);
+        for sides in [3, 5, 8, 12] {
+            let r = DrawForm::radius_for_side(3.0, sides);
+            let pts = geom::polygon([0.0, 0.0], r, sides);
+            let d = ((pts[0][0] - pts[1][0]).powi(2) + (pts[0][1] - pts[1][1]).powi(2)).sqrt();
+            assert!((d - 3.0).abs() < 1e-9, "{sides} sides: {d}");
+        }
+    }
+
+    #[test]
+    fn the_edit_key_opens_the_tool_the_shape_was_drawn_with() {
+        let mut a = app();
+        let star = Prim::Star { c: [3.0, 3.0], outer: 2.0, inner: 1.0, points: 5 };
+        let id = a.doc.add_vector(star.paths(), star);
+        a.selected = vec![id];
+        assert!(a.edit_selected_shape());
+        let LeftForm::Draw(f) = &a.left else { panic!("no form") };
+        assert_eq!((f.kind, f.editing, f.sides), (DrawKind::Star, Some(id), 5));
+    }
+
+    #[test]
+    fn the_edit_key_knows_an_imported_circle() {
+        let mut a = app();
+        let id = a.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 4.0], 1.0))], Prim::Free);
+        a.selected = vec![id];
+        assert!(a.edit_selected_shape());
+        let LeftForm::Draw(f) = &a.left else { panic!("no form") };
+        assert_eq!((f.kind, f.editing), (DrawKind::Circle, Some(id)));
+        assert!((f.r - 1.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_edit_key_leaves_a_free_line_alone() {
+        let mut a = app();
+        let id = a.doc.add_vector(vec![geom::Path::open(vec![[0.0, 0.0], [1.0, 2.0]])], Prim::Free);
+        a.selected = vec![id];
+        assert!(!a.edit_selected_shape());
+        assert!(matches!(a.left, LeftForm::None));
+    }
+}

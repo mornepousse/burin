@@ -1014,6 +1014,16 @@ impl DrawForm {
         }
     }
 
+    /// The length of one side of a polygon of `sides` sides whose corners lie `r` from its middle.
+    pub fn side_of(r: f64, sides: usize) -> f64 {
+        2.0 * r * (std::f64::consts::PI / sides.clamp(3, 1000) as f64).sin()
+    }
+
+    /// The radius (middle to a corner) of a polygon of `sides` sides each `side` long.
+    pub fn radius_for_side(side: f64, sides: usize) -> f64 {
+        side / (2.0 * (std::f64::consts::PI / sides.clamp(3, 1000) as f64).sin())
+    }
+
     /// The kind of form that draws this shape.
     pub fn kind_of(prim: &Prim) -> Option<DrawKind> {
         Some(match prim {

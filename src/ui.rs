@@ -1924,6 +1924,9 @@ impl App {
             if fired(Action::CentreOnMaterial) {
                 self.align_selected(Some(0), Some(0));
             }
+            if fired(Action::EditShape) {
+                self.edit_selected_shape();
+            }
             for (action, kind) in [
                 (Action::DrawLines, DrawKind::Polyline),
                 (Action::DrawCircle, DrawKind::Circle),
@@ -3061,6 +3064,22 @@ impl App {
         }
     }
 
+    /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
+    /// False when it is not a shape a tool can change.
+    pub(crate) fn edit_selected_shape(&mut self) -> bool {
+        let Some(kind) = self.selected_shape_tool() else { return false };
+        self.start_draw(kind);
+        true
+    }
+
+    /// The tool that can change the one selected shape, if there is one.
+    pub(crate) fn selected_shape_tool(&self) -> Option<DrawKind> {
+        let [only] = self.selected.as_slice() else { return None };
+        let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
+        let mut kinds = DrawForm::kind_of(&v.prim).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
+        kinds.find(|k| DrawForm::new(*k, &self.doc.job).load_shape(v))
+    }
+
     pub(crate) fn start_draw(&mut self, kind: DrawKind) {
         self.tool = Tool2::Select;
         let mut form = DrawForm::new(kind, &self.doc.job);
@@ -3286,6 +3305,12 @@ impl App {
                             ui.label(crate::i18n::tr("Sides"));
                             count_box(ui, &mut f.sides, 54.0);
                         });
+                        // The length of one side, which sets the radius for the number of sides.
+                        let mut side = DrawForm::side_of(f.r, f.sides);
+                        if labelled(ui, crate::i18n::tr("Side length"), 54.0, &mut side, 54.0, unit) && side > 0.0 {
+                            f.r = DrawForm::radius_for_side(side, f.sides);
+                            f.formulas.remove("r");
+                        }
                     }
                     DrawKind::Star => {
                         labelled_formula(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);

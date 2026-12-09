@@ -181,9 +181,10 @@ pub enum Action {
     SelectPiece,
     AdjustPiece,
     ReleasePiece,
+    EditShape,
 }
 
-const COUNT: usize = 69;
+const COUNT: usize = 70;
 
 /// Each action: its name in the file, what it's called, and its key to begin with.
 const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
@@ -260,12 +261,13 @@ const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
     (Action::SelectPiece, "select_piece", "Select Piece", Some(ctrl_shift(Key::G))),
     (Action::AdjustPiece, "adjust_piece", "Adjust Alone", Some(plain(Key::D))),
     (Action::ReleasePiece, "release_piece", "Release Piece", Some(Shortcut { ctrl: true, shift: false, alt: true, key: Key::G })),
+    (Action::EditShape, "edit_shape", "Change the selected shape with its tool", Some(shift(Key::E))),
 ];
 
 /// The actions as the list shows them.
 pub const SECTIONS: [(&str, &[Action]); 8] = [
     ("Files", &[Action::New, Action::Open, Action::Save, Action::SaveAs, Action::IncrementSave, Action::Import]),
-    ("Shapes", &[Action::DrawLines, Action::DrawCircle, Action::DrawEllipse, Action::DrawRect, Action::DrawPolygon, Action::DrawStar, Action::DrawArc, Action::DrawCurve, Action::DrawSpiral, Action::DrawText]),
+    ("Shapes", &[Action::DrawLines, Action::DrawCircle, Action::DrawEllipse, Action::DrawRect, Action::DrawPolygon, Action::DrawStar, Action::DrawArc, Action::DrawCurve, Action::DrawSpiral, Action::DrawText, Action::EditShape]),
     ("Editing", &[Action::Undo, Action::Redo, Action::RedoAgain, Action::Cut, Action::Copy, Action::Paste, Action::Delete, Action::DeleteAgain, Action::SelectAll, Action::SelectSimilar]),
     ("Groups", &[Action::Group, Action::Ungroup, Action::UngroupAll, Action::UngroupStay, Action::UngroupAllStay]),
     ("Pieces", &[Action::MakePiece, Action::SelectPiece, Action::AdjustPiece, Action::ReleasePiece]),

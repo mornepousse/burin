@@ -970,6 +970,14 @@ fn open_state(app: &mut App, state: &str) {
             app.selected = vec![id];
             app.start_draw(DrawKind::Circle);
         }
+        "editpolygon" => {
+            app.new_file();
+            app.confirm_job();
+            let hexagon = Prim::Polygon { c: [6.0, 4.0], r: 2.0, sides: 6 };
+            let id = app.doc.add_vector(hexagon.paths(), hexagon);
+            app.selected = vec![id];
+            app.edit_selected_shape();
+        }
         "millimetres" => {
             app.new_file();
             app.confirm_job();
