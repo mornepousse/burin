@@ -561,6 +561,21 @@ impl App {
         self.status = if closed_now > 0 { tr("Line closed.").into() } else { tr("Line opened.").into() };
     }
 
+    /// From a shape's form straight to editing its points: the form closes, and a shape that can
+    /// be is made a curve with points. False when the form open holds no shape of the drawing.
+    pub(crate) fn form_to_nodes(&mut self) -> bool {
+        let LeftForm::Draw(f) = &self.left else { return false };
+        let Some(id) = f.editing.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id)) else { return false };
+        self.left = LeftForm::None;
+        self.selected = vec![id];
+        self.picked_nodes.clear();
+        self.tool = Tool2::Nodes;
+        if !self.convertible_to_curves().is_empty() {
+            self.convert_to_curves();
+        }
+        true
+    }
+
     /// Back to choosing shapes.
     pub(crate) fn leave_nodes(&mut self) {
         self.tool = Tool2::Select;

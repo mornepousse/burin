@@ -2149,6 +2149,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Join the ends with a straight line", "Joindre les extrémités par une droite"),
     ("Join the ends with a curve", "Joindre les extrémités par une courbe"),
     ("Join the ends halfway", "Joindre les extrémités à mi-chemin"),
+    ("Edit its points", "Modifier ses points"),
+    ("Closes this form and shows the shape's points, to move, add or take away (N).", "Ferme ce formulaire et montre les points de la forme, à déplacer, ajouter ou retirer (N)."),
     ("Two ends of lines", "Deux extrémités de lignes"),
     ("Pick the two ends first: click one, then the other with Shift.", "Choisissez d'abord les deux extrémités : cliquez l'une, puis l'autre avec Maj."),
     ("Drag a stretch of the line to move it whole; hold Alt to bend it.", "Glissez un morceau de la ligne pour le déplacer en entier ; avec Alt, il se courbe."),

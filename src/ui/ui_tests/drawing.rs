@@ -3350,3 +3350,22 @@ fn two_ends_picked_join_into_one_line() {
     assert!(h.state().doc.vectors[0].paths[0].closed);
     assert!(h.state().ends_to_join().is_none());
 }
+
+#[test]
+fn a_shape_form_leads_straight_to_its_points() {
+    let (mut h, id) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
+    click(&mut h, "Draw circle");
+    click(&mut h, "Edit its points");
+    assert!(h.state().tool == crate::app::Tool2::Nodes && matches!(h.state().left, LeftForm::None));
+    assert_eq!(h.state().selected, [id]);
+    let Prim::Bezier { anchors, closed: true } = &h.state().doc.vectors[0].prim else { panic!("a curve with points") };
+    assert!(anchors.len() <= 8, "{} points", anchors.len());
+    // The N key does the same from the form.
+    click(&mut h, "Undo");
+    h.state_mut().tool = crate::app::Tool2::Select;
+    h.run();
+    click(&mut h, "Draw circle");
+    h.key_press(egui::Key::N);
+    h.run();
+    assert!(matches!(h.state().doc.vectors[0].prim, Prim::Bezier { .. }) && h.state().tool == crate::app::Tool2::Nodes);
+}

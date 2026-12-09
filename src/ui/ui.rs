@@ -2204,8 +2204,10 @@ impl App {
                 self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
             }
             if fired(Action::NodesOrSelect) {
-                self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-                self.left = LeftForm::None;
+                if !self.form_to_nodes() {
+                    self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+                    self.left = LeftForm::None;
+                }
             }
             if fired(Action::Measure) {
                 self.tool = Tool2::Measure;
@@ -3610,6 +3612,7 @@ impl App {
             DrawKind::Text => Icon::Text,
         };
         let editing = f.editing.is_some_and(|id| self.doc.vectors.iter().any(|v| v.id == id));
+        let mut to_points = false;
         // Burin's own head: the shape's icon and its name, and whether a shape is being changed.
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
@@ -3867,6 +3870,11 @@ impl App {
                     _ => {}
                 }
             });
+            if editing && f.kind != DrawKind::Text {
+                to_points = worded_button(ui, true, Icon::Nodes, crate::i18n::tr("Edit its points"))
+                    .on_hover_text(crate::i18n::tr("Closes this form and shows the shape's points, to move, add or take away (N)."))
+                    .clicked();
+            }
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Select, true);
@@ -3885,6 +3893,10 @@ impl App {
                     );
                 });
             });
+        }
+        if to_points {
+            self.form_to_nodes();
+            return;
         }
         // Keep typed values, then apply them.
         let same_kind = matches!(&self.left, LeftForm::Draw(now) if now.kind == f.kind);
