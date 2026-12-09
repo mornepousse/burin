@@ -3469,12 +3469,11 @@ impl App {
                     crate::i18n::tr("Job changed.").into()
                 };
                 // The form open was just found to be this one, with its backup.
-                let LeftForm::Job { backup: Some(before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else { unreachable!() };
+                let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else {
+                    unreachable!()
+                };
                 self.material_accepted(&before);
-                self.undo.push(*before);
-                if self.undo.len() > 60 {
-                    self.undo.remove(0);
-                }
+                self.undo.keep(&mut before);
                 self.redo.clear();
                 self.dirty = true;
             }

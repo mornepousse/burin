@@ -325,7 +325,7 @@ impl Prim {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Vector {
     pub id: u64,
     pub paths: Vec<Path>,
@@ -1643,8 +1643,8 @@ pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
 pub struct App {
     pub doc: Doc,
-    pub undo: Vec<Doc>,
-    pub redo: Vec<Doc>,
+    pub undo: crate::history::History,
+    pub redo: crate::history::History,
     pub path: Option<PathBuf>,
     pub dirty: bool,
     pub recent: Vec<PathBuf>,
@@ -1989,8 +1989,8 @@ impl Default for App {
     fn default() -> Self {
         App {
             doc: Doc::default(),
-            undo: Vec::new(),
-            redo: Vec::new(),
+            undo: Default::default(),
+            redo: Default::default(),
             path: None,
             dirty: false,
             leave: None,
@@ -2398,18 +2398,14 @@ fn load_recent() -> Vec<PathBuf> {
 
 impl App {
     pub fn checkpoint(&mut self) {
-        self.undo.push(self.doc.clone());
-        if self.undo.len() > 60 {
-            self.undo.remove(0);
-        }
+        self.undo.keep(&mut self.doc);
         self.redo.clear();
         self.dirty = true;
     }
 
     pub fn do_undo(&mut self) {
-        if let Some(prev) = self.undo.pop() {
-            let was = self.doc.job.clone();
-            self.redo.push(std::mem::replace(&mut self.doc, prev));
+        let was = self.doc.job.clone();
+        if self.undo.back(&mut self.doc, &mut self.redo) {
             self.after_history();
             self.after_job_history(&was);
             self.status = crate::i18n::tr("Undid the last change").into();
@@ -2417,9 +2413,8 @@ impl App {
     }
 
     pub fn do_redo(&mut self) {
-        if let Some(next) = self.redo.pop() {
-            let was = self.doc.job.clone();
-            self.undo.push(std::mem::replace(&mut self.doc, next));
+        let was = self.doc.job.clone();
+        if self.redo.back(&mut self.doc, &mut self.undo) {
             self.after_history();
             self.after_job_history(&was);
             self.status = crate::i18n::tr("Redid the change").into();
@@ -4954,6 +4949,37 @@ mod tests {
         let id = a.doc.add_vector(vec![Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
         a.selected = vec![id];
         id
+    }
+
+    /// How long a step of undo takes to keep on a big drawing, and what sixty of them weigh:
+    /// cargo test --release time_undo -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn time_undo_on_a_big_drawing() {
+        let memory = || {
+            let text = std::fs::read_to_string("/proc/self/statm").unwrap_or_default();
+            text.split_whitespace().nth(1).and_then(|w| w.parse::<f64>().ok()).unwrap_or(0.0) * 4096.0 / 1e6
+        };
+        let mut a = working();
+        for i in 0..5000 {
+            let c = [(i % 100) as f64, (i / 100) as f64];
+            a.doc.add_vector(vec![Path::closed(geom::circle(c, 0.4))], Prim::Free);
+        }
+        let points: usize = a.doc.vectors.iter().flat_map(|v| &v.paths).map(|p| p.pts.len()).sum();
+        let mut op = blank_op(OpKind::Pocket, "Pocket".into(), default_tools()[0].clone(), 0.1, Vec::new());
+        op.paths = a.doc.vectors.iter().flat_map(|v| v.paths.clone()).collect();
+        a.keep_calculated(vec![(op, Arc::new(Vec::new()))], None);
+        let before = memory();
+        let start = std::time::Instant::now();
+        for k in 0..60 {
+            a.checkpoint();
+            a.doc.vectors[k].paths[0].pts[0][0] += 0.1;
+        }
+        let each = start.elapsed().as_secs_f64() * 1000.0 / 60.0;
+        println!("5000 shapes, {points} points: {each:.2} ms a step, {:.0} MB for 60", memory() - before);
+        let start = std::time::Instant::now();
+        a.do_undo();
+        println!("undoing: {:.2} ms", start.elapsed().as_secs_f64() * 1000.0);
     }
 
     #[test]

@@ -106,6 +106,8 @@ mod gcodeimport;
 mod guides;
 #[path = "ui/help.rs"]
 mod help;
+#[path = "ui/history.rs"]
+mod history;
 #[path = "ui/icons.rs"]
 mod icons;
 #[path = "ui/inlay.rs"]

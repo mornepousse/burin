@@ -2427,7 +2427,7 @@ impl App {
             before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths)
         });
         if same {
-            self.undo.pop();
+            self.undo.drop_last();
         }
     }
 
