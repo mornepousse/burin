@@ -1151,7 +1151,7 @@ impl App {
         let j = &self.doc.job;
         let model = relief::compose(&self.doc.components, j.width, j.height, j.points())?;
         let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
-        (hi > 0.0).then(|| (model, lo as f64, hi as f64))
+        (hi > 0.0).then_some((model, lo as f64, hi as f64))
     }
 
     /// Opens the Turn and Spin form.
