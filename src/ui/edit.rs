@@ -75,10 +75,6 @@ fn lerp(a: P, b: P, t: f64) -> P {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 }
 
-fn length(pts: &[P]) -> f64 {
-    pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
-}
-
 /// The point and direction `s` along a polyline.
 fn along(pts: &[P], s: f64) -> (P, P) {
     let mut left = s.max(0.0);
@@ -430,7 +426,7 @@ impl App {
         if f.reverse {
             route.reverse();
         }
-        let total = length(&route);
+        let total = crate::geom::polyline_length(&route);
         let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(1e-6)).floor() as usize).max(1) };
         let spacing = if f.by_number || f.even {
             total / if rail.closed { count as f64 } else { (count.max(2) - 1) as f64 }
@@ -1718,7 +1714,7 @@ impl App {
         if curve.closed {
             route.push(route[0]);
         }
-        let total = length(&route);
+        let total = crate::geom::polyline_length(&route);
         let widths: Vec<f64> = text
             .chars()
             .map(|c| {

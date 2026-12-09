@@ -154,6 +154,11 @@ pub fn bbox<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Option<(P, P)> {
     out
 }
 
+/// The length of a line through the points, in order.
+pub fn polyline_length(pts: &[P]) -> f64 {
+    pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+}
+
 pub fn dist2_seg(p: P, a: P, b: P) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let len2 = dx * dx + dy * dy;

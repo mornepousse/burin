@@ -176,10 +176,6 @@ pub fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settin
     Ok(Some(file))
 }
 
-fn seconds_now() -> u64 {
-    crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs())
-}
-
 /// "5 minutes ago" and the like.
 pub fn how_long_ago(seconds: u64) -> String {
     match seconds {
@@ -194,7 +190,7 @@ pub fn how_long_ago(seconds: u64) -> String {
 impl App {
     /// Called just before the project's file is written.
     pub(crate) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
-        match keep_before_saving(path, new, seconds_now(), self.backup_settings) {
+        match keep_before_saving(path, new, crate::platform::seconds_now(), self.backup_settings) {
             Ok(_) => None,
             Err(e) => Some(tf!("No backup could be kept: {}", e)),
         }
@@ -226,7 +222,7 @@ impl App {
         let mut open = true;
         let mut chosen = None;
         let versions = self.path.as_deref().map(list).unwrap_or_default();
-        let now = seconds_now();
+        let now = crate::platform::seconds_now();
         egui::Window::new(tr("Project Backups")).id(egui::Id::unique("backups")).open(&mut open).collapsible(false).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             let mut s = self.backup_settings;
             ui.checkbox(&mut s.on, tr("Keep the earlier version each time a project is saved"));

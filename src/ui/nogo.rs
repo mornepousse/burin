@@ -42,10 +42,6 @@ fn crossing(a: P, b: P, c: P, d: P) -> Option<f64> {
     ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
 }
 
-fn length(pts: &[P]) -> f64 {
-    pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
-}
-
 /// The way from `a` to `b` round one loop, by its shorter side, when the straight way crosses it:
 /// the points in between, or None when it doesn't cross.
 fn round_one(a: P, b: P, l: &[P]) -> Option<Vec<P>> {
@@ -73,7 +69,7 @@ fn round_one(a: P, b: P, l: &[P]) -> Option<Vec<P>> {
         k = (k + n - 1) % n;
     }
     back.push(q2);
-    Some(if length(&forward) <= length(&back) { forward } else { back })
+    Some(if crate::geom::polyline_length(&forward) <= crate::geom::polyline_length(&back) { forward } else { back })
 }
 
 /// The way from `a` to `b` in the plan, round every loop in its way: the points in between.

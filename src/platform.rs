@@ -12,6 +12,11 @@ pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 /// In the web version, where settings files are: the browser keeps them for the site, in its local storage.
 pub const SETTINGS: &str = "/settings";
 
+/// Seconds since 1970, by the computer's clock or, in a browser, the page's.
+pub fn seconds_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 /// True in the web version.
 pub const WEB: bool = cfg!(target_arch = "wasm32");
 

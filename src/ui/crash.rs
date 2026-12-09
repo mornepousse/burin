@@ -1,7 +1,7 @@
 //! Reports of what went wrong, kept on this computer. Burin never sends one: the person reads it and
 //! decides (`feedback.rs`). They hold what helps to find the fault, never the job or its file names.
 
-use crate::platform::{Instant, SystemTime, UNIX_EPOCH};
+use crate::platform::Instant;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
@@ -196,10 +196,6 @@ pub fn signature(kind: &str, location: &str, message: &str) -> String {
 
 // ---- Dates, with no library for them ----
 
-fn seconds_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
-}
-
 /// `2026-11-07 09:00:00` in universal time.
 pub fn stamp(seconds: u64) -> String {
     let (days, rest) = (seconds / 86400, seconds % 86400);
@@ -316,12 +312,12 @@ pub fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
     let mut report = base_report("panic", message, location);
     report.thread = std::thread::current().name().unwrap_or("unnamed").to_string();
     report.backtrace = clean_frames(&std::backtrace::Backtrace::force_capture().to_string());
-    save_in(&dir, report, seconds_now());
+    save_in(&dir, report, crate::platform::seconds_now());
 }
 
 pub fn record_no_window(reasons: &[String]) {
     let Some(dir) = folder() else { return };
-    save_in(&dir, base_report("no_window", reasons.join("\n"), String::new()), seconds_now());
+    save_in(&dir, base_report("no_window", reasons.join("\n"), String::new()), crate::platform::seconds_now());
 }
 
 /// What the last start's log says about how it ended, if it ended badly: it says so itself when it
@@ -362,7 +358,7 @@ pub fn died_last_time(log: &str, version: &str) -> Option<Report> {
 /// To be called before the new log starts, and only by the one copy of the program running.
 pub fn check_last_run(log: &str) {
     if let (Some(dir), Some(report)) = (folder(), died_last_time(log, env!("CARGO_PKG_VERSION"))) {
-        save_in(&dir, report, seconds_now());
+        save_in(&dir, report, crate::platform::seconds_now());
     }
 }
 
