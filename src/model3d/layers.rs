@@ -33,6 +33,9 @@ pub enum LayerKind {
     Backlit,
 }
 
+/// How a screen's values stand to amounts of light.
+const SCREEN_GAMMA: f64 = 2.2;
+
 impl BoardLayers {
     pub fn is_plain(&self) -> bool {
         self.kind == LayerKind::Plain || self.coats.iter().all(|c| c.thickness <= 0.0)
@@ -66,8 +69,10 @@ impl BoardLayers {
             return None;
         }
         let lamp = self.coats[0];
-        let through = 0.5f64.powf(left.max(0.0) / lamp.thickness) as f32;
-        Some(lamp.colour.map(|v| v as f32 * through))
+        let through = 0.5f64.powf(left.max(0.0) / lamp.thickness);
+        // A screen's values aren't amounts of light: half the light shows as 186 of 255, not 127.
+        let shown = through.powf(1.0 / SCREEN_GAMMA) as f32;
+        Some(lamp.colour.map(|v| v as f32 * shown))
     }
 
     /// A lamp behind the board to start from: warm white, half the light through a quarter of the
@@ -119,8 +124,9 @@ mod tests {
         let l = BoardLayers::backlit(2.0);
         let thin = l.glow(0.5).unwrap();
         let thick = l.glow(2.5).unwrap();
-        assert!(thin[0] > thick[0] * 8.0, "{thin:?} {thick:?}");
-        assert!((l.glow(0.5).unwrap()[0] - 127.5).abs() < 0.01, "half the light through half a millimetre");
+        // 16 times the light, as a screen shows it.
+        assert!((thin[0] / thick[0] - 16f32.powf(1.0 / 2.2)).abs() < 0.01, "{thin:?} {thick:?}");
+        assert!((thin[0] - 186.1).abs() < 0.2, "half the light through half a millimetre: {thin:?}");
         assert_eq!(l.colour_at(1.0), None, "a lit board has no coloured layers");
         assert_eq!(BoardLayers::painted(3.0).glow(1.0), None);
     }

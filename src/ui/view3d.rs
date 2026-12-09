@@ -2043,7 +2043,7 @@ mod tests {
         let floor = s.colour(s.trace(s.proj.project(5.0, 5.0, -0.4)).unwrap());
         let top = s.colour(s.trace(s.proj.project(1.0, 1.0, 0.0)).unwrap());
         // 0.1 left against 0.5, the light halving every 0.125.
-        assert!(floor[0] > top[0] * 8.0, "floor {floor:?} top {top:?}");
+        assert!(floor[0] > top[0] * 2.5, "floor {floor:?} top {top:?}");
     }
 
     #[test]
