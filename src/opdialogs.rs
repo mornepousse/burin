@@ -68,7 +68,7 @@ impl App {
                     return true;
                 }
                 let [only] = v.paths.as_slice() else { return false };
-                let Some((_, r)) = crate::bulk::as_circle(only) else { return false };
+                let Some((_, r)) = crate::geom::as_circle(only) else { return false };
                 let d = r * 2.0;
                 match f.circle_match {
                     1 => (d - tool_dia).abs() <= f.tolerance,

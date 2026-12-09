@@ -392,7 +392,7 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
         return vec![Anchor::corner(pts[0]), Anchor::corner(pts[1])];
     }
     // Split at the corners; each run fitted on its own.
-    let corners = crate::curvefit::sharp_corners(&pts, false, tol, corner_degrees);
+    let corners = crate::fit::sharp_corners(&pts, false, tol, corner_degrees);
     let mut bounds = vec![0];
     bounds.extend(corners.iter().copied().filter(|c| *c > 0 && *c < pts.len() - 1));
     // A loop is split where it is farthest from its start too (smoothly): one piece of curve can't

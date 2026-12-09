@@ -390,7 +390,7 @@ fn all_holes_of_one_size_can_be_resized_from_the_form() {
     }
     h.run();
     click(&mut h, "Apply to All Selected");
-    let radii: Vec<f64> = h.state().doc.vectors.iter().map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().1).collect();
+    let radii: Vec<f64> = h.state().doc.vectors.iter().map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().1).collect();
     assert!((radii[0] - 0.125).abs() < 1e-3 && (radii[2] - 0.125).abs() < 1e-3, "{radii:?}");
     assert!((radii[3] - 1.0).abs() < 1e-3, "the big circle is left alone");
 }
@@ -412,7 +412,7 @@ fn a_rule_is_added_by_clicking_on_the_sheet() {
     assert_eq!(h.state().picks.len(), 1);
     click_at(&mut h, b);
     assert_eq!(h.state().doc.constraints.len(), 1);
-    let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().0).collect();
+    let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().0).collect();
     assert!((centres[0][0] - centres[1][0]).hypot(centres[0][1] - centres[1][1]) < 1e-3, "{centres:?}");
     // The rules are listed in their own window.
     click(&mut h, "Rules in this drawing (1)...");
@@ -433,14 +433,14 @@ fn dragging_a_shape_keeps_its_rule() {
     use crate::constraints::{Elem, Kind};
     assert!(h.state_mut().add_constraint(Kind::Concentric, vec![Elem::Round { v: ids[0] }, Elem::Round { v: ids[1] }]));
     h.run();
-    let centre = crate::bulk::as_circle(&h.state().doc.vectors[1].paths[0]).unwrap().0;
-    let (r, _) = (crate::bulk::as_circle(&h.state().doc.vectors[1].paths[0]).unwrap().1, 0);
+    let centre = crate::geom::as_circle(&h.state().doc.vectors[1].paths[0]).unwrap().0;
+    let (r, _) = (crate::geom::as_circle(&h.state().doc.vectors[1].paths[0]).unwrap().1, 0);
     let (from, to) = (h.state().to_screen([centre[0] + r, centre[1]]), h.state().to_screen([centre[0] + r + 2.0, centre[1] - 1.0]));
     click_at(&mut h, from);
     h.state_mut().selected = vec![ids[1]];
     h.state_mut().handles_on = Some(vec![ids[1]]);
     drag(&mut h, from, to);
-    let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().0).collect();
+    let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().0).collect();
     assert!((centres[1][0] - centre[0] - 2.0).abs() < 0.1, "the dragged circle went where it was dragged: {centres:?}");
     assert!((centres[0][0] - centres[1][0]).hypot(centres[0][1] - centres[1][1]) < 1e-3, "and the other followed: {centres:?}");
 }
@@ -974,7 +974,7 @@ fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
     let _ = f;
     let v = h.state().doc.vectors.last().unwrap();
     // A circle is drawn from its centre, which landed on the corner.
-    let (c, _) = crate::bulk::as_circle(&v.paths[0]).unwrap();
+    let (c, _) = crate::geom::as_circle(&v.paths[0]).unwrap();
     assert!((c[0] - 2.3).abs() < 1e-3 && (c[1] - 2.3).abs() < 1e-3, "{c:?}");
 }
 
@@ -1331,7 +1331,7 @@ fn a_rule_on_the_shape_is_explained_when_it_wins() {
     h.run();
     click(&mut h, "Apply");
     let a = h.state();
-    let (_, r) = crate::bulk::as_circle(&a.doc.vectors[0].paths[0]).unwrap();
+    let (_, r) = crate::geom::as_circle(&a.doc.vectors[0].paths[0]).unwrap();
     assert!((r - 1.0).abs() < 1e-3, "the rule holds: {r}");
     assert!(a.status.contains("A rule on this shape"), "{}", a.status);
     let LeftForm::Draw(f) = &a.left else { panic!("the form is open") };
@@ -1353,7 +1353,7 @@ fn sketch_rect() -> (Harness<'static, App>, u64) {
 
 fn is_square(a: &App, id: u64) -> bool {
     let v = a.doc.vectors.iter().find(|v| v.id == id).unwrap();
-    crate::bulk::is_rectangle(&v.paths[0])
+    crate::geom::is_rectangle(&v.paths[0])
 }
 
 #[test]
@@ -1470,19 +1470,19 @@ fn a_fixed_shape_will_not_be_dragged_and_a_circle_drags_by_centre_or_edge() {
     // By the edge: the size changes, the centre stays.
     let (from, to) = (h.state().to_screen([6.0, 5.0]), h.state().to_screen([7.0, 5.0]));
     drag(&mut h, from, to);
-    let (c, r) = crate::bulk::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
+    let (c, r) = crate::geom::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
     assert!((r - 2.0).abs() < 0.05 && (c[0] - 5.0).abs() < 0.01, "{c:?} {r}");
     // By the centre: it moves, at the same size.
     let (from, to) = (h.state().to_screen([5.0, 5.0]), h.state().to_screen([6.0, 6.0]));
     drag(&mut h, from, to);
-    let (c, r2) = crate::bulk::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
+    let (c, r2) = crate::geom::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
     assert!((c[0] - 6.0).abs() < 0.05 && (r2 - r).abs() < 0.01, "{c:?} {r2}");
     // Locked in place, the centre no longer follows.
     assert!(h.state_mut().add_constraint(Kind::Fixed, vec![Elem::Centre { v: id }]));
     h.run();
     let (from, to) = (h.state().to_screen([6.0, 6.0]), h.state().to_screen([8.0, 8.0]));
     drag(&mut h, from, to);
-    let (c, _) = crate::bulk::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
+    let (c, _) = crate::geom::as_circle(&h.state().doc.vectors[0].paths[0]).unwrap();
     assert!((c[0] - 6.0).abs() < 0.05, "{c:?}");
 }
 
@@ -1653,7 +1653,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     assert!(a.path.is_none(), "saving won't overwrite the file it came from");
     assert!(a.status.contains("3 shapes on 2 layers, 0 toolpaths"), "{}", a.status);
     // Circles are recognised, so the circle tool can edit them.
-    assert!(crate::bulk::as_circle(&a.doc.vectors[1].paths[0]).is_some());
+    assert!(crate::geom::as_circle(&a.doc.vectors[1].paths[0]).is_some());
 }
 
 #[test]
@@ -9372,7 +9372,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     let middles: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); (lo[0] + hi[0]) / 2.0 }).collect();
     assert_eq!(middles, [20.0, 60.0, 100.0]);
     // Without column names, the columns go to the {name}s in order.
-    let (names, lines) = crate::varcopy::read_data("Martin;Anne", false);
+    let (names, lines) = crate::formula::read_data("Martin;Anne", false);
     assert!(names.is_empty() && lines[0][0] == "Martin");
 }
 
@@ -9526,7 +9526,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     h.run();
     click(&mut h, "Make the copies");
     assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
-    let diameters: Vec<f64> = h.state().doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::bulk::as_circle(&v.paths[0]).is_some()).map(|v| crate::bulk::as_circle(&v.paths[0]).unwrap().1 * 2.0).collect();
+    let diameters: Vec<f64> = h.state().doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::geom::as_circle(&v.paths[0]).is_some()).map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().1 * 2.0).collect();
     assert_eq!(diameters.len(), 3);
     assert!((diameters[0] - 10.0).abs() < 1e-3 && (diameters[1] - 15.0).abs() < 1e-3 && (diameters[2] - 20.0).abs() < 1e-3, "{diameters:?}");
     // The copies keep their own size: changing d later changes only the first.

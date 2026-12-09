@@ -2,7 +2,7 @@
 
 use crate::app::*;
 use crate::edit::anchor_point;
-use crate::geom::{self, Path, P};
+use crate::geom::{self, as_circle, is_rectangle, Path};
 use crate::toolpath;
 
 /// What a shape is, judged from its geometry so imported or scaled shapes count too.
@@ -11,44 +11,6 @@ pub enum Class {
     Circle { d: f64 },
     Rectangle { w: f64, h: f64 },
     Other { w: f64, h: f64 },
-}
-
-/// The centre and radius when a closed path is a circle.
-pub fn as_circle(path: &Path) -> Option<(P, f64)> {
-    if !path.closed || path.pts.len() < 16 {
-        return None;
-    }
-    let n = path.pts.len() as f64;
-    let c = [path.pts.iter().map(|p| p[0]).sum::<f64>() / n, path.pts.iter().map(|p| p[1]).sum::<f64>() / n];
-    let r = path.pts.iter().map(|p| (p[0] - c[0]).hypot(p[1] - c[1])).sum::<f64>() / n;
-    (r > 0.0 && path.pts.iter().all(|p| ((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() <= r * 0.004)).then_some((c, r))
-}
-
-/// The centre and radii when a closed path is an upright ellipse.
-pub fn as_ellipse(path: &Path) -> Option<(P, f64, f64)> {
-    if !path.closed || path.pts.len() < 16 {
-        return None;
-    }
-    let (lo, hi) = geom::bbox(std::iter::once(path))?;
-    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    let (rx, ry) = ((hi[0] - lo[0]) / 2.0, (hi[1] - lo[1]) / 2.0);
-    (rx > 0.0
-        && ry > 0.0
-        && path.pts.iter().all(|p| {
-            let (x, y) = ((p[0] - c[0]) / rx, (p[1] - c[1]) / ry);
-            (x * x + y * y - 1.0).abs() < 0.01
-        }))
-    .then_some((c, rx, ry))
-}
-
-pub fn is_rectangle(path: &Path) -> bool {
-    path.closed
-        && path.pts.len() == 4
-        && path.segments().all(|(a, b)| {
-            let (dx, dy) = ((b[0] - a[0]).abs(), (b[1] - a[1]).abs());
-            // Loose enough for a rectangle that has been through the rules.
-            dx < 1e-4 * (dx + dy) || dy < 1e-4 * (dx + dy)
-        })
 }
 
 pub fn classify(v: &Vector) -> Option<Class> {
@@ -255,6 +217,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geom::P;
     use crate::geom::{circle, rect};
 
     fn app() -> App {

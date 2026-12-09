@@ -969,18 +969,18 @@ impl DrawForm {
         let [only] = v.paths.as_slice() else { return false };
         match self.kind {
             DrawKind::Circle => {
-                let Some((c, r)) = crate::bulk::as_circle(only) else { return false };
+                let Some((c, r)) = crate::geom::as_circle(only) else { return false };
                 self.c = c;
                 self.r = r;
             }
             DrawKind::Ellipse => {
-                let Some((c, rx, ry)) = crate::bulk::as_ellipse(only) else { return false };
+                let Some((c, rx, ry)) = crate::geom::as_ellipse(only) else { return false };
                 self.c = c;
                 self.rx = rx;
                 self.ry = ry;
             }
             DrawKind::Rect => {
-                if !crate::bulk::is_rectangle(only) {
+                if !crate::geom::is_rectangle(only) {
                     return false;
                 }
                 let Some((lo, hi)) = geom::bbox(&v.paths) else { return false };
@@ -1709,7 +1709,7 @@ pub struct App {
     pub curve_fit_tolerance: f64,
     /// What the fit makes, whether sharp corners stay sharp (turns of more than this many degrees),
     /// and whether the result replaces the chosen shapes or comes as new ones.
-    pub curve_fit_kind: crate::curvefit::FitKind,
+    pub curve_fit_kind: crate::fit::FitKind,
     pub curve_fit_corners: bool,
     pub curve_fit_corner_angle: f64,
     pub curve_fit_replace: bool,
@@ -2145,7 +2145,7 @@ impl Default for App {
             draw_origin: crate::viewprefs::load().draw_origin,
             curve_fit_open: false,
             curve_fit_tolerance: 0.01,
-            curve_fit_kind: crate::curvefit::FitKind::Arcs,
+            curve_fit_kind: crate::fit::FitKind::Arcs,
             curve_fit_corners: true,
             curve_fit_corner_angle: 60.0,
             curve_fit_replace: false,
@@ -3064,7 +3064,7 @@ impl App {
         }
         let paths: Vec<Path> = self.clipboard.iter().flat_map(|v| v.paths.iter().cloned()).collect();
         let unit = if self.doc.job.units == Units::Mm { "mm" } else { "in" };
-        let svg = crate::menus::svg_text(&paths, self.doc.job.width, self.doc.job.height, unit);
+        let svg = crate::export::svg_text(&paths, self.doc.job.width, self.doc.job.height, unit);
         self.clipboard_sent = Some(svg.clone());
         self.clipboard_out = Some(svg);
     }

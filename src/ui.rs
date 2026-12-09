@@ -1458,7 +1458,7 @@ impl App {
         crate::icons::set_tint(None);
         crate::formula::set_context(self.formula_context());
         if let Some(filter) = self.open_font_list.take() {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::fonts::OPEN_FONT_LIST), filter));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::fontpick::OPEN_FONT_LIST), filter));
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.has_unsaved_work() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -3331,7 +3331,7 @@ impl App {
                     }
                     DrawKind::Text => {
                         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
-                        crate::fonts::style_picker(ui, &mut f.text_style);
+                        crate::fontpick::style_picker(ui, &mut f.text_style);
                         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
                         // Filling a shape: the selected shapes that aren't this text.
                         let target = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. })).flat_map(|v| v.paths.iter()));

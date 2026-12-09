@@ -2484,7 +2484,7 @@ pub(crate) mod tests {
         // Positive bulge turns anticlockwise, so this is a true circle around (50, -25).
         let circle = &p.shapes[1].1;
         assert!(circle.closed);
-        let (c, r) = crate::bulk::as_circle(circle).expect("seen as a circle");
+        let (c, r) = crate::geom::as_circle(circle).expect("seen as a circle");
         assert!((c[0] - 50.0).abs() < 1e-6 && (c[1] + 25.0).abs() < 1e-6, "{c:?}");
         assert!((r - 10.0).abs() < 1e-6, "{r}");
         for q in &circle.pts {
@@ -2569,7 +2569,7 @@ pub(crate) mod tests {
         let mut v = layer(&mark, "a", [0, 0, 0]);
         v.extend(shape(&mark, &[arc([10.0, 0.0], [0.0, -10.0], k), arc([0.0, -10.0], [-10.0, 0.0], k), arc([-10.0, 0.0], [0.0, 10.0], k), arc([0.0, 10.0], [10.0, 0.0], k)]));
         let p = read(&compound(&material([-20.0, -20.0, -1.0], [20.0, 20.0, 0.0], 4), &v)).unwrap();
-        let (c, r) = crate::bulk::as_circle(&p.shapes[0].1).unwrap();
+        let (c, r) = crate::geom::as_circle(&p.shapes[0].1).unwrap();
         assert!(c[0].abs() < 1e-6 && c[1].abs() < 1e-6 && (r - 10.0).abs() < 1e-6);
     }
 

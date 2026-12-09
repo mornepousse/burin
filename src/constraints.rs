@@ -4,7 +4,7 @@
 //! until all of them hold. Points being dragged, and points fixed in place, don't move.
 
 use crate::app::*;
-use crate::bulk::as_circle;
+use crate::geom::as_circle;
 use crate::canvas::Drag;
 use crate::geom::{self, Path, P};
 use crate::theme;
@@ -1117,7 +1117,7 @@ fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
     ids.sort_unstable();
     ids.dedup();
     for id in ids {
-        let is_rect = doc.vectors.iter().any(|v| v.id == id && matches!(v.paths.as_slice(), [only] if crate::bulk::is_rectangle(only)) && matches!(v.prim, Prim::Rect { .. } | Prim::Free));
+        let is_rect = doc.vectors.iter().any(|v| v.id == id && matches!(v.paths.as_slice(), [only] if crate::geom::is_rectangle(only)) && matches!(v.prim, Prim::Rect { .. } | Prim::Free));
         if is_rect && !doc.constraints.iter().any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id) {
             for (seg, k) in [(0, Kind::Horizontal), (1, Kind::Vertical), (2, Kind::Horizontal), (3, Kind::Vertical)] {
                 doc.constraints.push(Constraint { kind: k, items: vec![Elem::Seg { v: id, path: 0, seg }], value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() });

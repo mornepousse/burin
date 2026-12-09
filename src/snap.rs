@@ -151,7 +151,7 @@ fn quarters(c: P, rx: f64, ry: f64) -> [P; 4] {
 }
 
 fn path_points(path: &Path, long_enough: f64, out: &mut Vec<(P, SnapKind)>) {
-    if let Some((c, r)) = crate::bulk::as_circle(path) {
+    if let Some((c, r)) = crate::geom::as_circle(path) {
         out.push((c, SnapKind::Center));
         out.extend(quarters(c, r, r).map(|q| (q, SnapKind::Point)));
         return;

@@ -96,7 +96,7 @@ impl Tool {
                 other => own.iter().find(|(k, _)| k == other)?.1.clone(),
             })
         };
-        Some(crate::varcopy::filled(&self.name_format, "{", "}", &value).trim().to_string())
+        Some(crate::formula::filled(&self.name_format, "{", "}", &value).trim().to_string())
     }
 
     /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that

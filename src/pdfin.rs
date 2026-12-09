@@ -685,7 +685,7 @@ mod tests {
     fn an_eps_file_is_read_from_its_commands() {
         // Burin's own EPS export, read back.
         let paths = vec![crate::geom::Path::closed(crate::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))];
-        let eps = crate::menus::eps_text(&paths, 10.0, 5.0, 72.0);
+        let eps = crate::export::eps_text(&paths, 10.0, 5.0, 72.0);
         let d = read(eps.as_bytes(), 1.0).unwrap();
         assert_eq!(d.objects.len(), 1, "{eps}");
         let (lo, hi) = crate::geom::bbox(&d.objects[0]).unwrap();
