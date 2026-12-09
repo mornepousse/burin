@@ -958,8 +958,8 @@ impl App {
             self.open_var_copy();
         }
         ui.menu_button(tr("Snap Options"), |ui| {
-            ui.checkbox(&mut self.snap, tr("Snap to Grid"));
-            ui.checkbox(&mut self.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));
+            ui.checkbox(&mut self.view2d.snap, tr("Snap to Grid"));
+            ui.checkbox(&mut self.view2d.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));
         });
         if entry(ui, "Preferences...", true, None) {
             self.prefs.open = true;
@@ -1202,11 +1202,11 @@ impl App {
         if entry(ui, "Refresh 2D View", true, Some(keys.text(Action::Refresh))) {
             ui.ctx().request_repaint();
         }
-        ui.checkbox(&mut self.grid, tr("Show Grid"));
+        ui.checkbox(&mut self.view2d.grid, tr("Show Grid"));
         ui.horizontal(|ui| {
             ui.label(tr("Grid Spacing")).on_hover_text(tr("0 follows the zoom."));
-            crate::ui::number(ui, &mut self.grid_spacing, 50.0);
-            self.grid_spacing = self.grid_spacing.max(0.0);
+            crate::ui::number(ui, &mut self.view2d.grid_spacing, 50.0);
+            self.view2d.grid_spacing = self.view2d.grid_spacing.max(0.0);
             ui.label(self.doc.job.unit());
         });
         ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
@@ -1222,11 +1222,11 @@ impl App {
                 self.checkpoint();
                 self.doc.guides.clear();
             }
-            if entry(ui, "Lock All Existing Guides", !self.guides_locked, None) {
-                self.guides_locked = true;
+            if entry(ui, "Lock All Existing Guides", !self.view2d.guides_locked, None) {
+                self.view2d.guides_locked = true;
             }
-            if entry(ui, "Unlock All Existing Guides", self.guides_locked, None) {
-                self.guides_locked = false;
+            if entry(ui, "Unlock All Existing Guides", self.view2d.guides_locked, None) {
+                self.view2d.guides_locked = false;
             }
         });
         ui.separator();
@@ -1269,13 +1269,13 @@ impl App {
         ] {
             if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
                 self.tiled = Some(tiling);
-                self.auto_fit = true;
+                self.view2d.auto_fit = true;
             }
         }
         // One view at a time: Burin's views don't overlap, so this is the closest it has.
         if ui.push_id(crate::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.tiled.is_some(), None)).inner {
             self.tiled = None;
-            self.auto_fit = true;
+            self.view2d.auto_fit = true;
         }
     }
 

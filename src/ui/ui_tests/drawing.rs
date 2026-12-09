@@ -180,19 +180,19 @@ fn the_grid_button_turns_on_a_grid_with_real_contrast() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    assert!(!h.state().grid);
+    assert!(!h.state().view2d.grid);
     click(&mut h, "Show grid");
-    assert!(h.state().grid);
+    assert!(h.state().view2d.grid);
     let (fine, bold) = h.state().grid_steps();
     assert!(fine > 0.0 && (bold / fine - 5.0).abs() < 1e-9);
-    assert!(fine * h.state().scale as f64 >= 16.0, "fine lines are far enough apart to see");
+    assert!(fine * h.state().view2d.scale as f64 >= 16.0, "fine lines are far enough apart to see");
     let gap = |a: egui::Color32, b: egui::Color32| (a.r() as i32 - b.r() as i32).abs();
     use crate::theme::*;
     assert!(gap(GRID_FINE, SHEET) >= 15, "fine lines stand out from the sheet");
     assert!(gap(GRID_BOLD, SHEET) >= 40, "bold lines stand out more");
     assert!(gap(GRID_BOLD_DARK(), WORKSPACE()) >= 20, "and around the sheet too");
     click(&mut h, "Show grid");
-    assert!(!h.state().grid);
+    assert!(!h.state().view2d.grid);
 }
 
 #[test]
@@ -536,7 +536,7 @@ fn positions_are_shown_and_typed_from_the_chosen_origin() {
 #[test]
 fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
     let mut h = job_with_square([3.3, 3.3]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
     h.run();
     click(&mut h, "Draw circle");
@@ -556,7 +556,7 @@ fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
 #[test]
 fn a_shape_dragged_by_its_corner_lands_on_another_shapes_corner() {
     let mut h = job_with_square([3.3, 3.3]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([7.7, 7.7], 1.0, 1.0, 0.0))], Prim::Free);
     let _ = other;
     let sel = h.state().selected.clone();
@@ -572,7 +572,7 @@ fn a_shape_dragged_by_its_corner_lands_on_another_shapes_corner() {
 #[test]
 fn guides_come_out_of_the_rulers_and_go_back_in() {
     let mut h = job_with_square([3.3, 3.3]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
     h.run();
     let steps = h.state().undo.len();
@@ -602,15 +602,15 @@ fn guides_come_out_of_the_rulers_and_go_back_in() {
 #[test]
 fn the_side_ruler_gives_an_upright_guide_and_the_toolbar_switch_works() {
     let mut h = job_with_square([3.3, 3.3]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.run();
     let at = h.state().to_screen([7.0, 6.0]);
     let ruler = egui::pos2(h.state().view_rect.left() - 10.0, at.y);
     drag(&mut h, ruler, at);
     assert!(h.state().doc.guides[0].vertical);
-    assert!(h.state().snap_shapes);
+    assert!(h.state().view2d.snap_shapes);
     click(&mut h, "Snap to shapes");
-    assert!(!h.state().snap_shapes);
+    assert!(!h.state().view2d.snap_shapes);
 }
 
 #[test]
@@ -650,7 +650,7 @@ fn a_line_passing_through_the_box_counts_as_touching_with_its_ends_outside() {
 #[test]
 fn a_box_from_inside_a_shape_selects_what_is_within_and_leaves_the_outer_shape_alone() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
     let panel = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Free);
     let hole = h.state().doc.vectors[0].id;
@@ -946,8 +946,8 @@ fn a_fixed_shape_will_not_be_dragged_and_a_circle_drags_by_centre_or_edge() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
-    h.state_mut().snap_shapes = false;
+    h.state_mut().view2d.snap = false;
+    h.state_mut().view2d.snap_shapes = false;
     let prim = Prim::Circle { c: [5.0, 5.0], r: 1.0 };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
     h.run();
@@ -1110,8 +1110,8 @@ fn arrows_need_a_selection_and_leave_typing_alone() {
 fn the_grid_and_the_snap_count_from_the_moved_zero() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().doc.job.set_origin([3.137, 2.271]);
-    h.state_mut().snap = true;
-    h.state_mut().snap_shapes = false;
+    h.state_mut().view2d.snap = true;
+    h.state_mut().view2d.snap_shapes = false;
     h.state_mut().shown.guides = false;
     h.run();
     let step = h.state().grid_steps().0;
@@ -1546,7 +1546,7 @@ fn locked_guides_stay_where_they_are() {
     h.run();
     let at = h.state().to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
-    h.state_mut().guides_locked = true;
+    h.state_mut().view2d.guides_locked = true;
     assert_eq!(h.state().guide_at(at), None);
 }
 
@@ -1859,7 +1859,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     h.state_mut().selected = vec![id];
     // Dragged 1 to the right so far; typing 3,4 makes it exactly that.
     h.state_mut().translate_selected(1.0, 0.0);
-    h.state_mut().drag = Drag::Move { last: [6.0, 5.0], start: [5.0, 5.0] };
+    h.state_mut().view2d.drag = Drag::Move { last: [6.0, 5.0], start: [5.0, 5.0] };
     h.run();
     h.input_mut().events.push(egui::Event::Text("3,4".into()));
     h.run();
@@ -1868,12 +1868,12 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     h.run();
     let now = first(&h);
     assert!((now[0] - before[0] - 3.0).abs() < 1e-9 && (now[1] - before[1] - 4.0).abs() < 1e-9, "{before:?} {now:?}");
-    assert!(matches!(h.state().drag, Drag::None));
+    assert!(matches!(h.state().view2d.drag, Drag::None));
 
     // One number: that distance along the way it was going.
     let before = first(&h);
     h.state_mut().translate_selected(0.0, 1.0);
-    h.state_mut().drag = Drag::Move { last: [5.0, 6.0], start: [5.0, 5.0] };
+    h.state_mut().view2d.drag = Drag::Move { last: [5.0, 6.0], start: [5.0, 5.0] };
     h.input_mut().events.push(egui::Event::Text("2.5".into()));
     h.run();
     h.key_press(egui::Key::Enter);
@@ -1885,7 +1885,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     let orig = vec![(id, h.state().doc.vectors[0].paths.clone())];
     let (lo, hi) = crate::geom::bbox(&orig[0].1).unwrap();
     let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    h.state_mut().drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
+    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
     h.input_mut().events.push(egui::Event::Text("90".into()));
     h.key_press(egui::Key::Num9);
     h.run();
@@ -1910,17 +1910,17 @@ fn a_value_typed_while_dragging_a_point_places_it() {
     let start = point(&h);
     // Dragged a little up so far: 0.75 puts it exactly that far up from where it was.
     h.state_mut().doc.vectors[0].paths[0].pts[0] = [start[0], start[1] + 0.2];
-    h.state_mut().drag = Drag::Node { id, path: 0, index: 0, start };
+    h.state_mut().view2d.drag = Drag::Node { id, path: 0, index: 0, start };
     h.input_mut().events.push(egui::Event::Text("0.75".into()));
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
     let now = point(&h);
     assert!((now[0] - start[0]).abs() < 1e-9 && (now[1] - start[1] - 0.75).abs() < 1e-9, "{start:?} {now:?}");
-    assert!(matches!(h.state().drag, Drag::None));
+    assert!(matches!(h.state().view2d.drag, Drag::None));
     // Two values: by that much each way from where it was.
     let start = point(&h);
-    h.state_mut().drag = Drag::Node { id, path: 0, index: 0, start };
+    h.state_mut().view2d.drag = Drag::Node { id, path: 0, index: 0, start };
     h.input_mut().events.push(egui::Event::Text("-1,0.5".into()));
     h.run();
     h.key_press(egui::Key::Enter);
@@ -1995,15 +1995,15 @@ fn a_click_between_letters_moves_them() {
 #[test]
 fn a_set_grid_spacing_is_snapped_to() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = true;
-    h.state_mut().snap_shapes = false;
+    h.state_mut().view2d.snap = true;
+    h.state_mut().view2d.snap_shapes = false;
     h.state_mut().shown.guides = false;
-    h.state_mut().grid_spacing = 0.75;
+    h.state_mut().view2d.grid_spacing = 0.75;
     let p = h.state().snapped([1.1, 2.0]);
     let zero = h.state().doc.job.origin();
     let on = |v: f64, z: f64| (((v - z) / 0.75).round() * 0.75 + z - v).abs() < 1e-9;
     assert!(on(p[0], zero[0]) && on(p[1], zero[1]), "{p:?}");
-    h.state_mut().grid_spacing = 0.0;
+    h.state_mut().view2d.grid_spacing = 0.0;
     assert!(h.state().grid_steps().0 > 0.0);
 }
 
@@ -2013,7 +2013,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     h.state_mut().new_file();
     h.state_mut().left = LeftForm::None;
     h.run();
-    let small = h.state().scale;
+    let small = h.state().view2d.scale;
     // A job ten times as wide, as another project opened over this one.
     let mut doc = h.state().doc.clone();
     doc.job.width *= 10.0;
@@ -2022,7 +2022,7 @@ fn another_job_opened_in_the_same_window_is_fitted_to_it() {
     h.state_mut().reset_state();
     h.state_mut().screen = Screen::Work;
     h.run();
-    let big = h.state().scale;
+    let big = h.state().view2d.scale;
     assert!(big < small * 0.2, "zoomed out to the new job: {small} then {big}");
 }
 
@@ -2169,7 +2169,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().tool = crate::app::Tool2::Measure;
     h.run();
@@ -2207,7 +2207,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     h.run();
     let at = h.state().measure.cursor.expect("the pointer's point");
     assert!((at[0] - 3.0).abs() < 1e-9 && (at[1] - 4.0).abs() < 1e-9, "caught on the corner: {at:?}");
-    assert!(h.state().cursor.is_some_and(|w| h.state().smart_snap(w).is_some()), "its mark is the corner's");
+    assert!(h.state().view2d.cursor.is_some_and(|w| h.state().smart_snap(w).is_some()), "its mark is the corner's");
 }
 
 /// The measure takes two clicks: after the first, the line follows the pointer; the second
@@ -2217,7 +2217,7 @@ fn the_measure_takes_two_clicks() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().tool = crate::app::Tool2::Measure;
     h.run();
     let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
@@ -2255,9 +2255,9 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     click(&mut h, "OK");
     h.state_mut().doc.job.units = crate::app::Units::Mm;
     (h.state_mut().doc.job.width, h.state_mut().doc.job.height) = (200.0, 200.0);
-    h.state_mut().auto_fit = true;
-    h.state_mut().last_rect = egui::Rect::NOTHING;
-    h.state_mut().snap = false;
+    h.state_mut().view2d.auto_fit = true;
+    h.state_mut().view2d.rect = egui::Rect::NOTHING;
+    h.state_mut().view2d.snap = false;
     h.state_mut().start_draw(crate::app::DrawKind::Circle);
     h.run();
     h.get_by_label("Diameter").click();
@@ -2358,7 +2358,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     let r = 2.0 / 2f64.sqrt();
     assert!((p[0] - (1.0 + r)).abs() < 1e-6 && (p[1] - (1.0 + r)).abs() < 1e-6, "{p:?}");
     // Angles catch: 2 degrees off level is level.
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let (at, held) = h.state().line_point([11.0, 1.0 + 10.0 * 2f64.to_radians().tan()], Some([1.0, 1.0]));
     assert_eq!(held, Some(0.0));
     assert!((at[1] - 1.0).abs() < 1e-9 && (at[0] - 11.0).abs() < 1e-9, "{at:?}");
@@ -2451,7 +2451,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().tool = crate::app::Tool2::Pencil;
     h.run();
     let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
@@ -2502,7 +2502,7 @@ fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let anchors = crate::bezier::through(&[[2.0, 2.0], [4.0, 4.0], [6.0, 2.0]], false);
     let prim = Prim::Bezier { anchors, closed: false };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
@@ -2548,7 +2548,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let anchors = crate::bezier::through(&[[2.0, 2.0], [4.0, 4.0], [6.0, 2.0], [8.0, 4.0]], false);
     let prim = Prim::Bezier { anchors, closed: false };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
@@ -2612,19 +2612,19 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
 #[test]
 fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let (w, ht) = (h.state().doc.job.width, h.state().doc.job.height);
     let (cx, cy) = (w * 0.6, ht * 0.5);
     h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([cx, cy], w / 4.0, ht / 4.0, 0.0))], Prim::Free);
     h.state_mut().selected.clear();
     h.run();
-    let px = 1.0 / h.state().scale as f64;
+    let px = 1.0 / h.state().view2d.scale as f64;
     let corner = [cx - w / 8.0, cy - ht / 8.0];
     // Dragged, a guide catches on the shape's corner as it goes near it.
     h.state_mut().doc.guides.push(crate::snap::Guide::straight(true, w * 0.1));
-    h.state_mut().drag = crate::canvas::Drag::Guide(0);
+    h.state_mut().view2d.drag = crate::canvas::Drag::Guide(0);
     let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
-    let view = h.state().last_rect;
+    let view = h.state().view2d.rect;
     h.state_mut().drag_guide(0, Some(near), true, view);
     assert!((h.state().doc.guides[0].at - corner[0]).abs() < 1e-9, "{:?} {corner:?}", h.state().doc.guides[0]);
     h.state_mut().drag_guide(0, Some(near), false, view);
@@ -2725,7 +2725,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
 #[test]
 fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let (w, ht) = (h.state().doc.job.width, h.state().doc.job.height);
     let unit = w.min(ht) / 10.0;
     // A circle to line up on, and a square to move.
@@ -2737,7 +2737,7 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     h.state_mut().selected = vec![sq];
     h.state_mut().handles_on = Some(vec![sq]);
     h.run();
-    let px = 1.0 / h.state().scale as f64;
+    let px = 1.0 / h.state().view2d.scale as f64;
     let centre = |h: &Harness<'static, App>| {
         let (lo, hi) = box_of(h, sq);
         [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
@@ -2898,7 +2898,7 @@ fn columns_and_lines_count_the_shapes_copied_too() {
 #[test]
 fn points_are_added_and_taken_away_on_a_curve() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().tool = crate::app::Tool2::Nodes;
@@ -2937,7 +2937,7 @@ fn points_are_added_and_taken_away_on_a_curve() {
 #[test]
 fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().tool = crate::app::Tool2::Nodes;

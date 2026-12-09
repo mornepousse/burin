@@ -230,7 +230,7 @@ fn nearest_on(p: P, a: P, b: P) -> P {
 impl App {
     /// Shapes being moved or reshaped can't catch on themselves.
     fn snap_skips(&self) -> Vec<u64> {
-        match &self.drag {
+        match &self.view2d.drag {
             Drag::Move { .. } => self.moving_ids(),
             Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.selected.clone(),
             Drag::Node { id, .. } => vec![*id],
@@ -246,17 +246,17 @@ impl App {
 
     /// The same, catching within `reach_px` pixels (lines and line-ups a little closer).
     pub fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
-        if self.snap_held_off {
+        if self.view2d.snap_held_off {
             return None;
         }
-        let px = 1.0 / self.scale as f64;
+        let px = 1.0 / self.view2d.scale as f64;
         let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;
         if self.shown.guides {
             // The guide being dragged doesn't catch on itself.
-            let dragged = if let Drag::Guide(i) = self.drag { Some(i) } else { None };
+            let dragged = if let Drag::Guide(i) = self.view2d.drag { Some(i) } else { None };
             for (i, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
                 if !g.is_straight() {
                     if g.distance(w) < tight && slant.is_none_or(|s| (s[0] - w[0]).hypot(s[1] - w[1]) > g.distance(w)) {
@@ -271,7 +271,7 @@ impl App {
                 }
             }
         }
-        if !self.snap_shapes {
+        if !self.view2d.snap_shapes {
             if guide == [None, None] {
                 return slant.map(|at| SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
             }
@@ -374,7 +374,7 @@ impl App {
     /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on.
     pub(crate) fn snapped(&self, w: P) -> P {
         let hit = self.smart_snap(w);
-        self.snap_hit.set(hit);
+        self.view2d.snap_hit.set(hit);
         let mut p = w;
         let mut free = [true, true];
         if let Some(h) = hit {
@@ -384,7 +384,7 @@ impl App {
                 _ => [false, false],
             };
         }
-        if self.snap {
+        if self.view2d.snap {
             // On the grid, which counts from the X/Y zero.
             let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
             for axis in 0..2 {
@@ -404,7 +404,7 @@ impl App {
     pub(crate) fn line_point(&self, w: P, last: Option<P>) -> (P, Option<f64>) {
         let p = self.snapped(w);
         let Some(last) = last else { return (p, None) };
-        if self.snap_held_off || self.smart_snap(w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
+        if self.view2d.snap_held_off || self.smart_snap(w).is_some_and(|h| !matches!(h.kind, SnapKind::Aligned | SnapKind::Guide)) {
             return (p, None);
         }
         let (dx, dy) = (p[0] - last[0], p[1] - last[1]);
@@ -425,7 +425,7 @@ impl App {
     pub(crate) fn paint_snap(&self, painter: &Painter) {
         let drawing = matches!(self.left, LeftForm::Draw(_));
         let dragging = matches!(
-            self.drag,
+            self.view2d.drag,
             Drag::Move { .. }
                 | Drag::Scale { .. }
                 | Drag::RotateCentre
@@ -440,7 +440,7 @@ impl App {
         if !(drawing || dragging || measuring) {
             return;
         }
-        let Some(cursor) = self.cursor else { return };
+        let Some(cursor) = self.view2d.cursor else { return };
         let Some(hit) = self.smart_snap(cursor) else { return };
         let colour = Color32::from_rgb(235, 120, 20);
         let stroke = Stroke::new(1.6, colour);
@@ -491,7 +491,7 @@ impl App {
         let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
         let locked = Stroke::new(1.0, Color32::from_rgb(120, 140, 150));
         for g in &self.doc.guides {
-            let stroke = if g.locked || self.guides_locked { locked } else { stroke };
+            let stroke = if g.locked || self.view2d.guides_locked { locked } else { stroke };
             if !g.is_straight() {
                 if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
                     painter.extend(crate::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
@@ -514,7 +514,7 @@ impl App {
 
     /// The guide close to a screen position that can be dragged (not locked).
     pub(crate) fn guide_at(&self, p: egui::Pos2) -> Option<usize> {
-        if self.guides_locked {
+        if self.view2d.guides_locked {
             return None;
         }
         self.any_guide_at(p).filter(|i| !self.doc.guides[*i].locked)
@@ -527,7 +527,7 @@ impl App {
         }
         self.doc.guides.iter().position(|g| {
             if !g.is_straight() {
-                (g.distance(self.to_world(p)) * self.scale as f64) < 5.0
+                (g.distance(self.to_world(p)) * self.view2d.scale as f64) < 5.0
             } else if g.vertical {
                 (self.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0
             } else {
@@ -541,12 +541,12 @@ impl App {
         let Some(p) = p else { return };
         let world = self.to_world(p);
         let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
-        let snap = self.snap;
+        let snap = self.view2d.snap;
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
         // crossings) as it goes over them; otherwise on the grid when that is on.
         let hit =
             self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
-        self.snap_hit.set(hit);
+        self.view2d.snap_hit.set(hit);
         if let Some(g) = self.doc.guides.get_mut(index) {
             if let Some(h) = hit {
                 g.through(h.at);
@@ -558,7 +558,7 @@ impl App {
             }
         }
         if !down {
-            self.drag = Drag::None;
+            self.view2d.drag = Drag::None;
             if !view.contains(p) && index < self.doc.guides.len() {
                 self.doc.guides.remove(index);
             }
@@ -575,8 +575,8 @@ mod tests {
         let mut a = App::default();
         a.new_file();
         a.left = LeftForm::None;
-        a.scale = 50.0;
-        a.snap = false;
+        a.view2d.scale = 50.0;
+        a.view2d.snap = false;
         a
     }
 
@@ -664,7 +664,7 @@ mod tests {
         let mut a = app();
         square(&mut a, [3.3, 3.3]);
         assert!(a.smart_snap([8.13, 7.27]).is_none());
-        a.scale = 500.0;
+        a.view2d.scale = 500.0;
         assert_eq!(a.smart_snap([2.33, 2.33]).map(|h| h.kind), None, "30 thousandths is 15 pixels here");
     }
 
@@ -672,12 +672,12 @@ mod tests {
     fn hidden_layers_and_the_switch_turn_it_off() {
         let mut a = app();
         square(&mut a, [3.3, 3.3]);
-        a.snap_held_off = true;
+        a.view2d.snap_held_off = true;
         assert!(a.smart_snap([2.33, 2.33]).is_none(), "holding Alt");
-        a.snap_held_off = false;
-        a.snap_shapes = false;
+        a.view2d.snap_held_off = false;
+        a.view2d.snap_shapes = false;
         assert!(a.smart_snap([2.33, 2.33]).is_none());
-        a.snap_shapes = true;
+        a.view2d.snap_shapes = true;
         a.doc.layers[0].visible = false;
         assert_ne!(a.smart_snap([2.33, 2.33]).map(|h| h.at), Some([2.3, 2.3]));
     }
@@ -687,9 +687,9 @@ mod tests {
         let mut a = app();
         let s = square(&mut a, [3.3, 3.3]);
         a.selected = vec![s];
-        a.drag = Drag::Move { last: [0.0, 0.0], start: [0.0, 0.0] };
+        a.view2d.drag = Drag::Move { last: [0.0, 0.0], start: [0.0, 0.0] };
         assert!(a.smart_snap([2.33, 2.33]).is_none_or(|h| h.at != [2.3, 2.3]));
-        a.drag = Drag::None;
+        a.view2d.drag = Drag::None;
         near(a.smart_snap([2.33, 2.33]).unwrap().at, 2.3, 2.3);
     }
 
@@ -707,14 +707,14 @@ mod tests {
         a.shown.guides = false;
         assert!(a.smart_snap([2.33, 7.77]).is_none());
         a.shown.guides = true;
-        a.snap_shapes = false;
+        a.view2d.snap_shapes = false;
         assert_eq!(a.smart_snap([2.33, 7.77]).unwrap().kind, SnapKind::Guide, "guides work on their own");
     }
 
     #[test]
     fn the_grid_only_decides_what_nothing_else_has() {
         let mut a = app();
-        a.snap = true;
+        a.view2d.snap = true;
         let step = a.grid_steps().0;
         a.doc.guides.push(Guide::straight(true, 2.3));
         let p = a.snapped([2.33, 7.77]);

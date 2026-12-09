@@ -196,8 +196,8 @@ impl App {
         }
         self.doc.sheet_names.push(name);
         self.show_sheet(new as usize);
-        if self.auto_fit {
-            self.last_rect = egui::Rect::NOTHING;
+        if self.view2d.auto_fit {
+            self.view2d.rect = egui::Rect::NOTHING;
         }
         self.dirty = true;
     }

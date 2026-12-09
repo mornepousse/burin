@@ -1972,7 +1972,10 @@ impl App {
             return;
         }
         // Keys typed while dragging are a value, not shortcuts.
-        if matches!(self.drag, crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }) {
+        if matches!(
+            self.view2d.drag,
+            crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }
+        ) {
             return;
         }
         let keys = self.keys;
@@ -2007,7 +2010,7 @@ impl App {
                 self.release_piece();
             }
             // These belong to the select tool, with nothing being drawn or dragged.
-            if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) && matches!(self.drag, crate::canvas::Drag::None) {
+            if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) && matches!(self.view2d.drag, crate::canvas::Drag::None) {
                 for (action, across, about_job, copy) in [
                     (Action::MirrorX, true, false, false),
                     (Action::MirrorXJob, true, true, false),
@@ -2130,7 +2133,7 @@ impl App {
         // being drawn it finishes the line instead, which is handled by the line tool.
         if !self.view3d
             && matches!(self.left, LeftForm::None)
-            && matches!(self.drag, crate::canvas::Drag::None)
+            && matches!(self.view2d.drag, crate::canvas::Drag::None)
             && ctx.input(|i| i.key_pressed(egui::Key::Space))
         {
             if let Some(kind) = self.last_draw {
@@ -2178,7 +2181,7 @@ impl App {
             } else {
                 self.left_open = !self.left_open;
             }
-            self.auto_fit = true;
+            self.view2d.auto_fit = true;
         }
         if fired(Action::RightPanel) {
             if self.persona == Persona::Design {
@@ -2186,7 +2189,7 @@ impl App {
             } else {
                 self.right_open = !self.right_open;
             }
-            self.auto_fit = true;
+            self.view2d.auto_fit = true;
         }
         if !self.view3d {
             if fired(Action::ZoomBox) {
@@ -2241,8 +2244,8 @@ impl App {
             self.cam.zoom = 1.0;
             self.cam.pan = egui::Vec2::ZERO;
         } else {
-            self.auto_fit = true;
-            self.last_rect = Rect::NOTHING;
+            self.view2d.auto_fit = true;
+            self.view2d.rect = Rect::NOTHING;
         }
     }
 
@@ -2580,7 +2583,7 @@ impl App {
         p.with_clip_rect(status_area).text(rect.left_center() + vec2(2.0, 0.0), Align2::LEFT_CENTER, &self.status, font.clone(), c);
         let x = rect.right() - 540.0;
         let y = rect.right() - 358.0;
-        if self.grid && !self.view3d {
+        if self.view2d.grid && !self.view3d {
             let unit = self.doc.job.unit();
             p.text(
                 pos2(y + 186.0, rect.center().y),
@@ -2597,7 +2600,7 @@ impl App {
         p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
         p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
         if !self.view3d {
-            if let Some(cursor) = self.cursor {
+            if let Some(cursor) = self.view2d.cursor {
                 let zero = self.doc.job.origin();
                 p.text(
                     pos2(x, rect.center().y),
@@ -2879,7 +2882,7 @@ impl App {
     /// Shows one workspace and puts the other's panels away.
     pub fn set_persona(&mut self, persona: Persona) {
         if self.persona != persona {
-            self.auto_fit = true;
+            self.view2d.auto_fit = true;
         }
         self.persona = persona;
         match persona {
@@ -3115,7 +3118,7 @@ impl App {
                 } else {
                     self.right_open = true;
                 }
-                self.auto_fit = true;
+                self.view2d.auto_fit = true;
             }
         });
     }
@@ -3140,7 +3143,7 @@ impl App {
             } else {
                 self.right_open = false;
             }
-            self.auto_fit = true;
+            self.view2d.auto_fit = true;
         }
     }
 
@@ -3153,7 +3156,7 @@ impl App {
             self.redo.clear();
         }
         self.left_open = true;
-        self.auto_fit = true;
+        self.view2d.auto_fit = true;
         self.view3d = false;
     }
 
@@ -3318,8 +3321,8 @@ impl App {
                 }
             });
             if size_changed {
-                self.auto_fit = true;
-                self.last_rect = Rect::NOTHING;
+                self.view2d.auto_fit = true;
+                self.view2d.rect = Rect::NOTHING;
                 self.carve.sim = None;
                 self.model_dirty = true;
             }
@@ -3476,8 +3479,8 @@ impl App {
             }
         }
         self.left = LeftForm::None;
-        self.auto_fit = true;
-        self.last_rect = Rect::NOTHING;
+        self.view2d.auto_fit = true;
+        self.view2d.rect = Rect::NOTHING;
         self.model_dirty = true;
         self.carve.sim = None;
         self.bump_surface();
@@ -3487,8 +3490,8 @@ impl App {
         match std::mem::replace(&mut self.left, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
                 self.doc = *doc;
-                self.auto_fit = true;
-                self.last_rect = Rect::NOTHING;
+                self.view2d.auto_fit = true;
+                self.view2d.rect = Rect::NOTHING;
                 self.model_dirty = true;
                 self.carve.sim = None;
             }
@@ -3558,7 +3561,7 @@ impl App {
     /// starts a new line, so there Ctrl+Enter applies.
     pub(crate) fn enter_applies(&self, ui: &Ui) -> bool {
         if matches!(
-            self.drag,
+            self.view2d.drag,
             crate::canvas::Drag::Move { .. }
                 | crate::canvas::Drag::Rotate { .. }
                 | crate::canvas::Drag::Scale { .. }
@@ -4907,7 +4910,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
     /// The same key again goes back to one view, like a maximised window.
     pub(crate) fn tile(&mut self, tiling: crate::app::Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
-        self.auto_fit = true;
+        self.view2d.auto_fit = true;
     }
 
     fn top_row(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool) {
@@ -4944,10 +4947,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         let mut x = start;
         let view3d = self.view3d;
         let items: [(Icon, &str, bool, bool, f32); 13] = [
-            (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.snap, 27.0),
-            (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.snap_shapes, 27.0),
+            (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.view2d.snap, 27.0),
+            (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.view2d.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
-            (Icon::Grid, crate::i18n::tr("Show grid"), true, self.grid, 34.0),
+            (Icon::Grid, crate::i18n::tr("Show grid"), true, self.view2d.grid, 34.0),
             (Icon::Pan, crate::i18n::tr("Pan"), !view3d, self.tool == Tool2::Pan, 27.0),
             (Icon::ZoomBox, crate::i18n::tr("Zoom to box"), !view3d, self.tool == Tool2::ZoomBox, 27.0),
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
@@ -4981,10 +4984,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
             if resp.clicked() {
                 match icon {
-                    Icon::Snap => self.snap = !self.snap,
-                    Icon::SnapShapes => self.snap_shapes = !self.snap_shapes,
+                    Icon::Snap => self.view2d.snap = !self.view2d.snap,
+                    Icon::SnapShapes => self.view2d.snap_shapes = !self.view2d.snap_shapes,
                     Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
-                    Icon::Grid => self.grid = !self.grid,
+                    Icon::Grid => self.view2d.grid = !self.view2d.grid,
                     Icon::Pan => self.tool = if self.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
                     Icon::ZoomBox => self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
                     Icon::ZoomFit => self.zoom_to_job(),

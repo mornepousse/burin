@@ -35,7 +35,7 @@ impl App {
         if self.pencil.stroke.len() < 2 {
             return None;
         }
-        let tol = (self.pencil.fidelity / self.scale as f64).max(1e-6);
+        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(1e-6);
         let anchors = crate::bezier::fit(&self.pencil.stroke, false, tol, PENCIL_CORNER);
         let line = Path::open(crate::bezier::sample(&anchors, false));
         Some((anchors, line))
@@ -43,7 +43,7 @@ impl App {
 
     /// The selected open line with an end near `at`, and whether that end is its start.
     fn pencil_continues(&self, at: P) -> Option<(u64, usize, bool)> {
-        let reach = self.pencil.continue_px / self.scale as f64;
+        let reach = self.pencil.continue_px / self.view2d.scale as f64;
         let mut best: Option<(f64, u64, usize, bool)> = None;
         for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && self.doc.can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
@@ -94,13 +94,13 @@ impl App {
             }
         }
         let length: f64 = stroke.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-        if length * (self.scale as f64) < 3.0 {
+        if length * (self.view2d.scale as f64) < 3.0 {
             return;
         }
-        let close_reach = self.pencil.close_px / self.scale as f64;
+        let close_reach = self.pencil.close_px / self.view2d.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil.fidelity / self.scale as f64).max(1e-6);
+        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(1e-6);
         let continues = self.pencil_continues(start);
         self.checkpoint();
         if let Some((id, pi, from_start)) = continues {
@@ -185,11 +185,11 @@ impl App {
                 );
             }
             let (start, end) = (self.pencil.stroke[0], self.pencil.stroke[self.pencil.stroke.len() - 1]);
-            let close_reach = self.pencil.close_px / self.scale as f64;
+            let close_reach = self.pencil.close_px / self.view2d.scale as f64;
             if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.pencil.stroke.len() > 8 {
                 painter.circle_stroke(self.to_screen(start), self.pencil.close_px as f32, Stroke::new(1.5, accent));
             }
-        } else if let Some(w) = self.cursor {
+        } else if let Some(w) = self.view2d.cursor {
             // Before drawing: a small pen point, and a ring on a selected line's end it would carry on.
             let at = self.to_screen(w);
             painter.circle_filled(at, 2.0, accent);

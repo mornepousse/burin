@@ -180,7 +180,7 @@ impl App {
     /// once the change is over, and says so.
     pub fn note_changed_shapes(&mut self) {
         self.doc.tidy_pieces();
-        let dragging = !matches!(self.drag, crate::canvas::Drag::None);
+        let dragging = !matches!(self.view2d.drag, crate::canvas::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {
             return;
         }

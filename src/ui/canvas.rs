@@ -196,13 +196,53 @@ fn segment_meets_box(a: P, b: P, lo: P, hi: P) -> bool {
 const RULER: f32 = 24.0;
 const SCROLL: f32 = 16.0;
 
+/// The 2D view: where it looks, its grid, and what the pointer does and catches on.
+pub struct View2dState {
+    /// The pointer catches on what is drawn.
+    pub snap_shapes: bool,
+    /// Alt is held: nothing catches for now.
+    pub snap_held_off: bool,
+    pub snap_hit: std::cell::Cell<Option<crate::snap::SnapHit>>,
+    pub scale: f32,
+    pub origin: egui::Pos2,
+    pub auto_fit: bool,
+    pub rect: egui::Rect,
+    pub snap: bool,
+    /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
+    pub grid_spacing: f64,
+    pub grid: bool,
+    pub drag: crate::canvas::Drag,
+    pub cursor: Option<P>,
+    pub guides_locked: bool,
+}
+
+impl Default for View2dState {
+    fn default() -> Self {
+        View2dState {
+            snap_shapes: true,
+            snap_held_off: false,
+            snap_hit: std::cell::Cell::new(None),
+            scale: 80.0,
+            origin: egui::pos2(0.0, 0.0),
+            auto_fit: true,
+            rect: egui::Rect::NOTHING,
+            snap: false,
+            grid_spacing: 0.0,
+            grid: false,
+            drag: crate::canvas::Drag::None,
+            cursor: None,
+            guides_locked: false,
+        }
+    }
+}
+
 impl App {
     pub fn to_screen(&self, p: P) -> Pos2 {
-        pos2(self.origin.x + p[0] as f32 * self.scale, self.origin.y - p[1] as f32 * self.scale)
+        pos2(self.view2d.origin.x + p[0] as f32 * self.view2d.scale, self.view2d.origin.y - p[1] as f32 * self.view2d.scale)
     }
 
     pub fn to_world(&self, p: Pos2) -> P {
-        [((p.x - self.origin.x) / self.scale) as f64, ((self.origin.y - p.y) / self.scale) as f64]
+        [((p.x - self.view2d.origin.x) / self.view2d.scale) as f64, ((self.view2d.origin.y - p.y) / self.view2d.scale) as f64]
     }
 
     /// How far a moved selection goes when the pointer has gone `wanted` from where it was grabbed:
@@ -249,11 +289,11 @@ impl App {
             }
         }
         if let Some((_, _, fix, hit, name)) = best {
-            self.snap_hit.set(Some(hit));
+            self.view2d.snap_hit.set(Some(hit));
             return ([wanted[0] + fix[0], wanted[1] + fix[1]], Some(tf!("{} on {}", name, hit.kind.label())));
         }
-        self.snap_hit.set(None);
-        if self.snap {
+        self.view2d.snap_hit.set(None);
+        if self.view2d.snap {
             // On the grid: its bottom left corner on a grid point.
             let corner = [lo[0] + wanted[0], lo[1] + wanted[1]];
             let on = self.snapped(corner);
@@ -272,9 +312,10 @@ impl App {
             if let Some((lo, hi)) = geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
                 let (lo, hi) = ([lo[0].min(0.0), lo[1].min(0.0)], [hi[0].max(w as f64), hi[1].max(h as f64)]);
                 let (dw, dh) = ((hi[0] - lo[0]) as f32, (hi[1] - lo[1]) as f32);
-                self.scale = (rect.width() * 0.953 / dw).min(rect.height() * 0.953 / dh);
+                self.view2d.scale = (rect.width() * 0.953 / dw).min(rect.height() * 0.953 / dh);
                 let c = rect.center();
-                self.origin = pos2(c.x - (lo[0] as f32 + dw / 2.0) * self.scale, c.y + (lo[1] as f32 + dh / 2.0) * self.scale);
+                self.view2d.origin =
+                    pos2(c.x - (lo[0] as f32 + dw / 2.0) * self.view2d.scale, c.y + (lo[1] as f32 + dh / 2.0) * self.view2d.scale);
                 return;
             }
         }
@@ -288,12 +329,12 @@ impl App {
         } else {
             (0.0, w, h)
         };
-        self.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
-        if !self.scale.is_finite() || self.scale <= 0.0 {
-            self.scale = 1.0;
+        self.view2d.scale = (rect.width() * 0.953 / w).min(rect.height() * 0.953 / h);
+        if !self.view2d.scale.is_finite() || self.view2d.scale <= 0.0 {
+            self.view2d.scale = 1.0;
         }
         let c = rect.center();
-        self.origin = pos2(c.x - (left + w / 2.0) * self.scale, c.y + h * self.scale / 2.0);
+        self.view2d.origin = pos2(c.x - (left + w / 2.0) * self.view2d.scale, c.y + h * self.view2d.scale / 2.0);
     }
 
     /// The furthest out the view zooms: a tenth of the size that fits the whole sheet (or the
@@ -303,16 +344,16 @@ impl App {
     #[allow(clippy::manual_clamp)]
     fn least_scale(&self) -> f32 {
         let (w, h) = (self.doc.job.width.max(1.0) as f32, self.doc.job.height.max(1.0) as f32);
-        let r = if self.last_rect.is_positive() { self.last_rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
+        let r = if self.view2d.rect.is_positive() { self.view2d.rect } else { Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0)) };
         let fits = (r.width() / w).min(r.height() / h);
         (fits / 10.0).min(0.2).max(1e-4)
     }
 
     fn zoom_about(&mut self, at: Pos2, factor: f32) {
         let world = self.to_world(at);
-        self.scale = (self.scale * factor).clamp(self.least_scale(), 100_000.0);
+        self.view2d.scale = (self.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
         let now = self.to_screen(world);
-        self.origin += at - now;
+        self.view2d.origin += at - now;
     }
 
     /// Trims under the pointer: the moment the button goes down, then all along the sweep.
@@ -320,7 +361,7 @@ impl App {
         let Some(stroke) = &self.trim_stroke else {
             self.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.undo.len(), trail: vec![at], trimmed: 0 });
             let world = self.to_world(at);
-            let hit = self.trim_at(world, (8.0 / self.scale) as f64, shift);
+            let hit = self.trim_at(world, (8.0 / self.view2d.scale) as f64, shift);
             if let Some(s) = &mut self.trim_stroke {
                 s.trimmed += usize::from(hit);
             }
@@ -345,7 +386,7 @@ impl App {
             }
         }
         crossed.sort_by(|x, y| x.0.total_cmp(&y.0));
-        let reach = (0.5 / self.scale) as f64;
+        let reach = (0.5 / self.view2d.scale) as f64;
         let mut hits = 0;
         for (_, world) in crossed {
             hits += usize::from(self.trim_at(world, reach, shift));
@@ -372,10 +413,10 @@ impl App {
 
     /// The grid's fine and bold spacings at this zoom, in job units.
     pub fn grid_steps(&self) -> (f64, f64) {
-        if self.grid_spacing > 0.0 {
-            return (self.grid_spacing, self.grid_spacing * 5.0);
+        if self.view2d.grid_spacing > 0.0 {
+            return (self.view2d.grid_spacing, self.view2d.grid_spacing * 5.0);
         }
-        let fine = nice_step(16.0 / self.scale as f64);
+        let fine = nice_step(16.0 / self.view2d.scale as f64);
         (fine, fine * 5.0)
     }
 
@@ -383,7 +424,7 @@ impl App {
     /// lines stay at least 6 pixels apart when zoomed out.
     fn grid_drawn_steps(&self) -> (f64, f64) {
         let (mut fine, _) = self.grid_steps();
-        while fine * (self.scale as f64) < 6.0 && fine > 0.0 {
+        while fine * (self.view2d.scale as f64) < 6.0 && fine > 0.0 {
             fine *= 5.0;
         }
         (fine, fine * 5.0)
@@ -400,7 +441,7 @@ impl App {
     /// The shape whose outline is under the pointer.
     fn pick_edge(&self, at: Pos2) -> Option<u64> {
         let w = self.to_world(at);
-        let reach = (6.0 / self.scale) as f64;
+        let reach = (6.0 / self.view2d.scale) as f64;
         let mut best: Option<(f64, u64)> = None;
         for v in self.visible_vectors().filter(|v| self.pickable(v)) {
             for (a, b) in v.paths.iter().flat_map(|p| p.segments()) {
@@ -495,7 +536,7 @@ impl App {
         if style.vertical {
             return None;
         }
-        let reach = (TEXT_GAP_REACH / self.scale) as f64;
+        let reach = (TEXT_GAP_REACH / self.view2d.scale) as f64;
         crate::fonts::gap_at(text, *height, *at, style, self.to_world(p), reach).map(|g| (v.id, g))
     }
 
@@ -547,10 +588,11 @@ impl App {
             return;
         };
         let (w, h) = (((hi[0] - lo[0]) as f32).max(0.01), ((hi[1] - lo[1]) as f32).max(0.01));
-        self.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
+        self.view2d.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
         let c = rect.center();
-        self.origin = pos2(c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.scale, c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.scale);
-        self.auto_fit = false;
+        self.view2d.origin =
+            pos2(c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.view2d.scale, c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.view2d.scale);
+        self.view2d.auto_fit = false;
     }
 
     pub fn view_2d(&mut self, ui: &mut egui::Ui, full: Rect) {
@@ -558,14 +600,14 @@ impl App {
             pos2(full.left() + RULER + 1.0, full.top() + RULER + 1.0),
             pos2(full.right() - SCROLL, full.bottom() - SCROLL),
         );
-        if self.auto_fit && sheet_rect != self.last_rect {
+        if self.view2d.auto_fit && sheet_rect != self.view2d.rect {
             self.fit_view(sheet_rect);
         }
-        self.last_rect = sheet_rect;
+        self.view2d.rect = sheet_rect;
         self.view_rect = sheet_rect;
 
         let response = ui.allocate_rect(sheet_rect, Sense::click_and_drag());
-        self.snap_held_off = ui.input(|i| i.modifiers.alt);
+        self.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
         // A right click ends a line being drawn; otherwise it opens the menu below.
         let drawing_line = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
         // A right click leaves a shape's form (circle, rectangle...), as Escape does.
@@ -628,10 +670,10 @@ impl App {
                 self.checkpoint();
                 self.shown.guides = true;
                 self.doc.guides.push(crate::snap::Guide::straight(vertical, -1e6));
-                self.drag = Drag::Guide(self.doc.guides.len() - 1);
+                self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }
-        if let Drag::Guide(index) = self.drag {
+        if let Drag::Guide(index) = self.view2d.drag {
             let (at, down) = ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_down()));
             self.drag_guide(index, at, down, sheet_rect);
         }
@@ -644,19 +686,19 @@ impl App {
     fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
-        self.cursor = hover.map(|p| self.to_world(p));
+        self.view2d.cursor = hover.map(|p| self.to_world(p));
         if let Some(p) = hover {
             if scroll != 0.0 {
                 self.zoom_about(p, (scroll * 0.002).exp());
-                self.auto_fit = false;
+                self.view2d.auto_fit = false;
             }
         }
         if response.dragged_by(egui::PointerButton::Middle)
             || response.dragged_by(egui::PointerButton::Secondary)
             || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
         {
-            self.origin += response.drag_delta();
-            self.auto_fit = false;
+            self.view2d.origin += response.drag_delta();
+            self.view2d.auto_fit = false;
             return;
         }
         if self.tool == Tool2::Pan {
@@ -666,7 +708,7 @@ impl App {
         let press = response.drag_started_by(egui::PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
 
         let pointer = response.interact_pointer_pos().or(hover);
-        if matches!(self.drag, Drag::Guide(_)) {
+        if matches!(self.view2d.drag, Drag::Guide(_)) {
             return;
         }
         if self.tp_list.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
@@ -685,30 +727,30 @@ impl App {
             let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.pick(p).is_none();
             if let Some(i) = self.guide_at(p).filter(|_| free) {
                 self.checkpoint();
-                self.drag = Drag::Guide(i);
+                self.view2d.drag = Drag::Guide(i);
                 return;
             }
         }
 
         // Dimension labels: drag to place, double click to change the value.
-        if let Drag::DimLabel { index, last } = self.drag {
+        if let Drag::DimLabel { index, last } = self.view2d.drag {
             if let Some(p) = pointer {
-                let d = (p - last) / self.scale;
+                let d = (p - last) / self.view2d.scale;
                 if let Some(c) = self.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
                     c.place[1] -= d.y as f64;
                 }
-                self.drag = Drag::DimLabel { index, last: p };
+                self.view2d.drag = Drag::DimLabel { index, last: p };
             }
             if response.drag_stopped() {
-                self.drag = Drag::None;
+                self.view2d.drag = Drag::None;
             }
             return;
         }
         let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
         if let Some(i) = press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
             // `i` was found from the press, so there is one.
-            self.drag = Drag::DimLabel { index: i, last: press.unwrap() };
+            self.view2d.drag = Drag::DimLabel { index: i, last: press.unwrap() };
             return;
         }
         // A click on a dimension opens its value to change it.
@@ -764,7 +806,7 @@ impl App {
 
         if let LeftForm::Xform(f) = &self.left {
             let f = f.clone();
-            let reach = (8.0 / self.scale) as f64;
+            let reach = (8.0 / self.view2d.scale) as f64;
             match f.kind {
                 Xform::Fillet => {
                     if response.clicked() {
@@ -800,15 +842,15 @@ impl App {
                         let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
                         let hit = (0..4).find(|i| (self.to_screen(corners[*i]) - p).length() < 10.0);
                         if let Some(i) = hit {
-                            self.drag = Drag::Envelope(i);
+                            self.view2d.drag = Drag::Envelope(i);
                         }
                     }
-                    if let (Drag::Envelope(i), Some(p)) = (&self.drag, pointer) {
+                    if let (Drag::Envelope(i), Some(p)) = (&self.view2d.drag, pointer) {
                         let (i, to) = (*i, self.snapped(self.to_world(p)));
                         self.move_envelope_corner(i, to);
                     }
                     if response.drag_stopped() {
-                        self.drag = Drag::None;
+                        self.view2d.drag = Drag::None;
                     }
                     return;
                 }
@@ -838,11 +880,11 @@ impl App {
                             self.begin_sketch_drag(e, self.snapped(at));
                         }
                     }
-                    if let (Drag::Sketch { elem, last }, Some(p)) = (self.drag.clone(), pointer) {
+                    if let (Drag::Sketch { elem, last }, Some(p)) = (self.view2d.drag.clone(), pointer) {
                         let now = self.snapped(self.to_world(p));
                         if now != last {
                             self.sketch_drag(elem, last, now);
-                            self.drag = Drag::Sketch { elem, last: now };
+                            self.view2d.drag = Drag::Sketch { elem, last: now };
                         }
                         if response.drag_stopped() {
                             self.end_sketch_drag();
@@ -865,14 +907,14 @@ impl App {
                 }
                 Xform::Dimension => {
                     if let Some(p) = press {
-                        self.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
+                        self.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
                     }
                     if response.drag_stopped() {
-                        if let (Drag::Measure { start }, Some(p)) = (self.drag.clone(), pointer) {
+                        if let (Drag::Measure { start }, Some(p)) = (self.view2d.drag.clone(), pointer) {
                             let end = self.snapped(self.to_world(p));
                             self.add_dimension(start, end, f.dim, &f);
                         }
-                        self.drag = Drag::None;
+                        self.view2d.drag = Drag::None;
                     }
                     return;
                 }
@@ -950,19 +992,19 @@ impl App {
         }
         if let Some(p) = press {
             let start = self.snapped(self.to_world(p));
-            self.drag = Drag::Draw { start };
+            self.view2d.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.left {
                 f.editing = None;
                 // Drawn by hand: its size and place come from the drag, not from sums.
                 f.formulas.clear();
             }
         }
-        if let (Drag::Draw { start }, Some(p)) = (&self.drag, pointer) {
+        if let (Drag::Draw { start }, Some(p)) = (&self.view2d.drag, pointer) {
             let start = *start;
             let now = self.snapped(self.to_world(p));
             // Sizes dragged go by whole millimetres (sixteenths of an inch), so no 4.973 comes of a
             // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
-            let step = if self.snap_held_off {
+            let step = if self.view2d.snap_held_off {
                 0.0
             } else if self.doc.job.units == crate::app::Units::Mm {
                 1.0
@@ -1008,7 +1050,7 @@ impl App {
                 }
             }
             if response.drag_stopped() {
-                self.drag = Drag::None;
+                self.view2d.drag = Drag::None;
                 let valid = match &self.left {
                     LeftForm::Draw(f) => match f.kind {
                         DrawKind::Rect => f.w > 0.0 && f.h > 0.0,
@@ -1027,21 +1069,21 @@ impl App {
 
     fn handle_zoom_box(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, rect: Rect) {
         if let Some(p) = press {
-            self.drag = Drag::Zoom(p);
+            self.view2d.drag = Drag::Zoom(p);
         }
         if response.drag_stopped() {
-            if let (Drag::Zoom(start), Some(p)) = (&self.drag, pointer) {
+            if let (Drag::Zoom(start), Some(p)) = (&self.view2d.drag, pointer) {
                 let bounds = Rect::from_two_pos(*start, p);
                 if bounds.width() > 4.0 && bounds.height() > 4.0 {
                     let factor = (rect.width() / bounds.width()).min(rect.height() / bounds.height());
                     let world = self.to_world(bounds.center());
-                    self.scale = (self.scale * factor).clamp(self.least_scale(), 100_000.0);
+                    self.view2d.scale = (self.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
                     let now = self.to_screen(world);
-                    self.origin += rect.center() - now;
-                    self.auto_fit = false;
+                    self.view2d.origin += rect.center() - now;
+                    self.view2d.auto_fit = false;
                 }
             }
-            self.drag = Drag::None;
+            self.view2d.drag = Drag::None;
             self.tool = Tool2::Select;
         }
     }
@@ -1088,7 +1130,7 @@ impl App {
             let on_part = pointer.and_then(|p| self.curve_part_at(p));
             if on_part.is_none() {
                 if let Some(p) = pointer {
-                    let reach = (8.0 / self.scale) as f64;
+                    let reach = (8.0 / self.view2d.scale) as f64;
                     if self.add_node_at(self.to_world(p), reach) {
                         return;
                     }
@@ -1126,10 +1168,10 @@ impl App {
                     self.pick_node(id, anchor, shift);
                 }
                 self.checkpoint();
-                self.drag = Drag::Handle { id, anchor, part };
+                self.view2d.drag = Drag::Handle { id, anchor, part };
             }
         }
-        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.drag, pointer) {
+        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, k, part) = (*id, *anchor, *part);
             let world = self.snapped(self.to_world(p));
             // Alt breaks a smooth anchor's handles apart.
@@ -1157,18 +1199,18 @@ impl App {
                 v.paths = v.prim.paths();
             }
             if response.drag_stopped() {
-                self.drag = Drag::None;
+                self.view2d.drag = Drag::None;
             }
             return;
         }
         // A box drawn from an empty place picks the curve points inside it (Shift adds to them).
-        if let Drag::NodeBox(start) = self.drag {
+        if let Drag::NodeBox(start) = self.view2d.drag {
             if response.drag_stopped() {
                 if let Some(end) = pointer {
                     let shift = response.ctx.input(|i| i.modifiers.shift);
                     self.pick_nodes_in(Rect::from_two_pos(start, end), shift);
                 }
-                self.drag = Drag::None;
+                self.view2d.drag = Drag::None;
             }
             return;
         }
@@ -1176,7 +1218,7 @@ impl App {
             let on_shape = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).any(|v| matches!(v.prim, Prim::Bezier { .. }))
                 && self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).all(|v| matches!(v.prim, Prim::Bezier { .. }));
             if on_shape {
-                self.drag = Drag::NodeBox(p);
+                self.view2d.drag = Drag::NodeBox(p);
                 return;
             }
         }
@@ -1196,14 +1238,14 @@ impl App {
             if let Some((_, id, path, index)) = best {
                 self.checkpoint();
                 let start = self.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
-                self.drag = Drag::Node { id, path, index, start };
+                self.view2d.drag = Drag::Node { id, path, index, start };
             }
         }
         // Values typed while dragging a point place it.
         if self.typed_value(&response.ctx) {
             return;
         }
-        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drag, pointer) {
+        if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
             let world = self.snapped(self.to_world(p));
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
@@ -1211,7 +1253,7 @@ impl App {
                 v.prim = Prim::Free;
             }
             if response.drag_stopped() {
-                self.drag = Drag::None;
+                self.view2d.drag = Drag::None;
             }
         }
     }
@@ -1296,14 +1338,14 @@ impl App {
                 let orig = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
                 let middle = self.selected_bbox().map_or(anchor, |(lo, hi)| [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
                 // The first four handles are the corners.
-                self.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out: HANDLE_OUT[index], orig };
+                self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out: HANDLE_OUT[index], orig };
             } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
                 self.checkpoint();
                 let moving = self.moving_ids();
                 let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
-                self.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
+                self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
             } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
-                self.drag = Drag::RotateCentre;
+                self.view2d.drag = Drag::RotateCentre;
             } else {
                 // Dragging from inside a shape that isn't selected draws a box, so the shapes
                 // within a panel can be selected without moving the panel.
@@ -1315,21 +1357,21 @@ impl App {
                     Some(id) if !self.selected.contains(&id) => {
                         self.handles_on = None;
                         self.selected = vec![id];
-                        self.drag = Drag::None;
+                        self.view2d.drag = Drag::None;
                     }
                     // Selected but without its handles (the first mode): no move either. The
                     // inside of the selection is offered to drag only with the select
                     // tool's handles on.
                     Some(_) if self.handles_on.as_deref() != Some(self.selected.as_slice()) => {
-                        self.drag = Drag::None;
+                        self.view2d.drag = Drag::None;
                     }
                     Some(_) => {
                         self.checkpoint();
                         // Where it was grabbed, as it is: the selection's own points do the catching.
                         let at = self.to_world(p);
-                        self.drag = Drag::Move { last: at, start: at };
+                        self.view2d.drag = Drag::Move { last: at, start: at };
                     }
-                    None => self.drag = Drag::Box(p),
+                    None => self.view2d.drag = Drag::Box(p),
                 }
             }
         }
@@ -1337,7 +1379,7 @@ impl App {
             return;
         }
         let Some(p) = pointer else { return };
-        match self.drag.clone() {
+        match self.view2d.drag.clone() {
             Drag::Move { last, start } => {
                 let raw = self.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
@@ -1347,7 +1389,7 @@ impl App {
                     self.status = said;
                 }
                 self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
-                self.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
+                self.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
             Drag::Scale { anchor, middle, start, corner, out, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
@@ -1383,7 +1425,7 @@ impl App {
             _ => {}
         }
         if response.drag_stopped() {
-            if let Drag::Box(start) = self.drag {
+            if let Drag::Box(start) = self.view2d.drag {
                 self.handles_on = None;
                 let ids = self.box_picks(self.to_world(start), self.to_world(p), box_touches(start, p));
                 if !shift {
@@ -1395,7 +1437,7 @@ impl App {
                     }
                 }
             }
-            self.drag = Drag::None;
+            self.view2d.drag = Drag::None;
         }
     }
 
@@ -1417,7 +1459,7 @@ impl App {
         painter.rect_filled(sheet, 0.0, theme::SHEET);
 
         self.paint_bitmaps(ui, &painter);
-        if self.grid {
+        if self.view2d.grid {
             self.paint_grid(&painter, rect, sheet);
         }
         if self.shown.model2d {
@@ -1570,7 +1612,7 @@ impl App {
                 painter.rect_filled(r, 0.0, Color32::WHITE);
                 painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
             }
-            if matches!(self.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
+            if matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
                 if let Some(at) = ui.ctx().pointer_latest_pos() {
                     let shown =
                         if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
@@ -1658,7 +1700,7 @@ impl App {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
         if let LeftForm::Draw(f) = &self.left {
             // A text shows as it will be while its form is open: its font, size and place change it.
-            if matches!(self.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
+            if matches!(self.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
                 if let Some(prim) = f.prim() {
                     for p in prim.paths() {
                         let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
@@ -1671,7 +1713,7 @@ impl App {
             }
             if !f.points.is_empty() {
                 let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
-                if let Some(c) = self.cursor {
+                if let Some(c) = self.view2d.cursor {
                     // Where the click would put the next point, its angle said when it is held.
                     let (at, held) = self.line_point(c, f.points.last().copied());
                     pts.push(at);
@@ -1691,14 +1733,14 @@ impl App {
                     painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
                 }
             }
-            if let Some(c) = self.cursor {
+            if let Some(c) = self.view2d.cursor {
                 let at = self.to_screen(c) + vec2(14.0, 14.0);
                 let zero = self.doc.job.origin();
                 let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
                 painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), Color32::BLACK);
             }
         }
-        match &self.drag {
+        match &self.view2d.drag {
             Drag::NodeBox(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
                     let r = Rect::from_two_pos(*start, p);
@@ -1760,8 +1802,8 @@ impl App {
             }
             return;
         }
-        let Some(w) = self.cursor else { return };
-        let reach = (8.0 / self.scale) as f64;
+        let Some(w) = self.view2d.cursor else { return };
+        let reach = (8.0 / self.view2d.scale) as f64;
         let red = Color32::from_rgb(210, 40, 40);
         let reticle = |at: Pos2, ink: Color32| {
             let s = Stroke::new(1.3, ink);
@@ -1836,11 +1878,11 @@ impl App {
     /// along its shape, to the place on it nearest the pointer. A press counts as a click when it
     /// moves no more than 4 pixels, as egui tells clicks from drags.
     fn place_tabs(&mut self, response: &egui::Response, press: Option<Pos2>, pointer: Option<Pos2>) {
-        let reach = (TAB_PICK_PIXELS / self.scale) as f64;
+        let reach = (TAB_PICK_PIXELS / self.view2d.scale) as f64;
         let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
-        let drag = std::mem::take(&mut self.drag);
+        let drag = std::mem::take(&mut self.view2d.drag);
         let crate::app::RightMode::Op { op, .. } = &mut self.right else {
-            self.drag = drag;
+            self.view2d.drag = drag;
             return;
         };
         let nearest_tab = |spots: &[P], at: P| {
@@ -1854,7 +1896,7 @@ impl App {
         };
         if let Some(at) = press {
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
-                self.drag = Drag::Tab(i);
+                self.view2d.drag = Drag::Tab(i);
             }
             return;
         }
@@ -1865,11 +1907,11 @@ impl App {
                 }
             }
             if !response.drag_stopped() {
-                self.drag = Drag::Tab(i);
+                self.view2d.drag = Drag::Tab(i);
             }
             return;
         }
-        self.drag = drag;
+        self.view2d.drag = drag;
         if response.clicked() {
             let Some(at) = pointer else { return };
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
@@ -1885,7 +1927,7 @@ impl App {
     /// The tabs put on the drawing, as small bars across the shape where each one stands, its
     /// length along the shape there.
     fn paint_tabs(&self, painter: &egui::Painter, op: &crate::toolpath::Op, view: Rect) {
-        let half = (op.tab_length / 2.0) as f32 * self.scale;
+        let half = (op.tab_length / 2.0) as f32 * self.view2d.scale;
         for spot in &op.tab_spots {
             let c = self.to_screen(*spot);
             if !view.contains(c) {
@@ -1917,7 +1959,7 @@ impl App {
         // Filled: each cut as wide as its tool, to see what will be taken away.
         if self.shown.solid_previews {
             for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
-                let width = (tp.op.tool.dia as f32 * self.scale).max(1.0);
+                let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
                 let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
                 let mut run: Vec<Pos2> = Vec::new();
                 for m in crate::toolpath::working_moves(&tp.moves) {
@@ -2057,7 +2099,7 @@ impl App {
         painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
         painter.line_segment([left.right_top(), left.right_bottom()], edge);
 
-        let major = nice_step(170.0 / self.scale as f64);
+        let major = nice_step(170.0 / self.view2d.scale as f64);
         let minor = major / 16.0;
         let tick = Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() });
         let font = FontId::proportional(12.0);
@@ -2083,7 +2125,7 @@ impl App {
         while i as f64 * minor <= x1 {
             let x = i as f64 * minor;
             let sx = self.to_screen([x + zero[0], 0.0]).x;
-            if self.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            if self.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], tick);
             }
             if i % 16 == 0 {
@@ -2096,7 +2138,7 @@ impl App {
         while i as f64 * minor <= y1 {
             let y = i as f64 * minor;
             let sy = self.to_screen([0.0, y + zero[1]]).y;
-            if self.scale as f64 * minor >= 3.0 || i % 16 == 0 {
+            if self.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], tick);
             }
             if i % 16 == 0 {
@@ -2106,7 +2148,7 @@ impl App {
             }
             i += 1;
         }
-        if let Some(c) = self.cursor {
+        if let Some(c) = self.view2d.cursor {
             let p = self.to_screen(c);
             let mark = Stroke::new(1.0, theme::ACCENT);
             painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
@@ -2115,17 +2157,17 @@ impl App {
     }
 
     fn scrollbars(&mut self, ui: &mut egui::Ui, sheet: Rect) {
-        let (w, h) = (self.doc.job.width as f32 * self.scale, self.doc.job.height as f32 * self.scale);
+        let (w, h) = (self.doc.job.width as f32 * self.view2d.scale, self.doc.job.height as f32 * self.view2d.scale);
         // The scrollable range: the sheet plus one view on each side.
         let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL));
         let total_x = w + 2.0 * sheet.width();
         // A view not yet given its size (the first frame) may have none: the thumbs then stay 30 long.
         let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width().max(30.0));
-        let pos_x = (sheet.left() - self.origin.x + sheet.width()) / total_x;
+        let pos_x = (sheet.left() - self.view2d.origin.x + sheet.width()) / total_x;
         let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL, sheet.bottom()));
         let total_y = h + 2.0 * sheet.height();
         let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height().max(30.0));
-        let pos_y = (self.origin.y - h - sheet.top() + sheet.height()) / total_y;
+        let pos_y = (self.view2d.origin.y - h - sheet.top() + sheet.height()) / total_y;
 
         let painter = ui.painter();
         let trough = theme::CHROME();
@@ -2172,8 +2214,8 @@ impl App {
             shift.y -= v_resp.drag_delta().y * total_y / (bar_v.height() - 32.0 - thumb_h).max(1.0);
         }
         if shift != egui::Vec2::ZERO {
-            self.origin += shift;
-            self.auto_fit = false;
+            self.view2d.origin += shift;
+            self.view2d.auto_fit = false;
         }
     }
 }
@@ -2251,7 +2293,7 @@ impl App {
     /// While dragging with the select tool, a value can be typed and Enter makes it exact: a distance along the drag or `x,y` for a move, an angle for a
     /// turn, a percentage for a resize. Escape forgets what was typed. True when Enter finished the drag.
     pub(crate) fn typed_value(&mut self, ctx: &egui::Context) -> bool {
-        if !matches!(self.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
+        if !matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
             self.typed.clear();
             return false;
         }
@@ -2275,7 +2317,7 @@ impl App {
             self.typed.clear();
             return false;
         };
-        match self.drag.clone() {
+        match self.view2d.drag.clone() {
             Drag::Move { last, start } => {
                 let so_far = [last[0] - start[0], last[1] - start[1]];
                 let wanted = match values.as_slice() {
@@ -2339,7 +2381,7 @@ impl App {
             _ => {}
         }
         self.typed.clear();
-        self.drag = Drag::None;
+        self.view2d.drag = Drag::None;
         true
     }
 }
@@ -2391,20 +2433,20 @@ mod zoom_tests {
         let mut a = App::default();
         a.doc.job.width = 1200.0;
         a.doc.job.height = 5000.0;
-        a.last_rect = Rect::from_min_size(Pos2::ZERO, vec2(600.0, 400.0));
-        a.scale = 1.0;
+        a.view2d.rect = Rect::from_min_size(Pos2::ZERO, vec2(600.0, 400.0));
+        a.view2d.scale = 1.0;
         for _ in 0..40 {
             a.zoom_about(pos2(300.0, 200.0), 0.8);
         }
-        assert!(a.scale * 5000.0 < 400.0 * 0.5, "the whole sheet fits with room: {}", a.scale);
-        assert!(a.scale > 0.0);
+        assert!(a.view2d.scale * 5000.0 < 400.0 * 0.5, "the whole sheet fits with room: {}", a.view2d.scale);
+        assert!(a.view2d.scale > 0.0);
         // A small sheet keeps the old floor.
         a.doc.job.width = 100.0;
         a.doc.job.height = 100.0;
         for _ in 0..40 {
             a.zoom_about(pos2(300.0, 200.0), 0.8);
         }
-        assert!((a.scale - 0.2).abs() < 1e-6, "{}", a.scale);
+        assert!((a.view2d.scale - 0.2).abs() < 1e-6, "{}", a.view2d.scale);
     }
 }
 

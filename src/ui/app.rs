@@ -1691,15 +1691,12 @@ pub struct App {
     pub machines: crate::machines::MachinesState,
     /// How machine files are written.
     pub output: OutputState,
-    /// The pointer catches on what is drawn.
-    pub snap_shapes: bool,
+    /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
+    pub view2d: crate::canvas::View2dState,
     /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::viewprefs::ShownState,
-    /// Alt is held: nothing catches for now.
-    pub snap_held_off: bool,
-    pub snap_hit: std::cell::Cell<Option<crate::snap::SnapHit>>,
     pub issues: Vec<crate::edit::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
@@ -1756,15 +1753,6 @@ pub struct App {
     pub leave: Option<Leave>,
 
     // 2D view
-    pub scale: f32,
-    pub origin: egui::Pos2,
-    pub auto_fit: bool,
-    pub last_rect: egui::Rect,
-    pub snap: bool,
-    /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
-    pub grid_spacing: f64,
-    pub grid: bool,
-    pub drag: crate::canvas::Drag,
     /// The measure tool: what it measures and what it has been given.
     pub measure: crate::measure::MeasureState,
     /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
@@ -1773,7 +1761,6 @@ pub struct App {
     /// Each kind of shape's form as last left: its sizes and choices come back the next time (the
     /// person: what is kept for circles, for every shape).
     pub draw_memory: Vec<DrawForm>,
-    pub cursor: Option<P>,
 
     // Model and preview
     pub model: Option<Grid>,
@@ -1852,7 +1839,6 @@ pub struct App {
     pub start_logo: Option<(bool, egui::TextureHandle)>,
     /// The one piece the save form is for, if not all of them.
     pub save_piece: Option<u64>,
-    pub guides_locked: bool,
     /// Whether calculating a toolpath shows it in the 3D view at once.
     pub auto_open_3d: bool,
     pub view_rect: egui::Rect,
@@ -2047,11 +2033,9 @@ impl Default for App {
             posts: Default::default(),
             machines: Default::default(),
             output: Default::default(),
-            snap_shapes: true,
+            view2d: Default::default(),
             tp_list: Default::default(),
             shown: Default::default(),
-            snap_held_off: false,
-            snap_hit: std::cell::Cell::new(None),
             issues: Vec::new(),
             clipart: Default::default(),
             rules: Default::default(),
@@ -2080,18 +2064,9 @@ impl Default for App {
             inlay_form: None,
             show_advanced: true,
             message: None,
-            scale: 80.0,
-            origin: egui::pos2(0.0, 0.0),
-            auto_fit: true,
-            last_rect: egui::Rect::NOTHING,
-            snap: false,
-            grid_spacing: 0.0,
-            grid: false,
-            drag: crate::canvas::Drag::None,
             measure: Default::default(),
             circle_use_dia: false,
             draw_memory: Vec::new(),
-            cursor: None,
             model: None,
             model_dirty: false,
             carve: Default::default(),
@@ -2135,7 +2110,6 @@ impl Default for App {
             recent_wanted: None,
             start_logo: None,
             save_piece: None,
-            guides_locked: false,
             auto_open_3d: true,
             view_rect: egui::Rect::NOTHING,
         }
@@ -2470,8 +2444,8 @@ impl App {
     fn after_job_history(&mut self, was: &Job) {
         let j = &self.doc.job;
         if (was.width, was.height, was.thickness, was.units) != (j.width, j.height, j.thickness, j.units) {
-            self.auto_fit = true;
-            self.last_rect = egui::Rect::NOTHING;
+            self.view2d.auto_fit = true;
+            self.view2d.rect = egui::Rect::NOTHING;
             self.carve.sim = None;
             self.bump_surface();
         }
@@ -2537,8 +2511,8 @@ impl App {
         self.left = LeftForm::None;
         self.tool = Tool2::Select;
         // Fitted again even when the window hasn't changed size: another job opened in it.
-        self.auto_fit = true;
-        self.last_rect = egui::Rect::NOTHING;
+        self.view2d.auto_fit = true;
+        self.view2d.rect = egui::Rect::NOTHING;
         self.path = None;
         self.dirty = false;
         self.measure.line = None;
@@ -2862,10 +2836,10 @@ impl App {
         self.shown.guides = p.guides_shown;
         // The file's snap grid: shown or not, snapping or not, and its spacing.
         if let Some(g) = p.snap_grid {
-            self.grid = g.visible;
-            self.snap = g.snap;
+            self.view2d.grid = g.visible;
+            self.view2d.snap = g.snap;
             if g.spacing > 0.0 {
-                self.grid_spacing = g.spacing;
+                self.view2d.grid_spacing = g.spacing;
             }
         }
         self.screen = Screen::Work;
@@ -3962,7 +3936,7 @@ impl App {
         if sheet != self.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
             let shift = self.doc.sheet_shift(sheet as usize);
-            self.origin.x += shift as f32 * self.scale;
+            self.view2d.origin.x += shift as f32 * self.view2d.scale;
             self.doc.keep_active_job();
             self.doc.active_sheet = sheet;
             self.doc.job = self.doc.sheet_jobs[sheet as usize].clone();
@@ -3990,8 +3964,8 @@ impl App {
         self.doc.sheet_jobs.push(self.doc.job.clone());
         self.show_sheet(self.doc.sheet_count() - 1);
         // A view that follows the sheets takes in the new one too.
-        if self.auto_fit {
-            self.last_rect = egui::Rect::NOTHING;
+        if self.view2d.auto_fit {
+            self.view2d.rect = egui::Rect::NOTHING;
         }
         self.dirty = true;
     }
@@ -4025,8 +3999,8 @@ impl App {
         self.doc.job = self.doc.sheet_jobs[self.doc.active_sheet as usize].clone();
         self.selected.clear();
         self.reset_preview();
-        if self.auto_fit {
-            self.last_rect = egui::Rect::NOTHING;
+        if self.view2d.auto_fit {
+            self.view2d.rect = egui::Rect::NOTHING;
         }
         self.dirty = true;
     }

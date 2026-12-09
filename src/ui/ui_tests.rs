@@ -89,7 +89,7 @@ fn job_with_square(at: [f64; 2]) -> Harness<'static, App> {
 /// A 2 by 2 square at the middle of the job, and a long line above it.
 fn box_setup() -> (Harness<'static, App>, u64, u64) {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().snap = false;
+    h.state_mut().view2d.snap = false;
     h.state_mut().selected.clear();
     let square = h.state().doc.vectors[0].id;
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
@@ -118,8 +118,8 @@ fn sketch_rect() -> (Harness<'static, App>, u64) {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().snap = false;
-    h.state_mut().snap_shapes = false;
+    h.state_mut().view2d.snap = false;
+    h.state_mut().view2d.snap_shapes = false;
     let prim = Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
     h.run();

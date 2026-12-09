@@ -1317,7 +1317,7 @@ impl App {
                 Elem::Centre { v } | Elem::Round { v } => Pins { vectors: vec![v], ..Pins::default() },
             };
         }
-        match self.drag {
+        match self.view2d.drag {
             Drag::Node { id, path, index, .. } => Pins { node: Some((id, path, index)), ..Pins::default() },
             _ => Pins { vectors: self.selected.clone(), ..Pins::default() },
         }
@@ -1344,7 +1344,7 @@ impl App {
         if self.doc.constraints.len() != before {
             self.status = tf!("Removed {} rule(s) whose shapes changed.", before - self.doc.constraints.len());
         }
-        let dragging = !matches!(self.drag, Drag::None);
+        let dragging = !matches!(self.view2d.drag, Drag::None);
         if !dragging {
             let print = fingerprint(&self.doc);
             if self.rules.defined_print != Some(print) {
@@ -1686,7 +1686,7 @@ impl App {
 
     fn dim_parts_of_value(&self, c: &Constraint) -> Option<DimParts> {
         let unit_value = crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
-        let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.scale;
+        let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.view2d.scale;
         match c.kind {
             Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance => {
                 let (a, b) = match (c.kind, c.items.as_slice()) {
@@ -1739,7 +1739,7 @@ impl App {
                 let (centre, r) = round_shape(self.doc.vectors.iter().find(|x| x.id == v)?)?;
                 let s = self.to_screen(centre);
                 let way = vec2(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
-                let edge = s + way * (r as f32 * self.scale);
+                let edge = s + way * (r as f32 * self.view2d.scale);
                 let label = edge + way * 22.0 + place;
                 let text = if c.kind == Kind::Radius { format!("R {unit_value}") } else { format!("\u{00D8} {unit_value}") };
                 let mut lines = vec![(edge, label)];
@@ -2364,7 +2364,7 @@ impl App {
     pub fn begin_sketch_drag(&mut self, e: Elem, at: P) {
         self.checkpoint();
         square_rectangles(&mut self.doc, &[e.vector()]);
-        self.drag = Drag::Sketch { elem: e, last: at };
+        self.view2d.drag = Drag::Sketch { elem: e, last: at };
     }
 
     /// Moves what is being dragged, as far as the rules let it go.
@@ -2422,7 +2422,7 @@ impl App {
 
     /// Ends a drag; one that changed nothing leaves no step of undo.
     pub fn end_sketch_drag(&mut self) {
-        self.drag = Drag::None;
+        self.view2d.drag = Drag::None;
         let same = self.undo.last().is_some_and(|before| {
             before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths)
         });
@@ -2511,7 +2511,7 @@ impl App {
                 }
                 Elem::Round { v } => {
                     if let Some((c, r)) = self.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
-                        painter.circle_stroke(self.to_screen(c), r as f32 * self.scale, accent);
+                        painter.circle_stroke(self.to_screen(c), r as f32 * self.view2d.scale, accent);
                     }
                 }
             };
@@ -2559,7 +2559,7 @@ impl App {
                     }
                     Elem::Round { v } => {
                         if let Some((c, r)) = self.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
-                            painter.circle_stroke(self.to_screen(c), r as f32 * self.scale, lit);
+                            painter.circle_stroke(self.to_screen(c), r as f32 * self.view2d.scale, lit);
                         }
                     }
                 }

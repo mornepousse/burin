@@ -109,7 +109,7 @@ impl App {
         self.undo.clear();
         self.redo.clear();
         self.dirty = false;
-        self.auto_fit = true;
+        self.view2d.auto_fit = true;
     }
 }
 

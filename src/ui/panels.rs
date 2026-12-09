@@ -1000,7 +1000,7 @@ impl App {
             });
             ui.separator();
             crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Cursor Position"));
-            if let Some(c) = self.cursor {
+            if let Some(c) = self.view2d.cursor {
                 let from = f.points.last().copied().unwrap_or([0.0, 0.0]);
                 let (dx, dy) = (c[0] - from[0], c[1] - from[1]);
                 let zero = self.doc.job.origin();

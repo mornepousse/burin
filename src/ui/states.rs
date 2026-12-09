@@ -136,8 +136,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             if state == "measure" {
                 app.measure.line = Some(([w * 0.2, h * 0.25], [w * 0.8, h * 0.75]));
                 // The pointer near the rectangle's bottom left, where it catches.
-                app.cursor = Some([w * 0.2 + w * 0.08 + 0.5, h * 0.25 + 0.5]);
-                app.measure.cursor = app.cursor;
+                app.view2d.cursor = Some([w * 0.2 + w * 0.08 + 0.5, h * 0.25 + 0.5]);
+                app.measure.cursor = app.view2d.cursor;
             } else {
                 app.measure.mode = measure::MeasureMode::Shape;
                 let path = app.doc.vectors[0].paths[0].clone();
@@ -510,9 +510,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             circle(app);
-            app.grid = true;
-            app.snap = true;
-            app.grid_spacing = 0.5;
+            app.view2d.grid = true;
+            app.view2d.snap = true;
+            app.view2d.grid_spacing = 0.5;
         }
         "railpairs" => {
             app.new_file();
@@ -1103,7 +1103,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
             app.selected = vec![id];
             app.doc.job.set_origin([317.0, 228.0]);
-            app.grid = true;
+            app.view2d.grid = true;
             app.start_xform(app::Xform::Move);
         }
         "toolrates" => {
@@ -1190,7 +1190,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.left = LeftForm::None;
             circle(app);
             app.selected.clear();
-            app.grid = true;
+            app.view2d.grid = true;
             app.view3d = state == "grid3d";
         }
         "sketch" => {
@@ -1419,7 +1419,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
                 .collect();
             // At the zoom the window will show, as when drawn by hand.
-            app.scale = 0.92;
+            app.view2d.scale = 0.92;
             app.finish_pencil(false);
             app.tool = app::Tool2::Nodes;
             if let Some(id) = app.selected.first().copied() {

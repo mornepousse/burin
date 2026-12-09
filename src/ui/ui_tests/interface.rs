@@ -16,7 +16,7 @@ fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
     let last = h.get_by_label("Tile Windows Horizontal").rect();
     assert!(last.right() <= 943.0 - 282.0, "the last tool ends at {}", last.right());
     click(&mut h, "Show grid");
-    assert!(h.state().grid);
+    assert!(h.state().view2d.grid);
 }
 
 #[test]
