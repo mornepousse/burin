@@ -162,7 +162,7 @@ impl Passes<'_> {
         // Open lines turned round where their far end is the nearer, in the order settled. After
         // an even number of passes there and back, a line ends where it began.
         if self.op.open_either_way && !finish {
-            let back_where_begun = self.op.zigzag_open && pass_zs.len() % 2 == 0;
+            let back_where_begun = self.op.zigzag_open && pass_zs.len().is_multiple_of(2);
             let mut at = [from[0], from[1]];
             for (pts, closed) in &mut ordered {
                 let gap = |q: P| (q[0] - at[0]).hypot(q[1] - at[1]);

@@ -375,7 +375,7 @@ fn window_run(seed: u64, steps: usize) {
     let mut dice = Dice::new(seed);
     let mut h = window_harness();
     // Half the runs on the sample project with its toolpaths, half on a new empty job.
-    if seed % 2 == 0 {
+    if seed.is_multiple_of(2) {
         h.state_mut().load_sample();
     } else {
         h.get_by_label("Start a new project").click();

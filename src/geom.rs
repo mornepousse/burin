@@ -272,7 +272,7 @@ impl Field {
                         let y = y0 + iy as f64 * cell;
                         // The segments that can be nearest somewhere in each block of this band
                         // of rows, worked out from the block's middle once for the whole band.
-                        if iy % BLOCK == 0 {
+                        if iy.is_multiple_of(BLOCK) {
                             near = nearest_candidates(segs, x0, y0, cell, nx, iy);
                         }
                         // Even-odd crossings of this row, for a fast inside test.
@@ -332,7 +332,7 @@ impl Field {
             let node = edge / 2;
             let (ix, iy) = (node % self.nx, node / self.nx);
             let a = self.at(ix, iy);
-            let (b, dx, dy) = if edge % 2 == 0 {
+            let (b, dx, dy) = if edge.is_multiple_of(2) {
                 (self.at(ix + 1, iy), 1.0, 0.0)
             } else {
                 (self.at(ix, iy + 1), 0.0, 1.0)
@@ -754,7 +754,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
     }
     let n = open.len();
     // End 2k is line k's start, 2k+1 its end.
-    let end_point = |e: usize| if e % 2 == 0 { open[e / 2][0] } else { *open[e / 2].last().unwrap() };
+    let end_point = |e: usize| if e.is_multiple_of(2) { open[e / 2][0] } else { *open[e / 2].last().unwrap() };
     // Nearby ends found through a grid of cells as big as the tolerance.
     let cell = tolerance.max(1e-9);
     let key = |p: P| ((p[0] / cell).floor() as i64, (p[1] / cell).floor() as i64);
@@ -805,7 +805,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
         loop {
             let k = at / 2;
             used[k] = true;
-            let seq = oriented(k, at % 2 == 0);
+            let seq = oriented(k, at.is_multiple_of(2));
             match out.last_mut() {
                 Some(last) => {
                     *last = mid(*last, seq[0]);
