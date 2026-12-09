@@ -2047,10 +2047,10 @@ impl App {
             // The dimension's box answers Escape itself: the tool behind it stays.
         } else if pressed(Key::Escape) && self.tool == Tool2::Pencil {
             // Escape drops a line being drawn, then leaves the pencil.
-            if self.pencil_stroke.is_empty() {
+            if self.pencil.stroke.is_empty() {
                 self.tool = Tool2::Select;
             } else {
-                self.pencil_stroke.clear();
+                self.pencil.stroke.clear();
             }
             return;
         }

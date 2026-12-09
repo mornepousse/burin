@@ -1841,12 +1841,8 @@ pub struct App {
     pub curve_fit: crate::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
     pub plates: Option<crate::plates::PlatesForm>,
-    /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
-    /// (in pixels), and how near (pixels) ends must be to close a line or carry one on.
-    pub pencil_stroke: Vec<P>,
-    pub pencil_fidelity: f64,
-    pub pencil_close_px: f64,
-    pub pencil_continue_px: f64,
+    /// The pencil: the line being drawn and how it is kept.
+    pub pencil: crate::pencil::PencilState,
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop: toolpath, cut from 0.
@@ -2263,10 +2259,7 @@ impl Default for App {
             draw_origin: crate::viewprefs::load().draw_origin,
             curve_fit: Default::default(),
             plates: None,
-            pencil_stroke: Vec::new(),
-            pencil_fidelity: 2.5,
-            pencil_close_px: 12.0,
-            pencil_continue_px: 12.0,
+            pencil: Default::default(),
             picked_nodes: Vec::new(),
             resume: None,
             resume_open: false,

@@ -13,21 +13,37 @@ use egui::{vec2, Color32, Sense, Stroke, Ui};
 /// Turns sharper than this (degrees) stay corners of the drawn line.
 const PENCIL_CORNER: f64 = 70.0;
 
+/// The pencil: the line being drawn and how it is kept.
+pub struct PencilState {
+    /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
+    /// (in pixels), and how near (pixels) ends must be to close a line or carry one on.
+    pub stroke: Vec<P>,
+    pub fidelity: f64,
+    pub close_px: f64,
+    pub continue_px: f64,
+}
+
+impl Default for PencilState {
+    fn default() -> Self {
+        PencilState { stroke: Vec::new(), fidelity: 2.5, close_px: 12.0, continue_px: 12.0 }
+    }
+}
+
 impl App {
     /// The stroke being drawn, as the curve it would be kept as: its anchors, and its line.
     pub(crate) fn pencil_fitted(&self) -> Option<(Vec<crate::bezier::Anchor>, Path)> {
-        if self.pencil_stroke.len() < 2 {
+        if self.pencil.stroke.len() < 2 {
             return None;
         }
-        let tol = (self.pencil_fidelity / self.scale as f64).max(1e-6);
-        let anchors = crate::bezier::fit(&self.pencil_stroke, false, tol, PENCIL_CORNER);
+        let tol = (self.pencil.fidelity / self.scale as f64).max(1e-6);
+        let anchors = crate::bezier::fit(&self.pencil.stroke, false, tol, PENCIL_CORNER);
         let line = Path::open(crate::bezier::sample(&anchors, false));
         Some((anchors, line))
     }
 
     /// The selected open line with an end near `at`, and whether that end is its start.
     fn pencil_continues(&self, at: P) -> Option<(u64, usize, bool)> {
-        let reach = self.pencil_continue_px / self.scale as f64;
+        let reach = self.pencil.continue_px / self.scale as f64;
         let mut best: Option<(f64, u64, usize, bool)> = None;
         for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && self.doc.can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
@@ -47,27 +63,27 @@ impl App {
         if down {
             let Some(p) = pointer else { return };
             let w = self.to_world(p);
-            if self.pencil_stroke.is_empty() {
+            if self.pencil.stroke.is_empty() {
                 // It starts on a point or line it catches, else where the pen went down.
                 let start = self.smart_snap(w).map_or(w, |h| h.at);
-                self.pencil_stroke.push(start);
+                self.pencil.stroke.push(start);
                 return;
             }
-            let last = self.pencil_stroke[self.pencil_stroke.len() - 1];
+            let last = self.pencil.stroke[self.pencil.stroke.len() - 1];
             if (self.to_screen(last) - p).length() >= 1.5 {
-                self.pencil_stroke.push(w);
+                self.pencil.stroke.push(w);
             }
             response.ctx.request_repaint();
             return;
         }
-        if !self.pencil_stroke.is_empty() {
+        if !self.pencil.stroke.is_empty() {
             self.finish_pencil(alt);
         }
     }
 
     /// Keeps the line drawn.
     pub(crate) fn finish_pencil(&mut self, alt: bool) {
-        let mut stroke = std::mem::take(&mut self.pencil_stroke);
+        let mut stroke = std::mem::take(&mut self.pencil.stroke);
         if stroke.len() < 2 {
             return;
         }
@@ -81,10 +97,10 @@ impl App {
         if length * (self.scale as f64) < 3.0 {
             return;
         }
-        let close_reach = self.pencil_close_px / self.scale as f64;
+        let close_reach = self.pencil.close_px / self.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil_fidelity / self.scale as f64).max(1e-6);
+        let tol = (self.pencil.fidelity / self.scale as f64).max(1e-6);
         let continues = self.pencil_continues(start);
         self.checkpoint();
         if let Some((id, pi, from_start)) = continues {
@@ -168,10 +184,10 @@ impl App {
                     egui::StrokeKind::Middle,
                 );
             }
-            let (start, end) = (self.pencil_stroke[0], self.pencil_stroke[self.pencil_stroke.len() - 1]);
-            let close_reach = self.pencil_close_px / self.scale as f64;
-            if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.pencil_stroke.len() > 8 {
-                painter.circle_stroke(self.to_screen(start), self.pencil_close_px as f32, Stroke::new(1.5, accent));
+            let (start, end) = (self.pencil.stroke[0], self.pencil.stroke[self.pencil.stroke.len() - 1]);
+            let close_reach = self.pencil.close_px / self.scale as f64;
+            if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.pencil.stroke.len() > 8 {
+                painter.circle_stroke(self.to_screen(start), self.pencil.close_px as f32, Stroke::new(1.5, accent));
             }
         } else if let Some(w) = self.cursor {
             // Before drawing: a small pen point, and a ring on a selected line's end it would carry on.
@@ -200,21 +216,21 @@ impl App {
         ui.label(egui::RichText::new(tr("Fidelity")).strong());
         ui.horizontal(|ui| {
             ui.label(tr("Accurate"));
-            ui.add(egui::Slider::new(&mut self.pencil_fidelity, 0.5..=10.0).show_value(false));
+            ui.add(egui::Slider::new(&mut self.pencil.fidelity, 0.5..=10.0).show_value(false));
             ui.label(tr("Smoother"));
         });
         ui.add_space(4.0);
         ui.label(tr("Close when the ends are within"));
         ui.horizontal(|ui| {
-            if crate::ui::number(ui, &mut self.pencil_close_px, 40.0) {
-                self.pencil_close_px = self.pencil_close_px.clamp(0.0, 60.0);
+            if crate::ui::number(ui, &mut self.pencil.close_px, 40.0) {
+                self.pencil.close_px = self.pencil.close_px.clamp(0.0, 60.0);
             }
             ui.label(tr("pixels"));
         });
         ui.label(tr("Carry on a selected line within"));
         ui.horizontal(|ui| {
-            if crate::ui::number(ui, &mut self.pencil_continue_px, 40.0) {
-                self.pencil_continue_px = self.pencil_continue_px.clamp(0.0, 60.0);
+            if crate::ui::number(ui, &mut self.pencil.continue_px, 40.0) {
+                self.pencil.continue_px = self.pencil.continue_px.clamp(0.0, 60.0);
             }
             ui.label(tr("pixels"));
         });
@@ -230,7 +246,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                self.pencil_stroke.clear();
+                self.pencil.stroke.clear();
                 self.tool = Tool2::Select;
             }
         });
