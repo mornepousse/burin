@@ -2424,6 +2424,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Not used: it has to be smaller than the one before and bigger than the toolpath's own tool.", "Pas utilisé : il doit être plus petit que le précédent et plus gros que l'outil du parcours."),
     ("Add a smaller one...", "Ajouter un plus petit..."),
     ("Each smaller tool clears only where the one before it couldn't reach: corners and narrow parts. The toolpath's own tool comes last.", "Chaque outil plus petit dégage seulement là où le précédent n'a pas pu aller : coins et parties étroites. L'outil du parcours passe en dernier."),
+    ("{} [Clear: {}]", "{} [Dégagement : {}]"),
     ("{} [Clear {}: {}]", "{} [Dégagement {} : {}]"),
     // A circular lead set by how far round it turns.
     ("Turn", "Angle d'arc"),

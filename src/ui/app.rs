@@ -3877,7 +3877,7 @@ impl App {
                 first.name = if op.kind == OpKind::Finish3D {
                     tf!("{} [Tool {}: {}]", op.name, k + 1, tool.name)
                 } else if chain.len() == 1 {
-                    tf!("{} [Clear]", op.name)
+                    tf!("{} [Clear: {}]", op.name, tool.name)
                 } else {
                     tf!("{} [Clear {}: {}]", op.name, k + 1, tool.name)
                 };
@@ -5525,7 +5525,7 @@ mod tests {
         }
         a.calculate_op();
         assert_eq!(a.doc.toolpaths.len(), 2);
-        assert_eq!(a.doc.toolpaths[0].op.name, "Pocket 1 [Clear]");
+        assert!(a.doc.toolpaths[0].op.name.starts_with("Pocket 1 [Clear: "), "{}", a.doc.toolpaths[0].op.name);
         assert_eq!(a.doc.toolpaths[1].op.name, "Pocket 1");
         assert!(a.doc.toolpaths[1].op.rest_only);
     }
