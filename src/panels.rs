@@ -2550,6 +2550,12 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             let (select, edit) = tool_card(ui, &op.tool);
+            // The machine in use says when this tool's rates are past it, as the checks will.
+            if let Some(m) = self.machine_in_use() {
+                for said in crate::machines::tool_fits(m, &op.tool) {
+                    ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
+                }
+            }
             if select {
                 self.open_tool_list(Some(0));
             }
@@ -2578,7 +2584,7 @@ impl App {
                     op.tool.stepover = (percent / 100.0).clamp(0.01, 1.0);
                 }
                 rate_fields(ui, &mut op.tool, unit, 66.0, 50.0);
-                labelled(ui, crate::i18n::tr("Spindle"), 66.0, &mut op.tool.rpm, 50.0, "r.p.m");
+                labelled(ui, crate::i18n::tr("Spindle"), 66.0, &mut op.tool.rpm, 50.0, crate::i18n::tr("rpm"));
             }
             if op.kind == OpKind::Engrave {
                 ui.separator();
@@ -2941,7 +2947,7 @@ impl App {
                     });
                     ui.add_space(4.0);
                     crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("How fast"));
-                    labelled(ui, crate::i18n::tr("Spindle Speed"), 86.0, &mut t.rpm, 64.0, "r.p.m");
+                    labelled(ui, crate::i18n::tr("Spindle Speed"), 86.0, &mut t.rpm, 64.0, crate::i18n::tr("rpm"));
                     rate_fields(ui, t, unit, 86.0, 64.0);
                     // Starting points from the material and the tool's size.
                     let memory = egui::Id::unique("rates-material");

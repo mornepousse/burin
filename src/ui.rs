@@ -4288,7 +4288,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             let mut open = true;
             egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(&ctx, |ui| {
                 let mut total = 0.0;
-                let rapid = if self.doc.job.units == Units::Inches { toolpath::RAPID_RATE_MM / 25.4 } else { toolpath::RAPID_RATE_MM };
+                let rapid = self.usual_rapid();
                 for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
                     let s = self.toolpath_seconds(t, rapid);
                     total += s;

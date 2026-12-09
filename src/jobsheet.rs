@@ -3,7 +3,6 @@
 
 use crate::app::*;
 use crate::i18n::tr;
-use crate::toolpath;
 use crate::ui::duration;
 
 /// Text made safe to put in a page: names come from the user.
@@ -25,7 +24,7 @@ impl App {
         let unit = if inches { "\"" } else { " mm" };
         let length = |v: f64| format!("{}{unit}", (v * 10000.0).round() / 10000.0);
         let machine = self.doc.machine_on_job();
-        let rapid = if inches { toolpath::RAPID_RATE_MM / 25.4 } else { toolpath::RAPID_RATE_MM };
+        let rapid = self.usual_rapid();
         let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
         let calculated = |t: &Toolpath| !t.moves.is_empty();
 

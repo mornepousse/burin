@@ -9817,6 +9817,15 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert_eq!(h.state().machine_chosen, Some(0));
     assert_eq!(h.state().post_index, 3);
     h.get_by_label_contains("fit this machine");
+    // The toolpath's form says when its tool is past the machine, in the checks' words.
+    h.state_mut().machines[0].max_feed = 1.0;
+    h.state_mut().selected_tp = Some(0);
+    h.state_mut().edit_toolpath();
+    h.run();
+    h.get_by_label_contains("past the machine's fastest cut");
+    h.state_mut().machines[0].max_feed = 0.0;
+    h.state_mut().right = RightMode::Machines;
+    h.run();
     // The time now follows the machine: a slow one takes longer.
     let t = h.state().doc.toolpaths[0].clone();
     let fast = h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM);

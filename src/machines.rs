@@ -70,20 +70,41 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     let mut tools: Vec<&crate::toolpath::Tool> = Vec::new();
     for t in toolpaths {
         let tool = &t.op.tool;
-        let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
-        if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + 1e-6 {
-            out.push(tf!("{}: the feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.", t.op.name, trim(per_min(tool.feed)), trim(m.max_feed)));
-        }
-        let [low, high] = m.spindle;
-        if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - 1e-6) || (high > 0.0 && tool.rpm > high + 1e-6)) {
-            out.push(tf!("{}: the spindle speed ({} rpm) is outside the machine's {} to {} rpm.", t.op.name, trim(tool.rpm), trim(low), trim(high)));
-        }
+        out.extend(tool_fits(m, tool).into_iter().map(|said| format!("{}: {said}", t.op.name)));
         if !tools.iter().any(|t| t.same_cutter(tool)) {
             tools.push(tool);
         }
     }
     if !m.tool_changer && tools.len() > 1 {
         out.push(tf!("These toolpaths use {} tools and the machine changes them by hand: the file stops for each change.", tools.len()));
+    }
+    out
+}
+
+/// What a machine finds past it in one tool's rates: its feed and its spindle speed. The same
+/// words in a toolpath's form and in the checks.
+pub fn tool_fits(m: &MachineProfile, tool: &crate::toolpath::Tool) -> Vec<String> {
+    let mut out = Vec::new();
+    let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
+    let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
+    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + 1e-6 {
+        out.push(tf!("The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.", trim(per_min(tool.feed)), trim(m.max_feed)));
+    }
+    let [low, high] = m.spindle;
+    if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - 1e-6) || (high > 0.0 && tool.rpm > high + 1e-6)) {
+        out.push(tf!("The spindle speed ({} rpm) is outside the machine's {} to {} rpm.", trim(tool.rpm), trim(low), trim(high)));
+    }
+    out
+}
+
+/// What doesn't hold together in a machine's own numbers.
+pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
+    let mut out = Vec::new();
+    if m.spindle[0] > 0.0 && m.spindle[1] > 0.0 && m.spindle[0] > m.spindle[1] {
+        out.push(tr("The spindle's slowest speed is above its fastest."));
+    }
+    if m.rapid > 0.0 && m.max_feed > m.rapid {
+        out.push(tr("The fastest cut is quicker than the fast moves: fast moves are usually the quickest."));
     }
     out
 }
@@ -328,6 +349,9 @@ impl App {
             ui.label(tr("Notes"));
             ui.add(egui::TextEdit::multiline(&mut m.notes).desired_rows(2).desired_width(f32::INFINITY));
             ui.label(RichText::new(tr("0 where you don't know: it isn't checked then.")).size(11.0).color(theme::MUTED()));
+            for said in profile_problems(&m) {
+                ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
+            }
             let in_use = self.machine_chosen == Some(i);
             ui.add_enabled_ui(!in_use, |ui| {
                 if crate::ui::primary(ui, if in_use { tr("In use") } else { tr("Use this machine") }, 150.0).clicked() {
@@ -393,5 +417,23 @@ mod tests {
         // The material fits in Z, but not with the clearance height above it.
         let said = job_fits(&m, &job, 50.0, &[]);
         assert!(said.len() == 1 && said[0].contains("68"), "{said:?}");
+    }
+
+    #[test]
+    fn a_tool_and_a_machine_say_what_does_not_fit() {
+        let mut m = MachineProfile::new("Small", "GRBL (mm) (*.gcode)");
+        let mut tool = crate::toolpath::default_tools().remove(0);
+        (tool.metric, tool.feed, tool.rpm) = (true, 2000.0, 18000.0);
+        assert!(tool_fits(&m, &tool).is_empty());
+        m.max_feed = 1000.0;
+        m.spindle = [8000.0, 12000.0];
+        let said = tool_fits(&m, &tool);
+        assert_eq!(said.len(), 2, "{said:?}");
+        // A tool in inches is compared in millimetres: 50 in/min is 1270 mm/min.
+        (tool.metric, tool.feed, tool.rpm) = (false, 50.0, 10000.0);
+        assert!(tool_fits(&m, &tool)[0].contains("1270"));
+        assert!(profile_problems(&m).is_empty());
+        (m.spindle, m.max_feed) = ([20000.0, 10000.0], 9000.0);
+        assert_eq!(profile_problems(&m).len(), 2);
     }
 }
