@@ -734,8 +734,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.start_op(toolpath::OpKind::Profile);
             app.open_tool_list(Some(0));
             // A link in the first tool's notes, shown under them.
-            if let Some(tools) = app.tool_edit.as_mut() {
-                if let Some(t) = tools.get_mut(app.tool_index) {
+            if let Some(tools) = app.tool_list.edit.as_mut() {
+                if let Some(t) = tools.get_mut(app.tool_list.index) {
                     t.notes = "Bought at https://example.com/end-mills".into();
                 }
             }
@@ -758,12 +758,12 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.right_open = true;
             app.start_op(toolpath::OpKind::Profile);
             app.open_tool_list(Some(0));
-            app.tool_groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
-            if let Some(tools) = app.tool_edit.as_mut() {
+            app.tool_list.groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
+            if let Some(tools) = app.tool_list.edit.as_mut() {
                 tools[2].group = "Roughing/Big".into();
                 tools[1].group = "Roughing".into();
             }
-            app.tool_group_picked = Some("Roughing/Big".into());
+            app.tool_list.group_picked = Some("Roughing/Big".into());
         }
         "modeling" | "clipart" | "layers" | "material" | "pocket" | "vcarve" | "rough" | "finish" | "drill" | "engrave" | "save"
         | "machining" => {

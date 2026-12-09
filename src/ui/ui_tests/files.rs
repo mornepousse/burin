@@ -98,24 +98,24 @@ fn tools_can_be_kept_in_a_group_of_their_own() {
     click(&mut h, "Apply");
     // An empty group at first, as New Group makes; tools are dragged onto it.
     assert!(h.query_by_label("Roughing").is_some(), "shown as a folder of its own");
-    let tools = h.state().tool_edit.clone().unwrap();
+    let tools = h.state().tool_list.edit.clone().unwrap();
     assert!(tools.iter().all(|t| t.group.is_empty()), "nothing in it yet");
     let from = h.get_all_by_label("End Mill (0.5 inch)").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     let to = h.get_all_by_label("Roughing").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     drag(&mut h, from, to);
-    let tools = h.state().tool_edit.clone().unwrap();
+    let tools = h.state().tool_list.edit.clone().unwrap();
     assert_eq!(tools.iter().find(|t| t.label() == "End Mill (0.5 inch)").unwrap().group, "Roughing");
     // Dragged onto the group's folder, another tool joins it.
     let from = h.get_all_by_label("End Mill (0.25 inch)").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     let to = h.get_all_by_label("Roughing").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     drag(&mut h, from, to);
-    let tools = h.state().tool_edit.clone().unwrap();
+    let tools = h.state().tool_list.edit.clone().unwrap();
     assert_eq!(tools.iter().find(|t| t.label() == "End Mill (0.25 inch)").unwrap().group, "Roughing", "dragged in");
     // And dragged back onto the units' folder, it leaves.
     let from = h.get_all_by_label("End Mill (0.25 inch)").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     let to = h.get_by_label("Imperial Tools").rect().center();
     drag(&mut h, from, to);
-    let tools = h.state().tool_edit.clone().unwrap();
+    let tools = h.state().tool_list.edit.clone().unwrap();
     assert_eq!(tools.iter().find(|t| t.label() == "End Mill (0.25 inch)").unwrap().group, "", "dragged out");
     let tree = h.get_all_by_label("End Mill (0.5 inch)").map(|n| n.rect().center()).min_by(|a, b| a.x.total_cmp(&b.x)).unwrap();
     click_at(&mut h, tree);
@@ -136,10 +136,10 @@ fn the_tool_list_chooses_a_tool_for_the_form() {
     h.run();
     click(&mut h, "Profile toolpath");
     click(&mut h, "Change...");
-    assert!(h.state().tools_open);
+    assert!(h.state().tool_list.open);
     click(&mut h, "End Mill (0.5 inch)");
     click(&mut h, "Use This Tool");
-    assert!(!h.state().tools_open);
+    assert!(!h.state().tool_list.open);
     match &h.state().right {
         RightMode::Op { op, .. } => assert_eq!(op.tool.label(), "End Mill (0.5 inch)"),
         other => panic!("{other:?}"),
@@ -1549,10 +1549,10 @@ fn tool_groups_can_hold_groups() {
     click(&mut h, "OK");
     h.state_mut().right_open = true;
     h.state_mut().open_tool_list(None);
-    h.state_mut().tool_groups_edit = vec!["Roughing".into()];
+    h.state_mut().tool_list.groups_edit = vec!["Roughing".into()];
     h.run();
     click(&mut h, "Roughing");
-    assert_eq!(h.state().tool_group_picked.as_deref(), Some("Roughing"));
+    assert_eq!(h.state().tool_list.group_picked.as_deref(), Some("Roughing"));
     click(&mut h, "New Group");
     h.get_all_by_value("New Group").next().unwrap().focus();
     h.run();
@@ -1560,11 +1560,11 @@ fn tool_groups_can_hold_groups() {
     h.get_all_by_value("New Group").next().unwrap().type_text("Big");
     h.run();
     click(&mut h, "Apply");
-    assert!(h.state().tool_groups_edit.contains(&"Roughing/Big".to_string()), "{:?}", h.state().tool_groups_edit);
+    assert!(h.state().tool_list.groups_edit.contains(&"Roughing/Big".to_string()), "{:?}", h.state().tool_list.groups_edit);
     assert!(h.query_by_label("Big").is_some(), "shown inside Roughing");
     click(&mut h, "Big");
     click(&mut h, "New ...");
-    let tools = h.state().tool_edit.clone().unwrap();
+    let tools = h.state().tool_list.edit.clone().unwrap();
     assert_eq!(tools.last().unwrap().group, "Roughing/Big", "the new tool goes into the chosen group");
 }
 
@@ -3009,7 +3009,7 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     tool.feed = 11.0;
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
-    h.state_mut().picked_tool = Some((0, tool));
+    h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
     let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
     let k = if op.tool.metric == h.state().doc.tools[0].metric {
@@ -3037,7 +3037,7 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     h.state_mut().machines.chosen = Some(0);
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
-    h.state_mut().picked_tool = Some((0, tool));
+    h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
     let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
     let k = if op.tool.metric == h.state().doc.tools[0].metric {
@@ -3065,7 +3065,7 @@ fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
     h.state_mut().open_tool_list(None);
     h.run();
     assert!(h.query_by_label(&names[2]).is_some(), "every tool at first");
-    h.state_mut().tools_for_material = true;
+    h.state_mut().tool_list.for_material = true;
     h.run();
     h.run();
     assert!(h.query_by_label(&names[1]).is_some(), "the one set for MDF");
@@ -3081,7 +3081,7 @@ fn the_tool_database_opens_with_no_job() {
     h.run();
     h.get_by_label("Install Post Processor...");
     click(&mut h, "Tool Database...");
-    assert!(h.state().tools_open, "the tool list is open");
+    assert!(h.state().tool_list.open, "the tool list is open");
 }
 
 /// The first machine file on a computer waits for a post processor to be chosen: none is picked

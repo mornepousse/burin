@@ -5050,7 +5050,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.recalc_window(&ctx);
         self.no_go_window(&ctx);
         self.inlay_window(&ctx);
-        if self.tools_open {
+        if self.tool_list.open {
             self.tool_list(&ctx);
         }
         if self.time_open {

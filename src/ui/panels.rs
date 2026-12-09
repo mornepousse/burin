@@ -2901,7 +2901,7 @@ impl App {
     pub fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
         let unit = self.doc.job.unit();
-        if let Some((target, mut tool)) = self.picked_tool.take() {
+        if let Some((target, mut tool)) = self.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key) {
                 crate::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
@@ -3459,15 +3459,15 @@ impl App {
     // ----- Tool list -----
 
     pub fn open_tool_list(&mut self, target: Option<u8>) {
-        self.tool_edit = Some(self.doc.tools.clone());
-        self.tool_groups_edit = self.doc.tool_groups.clone();
-        self.tool_group_picked = None;
-        self.tool_target = target;
-        self.tools_open = true;
+        self.tool_list.edit = Some(self.doc.tools.clone());
+        self.tool_list.groups_edit = self.doc.tool_groups.clone();
+        self.tool_list.group_picked = None;
+        self.tool_list.target = target;
+        self.tool_list.open = true;
     }
 
     pub fn tool_list(&mut self, ctx: &egui::Context) {
-        let Some(mut tools) = self.tool_edit.clone() else { return };
+        let Some(mut tools) = self.tool_list.edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
         let mut chosen = self
             .doc
@@ -3480,16 +3480,16 @@ impl App {
         // The CNC machine in use, whose own rates a tool may keep.
         let machine: Option<String> = self.machine_in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
-        let keep_to: Option<String> = self.tools_for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
+        let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
         let mut open = true;
-        self.tool_index = self.tool_index.min(tools.len().saturating_sub(1));
+        self.tool_list.index = self.tool_list.index.min(tools.len().saturating_sub(1));
         egui::Window::new(crate::i18n::tr("Tool List")).open(&mut open).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
             ui.allocate_ui(vec2(600.0, 470.0), |ui| ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(226.0);
                     let material_name = crate::rates::MATERIALS[chosen].name();
-                    ui.checkbox(&mut self.tools_for_material, tf!("Only those set for {}", material_name)).on_hover_text(crate::i18n::tr("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form)."));
+                    ui.checkbox(&mut self.tool_list.for_material, tf!("Only those set for {}", material_name)).on_hover_text(crate::i18n::tr("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form)."));
                     egui::Frame::new().fill(theme::INPUT()).corner_radius(5).inner_margin(6).show(ui, |ui| {
                         ui.set_width(214.0);
                         let mut dropped: Option<(usize, String)> = None;
@@ -3497,8 +3497,8 @@ impl App {
                         egui::ScrollArea::vertical().max_height(380.0).id_salt("tools_tree").show(ui, |ui| {
                             // The user's own groups first, each a folder tools and groups can be dragged onto,
                             // with groups inside groups (types 11 and 12).
-                            let groups = group_paths(&self.tool_groups_edit, &tools);
-                            let mut tree = GroupTree { tools: &tools, groups: &groups, index: &mut self.tool_index, picked: &mut self.tool_group_picked, dropped: &mut dropped, moved: &mut moved, material: keep_to.as_deref() };
+                            let groups = group_paths(&self.tool_list.groups_edit, &tools);
+                            let mut tree = GroupTree { tools: &tools, groups: &groups, index: &mut self.tool_list.index, picked: &mut self.tool_list.group_picked, dropped: &mut dropped, moved: &mut moved, material: keep_to.as_deref() };
                             for top in groups.iter().filter(|g| !g.contains(GROUP_SEP)) {
                                 tree.show(ui, top);
                             }
@@ -3517,11 +3517,11 @@ impl App {
                                         }
                                         egui::CollapsingHeader::new(name).id_salt((metric, name)).default_open(kind == ToolKind::EndMill || kind == ToolKind::BallNose).show(ui, |ui| {
                                             for i in ids {
-                                                let r = ui.selectable_label(self.tool_index == i && self.tool_group_picked.is_none(), tools[i].name.as_str()).interact(egui::Sense::click_and_drag());
+                                                let r = ui.selectable_label(self.tool_list.index == i && self.tool_list.group_picked.is_none(), tools[i].name.as_str()).interact(egui::Sense::click_and_drag());
                                                 r.dnd_set_drag_payload(i);
                                                 if r.clicked() {
-                                                    self.tool_index = i;
-                                                    self.tool_group_picked = None;
+                                                    self.tool_list.index = i;
+                                                    self.tool_list.group_picked = None;
                                                 }
                                             }
                                         });
@@ -3544,18 +3544,18 @@ impl App {
                                     copy.name = tf!("{} (copy)", copy.name);
                                     copy.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                                     tools.push(copy);
-                                    self.tool_index = tools.len() - 1;
-                                    self.tool_group_picked = None;
+                                    self.tool_list.index = tools.len() - 1;
+                                    self.tool_list.group_picked = None;
                                 }
                             } else if let Some(t) = tools.get_mut(i) {
                                 t.group = group;
-                                self.tool_index = i;
-                                self.tool_group_picked = None;
+                                self.tool_list.index = i;
+                                self.tool_list.group_picked = None;
                             }
                         }
                         if let Some((group, into)) = moved {
-                            if let Some(now) = move_group(&mut self.tool_groups_edit, &mut tools, &group, &into) {
-                                self.tool_group_picked = Some(now);
+                            if let Some(now) = move_group(&mut self.tool_list.groups_edit, &mut tools, &group, &into) {
+                                self.tool_list.group_picked = Some(now);
                             }
                         }
                     });
@@ -3567,28 +3567,28 @@ impl App {
                             t.name = crate::i18n::tr("New Tool").into();
                             t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                             // With a group chosen, the new tool goes straight into it.
-                            t.group = self.tool_group_picked.clone().unwrap_or_default();
+                            t.group = self.tool_list.group_picked.clone().unwrap_or_default();
                             tools.push(t);
-                            self.tool_index = tools.len() - 1;
+                            self.tool_list.index = tools.len() - 1;
                         }
                         if wide(ui, crate::i18n::tr("Copy ..."), 68.0).clicked() {
-                            if let Some(mut t) = tools.get(self.tool_index).cloned() {
+                            if let Some(mut t) = tools.get(self.tool_list.index).cloned() {
                                 t.name += crate::i18n::tr(" copy");
                                 t.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
                                 tools.push(t);
-                                self.tool_index = tools.len() - 1;
+                                self.tool_list.index = tools.len() - 1;
                             }
                         }
                         if ui.add_enabled(tools.len() > 1, egui::Button::new(crate::i18n::tr("Delete")).min_size(vec2(68.0, 20.0))).clicked() {
-                            tools.remove(self.tool_index);
-                            self.tool_index = self.tool_index.min(tools.len() - 1);
+                            tools.remove(self.tool_list.index);
+                            self.tool_list.index = self.tool_list.index.min(tools.len() - 1);
                         }
                     });
                     // New Group: a name, then Apply makes the group, which tools are dragged onto.
-                    match self.new_tool_group.take() {
+                    match self.tool_list.new_group.take() {
                         None => {
                             if wide(ui, crate::i18n::tr("New Group"), 216.0).clicked() {
-                                self.new_tool_group = Some(crate::i18n::tr("New Group").into());
+                                self.tool_list.new_group = Some(crate::i18n::tr("New Group").into());
                             }
                         }
                         Some(mut name) => {
@@ -3598,12 +3598,12 @@ impl App {
                                 if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(crate::i18n::tr("Apply"))).clicked() {
                                     // An empty group; tools are dragged onto it. With a group chosen, it goes inside that one.
                                     let name = name.trim().replace(GROUP_SEP, "-");
-                                    let name = match &self.tool_group_picked {
+                                    let name = match &self.tool_list.group_picked {
                                         Some(parent) => format!("{parent}{GROUP_SEP}{name}"),
                                         None => name,
                                     };
-                                    if !self.tool_groups_edit.contains(&name) {
-                                        self.tool_groups_edit.push(name);
+                                    if !self.tool_list.groups_edit.contains(&name) {
+                                        self.tool_list.groups_edit.push(name);
                                     }
                                     keep = false;
                                 }
@@ -3612,7 +3612,7 @@ impl App {
                                 }
                             });
                             if keep {
-                                self.new_tool_group = Some(name);
+                                self.tool_list.new_group = Some(name);
                             }
                         }
                     }
@@ -3639,7 +3639,7 @@ impl App {
                 ui.add_space(10.0);
                 ui.vertical(|ui| {
                     ui.set_width(350.0);
-                    let Some(t) = tools.get_mut(self.tool_index) else { return };
+                    let Some(t) = tools.get_mut(self.tool_list.index) else { return };
                     let unit = if t.metric { "mm" } else { crate::i18n::tr("inches") };
                     // Burin's own layout: the bit drawn from the side with its sizes, its kind as
                     // pictured choices, then plain headings with their icons.
@@ -3776,18 +3776,18 @@ impl App {
                 if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
                     close = Some(false);
                 }
-                let label = if self.tool_target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
+                let label = if self.tool_list.target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
                 // A V-Carve's carving tool can't be an end mill or a drill
                 // (seen by the person). Its clearing tool can.
                 let vcarve = matches!(&self.right, RightMode::Op { op, .. } if op.kind == OpKind::VCarve);
-                let kind = tools.get(self.tool_index).map(|t| t.kind);
-                let refused = match (vcarve, self.tool_target, kind) {
+                let kind = tools.get(self.tool_list.index).map(|t| t.kind);
+                let refused = match (vcarve, self.tool_list.target, kind) {
                     (true, Some(0), Some(k)) => !vcarve_can_use(k),
                     (true, Some(_), Some(k)) => !vcarve_clearing_can_use(k),
                     _ => false,
                 };
                 let r = ui.add_enabled_ui(!refused, |ui| wide(ui, label, 92.0)).inner;
-                if refused && self.tool_target == Some(0) {
+                if refused && self.tool_list.target == Some(0) {
                     r.on_disabled_hover_text(crate::i18n::tr("A V-Carve carves with a V-bit, a ball nose or an engraving tool: an end mill or a drill can't be its carving tool."));
                 } else if refused {
                     r.on_disabled_hover_text(crate::i18n::tr("A V-Carve clears its flat areas with an end mill, a ball nose or an engraving tool: a V-bit or a drill can't be its clearing tool."));
@@ -3805,21 +3805,21 @@ impl App {
         }
         match close {
             Some(true) => {
-                if let (Some(target), Some(t)) = (self.tool_target, tools.get(self.tool_index)) {
-                    self.picked_tool = Some((target, t.clone()));
+                if let (Some(target), Some(t)) = (self.tool_list.target, tools.get(self.tool_list.index)) {
+                    self.tool_list.picked = Some((target, t.clone()));
                 }
                 self.doc.tools = tools;
-                self.doc.tool_groups = std::mem::take(&mut self.tool_groups_edit);
+                self.doc.tool_groups = std::mem::take(&mut self.tool_list.groups_edit);
                 // Kept for this computer too: new jobs start with this list.
                 self.remember_tools();
-                self.tool_edit = None;
-                self.tools_open = false;
+                self.tool_list.edit = None;
+                self.tool_list.open = false;
             }
             Some(false) => {
-                self.tool_edit = None;
-                self.tools_open = false;
+                self.tool_list.edit = None;
+                self.tool_list.open = false;
             }
-            None => self.tool_edit = Some(tools),
+            None => self.tool_list.edit = Some(tools),
         }
     }
 }

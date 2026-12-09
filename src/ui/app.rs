@@ -1562,6 +1562,25 @@ impl Default for OutputState {
     }
 }
 
+/// The tool list's window, and choosing a tool in it.
+#[derive(Default)]
+pub struct ToolListState {
+    pub index: usize,
+    /// The name being typed for a new group in the tool list, and the groups while the list is open.
+    pub new_group: Option<String>,
+    /// The group chosen in the tool list, where New makes its tool and New Group its group.
+    pub group_picked: Option<String>,
+    pub groups_edit: Vec<String>,
+    /// Working copy while the tool list is open.
+    pub edit: Option<Vec<Tool>>,
+    /// What the tool list is choosing for: 0 main tool, 1 area clearance tool.
+    pub target: Option<u8>,
+    pub picked: Option<(u8, Tool)>,
+    /// The tool list shows only the tools with rates of their own for the job's material.
+    pub for_material: bool,
+    pub open: bool,
+}
+
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
@@ -1607,21 +1626,10 @@ pub struct App {
     pub selected_tp: Option<usize>,
     pub selected_comp: Option<usize>,
     pub status: String,
-    pub tool_index: usize,
-    /// The name being typed for a new group in the tool list, and the groups while the list is open.
-    pub new_tool_group: Option<String>,
-    /// The group chosen in the tool list, where New makes its tool and New Group its group.
-    pub tool_group_picked: Option<String>,
-    pub tool_groups_edit: Vec<String>,
-    /// Working copy while the tool list is open.
-    pub tool_edit: Option<Vec<Tool>>,
-    /// What the tool list is choosing for: 0 main tool, 1 area clearance tool.
-    pub tool_target: Option<u8>,
-    pub picked_tool: Option<(u8, Tool)>,
+    /// The tool list's window, and choosing a tool in it.
+    pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
-    /// The tool list shows only the tools with rates of their own for the job's material.
-    pub tools_for_material: bool,
     /// The CNC machines kept on this computer.
     pub machines: crate::machines::MachinesState,
     /// How machine files are written.
@@ -1705,7 +1713,6 @@ pub struct App {
     pub active_bitmap: usize,
     pub trace_preview: Arc<Vec<Path>>,
     pub envelope: Option<crate::distort::Envelope>,
-    pub tools_open: bool,
     pub about_open: bool,
     pub time_open: bool,
     /// The no-go zones' window.
@@ -2083,15 +2090,8 @@ impl Default for App {
             selected_tp: None,
             selected_comp: None,
             status: crate::i18n::tr("Ready").into(),
-            tool_index: 0,
-            new_tool_group: None,
-            tool_group_picked: None,
-            tool_groups_edit: Vec::new(),
-            tool_edit: None,
-            tool_target: None,
-            picked_tool: None,
+            tool_list: Default::default(),
             posts: Default::default(),
-            tools_for_material: false,
             machines: Default::default(),
             output: Default::default(),
             snap_shapes: true,
@@ -2142,7 +2142,6 @@ impl Default for App {
             active_bitmap: 0,
             trace_preview: Arc::new(Vec::new()),
             envelope: None,
-            tools_open: false,
             about_open: false,
             time_open: false,
             no_go_open: false,
