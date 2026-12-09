@@ -245,7 +245,8 @@ impl App {
         if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             self.edit_rows(ui, some, many);
             icon_row(ui, |ui| {
-                if icon_button(ui, Icon::Weld, crate::i18n::tr("Weld shapes"), many, false).clicked() {
+                let weldable = self.can_combine(BoolOp::Weld);
+                if icon_button(ui, Icon::Weld, crate::i18n::tr("Weld shapes"), weldable, false).clicked() {
                     self.boolean_selected(BoolOp::Weld);
                 }
                 if icon_button(ui, Icon::Subtract, crate::i18n::tr("Subtract shapes"), many, false).clicked() {

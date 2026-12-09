@@ -358,6 +358,19 @@ impl Vector {
         !self.members.is_empty()
     }
 
+    /// The outline of all it covers, as one: overlapping letters of a text, or shapes of a group,
+    /// welded, each keeping its own insides.
+    fn solid_outline(&self) -> Vec<Path> {
+        if matches!(self.prim, Prim::Text { .. }) {
+            return geom::letters_welded(&self.paths);
+        }
+        let mut members = self.members.iter();
+        match members.next() {
+            None => self.paths.clone(),
+            Some(first) => members.fold(first.solid_outline(), |all, m| geom::boolean(&all, &m.solid_outline(), BoolOp::Weld)),
+        }
+    }
+
     /// How many of the group's lines belong to this.
     fn line_count(&self) -> usize {
         if self.is_group() {
@@ -3467,19 +3480,31 @@ impl App {
         }
     }
 
+    /// Whether the selection can be welded, subtracted or kept where it overlaps: two shapes, or
+    /// to weld, one text or group whose own letters or shapes become one.
+    pub(crate) fn can_combine(&self, op: BoolOp) -> bool {
+        match self.selected.as_slice() {
+            [] => false,
+            [one] => {
+                op == BoolOp::Weld && self.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || matches!(v.prim, Prim::Text { .. })))
+            }
+            _ => true,
+        }
+    }
+
     pub fn boolean_selected(&mut self, op: BoolOp) {
         self.keep_rules(|a| a.boolean_inner(op));
     }
 
     fn boolean_inner(&mut self, op: BoolOp) {
         let items: Vec<Vector> = self.chosen_vectors().cloned().collect();
-        if items.len() < 2 || items.iter().any(|v| v.paths.iter().all(|p| !p.closed)) {
+        if !self.can_combine(op) || items.iter().any(|v| v.paths.iter().all(|p| !p.closed)) {
             self.status = crate::i18n::tr("Select two or more closed shapes.").into();
             return;
         }
-        let mut result = items[0].paths.clone();
+        let mut result = items[0].solid_outline();
         for v in &items[1..] {
-            result = geom::boolean(&result, &v.paths, op);
+            result = geom::boolean(&result, &v.solid_outline(), op);
         }
         if result.is_empty() {
             self.status = crate::i18n::tr("Those shapes don't overlap, so nothing is left.").into();

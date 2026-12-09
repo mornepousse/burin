@@ -3369,3 +3369,28 @@ fn a_shape_form_leads_straight_to_its_points() {
     h.run();
     assert!(matches!(h.state().doc.vectors[0].prim, Prim::Bezier { .. }) && h.state().tool == crate::app::Tool2::Nodes);
 }
+
+#[test]
+fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
+    let style = crate::fonts::TextStyle { spacing: 0.75, ..Default::default() };
+    let (mut h, id) = job_with_shape(Prim::Text { at: [1.0, 4.0], height: 2.0, text: "BOB".into(), style });
+    let area = |paths: &[crate::geom::Path]| crate::geom::bbox(paths).unwrap();
+    let before = h.state().doc.vectors[0].paths.clone();
+    assert_eq!(before.len(), 3 + 5, "three letters with five insides");
+    click(&mut h, "Weld shapes");
+    let after = h.state().doc.vectors[0].paths.clone();
+    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_ne!(h.state().doc.vectors[0].id, id);
+    let turned = |sign: f64| after.iter().filter(|p| crate::geom::signed_area(&p.pts) * sign > 0.0).count();
+    let (outer, inner) = (turned(1.0).min(turned(-1.0)), turned(1.0).max(turned(-1.0)));
+    assert!(outer < 3 && inner >= 5, "{outer} outlines, {inner} insides");
+    let ((a, b), (c, d)) = (area(&before), area(&after));
+    assert!((a[0] - c[0]).abs() < 1e-3 && (b[0] - d[0]).abs() < 1e-3, "no bigger, no smaller");
+    // Its letters as separate shapes in a group weld the same way.
+    click(&mut h, "Undo");
+    h.state_mut().selected = vec![id];
+    h.state_mut().text_to_curves();
+    h.run();
+    click(&mut h, "Weld shapes");
+    assert_eq!(h.state().doc.vectors[0].paths.len(), after.len());
+}

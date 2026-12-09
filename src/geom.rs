@@ -449,6 +449,14 @@ pub fn boolean(subject: &[Path], clip: &[Path], op: BoolOp) -> Vec<Path> {
     shapes.into_iter().flatten().map(Path::closed).collect()
 }
 
+/// The outlines of what loops all drawn one way, their holes the other way, cover together: how
+/// the letters of a font are drawn. Where letters overlap they become one; their insides stay.
+pub fn letters_welded(paths: &[Path]) -> Vec<Path> {
+    let loops: Vec<Vec<P>> = paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect();
+    let shapes = loops.overlay(&Vec::<Vec<P>>::new(), OverlayRule::Subject, FillRule::NonZero);
+    shapes.into_iter().flatten().map(Path::closed).collect()
+}
+
 /// Letter outlines of `text` in Burin's own font; `height` is the capital height, `origin` the start of the baseline.
 pub fn text_paths(text: &str, height: f64, origin: P) -> Vec<Path> {
     crate::fonts::text_paths(text, height, origin, &crate::fonts::TextStyle::default())
