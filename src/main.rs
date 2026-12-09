@@ -83,6 +83,8 @@ mod canvas;
 mod checks;
 #[path = "ui/constraints.rs"]
 mod constraints;
+#[path = "ui/cornerhandle.rs"]
+mod cornerhandle;
 #[path = "ui/crash.rs"]
 mod crash;
 #[path = "ui/curvefit.rs"]

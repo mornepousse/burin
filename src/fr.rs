@@ -2146,6 +2146,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Remove from Applications Menu", "Retirer du menu des applications"),
     ("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.", "Burin est dans le menu des applications et ouvre les fichiers .burin. Si vous déplacez le programme, ajoutez-le de nouveau."),
     ("Burin is no longer in the applications menu.", "Burin n'est plus dans le menu des applications."),
+    ("Corners rounded by {:.3} {}", "Coins arrondis de {:.3} {}"),
     ("Turned {:.1} degrees", "Tourné de {:.1} degrés"),
     ("Start it again: it will try another way of drawing if this happened while opening.", "Relancez-le : si cela s'est produit à l'ouverture, il essaiera une autre façon de dessiner."),
     ("Details for Support...", "Détails pour l'assistance..."),

@@ -3228,3 +3228,53 @@ fn time_a_frame_with_a_big_drawing() {
     h.state_mut().view3d = true;
     time(&mut h, "3D view");
 }
+
+#[test]
+fn dragging_inside_a_rectangles_corner_rounds_it() {
+    let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+    let corner = |h: &Harness<'static, App>| match h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
+        Prim::Rect { corner, .. } => corner,
+        _ => panic!("no longer a rectangle"),
+    };
+    assert!(h.state().corner_handles().is_empty(), "none until the handles show");
+    h.state_mut().handles_on = Some(vec![id]);
+    h.run();
+    let handles = h.state().corner_handles();
+    let scale = h.state().view2d.scale;
+    // The top right one, inwards: down and to the left.
+    drag(&mut h, handles[2], handles[2] + vec2(-scale, scale));
+    assert!((corner(&h) - 1.0).abs() < 0.04, "rounded by {}", corner(&h));
+    // As far as the shorter side allows.
+    let handles = h.state().corner_handles();
+    drag(&mut h, handles[0], handles[0] + vec2(3.0 * scale, -3.0 * scale));
+    assert_eq!(corner(&h), 2.0);
+    // And back to square, each drag its own undo step.
+    let handles = h.state().corner_handles();
+    drag(&mut h, handles[0], handles[0] + vec2(-3.0 * scale, 3.0 * scale));
+    assert_eq!(corner(&h), 0.0);
+    click(&mut h, "Undo");
+    assert_eq!(corner(&h), 2.0);
+    click(&mut h, "Undo");
+    click(&mut h, "Undo");
+    assert_eq!(corner(&h), 0.0);
+}
+
+#[test]
+fn an_open_rectangle_form_follows_its_corners_being_dragged() {
+    let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+    let shape = h.state().doc.vectors[0].clone();
+    let mut form = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    assert!(form.load_shape(&shape));
+    form.editing = Some(id);
+    form.formulas.insert("corner".into(), "1/4".into());
+    h.state_mut().left = LeftForm::Draw(form);
+    h.run();
+    let handles = h.state().corner_handles();
+    let scale = h.state().view2d.scale;
+    drag(&mut h, handles[1], handles[1] + vec2(-0.5 * scale, -0.5 * scale));
+    assert_eq!(h.state().doc.vectors.len(), 1, "no new shape drawn");
+    let LeftForm::Draw(f) = &h.state().left else { panic!("the form closed") };
+    assert!((f.corner - 0.5).abs() < 0.04, "{}", f.corner);
+    assert_eq!(f.editing, Some(id));
+    assert!(f.formulas.get("corner").is_none_or(|sum| sum.is_empty()), "its sum no longer holds: {:?}", f.formulas);
+}

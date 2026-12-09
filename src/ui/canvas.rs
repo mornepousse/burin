@@ -57,6 +57,14 @@ pub enum Drag {
     Draw {
         start: P,
     },
+    /// A rectangle's corner being rounded: `radius` it had at `start`; `changed` once it has moved.
+    Corner {
+        id: u64,
+        corner: usize,
+        start: P,
+        radius: f64,
+        changed: bool,
+    },
     Measure {
         start: P,
     },
@@ -935,6 +943,9 @@ impl App {
                 _ => {}
             }
         }
+        if self.drag_corners(response, pointer, press) {
+            return;
+        }
         let is_draw = matches!(&self.left, LeftForm::Draw(_));
         if is_draw {
             self.handle_draw(response, pointer, press, modifiers.shift);
@@ -1626,6 +1637,7 @@ impl App {
         }
 
         // Handles of the current tool.
+        self.paint_corner_handles(&painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
             for (h, _) in self.handle_rects() {
