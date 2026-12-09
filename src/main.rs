@@ -1106,11 +1106,13 @@ fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             app.right_open = false;
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 7.0, 5.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 7.0, h: 5.0, corner: 0.0 });
-            let (c, r) = ([5.0, 5.0], 1.0);
+            // Sized for the job's units, so it shows at a readable size.
+            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))], Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 });
+            let (c, r) = ([5.0 * k, 5.0 * k], 1.0 * k);
             let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
             app.doc.new_construction = true;
-            let axis = app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
+            let axis = app.doc.add_vector(vec![geom::Path::open(vec![[5.0 * k, 1.5 * k], [5.0 * k, 8.5 * k]])], Prim::Free);
             app.doc.new_construction = false;
             let side = |seg| Elem::Seg { v: plate, path: 0, seg };
             app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);

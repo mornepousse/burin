@@ -9688,3 +9688,30 @@ fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     click(&mut h, "Open the line");
     assert!(!anchors(&h, id).1);
 }
+
+/// The person's request: the constraints panel made clearer. Each rule says what it ties, the
+/// measures and relations are apart, the line colours are explained, and the angle rule is a tile.
+#[test]
+fn the_rules_list_says_what_each_rule_ties() {
+    use crate::constraints::{DimMode, Elem, Kind};
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let plate = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([200.0, 200.0], 280.0, 200.0, 0.0))], Prim::Rect { c: [200.0, 200.0], w: 280.0, h: 200.0, corner: 0.0 });
+    let c = Prim::Circle { c: [200.0, 200.0], r: 40.0 };
+    let hole = h.state_mut().doc.add_vector(c.paths(), c);
+    h.state_mut().add_constraint(Kind::Horizontal, vec![Elem::Seg { v: plate, path: 0, seg: 0 }]);
+    h.state_mut().make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
+    h.state_mut().dim_edit = None;
+    h.state_mut().start_constraint_form();
+    h.run();
+    h.get_by_label("Rectangle 1, side 1");
+    h.get_by_label("Circle 1");
+    h.get_by_label("Measures");
+    h.get_by_label("Relations");
+    assert!(h.get_all_by_label_contains("blue: can still move").count() >= 1);
+    // The angle rule, among the tiles.
+    click(&mut h, Kind::Angle.name());
+    assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.constraint == Some(Kind::Angle)));
+    assert_eq!(h.state().shape_label(hole), "Circle 1");
+}

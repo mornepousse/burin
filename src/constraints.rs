@@ -204,7 +204,7 @@ impl Kind {
             (Kind::Horizontal | Kind::Vertical, 0, 1, 0) => Some(lines),
             (Kind::Horizontal | Kind::Vertical, 2, 0, 0) => Some(points),
             (Kind::Horizontal | Kind::Vertical, 0, 0, 2) => Some(vec![as_centre(rounds[0]), as_centre(rounds[1])]),
-            (Kind::Parallel | Kind::Perpendicular | Kind::Collinear, 0, 2, 0) => Some(lines),
+            (Kind::Parallel | Kind::Perpendicular | Kind::Collinear | Kind::Angle, 0, 2, 0) => Some(lines),
             (Kind::Equal, 0, 2, 0) => Some(lines),
             (Kind::Equal, 0, 0, 2) => Some(rounds),
             (Kind::Tangent, 0, 1, 1) => Some(vec![lines[0], rounds[0]]),
@@ -2367,6 +2367,47 @@ impl App {
         })
     }
 
+    /// A shape's short name, as the rules list gives it: its kind and its number among those of
+    /// that kind ("Rectangle 1", "Circle 2", "Line 3").
+    pub(crate) fn shape_label(&self, id: u64) -> String {
+        let kind_of = |v: &Vector| -> &'static str {
+            match &v.prim {
+                Prim::Circle { .. } => crate::i18n::tr("Circle"),
+                Prim::Ellipse { .. } => crate::i18n::tr("Ellipse"),
+                Prim::Rect { .. } => crate::i18n::tr("Rectangle"),
+                Prim::Polygon { .. } => crate::i18n::tr("Polygon"),
+                Prim::Star { .. } => crate::i18n::tr("Star"),
+                Prim::Arc { .. } => crate::i18n::tr("Arc"),
+                Prim::Text { .. } => crate::i18n::tr("Text"),
+                Prim::Bezier { .. } => crate::i18n::tr("Curve"),
+                _ if v.paths.first().is_some_and(|p| p.closed) => crate::i18n::tr("Shape"),
+                _ => crate::i18n::tr("Line"),
+            }
+        };
+        let Some(v) = self.doc.vectors.iter().find(|v| v.id == id) else { return "?".into() };
+        let kind = kind_of(v);
+        let number = self.doc.vectors.iter().take_while(|w| w.id != id).filter(|w| kind_of(w) == kind).count() + 1;
+        format!("{kind} {number}")
+    }
+
+    /// What a rule ties, in words: "Rectangle 1, side 2 · Circle 1, centre".
+    pub(crate) fn rule_targets(&self, c: &Constraint) -> String {
+        let part = |e: &Elem| -> String {
+            let shape = self.shape_label(e.vector());
+            match e {
+                Elem::Node { node, .. } => tf!("{}, point {}", shape, node + 1),
+                Elem::Seg { seg, .. } => {
+                    // A line of one side is just the line.
+                    let sides = self.doc.vectors.iter().find(|v| v.id == e.vector()).map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
+                    if sides <= 1 { shape } else { tf!("{}, side {}", shape, seg + 1) }
+                }
+                Elem::Centre { .. } => tf!("{}, centre", shape),
+                Elem::Round { .. } => shape,
+            }
+        };
+        c.items.iter().map(part).collect::<Vec<_>>().join(" · ")
+    }
+
     /// The form with the dimension tool, line types, relations, and the rules in the drawing.
     /// Burin's own layout: what to click next drawn large at the top, then Measure, Keep in
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
@@ -2382,6 +2423,19 @@ impl App {
                 ui.painter().circle_filled(dot.center(), 4.0, colour);
                 ui.colored_label(colour, text);
             });
+            // What the lines' colours on the drawing mean: one text that wraps, a coloured dash each.
+            let mut key = egui::text::LayoutJob::default();
+            for (colour, words) in [
+                (Color32::from_rgb(70, 130, 230), crate::i18n::tr("blue: can still move")),
+                (theme::TEXT(), crate::i18n::tr("own colour: held in place")),
+                (Color32::from_rgb(220, 70, 60), crate::i18n::tr("red: rules disagree")),
+            ] {
+                key.append("— ", 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: colour, ..Default::default() });
+                key.append(words, 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: theme::MUTED(), ..Default::default() });
+                key.append("   ", 0.0, egui::TextFormat::default());
+            }
+            key.wrap.max_width = ui.available_width();
+            ui.add(egui::Label::new(key).wrap());
         }
         // What to do next, drawn large where it can't be missed.
         let prompt = match (f.smart, f.constraint) {
@@ -2447,7 +2501,8 @@ impl App {
         icon_caps(ui, Icon::Constraint, crate::i18n::tr("Keep in place"));
         {
             let half = ((ui.available_width() - 4.0) / 2.0).floor();
-            for pair in RELATIONS.chunks(2) {
+            let kinds: Vec<Kind> = RELATIONS.into_iter().chain([Kind::Angle]).collect();
+            for pair in kinds.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     for kind in pair {
@@ -2474,6 +2529,7 @@ impl App {
                         }
                         ui.painter().galley(egui::pos2(r.min.x + 25.0, r.center().y - text.size().y / 2.0), text, colour);
                         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, usable, chosen, kind.name()));
+                        let response = response.on_hover_text(kind.prompt());
                         if response.clicked() {
                             self.sketch_note = None;
                             match fits {
@@ -2495,7 +2551,12 @@ impl App {
         }
         if let Some((kind, items)) = apply {
             self.picks.clear();
-            self.add_constraint(kind, items);
+            // An angle is a value: its box opens to type it.
+            if self.add_constraint(kind, items) && kind.has_value() {
+                let i = self.doc.constraints.len() - 1;
+                self.open_dimension(i);
+                self.dim_new = true;
+            }
         }
         let mut remove = None;
         let mut changed = false;
@@ -2526,7 +2587,15 @@ impl App {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().max_height(230.0).id_salt("rule_list").show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
+                    let mut heading: Option<bool> = None;
                     for i in order {
+                        // The measures first, then the relations, each under its heading.
+                        let valued = self.doc.constraints[i].kind.has_value();
+                        if heading != Some(valued) {
+                            heading = Some(valued);
+                            let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
+                            ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
+                        }
                         let on = self.selected_rule == Some(i) || self.hover_rule == Some(i);
                         let row = egui::Frame::new().fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT }).corner_radius(4).inner_margin(egui::Margin::symmetric(3, 1)).show(ui, |ui| {
                             ui.set_width(ui.available_width());
@@ -2554,6 +2623,12 @@ impl App {
                                         remove = Some(i);
                                     }
                                 });
+                            });
+                            // What it ties, under its name.
+                            let targets = self.rule_targets(&self.doc.constraints[i]);
+                            ui.horizontal(|ui| {
+                                ui.add_space(20.0);
+                                ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
                             });
                         });
                         if ui.rect_contains_pointer(row.response.rect) {
