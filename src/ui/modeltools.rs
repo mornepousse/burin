@@ -712,7 +712,7 @@ pub fn split_parts(grid: &Grid, vector: &[Path]) -> Option<Vec<Option<bool>>> {
         }
         label.iter().map(|l| (*l != usize::MAX).then_some(*l == 0)).collect()
     };
-    let has = |side: bool| parts.iter().any(|p| *p == Some(side));
+    let has = |side: bool| parts.contains(&Some(side));
     (has(true) && has(false)).then_some(parts)
 }
 

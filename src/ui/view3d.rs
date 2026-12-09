@@ -2021,7 +2021,7 @@ mod tests {
         let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
         let cutter = crate::relief::Cutter::new(ToolKind::VBit, 1.0, 90.0, sim.grid.cell);
         sim.cut_move(&cutter, &mut [], [2.0, 5.03, -0.2], [8.0, 5.03, -0.2], 0);
-        assert!(!sim.walls.iter().any(|w| *w == crate::relief::WALL), "nothing here stands for a wall");
+        assert!(!sim.walls.contains(&crate::relief::WALL), "nothing here stands for a wall");
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         // Coming down its side the height is exactly the tool's, however finely it is looked at.
         for k in 0..2000 {
@@ -2077,7 +2077,7 @@ mod tests {
             sim.cut_move(&ball, &mut [], [x, y, -1.0], [x + 0.01, y, -1.0], 0);
         }
         sim.cut_move(&mill, &mut [], [16.03, 3.0, -5.0], [16.03, 18.0, -5.0], 1);
-        assert!(sim.walls.iter().any(|w| *w == WALL));
+        assert!(sim.walls.contains(&WALL));
         let index = crate::relief::CutIndex::build(&sim).unwrap();
         assert!(index.crowding > MOST_CROWDING, "{}", index.crowding);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 20.0, 20.0);
