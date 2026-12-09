@@ -417,6 +417,7 @@ impl Steps {
                     row: 0,
                 });
             }
+            // Made just above when there was none.
             let pass = self.pass.as_mut().unwrap();
             let scene = self.order.scene(&self.baked, self.wood.as_deref(), pass.stage, None);
             let rect = self.order.rect;
@@ -441,6 +442,7 @@ impl Steps {
                 pass.row = 0;
                 continue;
             }
+            // The pass just worked on.
             let pass = self.pass.take().unwrap();
             // A first picture is handed over as not yet the sharp one, as when made on a thread.
             let fine = self.order.key.fine && pass.stage != Stage::First;

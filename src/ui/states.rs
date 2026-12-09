@@ -1,6 +1,9 @@
 //! The screens the program can open on with `--open <name>`, for pictures of it (the
 //! `--screenshot` checks, the documentation) and for tests: each sets up a job and the panels
 //! as that screen shows them.
+//!
+//! Nobody reaches these from the program itself, so the `unwrap`s here are fine: a screen that
+//! can't be set up should stop there and say so, rather than give a picture of something else.
 
 use super::*;
 

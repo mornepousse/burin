@@ -1315,10 +1315,11 @@ pub(crate) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chose
     let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
     let mut used = 0.0;
     for (k, w) in widths.iter().enumerate() {
-        if used + w > room && !rows.last().unwrap().is_empty() {
+        if used + w > room && rows.last().is_some_and(|r| !r.is_empty()) {
             rows.push(Vec::new());
             used = 0.0;
         }
+        // `rows` starts with one row and only grows.
         rows.last_mut().unwrap().push(k);
         used += w;
     }
@@ -3431,6 +3432,7 @@ impl App {
                 } else {
                     crate::i18n::tr("Job changed.").into()
                 };
+                // The form open was just found to be this one, with its backup.
                 let LeftForm::Job { backup: Some(before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else { unreachable!() };
                 self.material_accepted(&before);
                 self.undo.push(*before);

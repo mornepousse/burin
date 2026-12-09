@@ -3181,12 +3181,11 @@ impl App {
         }
         self.checkpoint();
         let existing = form.editing.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id));
-        let id = match existing {
-            Some(id) => {
-                let v = self.doc.vectors.iter_mut().find(|v| v.id == id).unwrap();
+        let id = match existing.and_then(|id| self.doc.vectors.iter_mut().find(|v| v.id == id)) {
+            Some(v) => {
                 v.paths = paths.clone();
                 v.prim = prim;
-                id
+                v.id
             }
             None => self.doc.add_vector(paths.clone(), prim),
         };

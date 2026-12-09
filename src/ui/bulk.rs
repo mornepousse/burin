@@ -116,9 +116,8 @@ impl App {
             let at = anchor_point(lo, hi, anchor);
             if let Class::Circle { d: old } = class {
                 let Some(new) = d else { continue };
-                let (c, r) = as_circle(&v.paths[0]).unwrap();
+                let Some((c, _)) = as_circle(&v.paths[0]) else { continue };
                 let c = [at[0] + (c[0] - at[0]) * new / old, at[1] + (c[1] - at[1]) * new / old];
-                let _ = r;
                 v.paths = vec![Path::closed(geom::circle(c, new / 2.0))];
                 v.prim = Prim::Circle { c, r: new / 2.0 };
                 changed += 1;

@@ -336,8 +336,8 @@ impl App {
         if let Some(hit) = best_of(&[SnapKind::Middle], reach) {
             return Some(hit);
         }
-        if guide[0].is_some() && guide[1].is_some() {
-            return Some(SnapHit { at: [guide[0].unwrap(), guide[1].unwrap()], kind: SnapKind::Guide, along: [None, None] });
+        if let [Some(x), Some(y)] = guide {
+            return Some(SnapHit { at: [x, y], kind: SnapKind::Guide, along: [None, None] });
         }
         if let Some(on) = near
             .iter()

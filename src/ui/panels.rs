@@ -2693,6 +2693,7 @@ impl App {
             self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.toolpath_on_side(t) && !t.moves.is_empty())
         {
             match runs.last_mut() {
+                // A run is made with its first toolpath in it.
                 Some(run) if self.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
                 _ => runs.push(vec![i]),
             }

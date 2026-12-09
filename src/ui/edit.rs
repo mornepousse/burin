@@ -736,6 +736,7 @@ impl App {
         // is the arc's centre, and the arc touches each side at the foot from there.
         if kind == FilletKind::Normal {
             if let Some(plan) = round_corner(&path.pts, path.closed, i, radius) {
+                // A rounded corner's arc always has its two ends.
                 return Ok(FilletPlan { vi, pi, start: plan.1[0], end: *plan.1.last().unwrap(), arc: plan.1, pts: plan.0 });
             }
         }
@@ -747,6 +748,7 @@ impl App {
             return Err(crate::i18n::tr("That corner is too small or too flat for this radius."));
         };
         let mut pts = path.pts.clone();
+        // Every replacement made above has points.
         let (start, end) = (replacement[0], *replacement.last().unwrap());
         pts.splice(i..=i, replacement.clone());
         Ok(FilletPlan { vi, pi, pts, arc: replacement, start, end })
@@ -837,6 +839,7 @@ impl App {
             return Some((whole, on, false));
         }
         let (from, to) = if t.closed {
+            // With no cuts it returned just above.
             let before = t.cuts.iter().rev().find(|c| **c <= t.click).copied().unwrap_or(*t.cuts.last().unwrap() - total);
             let after = t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(t.cuts[0] + total);
             (before, after)
@@ -893,7 +896,7 @@ impl App {
         let mut ends_made: Vec<f64> = Vec::new();
         if path_closed {
             // Keep everything except the stretch around the click.
-            let before = cuts.iter().rev().find(|c| **c <= click).copied().unwrap_or(*cuts.last().unwrap() - total);
+            let before = cuts.iter().rev().find(|c| **c <= click).copied().unwrap_or(cuts.last().copied().unwrap_or(0.0) - total);
             let after = cuts.iter().find(|c| **c > click).copied().unwrap_or(cuts[0] + total);
             let (from, to) = (after, before + total);
             ends_made.push(before.rem_euclid(total));
@@ -1001,7 +1004,7 @@ impl App {
             for p in &mut v.paths {
                 p.pts.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) <= tol);
                 if p.closed && p.pts.len() > 1 {
-                    let (f, l) = (p.pts[0], *p.pts.last().unwrap());
+                    let (f, l) = (p.pts[0], p.pts[p.pts.len() - 1]);
                     if (f[0] - l[0]).hypot(f[1] - l[1]) <= tol {
                         p.pts.pop();
                     }
@@ -1197,7 +1200,8 @@ impl App {
         let mut first_new = None;
         let (mut placed, mut left) = (0, 0);
         for (ids, paths, _) in items {
-            let (lo, hi) = geom::bbox(&paths).unwrap();
+            // A part with no points takes no room.
+            let Some((lo, hi)) = geom::bbox(&paths) else { continue };
             let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             // Each way the part may lie: its cells as runs per row, and the transform.
             let mut ways = Vec::new();
@@ -1211,7 +1215,7 @@ impl App {
                     };
                     let shape: Vec<Path> =
                         paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| map(*q)).collect(), ..p.clone() }).collect();
-                    let (sl, sh) = geom::bbox(&shape).unwrap();
+                    let Some((sl, sh)) = geom::bbox(&shape) else { continue };
                     let origin = [sl[0] - pad - cell, sl[1] - pad - cell];
                     let (pw, ph) = (
                         ((sh[0] - sl[0] + 2.0 * pad) / cell).ceil() as usize + 3,

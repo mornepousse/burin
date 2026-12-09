@@ -707,6 +707,7 @@ impl App {
         }
         let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
         if let Some(i) = press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
+            // `i` was found from the press, so there is one.
             self.drag = Drag::DimLabel { index: i, last: press.unwrap() };
             return;
         }
@@ -796,7 +797,7 @@ impl App {
                 }
                 Xform::Distort if self.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
                     if let Some(p) = press {
-                        let corners = self.envelope.as_ref().unwrap().corners;
+                        let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
                         let hit = (0..4).find(|i| (self.to_screen(corners[*i]) - p).length() < 10.0);
                         if let Some(i) = hit {
                             self.drag = Drag::Envelope(i);

@@ -287,9 +287,8 @@ impl eframe::App for Program {
                 }
             }
             let carving = self.carve_frames.is_some_and(|(total, done)| done <= total);
-            if self.frames >= 120 && !self.requested && !carving {
+            if let Some(path) = self.screenshot.clone().filter(|_| self.frames >= 120 && !self.requested && !carving) {
                 self.requested = true;
-                let path = self.screenshot.clone().unwrap();
                 ctx.request_screenshot(move |image| match write_png(&path, &image) {
                     Ok(()) => {
                         startup::log(startup::CLOSED);

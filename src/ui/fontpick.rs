@@ -157,7 +157,7 @@ fn single_glyphs(src: &'static str) -> &'static [Stroked] {
     static READ: OnceLock<Mutex<HashMap<usize, &'static [Stroked]>>> = OnceLock::new();
     let key = src.as_ptr() as usize;
     let map = READ.get_or_init(Default::default);
-    let mut map = map.lock().unwrap();
+    let mut map = map.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     map.entry(key).or_insert_with(|| Box::leak(parse_jhf(src).into_boxed_slice()))
 }
 

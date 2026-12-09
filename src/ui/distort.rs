@@ -168,7 +168,7 @@ fn densify(path: &Path, step: f64) -> Path {
         }
     }
     if !path.closed {
-        pts.push(*path.pts.last().unwrap());
+        pts.extend(path.pts.last());
     }
     Path { pts, closed: path.closed }
 }
@@ -186,7 +186,7 @@ impl App {
         let component = self.selected_comp.filter(|i| *i < self.doc.components.len());
         if order.len() == curves_wanted && component.is_some() {
             for id in &order {
-                let v = self.doc.vectors.iter().find(|v| v.id == *id).unwrap();
+                let Some(v) = self.doc.vectors.iter().find(|v| v.id == *id) else { continue };
                 if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
                     return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
                 }
@@ -208,7 +208,7 @@ impl App {
         }
         let (objects, curves) = order.split_at(order.len() - curves_wanted);
         for id in curves {
-            let v = self.doc.vectors.iter().find(|v| v.id == *id).unwrap();
+            let Some(v) = self.doc.vectors.iter().find(|v| v.id == *id) else { continue };
             if v.paths.len() != 1 || v.paths[0].closed || v.paths[0].pts.len() < 2 {
                 return Err(crate::i18n::tr("The last selected shapes must be open lines.").to_string());
             }
@@ -247,7 +247,9 @@ impl App {
             None => geom::bbox(self.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
-        let route = |app: &App, id: u64| route_of(&app.doc.vectors.iter().find(|v| v.id == id).unwrap().paths[0]);
+        // Both curves were checked to be one open line each when the selection was sorted out.
+        let route =
+            |app: &App, id: u64| app.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
         let curve_routes = match curves.as_slice() {
             [c] => {
                 let bottom = route(self, *c);

@@ -31,7 +31,7 @@ impl App {
         let mut best: Option<(f64, u64, usize, bool)> = None;
         for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && self.doc.can_pick(v)) {
             for (pi, p) in v.paths.iter().enumerate().filter(|(_, p)| !p.closed && p.pts.len() >= 2) {
-                for (is_start, q) in [(true, p.pts[0]), (false, *p.pts.last().unwrap())] {
+                for (is_start, q) in [(true, p.pts[0]), (false, p.pts[p.pts.len() - 1])] {
                     let d = (q[0] - at[0]).hypot(q[1] - at[1]);
                     if d <= reach && best.is_none_or(|b| d < b.0) {
                         best = Some((d, v.id, pi, is_start));
@@ -53,7 +53,7 @@ impl App {
                 self.pencil_stroke.push(start);
                 return;
             }
-            let last = *self.pencil_stroke.last().unwrap();
+            let last = self.pencil_stroke[self.pencil_stroke.len() - 1];
             if (self.to_screen(last) - p).length() >= 1.5 {
                 self.pencil_stroke.push(w);
             }
@@ -72,15 +72,17 @@ impl App {
             return;
         }
         // The end catches too.
-        if let Some(hit) = self.smart_snap(*stroke.last().unwrap()) {
-            *stroke.last_mut().unwrap() = hit.at;
+        if let Some(end) = stroke.last_mut() {
+            if let Some(hit) = self.smart_snap(*end) {
+                *end = hit.at;
+            }
         }
         let length: f64 = stroke.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
         if length * (self.scale as f64) < 3.0 {
             return;
         }
         let close_reach = self.pencil_close_px / self.scale as f64;
-        let (start, end) = (stroke[0], *stroke.last().unwrap());
+        let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
         let tol = (self.pencil_fidelity / self.scale as f64).max(1e-6);
         let continues = self.pencil_continues(start);
@@ -103,8 +105,9 @@ impl App {
                             last.smooth = false;
                         }
                         anchors.extend(added.into_iter().skip(1));
-                        let (s, e) = (anchors[0].at, anchors.last().unwrap().at);
+                        let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
                         if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && anchors.len() > 2) {
+                            // The line carried on has anchors, read just above.
                             let last = anchors.pop().unwrap();
                             anchors[0].back = last.back;
                             *closed = true;
@@ -118,7 +121,7 @@ impl App {
                             old.pts.reverse();
                         }
                         old.pts.extend(line.into_iter().skip(1));
-                        let (s, e) = (old.pts[0], *old.pts.last().unwrap());
+                        let (s, e) = (old.pts[0], old.pts[old.pts.len() - 1]);
                         if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && old.pts.len() > 3) {
                             old.pts.pop();
                             old.closed = true;
@@ -134,6 +137,7 @@ impl App {
         let closed = alt || ends_meet;
         if closed && ends_meet {
             // Shut exactly where it began.
+            // A stroke kept this far has two points or more.
             *stroke.last_mut().unwrap() = start;
             stroke.pop();
         }
@@ -164,7 +168,7 @@ impl App {
                     egui::StrokeKind::Middle,
                 );
             }
-            let (start, end) = (self.pencil_stroke[0], *self.pencil_stroke.last().unwrap());
+            let (start, end) = (self.pencil_stroke[0], self.pencil_stroke[self.pencil_stroke.len() - 1]);
             let close_reach = self.pencil_close_px / self.scale as f64;
             if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.pencil_stroke.len() > 8 {
                 painter.circle_stroke(self.to_screen(start), self.pencil_close_px as f32, Stroke::new(1.5, accent));
@@ -175,7 +179,7 @@ impl App {
             painter.circle_filled(at, 2.0, accent);
             if let Some((id, pi, from_start)) = self.pencil_continues(w) {
                 if let Some(p) = self.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
-                    let end = if from_start { p.pts[0] } else { *p.pts.last().unwrap() };
+                    let end = if from_start { p.pts[0] } else { p.pts[p.pts.len() - 1] };
                     painter.circle_stroke(self.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
                 }
             }

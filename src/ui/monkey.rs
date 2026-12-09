@@ -14,6 +14,8 @@
 //!
 //! Tests never open the computer's file windows, never start other programs and keep their settings
 //! in a folder of their own, so the monkeys can press anything.
+//!
+//! Only tests run these, so an `unwrap` or a `panic!` here is how a monkey says what it found.
 
 use crate::app::App;
 use egui::accesskit::Role;

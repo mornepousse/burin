@@ -278,7 +278,7 @@ pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
     if first.closed || first.pts.len() < 6 {
         return None;
     }
-    let (a, b, c) = (first.pts[0], first.pts[first.pts.len() / 2], *first.pts.last().unwrap());
+    let (a, b, c) = (first.pts[0], first.pts[first.pts.len() / 2], first.pts[first.pts.len() - 1]);
     let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
     if d.abs() < 1e-9 {
         return None;
@@ -821,14 +821,14 @@ fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixed: bool) ->
         let pinned = pins.vectors.contains(&id);
         match body_of(v) {
             Body::Round => {
-                let (c, r) = as_circle(&v.paths[0]).unwrap();
+                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
                 x.index.insert((id, CENTRE, 0), x.pts.len());
                 x.pts.push(c);
                 x.free.push(if pinned { 0.0 } else { 1.0 });
                 x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
             }
             Body::Arc => {
-                let (c, r) = arc_fit(v).unwrap();
+                let Some((c, r)) = arc_fit(v) else { continue };
                 x.index.insert((id, CENTRE, 0), x.pts.len());
                 x.pts.push(c);
                 x.free.push(if pinned { 0.0 } else { 1.0 });
@@ -1188,7 +1188,7 @@ fn jiggle(doc: &mut Doc, seed: f64) {
         let (dx, dy) = (wobble(k), wobble(k + 0.37));
         match body_of(v) {
             Body::Round => {
-                let (c, r) = as_circle(&v.paths[0]).unwrap();
+                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
                 let (c, r) = ([c[0] + dx, c[1] + dy], r * (1.0 + 0.02 * (k + seed).sin()));
                 v.paths = vec![Path::closed(geom::circle(c, r))];
                 v.prim = Prim::Circle { c, r };
@@ -1847,7 +1847,7 @@ impl App {
         for v in self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)) {
             match body_of(v) {
                 Body::Round => {
-                    let (c, r) = as_circle(&v.paths[0]).unwrap();
+                    let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
                     let d = (at[0] - c[0]).hypot(at[1] - c[1]);
                     if points {
                         consider(d * 0.5, Elem::Centre { v: v.id });
@@ -1860,7 +1860,7 @@ impl App {
                     }
                 }
                 Body::Arc => {
-                    let (c, _) = arc_fit(v).unwrap();
+                    let Some((c, _)) = arc_fit(v) else { continue };
                     if points {
                         consider((at[0] - c[0]).hypot(at[1] - c[1]) * 0.5, Elem::Centre { v: v.id });
                         for (pi, path) in v.paths.iter().enumerate() {
