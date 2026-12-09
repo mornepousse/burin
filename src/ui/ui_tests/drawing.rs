@@ -2175,7 +2175,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     h.run();
     let (a, b) = (h.state().to_screen([1.0, 1.0]), h.state().to_screen([4.0, 5.0]));
     drag(&mut h, a, b);
-    let (p, q) = h.state().measure.unwrap();
+    let (p, q) = h.state().measure.line.unwrap();
     let d = (q[0] - p[0]).hypot(q[1] - p[1]);
     assert!((d - 5.0).abs() < 0.05, "3 across and 4 up: {d}");
     h.get_by_label("Two points");
@@ -2185,7 +2185,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     let at = h.state().to_screen([5.0, 6.0]);
     click_at(&mut h, at);
     let piece = h.state().inspected_piece().expect("a piece clicked");
-    assert_eq!(h.state().inspected.as_ref().unwrap().vector, id);
+    assert_eq!(h.state().measure.inspected.as_ref().unwrap().vector, id);
     assert_eq!(piece.kind, crate::measure::PieceKind::Line);
     assert!((piece.length - 4.0).abs() < 1e-9, "{}", piece.length);
 }
@@ -2205,7 +2205,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     let near = h.state().to_screen([3.0, 4.0]) + egui::vec2(2.0, -2.0);
     h.hover_at(near);
     h.run();
-    let at = h.state().measure_cursor.expect("the pointer's point");
+    let at = h.state().measure.cursor.expect("the pointer's point");
     assert!((at[0] - 3.0).abs() < 1e-9 && (at[1] - 4.0).abs() < 1e-9, "caught on the corner: {at:?}");
     assert!(h.state().cursor.is_some_and(|w| h.state().smart_snap(w).is_some()), "its mark is the corner's");
 }
@@ -2223,25 +2223,25 @@ fn the_measure_takes_two_clicks() {
     let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
     let a = at(&h, [1.0, 1.0]);
     click_at(&mut h, a);
-    assert!(h.state().measure_pending, "the first point is placed");
+    assert!(h.state().measure.pending, "the first point is placed");
     let b = at(&h, [4.0, 5.0]);
     h.hover_at(b);
     h.run();
-    let (p, q) = h.state().measure.unwrap();
+    let (p, q) = h.state().measure.line.unwrap();
     assert!(((q[0] - p[0]).hypot(q[1] - p[1]) - 5.0).abs() < 0.05, "the line follows the pointer");
     click_at(&mut h, b);
-    assert!(!h.state().measure_pending, "the second click ends it");
+    assert!(!h.state().measure.pending, "the second click ends it");
     let c = at(&h, [8.0, 8.0]);
     h.hover_at(c);
     h.run();
-    let (p, q) = h.state().measure.unwrap();
+    let (p, q) = h.state().measure.line.unwrap();
     assert!(((q[0] - p[0]).hypot(q[1] - p[1]) - 5.0).abs() < 0.05, "the measure stays where it was placed");
     // A new one, dropped with Escape: the tool stays.
     click_at(&mut h, c);
-    assert!(h.state().measure_pending);
+    assert!(h.state().measure.pending);
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(!h.state().measure_pending && h.state().measure.is_none());
+    assert!(!h.state().measure.pending && h.state().measure.line.is_none());
     assert_eq!(h.state().tool, crate::app::Tool2::Measure);
 }
 

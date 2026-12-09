@@ -1689,21 +1689,14 @@ pub struct App {
     pub show_toolpaths: bool,
     pub show_model2d: bool,
     pub drag: crate::canvas::Drag,
-    pub measure: Option<(P, P)>,
-    /// What the measure tool measures, where the pointer is, and the shape clicked (`measure.rs`).
-    pub measure_mode: crate::measure::MeasureMode,
-    pub measure_cursor: Option<P>,
-    pub inspected: Option<crate::measure::Inspected>,
+    /// The measure tool: what it measures and what it has been given.
+    pub measure: crate::measure::MeasureState,
     /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
     /// (the person's report).
     pub circle_use_dia: bool,
     /// Each kind of shape's form as last left: its sizes and choices come back the next time (the
     /// person: what is kept for circles, for every shape).
     pub draw_memory: Vec<DrawForm>,
-    /// The first point is placed and the second not yet: the line follows the pointer.
-    pub measure_pending: bool,
-    /// Where the first point's click was on the screen, to tell a drag from a click.
-    pub measure_press: Option<egui::Pos2>,
     pub cursor: Option<P>,
 
     // Model and preview
@@ -2173,14 +2166,9 @@ impl Default for App {
             show_toolpaths: true,
             show_model2d: false,
             drag: crate::canvas::Drag::None,
-            measure: None,
-            measure_mode: Default::default(),
-            measure_cursor: None,
-            inspected: None,
-            measure_pending: false,
+            measure: Default::default(),
             circle_use_dia: false,
             draw_memory: Vec::new(),
-            measure_press: None,
             cursor: None,
             model: None,
             model_dirty: false,
@@ -2712,7 +2700,7 @@ impl App {
         self.last_rect = egui::Rect::NOTHING;
         self.path = None;
         self.dirty = false;
-        self.measure = None;
+        self.measure.line = None;
         self.envelope = None;
         self.trace_preview = Arc::new(Vec::new());
         self.active_bitmap = 0;

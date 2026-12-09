@@ -184,19 +184,33 @@ pub fn section_path(grid: &crate::relief::Grid, a: P, b: P) -> Option<Path> {
     Some(Path::open(pts))
 }
 
+/// The measure tool: what it measures and what it has been given.
+#[derive(Default)]
+pub struct MeasureState {
+    pub line: Option<(P, P)>,
+    /// What the measure tool measures, where the pointer is, and the shape clicked (`measure.rs`).
+    pub mode: crate::measure::MeasureMode,
+    pub cursor: Option<P>,
+    pub inspected: Option<crate::measure::Inspected>,
+    /// The first point is placed and the second not yet: the line follows the pointer.
+    pub pending: bool,
+    /// Where the first point's click was on the screen, to tell a drag from a click.
+    pub press: Option<egui::Pos2>,
+}
+
 impl App {
     /// The measure tool on the drawing: by mode, two points dragged, a shape clicked, or a line
     /// dragged for a section. The pointer's place is kept to show in the panel.
     pub(crate) fn handle_measure(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, press: Option<egui::Pos2>) {
         if let Some(p) = response.hover_pos().or(pointer) {
-            self.measure_cursor = Some(self.snapped(self.to_world(p)));
+            self.measure.cursor = Some(self.snapped(self.to_world(p)));
         }
-        if self.measure_mode == MeasureMode::Shape {
+        if self.measure.mode == MeasureMode::Shape {
             if response.clicked() {
                 if let Some(p) = pointer {
                     let reach = (8.0 / self.scale) as f64;
-                    self.inspected = edge_near(self, self.to_world(p), reach);
-                    if self.inspected.is_none() {
+                    self.measure.inspected = edge_near(self, self.to_world(p), reach);
+                    if self.measure.inspected.is_none() {
                         self.status = tr("Click on the line of a shape.").into();
                     }
                 }
@@ -207,8 +221,8 @@ impl App {
         // the pointer, the second click places the other end (the person found holding the button
         // down awkward). Pressing, dragging and letting go far enough away also ends it.
         let now = pointer.map(|p| self.snapped(self.to_world(p)));
-        if let (Some((start, _)), Some(now)) = (self.measure.filter(|_| self.measure_pending), now) {
-            self.measure = Some((start, now));
+        if let (Some((start, _)), Some(now)) = (self.measure.line.filter(|_| self.measure.pending), now) {
+            self.measure.line = Some((start, now));
             let d = (now[0] - start[0]).hypot(now[1] - start[1]);
             let angle = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
             self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.doc.job.unit());
@@ -217,19 +231,19 @@ impl App {
         let press = press.or_else(|| response.clicked().then_some(pointer).flatten());
         if let Some(p) = press {
             let at = self.snapped(self.to_world(p));
-            match self.measure.filter(|_| self.measure_pending) {
+            match self.measure.line.filter(|_| self.measure.pending) {
                 Some((start, _)) => self.end_measure(start, at),
                 None => {
-                    self.measure = Some((at, at));
-                    self.measure_pending = true;
-                    self.measure_press = Some(p);
+                    self.measure.line = Some((at, at));
+                    self.measure.pending = true;
+                    self.measure.press = Some(p);
                     self.status = tr("Click the second point. Escape starts again.").into();
                 }
             }
         }
-        if response.drag_stopped() && self.measure_pending {
-            let far = matches!((self.measure_press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
-            if let (true, Some((start, _)), Some(now)) = (far, self.measure, now) {
+        if response.drag_stopped() && self.measure.pending {
+            let far = matches!((self.measure.press, pointer), (Some(a), Some(b)) if a.distance(b) > 6.0);
+            if let (true, Some((start, _)), Some(now)) = (far, self.measure.line, now) {
                 self.end_measure(start, now);
             }
         }
@@ -237,13 +251,13 @@ impl App {
 
     /// The second point placed: the measure stays shown, and in a section the shape is drawn.
     fn end_measure(&mut self, start: P, end: P) {
-        self.measure = Some((start, end));
-        self.measure_pending = false;
-        self.measure_press = None;
+        self.measure.line = Some((start, end));
+        self.measure.pending = false;
+        self.measure.press = None;
         let d = (end[0] - start[0]).hypot(end[1] - start[1]);
         let angle = (end[1] - start[1]).atan2(end[0] - start[0]).to_degrees();
         self.status = tf!("Distance {:.4} {}, angle {angle:.1} degrees", d, self.doc.job.unit());
-        if self.measure_mode == MeasureMode::Section {
+        if self.measure.mode == MeasureMode::Section {
             self.make_section(start, end);
         }
     }
@@ -278,8 +292,8 @@ impl App {
         let red = Color32::from_rgb(210, 40, 40);
         // Where the pointer's point lands: a smart catch draws its own mark (`paint_snap`); on the
         // grid or free, a small crosshair.
-        if self.measure_mode != MeasureMode::Shape {
-            if let Some(c) = self.measure_cursor.filter(|_| self.cursor.is_some_and(|w| self.smart_snap(w).is_none())) {
+        if self.measure.mode != MeasureMode::Shape {
+            if let Some(c) = self.measure.cursor.filter(|_| self.cursor.is_some_and(|w| self.smart_snap(w).is_none())) {
                 let at = self.to_screen(c);
                 let ink = Stroke::new(1.2, red);
                 painter.line_segment([at - vec2(9.0, 0.0), at - vec2(3.0, 0.0)], ink);
@@ -291,7 +305,7 @@ impl App {
         } else if let Some(w) = self.cursor {
             // The piece a click would take, lit faintly under the pointer.
             let reach = (8.0 / self.scale) as f64;
-            let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.inspected.as_ref());
+            let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.measure.inspected.as_ref());
             if let Some(piece) =
                 hover.and_then(|h| self.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
             {
@@ -299,12 +313,12 @@ impl App {
                 painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::theme::ACCENT.gamma_multiply(0.55))));
             }
         }
-        match self.measure_mode {
+        match self.measure.mode {
             MeasureMode::Points | MeasureMode::Section => {
-                if let Some((a, b)) = self.measure {
+                if let Some((a, b)) = self.measure.line {
                     let (pa, pb) = (self.to_screen(a), self.to_screen(b));
                     painter.line_segment([pa, pb], Stroke::new(1.5, red));
-                    if self.measure_mode == MeasureMode::Points {
+                    if self.measure.mode == MeasureMode::Points {
                         // The two legs, faint: across then up.
                         let corner = self.to_screen([b[0], a[1]]);
                         let faint = Stroke::new(1.0, Color32::from_rgba_unmultiplied(210, 40, 40, 110));
@@ -343,7 +357,7 @@ impl App {
 
     /// The piece clicked, if its shape is still there.
     pub fn inspected_piece(&self) -> Option<Piece> {
-        let i = self.inspected.as_ref()?;
+        let i = self.measure.inspected.as_ref()?;
         let v = self.doc.vectors.iter().find(|v| v.id == i.vector)?;
         piece_of(v.paths.get(i.path)?, i.edge)
     }
@@ -358,17 +372,17 @@ impl App {
             crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, crate::theme::TEXT());
         });
         let modes = [MeasureMode::Points, MeasureMode::Shape, MeasureMode::Section];
-        let at = modes.iter().position(|m| *m == self.measure_mode).unwrap_or(0);
+        let at = modes.iter().position(|m| *m == self.measure.mode).unwrap_or(0);
         let choices = [
             (Some(Pic::Icon(Icon::Measure)), tr("Two points")),
             (Some(Pic::Icon(Icon::Select)), tr("A shape")),
             (Some(Pic::Icon(Icon::ShowModel)), tr("Model section")),
         ];
         if let Some(k) = pictured_pills(ui, &choices, at) {
-            self.measure_mode = modes[k];
+            self.measure.mode = modes[k];
         }
         ui.add_space(2.0);
-        match self.measure_mode {
+        match self.measure.mode {
             MeasureMode::Points => self.points_panel(ui, unit, zero),
             MeasureMode::Shape => self.shape_panel(ui, unit, zero),
             MeasureMode::Section => {
@@ -383,7 +397,7 @@ impl App {
                 });
             }
         }
-        if let Some(c) = self.measure_cursor {
+        if let Some(c) = self.measure.cursor {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("Pointer")).size(11.0).color(crate::theme::MUTED()));
                 ui.label(RichText::new(format!("X {}   Y {}", fmt(c[0] - zero[0]), fmt(c[1] - zero[1]))).size(11.0).monospace());
@@ -394,14 +408,14 @@ impl App {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
                 self.tool = Tool2::Select;
-                self.measure = None;
-                self.inspected = None;
+                self.measure.line = None;
+                self.measure.inspected = None;
             }
         });
     }
 
     fn points_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
-        let Some((a, b)) = self.measure else {
+        let Some((a, b)) = self.measure.line else {
             card(ui, |ui| {
                 hint(ui, tr("Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."))
             });
@@ -439,7 +453,8 @@ impl App {
     }
 
     fn shape_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
-        let found = self.inspected.as_ref().and_then(|i| self.doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
+        let found =
+            self.measure.inspected.as_ref().and_then(|i| self.doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
         let (Some(piece), Some((v, pi))) = (self.inspected_piece(), found) else {
             card(ui, |ui| {
                 hint(

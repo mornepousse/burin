@@ -2054,11 +2054,11 @@ impl App {
             }
             return;
         }
-        if pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure_pending {
+        if pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure.pending {
             // A measure begun is dropped first; the next Escape leaves the tool.
-            self.measure = None;
-            self.measure_pending = false;
-            self.measure_press = None;
+            self.measure.line = None;
+            self.measure.pending = false;
+            self.measure.press = None;
         } else if pressed(Key::Escape) {
             // Only the select tool's own Escape drops the selection: anywhere else it just ends that tool.
             if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) {

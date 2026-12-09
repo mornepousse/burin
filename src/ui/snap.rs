@@ -436,7 +436,7 @@ impl App {
                 | Drag::Sketch { .. }
         );
         // The measure tool shows it as soon as the pointer moves, so the first point's catch is seen.
-        let measuring = self.tool == crate::app::Tool2::Measure && self.measure_mode != crate::measure::MeasureMode::Shape;
+        let measuring = self.tool == crate::app::Tool2::Measure && self.measure.mode != crate::measure::MeasureMode::Shape;
         if !(drawing || dragging || measuring) {
             return;
         }

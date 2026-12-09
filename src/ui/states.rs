@@ -134,12 +134,12 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.doc.add_vector(vec![geom::Path::closed(geom::rect([w / 2.0, h / 2.0], w * 0.6, h * 0.5, w * 0.08))], app::Prim::Free);
             app.tool = app::Tool2::Measure;
             if state == "measure" {
-                app.measure = Some(([w * 0.2, h * 0.25], [w * 0.8, h * 0.75]));
+                app.measure.line = Some(([w * 0.2, h * 0.25], [w * 0.8, h * 0.75]));
                 // The pointer near the rectangle's bottom left, where it catches.
                 app.cursor = Some([w * 0.2 + w * 0.08 + 0.5, h * 0.25 + 0.5]);
-                app.measure_cursor = app.cursor;
+                app.measure.cursor = app.cursor;
             } else {
-                app.measure_mode = measure::MeasureMode::Shape;
+                app.measure.mode = measure::MeasureMode::Shape;
                 let path = app.doc.vectors[0].paths[0].clone();
                 // The edge in the middle of the top right rounded corner.
                 let target = [
@@ -156,7 +156,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                         ))
                     })
                     .unwrap_or(0);
-                app.inspected = Some(measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
+                app.measure.inspected = Some(measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
             }
         }
         "circle" => {
