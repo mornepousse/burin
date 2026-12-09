@@ -522,14 +522,14 @@ impl App {
         };
         let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
         if crate::solidcraft::command_line().is_none() {
-            let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft script"), &["json"]).set_file_name(&format!("{stem}.json")).save_file() else { return };
+            let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft script"), &["json"]).set_file_name(format!("{stem}.json")).save_file() else { return };
             match crate::platform::write(&path, serde_json::to_vec_pretty(&script).unwrap_or_default()) {
                 Ok(()) => self.message = Some(tf!("SolidCraft isn't on this computer: the parts were saved as a SolidCraft script, {}. Once SolidCraft is installed, it turns it into a design with: solidcraft-cli run {} --save parts.sc", path.display(), path.display())),
                 Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
             }
             return;
         }
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft design"), &["sc"]).set_file_name(&format!("{stem}.sc")).save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft design"), &["sc"]).set_file_name(format!("{stem}.sc")).save_file() else { return };
         let path = if path.extension().is_none() { path.with_extension("sc") } else { path };
         let (send, receive) = std::sync::mpsc::channel();
         self.solidcraft_job = Some(receive);
