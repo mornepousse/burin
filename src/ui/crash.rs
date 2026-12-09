@@ -215,7 +215,7 @@ pub fn stamp(seconds: u64) -> String {
 // ---- The folder of reports ----
 
 pub fn folder() -> Option<PathBuf> {
-    crate::app::settings_file("crashes")
+    crate::settings::file("crashes")
 }
 
 pub fn list_in(dir: &Path) -> Vec<Report> {

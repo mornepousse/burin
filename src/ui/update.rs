@@ -33,19 +33,12 @@ pub fn available() -> bool {
     !crate::platform::WEB && !cfg!(test) && repository().is_some()
 }
 
-fn file() -> Option<std::path::PathBuf> {
-    crate::app::settings_file("updates.txt")
-}
-
 /// What is known, the saved answer read the first time.
 pub fn state() -> State {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     if !s.read {
         s.read = true;
-        if !cfg!(test) {
-            let text = file().and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default();
-            s.choice = read_choice(&text);
-        }
+        s.choice = read_choice(&crate::settings::read("updates.txt").unwrap_or_default());
     }
     s.clone()
 }
@@ -68,14 +61,7 @@ pub fn set_choice(yes: bool, ctx: &egui::Context) {
             s.newer = None;
         }
     }
-    if !cfg!(test) {
-        if let Some(f) = file() {
-            if let Some(folder) = f.parent() {
-                let _ = std::fs::create_dir_all(folder);
-            }
-            let _ = crate::platform::write(f, if yes { "check=yes\n" } else { "check=no\n" });
-        }
-    }
+    crate::settings::write("updates.txt", if yes { "check=yes\n" } else { "check=no\n" });
     if yes {
         start(ctx);
     }

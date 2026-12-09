@@ -165,6 +165,8 @@ mod recovery;
 mod relief_import;
 #[path = "model3d/sculpt.rs"]
 mod sculpt;
+#[path = "ui/settings.rs"]
+mod settings;
 #[path = "ui/sheets.rs"]
 mod sheets;
 #[path = "ui/snap.rs"]

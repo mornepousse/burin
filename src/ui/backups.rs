@@ -30,10 +30,7 @@ impl Default for Settings {
 }
 
 pub fn load_settings() -> Settings {
-    if cfg!(test) {
-        return Settings::default();
-    }
-    let text = settings_file("backups.txt").and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default();
+    let text = crate::settings::read("backups.txt").unwrap_or_default();
     let mut s = Settings::default();
     for line in text.lines() {
         match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
@@ -46,12 +43,7 @@ pub fn load_settings() -> Settings {
 }
 
 pub fn save_settings(s: Settings) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = settings_file("backups.txt") {
-        let _ = crate::platform::write(file, format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
-    }
+    crate::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
 }
 
 #[derive(Clone, Debug, PartialEq)]

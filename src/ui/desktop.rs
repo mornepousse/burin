@@ -264,8 +264,7 @@ fn open_window(
             app.restore_tools();
             // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
             let quiet = screenshot.is_some() && state.as_deref().is_none_or(|s| s != "lasttime");
-            app.data_dir =
-                if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };
+            app.data_dir = if quiet || startup::is_second_copy() { None } else { crate::settings::folder() };
             // For pictures of an imported drawing: a new job of the drawing's size, then the file.
             if let Some(file) = state.as_deref().and_then(|s| s.strip_prefix("import:")) {
                 app.new_file();

@@ -1730,6 +1730,9 @@ impl App {
                 crate::app::Job::THICKEST_MM / 1000.0
             );
         }
+        if self.message.is_none() {
+            self.message = crate::settings::trouble();
+        }
         crate::icons::set_tint(None);
         crate::formula::set_context(self.formula_context());
         if let Some(filter) = self.open_font_list.take() {

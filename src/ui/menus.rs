@@ -707,7 +707,7 @@ impl App {
         if cfg!(test) {
             return;
         }
-        let Some(folder) = settings_file("x").and_then(|f| f.parent().map(FilePath::to_path_buf)) else { return };
+        let Some(folder) = crate::settings::folder() else { return };
         let _ = std::fs::create_dir_all(&folder);
         let shower = if cfg!(windows) { "explorer" } else { "xdg-open" };
         if let Err(e) = std::process::Command::new(shower).arg(&folder).spawn() {

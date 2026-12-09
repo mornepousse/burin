@@ -2,8 +2,6 @@
 //! first, and `3dViewShadedBackgroundStyle`, on at first. Light Follows Viewer isn't
 //! among them: each session starts with it off.
 
-use crate::app::settings_file;
-
 const FILE: &str = "view3d.txt";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -40,22 +38,11 @@ pub fn to_text(p: ViewPrefs) -> String {
 }
 
 pub fn load() -> ViewPrefs {
-    if cfg!(test) {
-        return ViewPrefs::default();
-    }
-    settings_file(FILE).and_then(|f| crate::platform::read_to_string(f).ok()).map_or_else(ViewPrefs::default, |t| from_text(&t))
+    crate::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
 }
 
 pub fn save(p: ViewPrefs) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = settings_file(FILE) {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = crate::platform::write(file, to_text(p));
-    }
+    crate::settings::write(FILE, to_text(p));
 }
 
 /// What the views show of toolpaths, the block and the model.

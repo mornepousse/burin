@@ -98,24 +98,11 @@ impl OutputChoices {
     }
 
     pub fn load() -> Self {
-        if cfg!(test) {
-            return OutputChoices::default();
-        }
-        settings_file("output-choices.json")
-            .and_then(|f| crate::platform::read_to_string(f).ok())
-            .map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
+        crate::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
     }
 
     pub fn save(&self) {
-        if cfg!(test) {
-            return;
-        }
-        if let (Some(file), Ok(text)) = (settings_file("output-choices.json"), serde_json::to_string_pretty(self)) {
-            if let Some(folder) = file.parent() {
-                let _ = std::fs::create_dir_all(folder);
-            }
-            let _ = crate::platform::write(file, text);
-        }
+        crate::settings::write_json("output-choices.json", self);
     }
 }
 
@@ -133,22 +120,11 @@ impl App {
 
 /// Whether all the visible toolpaths go to one file, as it was left last time.
 pub fn load_one_file() -> bool {
-    if cfg!(test) {
-        return true;
-    }
-    settings_file("output-visible.txt").and_then(|f| crate::platform::read_to_string(f).ok()).is_none_or(|s| s.trim() != "0")
+    crate::settings::read("output-visible.txt").is_none_or(|s| s.trim() != "0")
 }
 
 pub fn save_one_file(one_file: bool) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = settings_file("output-visible.txt") {
-        if let Some(folder) = file.parent() {
-            let _ = std::fs::create_dir_all(folder);
-        }
-        let _ = crate::platform::write(file, if one_file { "1" } else { "0" });
-    }
+    crate::settings::write("output-visible.txt", if one_file { "1" } else { "0" });
 }
 
 impl Doc {

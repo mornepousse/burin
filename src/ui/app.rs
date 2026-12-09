@@ -1940,10 +1940,6 @@ impl Quality3d {
 /// highest isn't kept (saved when the index is below 3).
 pub const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
 
-fn new_job_file() -> Option<PathBuf> {
-    recent_file().map(|f| f.with_file_name("new-job.json"))
-}
-
 /// What a new job starts from: the material of the last new job confirmed: the units, the Z and
 /// X/Y zeros, the size, the job type and its flip. The 3D detail comes along only when it isn't
 /// the highest (it is saved below 3).
@@ -1992,31 +1988,16 @@ impl NewJob {
 }
 
 fn saved_new_job() -> Option<NewJob> {
-    if cfg!(test) {
-        return None;
-    }
-    let text = crate::platform::read_to_string(new_job_file()?).ok()?;
+    let text = crate::settings::read("new-job.json")?;
     serde_json::from_str(&text).ok()
 }
 
 pub fn remember_new_job(job: &Job) {
-    if cfg!(test) {
-        return;
-    }
-    if let (Some(file), Ok(text)) = (new_job_file(), serde_json::to_string_pretty(&NewJob::of(job))) {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = crate::platform::write(file, text);
-    }
-}
-
-fn quality_file() -> Option<PathBuf> {
-    recent_file().map(|f| f.with_file_name("3d-quality.txt"))
+    crate::settings::write_json("new-job.json", &NewJob::of(job));
 }
 
 pub(crate) fn load_quality() -> Quality3d {
-    let saved = if cfg!(test) { None } else { quality_file().and_then(|f| crate::platform::read_to_string(f).ok()) };
+    let saved = crate::settings::read("3d-quality.txt");
     // A browser works the picture out on one core: it starts on the lightest.
     let first = if crate::platform::WEB { Quality3d::Light } else { Quality3d::Balanced };
     Quality3d::ALL.into_iter().find(|q| saved.as_deref().is_some_and(|s| s.trim() == q.name())).unwrap_or(first)
@@ -2152,60 +2133,13 @@ impl Default for App {
     }
 }
 
-fn recent_file() -> Option<PathBuf> {
-    // Tests keep their settings in a folder of their own, never the person's.
-    if cfg!(test) {
-        return Some(std::env::temp_dir().join(format!("burin-tests-{}", std::process::id())).join("recent.txt"));
-    }
-    // Windows keeps a program's settings in a place of its own.
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA").map(PathBuf::from)
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-    }?;
-    Some(base.join("burin").join("recent.txt"))
-}
-
-/// A file in the folder where the program keeps its settings.
-pub fn settings_file(name: &str) -> Option<PathBuf> {
-    if crate::platform::WEB {
-        // Kept by the browser for this site (`platform::SETTINGS`).
-        return Some(PathBuf::from(crate::platform::SETTINGS).join(name));
-    }
-    recent_file().map(|f| f.with_file_name(name))
-}
-
-fn clip_file() -> Option<PathBuf> {
-    recent_file().map(|f| f.with_file_name("clipart-folders.txt"))
-}
-
 fn load_clip_folders() -> Vec<PathBuf> {
-    if cfg!(test) {
-        return Vec::new();
-    }
-    clip_file()
-        .and_then(|f| crate::platform::read_to_string(f).ok())
-        .map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect())
-        .unwrap_or_default()
+    crate::settings::read("clipart-folders.txt").map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect()).unwrap_or_default()
 }
 
 pub fn save_clip_folders(folders: &[PathBuf]) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = clip_file() {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let lines: Vec<String> = folders.iter().map(|p| p.display().to_string()).collect();
-        let _ = crate::platform::write(file, lines.join("\n"));
-    }
-}
-
-fn post_list_file() -> Option<PathBuf> {
-    recent_file().map(|f| f.with_file_name("post-processors.txt"))
+    let lines: Vec<String> = folders.iter().map(|p| p.display().to_string()).collect();
+    crate::settings::write("clipart-folders.txt", lines.join("\n"));
 }
 
 impl App {
@@ -2315,11 +2249,7 @@ impl App {
         self.posts.recent.retain(|n| *n != name);
         self.posts.recent.insert(0, name);
         self.posts.recent.truncate(5);
-        if !cfg!(test) {
-            if let Some(file) = settings_file("recent-posts.txt") {
-                let _ = crate::platform::write(file, self.posts.recent.join("\n"));
-            }
-        }
+        crate::settings::write("recent-posts.txt", self.posts.recent.join("\n"));
     }
 
     /// The recent post processors still in the list: their places in it.
@@ -2329,29 +2259,18 @@ impl App {
 
     /// Keeps the list for next time: the chosen name first, then the files.
     pub fn remember_posts(&self) {
-        if cfg!(test) {
-            return;
-        }
-        if let Some(file) = post_list_file() {
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let mut lines = vec![self.post_name(self.posts.index)];
-            lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
-            let _ = crate::platform::write(file, lines.join("\n"));
-        }
+        let mut lines = vec![self.post_name(self.posts.index)];
+        lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
+        crate::settings::write("post-processors.txt", lines.join("\n"));
     }
 
     /// Brings back the files loaded last time. Ones that have gone are skipped quietly.
     pub fn restore_posts(&mut self) {
-        if cfg!(test) {
-            return;
-        }
-        if let Some(recent) = settings_file("recent-posts.txt").and_then(|f| crate::platform::read_to_string(f).ok()) {
+        if let Some(recent) = crate::settings::read("recent-posts.txt") {
             self.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
             self.posts.never_chosen &= self.posts.recent.is_empty();
         }
-        let Some(text) = post_list_file().and_then(|f| crate::platform::read_to_string(f).ok()) else { return };
+        let Some(text) = crate::settings::read("post-processors.txt") else { return };
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
@@ -2377,10 +2296,7 @@ struct KeptTools {
 }
 
 pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
-    if cfg!(test) {
-        return None;
-    }
-    let text = settings_file("tools.json").and_then(|f| crate::platform::read_to_string(f).ok())?;
+    let text = crate::settings::read("tools.json")?;
     let kept: KeptTools = serde_json::from_str(&text).ok()?;
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
 }
@@ -2388,16 +2304,8 @@ pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
 impl App {
     /// Keeps the tool list for this computer: new jobs start with it.
     pub(crate) fn remember_tools(&self) {
-        if cfg!(test) {
-            return;
-        }
         let kept = KeptTools { tools: self.doc.tools.clone(), groups: self.doc.tool_groups.clone() };
-        if let (Some(file), Ok(text)) = (settings_file("tools.json"), serde_json::to_string_pretty(&kept)) {
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let _ = crate::platform::write(file, text);
-        }
+        crate::settings::write_json("tools.json", &kept);
     }
 
     /// At start, before any job: the tool list kept on this computer.
@@ -2408,40 +2316,21 @@ impl App {
     }
 }
 
-fn folded_file() -> Option<PathBuf> {
-    recent_file().map(|f| f.with_file_name("folded-sections.txt"))
-}
-
 fn load_folded() -> Vec<String> {
-    if cfg!(test) {
-        return Vec::new();
-    }
-    let text = folded_file().and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default();
+    let text = crate::settings::read("folded-sections.txt").unwrap_or_default();
     text.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()
 }
 
 /// Remembers which sections are folded away for next time.
 pub fn save_folded(folded: &[String]) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = folded_file() {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = crate::platform::write(file, folded.join("\n"));
-    }
+    crate::settings::write("folded-sections.txt", folded.join("\n"));
 }
 
 /// How many recently opened files are kept.
 const RECENT_FILES: usize = 4;
 
 fn load_recent() -> Vec<PathBuf> {
-    if cfg!(test) {
-        return Vec::new();
-    }
-    recent_file()
-        .and_then(|f| crate::platform::read_to_string(f).ok())
+    crate::settings::read("recent.txt")
         .map(|s| s.lines().map(PathBuf::from).filter(|p| p.exists()).take(RECENT_FILES).collect())
         .unwrap_or_default()
 }
@@ -2924,16 +2813,8 @@ impl App {
         self.recent.retain(|p| *p != path);
         self.recent.insert(0, path);
         self.recent.truncate(RECENT_FILES);
-        if cfg!(test) {
-            return;
-        }
-        if let Some(file) = recent_file() {
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let lines: Vec<String> = self.recent.iter().map(|p| p.display().to_string()).collect();
-            let _ = crate::platform::write(file, lines.join("\n"));
-        }
+        let lines: Vec<String> = self.recent.iter().map(|p| p.display().to_string()).collect();
+        crate::settings::write("recent.txt", lines.join("\n"));
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.
@@ -4426,15 +4307,7 @@ impl App {
     /// keeps its points until it's reset; only its picture changes.
     pub fn set_quality3d(&mut self, quality: Quality3d) {
         self.surface.quality = quality;
-        if cfg!(test) {
-            return;
-        }
-        if let Some(file) = quality_file() {
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let _ = crate::platform::write(file, quality.name());
-        }
+        crate::settings::write("3d-quality.txt", quality.name());
     }
 
     pub fn reset_preview(&mut self) {

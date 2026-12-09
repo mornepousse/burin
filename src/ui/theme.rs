@@ -23,20 +23,12 @@ pub fn load_look() {
     if cfg!(test) {
         return;
     }
-    let chosen = crate::app::settings_file("look.txt").and_then(|f| crate::platform::read_to_string(f).ok());
+    let chosen = crate::settings::read("look.txt");
     set_light(chosen.is_some_and(|t| t.trim() == "light"));
 }
 
 pub fn save_look() {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = crate::app::settings_file("look.txt") {
-        if let Some(folder) = file.parent() {
-            let _ = std::fs::create_dir_all(folder);
-        }
-        let _ = crate::platform::write(file, if light() { "light" } else { "dark" });
-    }
+    crate::settings::write("look.txt", if light() { "light" } else { "dark" });
 }
 
 /// Menu and status bars, rulers.

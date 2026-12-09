@@ -2152,6 +2152,7 @@ pub const FR: &[(&str, &str)] = &[
     ("The other size of each shape follows, so none is stretched.", "L'autre dimension de chaque forme suit : aucune n'est étirée."),
     ("Round corners", "Arrondis"),
     ("Sharp corners", "Vifs"),
+    ("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", "Burin ne peut pas garder ses réglages sur cet ordinateur ({}). Ce que vous y changez sera oublié à la fermeture."),
     ("Edit its points", "Modifier ses points"),
     ("Closes this form and shows the shape's points, to move, add or take away (N).", "Ferme ce formulaire et montre les points de la forme, à déplacer, ajouter ou retirer (N)."),
     ("Two ends of lines", "Deux extrémités de lignes"),

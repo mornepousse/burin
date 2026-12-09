@@ -457,22 +457,14 @@ pub fn load() -> Keys {
     if cfg!(test) {
         return Keys::default();
     }
-    let text = crate::app::settings_file("preferences.txt").and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default();
+    let text = crate::settings::read("preferences.txt").unwrap_or_default();
     let prefs = from_text(&text);
     crate::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
     prefs.keys
 }
 
 pub fn save(keys: Keys) {
-    if cfg!(test) {
-        return;
-    }
-    if let Some(file) = crate::app::settings_file("preferences.txt") {
-        if let Some(folder) = file.parent() {
-            let _ = std::fs::create_dir_all(folder);
-        }
-        let _ = crate::platform::write(file, to_text(i18n::language(), keys));
-    }
+    crate::settings::write("preferences.txt", to_text(i18n::language(), keys));
 }
 
 /// The preferences window, and changing a shortcut in it.

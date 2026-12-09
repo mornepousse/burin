@@ -56,10 +56,6 @@ struct Kept {
     in_use: Option<String>,
 }
 
-fn machines_file() -> Option<std::path::PathBuf> {
-    crate::app::settings_file("machines.json")
-}
-
 /// What a machine finds wrong with the job and its toolpaths, in words.
 /// `clear` is the clearance height above the material, in the job's units: the material and it
 /// together have to fit under the machine's Z travel.
@@ -163,10 +159,7 @@ impl App {
 
     /// Brings back the machines kept last time.
     pub fn restore_machines(&mut self) {
-        if cfg!(test) {
-            return;
-        }
-        let Some(text) = machines_file().and_then(|f| crate::platform::read_to_string(f).ok()) else { return };
+        let Some(text) = crate::settings::read("machines.json") else { return };
         let Ok(kept) = serde_json::from_str::<Kept>(&text) else { return };
         self.machines.list = kept.machines;
         self.machines.chosen = kept.in_use.and_then(|n| self.machines.list.iter().position(|m| m.name == n));
@@ -189,16 +182,8 @@ impl App {
     }
 
     pub fn remember_machines(&self) {
-        if cfg!(test) {
-            return;
-        }
         let kept = Kept { machines: self.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
-        if let (Some(file), Ok(text)) = (machines_file(), serde_json::to_string_pretty(&kept)) {
-            if let Some(dir) = file.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            let _ = crate::platform::write(file, text);
-        }
+        crate::settings::write_json("machines.json", &kept);
     }
 
     /// Puts machine `i` in use: its post processor is chosen for the machine files.
