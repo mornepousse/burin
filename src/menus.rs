@@ -989,6 +989,7 @@ impl App {
             (OpKind::Flute, "Fluting..."),
             (OpKind::Chamfer, "Chamfer..."),
             (OpKind::Thread, "Thread Milling..."),
+            (OpKind::Photo, "Photo V-Carve..."),
         ] {
             if entry(ui, label, true, None) {
                 self.start_op(kind);

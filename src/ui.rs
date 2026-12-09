@@ -341,6 +341,13 @@ pub(crate) enum Pic {
     /// What an allowance does where it is left: on a part, a hole, a pocket, beside a line or over
     /// a model; `more` when material is left, otherwise cut past the line.
     Allowance { on: AllowanceOn, more: bool },
+    /// Photo V-carve: a dark to light strip with grooves widest where dark (or light) is deep.
+    PhotoDarkDeep,
+    PhotoLightDeep,
+    /// The direction of a photo V-carve's lines.
+    LinesAcross,
+    LinesSlanted,
+    LinesUp,
     SideOutside,
     SideInside,
     SideOn,
@@ -573,6 +580,38 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
             p.circle_filled(tip, 1.8, c);
             line(&[(0.15, 0.82), (0.85, 0.82)], s);
             line(&[(0.72, 0.74), (0.85, 0.82), (0.72, 0.9)], s);
+        }
+        Pic::PhotoDarkDeep | Pic::PhotoLightDeep => {
+            // Dark on the left fading to light on the right, and three grooves across it, each
+            // widening toward the end that is carved deep.
+            let steps = 8;
+            for k in 0..steps {
+                let t = k as f32 / steps as f32;
+                let v = (40.0 + 190.0 * t) as u8;
+                p.rect_filled(Rect::from_two_pos(at(0.05 + 0.9 * t, 0.08), at(0.05 + 0.9 * (t + 1.0 / steps as f32) + 0.005, 0.92)), 0.0, Color32::from_rgb(v, v.saturating_sub(8), v.saturating_sub(20)));
+            }
+            for row in [0.25f32, 0.5, 0.75] {
+                let wide_left = pic == Pic::PhotoDarkDeep;
+                let half = |x: f32| 0.02 + 0.09 * if wide_left { 1.0 - x } else { x };
+                let pts: Vec<egui::Pos2> = (0..=10).map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row - half(i as f32 / 10.0))).chain((0..=10).rev().map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row + half(i as f32 / 10.0)))).collect();
+                p.add(Shape::closed_line(pts, Stroke::new(1.2, c)));
+            }
+        }
+        Pic::LinesAcross | Pic::LinesSlanted | Pic::LinesUp => {
+            rect(0.05, 0.05, 0.95, 0.95, faint);
+            for k in 0..4 {
+                let o = 0.2 + k as f32 * 0.2;
+                match pic {
+                    Pic::LinesAcross => line(&[(0.15, o), (0.85, o)], s),
+                    Pic::LinesUp => line(&[(o, 0.15), (o, 0.85)], s),
+                    _ => {
+                        // Lines rising to the right, x + y = d, kept inside the square.
+                        let d = 0.55 + k as f32 * 0.25;
+                        let (x0, x1) = (0.15f32.max(d - 0.85), 0.85f32.min(d - 0.15));
+                        line(&[(x0, 1.0 - (d - x0)), (x1, 1.0 - (d - x1))], s);
+                    }
+                }
+            }
         }
         Pic::ClearOffset => {
             rect(0.05, 0.05, 0.95, 0.95, faint);

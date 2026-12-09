@@ -19,7 +19,7 @@ pub enum Command {
     RecalculateAll,
 }
 
-const KINDS: [OpKind; 13] = [
+const KINDS: [OpKind; 14] = [
     OpKind::Profile,
     OpKind::Pocket,
     OpKind::Drill,
@@ -33,6 +33,7 @@ const KINDS: [OpKind; 13] = [
     OpKind::Flute,
     OpKind::Chamfer,
     OpKind::Thread,
+    OpKind::Photo,
 ];
 
 /// Every command with what it's called.

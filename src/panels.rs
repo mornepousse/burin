@@ -1812,7 +1812,7 @@ impl App {
                 });
                 crate::icons::set_tint(Some(theme::HUE_VIOLET()));
                 icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [(Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute), (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer), (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread)] {
+                    for (icon, tip, kind) in [(Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute), (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer), (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread), (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo)] {
                         if icon_button(ui, icon, tip, true, false).clicked() {
                             self.start_op(kind);
                         }
@@ -2529,6 +2529,7 @@ impl App {
                     OpKind::Moulding => moulding_cards(ui, &mut op, unit),
                     OpKind::Flute => flute_cards(ui, &mut op),
                     OpKind::Thread => thread_cards(ui, &mut op, unit),
+                    OpKind::Photo => self.photo_cards(ui, &mut op, unit),
                     OpKind::Chamfer => {
                         card(ui, |ui| {
                             crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
@@ -2593,7 +2594,7 @@ impl App {
 
     fn op_depths(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
         match op.kind {
-            OpKind::Profile | OpKind::Pocket | OpKind::Drill | OpKind::Thread => {
+            OpKind::Profile | OpKind::Pocket | OpKind::Drill | OpKind::Thread | OpKind::Photo => {
                 // From where to where, on one line.
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
@@ -3378,6 +3379,90 @@ pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, d
     labelled(ui, crate::i18n::tr("Each column, up (Y)"), 150.0, &mut shift[1], 54.0, unit);
 }
 
+impl App {
+    /// Photo V-carve: which picture, which parts go deep, the lines' direction and spacing.
+    fn photo_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            crate::ui::icon_caps(ui, Icon::TpPhoto, crate::i18n::tr("Picture"));
+            // A picture to carve, placed on the job like one to trace.
+            let place = crate::ui::worded_button(ui, true, Icon::ReliefPicture, if self.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") });
+            if place.clicked() {
+                if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file() {
+                    match self.import_bitmap(&path) {
+                        Ok(()) => {
+                            let kept = op.photo.clone();
+                            op.photo = self.photo_source(self.doc.bitmaps.len() - 1).map(|mut p| {
+                                if let Some(k) = kept {
+                                    (p.light_deep, p.contrast) = (k.light_deep, k.contrast);
+                                }
+                                p
+                            });
+                        }
+                        Err(e) => self.message = Some(e),
+                    }
+                }
+            }
+            if self.doc.bitmaps.is_empty() {
+                return;
+            }
+            let chosen = op.photo.as_ref().and_then(|p| self.doc.bitmaps.iter().position(|b| b.file == p.file));
+            let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.doc.bitmaps[i].name.clone());
+            let mut pick = None;
+            egui::ComboBox::from_id_salt("photo-picture").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+                for (i, b) in self.doc.bitmaps.iter().enumerate() {
+                    if ui.selectable_label(chosen == Some(i), &b.name).clicked() {
+                        pick = Some(i);
+                    }
+                }
+            });
+            if let Some(i) = pick {
+                let kept = op.photo.clone();
+                op.photo = self.photo_source(i).map(|mut p| {
+                    if let Some(k) = kept {
+                        (p.light_deep, p.contrast) = (k.light_deep, k.contrast);
+                    }
+                    p
+                });
+            }
+            let Some(src) = op.photo.as_mut() else { return };
+            ui.label(RichText::new(tf!("{} × {} {unit}, where the picture sits on the job. Chosen shapes keep the carving inside them.", toolpath::trim((src.size[0] * 10.0).round() / 10.0), toolpath::trim((src.size[1] * 10.0).round() / 10.0))).size(11.5).color(theme::MUTED()));
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::PhotoDarkDeep), crate::i18n::tr("Dark is deep")), (Some(crate::ui::Pic::PhotoLightDeep), crate::i18n::tr("Light is deep"))], usize::from(src.light_deep)) {
+                src.light_deep = k == 1;
+            }
+            crate::ui::explain(
+                ui,
+                if src.light_deep { crate::ui::Pic::PhotoLightDeep } else { crate::ui::Pic::PhotoDarkDeep },
+                if src.light_deep { crate::i18n::tr("The light parts are carved deepest: for a carving filled with light paint, or on dark wood.") } else { crate::i18n::tr("The dark parts are carved deepest, so their grooves are widest: the picture shows in the shadows of the grooves.") },
+            );
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Contrast"));
+                ui.add(egui::Slider::new(&mut src.contrast, 0.3..=3.0).logarithmic(true).fixed_decimals(2));
+            });
+        });
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            crate::ui::icon_caps(ui, Icon::Grid, crate::i18n::tr("Lines"));
+            let angles = [0.0, 45.0, 90.0];
+            let at = angles.iter().position(|a| (op.raster_angle - a).abs() < 1e-6).unwrap_or(3);
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::LinesAcross), crate::i18n::tr("Level")), (Some(crate::ui::Pic::LinesSlanted), crate::i18n::tr("Slanted")), (Some(crate::ui::Pic::LinesUp), crate::i18n::tr("Upright"))], at) {
+                op.raster_angle = angles[k];
+            }
+            labelled(ui, crate::i18n::tr("Angle"), 90.0, &mut op.raster_angle, 60.0, crate::i18n::tr("degrees"));
+            let auto = crate::photo::spacing_for(op.cut_depth - op.start_depth, op.tool.angle);
+            let mut own = op.stepover > 0.0;
+            if ui.checkbox(&mut own, crate::i18n::tr("Choose the spacing")).changed() {
+                op.stepover = if own { auto } else { 0.0 };
+            }
+            if own {
+                labelled(ui, crate::i18n::tr("Spacing"), 90.0, &mut op.stepover, 60.0, unit);
+            } else {
+                ui.label(RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
+            }
+        });
+    }
+}
+
 fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
@@ -3506,6 +3591,7 @@ pub(crate) fn op_icon(kind: OpKind) -> Icon {
         OpKind::Flute => Icon::TpFlute,
         OpKind::Chamfer => Icon::TpChamfer,
         OpKind::Thread => Icon::TpThread,
+        OpKind::Photo => Icon::TpPhoto,
     }
 }
 

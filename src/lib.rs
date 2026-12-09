@@ -30,3 +30,4 @@ pub mod export;
 pub mod gcodein;
 pub mod sweep;
 pub mod fonts;
+pub mod photo;

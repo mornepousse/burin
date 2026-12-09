@@ -200,6 +200,7 @@ pub enum OpKind {
     Flute,
     Chamfer,
     Thread,
+    Photo,
 }
 
 impl OpKind {
@@ -218,6 +219,7 @@ impl OpKind {
             OpKind::Flute => crate::i18n::tr("Fluting"),
             OpKind::Chamfer => crate::i18n::tr("Chamfer"),
             OpKind::Thread => crate::i18n::tr("Thread milling"),
+            OpKind::Photo => crate::i18n::tr("Photo V-carve"),
         }
     }
     pub fn base_name(self) -> &'static str {
@@ -235,6 +237,7 @@ impl OpKind {
             OpKind::Flute => crate::i18n::tr("Flute"),
             OpKind::Chamfer => crate::i18n::tr("Chamfer"),
             OpKind::Thread => crate::i18n::tr("Thread"),
+            OpKind::Photo => crate::i18n::tr("Photo"),
         }
     }
     pub fn uses_model(self) -> bool {
@@ -419,6 +422,9 @@ pub struct Op {
     pub flute_ends: FluteEnds,
     #[serde(default = "default_chamfer_width")]
     pub chamfer_width: f64,
+    /// Photo V-carve: the picture carved, and where it sits on the job.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<crate::photo::PhotoSource>,
     pub kind: OpKind,
     pub name: String,
     pub tool: Tool,
@@ -4471,6 +4477,37 @@ fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
     Ok(())
 }
 
+/// Photo V-carve: the picture as parallel grooves, deeper and wider where it is darker
+/// (crate::photo). Chosen shapes, when there are any, keep the carving inside them.
+fn photo(e: &mut Emit, op: &Op) -> Result<(), String> {
+    let Some(src) = &op.photo else {
+        return Err(crate::i18n::tr("Choose a picture placed on the job to carve.").into());
+    };
+    if op.tool.kind != crate::relief::ToolKind::VBit || op.tool.angle < FLAT_TOOL_ANGLE {
+        return Err(crate::i18n::tr("A photo V-carve needs a V-bit: its grooves get wider as they go deeper.").into());
+    }
+    let depth = op.cut_depth - op.start_depth;
+    if depth <= 0.0 {
+        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+    }
+    let spacing = if op.stepover > 0.0 { op.stepover } else { crate::photo::spacing_for(depth, op.tool.angle) };
+    let shades = crate::photo::shades(&src.file)?;
+    let shapes: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();
+    let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), p);
+    let top = -op.start_depth;
+    for runs in crate::photo::grooves(src, &shades, depth, spacing, op.raster_angle, &inside) {
+        for run in runs {
+            let (first, d) = run[0];
+            e.go_to(first[0], first[1], top - d);
+            for &(p, d) in &run[1..] {
+                e.feed(p[0], p[1], top - d);
+            }
+            e.retract();
+        }
+    }
+    Ok(())
+}
+
 /// The widest distance from the edge of a shape to its middle.
 pub fn widest_inside(paths: &[Path]) -> f64 {
     Field::build(paths, 0.0, 500).map_or(0.0, |f| f.d.iter().copied().fold(0.0f32, f32::max) as f64)
@@ -5320,7 +5357,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         if model.is_none() {
             return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
         }
-    } else if op.paths.is_empty() && op.kind != OpKind::Texture {
+    } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
         return Err(crate::i18n::tr("Select the shapes to cut in the 2D view first.").into());
     }
     let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
@@ -5367,6 +5404,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         OpKind::Flute => flute(&mut e, op),
         OpKind::Chamfer => chamfer(&mut e, op),
         OpKind::Thread => thread(&mut e, op)?,
+        OpKind::Photo => photo(&mut e, op)?,
         OpKind::Rough3D | OpKind::Finish3D => machine_model(&mut e, op, model.unwrap(), top, job),
     }
     e.retract();
@@ -6070,6 +6108,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         flute_ramp: default_flute_ramp(),
         flute_ends: FluteEnds::Both,
         chamfer_width: 0.125 * unit,
+        photo: None,
         kind,
         name,
         start_depth: 0.0,

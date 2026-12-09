@@ -3553,7 +3553,7 @@ impl App {
         let name = format!("{} {n}", kind.base_name());
         let metric = self.doc.job.units == Units::Mm;
         let wanted = match kind {
-            OpKind::VCarve | OpKind::Prism | OpKind::Chamfer => relief::ToolKind::VBit,
+            OpKind::VCarve | OpKind::Prism | OpKind::Chamfer | OpKind::Photo => relief::ToolKind::VBit,
             OpKind::Engrave => relief::ToolKind::Engraving,
             OpKind::Finish3D | OpKind::Texture | OpKind::Moulding | OpKind::Flute => relief::ToolKind::BallNose,
             OpKind::Drill => relief::ToolKind::Drill,
@@ -3562,7 +3562,7 @@ impl App {
         let size = |t: &Tool| {
             let inch = t.in_units(false).dia;
             match kind {
-                OpKind::Profile | OpKind::Rough3D | OpKind::Drill | OpKind::VCarve | OpKind::Prism => (inch - 0.25).abs().min((inch - 1.25).abs() * if kind == OpKind::VCarve || kind == OpKind::Prism { 1.0 } else { 9.0 }),
+                OpKind::Profile | OpKind::Rough3D | OpKind::Drill | OpKind::VCarve | OpKind::Prism | OpKind::Photo => (inch - 0.25).abs().min((inch - 1.25).abs() * if kind == OpKind::VCarve || kind == OpKind::Prism { 1.0 } else { 9.0 }),
                 OpKind::Texture => (inch - 0.25).abs(),
                 _ => (inch - 0.125).abs(),
             }
@@ -3582,10 +3582,15 @@ impl App {
         let depth = match kind {
             OpKind::VCarve | OpKind::Flute => self.doc.job.thickness * 0.2,
             OpKind::Engrave => 0.0,
+            // Grooves about 2 mm deep at the darkest: fine enough to draw a picture.
+            OpKind::Photo => if metric { 2.0 } else { 0.08 },
             OpKind::Pocket => self.doc.job.thickness * 0.5,
             _ => self.doc.job.thickness,
         };
-        let op = blank_op(kind, name, tool, depth, Vec::new());
+        let mut op = blank_op(kind, name, tool, depth, Vec::new());
+        if kind == OpKind::Photo {
+            op.photo = self.photo_source(self.active_bitmap);
+        }
         self.placing_tabs = false;
         self.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
         self.right_open = true;
@@ -3776,7 +3781,7 @@ impl App {
                     }
                 }
                 // A template's toolpath with no shapes yet waits for them to be chosen.
-                None if tp.op.paths.is_empty() && !tp.op.kind.uses_model() => no_shapes += 1,
+                None if tp.op.paths.is_empty() && !tp.op.kind.uses_model() && tp.op.kind != OpKind::Photo => no_shapes += 1,
                 None => tasks.push((i, tp.op.clone())),
             }
         }

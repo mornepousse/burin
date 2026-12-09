@@ -321,6 +321,14 @@ impl App {
         self.view3d = false;
     }
 
+    /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
+    pub fn photo_source(&mut self, index: usize) -> Option<crate::photo::PhotoSource> {
+        let index = if self.doc.bitmaps.get(index).is_some() { index } else { self.doc.bitmaps.iter().position(|b| b.visible)? };
+        let img = self.bitmap_image(index)?;
+        let b = &self.doc.bitmaps[index];
+        Some(crate::photo::PhotoSource { file: b.file.clone(), at: b.at, size: [b.width, b.width * img.h as f64 / img.w as f64], light_deep: false, contrast: 1.0 })
+    }
+
     /// Pixels for a placed picture, read again from its file after a project is opened.
     pub fn bitmap_image(&mut self, index: usize) -> Option<Image> {
         let file = self.doc.bitmaps.get(index)?.file.clone();
@@ -775,6 +783,58 @@ mod tests {
         a.refresh_sorting(&mut f);
         assert_eq!(a.apply_trace(&f), 2, "black disc and red square");
         assert_eq!(a.doc.vectors.len(), 2, "one group for each colour");
+    }
+
+    #[test]
+    fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
+        use crate::toolpath::OpKind;
+        let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("ball.png");
+        crate::invented_picture().save(&file).unwrap();
+        let mut a = App::default();
+        a.new_file();
+        a.confirm_job();
+        a.import_bitmap(&file).unwrap();
+        a.doc.bitmaps[0].width = a.doc.job.width / 3.0;
+        a.start_op(OpKind::Photo);
+        let RightMode::Op { op, .. } = &a.right else { panic!("the form opens") };
+        let src = op.photo.clone().expect("the placed picture is taken");
+        assert_eq!(op.tool.kind, crate::relief::ToolKind::VBit);
+        assert!((src.size[1] / src.size[0] - 0.75).abs() < 1e-9, "its own proportions");
+        a.calculate_op();
+        assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
+        let tp = &a.doc.toolpaths[0];
+        let cuts: Vec<_> = tp.moves.iter().filter(|m| !m.rapid).collect();
+        assert!(cuts.len() > 100);
+        // The picture is 85% black at its darkest: grooves go that share of the depth down.
+        let deepest = cuts.iter().map(|m| m.p[2]).fold(0.0, f64::min);
+        assert!(deepest < -tp.op.cut_depth * 0.8 && deepest >= -tp.op.cut_depth - 1e-9, "{deepest}");
+        for m in &cuts {
+            let (lo, hi) = (src.at, [src.at[0] + src.size[0], src.at[1] + src.size[1]]);
+            assert!(m.p[0] >= lo[0] - 1e-6 && m.p[0] <= hi[0] + 1e-6 && m.p[1] >= lo[1] - 1e-6 && m.p[1] <= hi[1] + 1e-6, "inside the picture: {:?}", m.p);
+        }
+        // Recalculate works it out again, with no shapes chosen.
+        let before = tp.moves.clone();
+        a.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
+        a.recalculate_all();
+        assert_eq!(a.doc.toolpaths[0].moves, before);
+        // And the project keeps it.
+        let back = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+        assert_eq!(back.toolpaths[0].op.photo.as_ref(), Some(&src));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
+        use crate::toolpath::OpKind;
+        let mut a = App::default();
+        a.new_file();
+        a.confirm_job();
+        a.start_op(OpKind::Photo);
+        a.calculate_op();
+        assert!(a.doc.toolpaths.is_empty());
+        assert!(matches!(&a.right, RightMode::Op { error: Some(e), .. } if e.contains("picture")), "{:?}", a.right);
     }
 
     #[test]
