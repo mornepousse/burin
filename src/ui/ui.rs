@@ -1751,6 +1751,7 @@ impl App {
         self.resume_window(&ctx);
         self.curve_fit_window(&ctx);
         self.plates_window(&ctx);
+        self.machine_setup_window(&ctx);
         self.feedback_window(&ctx);
         self.crash_window(&ctx);
         self.after_crash_window(&ctx);

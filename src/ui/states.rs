@@ -1825,7 +1825,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.open_array_form();
         }
         // The CNC machines tab: two machines, the first in use, its form open.
-        "machines" | "savemachine" => {
+        "machines" | "savemachine" | "machinesetup" | "machinesetup2" => {
             app.load_sample();
             app.view3d = false;
             app.set_persona(app::Persona::Machining);
@@ -1840,6 +1840,14 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.machines.list = vec![m, small];
             // Set here rather than with use_machine, which would keep them on this computer.
             (app.machines.chosen, app.machines.edit, app.posts.index) = (Some(0), Some(0), 1);
+            if state.starts_with("machinesetup") {
+                app.open_machine_setup();
+                if state == "machinesetup2" {
+                    let model = machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
+                    let machine = model.map(machinesetup::profile_of);
+                    app.machines.setup = Some(machinesetup::MachineSetup { machine, ..Default::default() });
+                }
+            }
             if state == "savemachine" {
                 app.right = RightMode::Save;
             }

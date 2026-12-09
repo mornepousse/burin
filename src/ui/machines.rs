@@ -136,6 +136,8 @@ pub struct MachinesState {
     pub edit: Option<usize>,
     /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
     pub picking: bool,
+    /// The window that sets up a machine, while open.
+    pub setup: Option<crate::machinesetup::MachineSetup>,
 }
 
 impl App {
@@ -178,7 +180,7 @@ impl App {
     }
 
     /// `name`, or with a number after it when another machine has it already.
-    fn unused_name(&self, name: &str) -> String {
+    pub(crate) fn unused_machine_name(&self, name: &str) -> String {
         let taken = |n: &str| self.machines.list.iter().any(|m| m.name == n);
         if !taken(name) {
             return name.to_string();
@@ -285,6 +287,14 @@ impl App {
                 self.machines.edit = Some(i);
             }
             ui.horizontal_wrapped(|ui| {
+                if crate::ui::worded_button(ui, true, Icon::Machine, tr("Find my machine..."))
+                    .on_hover_text(tr(
+                        "Picks yours among the common machines, with its size, its speeds and the files it reads. Burin's own extra.",
+                    ))
+                    .clicked()
+                {
+                    self.open_machine_setup();
+                }
                 if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
                     let post = self.post_name(self.posts.index);
                     let name = (1..100)
@@ -298,7 +308,7 @@ impl App {
                 if let Some(i) = self.machine_editing() {
                     if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
                         let mut m = self.machines.list[i].clone();
-                        m.name = self.unused_name(&tf!("{} (copy)", m.name));
+                        m.name = self.unused_machine_name(&tf!("{} (copy)", m.name));
                         self.machines.list.push(m);
                         self.machines.edit = Some(self.machines.list.len() - 1);
                         self.remember_machines();

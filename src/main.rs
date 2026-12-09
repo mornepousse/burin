@@ -10,8 +10,8 @@
 #[macro_use]
 extern crate burin;
 use burin::{
-    arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, pcbin, pdfin, photo, planetcnc, postlib, postp,
-    rates, relief, sketch, solid, svg, sweep, toolpath,
+    arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, machinelist, pcbin, pdfin, photo, planetcnc,
+    postlib, postp, rates, relief, sketch, solid, svg, sweep, toolpath,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
@@ -120,6 +120,8 @@ mod keys;
 mod linuxmenu;
 #[path = "ui/machines.rs"]
 mod machines;
+#[path = "ui/machinesetup.rs"]
+mod machinesetup;
 #[path = "ui/measure.rs"]
 mod measure;
 #[path = "ui/menus.rs"]

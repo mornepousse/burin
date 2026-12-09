@@ -23,6 +23,8 @@ pub mod gcodein;
 pub mod geom;
 #[path = "model3d/layers.rs"]
 pub mod layers;
+#[path = "cam/machinelist.rs"]
+pub mod machinelist;
 #[path = "import/pcbin.rs"]
 pub mod pcbin;
 #[path = "import/pdfin.rs"]

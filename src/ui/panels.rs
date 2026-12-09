@@ -2509,6 +2509,9 @@ impl App {
                 });
                 if self.posts.never_chosen {
                     crate::ui::explain(ui, crate::ui::Pic::Icon(Icon::SaveTp), crate::i18n::tr("Pick the format your machine reads before the first file: Burin doesn't choose one for you, and remembers yours for next time."));
+                    if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("Find my machine...")).clicked() {
+                        self.open_machine_setup();
+                    }
                 }
                 if picked || self.posts.index != before {
                     self.posts.never_chosen = false;
@@ -2521,6 +2524,9 @@ impl App {
                 }
             } else if self.machines.list.is_empty() {
                 note(ui, crate::i18n::tr("No CNC machine yet: add yours in the CNC machines tab."));
+                if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("Find my machine...")).clicked() {
+                    self.open_machine_setup();
+                }
                 if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("CNC machines...")).clicked() {
                     self.right = RightMode::Machines;
                 }
