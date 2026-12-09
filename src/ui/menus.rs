@@ -1157,8 +1157,8 @@ impl App {
             self.save_job_sheet_dialog(ui.ctx(), open_after);
         }
         if entry(ui, "Check Before Cutting...", true, None) {
-            self.checks_for_save = None;
-            self.checks_open = true;
+            self.checks.for_save = None;
+            self.checks.open = true;
         }
         if entry(ui, "Start Again From a Cut...", true, None) {
             self.resume_open = true;

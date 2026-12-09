@@ -2725,7 +2725,7 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks_accepted && crate::checks::check_all(self, None).iter().any(|f| f.level == crate::checks::Level::Danger) {
+        if !self.checks.accepted && crate::checks::check_all(self, None).iter().any(|f| f.level == crate::checks::Level::Danger) {
             self.message = Some(crate::i18n::tr("Check Before Cutting found something dangerous in these toolpaths: look at it there (Toolpaths menu) before saving them.").into());
             return;
         }
@@ -2799,9 +2799,9 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks_accepted && crate::checks::check_all(self, only).iter().any(|f| f.level == crate::checks::Level::Danger) {
-            self.checks_for_save = Some(only);
-            self.checks_open = true;
+        if !self.checks.accepted && crate::checks::check_all(self, only).iter().any(|f| f.level == crate::checks::Level::Danger) {
+            self.checks.for_save = Some(only);
+            self.checks.open = true;
             return;
         }
         let ext = self.post_extension(self.post_index);

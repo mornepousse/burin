@@ -261,6 +261,16 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
     out
 }
 
+/// The look over the toolpaths before cutting.
+#[derive(Default)]
+pub struct ChecksState {
+    /// The look over the toolpaths before cutting: open, asked for by Save (with which toolpath),
+    /// and passed for this one save.
+    pub open: bool,
+    pub for_save: Option<Option<usize>>,
+    pub accepted: bool,
+}
+
 impl App {
     /// After a stop: a file from one cut of a toolpath on, then the toolpaths after it.
     pub(crate) fn resume_window(&mut self, ctx: &egui::Context) {
@@ -324,7 +334,7 @@ impl App {
         if save {
             self.resume = Some((index, cut - 1));
             self.save_gcode_dialog();
-            if !self.checks_open {
+            if !self.checks.open {
                 self.resume = None;
             }
         }
@@ -332,10 +342,10 @@ impl App {
     }
 
     pub(crate) fn checks_window(&mut self, ctx: &egui::Context) {
-        if !self.checks_open {
+        if !self.checks.open {
             return;
         }
-        let findings = check_all(self, self.checks_for_save.flatten());
+        let findings = check_all(self, self.checks.for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
         egui::Window::new(tr("Check Before Cutting"))
@@ -369,7 +379,7 @@ impl App {
                         .size(12.0)
                         .color(crate::theme::MUTED()),
                 );
-                if self.checks_for_save.is_some() {
+                if self.checks.for_save.is_some() {
                     ui.add_space(6.0);
                     if ui.button(tr("Save Anyway")).clicked() {
                         save_anyway = true;
@@ -377,19 +387,19 @@ impl App {
                 }
             });
         if save_anyway {
-            self.checks_open = false;
-            self.checks_accepted = true;
-            self.checks_for_save = None;
+            self.checks.open = false;
+            self.checks.accepted = true;
+            self.checks.for_save = None;
             self.save_gcode_dialog();
-            self.checks_accepted = false;
+            self.checks.accepted = false;
             self.resume = None;
             return;
         }
         if !open {
-            self.checks_for_save = None;
+            self.checks.for_save = None;
             self.resume = None;
         }
-        self.checks_open = open;
+        self.checks.open = open;
     }
 }
 

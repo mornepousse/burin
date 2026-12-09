@@ -1367,8 +1367,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = false;
             app.doc.toolpaths[2].op.tool.flute_length = 0.05;
             app.doc.toolpaths[2].op.tool.feed = 0.0;
-            app.checks_open = true;
-            app.checks_for_save = Some(None);
+            app.checks.open = true;
+            app.checks.for_save = Some(None);
         }
         "drawmoves" => {
             app.load_sample();

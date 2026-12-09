@@ -1204,13 +1204,13 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
         sheet: 0,
     });
     h.state_mut().save_gcode_dialog();
-    assert!(h.state().checks_open);
-    assert_eq!(h.state().checks_for_save, Some(None));
+    assert!(h.state().checks.open);
+    assert_eq!(h.state().checks.for_save, Some(None));
     h.run();
     h.get_by_label("Danger");
     h.get_by_label("Save Anyway");
     // Opened from the menu, it's only a look: nothing to save.
-    h.state_mut().checks_for_save = None;
+    h.state_mut().checks.for_save = None;
     h.run();
     assert!(h.query_by_label("Save Anyway").is_none());
 }

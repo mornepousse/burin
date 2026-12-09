@@ -1805,11 +1805,8 @@ pub struct App {
     /// Earlier versions kept beside each project, and the window that lists them.
     pub backup_settings: crate::backups::Settings,
     pub backups_open: bool,
-    /// The look over the toolpaths before cutting: open, asked for by Save (with which toolpath),
-    /// and passed for this one save.
-    pub checks_open: bool,
-    pub checks_for_save: Option<Option<usize>>,
-    pub checks_accepted: bool,
+    /// The look over the toolpaths before cutting.
+    pub checks: crate::checks::ChecksState,
     /// How toolpaths are drawn: each kind of move can be shown or not, and 2D previews filled.
     pub draw_plunges: bool,
     pub draw_retracts: bool,
@@ -2219,9 +2216,7 @@ impl Default for App {
             notes_open: false,
             backup_settings: crate::backups::load_settings(),
             backups_open: false,
-            checks_open: false,
-            checks_for_save: None,
-            checks_accepted: false,
+            checks: Default::default(),
             draw_plunges: true,
             draw_retracts: true,
             draw_joins: true,
