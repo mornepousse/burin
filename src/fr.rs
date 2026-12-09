@@ -2513,6 +2513,9 @@ pub const FR: &[(&str, &str)] = &[
     ("Staggered, if wanted", "En quinconce, si besoin"),
     ("Each row, across (X)", "Chaque rangée, en X"),
     ("Each column, up (Y)", "Chaque colonne, en Y"),
+    ("Choose your machine's format", "Choisissez le format de votre machine"),
+    ("Pick the format your machine reads before the first file: Burin doesn't choose one for you, and remembers yours for next time.", "Choisissez le format que lit votre machine avant le premier fichier : Burin n'en choisit pas à votre place, et retient le vôtre pour la prochaine fois."),
+    ("Choose your machine's format first, in the Machine file panel.", "Choisissez d'abord le format de votre machine, dans le panneau Fichier machine."),
     ("Used lately", "Utilisés récemment"),
     // A tool's own rates for each material.
     ("Keep for {}", "Garder pour {}"),

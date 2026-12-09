@@ -2435,3 +2435,30 @@ fn the_tool_database_opens_with_no_job() {
     click(&mut h, "Tool Database...");
     assert!(h.state().tools_open, "the tool list is open");
 }
+
+/// The first machine file on a computer waits for a post processor to be chosen: none is picked
+/// by default, and once one is, the choice holds.
+#[test]
+fn the_first_machine_file_waits_for_a_chosen_format() {
+    use egui_kittest::kittest::NodeT;
+    let mut h = square_with_profile();
+    h.state_mut().post_never_chosen = true;
+    h.state_mut().right = RightMode::Save;
+    h.state_mut().right_open = true;
+    h.run();
+    h.get_by_value("Choose your machine's format");
+    assert!(h.get_by_label("Save the file...").accesskit_node().is_disabled(), "nothing written for a machine nobody chose");
+    // Asked for from elsewhere, the form comes up instead.
+    h.state_mut().save_gcode_dialog();
+    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("format first")));
+    h.state_mut().message = None;
+    h.run();
+    // Choosing one, even the first of the list, counts.
+    h.get_by_value("Choose your machine's format").click();
+    h.run();
+    let first = h.state().post_name(h.state().post_order()[0]);
+    h.get_by_label(first.as_str()).click();
+    h.run();
+    assert!(!h.state().post_never_chosen);
+    assert!(!h.get_by_label("Save the file...").accesskit_node().is_disabled());
+}

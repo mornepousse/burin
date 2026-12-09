@@ -1474,6 +1474,9 @@ pub struct App {
     pub tool_target: Option<u8>,
     pub picked_tool: Option<(u8, Tool)>,
     pub post_index: usize,
+    /// No post processor has ever been chosen on this computer: the first machine file waits for
+    /// one, rather than being written for a machine picked by default.
+    pub post_never_chosen: bool,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
     pub loaded_posts: Vec<crate::postp::PostDef>,
     /// The tool list shows only the tools with rates of their own for the job's material.
@@ -2007,6 +2010,7 @@ impl Default for App {
             picked_tool: None,
             // The first of the list that writes millimetres.
             post_index: usize::from(!cfg!(test)),
+            post_never_chosen: !cfg!(test),
             loaded_posts: Vec::new(),
             tools_for_material: false,
             recent_posts: Vec::new(),
@@ -2421,6 +2425,7 @@ impl App {
         }
         if let Some(recent) = settings_file("recent-posts.txt").and_then(|f| crate::platform::read_to_string(f).ok()) {
             self.recent_posts = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
+            self.post_never_chosen &= self.recent_posts.is_empty();
         }
         let Some(text) = post_list_file().and_then(|f| crate::platform::read_to_string(f).ok()) else { return };
         let mut lines = text.lines();
@@ -2433,6 +2438,7 @@ impl App {
         if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
             self.post_index = i;
             self.output_arcs = self.is_planetcnc();
+            self.post_never_chosen = false;
         }
     }
 }

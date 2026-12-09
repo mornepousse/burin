@@ -2148,12 +2148,15 @@ impl App {
                 // Burin's own formats, those that come with it as files, then the person's files.
                 let rows: Vec<(usize, String, bool)> = self.post_order().into_iter().map(|i| (i, self.post_name(i), self.is_loaded_post(i))).collect();
                 let recent: Vec<(usize, String)> = self.recent_post_places().into_iter().map(|i| (i, self.post_name(i))).collect();
-                egui::ComboBox::from_id_salt("post").selected_text(self.post_name(self.post_index)).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+                // The very first time, none is shown chosen: a file for the wrong machine can harm it.
+                let shown = if self.post_never_chosen { RichText::new(crate::i18n::tr("Choose your machine's format")).color(theme::MUTED()) } else { RichText::new(self.post_name(self.post_index)) };
+                let mut picked = false;
+                egui::ComboBox::from_id_salt("post").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
                     // The ones chosen last first, then the whole list.
                     if !recent.is_empty() {
                         ui.label(RichText::new(crate::i18n::tr("Used lately")).size(11.0).color(theme::MUTED()));
                         for (i, name) in &recent {
-                            ui.selectable_value(&mut self.post_index, *i, name.as_str());
+                            picked |= ui.selectable_value(&mut self.post_index, *i, name.as_str()).clicked();
                         }
                         ui.separator();
                     }
@@ -2164,10 +2167,14 @@ impl App {
                             ui.separator();
                             group = now;
                         }
-                        ui.selectable_value(&mut self.post_index, *i, name.as_str());
+                        picked |= ui.selectable_value(&mut self.post_index, *i, name.as_str()).clicked();
                     }
                 });
-                if self.post_index != before {
+                if self.post_never_chosen {
+                    crate::ui::explain(ui, crate::ui::Pic::Icon(Icon::SaveTp), crate::i18n::tr("Pick the format your machine reads before the first file: Burin doesn't choose one for you, and remembers yours for next time."));
+                }
+                if picked || self.post_index != before {
+                    self.post_never_chosen = false;
                     self.note_recent_post();
                     self.remember_posts();
                     // Files for this machine use arcs; it can still be turned off below.
@@ -2277,18 +2284,20 @@ impl App {
                 });
             }
             ui.add_space(6.0);
-            let can = !rows.is_empty();
+            // Nothing is written for a machine nobody chose.
+            let for_a_machine = by_machine || !self.post_never_chosen;
+            let can = !rows.is_empty() && for_a_machine;
             if ui.add_enabled(can, egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(ui.available_width(), 30.0))).clicked() {
                 self.save_gcode_dialog();
             }
             // Several tools: a file for each, so no file asks for a tool change.
             if self.tool_files().len() > 1
-                && crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
+                && crate::ui::worded_button(ui, for_a_machine, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
                     self.save_per_tool_dialog();
                 }
             // Several sheets: each one's file at once, with its own material and origin.
             if self.doc.sheet_count() > 1
-                && crate::ui::worded_button(ui, true, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
+                && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
                     self.save_all_sheets_dialog();
                 }
             ui.horizontal(|ui| {
@@ -2407,6 +2416,13 @@ impl App {
     }
 
     pub fn save_gcode_dialog(&mut self) {
+        // Never a file for a machine nobody chose: the form, where the format is picked, instead.
+        if self.post_never_chosen && self.machine_in_use().is_none() {
+            self.right = RightMode::Save;
+            self.right_open = true;
+            self.message = Some(crate::i18n::tr("Choose your machine's format first, in the Machine file panel.").into());
+            return;
+        }
         // The choices are kept when a save is asked for, not as they're ticked.
         crate::pieces::save_one_file(self.one_file);
         self.output_choices().save();

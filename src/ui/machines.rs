@@ -169,6 +169,7 @@ impl App {
         let post = m.post.clone();
         self.machine_chosen = Some(i);
         self.pick_machine = true;
+        self.post_never_chosen = false;
         if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
             self.post_index = k;
             self.remember_posts();
