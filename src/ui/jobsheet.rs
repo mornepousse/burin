@@ -65,8 +65,8 @@ impl App {
         row(&mut out, tr("Plunge height"), &length(machine.plunge_gap));
         // The CNC machine in use, or the post processor chosen straight away.
         match self.machine_in_use() {
-            Some(m) => row(&mut out, tr("CNC machine"), &format!("{} ({})", m.name, self.post_name(self.post_index))),
-            None => row(&mut out, tr("Post processor"), &self.post_name(self.post_index)),
+            Some(m) => row(&mut out, tr("CNC machine"), &format!("{} ({})", m.name, self.post_name(self.posts.index))),
+            None => row(&mut out, tr("Post processor"), &self.post_name(self.posts.index)),
         }
         out.push_str("</table></section>\n");
 

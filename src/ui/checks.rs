@@ -492,7 +492,7 @@ mod tests {
                 let tp = cut(units);
                 for post in 0..toolpath::POSTS.len() {
                     for arcs in [false, true] {
-                        a.post_index = post;
+                        a.posts.index = post;
                         a.output_arcs = arcs;
                         assert!(
                             file_follows(&a, &tp).is_none(),
@@ -514,17 +514,17 @@ mod tests {
         let mm = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (mm) (*.nc)").unwrap();
         let inch = toolpath::POSTS.iter().position(|p| p.0 == "Generic G-code (inch) (*.nc)").unwrap();
         let grbl = toolpath::POSTS.iter().position(|p| p.0.starts_with("GRBL (mm)")).unwrap();
-        a.post_index = mm;
+        a.posts.index = mm;
         assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "off at first");
         a.blend = true;
         let text = a.gcode_from(&[&tp], "x").unwrap();
         assert!(text.contains("G21 G90 G17\nG64 P0.0300\n"), "{}", &text[..120]);
-        a.post_index = inch;
+        a.posts.index = inch;
         assert!(a.gcode_from(&[&tp], "x").unwrap().contains("G64 P0.0012\n"));
-        a.post_index = grbl;
+        a.posts.index = grbl;
         assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "GRBL doesn't take it");
         // The file still reads back as its toolpath.
-        a.post_index = mm;
+        a.posts.index = mm;
         assert!(file_follows(&a, &tp).is_none());
     }
 

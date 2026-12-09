@@ -328,7 +328,7 @@ impl App {
         }
         crate::pieces::save_one_file(self.one_file);
         self.output_choices().save();
-        let ext = self.post_extension(self.post_index);
+        let ext = self.post_extension(self.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(tr("Machine file"), &[ext.as_str()])
             .set_file_name(format!("toolpaths.{ext}"))

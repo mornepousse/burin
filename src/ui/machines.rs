@@ -172,7 +172,7 @@ impl App {
         if let Some(m) = self.machine_in_use() {
             let post = m.post.clone();
             if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
-                self.post_index = k;
+                self.posts.index = k;
             }
         }
     }
@@ -205,9 +205,9 @@ impl App {
         let post = m.post.clone();
         self.machines.chosen = Some(i);
         self.machines.picking = true;
-        self.post_never_chosen = false;
+        self.posts.never_chosen = false;
         if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
-            self.post_index = k;
+            self.posts.index = k;
             self.remember_posts();
             if self.is_planetcnc() {
                 self.output_arcs = true;
@@ -286,7 +286,7 @@ impl App {
             }
             ui.horizontal_wrapped(|ui| {
                 if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
-                    let post = self.post_name(self.post_index);
+                    let post = self.post_name(self.posts.index);
                     let name = (1..100)
                         .map(|n| tf!("Machine {}", n))
                         .find(|n| !self.machines.list.iter().any(|m| m.name == *n))
@@ -388,13 +388,13 @@ impl App {
                 if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
                     // The machine being edited takes the first one loaded; the one in use, if
                     // another, keeps writing with its own.
-                    let (before, first_new) = (self.post_index, crate::toolpath::POSTS.len() + self.loaded_posts.len());
+                    let (before, first_new) = (self.posts.index, crate::toolpath::POSTS.len() + self.posts.loaded.len());
                     self.report_loaded_posts(files);
                     if self.is_loaded_post(first_new) {
                         m.post = self.post_name(first_new);
                     }
                     if self.machine_in_use().is_some() {
-                        self.post_index = before;
+                        self.posts.index = before;
                     }
                 }
             }

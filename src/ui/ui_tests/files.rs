@@ -156,8 +156,8 @@ fn a_loaded_post_processor_shows_in_the_save_form_with_its_limits() {
         &|_| None,
     )
     .unwrap();
-    h.state_mut().loaded_posts.push(def);
-    h.state_mut().post_index = crate::toolpath::POSTS.len();
+    h.state_mut().posts.loaded.push(def);
+    h.state_mut().posts.index = crate::toolpath::POSTS.len();
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::Save;
     h.run();
@@ -167,8 +167,8 @@ fn a_loaded_post_processor_shows_in_the_save_form_with_its_limits() {
     h.get_by_label("Arcs are written as short straight lines.");
     assert!(h.query_by_label("SUBSTITUTE is not applied.").is_none());
     click(&mut h, "Remove this post processor");
-    assert!(h.state().loaded_posts.is_empty());
-    assert_eq!(h.state().post_index, 0);
+    assert!(h.state().posts.loaded.is_empty());
+    assert_eq!(h.state().posts.index, 0);
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
     let planet = crate::toolpath::POSTS.iter().position(|p| p.0 == crate::planetcnc::NAME).unwrap();
-    h.state_mut().post_index = planet;
+    h.state_mut().posts.index = planet;
     h.state_mut().output_arcs = true;
     h.run();
     h.get_by_label("Laid out like your own PlanetCNC file, in millimetres.");
@@ -384,7 +384,7 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
 #[test]
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");
-    a.post_index = crate::toolpath::POSTS.iter().position(|p| p.0 == crate::planetcnc::NAME).unwrap();
+    a.posts.index = crate::toolpath::POSTS.iter().position(|p| p.0 == crate::planetcnc::NAME).unwrap();
     a.output_arcs = true;
     let text = a.gcode_text_named(None, "sample").unwrap();
     let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("G0")).collect();
@@ -618,14 +618,14 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     add(&mut a, other, "Second");
     a.doc.toolpaths[1].op.source = vec![new_id];
     let base = "POST_NAME = \"Plain (*.nc)\"\nFILE_EXTENSION = \"nc\"\nUNITS = \"INCHES\"\nVAR X_POSITION = [X|A|X|1.3]\nVAR Y_POSITION = [Y|A|Y|1.3]\nVAR Z_POSITION = [Z|A|Z|1.3]\nbegin RAPID_MOVE\n\"G0[X][Y][Z]\"\nbegin FEED_MOVE\n\"G1[X][Y][Z]\"\n";
-    a.loaded_posts.push(PostDef::parse(base, &|_| None).unwrap());
-    a.post_index = crate::toolpath::POSTS.len();
+    a.posts.loaded.push(PostDef::parse(base, &|_| None).unwrap());
+    a.posts.index = crate::toolpath::POSTS.len();
     assert!(a.output_problem(None).is_some_and(|m| m.contains("can't change tool")));
     assert_eq!(a.output_problem(Some(0)), None, "one at a time is fine");
-    a.loaded_posts[0] = PostDef::parse(&format!("{base}begin TOOLCHANGE\n\"M6\"\n"), &|_| None).unwrap();
+    a.posts.loaded[0] = PostDef::parse(&format!("{base}begin TOOLCHANGE\n\"M6\"\n"), &|_| None).unwrap();
     assert_eq!(a.output_problem(None), None);
     // The built-in formats all stop for the tool, so they're never refused for it.
-    a.post_index = 0;
+    a.posts.index = 0;
     assert_eq!(a.output_problem(None), None);
 }
 
@@ -2782,12 +2782,12 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert_eq!(h.state().machines.edit, Some(0));
     // Its post processor is another one than the file form's; using it chooses that one.
     let other = h.state().post_name(3);
-    assert_ne!(h.state().post_index, 3);
+    assert_ne!(h.state().posts.index, 3);
     h.state_mut().machines.list[0].post = other.clone();
     let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), crate::toolpath::RAPID_RATE_MM);
     click(&mut h, "Use this machine");
     assert_eq!(h.state().machines.chosen, Some(0));
-    assert_eq!(h.state().post_index, 3);
+    assert_eq!(h.state().posts.index, 3);
     h.get_by_label_contains("fit this machine");
     // The toolpath's form says when its tool is past the machine, in the checks' words.
     h.state_mut().machines.list[0].max_feed = 1.0;
@@ -2826,7 +2826,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     // And the machine again.
     click(&mut h, "A CNC machine");
     assert_eq!(h.state().machines.chosen, Some(0));
-    assert_eq!(h.state().post_index, 3);
+    assert_eq!(h.state().posts.index, 3);
     // The job sheet names it and times the job with it.
     let sheet = h.state().job_sheet_html("job");
     assert!(sheet.contains("Machine 1") && sheet.contains("Estimates for Machine 1"), "the job sheet names the machine");
@@ -2839,7 +2839,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     // A machine whose post processor file isn't loaded says so and keeps the one there was.
     h.state_mut().machines.list[0].post = "Not loaded (*.tap)".into();
     h.state_mut().use_machine(0);
-    assert_eq!(h.state().post_index, 3);
+    assert_eq!(h.state().posts.index, 3);
     assert!(h.state().status.contains("isn't loaded"), "{}", h.state().status);
     // Duplicating twice gives each copy a name of its own; a name already taken is pointed out.
     h.state_mut().machines.edit = Some(0);
@@ -2864,8 +2864,8 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let pp = dir.join("mine.pp");
     std::fs::write(&pp, "POST_NAME = \"Mine (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nVAR X_POSITION = [X|C| X|1.3]\nVAR Y_POSITION = [Y|C| Y|1.3]\nVAR Z_POSITION = [Z|C| Z|1.3]\nbegin HEADER\n\"G21\"\nbegin RAPID_MOVE\n\"G0 [X] [Y] [Z]\"\nbegin FEED_MOVE\n\"G1 [X] [Y] [Z]\"\n").unwrap();
     h.state_mut().report_loaded_posts(vec![pp]);
-    assert!(!h.state().loaded_posts.is_empty(), "{:?}", h.state().message);
-    assert_eq!(h.state().post_index, 3, "still the machine's own");
+    assert!(!h.state().posts.loaded.is_empty(), "{:?}", h.state().message);
+    assert_eq!(h.state().posts.index, 3, "still the machine's own");
     // Deleting it leaves no machine in use.
     h.run();
     click(&mut h, "Delete");
@@ -2884,7 +2884,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     }
     assert_eq!(names[..crate::toolpath::POSTS.len()], crate::toolpath::POSTS.map(|p| p.0.to_string()), "Burin's own first");
     let linuxcnc = (0..h.state().post_count()).find(|i| h.state().post_name(*i) == "LinuxCNC (*.ngc)").unwrap();
-    h.state_mut().post_index = linuxcnc;
+    h.state_mut().posts.index = linuxcnc;
     h.state_mut().right = RightMode::Save;
     h.run();
     h.get_by_label_contains("Comes with Burin");
@@ -2902,7 +2902,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     click(&mut h, "Add a machine");
     h.state_mut().machines.list[0].post = "LinuxCNC (*.ngc)".into();
     h.state_mut().use_machine(0);
-    assert_eq!(h.state().post_index, linuxcnc);
+    assert_eq!(h.state().posts.index, linuxcnc);
 }
 
 /// Opening the sample starts afresh: a change undone in the project before can't be redone into it.
@@ -2983,7 +2983,7 @@ fn a_template_goes_on_every_sheet() {
 fn recent_post_processors_come_first() {
     let mut h = square_with_profile();
     for k in [2, 3, 2, 4, 5, 6, 0] {
-        h.state_mut().post_index = k;
+        h.state_mut().posts.index = k;
         h.state_mut().note_recent_post();
     }
     assert_eq!(h.state().recent_post_places(), vec![0, 6, 5, 4, 2], "newest first, no twice, five at most");
@@ -3090,7 +3090,7 @@ fn the_tool_database_opens_with_no_job() {
 fn the_first_machine_file_waits_for_a_chosen_format() {
     use egui_kittest::kittest::NodeT;
     let mut h = square_with_profile();
-    h.state_mut().post_never_chosen = true;
+    h.state_mut().posts.never_chosen = true;
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
     h.run();
@@ -3107,6 +3107,6 @@ fn the_first_machine_file_waits_for_a_chosen_format() {
     let first = h.state().post_name(h.state().post_order()[0]);
     h.get_by_label(first.as_str()).click();
     h.run();
-    assert!(!h.state().post_never_chosen);
+    assert!(!h.state().posts.never_chosen);
     assert!(!h.get_by_label("Save the file...").accesskit_node().is_disabled());
 }

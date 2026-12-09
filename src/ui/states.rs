@@ -797,8 +797,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = false;
             app.right_open = true;
             app.right = RightMode::Save;
-            app.loaded_posts.push(postp::PostDef::parse(DEMO, &|_| None).unwrap());
-            app.post_index = toolpath::POSTS.len();
+            app.posts.loaded.push(postp::PostDef::parse(DEMO, &|_| None).unwrap());
+            app.posts.index = toolpath::POSTS.len();
         }
         "trim_before" | "trim_after" => {
             use constraints::{DimMode, Elem, Kind};
@@ -1839,7 +1839,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
             app.machines.list = vec![m, small];
             // Set here rather than with use_machine, which would keep them on this computer.
-            (app.machines.chosen, app.machines.edit, app.post_index) = (Some(0), Some(0), 1);
+            (app.machines.chosen, app.machines.edit, app.posts.index) = (Some(0), Some(0), 1);
             if state == "savemachine" {
                 app.right = RightMode::Save;
             }
@@ -1851,7 +1851,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.set_persona(app::Persona::Machining);
             app.right_open = true;
             app.right = RightMode::Save;
-            app.post_index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
+            app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
         }
         // Two clamps on the sample, drawn in red, with their window open.
         "nogo" => {

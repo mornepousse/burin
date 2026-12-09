@@ -1511,6 +1511,30 @@ impl Default for ClipartState {
     }
 }
 
+/// The post processors: the formats machine files are written in.
+pub struct PostsState {
+    pub index: usize,
+    /// No post processor has ever been chosen on this computer: the first machine file waits for
+    /// one, rather than being written for a machine picked by default.
+    pub never_chosen: bool,
+    /// Post processor files the user has loaded; they follow the built-in formats in the list.
+    pub loaded: Vec<crate::postp::PostDef>,
+    /// The post processors chosen last, newest first (5 at most), at the top of the list.
+    pub recent: Vec<String>,
+}
+
+impl Default for PostsState {
+    fn default() -> Self {
+        PostsState {
+            // The first of the list that writes millimetres.
+            index: usize::from(!cfg!(test)),
+            never_chosen: !cfg!(test),
+            loaded: Vec::new(),
+            recent: Vec::new(),
+        }
+    }
+}
+
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
@@ -1567,16 +1591,10 @@ pub struct App {
     /// What the tool list is choosing for: 0 main tool, 1 area clearance tool.
     pub tool_target: Option<u8>,
     pub picked_tool: Option<(u8, Tool)>,
-    pub post_index: usize,
-    /// No post processor has ever been chosen on this computer: the first machine file waits for
-    /// one, rather than being written for a machine picked by default.
-    pub post_never_chosen: bool,
-    /// Post processor files the user has loaded; they follow the built-in formats in the list.
-    pub loaded_posts: Vec<crate::postp::PostDef>,
+    /// The post processors: the formats machine files are written in.
+    pub posts: PostsState,
     /// The tool list shows only the tools with rates of their own for the job's material.
     pub tools_for_material: bool,
-    /// The post processors chosen last, newest first (5 at most), at the top of the list.
-    pub recent_posts: Vec<String>,
     /// The CNC machines kept on this computer.
     pub machines: crate::machines::MachinesState,
     pub one_file: bool,
@@ -2053,12 +2071,8 @@ impl Default for App {
             tool_edit: None,
             tool_target: None,
             picked_tool: None,
-            // The first of the list that writes millimetres.
-            post_index: usize::from(!cfg!(test)),
-            post_never_chosen: !cfg!(test),
-            loaded_posts: Vec::new(),
+            posts: Default::default(),
             tools_for_material: false,
-            recent_posts: Vec::new(),
             machines: Default::default(),
             one_file: crate::pieces::load_one_file(),
             output_arcs: false,
@@ -2323,33 +2337,33 @@ impl App {
     /// How many entries the machine file list has: the formats written by Burin's own code, the
     /// files the person loaded, then the post processor files that come with Burin.
     pub fn post_count(&self) -> usize {
-        toolpath::POSTS.len() + self.loaded_posts.len() + crate::postlib::library().len()
+        toolpath::POSTS.len() + self.posts.loaded.len() + crate::postlib::library().len()
     }
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
     pub fn post_def(&self, i: usize) -> Option<&crate::postp::PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
-        self.loaded_posts.get(k).or_else(|| crate::postlib::library().get(k - self.loaded_posts.len()))
+        self.posts.loaded.get(k).or_else(|| crate::postlib::library().get(k - self.posts.loaded.len()))
     }
 
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
     /// Burin writes itself, or a post processor file with the `[G64]` field.
     pub fn post_takes_blend(&self) -> bool {
-        toolpath::post_takes_blend(self.post_index)
-            || self.post_def(self.post_index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
+        toolpath::post_takes_blend(self.posts.index)
+            || self.post_def(self.posts.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
     /// Whether entry `i` is a file the person loaded (and so can take out of the list).
     pub fn is_loaded_post(&self, i: usize) -> bool {
-        i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.loaded_posts.len())
+        i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.posts.loaded.len())
     }
 
     /// The entries in the order the list shows them: Burin's own formats, those that come with it
     /// as files, then the person's.
     pub fn post_order(&self) -> Vec<usize> {
         let own = toolpath::POSTS.len();
-        let loaded = own..own + self.loaded_posts.len();
+        let loaded = own..own + self.posts.loaded.len();
         (0..own).chain(loaded.end..self.post_count()).chain(loaded).collect()
     }
 
@@ -2358,12 +2372,12 @@ impl App {
         let mut added = 0;
         let mut failed = Vec::new();
         for file in files {
-            if self.loaded_posts.iter().any(|p| p.source.as_ref() == Some(&file)) {
+            if self.posts.loaded.iter().any(|p| p.source.as_ref() == Some(&file)) {
                 continue;
             }
             match crate::postp::PostDef::load(&file) {
                 Ok(def) => {
-                    self.loaded_posts.push(def);
+                    self.posts.loaded.push(def);
                     added += 1;
                 }
                 Err(e) => failed.push(format!(
@@ -2394,10 +2408,10 @@ impl App {
     }
 
     pub fn remove_selected_post(&mut self) {
-        if let Some(k) = self.post_index.checked_sub(toolpath::POSTS.len()) {
-            if k < self.loaded_posts.len() {
-                self.loaded_posts.remove(k);
-                self.post_index = 0;
+        if let Some(k) = self.posts.index.checked_sub(toolpath::POSTS.len()) {
+            if k < self.posts.loaded.len() {
+                self.posts.loaded.remove(k);
+                self.posts.index = 0;
                 self.remember_posts();
             }
         }
@@ -2405,20 +2419,20 @@ impl App {
 
     /// Puts the chosen post processor first among the recent ones.
     pub fn note_recent_post(&mut self) {
-        let name = self.post_name(self.post_index);
-        self.recent_posts.retain(|n| *n != name);
-        self.recent_posts.insert(0, name);
-        self.recent_posts.truncate(5);
+        let name = self.post_name(self.posts.index);
+        self.posts.recent.retain(|n| *n != name);
+        self.posts.recent.insert(0, name);
+        self.posts.recent.truncate(5);
         if !cfg!(test) {
             if let Some(file) = settings_file("recent-posts.txt") {
-                let _ = crate::platform::write(file, self.recent_posts.join("\n"));
+                let _ = crate::platform::write(file, self.posts.recent.join("\n"));
             }
         }
     }
 
     /// The recent post processors still in the list: their places in it.
     pub fn recent_post_places(&self) -> Vec<usize> {
-        self.recent_posts.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
+        self.posts.recent.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
     }
 
     /// Keeps the list for next time: the chosen name first, then the files.
@@ -2430,8 +2444,8 @@ impl App {
             if let Some(dir) = file.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            let mut lines = vec![self.post_name(self.post_index)];
-            lines.extend(self.loaded_posts.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
+            let mut lines = vec![self.post_name(self.posts.index)];
+            lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
             let _ = crate::platform::write(file, lines.join("\n"));
         }
     }
@@ -2442,21 +2456,21 @@ impl App {
             return;
         }
         if let Some(recent) = settings_file("recent-posts.txt").and_then(|f| crate::platform::read_to_string(f).ok()) {
-            self.recent_posts = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
-            self.post_never_chosen &= self.recent_posts.is_empty();
+            self.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
+            self.posts.never_chosen &= self.posts.recent.is_empty();
         }
         let Some(text) = post_list_file().and_then(|f| crate::platform::read_to_string(f).ok()) else { return };
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
             if let Ok(def) = crate::postp::PostDef::load(std::path::Path::new(line)) {
-                self.loaded_posts.push(def);
+                self.posts.loaded.push(def);
             }
         }
         if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
-            self.post_index = i;
+            self.posts.index = i;
             self.output_arcs = self.is_planetcnc();
-            self.post_never_chosen = false;
+            self.posts.never_chosen = false;
         }
     }
 }
@@ -3939,7 +3953,7 @@ impl App {
     }
 
     pub fn is_planetcnc(&self) -> bool {
-        toolpath::POSTS.get(self.post_index).is_some_and(|p| p.0 == crate::planetcnc::NAME)
+        toolpath::POSTS.get(self.posts.index).is_some_and(|p| p.0 == crate::planetcnc::NAME)
     }
 
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
@@ -4002,7 +4016,7 @@ impl App {
 
     /// When the post processor can't change tool and these need more than one.
     pub(crate) fn tool_change_problem(&self, tools: &[&toolpath::Tool]) -> Option<String> {
-        let def = self.post_def(self.post_index)?;
+        let def = self.post_def(self.posts.index)?;
         if def.can_change_tool() {
             return None;
         }
@@ -4233,7 +4247,7 @@ impl App {
     pub(crate) fn output_space(&self) -> (P, f64, f64) {
         let j = &self.doc.job;
         let job_metric = j.units == Units::Mm;
-        let scale = if let Some(def) = self.post_def(self.post_index) {
+        let scale = if let Some(def) = self.post_def(self.posts.index) {
             match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -4246,7 +4260,7 @@ impl App {
                 25.4
             }
         } else {
-            let (_, _, metric) = toolpath::POSTS[self.post_index.min(toolpath::POSTS.len() - 1)];
+            let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
             match (job_metric, metric) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -4271,7 +4285,7 @@ impl App {
         let chosen = refs.as_slice();
         let machine = self.doc.machine_on_job();
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
-        let own_format = self.post_index < toolpath::POSTS.len();
+        let own_format = self.posts.index < toolpath::POSTS.len();
         let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>)> = chosen
             .iter()
             .enumerate()
@@ -4337,7 +4351,7 @@ impl App {
             })
             .collect();
         let j = &self.doc.job;
-        if let Some(def) = self.post_def(self.post_index) {
+        if let Some(def) = self.post_def(self.posts.index) {
             let job_metric = j.units == Units::Mm;
             let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
@@ -4404,7 +4418,7 @@ impl App {
             };
             return Some(crate::planetcnc::gcode(&items, &info));
         }
-        let (_, _, metric) = toolpath::POSTS[self.post_index.min(toolpath::POSTS.len() - 1)];
+        let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
         let scale = match (j.units == Units::Mm, metric) {
             (true, false) => 1.0 / 25.4,
             (false, true) => 25.4,
@@ -5513,7 +5527,7 @@ mod tests {
         add_circle(&mut a, [5.0, 5.0], 1.0);
         a.start_op(OpKind::Drill);
         a.calculate_op();
-        a.post_index = 1;
+        a.posts.index = 1;
         let text = a.gcode_text(None).unwrap();
         assert!(text.contains("G21"), "{text}");
         assert!(text.contains("X127.0000 Y127.0000 Z-12.7000"), "{text}");
@@ -5538,9 +5552,9 @@ mod tests {
         assert_eq!(failed.len(), 1);
         assert!(failed[0].contains("notes.pp") && failed[0].contains("POST_NAME"), "{failed:?}");
         assert_eq!(a.load_posts(vec![good]).0, 0, "the same file isn't added twice");
-        a.post_index = toolpath::POSTS.len();
-        assert_eq!(a.post_name(a.post_index), "Router (mm) (*.tap)");
-        assert_eq!(a.post_extension(a.post_index), "tap");
+        a.posts.index = toolpath::POSTS.len();
+        assert_eq!(a.post_name(a.posts.index), "Router (mm) (*.tap)");
+        assert_eq!(a.post_extension(a.posts.index), "tap");
         let text = a.gcode_text_named(None, "plate").unwrap();
         assert!(text.starts_with("(file plate)\n"), "{text}");
         assert!(
@@ -5549,8 +5563,8 @@ mod tests {
         );
         assert!(text.trim_end().ends_with("END"));
         a.remove_selected_post();
-        assert!(a.loaded_posts.is_empty());
-        assert_eq!(a.post_index, 0, "falls back to a built-in format");
+        assert!(a.posts.loaded.is_empty());
+        assert_eq!(a.posts.index, 0, "falls back to a built-in format");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
