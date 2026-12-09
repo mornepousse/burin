@@ -791,7 +791,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("ball.png");
-        crate::invented_picture().save(&file).unwrap();
+        crate::states::invented_picture().save(&file).unwrap();
         let mut a = App::default();
         a.new_file();
         a.confirm_job();

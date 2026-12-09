@@ -5,7 +5,7 @@
 //! Work that runs side by side on a computer runs in turn, so long calculations hold the page meanwhile.
 
 use crate::app::App;
-use crate::{fit_scale, open_state, platform, ui, write_png};
+use crate::{fit_scale, platform, states::open_state, ui, write_png};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 

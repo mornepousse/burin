@@ -3246,14 +3246,14 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
 #[test]
 fn a_tab_is_as_long_in_the_carve_as_was_asked() {
     let mut app = App::default();
-    crate::tab_demo(&mut app, 6.0);
+    crate::states::tab_demo(&mut app, 6.0);
     let (long, count) = tabs_in_the_carve(&app);
     println!("with the fix: {count} tabs, each {long:.2} mm");
     assert_eq!(count, 4);
     assert!((long - 6.0).abs() < 0.6, "{long}");
     // The tool stopping only the tab's length apart, as it did before.
     let mut before = App::default();
-    crate::tab_demo(&mut before, 0.001);
+    crate::states::tab_demo(&mut before, 0.001);
     let (long, count) = tabs_in_the_carve(&before);
     println!("before the fix: {count} tabs, each {long:.2} mm");
     assert!(long < 0.6, "{long}");
@@ -3904,7 +3904,7 @@ fn files_for_the_machine_are_the_same_in_either_language() {
 fn out_of_place(state: &str) -> Vec<String> {
     use egui_kittest::kittest::NodeT;
     let mut h = harness();
-    crate::open_state(h.state_mut(), state);
+    crate::states::open_state(h.state_mut(), state);
     for _ in 0..4 {
         h.step();
     }
