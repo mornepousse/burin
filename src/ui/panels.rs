@@ -984,51 +984,7 @@ impl App {
         });
         let mut apply_label = Some(crate::i18n::tr("Apply"));
         match f.kind {
-            Xform::WaveTexture => {
-                use crate::ui::icon_caps;
-                apply_label = Some(crate::i18n::tr("Create"));
-                note(ui, if some { crate::i18n::tr("Fills the selected closed shapes. The lines show on the sheet as you change the settings.") } else { crate::i18n::tr("Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings.") });
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
-                    ui.horizontal(|ui| {
-                        ui.add(egui::Slider::new(&mut f.angle, -90.0..=90.0).show_value(false));
-                        crate::ui::number(ui, &mut f.angle, 46.0);
-                        ui.label(crate::i18n::tr("degrees"));
-                    });
-                    f.angle = f.angle.clamp(-90.0, 90.0);
-                });
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Measure, crate::i18n::tr("Line spacing"));
-                    labelled(ui, crate::i18n::tr("Largest gap"), 0.0, &mut f.spacing, 54.0, unit);
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Variation"));
-                        ui.add(egui::Slider::new(&mut f.wave_variation, 0.0..=0.9).show_value(false));
-                    });
-                });
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::TpTexture, crate::i18n::tr("Waves"));
-                    labelled(ui, crate::i18n::tr("Amplitude"), 0.0, &mut f.wave_amplitude, 54.0, unit);
-                    labelled(ui, crate::i18n::tr("Length"), 0.0, &mut f.wave_length, 54.0, unit);
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Noise"));
-                        ui.add(egui::Slider::new(&mut f.wave_noise, 0.0..=1.0).show_value(false));
-                    });
-                });
-                card(ui, |ui| {
-                    ui.checkbox(&mut f.wave_layer, crate::i18n::tr("Put the lines on a layer"));
-                    ui.add_enabled_ui(f.wave_layer, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(crate::i18n::tr("Name"));
-                            ui.add(egui::TextEdit::singleline(&mut f.wave_layer_name).desired_width(120.0).hint_text(crate::i18n::tr("Texture")));
-                        });
-                    });
-                });
-                f.spacing = f.spacing.max(0.0);
-                f.wave_length = f.wave_length.max(0.0);
-            }
+            Xform::WaveTexture => self.xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
             // The machine's zero, on its own: what it is, where it is, and where to put it.
             Xform::Move if f.zero_only => {
                 card(ui, |ui| {
@@ -1043,196 +999,11 @@ impl App {
                 self.zero_card(ui, f.anchor, unit);
                 apply_label = None;
             }
-            Xform::Move => {
-                use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    ui.horizontal(|ui| {
-                        icon_caps(ui, Icon::Select, crate::i18n::tr("Held by"));
-                        ui.add_space(12.0);
-                        anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
-                    });
-                    let before = f.absolute;
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::MoveTo), crate::i18n::tr("To a place")), (Some(Pic::MoveBy), crate::i18n::tr("By a distance"))], if f.absolute { 0 } else { 1 }) {
-                        f.absolute = k == 0;
-                    }
-                    if before != f.absolute {
-                        if f.absolute {
-                            if let Some((lo, hi)) = self.selected_bbox() {
-                                let at = crate::edit::anchor_point(lo, hi, f.anchor);
-                                (f.dx, f.dy) = (at[0], at[1]);
-                            }
-                        } else {
-                            (f.dx, f.dy) = (0.0, 0.0);
-                        }
-                    }
-                    explain(ui, if f.absolute { Pic::MoveTo } else { Pic::MoveBy }, if f.absolute { crate::i18n::tr("The point it's held by goes to X, Y, counted from the job's zero.") } else { crate::i18n::tr("Everything moves X across and Y up from where it is.") });
-                    // An absolute position counts from the job's origin; a relative one is only a distance.
-                    let zero = if f.absolute { self.doc.job.origin() } else { [0.0, 0.0] };
-                    ui.horizontal(|ui| {
-                        labelled_from(ui, "X", 12.0, &mut f.dx, zero[0], 60.0, "");
-                        labelled_from(ui, "Y", 12.0, &mut f.dy, zero[1], 60.0, unit);
-                    });
-                });
-            }
-            Xform::Scale => {
-                use crate::ui::icon_caps;
-                let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    ui.horizontal(|ui| {
-                        icon_caps(ui, Icon::Select, crate::i18n::tr("Grows from"));
-                        ui.add_space(12.0);
-                        anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
-                    });
-                    icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
-                    let mut w = size[0] * f.sx / 100.0;
-                    ui.horizontal(|ui| {
-                        if labelled(ui, crate::i18n::tr("Width"), 44.0, &mut w, 56.0, unit) && size[0] > 0.0 {
-                            f.sx = w / size[0] * 100.0;
-                        }
-                        labelled(ui, "", 2.0, &mut f.sx, 44.0, "%");
-                    });
-                    if f.keep_ratio {
-                        f.sy = f.sx;
-                    }
-                    let mut h = size[1] * f.sy / 100.0;
-                    ui.horizontal(|ui| {
-                        if labelled(ui, crate::i18n::tr("Height"), 44.0, &mut h, 56.0, unit) && size[1] > 0.0 {
-                            f.sy = h / size[1] * 100.0;
-                            if f.keep_ratio {
-                                f.sx = f.sy;
-                            }
-                        }
-                        labelled(ui, "", 2.0, &mut f.sy, 44.0, "%");
-                    });
-                    ui.checkbox(&mut f.keep_ratio, crate::i18n::tr("Keep the proportions"));
-                    ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own"));
-                });
-            }
-            Xform::Rotate => {
-                use crate::ui::{icon_caps, pills};
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Select, crate::i18n::tr("Turns around"));
-                    ui.horizontal(|ui| {
-                        let before = f.anchor;
-                        ui.vertical(|ui| anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Pivot")));
-                        if f.anchor != before {
-                            if let Some((lo, hi)) = self.moving_bbox() {
-                                f.pivot = crate::edit::anchor_point(lo, hi, f.anchor);
-                            }
-                        }
-                        ui.vertical(|ui| {
-                            let zero = self.doc.job.origin();
-                            labelled_from(ui, "X", 12.0, &mut f.pivot[0], zero[0], 62.0, "");
-                            labelled_from(ui, "Y", 12.0, &mut f.pivot[1], zero[1], 62.0, "");
-                        });
-                    });
-                    icon_caps(ui, Icon::Rotate, crate::i18n::tr("By"));
-                    ui.horizontal(|ui| {
-                        crate::ui::number(ui, &mut f.angle, 56.0);
-                        ui.label("°");
-                        let quick = [-90.0, 90.0, 180.0];
-                        let at = quick.iter().position(|a| (f.angle - *a).abs() < 1e-9).unwrap_or(9);
-                        if let Some(k) = pills(ui, &["-90°", "90°", "180°"], at) {
-                            f.angle = quick[k];
-                        }
-                    });
-                    ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own, around the anchor"));
-                });
-            }
-            Xform::Mirror => {
-                use crate::ui::{icon_caps, pic_button, Pic};
-                apply_label = None;
-                let mut go: Option<(bool, Option<Edge>, bool)> = None;
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip in place"));
-                    ui.horizontal_wrapped(|ui| {
-                        if pic_button(ui, Pic::FlipLeftRight, crate::i18n::tr("Left to right")).clicked() {
-                            go = Some((true, None, f.about_job));
-                        }
-                        if pic_button(ui, Pic::FlipTopBottom, crate::i18n::tr("Top to bottom")).clicked() {
-                            go = Some((false, None, f.about_job));
-                        }
-                    });
-                    ui.checkbox(&mut f.about_job, crate::i18n::tr("Around the middle of the job"));
-                    icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip over an edge"));
-                    ui.horizontal_wrapped(|ui| {
-                        for (pic, name, h, edge) in [(Pic::FlipEdgeLeft, crate::i18n::tr("Left"), true, Edge::Left), (Pic::FlipEdgeRight, crate::i18n::tr("Right"), true, Edge::Right), (Pic::FlipEdgeTop, crate::i18n::tr("Top"), false, Edge::Top), (Pic::FlipEdgeBottom, crate::i18n::tr("Bottom"), false, Edge::Bottom)] {
-                            if pic_button(ui, pic, name).clicked() {
-                                go = Some((h, Some(edge), false));
-                            }
-                        }
-                    });
-                    ui.checkbox(&mut f.copy, crate::i18n::tr("Keep the original and flip a copy"));
-                });
-                if let Some((h, edge, job)) = go {
-                    self.mirror(h, edge, job, f.copy);
-                }
-            }
-            Xform::Align => {
-                use crate::ui::{icon_caps, pic_button, Pic};
-                apply_label = None;
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the board"));
-                    ui.horizontal_wrapped(|ui| {
-                        for (pic, label, x, y) in [
-                            (Pic::AlignLeft, crate::i18n::tr("Left"), Some(-1), None),
-                            (Pic::AlignCentreX, crate::i18n::tr("Center X"), Some(0), None),
-                            (Pic::AlignRight, crate::i18n::tr("Right"), Some(1), None),
-                            (Pic::AlignTop, crate::i18n::tr("Top"), None, Some(1)),
-                            (Pic::AlignCentreY, crate::i18n::tr("Center Y"), None, Some(0)),
-                            (Pic::AlignBottom, crate::i18n::tr("Bottom"), None, Some(-1)),
-                            (Pic::AlignCentre, crate::i18n::tr("Center"), Some(0), Some(0)),
-                        ] {
-                            if pic_button(ui, pic, label).clicked() {
-                                self.align_selected(x, y);
-                            }
-                        }
-                    });
-                });
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Select, crate::i18n::tr("On the last shape picked"));
-                    ui.horizontal_wrapped(|ui| {
-                        if pic_button(ui, Pic::AlignCentreX, "X").clicked() {
-                            self.align_to_last_center(true, false);
-                        }
-                        if pic_button(ui, Pic::AlignCentre, crate::i18n::tr("Both")).clicked() {
-                            self.align_to_last_center(true, true);
-                        }
-                        if pic_button(ui, Pic::AlignCentreY, "Y").clicked() {
-                            self.align_to_last_center(false, true);
-                        }
-                    });
-                    for (label, inside) in [(crate::i18n::tr("Inside Edge"), true), (crate::i18n::tr("Outside Edge"), false)] {
-                        ui.label(RichText::new(label).size(12.0).color(theme::MUTED()));
-                        ui.horizontal_wrapped(|ui| {
-                            for (pic, name, edge) in [(Pic::AlignLeft, crate::i18n::tr("Left"), Edge::Left), (Pic::AlignRight, crate::i18n::tr("Right"), Edge::Right), (Pic::AlignTop, crate::i18n::tr("Top"), Edge::Top), (Pic::AlignBottom, crate::i18n::tr("Bottom"), Edge::Bottom)] {
-                                let response = pic_button(ui, pic, name);
-                                label_widget(&response, &format!("{label} {name}"));
-                                if response.clicked() {
-                                    self.align_to_last_edge(edge, inside);
-                                }
-                            }
-                        });
-                    }
-                });
-                card(ui, |ui| {
-                    icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("Even gaps between them"));
-                    ui.horizontal_wrapped(|ui| {
-                        if pic_button(ui, Pic::SpaceAcross, crate::i18n::tr("Across")).clicked() {
-                            self.space_selection(true);
-                        }
-                        if pic_button(ui, Pic::SpaceUpDown, crate::i18n::tr("Up and Down")).clicked() {
-                            self.space_selection(false);
-                        }
-                    });
-                });
-            }
+            Xform::Move => self.xform_move(ui, &mut f, unit),
+            Xform::Scale => self.xform_scale(ui, &mut f, unit),
+            Xform::Rotate => self.xform_rotate(ui, &mut f),
+            Xform::Mirror => self.xform_mirror(ui, &mut f, &mut apply_label),
+            Xform::Align => self.xform_align(ui, &mut apply_label),
             Xform::Offset => {
                 use crate::ui::{explain, pictured_pills, Pic};
                 card(ui, |ui| {
@@ -1244,152 +1015,11 @@ impl App {
                     labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
                 });
             }
-            Xform::BlockCopy => {
-                use crate::ui::{icon_caps, pictured_pills, Pic};
-                apply_label = Some(crate::i18n::tr("Copy"));
-                let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-                copies_grid_preview(ui, f.rows.max(1), f.cols.max(1), f.shift);
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    note(ui, &tf!("Each one is {} × {} {unit}.", toolpath::trim(size[0]), toolpath::trim(size[1])));
-                    icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("How many"));
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Rows (Y)"));
-                        count_box(ui, &mut f.rows, 44.0);
-                        ui.label(crate::i18n::tr("Columns"));
-                        count_box(ui, &mut f.cols, 44.0);
-                    });
-                    icon_caps(ui, Icon::Move, crate::i18n::tr("Which way"));
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Columns"));
-                        if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("To the right")), (None, crate::i18n::tr("To the left"))], usize::from(f.copy_left)) {
-                            f.copy_left = k == 1;
-                        }
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Rows"));
-                        if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("Upwards")), (None, crate::i18n::tr("Downwards"))], usize::from(f.copy_down)) {
-                            f.copy_down = k == 1;
-                        }
-                    });
-                    icon_caps(ui, Icon::Measure, crate::i18n::tr("Spacing"));
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::GridGap), crate::i18n::tr("Gap")), (Some(Pic::GridOffset), crate::i18n::tr("Offset"))], usize::from(f.use_offset)) {
-                        f.use_offset = k == 1;
-                    }
-                    grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
-                    ui.checkbox(&mut f.group, crate::i18n::tr("Group Copies"));
-                });
-            }
-            Xform::CircularCopy => {
-                use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-                apply_label = Some(crate::i18n::tr("Copy"));
-                copies_round_preview(ui, f.count.max(1), f.rotate_copies);
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::CircularCopy, crate::i18n::tr("Round the point at"));
-                    ui.horizontal(|ui| {
-                        labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
-                        labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Number of items"));
-                        count_box(ui, &mut f.count, 44.0);
-                    });
-                    ui.checkbox(&mut f.rotate_copies, crate::i18n::tr("Rotate Copies"));
-                    icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
-                    let before = f.total_angle;
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::TotalAngle), crate::i18n::tr("Total Angle")), (Some(Pic::StepAngle), crate::i18n::tr("Step Angle"))], if f.total_angle { 0 } else { 1 }) {
-                        f.total_angle = k == 0;
-                    }
-                    if before != f.total_angle {
-                        let n = f.count.max(1) as f64;
-                        f.angle = if f.total_angle { f.angle * n } else { f.angle / n };
-                    }
-                    explain(ui, if f.total_angle { Pic::TotalAngle } else { Pic::StepAngle }, if f.total_angle { crate::i18n::tr("The copies share this angle between them.") } else { crate::i18n::tr("Each copy turns this much from the one before.") });
-                    ui.horizontal(|ui| {
-                        crate::ui::number(ui, &mut f.angle, 60.0);
-                        ui.label("°");
-                    });
-                    ui.checkbox(&mut f.group, crate::i18n::tr("Group Copies"));
-                });
-            }
-            Xform::CopyAlong => {
-                use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-                apply_label = Some(crate::i18n::tr("Copy"));
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::CopyAlong, crate::i18n::tr("What goes along the line"));
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlongObjects), crate::i18n::tr("The shape picked")), (Some(Pic::AlongCircles), crate::i18n::tr("Circles"))], usize::from(f.copy_circles)) {
-                        f.copy_circles = k == 1;
-                    }
-                    if f.copy_circles {
-                        labelled(ui, crate::i18n::tr("Diameter"), 0.0, &mut f.size, 54.0, unit);
-                    } else {
-                        explain(ui, Pic::AlongObjects, crate::i18n::tr("Select the object to copy, then one vector to copy it along."));
-                    }
-                    icon_caps(ui, Icon::Measure, crate::i18n::tr("How they're spaced"));
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::ByDistance), crate::i18n::tr("A set distance apart")), (Some(Pic::ByCount), crate::i18n::tr("A set number"))], usize::from(f.by_number)) {
-                        f.by_number = k == 1;
-                    }
-                    if f.by_number {
-                        ui.horizontal(|ui| {
-                            ui.label(crate::i18n::tr("Number of copies"));
-                            count_box(ui, &mut f.count, 44.0);
-                        });
-                    } else {
-                        labelled(ui, crate::i18n::tr("Distance between copies"), 0.0, &mut f.distance, 54.0, unit);
-                        ui.checkbox(&mut f.even, crate::i18n::tr("Force even spacing"));
-                    }
-                    ui.checkbox(&mut f.align, crate::i18n::tr("Turn them to follow the line"));
-                    ui.checkbox(&mut f.new_layer, crate::i18n::tr("Create copies on new layer"));
-                    ui.checkbox(&mut f.reverse, crate::i18n::tr("Start from the other end"));
-                });
-            }
-            Xform::Join => {
-                use crate::ui::{explain, icon_caps, Pic};
-                apply_label = Some(crate::i18n::tr("Join"));
-                let (before, after) = self.join_counts(f.distance);
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    explain(ui, Pic::JoinEnds, crate::i18n::tr("Ends closer than the gap below are joined into one line or a closed shape."));
-                    labelled(ui, crate::i18n::tr("Gap"), 0.0, &mut f.distance, 60.0, unit);
-                    icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes"));
-                    egui::Grid::new("join_counts").num_columns(3).show(ui, |ui| {
-                        ui.label("");
-                        ui.label(RichText::new(crate::i18n::tr("now")).color(theme::MUTED()));
-                        ui.label(RichText::new(crate::i18n::tr("after")).color(theme::MUTED()));
-                        ui.end_row();
-                        ui.label(crate::i18n::tr("closed"));
-                        ui.label(before[0].to_string());
-                        ui.label(RichText::new(after[0].to_string()).strong());
-                        ui.end_row();
-                        ui.label(crate::i18n::tr("open"));
-                        ui.label(before[1].to_string());
-                        ui.label(RichText::new(after[1].to_string()).strong());
-                        ui.end_row();
-                    });
-                });
-            }
-            Xform::Fillet => {
-                use crate::ui::{explain, pictured_pills, Pic};
-                apply_label = None;
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    let kinds = [FilletKind::Normal, FilletKind::DogBone, FilletKind::TBone, FilletKind::Loop];
-                    let pics = [Pic::FilletNormal, Pic::FilletDogBone, Pic::FilletTBone, Pic::FilletLoop];
-                    let at = kinds.iter().position(|k| *k == f.fillet).unwrap_or(0);
-                    if let Some(k) = pictured_pills(ui, &[(Some(pics[0]), crate::i18n::tr("Rounded")), (Some(pics[1]), crate::i18n::tr("Dog-bone")), (Some(pics[2]), crate::i18n::tr("T-bone")), (Some(pics[3]), crate::i18n::tr("Plasma / drag knife"))], at) {
-                        f.fillet = kinds[k];
-                    }
-                    explain(ui, pics[at], match f.fillet {
-                        FilletKind::Normal => crate::i18n::tr("Click on an angled corner to change it into a circular fillet. Undo removes a fillet."),
-                        FilletKind::DogBone => crate::i18n::tr("Clears inside corners so slotted pieces fit together."),
-                        FilletKind::TBone => crate::i18n::tr("The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other."),
-                        FilletKind::Loop => crate::i18n::tr("A loop outside the corner, for a plasma torch or a drag knife to turn without stopping."),
-                    });
-                    labelled(ui, crate::i18n::tr("Radius or tool"), 0.0, &mut f.distance, 54.0, unit);
-                });
-            }
+            Xform::BlockCopy => self.xform_block_copy(ui, &mut f, unit, &mut apply_label),
+            Xform::CircularCopy => self.xform_circular_copy(ui, &mut f, unit, &mut apply_label),
+            Xform::CopyAlong => self.xform_copy_along(ui, &mut f, unit, &mut apply_label),
+            Xform::Join => self.xform_join(ui, &mut f, unit, &mut apply_label),
+            Xform::Fillet => self.xform_fillet(ui, &mut f, unit, &mut apply_label),
             Xform::Trim => {
                 use crate::ui::{explain, Pic};
                 apply_label = None;
@@ -1403,134 +1033,9 @@ impl App {
                     }
                 });
             }
-            Xform::Validate => {
-                use crate::ui::{draw_pic, explain, Pic};
-                apply_label = None;
-                let zero = self.issues.iter().filter(|i| i.kind == crate::edit::IssueKind::ZeroLength).count();
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    explain(ui, Pic::Icon(Icon::Validate), crate::i18n::tr("Looks for what would trouble a toolpath. With nothing selected, it looks at every visible shape."));
-                    for (name, what, colour, kind, pic) in [
-                        (crate::i18n::tr("Zero-length"), crate::i18n::tr("a span with no length"), theme::RAPID, crate::edit::IssueKind::ZeroLength, Pic::IssueZero),
-                        (crate::i18n::tr("Overlaps"), crate::i18n::tr("lines lying on each other"), theme::WARNING, crate::edit::IssueKind::Overlap, Pic::IssueOverlap),
-                        (crate::i18n::tr("Intersections"), crate::i18n::tr("a shape crossing itself or another"), theme::CUT, crate::edit::IssueKind::Intersection, Pic::IssueCross),
-                    ] {
-                        ui.horizontal(|ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
-                            ui.painter().rect_filled(r, 6.0, theme::CARD());
-                            draw_pic(ui.painter(), r.shrink(4.0), pic, colour);
-                            let n = self.issues.iter().filter(|i| i.kind == kind).count();
-                            ui.vertical(|ui| {
-                                ui.spacing_mut().item_spacing.y = 0.0;
-                                ui.label(RichText::new(format!("{name}: {n}")).strong());
-                                ui.label(RichText::new(what).size(11.0).color(theme::MUTED()));
-                            });
-                        });
-                    }
-                    if crate::ui::worded_button(ui, true, Icon::Validate, crate::i18n::tr("Look for problems")).clicked() {
-                        self.validate();
-                    }
-                    if crate::ui::worded_button(ui, zero > 0, Icon::Delete, crate::i18n::tr("Remove the spans with no length")).clicked() {
-                        self.fix_zero_length();
-                    }
-                });
-            }
-            Xform::Dimension => {
-                use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-                apply_label = None;
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    let kinds = [DimKind::Length, DimKind::Vertical, DimKind::Horizontal];
-                    let at = kinds.iter().position(|k| *k == f.dim).unwrap_or(0);
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::DimAlong), crate::i18n::tr("Along")), (Some(Pic::DimVertical), crate::i18n::tr("Up")), (Some(Pic::DimHorizontal), crate::i18n::tr("Across"))], at) {
-                        f.dim = kinds[k];
-                    }
-                    explain(ui, [Pic::DimAlong, Pic::DimVertical, Pic::DimHorizontal][at], crate::i18n::tr("Drag on the sheet from the first point to the second."));
-                    icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
-                    ui.horizontal(|ui| {
-                        labelled(ui, crate::i18n::tr("Height"), 0.0, &mut f.size, 50.0, unit);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Decimal places"));
-                        count_box(ui, &mut f.decimals, 44.0);
-                    });
-                    labelled(ui, crate::i18n::tr("Away from the shape"), 0.0, &mut f.distance, 50.0, unit);
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Own words"));
-                        ui.add(TextEdit::singleline(&mut f.text).desired_width(110.0).hint_text(crate::i18n::tr("the length")));
-                    });
-                    note(ui, crate::i18n::tr("Dimensions go on a layer named Dimensions."));
-                });
-            }
-            Xform::Nest => {
-                apply_label = Some(crate::i18n::tr("Nest"));
-                card(ui, |ui| {
-                    use crate::ui::{icon_caps, pictured_pills, Pic};
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    icon_caps(ui, Icon::Tools, crate::i18n::tr("Gaps around the parts"));
-                    labelled(ui, crate::i18n::tr("Tool Dia. (D)"), 74.0, &mut f.tool_dia, 54.0, unit);
-                    labelled(ui, crate::i18n::tr("Clearance"), 74.0, &mut f.clearance, 54.0, unit);
-                    labelled(ui, crate::i18n::tr("Border Gap"), 74.0, &mut f.border, 54.0, unit);
-                    icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the sheet"));
-                    ui.horizontal(|ui| {
-                        ui.label(crate::i18n::tr("Nest from"));
-                        ui.add_space(14.0);
-                        anchor_grid_with(ui, &mut f.anchor, crate::i18n::tr("Nest from"), false);
-                        if f.anchor == Datum::Centre {
-                            f.anchor = Datum::BottomLeft;
-                        }
-                    });
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::NestAlongX), crate::i18n::tr("Along X")), (Some(Pic::NestAlongY), crate::i18n::tr("Along Y"))], if f.along_x { 0 } else { 1 }) {
-                        f.along_x = k == 0;
-                    }
-                    ui.horizontal(|ui| {
-                        ui.checkbox(&mut f.nest_turn, crate::i18n::tr("Allow rotation"));
-                        ui.add_enabled_ui(f.nest_turn, |ui| {
-                            ui.label(crate::i18n::tr("Angle step"));
-                            crate::ui::number(ui, &mut f.nest_step, 44.0);
-                            ui.label("°");
-                        });
-                    });
-                    icon_caps(ui, Icon::Nest, crate::i18n::tr("Packing"));
-                    // Copies of the chosen parts, kept with each shape.
-                    // The box shows each chosen shape's count, 1 when it
-                    // has none; the box shows it when they all agree and stays empty when they don't.
-                    let first = self.selected.first().copied();
-                    let counts: Vec<u16> = self.selected.iter().map(|id| self.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
-                    let agreed = counts.windows(2).all(|w| w[0] == w[1]);
-                    let shown = counts.first().copied().unwrap_or(1);
-                    let mut text = if agreed { shown.to_string() } else { String::new() };
-                    let before = text.clone();
-                    ui.add_enabled_ui(first.is_some(), |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(crate::i18n::tr("Copies of the selected parts"));
-                            ui.add(egui::TextEdit::singleline(&mut text).desired_width(44.0).hint_text(if agreed { "" } else { "–" }));
-                        });
-                    });
-                    let wanted = if text != before { crate::ui::typed_value(&text).map(|v| v.round().clamp(1.0, 999.0) as u16) } else { None };
-                    if let (Some(copies), Some(_)) = (wanted, first) {
-                        for id in self.selected.clone() {
-                            if copies > 1 {
-                                self.doc.nest_copies.insert(id, copies);
-                            } else {
-                                self.doc.nest_copies.remove(&id);
-                            }
-                        }
-                        self.dirty = true;
-                    }
-                    ui.checkbox(&mut f.part_in_part, crate::i18n::tr("Part in part")).on_hover_text(crate::i18n::tr("Small parts go in the holes of bigger ones."));
-                    ui.checkbox(&mut f.by_shape, crate::i18n::tr("Nest by true shape")).on_hover_text(crate::i18n::tr("Parts fit together by their real outline, not their box. Slower."));
-                    ui.add_enabled_ui(f.by_shape, |ui| {
-                        ui.checkbox(&mut f.nest_mirror, crate::i18n::tr("Mirror parts to find best fit"));
-                    });
-                    ui.checkbox(&mut f.into_boundary, crate::i18n::tr("Last vector is nest boundary")).on_hover_text(crate::i18n::tr("Select the parts, then the closed outline to nest them in, last."));
-                    note(ui, crate::i18n::tr("Parts are packed in rows by their outer box. Those that don't fit go on new sheets."));
-                    // None of these goes below 0.
-                    for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
-                        *v = crate::edit::nest_value(*v);
-                    }
-                });
-            }
+            Xform::Validate => self.xform_validate(ui, &mut apply_label),
+            Xform::Dimension => self.xform_dimension(ui, &mut f, unit, &mut apply_label),
+            Xform::Nest => self.xform_nest(ui, &mut f, unit, &mut apply_label),
             Xform::Bulk => {
                 apply_label = None;
                 self.bulk_form(ui, &mut f, unit);
@@ -1539,74 +1044,8 @@ impl App {
                 apply_label = None;
                 self.constraint_form(ui, &mut f);
             }
-            Xform::Distort => {
-                apply_label = None;
-                use crate::distort::EnvelopeKind;
-                card(ui, |ui| {
-                    crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
-                    ui.label(crate::i18n::tr("Select the object to distort and (optionally) one or two open vectors to define the bottom and top of the initial distortion envelope."));
-                    ui.add_space(4.0);
-                    let kinds = [EnvelopeKind::BoundingBox, EnvelopeKind::OneCurve, EnvelopeKind::TwoCurves];
-                    let at = kinds.iter().position(|k| *k == f.envelope_kind).unwrap_or(0);
-                    if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::EnvelopeBox), crate::i18n::tr("Bounding Box")), (Some(crate::ui::Pic::EnvelopeOneCurve), crate::i18n::tr("Above a Single Curve")), (Some(crate::ui::Pic::EnvelopeTwoCurves), crate::i18n::tr("Between Two Curves"))], at) {
-                        f.envelope_kind = kinds[k];
-                    }
-                    ui.add_space(4.0);
-                    let check = self.envelope_check(f.envelope_kind);
-                    match &check {
-                        Ok(()) => {
-                            ui.colored_label(egui::Color32::from_rgb(120, 214, 140), crate::i18n::tr("Selected vectors are valid."));
-                        }
-                        Err(why) => {
-                            ui.colored_label(theme::ERROR, why);
-                        }
-                    }
-                    ui.horizontal(|ui| {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let active = self.envelope.is_some();
-                            if ui.add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0))).clicked() {
-                                self.apply_envelope(f.envelope_kind);
-                            }
-                        });
-                    });
-                });
-                card(ui, |ui| {
-                    crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Edit Envelope"));
-                    let active = self.envelope.is_some();
-                    let handles = self.envelope.as_ref().is_some_and(|e| e.has_handles());
-                    ui.label(if handles {
-                        crate::i18n::tr("Drag the four corners on the sheet to reshape the object.")
-                    } else if active {
-                        crate::i18n::tr("The object follows the curves you chose.")
-                    } else {
-                        crate::i18n::tr("Apply an envelope to edit it here.")
-                    });
-                    if ui.add_enabled(active, egui::Button::new(crate::i18n::tr("Bake Distortion")).min_size(vec2(ui.available_width() - 2.0, 20.0))).clicked() {
-                        self.bake_envelope();
-                    }
-                });
-            }
-            Xform::TextOnCurve => {
-                use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    explain(ui, Pic::TextFollows, crate::i18n::tr("Select a SINGLE LINE of text and the curve to wrap it onto."));
-                    icon_caps(ui, Icon::Text, crate::i18n::tr("Text Spacing"));
-                    ui.add(egui::Slider::new(&mut f.spacing, 0.5..=3.0).show_value(true));
-                    icon_caps(ui, Icon::Move, crate::i18n::tr("Text Position"));
-                    labelled(ui, crate::i18n::tr("Offset Distance"), 0.0, &mut f.distance, 50.0, unit);
-                    note(ui, crate::i18n::tr("A positive offset sits above the curve, a negative one below."));
-                    let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
-                    let at = spots.iter().position(|d| *d == f.anchor).unwrap_or(0);
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlignLeft), crate::i18n::tr("Left")), (Some(Pic::AlignCentreX), crate::i18n::tr("Middle")), (Some(Pic::AlignRight), crate::i18n::tr("Right"))], at) {
-                        f.anchor = spots[k];
-                    }
-                    icon_caps(ui, Icon::Rotate, crate::i18n::tr("Letters"));
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::TextFollows), crate::i18n::tr("Align to Curve")), (Some(Pic::TextUpright), crate::i18n::tr("Keep Vertical"))], if f.align { 0 } else { 1 }) {
-                        f.align = k == 0;
-                    }
-                });
-            }
+            Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
+            Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit),
         }
         if matches!(self.left, LeftForm::Xform(_)) {
             self.left = LeftForm::Xform(f.clone());
@@ -1645,6 +1084,615 @@ impl App {
                 });
             }
         }
+    }
+
+    /// The settings of Xform::WaveTexture.
+    fn xform_wave_texture(&mut self, ui: &mut Ui, f: &mut XformForm, some: bool, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::icon_caps;
+        *apply_label = Some(crate::i18n::tr("Create"));
+        note(ui, if some { crate::i18n::tr("Fills the selected closed shapes. The lines show on the sheet as you change the settings.") } else { crate::i18n::tr("Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings.") });
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
+            ui.horizontal(|ui| {
+                ui.add(egui::Slider::new(&mut f.angle, -90.0..=90.0).show_value(false));
+                crate::ui::number(ui, &mut f.angle, 46.0);
+                ui.label(crate::i18n::tr("degrees"));
+            });
+            f.angle = f.angle.clamp(-90.0, 90.0);
+        });
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Measure, crate::i18n::tr("Line spacing"));
+            labelled(ui, crate::i18n::tr("Largest gap"), 0.0, &mut f.spacing, 54.0, unit);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Variation"));
+                ui.add(egui::Slider::new(&mut f.wave_variation, 0.0..=0.9).show_value(false));
+            });
+        });
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::TpTexture, crate::i18n::tr("Waves"));
+            labelled(ui, crate::i18n::tr("Amplitude"), 0.0, &mut f.wave_amplitude, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Length"), 0.0, &mut f.wave_length, 54.0, unit);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Noise"));
+                ui.add(egui::Slider::new(&mut f.wave_noise, 0.0..=1.0).show_value(false));
+            });
+        });
+        card(ui, |ui| {
+            ui.checkbox(&mut f.wave_layer, crate::i18n::tr("Put the lines on a layer"));
+            ui.add_enabled_ui(f.wave_layer, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Name"));
+                    ui.add(egui::TextEdit::singleline(&mut f.wave_layer_name).desired_width(120.0).hint_text(crate::i18n::tr("Texture")));
+                });
+            });
+        });
+        f.spacing = f.spacing.max(0.0);
+        f.wave_length = f.wave_length.max(0.0);
+    }
+
+    /// The settings of Xform::Move.
+    fn xform_move(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
+        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.horizontal(|ui| {
+                icon_caps(ui, Icon::Select, crate::i18n::tr("Held by"));
+                ui.add_space(12.0);
+                anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
+            });
+            let before = f.absolute;
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::MoveTo), crate::i18n::tr("To a place")), (Some(Pic::MoveBy), crate::i18n::tr("By a distance"))], if f.absolute { 0 } else { 1 }) {
+                f.absolute = k == 0;
+            }
+            if before != f.absolute {
+                if f.absolute {
+                    if let Some((lo, hi)) = self.selected_bbox() {
+                        let at = crate::edit::anchor_point(lo, hi, f.anchor);
+                        (f.dx, f.dy) = (at[0], at[1]);
+                    }
+                } else {
+                    (f.dx, f.dy) = (0.0, 0.0);
+                }
+            }
+            explain(ui, if f.absolute { Pic::MoveTo } else { Pic::MoveBy }, if f.absolute { crate::i18n::tr("The point it's held by goes to X, Y, counted from the job's zero.") } else { crate::i18n::tr("Everything moves X across and Y up from where it is.") });
+            // An absolute position counts from the job's origin; a relative one is only a distance.
+            let zero = if f.absolute { self.doc.job.origin() } else { [0.0, 0.0] };
+            ui.horizontal(|ui| {
+                labelled_from(ui, "X", 12.0, &mut f.dx, zero[0], 60.0, "");
+                labelled_from(ui, "Y", 12.0, &mut f.dy, zero[1], 60.0, unit);
+            });
+        });
+    }
+
+    /// The settings of Xform::Scale.
+    fn xform_scale(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
+        use crate::ui::icon_caps;
+        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.horizontal(|ui| {
+                icon_caps(ui, Icon::Select, crate::i18n::tr("Grows from"));
+                ui.add_space(12.0);
+                anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
+            });
+            icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
+            let mut w = size[0] * f.sx / 100.0;
+            ui.horizontal(|ui| {
+                if labelled(ui, crate::i18n::tr("Width"), 44.0, &mut w, 56.0, unit) && size[0] > 0.0 {
+                    f.sx = w / size[0] * 100.0;
+                }
+                labelled(ui, "", 2.0, &mut f.sx, 44.0, "%");
+            });
+            if f.keep_ratio {
+                f.sy = f.sx;
+            }
+            let mut h = size[1] * f.sy / 100.0;
+            ui.horizontal(|ui| {
+                if labelled(ui, crate::i18n::tr("Height"), 44.0, &mut h, 56.0, unit) && size[1] > 0.0 {
+                    f.sy = h / size[1] * 100.0;
+                    if f.keep_ratio {
+                        f.sx = f.sy;
+                    }
+                }
+                labelled(ui, "", 2.0, &mut f.sy, 44.0, "%");
+            });
+            ui.checkbox(&mut f.keep_ratio, crate::i18n::tr("Keep the proportions"));
+            ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own"));
+        });
+    }
+
+    /// The settings of Xform::Rotate.
+    fn xform_rotate(&mut self, ui: &mut Ui, f: &mut XformForm) {
+        use crate::ui::{icon_caps, pills};
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Select, crate::i18n::tr("Turns around"));
+            ui.horizontal(|ui| {
+                let before = f.anchor;
+                ui.vertical(|ui| anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Pivot")));
+                if f.anchor != before {
+                    if let Some((lo, hi)) = self.moving_bbox() {
+                        f.pivot = crate::edit::anchor_point(lo, hi, f.anchor);
+                    }
+                }
+                ui.vertical(|ui| {
+                    let zero = self.doc.job.origin();
+                    labelled_from(ui, "X", 12.0, &mut f.pivot[0], zero[0], 62.0, "");
+                    labelled_from(ui, "Y", 12.0, &mut f.pivot[1], zero[1], 62.0, "");
+                });
+            });
+            icon_caps(ui, Icon::Rotate, crate::i18n::tr("By"));
+            ui.horizontal(|ui| {
+                crate::ui::number(ui, &mut f.angle, 56.0);
+                ui.label("°");
+                let quick = [-90.0, 90.0, 180.0];
+                let at = quick.iter().position(|a| (f.angle - *a).abs() < 1e-9).unwrap_or(9);
+                if let Some(k) = pills(ui, &["-90°", "90°", "180°"], at) {
+                    f.angle = quick[k];
+                }
+            });
+            ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own, around the anchor"));
+        });
+    }
+
+    /// The settings of Xform::Mirror.
+    fn xform_mirror(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{icon_caps, pic_button, Pic};
+        *apply_label = None;
+        let mut go: Option<(bool, Option<Edge>, bool)> = None;
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip in place"));
+            ui.horizontal_wrapped(|ui| {
+                if pic_button(ui, Pic::FlipLeftRight, crate::i18n::tr("Left to right")).clicked() {
+                    go = Some((true, None, f.about_job));
+                }
+                if pic_button(ui, Pic::FlipTopBottom, crate::i18n::tr("Top to bottom")).clicked() {
+                    go = Some((false, None, f.about_job));
+                }
+            });
+            ui.checkbox(&mut f.about_job, crate::i18n::tr("Around the middle of the job"));
+            icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip over an edge"));
+            ui.horizontal_wrapped(|ui| {
+                for (pic, name, h, edge) in [(Pic::FlipEdgeLeft, crate::i18n::tr("Left"), true, Edge::Left), (Pic::FlipEdgeRight, crate::i18n::tr("Right"), true, Edge::Right), (Pic::FlipEdgeTop, crate::i18n::tr("Top"), false, Edge::Top), (Pic::FlipEdgeBottom, crate::i18n::tr("Bottom"), false, Edge::Bottom)] {
+                    if pic_button(ui, pic, name).clicked() {
+                        go = Some((h, Some(edge), false));
+                    }
+                }
+            });
+            ui.checkbox(&mut f.copy, crate::i18n::tr("Keep the original and flip a copy"));
+        });
+        if let Some((h, edge, job)) = go {
+            self.mirror(h, edge, job, f.copy);
+        }
+    }
+
+    /// The settings of Xform::Align.
+    fn xform_align(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{icon_caps, pic_button, Pic};
+        *apply_label = None;
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the board"));
+            ui.horizontal_wrapped(|ui| {
+                for (pic, label, x, y) in [
+                    (Pic::AlignLeft, crate::i18n::tr("Left"), Some(-1), None),
+                    (Pic::AlignCentreX, crate::i18n::tr("Center X"), Some(0), None),
+                    (Pic::AlignRight, crate::i18n::tr("Right"), Some(1), None),
+                    (Pic::AlignTop, crate::i18n::tr("Top"), None, Some(1)),
+                    (Pic::AlignCentreY, crate::i18n::tr("Center Y"), None, Some(0)),
+                    (Pic::AlignBottom, crate::i18n::tr("Bottom"), None, Some(-1)),
+                    (Pic::AlignCentre, crate::i18n::tr("Center"), Some(0), Some(0)),
+                ] {
+                    if pic_button(ui, pic, label).clicked() {
+                        self.align_selected(x, y);
+                    }
+                }
+            });
+        });
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Select, crate::i18n::tr("On the last shape picked"));
+            ui.horizontal_wrapped(|ui| {
+                if pic_button(ui, Pic::AlignCentreX, "X").clicked() {
+                    self.align_to_last_center(true, false);
+                }
+                if pic_button(ui, Pic::AlignCentre, crate::i18n::tr("Both")).clicked() {
+                    self.align_to_last_center(true, true);
+                }
+                if pic_button(ui, Pic::AlignCentreY, "Y").clicked() {
+                    self.align_to_last_center(false, true);
+                }
+            });
+            for (label, inside) in [(crate::i18n::tr("Inside Edge"), true), (crate::i18n::tr("Outside Edge"), false)] {
+                ui.label(RichText::new(label).size(12.0).color(theme::MUTED()));
+                ui.horizontal_wrapped(|ui| {
+                    for (pic, name, edge) in [(Pic::AlignLeft, crate::i18n::tr("Left"), Edge::Left), (Pic::AlignRight, crate::i18n::tr("Right"), Edge::Right), (Pic::AlignTop, crate::i18n::tr("Top"), Edge::Top), (Pic::AlignBottom, crate::i18n::tr("Bottom"), Edge::Bottom)] {
+                        let response = pic_button(ui, pic, name);
+                        label_widget(&response, &format!("{label} {name}"));
+                        if response.clicked() {
+                            self.align_to_last_edge(edge, inside);
+                        }
+                    }
+                });
+            }
+        });
+        card(ui, |ui| {
+            icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("Even gaps between them"));
+            ui.horizontal_wrapped(|ui| {
+                if pic_button(ui, Pic::SpaceAcross, crate::i18n::tr("Across")).clicked() {
+                    self.space_selection(true);
+                }
+                if pic_button(ui, Pic::SpaceUpDown, crate::i18n::tr("Up and Down")).clicked() {
+                    self.space_selection(false);
+                }
+            });
+        });
+    }
+
+    /// The settings of Xform::BlockCopy.
+    fn xform_block_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{icon_caps, pictured_pills, Pic};
+        *apply_label = Some(crate::i18n::tr("Copy"));
+        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+        copies_grid_preview(ui, f.rows.max(1), f.cols.max(1), f.shift);
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            note(ui, &tf!("Each one is {} × {} {unit}.", toolpath::trim(size[0]), toolpath::trim(size[1])));
+            icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("How many"));
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Rows (Y)"));
+                count_box(ui, &mut f.rows, 44.0);
+                ui.label(crate::i18n::tr("Columns"));
+                count_box(ui, &mut f.cols, 44.0);
+            });
+            icon_caps(ui, Icon::Move, crate::i18n::tr("Which way"));
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Columns"));
+                if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("To the right")), (None, crate::i18n::tr("To the left"))], usize::from(f.copy_left)) {
+                    f.copy_left = k == 1;
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Rows"));
+                if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("Upwards")), (None, crate::i18n::tr("Downwards"))], usize::from(f.copy_down)) {
+                    f.copy_down = k == 1;
+                }
+            });
+            icon_caps(ui, Icon::Measure, crate::i18n::tr("Spacing"));
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::GridGap), crate::i18n::tr("Gap")), (Some(Pic::GridOffset), crate::i18n::tr("Offset"))], usize::from(f.use_offset)) {
+                f.use_offset = k == 1;
+            }
+            grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
+            ui.checkbox(&mut f.group, crate::i18n::tr("Group Copies"));
+        });
+    }
+
+    /// The settings of Xform::CircularCopy.
+    fn xform_circular_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+        *apply_label = Some(crate::i18n::tr("Copy"));
+        copies_round_preview(ui, f.count.max(1), f.rotate_copies);
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::CircularCopy, crate::i18n::tr("Round the point at"));
+            ui.horizontal(|ui| {
+                labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
+                labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
+            });
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Number of items"));
+                count_box(ui, &mut f.count, 44.0);
+            });
+            ui.checkbox(&mut f.rotate_copies, crate::i18n::tr("Rotate Copies"));
+            icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
+            let before = f.total_angle;
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::TotalAngle), crate::i18n::tr("Total Angle")), (Some(Pic::StepAngle), crate::i18n::tr("Step Angle"))], if f.total_angle { 0 } else { 1 }) {
+                f.total_angle = k == 0;
+            }
+            if before != f.total_angle {
+                let n = f.count.max(1) as f64;
+                f.angle = if f.total_angle { f.angle * n } else { f.angle / n };
+            }
+            explain(ui, if f.total_angle { Pic::TotalAngle } else { Pic::StepAngle }, if f.total_angle { crate::i18n::tr("The copies share this angle between them.") } else { crate::i18n::tr("Each copy turns this much from the one before.") });
+            ui.horizontal(|ui| {
+                crate::ui::number(ui, &mut f.angle, 60.0);
+                ui.label("°");
+            });
+            ui.checkbox(&mut f.group, crate::i18n::tr("Group Copies"));
+        });
+    }
+
+    /// The settings of Xform::CopyAlong.
+    fn xform_copy_along(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+        *apply_label = Some(crate::i18n::tr("Copy"));
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::CopyAlong, crate::i18n::tr("What goes along the line"));
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlongObjects), crate::i18n::tr("The shape picked")), (Some(Pic::AlongCircles), crate::i18n::tr("Circles"))], usize::from(f.copy_circles)) {
+                f.copy_circles = k == 1;
+            }
+            if f.copy_circles {
+                labelled(ui, crate::i18n::tr("Diameter"), 0.0, &mut f.size, 54.0, unit);
+            } else {
+                explain(ui, Pic::AlongObjects, crate::i18n::tr("Select the object to copy, then one vector to copy it along."));
+            }
+            icon_caps(ui, Icon::Measure, crate::i18n::tr("How they're spaced"));
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::ByDistance), crate::i18n::tr("A set distance apart")), (Some(Pic::ByCount), crate::i18n::tr("A set number"))], usize::from(f.by_number)) {
+                f.by_number = k == 1;
+            }
+            if f.by_number {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Number of copies"));
+                    count_box(ui, &mut f.count, 44.0);
+                });
+            } else {
+                labelled(ui, crate::i18n::tr("Distance between copies"), 0.0, &mut f.distance, 54.0, unit);
+                ui.checkbox(&mut f.even, crate::i18n::tr("Force even spacing"));
+            }
+            ui.checkbox(&mut f.align, crate::i18n::tr("Turn them to follow the line"));
+            ui.checkbox(&mut f.new_layer, crate::i18n::tr("Create copies on new layer"));
+            ui.checkbox(&mut f.reverse, crate::i18n::tr("Start from the other end"));
+        });
+    }
+
+    /// The settings of Xform::Join.
+    fn xform_join(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, icon_caps, Pic};
+        *apply_label = Some(crate::i18n::tr("Join"));
+        let (before, after) = self.join_counts(f.distance);
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            explain(ui, Pic::JoinEnds, crate::i18n::tr("Ends closer than the gap below are joined into one line or a closed shape."));
+            labelled(ui, crate::i18n::tr("Gap"), 0.0, &mut f.distance, 60.0, unit);
+            icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes"));
+            egui::Grid::new("join_counts").num_columns(3).show(ui, |ui| {
+                ui.label("");
+                ui.label(RichText::new(crate::i18n::tr("now")).color(theme::MUTED()));
+                ui.label(RichText::new(crate::i18n::tr("after")).color(theme::MUTED()));
+                ui.end_row();
+                ui.label(crate::i18n::tr("closed"));
+                ui.label(before[0].to_string());
+                ui.label(RichText::new(after[0].to_string()).strong());
+                ui.end_row();
+                ui.label(crate::i18n::tr("open"));
+                ui.label(before[1].to_string());
+                ui.label(RichText::new(after[1].to_string()).strong());
+                ui.end_row();
+            });
+        });
+    }
+
+    /// The settings of Xform::Fillet.
+    fn xform_fillet(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, pictured_pills, Pic};
+        *apply_label = None;
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let kinds = [FilletKind::Normal, FilletKind::DogBone, FilletKind::TBone, FilletKind::Loop];
+            let pics = [Pic::FilletNormal, Pic::FilletDogBone, Pic::FilletTBone, Pic::FilletLoop];
+            let at = kinds.iter().position(|k| *k == f.fillet).unwrap_or(0);
+            if let Some(k) = pictured_pills(ui, &[(Some(pics[0]), crate::i18n::tr("Rounded")), (Some(pics[1]), crate::i18n::tr("Dog-bone")), (Some(pics[2]), crate::i18n::tr("T-bone")), (Some(pics[3]), crate::i18n::tr("Plasma / drag knife"))], at) {
+                f.fillet = kinds[k];
+            }
+            explain(ui, pics[at], match f.fillet {
+                FilletKind::Normal => crate::i18n::tr("Click on an angled corner to change it into a circular fillet. Undo removes a fillet."),
+                FilletKind::DogBone => crate::i18n::tr("Clears inside corners so slotted pieces fit together."),
+                FilletKind::TBone => crate::i18n::tr("The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other."),
+                FilletKind::Loop => crate::i18n::tr("A loop outside the corner, for a plasma torch or a drag knife to turn without stopping."),
+            });
+            labelled(ui, crate::i18n::tr("Radius or tool"), 0.0, &mut f.distance, 54.0, unit);
+        });
+    }
+
+    /// The settings of Xform::Validate.
+    fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{draw_pic, explain, Pic};
+        *apply_label = None;
+        let zero = self.issues.iter().filter(|i| i.kind == crate::edit::IssueKind::ZeroLength).count();
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            explain(ui, Pic::Icon(Icon::Validate), crate::i18n::tr("Looks for what would trouble a toolpath. With nothing selected, it looks at every visible shape."));
+            for (name, what, colour, kind, pic) in [
+                (crate::i18n::tr("Zero-length"), crate::i18n::tr("a span with no length"), theme::RAPID, crate::edit::IssueKind::ZeroLength, Pic::IssueZero),
+                (crate::i18n::tr("Overlaps"), crate::i18n::tr("lines lying on each other"), theme::WARNING, crate::edit::IssueKind::Overlap, Pic::IssueOverlap),
+                (crate::i18n::tr("Intersections"), crate::i18n::tr("a shape crossing itself or another"), theme::CUT, crate::edit::IssueKind::Intersection, Pic::IssueCross),
+            ] {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
+                    ui.painter().rect_filled(r, 6.0, theme::CARD());
+                    draw_pic(ui.painter(), r.shrink(4.0), pic, colour);
+                    let n = self.issues.iter().filter(|i| i.kind == kind).count();
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        ui.label(RichText::new(format!("{name}: {n}")).strong());
+                        ui.label(RichText::new(what).size(11.0).color(theme::MUTED()));
+                    });
+                });
+            }
+            if crate::ui::worded_button(ui, true, Icon::Validate, crate::i18n::tr("Look for problems")).clicked() {
+                self.validate();
+            }
+            if crate::ui::worded_button(ui, zero > 0, Icon::Delete, crate::i18n::tr("Remove the spans with no length")).clicked() {
+                self.fix_zero_length();
+            }
+        });
+    }
+
+    /// The settings of Xform::Dimension.
+    fn xform_dimension(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+        *apply_label = None;
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let kinds = [DimKind::Length, DimKind::Vertical, DimKind::Horizontal];
+            let at = kinds.iter().position(|k| *k == f.dim).unwrap_or(0);
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::DimAlong), crate::i18n::tr("Along")), (Some(Pic::DimVertical), crate::i18n::tr("Up")), (Some(Pic::DimHorizontal), crate::i18n::tr("Across"))], at) {
+                f.dim = kinds[k];
+            }
+            explain(ui, [Pic::DimAlong, Pic::DimVertical, Pic::DimHorizontal][at], crate::i18n::tr("Drag on the sheet from the first point to the second."));
+            icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
+            ui.horizontal(|ui| {
+                labelled(ui, crate::i18n::tr("Height"), 0.0, &mut f.size, 50.0, unit);
+            });
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Decimal places"));
+                count_box(ui, &mut f.decimals, 44.0);
+            });
+            labelled(ui, crate::i18n::tr("Away from the shape"), 0.0, &mut f.distance, 50.0, unit);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Own words"));
+                ui.add(TextEdit::singleline(&mut f.text).desired_width(110.0).hint_text(crate::i18n::tr("the length")));
+            });
+            note(ui, crate::i18n::tr("Dimensions go on a layer named Dimensions."));
+        });
+    }
+
+    /// The settings of Xform::Nest.
+    fn xform_nest(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        *apply_label = Some(crate::i18n::tr("Nest"));
+        card(ui, |ui| {
+            use crate::ui::{icon_caps, pictured_pills, Pic};
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Tools, crate::i18n::tr("Gaps around the parts"));
+            labelled(ui, crate::i18n::tr("Tool Dia. (D)"), 74.0, &mut f.tool_dia, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Clearance"), 74.0, &mut f.clearance, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Border Gap"), 74.0, &mut f.border, 54.0, unit);
+            icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the sheet"));
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Nest from"));
+                ui.add_space(14.0);
+                anchor_grid_with(ui, &mut f.anchor, crate::i18n::tr("Nest from"), false);
+                if f.anchor == Datum::Centre {
+                    f.anchor = Datum::BottomLeft;
+                }
+            });
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::NestAlongX), crate::i18n::tr("Along X")), (Some(Pic::NestAlongY), crate::i18n::tr("Along Y"))], if f.along_x { 0 } else { 1 }) {
+                f.along_x = k == 0;
+            }
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut f.nest_turn, crate::i18n::tr("Allow rotation"));
+                ui.add_enabled_ui(f.nest_turn, |ui| {
+                    ui.label(crate::i18n::tr("Angle step"));
+                    crate::ui::number(ui, &mut f.nest_step, 44.0);
+                    ui.label("°");
+                });
+            });
+            icon_caps(ui, Icon::Nest, crate::i18n::tr("Packing"));
+            // Copies of the chosen parts, kept with each shape.
+            // The box shows each chosen shape's count, 1 when it
+            // has none; the box shows it when they all agree and stays empty when they don't.
+            let first = self.selected.first().copied();
+            let counts: Vec<u16> = self.selected.iter().map(|id| self.doc.nest_copies.get(id).copied().unwrap_or(1)).collect();
+            let agreed = counts.windows(2).all(|w| w[0] == w[1]);
+            let shown = counts.first().copied().unwrap_or(1);
+            let mut text = if agreed { shown.to_string() } else { String::new() };
+            let before = text.clone();
+            ui.add_enabled_ui(first.is_some(), |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Copies of the selected parts"));
+                    ui.add(egui::TextEdit::singleline(&mut text).desired_width(44.0).hint_text(if agreed { "" } else { "–" }));
+                });
+            });
+            let wanted = if text != before { crate::ui::typed_value(&text).map(|v| v.round().clamp(1.0, 999.0) as u16) } else { None };
+            if let (Some(copies), Some(_)) = (wanted, first) {
+                for id in self.selected.clone() {
+                    if copies > 1 {
+                        self.doc.nest_copies.insert(id, copies);
+                    } else {
+                        self.doc.nest_copies.remove(&id);
+                    }
+                }
+                self.dirty = true;
+            }
+            ui.checkbox(&mut f.part_in_part, crate::i18n::tr("Part in part")).on_hover_text(crate::i18n::tr("Small parts go in the holes of bigger ones."));
+            ui.checkbox(&mut f.by_shape, crate::i18n::tr("Nest by true shape")).on_hover_text(crate::i18n::tr("Parts fit together by their real outline, not their box. Slower."));
+            ui.add_enabled_ui(f.by_shape, |ui| {
+                ui.checkbox(&mut f.nest_mirror, crate::i18n::tr("Mirror parts to find best fit"));
+            });
+            ui.checkbox(&mut f.into_boundary, crate::i18n::tr("Last vector is nest boundary")).on_hover_text(crate::i18n::tr("Select the parts, then the closed outline to nest them in, last."));
+            note(ui, crate::i18n::tr("Parts are packed in rows by their outer box. Those that don't fit go on new sheets."));
+            // None of these goes below 0.
+            for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
+                *v = crate::edit::nest_value(*v);
+            }
+        });
+    }
+
+    /// The settings of Xform::Distort.
+    fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
+        *apply_label = None;
+        use crate::distort::EnvelopeKind;
+        card(ui, |ui| {
+            crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
+            ui.label(crate::i18n::tr("Select the object to distort and (optionally) one or two open vectors to define the bottom and top of the initial distortion envelope."));
+            ui.add_space(4.0);
+            let kinds = [EnvelopeKind::BoundingBox, EnvelopeKind::OneCurve, EnvelopeKind::TwoCurves];
+            let at = kinds.iter().position(|k| *k == f.envelope_kind).unwrap_or(0);
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::EnvelopeBox), crate::i18n::tr("Bounding Box")), (Some(crate::ui::Pic::EnvelopeOneCurve), crate::i18n::tr("Above a Single Curve")), (Some(crate::ui::Pic::EnvelopeTwoCurves), crate::i18n::tr("Between Two Curves"))], at) {
+                f.envelope_kind = kinds[k];
+            }
+            ui.add_space(4.0);
+            let check = self.envelope_check(f.envelope_kind);
+            match &check {
+                Ok(()) => {
+                    ui.colored_label(egui::Color32::from_rgb(120, 214, 140), crate::i18n::tr("Selected vectors are valid."));
+                }
+                Err(why) => {
+                    ui.colored_label(theme::ERROR, why);
+                }
+            }
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let active = self.envelope.is_some();
+                    if ui.add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0))).clicked() {
+                        self.apply_envelope(f.envelope_kind);
+                    }
+                });
+            });
+        });
+        card(ui, |ui| {
+            crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Edit Envelope"));
+            let active = self.envelope.is_some();
+            let handles = self.envelope.as_ref().is_some_and(|e| e.has_handles());
+            ui.label(if handles {
+                crate::i18n::tr("Drag the four corners on the sheet to reshape the object.")
+            } else if active {
+                crate::i18n::tr("The object follows the curves you chose.")
+            } else {
+                crate::i18n::tr("Apply an envelope to edit it here.")
+            });
+            if ui.add_enabled(active, egui::Button::new(crate::i18n::tr("Bake Distortion")).min_size(vec2(ui.available_width() - 2.0, 20.0))).clicked() {
+                self.bake_envelope();
+            }
+        });
+    }
+
+    /// The settings of Xform::TextOnCurve.
+    fn xform_text_on_curve(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
+        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            explain(ui, Pic::TextFollows, crate::i18n::tr("Select a SINGLE LINE of text and the curve to wrap it onto."));
+            icon_caps(ui, Icon::Text, crate::i18n::tr("Text Spacing"));
+            ui.add(egui::Slider::new(&mut f.spacing, 0.5..=3.0).show_value(true));
+            icon_caps(ui, Icon::Move, crate::i18n::tr("Text Position"));
+            labelled(ui, crate::i18n::tr("Offset Distance"), 0.0, &mut f.distance, 50.0, unit);
+            note(ui, crate::i18n::tr("A positive offset sits above the curve, a negative one below."));
+            let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
+            let at = spots.iter().position(|d| *d == f.anchor).unwrap_or(0);
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlignLeft), crate::i18n::tr("Left")), (Some(Pic::AlignCentreX), crate::i18n::tr("Middle")), (Some(Pic::AlignRight), crate::i18n::tr("Right"))], at) {
+                f.anchor = spots[k];
+            }
+            icon_caps(ui, Icon::Rotate, crate::i18n::tr("Letters"));
+            if let Some(k) = pictured_pills(ui, &[(Some(Pic::TextFollows), crate::i18n::tr("Align to Curve")), (Some(Pic::TextUpright), crate::i18n::tr("Keep Vertical"))], if f.align { 0 } else { 1 }) {
+                f.align = k == 0;
+            }
+        });
     }
 
     /// Lists the alike shapes on the sheet, and changes the selected ones together.

@@ -470,31 +470,48 @@ const ALLOWANCE_WOOD: Color32 = Color32::from_rgb(236, 200, 150);
 const ALLOWANCE_CUT: Color32 = Color32::from_rgb(255, 138, 40);
 const ALLOWANCE_TOOL: Color32 = Color32::from_rgb(120, 190, 255);
 
+/// The helpers every picture is drawn with, made in the function that draws it: `at` places a
+/// point given as shares of the square, `line`, `rect` and `arc` draw with a stroke such as `s`
+/// (the picture's own colour) or `faint`, and `w` is the square's width.
+macro_rules! pic_pen {
+    ($p:ident, $r:ident, $c:ident, $at:ident, $s:ident, $faint:ident, $line:ident, $rect:ident, $arc:ident, $w:ident) => {
+        let $at = |x: f32, y: f32| pos2($r.left() + x * $r.width(), $r.top() + y * $r.height());
+        let $s = Stroke::new(1.3, $c);
+        let $faint = Stroke::new(1.0, MUTED());
+        let $line = |pts: &[(f32, f32)], st: Stroke| {
+            $p.add(Shape::line(pts.iter().map(|(x, y)| $at(*x, *y)).collect(), st));
+        };
+        let $rect = |x0: f32, y0: f32, x1: f32, y1: f32, st: Stroke| {
+            $p.rect_stroke(Rect::from_two_pos($at(x0, y0), $at(x1, y1)), 1.0, st, StrokeKind::Inside);
+        };
+        let $arc = |cx: f32, cy: f32, rad: f32, from: f32, to: f32, st: Stroke| {
+            let n = 16;
+            let pts: Vec<egui::Pos2> = (0..=n)
+                .map(|i| {
+                    let t = (from + (to - from) * i as f32 / n as f32).to_radians();
+                    $at(cx + rad * t.cos(), cy - rad * t.sin())
+                })
+                .collect();
+            $p.add(Shape::line(pts, st));
+        };
+        let $w = $r.width();
+        // Not every family of pictures uses every helper.
+        let _ = (&$at, &$s, &$faint, &$line, &$rect, &$arc, &$w, &$p);
+    };
+}
+
 pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     if let Pic::Icon(icon) = pic {
         icons::paint(p, r, icon, true);
         return;
     }
-    let at = |x: f32, y: f32| pos2(r.left() + x * r.width(), r.top() + y * r.height());
-    let s = Stroke::new(1.3, c);
-    let faint = Stroke::new(1.0, MUTED());
-    let line = |pts: &[(f32, f32)], st: Stroke| {
-        p.add(Shape::line(pts.iter().map(|(x, y)| at(*x, *y)).collect(), st));
-    };
-    let rect = |x0: f32, y0: f32, x1: f32, y1: f32, st: Stroke| {
-        p.rect_stroke(Rect::from_two_pos(at(x0, y0), at(x1, y1)), 1.0, st, StrokeKind::Inside);
-    };
-    let arc = |cx: f32, cy: f32, rad: f32, from: f32, to: f32, st: Stroke| {
-        let n = 16;
-        let pts: Vec<egui::Pos2> = (0..=n)
-            .map(|i| {
-                let t = (from + (to - from) * i as f32 / n as f32).to_radians();
-                at(cx + rad * t.cos(), cy - rad * t.sin())
-            })
-            .collect();
-        p.add(Shape::line(pts, st));
-    };
-    let w = r.width();
+    let drawn = toolpath_pic(p, r, pic, c) || drawing_pic(p, r, pic, c) || model_pic(p, r, pic, c);
+    debug_assert!(drawn, "no picture drawn for {pic:?}");
+}
+
+/// The pictures of the toolpath forms: allowances, sides, clearing, ramps, leads, starts, faces, walls, what is cut. False for a picture of another family.
+fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
         Pic::Allowance { on, more } => {
             // Colours chosen to read on the dark panel and on the wood alike: the material in light
@@ -772,6 +789,15 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
                 p.rect_filled(Rect::from_two_pos(at(x, 0.2), at(x + 0.26, 0.8)), 1.0, col);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// The pictures of the drawing tools: moving, lining up, copies, fillets, nesting, envelopes, text, joins. False for a picture of another family.
+fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::MoveTo => {
             line(&[(0.1, 0.1), (0.1, 0.9), (0.9, 0.9)], faint);
             rect(0.55, 0.15, 0.85, 0.45, s);
@@ -951,6 +977,15 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
             line(&[(0.55, 0.3), (0.95, 0.75)], s);
             p.circle_stroke(at(0.5, 0.3), w * 0.1, faint);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// The pictures of the 3D tools and the rest: profiles, combining, points, brushes, bits, the model's place. False for a picture of another family.
+fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::ProfileRound => {
             line(&[(0.0, 0.85), (1.0, 0.85)], faint);
             arc(0.5, 0.85, 0.42, 180.0, 0.0, s);
@@ -1097,8 +1132,9 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
             let (base, top) = if pic == Pic::ModelGapAbove { (0.9, 0.45) } else { (0.6, 0.15) };
             line(&[(0.15, base), (0.3, top), (0.7, top), (0.85, base)], s);
         }
-        Pic::Icon(_) => {}
+        _ => return false,
     }
+    true
 }
 
 /// A cut through a 3D shape: its base, then the round, pointed or flat top above it.
