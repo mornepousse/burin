@@ -3166,7 +3166,7 @@ impl App {
                     ui.add_space(4.0);
                     crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("How it cuts"));
                     labelled(ui, crate::i18n::tr("Pass Depth"), 86.0, &mut t.pass_depth, 64.0, unit);
-                    if labelled(ui, crate::i18n::tr("Flute Length"), 86.0, &mut t.flute_length, 64.0, unit) { () } else { () };
+                    labelled(ui, crate::i18n::tr("Flute Length"), 86.0, &mut t.flute_length, 64.0, unit);
                     ui.label(egui::RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(crate::theme::MUTED()));
                     ui.horizontal(|ui| {
                         let mut across = t.dia * t.stepover;
