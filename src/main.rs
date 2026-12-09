@@ -948,6 +948,14 @@ fn open_state(app: &mut App, state: &str) {
             app.selected = vec![shape];
             app.start_op(if state == "flute" { toolpath::OpKind::Flute } else { toolpath::OpKind::Chamfer });
         }
+        // Thread milling round a half inch hole.
+        "thread" => {
+            app.new_file();
+            app.confirm_job();
+            let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
+            app.selected = vec![hole];
+            app.start_op(toolpath::OpKind::Thread);
+        }
         "editcircle" => {
             app.new_file();
             app.confirm_job();

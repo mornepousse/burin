@@ -1820,7 +1820,7 @@ impl App {
                 });
                 crate::icons::set_tint(Some(theme::HUE_VIOLET()));
                 icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [(Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute), (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer)] {
+                    for (icon, tip, kind) in [(Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute), (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer), (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread)] {
                         if icon_button(ui, icon, tip, true, false).clicked() {
                             self.start_op(kind);
                         }
@@ -2519,6 +2519,7 @@ impl App {
                     OpKind::Texture => texture_cards(ui, &mut op, unit),
                     OpKind::Moulding => moulding_cards(ui, &mut op, unit),
                     OpKind::Flute => flute_cards(ui, &mut op),
+                    OpKind::Thread => thread_cards(ui, &mut op, unit),
                     OpKind::Chamfer => {
                         card(ui, |ui| {
                             crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
@@ -2583,7 +2584,7 @@ impl App {
 
     fn op_depths(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
         match op.kind {
-            OpKind::Profile | OpKind::Pocket | OpKind::Drill => {
+            OpKind::Profile | OpKind::Pocket | OpKind::Drill | OpKind::Thread => {
                 // From where to where, on one line.
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
@@ -3294,6 +3295,28 @@ fn flute_cards(ui: &mut Ui, op: &mut Op) {
     });
 }
 
+fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpThread, crate::i18n::tr("Thread"));
+        if let Some(k) = crate::ui::pictured_pills(ui, &[(None, crate::i18n::tr("In a hole (nut)")), (None, crate::i18n::tr("Round a post (bolt)"))], usize::from(!op.thread_inside)) {
+            op.thread_inside = k == 0;
+        }
+        labelled(ui, crate::i18n::tr("Pitch"), 90.0, &mut op.thread_pitch, 60.0, unit);
+        let mut depth = crate::toolpath::thread_depth(op);
+        if labelled(ui, crate::i18n::tr("Thread depth"), 90.0, &mut depth, 60.0, unit) {
+            op.thread_depth = depth.max(0.0);
+        }
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Passes"));
+            count_box(ui, &mut op.thread_passes, 44.0);
+        });
+        op.thread_passes = op.thread_passes.max(1);
+        ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
+        ui.label(RichText::new(crate::i18n::tr("Each circle is the thread's outside diameter. A hole must be drilled to the inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch matches.")).size(11.5).color(theme::MUTED()));
+    });
+}
+
 fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
@@ -3399,6 +3422,7 @@ pub(crate) fn op_icon(kind: OpKind) -> Icon {
         OpKind::Moulding => Icon::TpMoulding,
         OpKind::Flute => Icon::TpFlute,
         OpKind::Chamfer => Icon::TpChamfer,
+        OpKind::Thread => Icon::TpThread,
     }
 }
 

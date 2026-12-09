@@ -2478,4 +2478,18 @@ pub const FR: &[(&str, &str)] = &[
     ("The plug starts {} {} down, so that much is left under it for glue, and goes as deep as the pocket below that.", "Le bouchon commence {} {} plus bas, ce qui laisse autant de place pour la colle, et descend aussi profond que la poche en dessous."),
     ("The plug on a sheet of its own", "Le bouchon sur sa propre feuille"),
     ("Make the pocket and the plug", "Faire la poche et le bouchon"),
+    // Thread milling.
+    ("Thread milling", "Fraisage de filetage"),
+    ("Thread", "Filetage"),
+    ("Thread milling toolpath", "Parcours de fraisage de filetage"),
+    ("Thread Milling...", "Fraisage de filetage..."),
+    ("In a hole (nut)", "Dans un trou (écrou)"),
+    ("Round a post (bolt)", "Autour d'un tenon (vis)"),
+    ("Pitch", "Pas"),
+    ("Thread depth", "Profondeur du filet"),
+    ("Passes", "Passes"),
+    ("Left-hand thread", "Filet à gauche"),
+    ("Each circle is the thread's outside diameter. A hole must be drilled to the inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch matches.", "Chaque cercle est le diamètre extérieur du filetage. Un trou doit d'abord être percé au diamètre intérieur. La profondeur ci-dessus donne la longueur du filetage. Utilisez une fraise à fileter du même pas."),
+    ("The thread needs a pitch above zero.", "Le filetage demande un pas supérieur à zéro."),
+    ("The tool is too wide for this hole: its thread needs a tool under {} across.", "L'outil est trop large pour ce trou : son filetage demande un outil de moins de {} de diamètre."),
 ];

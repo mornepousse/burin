@@ -1217,6 +1217,7 @@ impl App {
             (OpKind::Moulding, "Moulding..."),
             (OpKind::Flute, "Fluting..."),
             (OpKind::Chamfer, "Chamfer..."),
+            (OpKind::Thread, "Thread Milling..."),
         ] {
             if entry(ui, label, true, None) {
                 self.start_op(kind);

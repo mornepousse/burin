@@ -161,6 +161,7 @@ pub enum OpKind {
     Moulding,
     Flute,
     Chamfer,
+    Thread,
 }
 
 impl OpKind {
@@ -178,6 +179,7 @@ impl OpKind {
             OpKind::Moulding => crate::i18n::tr("Moulding"),
             OpKind::Flute => crate::i18n::tr("Fluting"),
             OpKind::Chamfer => crate::i18n::tr("Chamfer"),
+            OpKind::Thread => crate::i18n::tr("Thread milling"),
         }
     }
     pub fn base_name(self) -> &'static str {
@@ -194,6 +196,7 @@ impl OpKind {
             OpKind::Moulding => crate::i18n::tr("Swept Profile"),
             OpKind::Flute => crate::i18n::tr("Flute"),
             OpKind::Chamfer => crate::i18n::tr("Chamfer"),
+            OpKind::Thread => crate::i18n::tr("Thread"),
         }
     }
     pub fn uses_model(self) -> bool {
@@ -280,6 +283,14 @@ fn default_chamfer_width() -> f64 {
 
 fn default_ramp_angle() -> f64 {
     20.0
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn one() -> usize {
+    1
 }
 
 fn default_lead_sweep() -> f64 {
@@ -389,6 +400,21 @@ pub struct Op {
     /// depth above has just cleared: across at that depth, then down.
     #[serde(default)]
     pub fewer_lifts: bool,
+    /// Thread milling: how far the thread rises in one turn.
+    #[serde(default)]
+    pub thread_pitch: f64,
+    /// A thread inside a hole (a nut) rather than round a post (a bolt).
+    #[serde(default = "yes")]
+    pub thread_inside: bool,
+    /// How deep the thread is cut, across; 0 for the usual 60 degree thread's, 0.6134 of the pitch.
+    #[serde(default)]
+    pub thread_depth: f64,
+    /// Passes across the thread's depth, sharing it evenly.
+    #[serde(default = "one")]
+    pub thread_passes: usize,
+    /// A left-hand thread, rather than the usual right-hand one.
+    #[serde(default)]
+    pub thread_left: bool,
     /// A chamfer goes round each closed edge the way `climb` says (as a profile outside an outer
     /// edge, inside a hole), rather than the way it was drawn.
     #[serde(default)]
@@ -4340,6 +4366,73 @@ fn chamfer(e: &mut Emit, op: &Op) {
     }
 }
 
+/// The thread's depth across: as given, or the usual 60 degree thread's for its pitch.
+pub fn thread_depth(op: &Op) -> f64 {
+    if op.thread_depth > 0.0 { op.thread_depth } else { 0.6134 * op.thread_pitch }
+}
+
+/// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
+fn round_of(p: &Path) -> Option<(P, f64)> {
+    let (lo, hi) = bbox(std::slice::from_ref(p))?;
+    Some(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], ((hi[0] - lo[0]) + (hi[1] - lo[1])) / 4.0))
+}
+
+/// Thread milling, round each closed shape taken as the thread's outside diameter: in a hole, the
+/// tool goes down the middle, out to the thread, and climbs a helix a pitch a turn to the top; round
+/// a post, it comes in from outside the same way. Passes share the thread's depth, the last one
+/// at the full depth: out to the outside diameter in a hole, in to the root round a post.
+/// Right-hand threads turn counterclockwise going up; left-hand ones the other way.
+fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
+    if op.thread_pitch <= 0.0 {
+        return Err(crate::i18n::tr("The thread needs a pitch above zero.").into());
+    }
+    let r_tool = op.tool.dia / 2.0;
+    let depth = thread_depth(op);
+    let passes = op.thread_passes.max(1);
+    let (top, bottom) = (-op.start_depth, -op.cut_depth);
+    if bottom >= top {
+        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+    }
+    let turn = if op.thread_left { -1.0 } else { 1.0 };
+    for p in op.paths.iter().filter(|p| p.closed && p.pts.len() >= 3) {
+        let Some((c, r)) = round_of(p) else { continue };
+        if op.thread_inside && r - depth - r_tool <= 0.0 {
+            return Err(tf!("The tool is too wide for this hole: its thread needs a tool under {} across.", trim(2.0 * (r - depth))));
+        }
+        for k in 1..=passes {
+            let share = k as f64 / passes as f64;
+            // The way round the tool's middle takes at this pass.
+            let ring = if op.thread_inside { r - depth + depth * share - r_tool } else { r - depth * share + r_tool };
+            let turns = ((top - bottom) / op.thread_pitch).ceil().max(1.0);
+            let steps = (turns * 72.0) as usize;
+            let a0 = 0.0f64;
+            let at = |a: f64, rad: f64| [c[0] + rad * a.cos(), c[1] + rad * a.sin()];
+            // In: down the middle of a hole, or beside a post; then across to the ring at the bottom.
+            let start = at(a0, ring);
+            let (enter_x, enter_y) = if op.thread_inside { (c[0], c[1]) } else { let q = at(a0, ring + r_tool + op.tool.dia); (q[0], q[1]) };
+            e.go_to(enter_x, enter_y, bottom);
+            e.feed(start[0], start[1], bottom);
+            for s in 1..=steps {
+                let t = s as f64 / steps as f64;
+                let a = a0 + turn * std::f64::consts::TAU * turns * t;
+                let q = at(a, ring);
+                e.feed(q[0], q[1], (bottom + (top - bottom) * t).min(top));
+            }
+            // Out the same way: to the middle, or away from the post.
+            let end = e.last();
+            if op.thread_inside {
+                e.feed(c[0], c[1], end[2]);
+            } else {
+                let a = (end[1] - c[1]).atan2(end[0] - c[0]);
+                let q = at(a, ring + r_tool + op.tool.dia);
+                e.feed(q[0], q[1], end[2]);
+            }
+            e.retract();
+        }
+    }
+    Ok(())
+}
+
 /// The widest distance from the edge of a shape to its middle.
 pub fn widest_inside(paths: &[Path]) -> f64 {
     Field::build(paths, 0.0, 500).map_or(0.0, |f| f.d.iter().copied().fold(0.0f32, f32::max) as f64)
@@ -5235,6 +5328,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         OpKind::Moulding => moulding(&mut e, op),
         OpKind::Flute => flute(&mut e, op),
         OpKind::Chamfer => chamfer(&mut e, op),
+        OpKind::Thread => thread(&mut e, op)?,
         OpKind::Rough3D | OpKind::Finish3D => machine_model(&mut e, op, model.unwrap(), top, job),
     }
     e.retract();
@@ -5955,6 +6049,11 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         tabs_off_corners: true,
         fewer_lifts: true,
         chamfer_direction: true,
+        thread_pitch: if tool.metric { 1.5 } else { 1.0 / 16.0 },
+        thread_inside: true,
+        thread_depth: 0.0,
+        thread_passes: 2,
+        thread_left: false,
         depth_first: false,
         tab_spots: Vec::new(),
         ramp: false,
@@ -6666,6 +6765,36 @@ mod tests {
         o.climb = false;
         let conventional = turning(&o);
         assert!(conventional.iter().any(|a| *a > 10.0) && conventional.iter().any(|a| *a < -0.5 && *a > -2.0), "{conventional:?}");
+    }
+
+    /// Thread milling in a half inch hole: helices a pitch a turn from the bottom to the top, the
+    /// last pass with the tool's edge at the outside diameter; right-hand counterclockwise going up.
+    #[test]
+    fn a_thread_is_milled_a_pitch_a_turn() {
+        let mut o = blank_op(OpKind::Thread, "t".into(), tool("End Mill (0.125 inch)"), 0.25, vec![Path::closed(circle([5.0, 5.0], 0.25))]);
+        o.tool.dia = 0.2;
+        (o.thread_pitch, o.thread_passes, o.thread_inside) = (1.0 / 16.0, 2, true);
+        let moves = generate(&o, M, &J, None).unwrap();
+        let cut: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
+        let dist = |p: &[f64; 3]| (p[0] - 5.0).hypot(p[1] - 5.0);
+        let outermost = cut.iter().map(dist).fold(0.0, f64::max);
+        assert!((outermost - (0.25 - 0.1)).abs() < 1e-9, "the last pass reaches the outside diameter: {outermost}");
+        let lowest = cut.iter().map(|p| p[2]).fold(0.0, f64::min);
+        assert!((lowest + 0.25).abs() < 1e-9);
+        // Along the last helix: up a pitch for each turn, counterclockwise.
+        let helix: Vec<&[f64; 3]> = cut.iter().filter(|p| (dist(p) - 0.15).abs() < 1e-9).collect();
+        let (a, b) = (helix[0], helix[18]);
+        let turned = ((b[1] - 5.0).atan2(b[0] - 5.0) - (a[1] - 5.0).atan2(a[0] - 5.0)).rem_euclid(std::f64::consts::TAU);
+        assert!((turned - std::f64::consts::FRAC_PI_2).abs() < 1e-6, "a quarter turn counterclockwise: {turned}");
+        assert!(((b[2] - a[2]) - o.thread_pitch / 4.0).abs() < 1e-9, "up a quarter of the pitch");
+        // Left-hand: the other way round.
+        o.thread_left = true;
+        let left: Vec<[f64; 3]> = generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && (dist(&m.p) - 0.15).abs() < 1e-9).map(|m| m.p).collect();
+        let turned = ((left[18][1] - 5.0).atan2(left[18][0] - 5.0) - (left[0][1] - 5.0).atan2(left[0][0] - 5.0)).rem_euclid(std::f64::consts::TAU);
+        assert!((turned - 3.0 * std::f64::consts::FRAC_PI_2).abs() < 1e-6, "clockwise: {turned}");
+        // A tool too wide for the hole is refused with the size it needs.
+        o.tool.dia = 0.5;
+        assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
     }
 
     #[test]
