@@ -722,6 +722,31 @@ pub fn split_parts(grid: &Grid, vector: &[Path]) -> Option<Vec<Option<bool>>> {
     (has(true) && has(false)).then_some(parts)
 }
 
+/// The 3D model tools' windows, and what each was last set to.
+#[derive(Default)]
+pub struct ModelToolsState {
+    /// The Scale Model Z Height window, with the height asked for.
+    pub scale_z: Option<f64>,
+    pub smooth: Option<crate::modeltools::SmoothForm>,
+    pub offset: Option<crate::modeltools::OffsetForm>,
+    pub texture: Option<crate::modeltools::TextureForm>,
+    pub emboss: Option<crate::modeltools::EmbossForm>,
+    pub sweep: Option<crate::sweep::SweepForm>,
+    pub extrude: Option<crate::sweep::ExtrudeForm>,
+    /// The texture settings last used, offered again.
+    pub last_texture: Option<crate::modeltools::TextureForm>,
+    pub slice: Option<crate::modeltools::SliceForm>,
+    /// The Add Draft form's angle while it is open, and the last angle used.
+    pub draft: Option<f64>,
+    pub last_draft: Option<f64>,
+    pub turn: Option<crate::modeltools::TurnForm>,
+    /// Turn or Spin, and the height, as last used.
+    pub turn_mode: Option<bool>,
+    pub turn_height: Option<f64>,
+    /// The last offset used, which the form starts from next time.
+    pub last_offset: Option<f64>,
+}
+
 impl App {
     /// Splits the selected component in two with the one selected vector.
     pub fn split_component(&mut self) {
@@ -889,7 +914,7 @@ impl App {
     }
 
     pub(crate) fn smooth_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.smooth_form else { return };
+        let Some(mut form) = self.model_tools.smooth else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         egui::Window::new(tr("Smooth Components"))
@@ -914,7 +939,7 @@ impl App {
                     cancel = ui.button(tr("Cancel")).clicked();
                 });
             });
-        self.smooth_form = if apply || cancel || !open { None } else { Some(form) };
+        self.model_tools.smooth = if apply || cancel || !open { None } else { Some(form) };
         if apply {
             self.smooth_component(form);
         }
@@ -953,7 +978,7 @@ impl App {
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
         }
-        self.texture_form = Some(self.last_texture.unwrap_or_default());
+        self.model_tools.texture = Some(self.model_tools.last_texture.unwrap_or_default());
     }
 
     /// Makes the textured area: a new component of the tile repeated, inside the chosen closed
@@ -999,7 +1024,7 @@ impl App {
             whole: false,
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
-        self.last_texture = Some(form.clamped());
+        self.model_tools.last_texture = Some(form.clamped());
         self.model_dirty = true;
         self.sim = None;
         self.dirty = true;
@@ -1007,7 +1032,7 @@ impl App {
     }
 
     pub(crate) fn texture_area_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.texture_form else { return };
+        let Some(mut form) = self.model_tools.texture else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         egui::Window::new(tr("Create Texture Area")).id(egui::Id::unique("texture-area")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
@@ -1041,7 +1066,7 @@ impl App {
             });
         });
         let done = apply && self.texture_area(form);
-        self.texture_form = if done || cancel || !open { None } else { Some(form) };
+        self.model_tools.texture = if done || cancel || !open { None } else { Some(form) };
     }
 
     /// Emboss Component: the chosen component, flattened to the shape of its slopes.
@@ -1050,7 +1075,7 @@ impl App {
             self.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
             return;
         }
-        self.emboss_form = Some(EmbossForm::default());
+        self.model_tools.emboss = Some(EmbossForm::default());
     }
 
     pub fn emboss_component(&mut self, form: EmbossForm) -> bool {
@@ -1080,7 +1105,7 @@ impl App {
     }
 
     pub(crate) fn emboss_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.emboss_form else { return };
+        let Some(mut form) = self.model_tools.emboss else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         egui::Window::new(tr("Emboss Component"))
@@ -1120,7 +1145,7 @@ impl App {
                 });
             });
         let done = apply && self.emboss_component(form);
-        self.emboss_form = if done || cancel || !open { None } else { Some(form) };
+        self.model_tools.emboss = if done || cancel || !open { None } else { Some(form) };
     }
 
     /// Export as 3D Clipart: the whole model, every component in its order, to a
@@ -1204,7 +1229,7 @@ impl App {
     }
 
     pub(crate) fn scale_z_window(&mut self, ctx: &egui::Context) {
-        let Some(mut wanted) = self.scale_z else { return };
+        let Some(mut wanted) = self.model_tools.scale_z else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let top = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
@@ -1233,7 +1258,7 @@ impl App {
                     cancel = ui.button(tr("Cancel")).clicked();
                 });
             });
-        self.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
+        self.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
         if apply {
             self.scale_model_height(wanted);
         }
@@ -1249,8 +1274,8 @@ impl App {
 
     /// Opens the Turn and Spin form.
     pub fn open_turn_spin(&mut self) {
-        let height = self.turn_height.unwrap_or(self.doc.job.thickness / 2.0);
-        self.turn_form = Some(TurnForm { turn: self.turn_mode.unwrap_or(true), scale_to_height: false, height });
+        let height = self.model_tools.turn_height.unwrap_or(self.doc.job.thickness / 2.0);
+        self.model_tools.turn = Some(TurnForm { turn: self.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
     /// Makes a component by turning or spinning the first selected vector.
@@ -1291,15 +1316,15 @@ impl App {
             whole: false,
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
-        self.turn_mode = Some(form.turn);
-        self.turn_height = Some(form.height);
+        self.model_tools.turn_mode = Some(form.turn);
+        self.model_tools.turn_height = Some(form.height);
         self.model_dirty = true;
         self.dirty = true;
         true
     }
 
     pub(crate) fn turn_spin_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.turn_form else { return };
+        let Some(mut form) = self.model_tools.turn else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         let unit = self.doc.job.unit();
@@ -1329,7 +1354,7 @@ impl App {
         if apply {
             self.turn_spin(form);
         }
-        self.turn_form = if close || !open { None } else { Some(form) };
+        self.model_tools.turn = if close || !open { None } else { Some(form) };
     }
 
     /// Opens the Add Draft form, or says why it can't.
@@ -1339,7 +1364,7 @@ impl App {
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;
         }
-        self.draft_angle = Some(self.last_draft_angle.unwrap_or(DRAFT_ANGLE));
+        self.model_tools.draft = Some(self.model_tools.last_draft.unwrap_or(DRAFT_ANGLE));
     }
 
     /// Adds a component that is the visible model with draft.
@@ -1377,14 +1402,14 @@ impl App {
             whole: false,
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
-        self.last_draft_angle = Some(angle);
+        self.model_tools.last_draft = Some(angle);
         self.model_dirty = true;
         self.dirty = true;
         true
     }
 
     pub(crate) fn draft_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut angle) = self.draft_angle else { return };
+        let Some(mut angle) = self.model_tools.draft else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         egui::Window::new(tr("Add Draft to Model"))
@@ -1415,7 +1440,7 @@ impl App {
         if apply {
             self.draft_model(angle);
         }
-        self.draft_angle = if close || !open { None } else { Some(angle) };
+        self.model_tools.draft = if close || !open { None } else { Some(angle) };
     }
 
     /// Makes a component from the carve preview.
@@ -1474,7 +1499,7 @@ impl App {
             return;
         }
         let count = slice_bands(lo, hi, thickness).len().max(1);
-        self.slice_form = Some(SliceForm { by_count: false, thickness, count, boundaries: true });
+        self.model_tools.slice = Some(SliceForm { by_count: false, thickness, count, boundaries: true });
     }
 
     /// Cuts the visible model into slices, each a component of its own.
@@ -1546,7 +1571,7 @@ impl App {
     }
 
     pub(crate) fn slice_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.slice_form else { return };
+        let Some(mut form) = self.model_tools.slice else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.doc.job.unit();
@@ -1601,7 +1626,7 @@ impl App {
                 });
             });
         let done = apply && self.slice_model(form);
-        self.slice_form = if done || cancel || !open { None } else { Some(form) };
+        self.model_tools.slice = if done || cancel || !open { None } else { Some(form) };
     }
 
     /// Opens the Offset Model form, or says why it can't.
@@ -1613,7 +1638,7 @@ impl App {
             return;
         }
         let distance = if self.doc.job.units == crate::app::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
-        self.offset_form = Some(OffsetForm { distance: self.offset_distance.unwrap_or(distance) });
+        self.model_tools.offset = Some(OffsetForm { distance: self.model_tools.last_offset.unwrap_or(distance) });
     }
 
     /// Adds a component that is the visible model offset by `d`.
@@ -1655,14 +1680,14 @@ impl App {
             whole: false,
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
-        self.offset_distance = Some(d);
+        self.model_tools.last_offset = Some(d);
         self.model_dirty = true;
         self.dirty = true;
         true
     }
 
     pub(crate) fn offset_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.offset_form else { return };
+        let Some(mut form) = self.model_tools.offset else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.doc.job.unit();
@@ -1682,12 +1707,12 @@ impl App {
             });
         });
         let done = apply && self.offset_model(form.distance);
-        self.offset_form = if done || cancel || !open { None } else { Some(form) };
+        self.model_tools.offset = if done || cancel || !open { None } else { Some(form) };
     }
 
     pub fn open_scale_z(&mut self) {
         match self.model_top() {
-            Some(top) => self.scale_z = Some(top),
+            Some(top) => self.model_tools.scale_z = Some(top),
             None => self.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),
         }
     }

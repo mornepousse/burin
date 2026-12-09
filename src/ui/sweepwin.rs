@@ -20,7 +20,7 @@ impl App {
     pub fn open_two_rail_sweep(&mut self) {
         let mut form = SweepForm::default();
         self.sweep_use_selection(&mut form);
-        self.sweep_form = Some(form);
+        self.model_tools.sweep = Some(form);
     }
 
     /// The first two chosen shapes are the rails, in the order they were chosen; the other open
@@ -104,7 +104,7 @@ impl App {
     }
 
     pub(crate) fn sweep_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.sweep_form.take() else { return };
+        let Some(mut form) = self.model_tools.sweep.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection, mut add_pair) = (false, false, false, false);
         let unit = self.doc.job.unit();
@@ -171,7 +171,7 @@ impl App {
         if apply {
             self.two_rail_sweep(&form);
         }
-        self.sweep_form = if close || !open { None } else { Some(form) };
+        self.model_tools.sweep = if close || !open { None } else { Some(form) };
     }
 }
 
@@ -179,7 +179,7 @@ impl App {
     pub fn open_extrude(&mut self) {
         let mut form = ExtrudeForm::default();
         self.extrude_use_selection(&mut form);
-        self.extrude_form = Some(form);
+        self.model_tools.extrude = Some(form);
     }
 
     /// The last chosen shape is the cross section, when it's open; every one chosen before it is a rail.
@@ -262,7 +262,7 @@ impl App {
     }
 
     pub(crate) fn extrude_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.extrude_form.take() else { return };
+        let Some(mut form) = self.model_tools.extrude.take() else { return };
         let mut open = true;
         let (mut apply, mut close, mut use_selection) = (false, false, false);
         let unit = self.doc.job.unit();
@@ -345,6 +345,6 @@ impl App {
         if apply {
             self.extrude(&form);
         }
-        self.extrude_form = if close || !open { None } else { Some(form) };
+        self.model_tools.extrude = if close || !open { None } else { Some(form) };
     }
 }

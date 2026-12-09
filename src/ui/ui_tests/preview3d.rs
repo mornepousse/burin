@@ -337,7 +337,7 @@ fn a_vector_is_spun_into_a_component() {
     let arc = app.doc.add_vector(vec![crate::geom::Path { pts: vec![[2.0, 2.0], [3.0, 2.4], [4.0, 2.0]], closed: false }], Prim::Free);
     app.selected = vec![arc];
     app.open_turn_spin();
-    assert!(app.turn_form.is_some());
+    assert!(app.model_tools.turn.is_some());
     let form = crate::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
     let comps = app.doc.components.len();
     assert!(app.turn_spin(form));
@@ -356,19 +356,19 @@ fn draft_is_added_as_a_new_component() {
     h.run();
     let app = h.state_mut();
     app.open_draft_model();
-    assert_eq!(app.draft_angle, Some(crate::modeltools::DRAFT_ANGLE));
+    assert_eq!(app.model_tools.draft, Some(crate::modeltools::DRAFT_ANGLE));
     let comps = app.doc.components.len();
     assert!(app.draft_model(20.0));
     assert_eq!(app.doc.components.len(), comps + 1);
     assert_eq!(app.doc.components.last().unwrap().name, "Model With 20.0° Draft");
-    assert_eq!(app.last_draft_angle, Some(20.0));
+    assert_eq!(app.model_tools.last_draft, Some(20.0));
     app.do_undo();
     assert_eq!(app.doc.components.len(), comps);
     app.doc.components.clear();
     app.model_dirty = true;
-    app.draft_angle = None;
+    app.model_tools.draft = None;
     app.open_draft_model();
-    assert!(app.draft_angle.is_none() && app.message.is_some());
+    assert!(app.model_tools.draft.is_none() && app.message.is_some());
 }
 
 #[test]
@@ -418,10 +418,10 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     // As thick as the model: nothing to slice.
     app.doc.job.thickness = top + 0.1;
     app.open_slice_model();
-    assert!(app.slice_form.is_none() && app.message.take().is_some());
+    assert!(app.model_tools.slice.is_none() && app.message.take().is_some());
     app.doc.job.thickness = top / 2.5;
     app.open_slice_model();
-    let form = app.slice_form.expect("the form opens");
+    let form = app.model_tools.slice.expect("the form opens");
     assert!(form.count >= 3 && !form.by_count);
     let (comps, layers) = (app.doc.components.len(), app.doc.layers.len());
     assert!(app.slice_model(form));
@@ -446,7 +446,7 @@ fn an_offset_model_is_added_as_a_new_component() {
     let app = h.state_mut();
     let comps = app.doc.components.len();
     app.open_offset_model();
-    assert_eq!(app.offset_form.map(|f| f.distance), Some(crate::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
+    assert_eq!(app.model_tools.offset.map(|f| f.distance), Some(crate::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
     assert!(!app.offset_model(2.0), "more than 10% of 10 inches");
     assert!(app.message.take().unwrap().contains("10%"));
     let top = app.model_top().unwrap();
@@ -461,9 +461,9 @@ fn an_offset_model_is_added_as_a_new_component() {
     assert_eq!(app.doc.components.len(), comps);
     app.doc.components.clear();
     app.model_dirty = true;
-    app.offset_form = None;
+    app.model_tools.offset = None;
     app.open_offset_model();
-    assert!(app.offset_form.is_none() && app.message.is_some(), "nothing to offset");
+    assert!(app.model_tools.offset.is_none() && app.message.is_some(), "nothing to offset");
 }
 
 #[test]
@@ -585,7 +585,7 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     h.state_mut().selected = vec![bound];
     h.state_mut().selected_comp = Some(0);
     h.state_mut().open_texture_area();
-    assert!(h.state().texture_form.is_some());
+    assert!(h.state().model_tools.texture.is_some());
     h.run();
     click(&mut h, "Apply");
     let cs = &h.state().doc.components;
@@ -596,7 +596,7 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     let m = h.state().model.clone().unwrap();
     assert_eq!(m.sample(5.0, 2.0), 0.0, "nothing outside the boundary");
     assert!((4..9).any(|y| m.sample(5.0, y as f64 + 0.5) > 0.0), "tiles inside it");
-    assert!(h.state().texture_form.is_none());
+    assert!(h.state().model_tools.texture.is_none());
     h.state_mut().do_undo();
     assert_eq!(h.state().doc.components.len(), 1);
 }
@@ -808,7 +808,7 @@ fn emboss_flattens_a_component() {
     h.state_mut().open_emboss();
     h.run();
     click(&mut h, "Apply");
-    assert!(h.state().emboss_form.is_none());
+    assert!(h.state().model_tools.emboss.is_none());
     h.state_mut().refresh_model();
     let flat = h.state().model.as_ref().unwrap().max();
     assert!(flat < tall * 0.11 && flat > 0.0, "{tall} -> {flat}");
@@ -827,7 +827,7 @@ fn two_rails_and_a_section_make_a_component() {
     let arch = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     h.state_mut().selected = vec![a, b, arch];
     h.state_mut().open_two_rail_sweep();
-    let form = h.state().sweep_form.clone().unwrap();
+    let form = h.state().model_tools.sweep.clone().unwrap();
     assert_eq!(form.rails, vec![a, b]);
     assert_eq!(form.sections, vec![arch]);
     assert!(form.scale_with_width && form.between_spans && !form.fill_centre && !form.exact_height, "the starting choices");
@@ -849,7 +849,7 @@ fn a_section_extruded_along_a_rail_makes_a_component() {
     let bump = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
     h.state_mut().selected = vec![rail, bump];
     h.state_mut().open_extrude();
-    let form = h.state().extrude_form.clone().unwrap();
+    let form = h.state().model_tools.extrude.clone().unwrap();
     assert_eq!((form.rails.clone(), form.sections.clone()), (vec![rail], vec![bump]));
     assert!(form.sharp_corners && !form.weave && (form.under - 0.7).abs() < 1e-9 && (form.over - 1.3).abs() < 1e-9);
     h.run();

@@ -1048,7 +1048,7 @@ impl App {
             self.open_sculpt();
         }
         if ui.push_id(crate::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
-            self.smooth_form = Some(crate::modeltools::SmoothForm::default());
+            self.model_tools.smooth = Some(crate::modeltools::SmoothForm::default());
         }
         let comp = self.selected_comp.is_some();
         if ui.push_id(crate::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner {

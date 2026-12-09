@@ -172,7 +172,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "smooth" => {
             app.load_sample();
             app.selected_comp = Some(0);
-            app.smooth_form = Some(modeltools::SmoothForm::default());
+            app.model_tools.smooth = Some(modeltools::SmoothForm::default());
             app.view3d = false;
         }
         "modeltrim" => {
@@ -204,10 +204,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             );
             app.selected = vec![a, b, section];
             app.open_extrude();
-            if let Some(mut f) = app.extrude_form.clone() {
+            if let Some(mut f) = app.model_tools.extrude.clone() {
                 f.weave = true;
                 app.extrude(&f);
-                app.extrude_form = Some(f);
+                app.model_tools.extrude = Some(f);
             }
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
@@ -243,9 +243,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected = vec![wave];
             app.open_extrude();
             app.selected_comp = Some(0);
-            if let Some(f) = app.extrude_form.clone() {
+            if let Some(f) = app.model_tools.extrude.clone() {
                 app.extrude(&f);
-                app.extrude_form = Some(f);
+                app.model_tools.extrude = Some(f);
             }
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
@@ -529,10 +529,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             );
             app.selected = vec![o1, i1, moulding];
             app.open_two_rail_sweep();
-            if let Some(mut f) = app.sweep_form.clone() {
+            if let Some(mut f) = app.model_tools.sweep.clone() {
                 f.rails.extend([o2, i2]);
                 app.two_rail_sweep(&f);
-                app.sweep_form = Some(f);
+                app.model_tools.sweep = Some(f);
             }
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
@@ -551,10 +551,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             );
             app.selected = vec![outer, inner, moulding];
             app.open_two_rail_sweep();
-            if let Some(mut f) = app.sweep_form.clone() {
+            if let Some(mut f) = app.model_tools.sweep.clone() {
                 f.fill_centre = true;
                 app.two_rail_sweep(&f);
-                app.sweep_form = Some(f);
+                app.model_tools.sweep = Some(f);
             }
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
@@ -1615,7 +1615,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             );
             app.selected = vec![arc];
             app.open_turn_spin();
-            if let Some(form) = app.turn_form {
+            if let Some(form) = app.model_tools.turn {
                 app.turn_spin(form);
             }
             app.view3d = true;
