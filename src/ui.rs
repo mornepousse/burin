@@ -3706,6 +3706,7 @@ impl App {
                         ui.label(crate::i18n::tr("Tabs per shape"));
                         count_box(ui, &mut op.tab_count, 44.0);
                     });
+                    ui.checkbox(&mut op.tabs_off_corners, crate::i18n::tr("Keep them off corners and curves")).on_hover_text(crate::i18n::tr("Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily."));
                 } else {
                     ui.label(RichText::new(tf!("{} tabs put on the shapes", op.tab_spots.len())).size(11.5).color(MUTED()));
                 }

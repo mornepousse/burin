@@ -2439,4 +2439,7 @@ pub const FR: &[(&str, &str)] = &[
     // 3D finishing with several tools.
     ("Larger tools finish first", "Des outils plus gros finissent d'abord"),
     ("{} [Tool {}: {}]", "{} [Outil {} : {}]"),
+    // Tabs kept off corners.
+    ("Keep them off corners and curves", "Les écarter des coins et des courbes"),
+    ("Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.", "Chaque attache va sur le côté droit le plus proche, loin de ses coins : elle tient mieux et s'enlève plus proprement."),
 ];

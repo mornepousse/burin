@@ -385,6 +385,9 @@ pub struct Op {
     pub tab_length: f64,
     pub tab_thickness: f64,
     pub tab_count: usize,
+    /// Tabs spread evenly are moved off corners and curves, onto the nearest straight side.
+    #[serde(default)]
+    pub tabs_off_corners: bool,
     /// Where the tabs were put on the drawing, kept with each shape: each tab is centred on the loop at the point nearest one of these.
     /// None: `tab_count` tabs evenly spaced.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -828,7 +831,8 @@ fn along(route: &[P], mut s: f64) -> P {
 /// after, for one across the start).
 fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
     let mids: Vec<f64> = if op.tab_spots.is_empty() {
-        (0..op.tab_count).map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(1e-12))).collect()
+        let even: Vec<f64> = (0..op.tab_count).map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(1e-12))).collect();
+        if op.tabs_off_corners { off_corners(pts, total, &even, tab_reach(op), op.tool.dia) } else { even }
     } else {
         // The drawing's tabs on this loop: those no further from it than the cut is from its
         // shape, at the place on the loop nearest each.
@@ -842,6 +846,63 @@ fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
         }
     }
     out
+}
+
+/// Evenly spaced tab places (`even`, distances round the closed loop `pts`) moved to the nearest
+/// place on a straight side, clear of its corners by `clear` and long enough for the tab: a tab
+/// on a corner or a curve holds badly and is hard to clean off. Sides that run on in nearly the
+/// same direction count as one. A place with no straight side near enough (a circle) stays.
+/// Other CAM programs place their tabs this way.
+fn off_corners(pts: &[P], total: f64, even: &[f64], tab: f64, clear: f64) -> Vec<f64> {
+    let n = pts.len();
+    if n < 3 || total <= 0.0 {
+        return even.to_vec();
+    }
+    // The straight stretches: runs of pieces turning less than 3 degrees from one to the next.
+    let dir = |i: usize| {
+        let (a, b) = (pts[i], pts[(i + 1) % n]);
+        (b[1] - a[1]).atan2(b[0] - a[0])
+    };
+    let turn = |i: usize| {
+        let d = dir(i) - dir((i + n - 1) % n);
+        (d + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI
+    };
+    let len = |i: usize| (pts[(i + 1) % n][0] - pts[i][0]).hypot(pts[(i + 1) % n][1] - pts[i][1]);
+    let mut start_at = vec![0.0; n + 1];
+    for i in 0..n {
+        start_at[i + 1] = start_at[i] + len(i);
+    }
+    let mut good: Vec<(f64, f64)> = Vec::new();
+    let mut i = 0;
+    while i < n {
+        let (from, mut length) = (start_at[i], len(i));
+        let mut j = i + 1;
+        while j < n && turn(j).abs() < 3f64.to_radians() {
+            length += len(j);
+            j += 1;
+        }
+        let (a, b) = (from + clear + tab / 2.0, from + length - clear - tab / 2.0);
+        if b >= a {
+            good.push((a, b));
+        }
+        i = j;
+    }
+    if good.is_empty() {
+        return even.to_vec();
+    }
+    let gap = |a: f64, b: f64| {
+        let d = (a - b).rem_euclid(total);
+        d.min(total - d)
+    };
+    let mut placed: Vec<f64> = Vec::new();
+    for &want in even {
+        // The nearest place on a straight stretch, then whether it's free of the tabs already placed.
+        let mut options: Vec<f64> = good.iter().flat_map(|&(a, b)| [want.clamp(a, b), a, b]).collect();
+        options.sort_by(|x, y| gap(*x, want).total_cmp(&gap(*y, want)));
+        let pick = options.into_iter().find(|s| placed.iter().all(|p| gap(*p, *s) > tab * 1.5)).filter(|s| gap(*s, want) < total / even.len().max(1) as f64 / 2.0);
+        placed.push(pick.unwrap_or(want));
+    }
+    placed
 }
 
 /// `count` tabs on each closed shape, spread evenly along it from its start, as Burin spaces them
@@ -5769,6 +5830,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         tab_length: 0.5 * unit,
         tab_thickness: 0.125 * unit,
         tab_count: 4,
+        tabs_off_corners: true,
         tab_spots: Vec::new(),
         ramp: false,
         ramp_distance: 1.0 * k,
@@ -6370,6 +6432,29 @@ mod tests {
         // And down to its bottom, 0.2 below the flat, where the larger ball reaches 0.007 at most.
         let lowest = rest.iter().map(|p| p[2]).fold(0.0, f64::min);
         assert!((lowest + 0.2).abs() < 0.01, "{lowest}");
+    }
+
+    /// Tabs spread evenly from the middle of a side would sit on the corners: they move to the
+    /// sides, clear of the corners; on a circle there is no corner to avoid and they stay.
+    #[test]
+    fn spread_tabs_keep_off_corners_and_curves() {
+        let square = vec![[5.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0], [0.0, 0.0]];
+        let even = [5.0, 15.0, 25.0, 35.0];
+        let moved = off_corners(&square, 40.0, &even, 1.0, 1.0);
+        assert_eq!(moved.len(), 4);
+        // Every corner is at a multiple of 10 from 5: each tab is 1.5 at least from one.
+        for s in &moved {
+            let from_corner = ((s - 5.0).rem_euclid(10.0)).min(10.0 - (s - 5.0).rem_euclid(10.0));
+            assert!(from_corner >= 1.5 - 1e-9, "{s} is {from_corner} from a corner: {moved:?}");
+        }
+        // Each stays near where it was meant to be, and no two together.
+        for (s, want) in moved.iter().zip(even) {
+            assert!((s - want).abs() <= 1.5 + 1e-9, "{s} vs {want}");
+        }
+        let circle: Vec<P> = (0..72).map(|k| { let a = k as f64 * std::f64::consts::TAU / 72.0; [5.0 * a.cos(), 5.0 * a.sin()] }).collect();
+        let round = std::f64::consts::TAU * 5.0;
+        let spots = [round / 8.0, round * 3.0 / 8.0];
+        assert_eq!(off_corners(&circle, round, &spots, 0.5, 0.25), spots.to_vec(), "a circle keeps them");
     }
 
     #[test]
