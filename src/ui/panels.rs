@@ -2889,7 +2889,7 @@ impl App {
         if let Some((target, mut tool)) = self.picked_tool.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key) {
-                crate::rates::use_for(&mut tool, m);
+                crate::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
             }
             let tool = tool.in_units(self.doc.job.units == Units::Mm);
             if target == 0 {
@@ -3462,6 +3462,8 @@ impl App {
             .and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m))
             .unwrap_or(0);
         let chosen_before = chosen;
+        // The CNC machine in use, whose own rates a tool may keep.
+        let machine: Option<String> = self.machine_in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
         let keep_to: Option<String> = self.tools_for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
@@ -3715,20 +3717,34 @@ impl App {
                         }
                     });
                     let material = crate::rates::MATERIALS[chosen];
+                    // Kept for the machine in use alone, when asked.
+                    let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
                     if chosen != before {
-                        crate::rates::use_for(t, material);
+                        crate::rates::use_for(t, material, machine.as_deref());
                     }
+                    if let Some(name) = machine.as_deref() {
+                        ui.checkbox(&mut on_machine, tf!("Only on {}", name)).on_hover_text(crate::i18n::tr("The rates kept are this machine's own: the other machines go on with those kept for any machine."));
+                    }
+                    let only_on = machine.as_deref().filter(|_| on_machine);
                     ui.horizontal_wrapped(|ui| {
                         if ui.button(tf!("Keep for {}", material.name())).on_hover_text(crate::i18n::tr("These rates become this tool's own for this material: choosing the material again, or this tool while cutting it, brings them back.")).clicked() {
-                            crate::rates::keep_for(t, material);
+                            crate::rates::keep_for(t, material, only_on);
                         }
-                        let kept: Vec<&str> = crate::rates::MATERIALS.iter().filter(|m| t.for_materials.iter().any(|r| r.material == m.key())).map(|m| m.name()).collect();
+                        let kept: Vec<String> = t
+                            .for_materials
+                            .iter()
+                            .filter_map(|r| {
+                                let name = crate::rates::Material::from_key(&r.material)?.name();
+                                Some(if r.machine.is_empty() { name.to_string() } else { format!("{name} ({})", r.machine) })
+                            })
+                            .collect();
                         if !kept.is_empty() {
                             ui.label(RichText::new(tf!("Kept for: {}", kept.join(", "))).size(11.5).color(theme::MUTED()));
                         }
                     });
                     ui.data_mut(|d| {
                         d.insert_temp(memory.with("flutes"), flutes);
+                        d.insert_temp(memory.with("on-machine"), on_machine);
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {

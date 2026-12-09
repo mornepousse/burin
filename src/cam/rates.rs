@@ -68,10 +68,13 @@ impl Material {
     }
 }
 
-/// A tool's own rates for one material, kept with the tool, in its unit.
+/// A tool's own rates for one material, kept with the tool, in its unit; on one CNC machine only
+/// when `machine` names it.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MaterialRates {
     pub material: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub machine: String,
     pub feed: f64,
     pub plunge: f64,
     pub rpm: f64,
@@ -79,23 +82,27 @@ pub struct MaterialRates {
     pub stepover: f64,
 }
 
-/// Keeps the tool's present rates as its own for `material`, in place of any it had.
-pub fn keep_for(tool: &mut Tool, material: Material) {
+/// Keeps the tool's present rates as its own for `material`, on `machine` only when one is given,
+/// in place of any it had for the same.
+pub fn keep_for(tool: &mut Tool, material: Material, machine: Option<&str>) {
     let rates = MaterialRates {
         material: material.key().into(),
+        machine: machine.unwrap_or_default().into(),
         feed: tool.feed,
         plunge: tool.plunge,
         rpm: tool.rpm,
         pass_depth: tool.pass_depth,
         stepover: tool.stepover,
     };
-    tool.for_materials.retain(|r| r.material != rates.material);
+    tool.for_materials.retain(|r| r.material != rates.material || r.machine != rates.machine);
     tool.for_materials.push(rates);
 }
 
-/// Puts the tool's own rates for `material` back, when it has some: whether it did.
-pub fn use_for(tool: &mut Tool, material: Material) -> bool {
-    let Some(r) = tool.for_materials.iter().find(|r| r.material == material.key()).cloned() else { return false };
+/// Puts the tool's own rates for `material` back, when it has some: those for `machine` first,
+/// then those for any machine. Whether it did.
+pub fn use_for(tool: &mut Tool, material: Material, machine: Option<&str>) -> bool {
+    let kept = |on: &str| tool.for_materials.iter().find(|r| r.material == material.key() && r.machine == on).cloned();
+    let Some(r) = machine.filter(|m| !m.is_empty()).and_then(kept).or_else(|| kept("")) else { return false };
     (tool.feed, tool.plunge, tool.rpm, tool.pass_depth, tool.stepover) = (r.feed, r.plunge, r.rpm, r.pass_depth, r.stepover);
     true
 }
@@ -159,21 +166,44 @@ mod own_rates_tests {
     fn a_tool_keeps_its_own_rates_for_each_material() {
         let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
         (t.feed, t.plunge, t.rpm) = (2000.0, 600.0, 18000.0);
-        keep_for(&mut t, Material::Mdf);
+        keep_for(&mut t, Material::Mdf, None);
         (t.feed, t.plunge, t.rpm) = (900.0, 300.0, 16000.0);
-        keep_for(&mut t, Material::Hardwood);
-        assert!(use_for(&mut t, Material::Mdf));
+        keep_for(&mut t, Material::Hardwood, None);
+        assert!(use_for(&mut t, Material::Mdf, None));
         assert_eq!((t.feed, t.plunge, t.rpm), (2000.0, 600.0, 18000.0));
-        assert!(!use_for(&mut t, Material::Aluminium), "none kept for it: left as they are");
+        assert!(!use_for(&mut t, Material::Aluminium, None), "none kept for it: left as they are");
         assert_eq!(t.feed, 2000.0);
         // Kept again for the same material: replaced, not added.
-        keep_for(&mut t, Material::Mdf);
+        keep_for(&mut t, Material::Mdf, None);
         assert_eq!(t.for_materials.len(), 2);
         // In inches, its own rates follow.
         let inch = t.in_units(false);
         let mut back = inch.clone();
-        assert!(use_for(&mut back, Material::Hardwood));
+        assert!(use_for(&mut back, Material::Hardwood, None));
         assert!((back.feed - 900.0 / 25.4).abs() < 1e-9 && back.rpm == 16000.0);
         assert_eq!(Material::from_key("mdf"), Some(Material::Mdf));
+    }
+
+    #[test]
+    fn a_machines_own_rates_come_before_those_for_any_machine() {
+        let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        t.feed = 1000.0;
+        keep_for(&mut t, Material::Mdf, None);
+        t.feed = 2500.0;
+        keep_for(&mut t, Material::Mdf, Some("Big router"));
+        assert_eq!(t.for_materials.len(), 2, "both kept");
+        assert!(use_for(&mut t, Material::Mdf, Some("Small mill")));
+        assert_eq!(t.feed, 1000.0, "another machine: those for any machine");
+        assert!(use_for(&mut t, Material::Mdf, Some("Big router")));
+        assert_eq!(t.feed, 2500.0);
+        assert!(use_for(&mut t, Material::Mdf, None));
+        assert_eq!(t.feed, 1000.0, "no machine: those for any");
+        // Only for a machine: other machines keep their rates as they are.
+        let mut only = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        only.feed = 700.0;
+        keep_for(&mut only, Material::Mdf, Some("Big router"));
+        only.feed = 1.0;
+        assert!(!use_for(&mut only, Material::Mdf, Some("Small mill")));
+        assert_eq!(only.feed, 1.0);
     }
 }

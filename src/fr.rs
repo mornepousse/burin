@@ -2516,6 +2516,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Choose your machine's format", "Choisissez le format de votre machine"),
     ("Pick the format your machine reads before the first file: Burin doesn't choose one for you, and remembers yours for next time.", "Choisissez le format que lit votre machine avant le premier fichier : Burin n'en choisit pas à votre place, et retient le vôtre pour la prochaine fois."),
     ("Choose your machine's format first, in the Machine file panel.", "Choisissez d'abord le format de votre machine, dans le panneau Fichier machine."),
+    ("Only on {}", "Seulement sur {}"),
+    ("The rates kept are this machine's own: the other machines go on with those kept for any machine.", "Les vitesses gardées sont celles de cette machine : les autres machines gardent celles valables pour toutes."),
     ("Used lately", "Utilisés récemment"),
     // A tool's own rates for each material.
     ("Keep for {}", "Garder pour {}"),

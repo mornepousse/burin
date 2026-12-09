@@ -3005,7 +3005,7 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     let mut h = square_with_profile();
     let mut tool = h.state().doc.tools[0].clone();
     tool.feed = 77.0;
-    crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf);
+    crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf, None);
     tool.feed = 11.0;
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
@@ -3022,13 +3022,46 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     assert!((op.tool.feed - 77.0 * k).abs() < 1e-9, "{}", op.tool.feed);
 }
 
+/// With a CNC machine in use, a tool's rates kept for that machine win over those for any machine;
+/// the tool list offers to keep them for it alone.
+#[test]
+fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
+    let mut h = square_with_profile();
+    let mut tool = h.state().doc.tools[0].clone();
+    tool.feed = 77.0;
+    crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf, None);
+    tool.feed = 99.0;
+    crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf, Some("Big router"));
+    tool.feed = 11.0;
+    h.state_mut().machines.push(crate::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
+    h.state_mut().machine_chosen = Some(0);
+    h.state_mut().doc.cut_material = Some("mdf".into());
+    h.state_mut().edit_toolpath();
+    h.state_mut().picked_tool = Some((0, tool));
+    h.run();
+    let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
+    let k = if op.tool.metric == h.state().doc.tools[0].metric {
+        1.0
+    } else if op.tool.metric {
+        25.4
+    } else {
+        1.0 / 25.4
+    };
+    assert!((op.tool.feed - 99.0 * k).abs() < 1e-9, "{}", op.tool.feed);
+    // The tool list has the choice.
+    h.state_mut().right = RightMode::List;
+    h.state_mut().open_tool_list(None);
+    h.run();
+    h.get_by_label("Only on Big router");
+}
+
 /// The tool list can show only the tools set for the job's material.
 #[test]
 fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
     let mut h = square_with_profile();
     h.state_mut().doc.cut_material = Some("mdf".into());
     let names: Vec<String> = h.state().doc.tools.iter().map(|t| t.name.clone()).collect();
-    crate::rates::keep_for(&mut h.state_mut().doc.tools[1], crate::rates::Material::Mdf);
+    crate::rates::keep_for(&mut h.state_mut().doc.tools[1], crate::rates::Material::Mdf, None);
     h.state_mut().open_tool_list(None);
     h.run();
     assert!(h.query_by_label(&names[2]).is_some(), "every tool at first");
