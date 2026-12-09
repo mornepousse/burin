@@ -560,6 +560,8 @@ impl Rings<'_> {
     /// the start is within 1.001 stepovers, or further when the straight way crosses none of `walls`.
     /// Never closer to a wall than the tool's radius.
     /// `at`: where the ring is to start, its point nearest there; None for its point nearest the tool.
+    // Each argument is one thing about this one ring; a struct for them would serve this call alone.
+    #[allow(clippy::too_many_arguments)]
     fn cut_ring(&self, e: &mut Emit, ring: Vec<P>, z: f64, from: f64, link: Link, walls: &[&[P]], at: Option<P>) {
         let ramp = (self.op.ramp && self.op.ramp_distance > 0.0).then_some(from);
         let last = e.last();
