@@ -550,6 +550,62 @@ impl Default for Doc {
     }
 }
 
+/// The format of project files. Raised when a project this Burin saves can't be read right by an
+/// older one; 1 is the first that says it (files from before count as 0).
+pub const FORMAT: u32 = 1;
+
+/// Why a project's text couldn't be opened.
+#[derive(Debug, PartialEq)]
+pub enum Unreadable {
+    /// Saved by a newer Burin, in a format this one doesn't know: reading it could lose what it holds.
+    Newer { format: u32, written_by: String },
+    NotAProject,
+}
+
+impl Unreadable {
+    /// What to tell the person about the file at `path`.
+    pub fn say(&self, path: &std::path::Path) -> String {
+        match self {
+            Unreadable::Newer { written_by, .. } if !written_by.is_empty() => {
+                tf!("{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.", path.display(), written_by, env!("CARGO_PKG_VERSION"))
+            }
+            Unreadable::Newer { .. } => tf!("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", path.display(), env!("CARGO_PKG_VERSION")),
+            Unreadable::NotAProject => tf!("{} is not a project made by this program.", path.display()),
+        }
+    }
+}
+
+impl Doc {
+    /// The project as its file holds it: the format and the Burin that wrote it first, then the
+    /// project itself.
+    pub fn to_text(&self) -> Result<String, String> {
+        #[derive(Serialize)]
+        struct Written<'a> {
+            format: u32,
+            written_by: &'static str,
+            #[serde(flatten)]
+            doc: &'a Doc,
+        }
+        serde_json::to_string(&Written { format: FORMAT, written_by: env!("CARGO_PKG_VERSION"), doc: self }).map_err(|e| e.to_string())
+    }
+
+    /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
+    pub fn from_text(text: &str) -> Result<Doc, Unreadable> {
+        #[derive(Deserialize)]
+        struct Stamp {
+            #[serde(default)]
+            format: u32,
+            #[serde(default)]
+            written_by: String,
+        }
+        let stamp: Stamp = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
+        if stamp.format > FORMAT {
+            return Err(Unreadable::Newer { format: stamp.format, written_by: stamp.written_by });
+        }
+        serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)
+    }
+}
+
 impl Doc {
     /// The machine settings with the home position as a place on the job. It's held measured from
     /// the X/Y zero, so that it goes along when the zero moves.
@@ -2588,7 +2644,7 @@ impl App {
     }
 
     pub fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
-        let text = serde_json::to_string(&self.doc).map_err(|e| e.to_string())?;
+        let text = self.doc.to_text()?;
         if crate::platform::WEB {
             // A download: the browser keeps it, and there's nothing on disk to back up or replace.
             crate::platform::write(&path, text).map_err(|e| tf!("Could not save {}: {e}", path.display()))?;
@@ -2884,8 +2940,7 @@ impl App {
             return self.open_project(&path);
         }
         let text = crate::platform::read_to_string(&path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-        let doc: Doc = serde_json::from_str(&text)
-            .map_err(|_| tf!("{} is not a project made by this program.", path.display()))?;
+        let doc = Doc::from_text(&text).map_err(|why| why.say(&path))?;
         // Notes starting with a dot ask to be read each time the job is opened.
         self.notes_open = doc.notes.starts_with('.');
         self.doc = doc;
@@ -5286,5 +5341,106 @@ mod tests {
             let p = clipart_shape(name);
             assert!(p[0].closed && geom::signed_area(&p[0].pts).abs() > 0.2, "{name}");
         }
+    }
+}
+
+#[cfg(test)]
+mod file_format_tests {
+    use super::*;
+    use std::path::Path;
+
+    /// testdata/: one invented project per released version, never a real job.
+    fn testdata() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata")
+    }
+
+    /// A small invented project: a circle cut round, a rectangle pocketed, and a text.
+    fn sample() -> App {
+        let mut a = App::default();
+        a.new_file();
+        a.confirm_job();
+        let circle = Prim::Circle { c: [3.0, 3.0], r: 1.5 };
+        let round = a.doc.add_vector(circle.paths(), circle);
+        let rect = Prim::Rect { c: [7.0, 6.0], w: 3.0, h: 2.0, corner: 0.25 };
+        let pocket = a.doc.add_vector(rect.paths(), rect);
+        let text = Prim::Text { at: [2.0, 8.0], height: 0.8, text: "Burin".into(), style: Default::default() };
+        a.doc.add_vector(text.paths(), text);
+        a.selected = vec![round];
+        a.start_op(crate::toolpath::OpKind::Profile);
+        a.calculate_op();
+        a.selected = vec![pocket];
+        a.start_op(crate::toolpath::OpKind::Pocket);
+        a.calculate_op();
+        a.doc.notes = "An invented project for the file format tests.".into();
+        a
+    }
+
+    /// Writes this version's sample, once per release:
+    /// BURIN_WRITE_SAMPLE=1 cargo test --release write_the_sample -- --ignored
+    /// (BURIN_WRITE_SAMPLE=unstamped writes it as files were before format numbers.)
+    #[test]
+    #[ignore]
+    fn write_the_sample_project_of_this_version() {
+        let Ok(how) = std::env::var("BURIN_WRITE_SAMPLE") else { return };
+        let a = sample();
+        let text = if how == "unstamped" { serde_json::to_string(&a.doc).unwrap() } else { a.doc.to_text().unwrap() };
+        let file = testdata().join(format!("project-{}.burin", env!("CARGO_PKG_VERSION")));
+        std::fs::create_dir_all(testdata()).unwrap();
+        std::fs::write(&file, text).unwrap();
+    }
+
+    #[test]
+    fn every_sample_project_of_a_released_version_still_opens() {
+        let mut seen = 0;
+        for entry in std::fs::read_dir(testdata()).expect("testdata/ is in the repository") {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "burin") {
+                continue;
+            }
+            let mut a = App::default();
+            a.open_path(path.clone()).unwrap_or_else(|why| panic!("{why}"));
+            let name = path.display();
+            assert_eq!(a.doc.vectors.len(), 3, "{name}");
+            assert!(a.doc.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { text, .. } if text == "Burin")), "{name}");
+            assert_eq!(a.doc.toolpaths.len(), 2, "{name}");
+            for tp in &a.doc.toolpaths {
+                assert!(tp.moves.iter().any(|m| !m.rapid), "{name}: {} is worked out again", tp.op.name);
+            }
+            assert!(a.doc.notes.contains("invented"), "{name}");
+            seen += 1;
+        }
+        assert!(seen >= 1, "no sample project in testdata/");
+    }
+
+    #[test]
+    fn a_saved_project_says_its_format_and_who_wrote_it_first() {
+        let text = sample().doc.to_text().unwrap();
+        assert!(text.starts_with(&format!("{{\"format\":{FORMAT},\"written_by\":\"{}\",", env!("CARGO_PKG_VERSION"))), "{}", &text[..80]);
+        let back = Doc::from_text(&text).unwrap();
+        assert_eq!(back.vectors.len(), 3);
+    }
+
+    #[test]
+    fn a_project_from_a_newer_burin_is_refused_with_a_reason() {
+        let text = sample().doc.to_text().unwrap().replacen(&format!("\"format\":{FORMAT}"), &format!("\"format\":{}", FORMAT + 1), 1).replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1);
+        let why = Doc::from_text(&text).unwrap_err();
+        assert_eq!(why, Unreadable::Newer { format: FORMAT + 1, written_by: "99.0.0".into() });
+        let said = why.say(Path::new("job.burin"));
+        assert!(said.contains("99.0.0") && said.contains("newer"), "{said}");
+        // And the project open stays as it was.
+        let mut a = sample();
+        let file = std::env::temp_dir().join(format!("burin-newer-{}.burin", std::process::id()));
+        std::fs::write(&file, &text).unwrap();
+        assert!(a.open_path(file.clone()).unwrap_err().contains("newer"));
+        assert_eq!(a.doc.toolpaths.len(), 2);
+        let _ = std::fs::remove_file(file);
+    }
+
+    #[test]
+    fn files_from_before_format_numbers_and_other_files_are_told_apart() {
+        let old = serde_json::to_string(&sample().doc).unwrap();
+        assert!(Doc::from_text(&old).is_ok(), "a file with no format number is format 0");
+        assert_eq!(Doc::from_text("not a project").unwrap_err(), Unreadable::NotAProject);
+        assert_eq!(Doc::from_text("{\"format\":1}").unwrap_err(), Unreadable::NotAProject);
     }
 }

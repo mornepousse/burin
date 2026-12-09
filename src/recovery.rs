@@ -36,7 +36,7 @@ pub fn remove(data: &Path) {
 /// Written beside it first, so that a crash while writing leaves the last good copy.
 pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
     std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
-    let text = serde_json::to_string(doc).map_err(|e| e.to_string())?;
+    let text = doc.to_text()?;
     let beside = data.join("recovery.saving");
     crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
     std::fs::rename(&beside, data.join(COPY)).map_err(|e| e.to_string())?;
@@ -78,7 +78,7 @@ impl App {
     /// Back to where the work was: unsaved, and still under its own file's name.
     pub fn restore_recovery(&mut self, found: &Found) -> Result<(), String> {
         let text = crate::platform::read_to_string(&found.file).map_err(|e| e.to_string())?;
-        let doc: Doc = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let doc = Doc::from_text(&text).map_err(|why| why.say(&found.file))?;
         self.doc = doc;
         self.reset_state();
         self.screen = Screen::Work;

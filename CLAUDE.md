@@ -25,6 +25,9 @@ states are in `open_state` (src/main.rs).
   imports the core modules at its root, so `crate::geom` and the like work there as before.
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
   program's tests run. Helpers both need are compiled always (see `crv3d::tests`).
+  So a guard that keeps tests from opening windows or starting programs belongs in the
+  program, not the core: file dialogs are swapped for a silent one by `mod platform` in
+  src/main.rs. Tests must never put a window on the person's screen.
 - `App` is already too big. A new feature adds one field to `App`, of its own state type, and
   its calculation lives in the core without egui.
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
@@ -55,3 +58,6 @@ states are in `open_state` (src/main.rs).
 
 - Commit author: `mornepousse <48982737+mornepousse@users.noreply.github.com>`.
 - Nothing is pushed or released unless the person asks for it.
+- At each release, add the version's sample project to testdata/ (see testdata/README.md).
+- When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
+  (src/app.rs): older versions then refuse it with a clear message instead of losing parts.

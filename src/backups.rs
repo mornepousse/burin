@@ -204,7 +204,7 @@ impl App {
     pub fn open_version(&mut self, version: &Version) -> Result<(), String> {
         let project = self.path.clone();
         let text = crate::platform::read_to_string(&version.file).map_err(|e| e.to_string())?;
-        let doc: Doc = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let doc = Doc::from_text(&text).map_err(|why| why.say(&version.file))?;
         self.checkpoint();
         self.doc = doc;
         self.reset_state();

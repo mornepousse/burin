@@ -29,3 +29,6 @@ dist-site
 /.backup/
 /essais/
 /site/propositions/
+
+# Invented projects, one per released version, read back by a test
+!/testdata/*.burin

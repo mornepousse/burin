@@ -1323,6 +1323,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Pocket", "Poche"),
     ("{shapes} shapes on {layers} layers, {toolpaths} toolpaths.", "{shapes} formes sur {layers} calques, {toolpaths} parcours."),
     ("{} is not a project made by this program.", "{} n'est pas un projet créé par ce programme."),
+    ("{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.", "{} a été enregistré par Burin {}, plus récent que celui-ci ({}). Mettez Burin à jour pour l'ouvrir."),
+    ("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", "{} a été enregistré par un Burin plus récent que celui-ci ({}). Mettez Burin à jour pour l'ouvrir."),
     ("Opened {}", "Ouvert : {}"),
     ("Type some text first.", "Saisissez d'abord un texte."),
     ("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.", "Une règle sur cette forme a conservé sa taille. Changez la cote de la règle, ou retirez-la."),
