@@ -1516,12 +1516,8 @@ pub struct App {
     pub persona: Persona,
     /// What the two panels held last frame, to switch workspace when that changes.
     pub persona_seen: (u8, u8),
-    /// The command search (Ctrl+K): open, what's typed, which line is chosen.
-    pub palette_open: bool,
-    pub palette_query: String,
-    pub palette_pick: usize,
-    /// An action asked for by the command search, done as its key would do it.
-    pub forced_action: Option<crate::keys::Action>,
+    /// The command search (Ctrl+K).
+    pub palette: crate::palette::PaletteState,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -2032,10 +2028,7 @@ impl Default for App {
             // The tests see both sides at once, as most were written that way.
             persona: if cfg!(test) { Persona::Both } else { Persona::Design },
             persona_seen: (0, 0),
-            palette_open: false,
-            palette_query: String::new(),
-            palette_pick: 0,
-            forced_action: None,
+            palette: Default::default(),
             inspector_editing: false,
             inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),

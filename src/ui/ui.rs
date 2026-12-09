@@ -1977,7 +1977,7 @@ impl App {
         }
         let keys = self.keys;
         // An action chosen in the command search counts as its key pressed.
-        let forced = self.forced_action.take();
+        let forced = self.palette.action.take();
         let fired = |action: Action| forced == Some(action) || ctx.input(|i| keys.fired(action, i));
         if !self.view3d {
             if fired(Action::Group) {

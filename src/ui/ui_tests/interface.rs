@@ -643,13 +643,13 @@ fn the_command_search_finds_and_does_a_command() {
     click(&mut h, "OK");
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
     h.run();
-    assert!(h.state().palette_open, "Ctrl+K opens it");
-    h.state_mut().palette_query = "circle".into();
+    assert!(h.state().palette.open, "Ctrl+K opens it");
+    h.state_mut().palette.query = "circle".into();
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
     h.run();
-    assert!(!h.state().palette_open, "closed once done");
+    assert!(!h.state().palette.open, "closed once done");
     assert!(matches!(h.state().left, LeftForm::Draw(_)), "the circle form is open: {:?}", std::mem::discriminant(&h.state().left));
 }
 

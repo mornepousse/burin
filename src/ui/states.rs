@@ -749,8 +749,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             circle(app);
-            app.palette_open = true;
-            app.palette_query = "po".into();
+            app.palette.open = true;
+            app.palette.query = "po".into();
         }
         "toolgroups" => {
             app.new_file();

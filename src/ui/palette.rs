@@ -83,10 +83,21 @@ pub fn matching(query: &str) -> Vec<(Command, String)> {
 /// The most lines shown at once.
 const SHOWN: usize = 10;
 
+/// The command search (Ctrl+K).
+#[derive(Default)]
+pub struct PaletteState {
+    /// The command search (Ctrl+K): open, what's typed, which line is chosen.
+    pub open: bool,
+    pub query: String,
+    pub pick: usize,
+    /// An action asked for by the command search, done as its key would do it.
+    pub action: Option<crate::keys::Action>,
+}
+
 impl App {
     pub(crate) fn run_command(&mut self, command: Command) {
         match command {
-            Command::Act(action) => self.forced_action = Some(action),
+            Command::Act(action) => self.palette.action = Some(action),
             Command::Toolpath(kind) => {
                 self.set_persona(Persona::Machining);
                 self.start_op(kind);
@@ -106,15 +117,15 @@ impl App {
     }
 
     pub(crate) fn palette_window(&mut self, ctx: &egui::Context) {
-        if self.screen == Screen::Work && !self.palette_open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
-            self.palette_open = true;
-            self.palette_query.clear();
-            self.palette_pick = 0;
+        if self.screen == Screen::Work && !self.palette.open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
+            self.palette.open = true;
+            self.palette.query.clear();
+            self.palette.pick = 0;
         }
-        if !self.palette_open {
+        if !self.palette.open {
             return;
         }
-        let found = matching(&self.palette_query);
+        let found = matching(&self.palette.query);
         let (up, down, enter, escape) = ctx.input_mut(|i| {
             (
                 i.consume_key(egui::Modifiers::NONE, Key::ArrowUp),
@@ -125,13 +136,13 @@ impl App {
         });
         let last = found.len().min(SHOWN).saturating_sub(1);
         if down {
-            self.palette_pick = (self.palette_pick + 1).min(last);
+            self.palette.pick = (self.palette.pick + 1).min(last);
         }
         if up {
-            self.palette_pick = self.palette_pick.saturating_sub(1);
+            self.palette.pick = self.palette.pick.saturating_sub(1);
         }
-        self.palette_pick = self.palette_pick.min(last);
-        let mut chosen = if enter { found.get(self.palette_pick).map(|f| f.0) } else { None };
+        self.palette.pick = self.palette.pick.min(last);
+        let mut chosen = if enter { found.get(self.palette.pick).map(|f| f.0) } else { None };
         let keys = self.keys;
         let top = ctx.content_rect().top() + 70.0;
         egui::Window::new(tr("Find a command"))
@@ -143,18 +154,18 @@ impl App {
             .anchor(Align2::CENTER_TOP, [0.0, top])
             .show(ctx, |ui| {
                 let field = ui.add(
-                    egui::TextEdit::singleline(&mut self.palette_query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY),
+                    egui::TextEdit::singleline(&mut self.palette.query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY),
                 );
                 field.request_focus();
                 if field.changed() {
-                    self.palette_pick = 0;
+                    self.palette.pick = 0;
                 }
                 ui.add_space(4.0);
                 if found.is_empty() {
                     ui.label(RichText::new(tr("Nothing has that name.")).color(theme::MUTED()));
                 }
                 for (i, (command, name)) in found.iter().take(SHOWN).enumerate() {
-                    let picked = i == self.palette_pick;
+                    let picked = i == self.palette.pick;
                     let line = ui.horizontal(|ui| {
                         ui.set_width(ui.available_width());
                         let text = if picked {
@@ -181,10 +192,10 @@ impl App {
                 ui.label(RichText::new(tr("Enter to do it, Escape to close.")).size(11.0).color(theme::FAINT()));
             });
         if escape {
-            self.palette_open = false;
+            self.palette.open = false;
         }
         if let Some(command) = chosen {
-            self.palette_open = false;
+            self.palette.open = false;
             self.run_command(command);
         }
     }

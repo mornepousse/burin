@@ -374,7 +374,7 @@ impl App {
             self.text_to_curves();
         }
         if let Some(action) = chosen {
-            self.forced_action = Some(action);
+            self.palette.action = Some(action);
             ui.ctx().request_repaint();
         }
     }
