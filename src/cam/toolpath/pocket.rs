@@ -744,7 +744,7 @@ impl Rings<'_> {
         for i in 0..levels.len() {
             let half = levels[i] + self.op.tool.dia / 2.0;
             // Exact when the shapes are closed: the loop's corners, where the strokes' ears end,
-            // are sharp there and rounded off on the grid (the person's desk, "ruban leds": a
+            // are sharp there and rounded off on the grid (a desk drawn by the person: a
             // stroke round a corner of the slot 0.35 and 0.53 mm short at its two ends).
             let whole: Vec<Vec<P>> = area_contours(self.field, half, toolpath_tolerance(self.op), self.exact)
                 .into_iter()
@@ -776,8 +776,8 @@ impl Rings<'_> {
                 })
                 .collect();
             // Where there is a next ring: the pieces the ring before leaves and the next ring's
-            // tool doesn't reach either, each cut along its middle (the person's desk, "ruban
-            // leds": a curved stroke 8 mm long in a slot's rounded corner, where the second
+            // tool doesn't reach either, each cut along its middle (a desk drawn by
+            // the person: a curved stroke 8 mm long in a slot's rounded corner, where the second
             // ring doesn't go, its ends 3.20 from the walls). The pieces at the next ring's
             // corners are left to its ears, which clear them.
             let mut strokes = strokes;

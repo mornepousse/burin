@@ -1216,10 +1216,11 @@ fn outline_at(d: &[u8], at: usize) -> Option<(Path, usize)> {
     outline_spans_at(d, at).map(|(path, end, _)| (path, end))
 }
 
-/// An outline as `outline_at` reads it, with where each of its pieces starts and ends among its
-/// points (counted before a closed outline's last point, its first again, is dropped).
+/// An outline, where it ends in the file, and where each of its pieces starts and ends.
 type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
 
+/// An outline as `outline_at` reads it, with where each of its pieces starts and ends among its
+/// points (counted before a closed outline's last point, its first again, is dropped).
 fn outline_spans_at(d: &[u8], at: usize) -> Option<OutlineSpans> {
     let version = u32_at(d, at)?;
     if !(4..=12).contains(&version) {
@@ -1641,7 +1642,7 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     // Text, kept as text blocks: each letter's outlines are placed along the block's base line.
     let mut texts = Vec::new();
     for (mark, layer_mark, paths, at) in text_blocks(&d) {
-        // A text with no layer of its own is a dimension's number (or its own words, "Chute"),
+        // A text with no layer of its own is a dimension's number (or its own words),
         // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
         // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
         // One held by nothing found is left out.

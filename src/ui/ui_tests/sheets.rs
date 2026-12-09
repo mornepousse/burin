@@ -834,7 +834,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
         h.state_mut().open_var_copy();
         let mut f = h.state().var_copy.clone().unwrap();
         (f.cols, f.data, f.titles) =
-            (2, "nom;prenom\npugin;mae\npugin2;mae2\npugin;ma2\npugin23;mae23\npugin4;mae5\npugin25;mae264".into(), true);
+            (2, "nom;ville\noak;north\noak2;north2\noak;no2\noak23;north23\noak4;north5\noak25;north264".into(), true);
         let before = h.state().doc.vectors.len();
         let made = h.state_mut().make_var_copies(&f).unwrap();
         assert_eq!(made, 6, "one copy per line of data");
@@ -850,7 +850,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
                 out
             })
             .collect();
-        assert_eq!(texts, ["pugin", "pugin2", "pugin", "pugin23", "pugin4", "pugin25"], "grouped: {group}");
+        assert_eq!(texts, ["oak", "oak2", "oak", "oak23", "oak4", "oak25"], "grouped: {group}");
         h.state_mut().do_undo();
         if group {
             h.state_mut().do_undo();
