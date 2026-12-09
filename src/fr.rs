@@ -2442,4 +2442,7 @@ pub const FR: &[(&str, &str)] = &[
     // Tabs kept off corners.
     ("Keep them off corners and curves", "Les écarter des coins et des courbes"),
     ("Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.", "Chaque attache va sur le côté droit le plus proche, loin de ses coins : elle tient mieux et s'enlève plus proprement."),
+    // Pockets that lift less.
+    ("Stay down from one depth to the next", "Rester en bas d'une profondeur à la suivante"),
+    ("When the way to the next depth's start runs through what was just cleared, the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.", "Quand le chemin vers le départ de la profondeur suivante passe dans ce qui vient d'être vidé, l'outil y va à cette profondeur puis descend, au lieu de remonter : moins de remontées, moins de temps."),
 ];

@@ -4557,6 +4557,7 @@ fn saved_options(op: &mut Op, o: &crate::crv3d::SavedOptions) {
     op.tab_count = o.tab_count.unwrap_or(op.tab_count);
     // Spread as the file has them, where the saved moves put them.
     op.tabs_off_corners = false;
+    op.fewer_lifts = false;
     op.ramp = o.ramp;
     op.ramp_kind = match o.ramp_kind {
         Some(1) => toolpath::RampKind::ZigZag,

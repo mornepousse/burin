@@ -385,6 +385,10 @@ pub struct Op {
     pub tab_length: f64,
     pub tab_thickness: f64,
     pub tab_count: usize,
+    /// A pocket's next depth starts without lifting when the way there runs through what the
+    /// depth above has just cleared: across at that depth, then down.
+    #[serde(default)]
+    pub fewer_lifts: bool,
     /// Tabs spread evenly are moved off corners and curves, onto the nearest straight side.
     #[serde(default)]
     pub tabs_off_corners: bool,
@@ -3188,8 +3192,24 @@ fn pocket_set(e: &mut Emit, op: &Op) {
                 field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t) >= radius - field.cell * 0.5
             })
         };
+        // Starting the next depth down: the depth above has just been cleared, so a way that stays
+        // inside what the tool reaches goes across at that depth, then down, without lifting.
+        let clear_way = |at_z: f64| {
+            let steps = ((across / field.cell).ceil() as usize).max(1);
+            (last[2] - at_z).abs() < 1e-9
+                && (0..=steps).all(|k| {
+                    let t = k as f64 / steps as f64;
+                    field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t) >= radius - field.cell * 0.5
+                })
+        };
+        let next_depth = op.fewer_lifts && !op.rest_only && from > z + 1e-9 && clear_way(from);
         if stays_down {
             e.feed(pts[0][0], pts[0][1], z);
+        } else if next_depth {
+            e.feed(pts[0][0], pts[0][1], from);
+            if ramp.is_none() {
+                e.feed(pts[0][0], pts[0][1], z);
+            }
         } else {
             e.go_to(pts[0][0], pts[0][1], ramp.unwrap_or(z));
         }
@@ -3521,7 +3541,11 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             let missed = tuck_spots(e, spots, depth_from, *z, &field, radius, SPOT_DETOUR_STEPS * step);
             cut_spots(e, &missed, *z, &field, radius);
         }
-        e.retract();
+        // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
+        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < 1e-12);
+        if !(op.fewer_lifts && !op.rest_only) || last_depth {
+            e.retract();
+        }
         previous = *z;
     }
 }
@@ -5831,6 +5855,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         tab_thickness: 0.125 * unit,
         tab_count: 4,
         tabs_off_corners: true,
+        fewer_lifts: true,
         tab_spots: Vec::new(),
         ramp: false,
         ramp_distance: 1.0 * k,
@@ -6455,6 +6480,27 @@ mod tests {
         let round = std::f64::consts::TAU * 5.0;
         let spots = [round / 8.0, round * 3.0 / 8.0];
         assert_eq!(off_corners(&circle, round, &spots, 0.5, 0.25), spots.to_vec(), "a circle keeps them");
+    }
+
+    /// A pocket in several depths: each depth after the first starts without lifting, the way
+    /// to its start running through what the depth above cleared; asked not to, it lifts.
+    #[test]
+    fn a_pocket_stays_down_from_one_depth_to_the_next() {
+        let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 3.0, 0.0))]);
+        o.cut_depth = 0.375;
+        o.tool.pass_depth = 0.125;
+        let lifts = |o: &Op| {
+            let moves = generate(o, M, &J, None).unwrap();
+            moves.windows(2).filter(|w| w[1].rapid && w[1].p[2] > w[0].p[2] + 1e-9 && w[0].p[2] < 0.0).count()
+        };
+        o.fewer_lifts = false;
+        let before = lifts(&o);
+        o.fewer_lifts = true;
+        let after = lifts(&o);
+        assert!(after + 2 <= before, "two lifts fewer for three depths: {after} vs {before}");
+        // Every depth still reaches the bottom.
+        let lowest = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
+        assert!((lowest + 0.375).abs() < 1e-9, "{lowest}");
     }
 
     #[test]
@@ -8297,10 +8343,15 @@ mod tests {
         let mut o = pocket_of(vec![Path::closed(rect([50.0, 50.0], 60.0, 40.0, 0.0))], 3.175, 0.4);
         o.cut_depth = 2.0;
         o.tool.pass_depth = 1.0;
+        // One way down for each of the two depths, not one for each ring; staying down from one
+        // depth to the next, only the first comes from above.
+        o.fewer_lifts = false;
+        let lifting = generate(&o, M, &J, None).unwrap();
+        assert_eq!(lifting.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count(), 2);
+        o.fewer_lifts = true;
         let moves = generate(&o, M, &J, None).unwrap();
-        // One way down for each of the two depths, not one for each ring.
         let plunges = moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).count();
-        assert_eq!(plunges, 2);
+        assert_eq!(plunges, 1);
         for m in moves.iter().filter(|m| !m.rapid) {
             let d = distance_to_path([m.p[0], m.p[1]], &o.paths[0]);
             assert!(d >= 3.175 / 2.0 - 0.03, "into the wall at {:?}: {d}", m.p);

@@ -2719,6 +2719,7 @@ impl App {
             }
             crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
+            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(crate::i18n::tr("When the way to the next depth's start runs through what was just cleared, the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time."));
             if op.ramp {
                 labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
             }
