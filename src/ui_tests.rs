@@ -9599,3 +9599,41 @@ fn copies_with_variables_go_the_way_asked_and_can_be_grouped() {
         assert!(corners.iter().any(|c| (c[0] - want[0]).abs() < 1e-9 && (c[1] - want[1]).abs() < 1e-9), "{want:?} in {corners:?}");
     }
 }
+
+/// Points added and taken away on a curve with the node tool, and a rectangle made a curve first.
+#[test]
+fn points_are_added_and_taken_away_on_a_curve() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().snap = false;
+    let id = h.state().doc.vectors[0].id;
+    h.state_mut().selected = vec![id];
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    // The square (a plain shape) made a curve with a corner at each of its four points.
+    click(&mut h, "Make it a curve with points");
+    let anchors = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors.clone(),
+        _ => panic!("a curve now"),
+    };
+    assert_eq!(anchors(&h).len(), 4);
+    // A double click in the middle of its bottom side adds a point there.
+    let (lo, hi) = box_of(&h, id);
+    let mid = [(lo[0] + hi[0]) / 2.0, lo[1]];
+    let at = h.state().to_screen(mid);
+    h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
+    for _ in 0..20 {
+        h.step();
+    }
+    click_at(&mut h, at);
+    click_at(&mut h, at);
+    let a = anchors(&h);
+    assert_eq!(a.len(), 5, "a point added");
+    assert!(a.iter().any(|p| (p.at[0] - mid[0]).abs() < 0.05 && (p.at[1] - mid[1]).abs() < 1e-6));
+    assert_eq!(box_of(&h, id), (lo, hi), "the shape hasn't changed");
+    assert_eq!(h.state().picked_nodes.len(), 1, "the new point is picked");
+    // Delete takes the picked point away; the shape stays.
+    h.key_press(egui::Key::Delete);
+    h.run();
+    assert_eq!(anchors(&h).len(), 4);
+    assert_eq!(h.state().doc.vectors.len(), 1, "the shape is still there");
+}

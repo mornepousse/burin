@@ -88,12 +88,114 @@ impl App {
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.")).size(12.0).color(crate::theme::MUTED()));
         ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("Points of the line")).strong());
+        ui.label(egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away.")).size(12.0).color(crate::theme::MUTED()));
+        ui.horizontal_wrapped(|ui| {
+            if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
+                self.delete_picked_nodes();
+            }
+            let convertible = !self.convertible_to_curves().is_empty();
+            if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points")).on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away.")).clicked() {
+                self.convert_to_curves();
+            }
+        });
+        ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
                 self.leave_nodes();
             }
         });
+    }
+
+    /// A double click on a selected curve puts a point there (the curve keeps its shape) and picks
+    /// it. False when no selected curve is within `reach`.
+    pub(crate) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
+        let mut best: Option<(f64, u64, usize, f64)> = None;
+        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            if let Prim::Bezier { anchors, closed } = &v.prim {
+                if let Some((i, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
+                    if d <= reach && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, v.id, i, t));
+                    }
+                }
+            }
+        }
+        let Some((_, id, i, t)) = best else { return false };
+        self.checkpoint();
+        let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) else { return false };
+        let Prim::Bezier { anchors, closed } = &mut v.prim else { return false };
+        let Some(k) = crate::bezier::insert(anchors, *closed, i, t) else { return false };
+        v.paths = v.prim.paths();
+        self.picked_nodes = vec![(id, k)];
+        self.status = tr("Point added.").into();
+        true
+    }
+
+    /// Takes the picked points away; each curve is fitted again where they were. A curve keeps two
+    /// points at least (three round a loop).
+    pub(crate) fn delete_picked_nodes(&mut self) {
+        let picked = self.live_picked_nodes();
+        if picked.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let (mut gone, mut kept) = (0, 0);
+        let mut ids: Vec<u64> = picked.iter().map(|n| n.0).collect();
+        ids.dedup();
+        for id in ids {
+            let mut mine: Vec<usize> = picked.iter().filter(|n| n.0 == id).map(|n| n.1).collect();
+            mine.sort_unstable_by(|a, b| b.cmp(a));
+            let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) else { continue };
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                for k in mine {
+                    if crate::bezier::remove(anchors, *closed, k) {
+                        gone += 1;
+                    } else {
+                        kept += 1;
+                    }
+                }
+                crate::bezier::refresh_smart(anchors, *closed);
+            }
+            v.paths = v.prim.paths();
+        }
+        self.picked_nodes.clear();
+        self.status = if kept > 0 { tf!("{} points taken away; {} kept, the line needs them.", gone, kept) } else { tf!("{} points taken away.", gone) };
+    }
+
+    /// The selected shapes that can become curves with points: one line each, not curves already,
+    /// and with no drawing rule on them.
+    pub(crate) fn convertible_to_curves(&self) -> Vec<u64> {
+        self.doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id) && v.members.is_empty() && v.paths.len() == 1 && v.paths[0].pts.len() >= 2 && !matches!(v.prim, Prim::Bezier { .. }))
+            .filter(|v| !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == v.id)))
+            .map(|v| v.id)
+            .collect()
+    }
+
+    /// Makes the selected shapes curves with points, to edit with this tool: corners where they
+    /// turn sharply, smooth points where they bend.
+    pub(crate) fn convert_to_curves(&mut self) {
+        let ids = self.convertible_to_curves();
+        if ids.is_empty() {
+            self.status = tr("Select shapes made of one line, with no drawing rule on them.").into();
+            return;
+        }
+        self.checkpoint();
+        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+            let path = &v.paths[0];
+            let anchors = crate::bezier::from_points(&path.pts, path.closed);
+            v.prim = Prim::Bezier { closed: path.closed && anchors.len() >= 3, anchors };
+            v.paths = v.prim.paths();
+        }
+        // What they were drawn with no longer applies.
+        for id in &ids {
+            self.doc.shape_formulas.remove(id);
+        }
+        self.doc.fillets.retain(|m| !ids.contains(&m.vector));
+        self.status = tf!("{} shapes made curves with points.", ids.len());
     }
 
     /// Back to choosing shapes.

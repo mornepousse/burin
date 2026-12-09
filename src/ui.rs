@@ -1718,7 +1718,10 @@ impl App {
                 }
             }
         }
-        if fired(Action::Delete) || fired(Action::DeleteAgain) {
+        if (fired(Action::Delete) || fired(Action::DeleteAgain)) && self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+            // With the node tool and points picked, Delete takes the points, not the shape.
+            self.delete_picked_nodes();
+        } else if fired(Action::Delete) || fired(Action::DeleteAgain) {
             // A chosen rule goes first, and the shapes stay; with no shape chosen, the component goes.
             match self.selected_rule.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.remove_rule(i),

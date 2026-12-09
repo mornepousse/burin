@@ -189,6 +189,131 @@ pub fn refresh_smart(anchors: &mut [Anchor], closed: bool) {
     }
 }
 
+/// The point of the curve nearest `p`: (piece, how far along it 0..1, the point, the distance).
+pub fn nearest(anchors: &[Anchor], closed: bool, p: P) -> Option<(usize, f64, P, f64)> {
+    let n = anchors.len();
+    if n < 2 {
+        return None;
+    }
+    let pieces = if closed { n } else { n - 1 };
+    let mut best: Option<(usize, f64, P, f64)> = None;
+    for i in 0..pieces {
+        let (a, b) = (anchors[i], anchors[(i + 1) % n]);
+        let point = |t: f64| at(a.at, a.on, b.back, b.at, t);
+        // Coarse steps, then a finer look around the best of them.
+        let mut t_best = 0.0;
+        let mut d_best = f64::MAX;
+        for k in 0..=64 {
+            let t = k as f64 / 64.0;
+            let d = len(sub(point(t), p));
+            if d < d_best {
+                (t_best, d_best) = (t, d);
+            }
+        }
+        let mut step = 1.0 / 64.0;
+        for _ in 0..20 {
+            step /= 2.0;
+            for t in [t_best - step, t_best + step] {
+                let t = t.clamp(0.0, 1.0);
+                let d = len(sub(point(t), p));
+                if d < d_best {
+                    (t_best, d_best) = (t, d);
+                }
+            }
+        }
+        if best.is_none_or(|b| d_best < b.3) {
+            best = Some((i, t_best, point(t_best), d_best));
+        }
+    }
+    best
+}
+
+/// Puts a new anchor on piece `i` at `t` along it: the curve keeps its shape exactly (the piece is
+/// split in two, de Casteljau's way). The new anchor's place in the list.
+pub fn insert(anchors: &mut Vec<Anchor>, closed: bool, i: usize, t: f64) -> Option<usize> {
+    let n = anchors.len();
+    let pieces = if closed { n } else { n.saturating_sub(1) };
+    if i >= pieces || !(0.0..=1.0).contains(&t) {
+        return None;
+    }
+    let j = (i + 1) % n;
+    let (p0, p1, p2, p3) = (anchors[i].at, anchors[i].on, anchors[j].back, anchors[j].at);
+    let lerp = |a: P, b: P| add(a, mul(sub(b, a), t));
+    let (q0, q1, q2) = (lerp(p0, p1), lerp(p1, p2), lerp(p2, p3));
+    let (r0, r1) = (lerp(q0, q1), lerp(q1, q2));
+    let s = lerp(r0, r1);
+    anchors[i].on = q0;
+    anchors[j].back = q2;
+    // A straight piece stays straight: its new point is a corner with no handles.
+    let straight = len(sub(p1, p0)) < 1e-12 && len(sub(p2, p3)) < 1e-12;
+    let new = if straight { Anchor::corner(s) } else { Anchor { at: s, back: r0, on: r1, smooth: true, smart: false } };
+    anchors.insert(i + 1, new);
+    Some(i + 1)
+}
+
+/// Takes anchor `k` away; the two pieces beside it become one, fitted to stay close to them, its
+/// neighbours' handles keeping their directions. False when the curve would be too short.
+pub fn remove(anchors: &mut Vec<Anchor>, closed: bool, k: usize) -> bool {
+    let n = anchors.len();
+    if k >= n || n <= if closed { 3 } else { 2 } {
+        return false;
+    }
+    let has_prev = closed || k > 0;
+    let has_next = closed || k + 1 < n;
+    if !(has_prev && has_next) {
+        // An end of an open line: the next point becomes the end.
+        anchors.remove(k);
+        if k == 0 {
+            let a = &mut anchors[0];
+            a.back = a.at;
+            a.smooth = false;
+        } else {
+            let a = anchors.last_mut().unwrap();
+            a.on = a.at;
+            a.smooth = false;
+        }
+        return true;
+    }
+    let (pi, ni) = ((k + n - 1) % n, (k + 1) % n);
+    let (pa, ka, na) = (anchors[pi], anchors[k], anchors[ni]);
+    // Points along the two pieces, to fit one in their place.
+    let mut d: Vec<P> = (0..=24).map(|s| at(pa.at, pa.on, ka.back, ka.at, s as f64 / 24.0)).collect();
+    d.extend((1..=24).map(|s| at(ka.at, ka.on, na.back, na.at, s as f64 / 24.0)));
+    let t1 = if len(sub(pa.on, pa.at)) > 1e-12 { unit(sub(pa.on, pa.at)) } else { unit(sub(d[1], d[0])) };
+    let t2 = if len(sub(na.back, na.at)) > 1e-12 { unit(sub(na.back, na.at)) } else { unit(sub(d[d.len() - 2], d[d.len() - 1])) };
+    let mut u = chord_params(&d);
+    let mut piece = generate(&d, &u, t1, t2);
+    // Each point's place along the new piece found again, a few times, for a closer fit.
+    for _ in 0..12 {
+        u = d.iter().zip(&u).map(|(q, &t)| newton(&piece, *q, t)).collect();
+        piece = generate(&d, &u, t1, t2);
+    }
+    anchors[pi].on = piece[1];
+    anchors[ni].back = piece[2];
+    anchors.remove(k);
+    true
+}
+
+/// A curve of anchors for a line drawn as points: corners where it turns sharply, smooth curves
+/// where it bends gently (a circle drawn as many short sides becomes a few smooth anchors).
+pub fn from_points(points: &[P], closed: bool) -> Vec<Anchor> {
+    // Drawn as straight sides meeting at real corners (a rectangle, a polygon): a corner at each.
+    let n = points.len();
+    let turn_at = |i: usize| {
+        let (a, c, b) = (points[(i + n - 1) % n], points[i], points[(i + 1) % n]);
+        let (u, w) = (sub(c, a), sub(b, c));
+        (u[0] * w[1] - u[1] * w[0]).atan2(dot(u, w)).abs().to_degrees()
+    };
+    let inner = if closed { 0..n } else { 1..n.saturating_sub(1) };
+    if n >= 2 && inner.clone().all(|i| turn_at(i) > 30.0) {
+        return points.iter().map(|p| Anchor::corner(*p)).collect();
+    }
+    let size = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[0]).min(p[1]), hi.max(p[0]).max(p[1])));
+    // Close enough not to be seen, loose enough not to follow every short side.
+    let tol = ((size.1 - size.0).abs() * 1.5e-3).max(1e-6);
+    fit(points, closed, tol, 30.0)
+}
+
 /// A point on the cubic from `p` to `q` with controls `c1`, `c2`.
 pub fn at(p: P, c1: P, c2: P, q: P, t: f64) -> P {
     let s = 1.0 - t;
@@ -458,6 +583,47 @@ fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_point_added_keeps_the_shape_and_one_removed_stays_close() {
+        let mut a = through(&[[0.0, 0.0], [4.0, 4.0], [8.0, 0.0]], false);
+        let before = sample(&a, false);
+        let (i, t, p, d) = nearest(&a, false, [2.0, 3.6]).unwrap();
+        assert!(d < 1.0);
+        let k = insert(&mut a, false, i, t).unwrap();
+        assert_eq!(a.len(), 4);
+        assert!(len(sub(a[k].at, p)) < 1e-9);
+        // The curve hasn't moved: every old point is on the new curve.
+        for q in before.iter().step_by(4) {
+            assert!(nearest(&a, false, *q).unwrap().3 < 1e-6, "{q:?}");
+        }
+        // Taken away again: back to three anchors, close to what it was.
+        assert!(remove(&mut a, false, k));
+        assert_eq!(a.len(), 3);
+        for q in before.iter().step_by(4) {
+            assert!(nearest(&a, false, *q).unwrap().3 < 0.05, "{q:?}");
+        }
+        // A straight line keeps straight points.
+        let mut s = vec![Anchor::corner([0.0, 0.0]), Anchor::corner([10.0, 0.0])];
+        insert(&mut s, false, 0, 0.3).unwrap();
+        assert!(s[1].at[1].abs() < 1e-12 && !s[1].smooth && s[1].back == s[1].at && s[1].on == s[1].at, "{:?}", s[1]);
+        // Not below two anchors on a line, three round a loop.
+        let mut two = vec![Anchor::corner([0.0, 0.0]), Anchor::corner([1.0, 0.0])];
+        assert!(!remove(&mut two, false, 0));
+    }
+
+    #[test]
+    fn a_rectangle_and_a_circle_become_curves() {
+        let rect = from_points(&[[0.0, 0.0], [10.0, 0.0], [10.0, 5.0], [0.0, 5.0]], true);
+        assert_eq!(rect.len(), 4);
+        assert!(rect.iter().all(|a| !a.smooth));
+        let circle: Vec<P> = (0..64).map(|k| { let t = k as f64 / 64.0 * std::f64::consts::TAU; [10.0 * t.cos(), 10.0 * t.sin()] }).collect();
+        let c = from_points(&circle, true);
+        assert!(c.len() <= 8 && c.len() >= 2, "{}", c.len());
+        for q in &circle {
+            assert!(nearest(&c, true, *q).unwrap().3 < 0.05, "{q:?}");
+        }
+    }
 
     #[test]
     fn the_three_kinds_of_point() {

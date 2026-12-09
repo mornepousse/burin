@@ -1010,9 +1010,18 @@ impl App {
     }
 
     fn handle_nodes(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
-        // A double click on a curve's anchor makes it smooth, or a corner again.
+        // A double click on a curve's anchor makes it smooth, or a corner again; on the line, adds a point.
         if response.double_clicked() {
-            if let Some((id, k, 0)) = pointer.and_then(|p| self.curve_part_at(p)) {
+            let on_part = pointer.and_then(|p| self.curve_part_at(p));
+            if on_part.is_none() {
+                if let Some(p) = pointer {
+                    let reach = (8.0 / self.scale) as f64;
+                    if self.add_node_at(self.to_world(p), reach) {
+                        return;
+                    }
+                }
+            }
+            if let Some((id, k, 0)) = on_part {
                 self.checkpoint();
                 if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
                     if let Prim::Bezier { anchors, closed } = &mut v.prim {
