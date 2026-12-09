@@ -2231,6 +2231,12 @@ impl App {
             if ui.add_enabled(can, egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(ui.available_width(), 30.0))).clicked() {
                 self.save_gcode_dialog();
             }
+            // Several tools: a file for each, so no file asks for a tool change.
+            if self.tool_files().len() > 1 {
+                if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
+                    self.save_per_tool_dialog();
+                }
+            }
             // Several sheets: each one's file at once, with its own material and origin.
             if self.doc.sheet_count() > 1 {
                 if crate::ui::worded_button(ui, true, Icon::SaveTp, crate::i18n::tr("Save every sheet's file...")).on_hover_text(crate::i18n::tr("One machine file for each sheet, from its visible toolpaths, each with its own material and origin.")).clicked() {
@@ -2281,6 +2287,75 @@ impl App {
         if !failed.is_empty() {
             self.message = Some(tf!("Loaded {added}. These couldn't be read:\n{}", failed.join("\n")));
         }
+    }
+
+    /// The visible toolpaths of the side shown, in list order, in runs that share a tool: each
+    /// run's places in the list.
+    pub(crate) fn tool_files(&self) -> Vec<Vec<usize>> {
+        let mut runs: Vec<Vec<usize>> = Vec::new();
+        for (i, t) in self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.toolpath_on_side(t) && !t.moves.is_empty()) {
+            match runs.last_mut() {
+                Some(run) if self.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
+                _ => runs.push(vec![i]),
+            }
+        }
+        runs
+    }
+
+    /// The machine file of some toolpaths, as if only they were visible.
+    pub(crate) fn gcode_text_of(&mut self, chosen: &[usize], file_name: &str) -> Option<String> {
+        let shown: Vec<bool> = self.doc.toolpaths.iter().map(|t| t.visible).collect();
+        for (i, t) in self.doc.toolpaths.iter_mut().enumerate() {
+            t.visible = chosen.contains(&i);
+        }
+        let text = self.gcode_text_named(None, file_name);
+        for (t, v) in self.doc.toolpaths.iter_mut().zip(shown) {
+            t.visible = v;
+        }
+        text
+    }
+
+    /// A file for each run of visible toolpaths with the same tool, named after the file chosen,
+    /// its number and the run's first toolpath.
+    pub(crate) fn save_per_tool_dialog(&mut self) {
+        self.output_choices().save();
+        if let Some(problem) = self.output_problem(None) {
+            self.message = Some(problem);
+            return;
+        }
+        if !self.checks_accepted && crate::checks::check_all(self, None).iter().any(|f| f.level == crate::checks::Level::Danger) {
+            self.message = Some(crate::i18n::tr("Check Before Cutting found something dangerous in these toolpaths: look at it there (Toolpaths menu) before saving them.").into());
+            return;
+        }
+        let ext = self.post_extension(self.post_index);
+        let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()]).set_file_name(format!("toolpaths.{ext}")).save_file() else { return };
+        let path = crate::pieces::with_extension(path, &ext);
+        let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
+        let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+        let (written, problems) = self.write_tool_files(&dir, &stem, &ext);
+        self.status = tf!("{} machine files saved, one for each tool.", written);
+        if !problems.is_empty() {
+            self.message = Some(tf!("Some files weren't saved:\n\n{}", problems.join("\n")));
+        }
+    }
+
+    /// Writes the files of `tool_files` into `dir`: how many, and what went wrong.
+    pub(crate) fn write_tool_files(&mut self, dir: &std::path::Path, stem: &str, ext: &str) -> (usize, Vec<String>) {
+        let (mut written, mut problems) = (0, Vec::new());
+        for (k, run) in self.tool_files().iter().enumerate() {
+            let first = self.doc.toolpaths[run[0]].op.name.clone();
+            let safe: String = first.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
+            let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
+            let name = file.file_stem().map_or_else(|| stem.to_string(), |s| s.to_string_lossy().to_string());
+            let Some(text) = self.gcode_text_of(run, &name) else { continue };
+            let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            if crate::platform::write(&file, bytes).is_ok() {
+                written += 1;
+            } else {
+                problems.push(tf!("{} couldn't be written.", file.display()));
+            }
+        }
+        (written, problems)
     }
 
     pub fn save_gcode_dialog(&mut self) {

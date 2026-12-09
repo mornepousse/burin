@@ -2445,4 +2445,10 @@ pub const FR: &[(&str, &str)] = &[
     // Pockets that lift less.
     ("Stay down from one depth to the next", "Rester en bas d'une profondeur à la suivante"),
     ("When the way to the next depth's start runs through what was just cleared, the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.", "Quand le chemin vers le départ de la profondeur suivante passe dans ce qui vient d'être vidé, l'outil y va à cette profondeur puis descend, au lieu de remonter : moins de remontées, moins de temps."),
+    // A machine file for each tool.
+    ("One file for each tool...", "Un fichier par outil..."),
+    ("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.", "Les parcours visibles dans l'ordre de la liste, un fichier pour chaque suite de parcours au même outil : autant de fichiers que de changements d'outil, aucun avec un changement dedans."),
+    ("Check Before Cutting found something dangerous in these toolpaths: look at it there (Toolpaths menu) before saving them.", "Vérifier avant de couper a trouvé quelque chose de dangereux dans ces parcours : regardez-le (menu Parcours) avant de les enregistrer."),
+    ("{} machine files saved, one for each tool.", "Fichiers machine enregistrés, un par outil : {}."),
+    ("Some files weren't saved:\n\n{}", "Certains fichiers n'ont pas été enregistrés :\n\n{}"),
 ];

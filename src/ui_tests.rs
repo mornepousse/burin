@@ -9992,3 +9992,35 @@ fn opening_the_sample_leaves_nothing_to_redo_from_before() {
     h.state_mut().load_sample();
     assert!(h.state().redo.is_empty() && h.state().undo.is_empty());
 }
+
+/// Saving in batches, as the person asked: the visible toolpaths, a file for each run with the
+/// same tool, in list order, none with a tool change in it.
+#[test]
+fn one_machine_file_for_each_tool() {
+    let mut h = square_with_profile();
+    let first = h.state().doc.toolpaths[0].clone();
+    let mut same = first.clone();
+    same.op.name = "Profile same tool".into();
+    let mut other = first.clone();
+    other.op.name = "Profile other tool".into();
+    other.op.tool.dia *= 2.0;
+    other.op.tool.name = "Bigger".into();
+    h.state_mut().doc.toolpaths.extend([same, other]);
+    assert_eq!(h.state().tool_files(), vec![vec![0, 1], vec![2]]);
+    h.state_mut().right = RightMode::Save;
+    h.run();
+    h.get_by_label("One file for each tool...");
+    let dir = std::env::temp_dir().join(format!("burin-tool-files-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (written, problems) = h.state_mut().write_tool_files(&dir, "job", "nc");
+    assert_eq!((written, problems.len()), (2, 0));
+    let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
+    names.sort();
+    assert_eq!(names, ["job - 1 Profile 1.nc", "job - 2 Profile other tool.nc"]);
+    let one = std::fs::read_to_string(dir.join(&names[0])).unwrap();
+    let two = std::fs::read_to_string(dir.join(&names[1])).unwrap();
+    assert!(one.contains("Profile same tool") && !one.contains("Profile other tool"), "{one}");
+    assert!(two.contains("Profile other tool") && !two.contains("Profile same tool"));
+    // Every toolpath shows again as it was.
+    assert!(h.state().doc.toolpaths.iter().all(|t| t.visible));
+}
