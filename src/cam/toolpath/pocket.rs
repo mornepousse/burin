@@ -1288,9 +1288,9 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
         }
     }
     let mut rows: std::collections::BTreeMap<usize, Vec<P>> = std::collections::BTreeMap::new();
-    for i in 0..spots.len() {
+    for (i, spot) in spots.iter().enumerate() {
         let r = root(&mut group, i);
-        rows.entry(r).or_default().push(spots[i]);
+        rows.entry(r).or_default().push(*spot);
     }
     // Each detour: the move it goes before, how far along that move it leaves, from where, and the
     // spots out and back.

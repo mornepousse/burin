@@ -863,8 +863,8 @@ fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
     let row = |y: f64| (((y - lo) / height).floor().max(0.0) as usize).min(rows - 1);
     let mut filed: Vec<Vec<usize>> = vec![Vec::new(); rows];
     for (i, (a, b)) in edges.iter().enumerate() {
-        for r in row(a[1].min(b[1]))..=row(a[1].max(b[1])) {
-            filed[r].push(i);
+        for slot in &mut filed[row(a[1].min(b[1]))..=row(a[1].max(b[1]))] {
+            slot.push(i);
         }
     }
     let inside = |p: P| {

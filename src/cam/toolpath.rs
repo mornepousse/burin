@@ -829,11 +829,11 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
         }
     }
     let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
-    for k in 0..closed.len() {
+    for (k, &c) in closed.iter().enumerate() {
         let r = root(&mut set, k);
         match groups.iter_mut().find(|g| g.0 == r) {
-            Some(g) => g.1.push(closed[k]),
-            None => groups.push((r, vec![closed[k]])),
+            Some(g) => g.1.push(c),
+            None => groups.push((r, vec![c])),
         }
     }
     groups.into_iter().map(|g| g.1).collect()

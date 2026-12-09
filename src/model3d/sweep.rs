@@ -468,7 +468,7 @@ pub fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
     }
     let mut out: Vec<Vec<(f64, bool)>> = vec![Vec::new(); rs.len()];
     let mut decided: Vec<Option<bool>> = vec![None; found.len()];
-    for rail in 0..rs.len() {
+    for (rail, crossings) in out.iter_mut().enumerate() {
         let mut meets: Vec<(f64, usize, bool)> = Vec::new();
         for (k, f) in found.iter().enumerate() {
             if f.0 == rail {
@@ -490,7 +490,7 @@ pub fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
                 }
             };
             let _ = first_side;
-            out[rail].push((at, over));
+            crossings.push((at, over));
             next_over = !over;
         }
     }

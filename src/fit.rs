@@ -152,9 +152,8 @@ pub fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Ve
         None
     };
     let mut out = Vec::new();
-    for i in 0..n {
+    for (i, &c) in pts.iter().enumerate() {
         let (Some(a), Some(b)) = (step_back(i), step_on(i)) else { continue };
-        let c = pts[i];
         let (u, w) = ([c[0] - a[0], c[1] - a[1]], [b[0] - c[0], b[1] - c[1]]);
         let turn = (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs().to_degrees();
         if turn > most_degrees {
