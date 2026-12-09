@@ -120,7 +120,7 @@ pub fn piece_of(path: &Path, edge: usize) -> Option<Piece> {
         let lens: Vec<f64> = (first..=last).map(len).collect();
         let (shortest, longest) = lens.iter().fold((f64::MAX, 0.0f64), |(a, b), l| (a.min(*l), b.max(*l)));
         let short = longest <= c.r * 0.35 && longest <= shortest * 3.0;
-        let signs: Vec<f64> = (first..last).filter_map(|k| turn(k)).collect();
+        let signs: Vec<f64> = (first..last).filter_map(&turn).collect();
         let one_way = signs.iter().all(|t| t.signum() == signs[0].signum() && t.abs() > 1e-9);
         (on && short && one_way && c.r < 1e5).then_some(c)
     };
