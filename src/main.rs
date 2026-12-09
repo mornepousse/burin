@@ -1687,7 +1687,7 @@ fn open_state(app: &mut App, state: &str) {
             app.open_array_form();
         }
         // The CNC machines tab: two machines, the first in use, its form open.
-        "machines" => {
+        "machines" | "savemachine" => {
             app.load_sample();
             app.view3d = false;
             app.set_persona(app::Persona::Machining);
@@ -1701,6 +1701,9 @@ fn open_state(app: &mut App, state: &str) {
             app.machines = vec![m, small];
             // Set here rather than with use_machine, which would keep them on this computer.
             (app.machine_chosen, app.machine_edit, app.post_index) = (Some(0), Some(0), 1);
+            if state == "savemachine" {
+                app.right = RightMode::Save;
+            }
         }
         "merge" => {
             app.load_sample();

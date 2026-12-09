@@ -2085,38 +2085,71 @@ impl App {
             });
             ui.add_space(2.0);
             crate::ui::icon_caps(ui, Icon::Doc, crate::i18n::tr("For which machine"));
-            let before = self.post_index;
-            let total = POSTS.len() + self.loaded_posts.len();
-            let names: Vec<String> = (0..total).map(|i| self.post_name(i)).collect();
-            self.post_index = self.post_index.min(total - 1);
-            egui::ComboBox::from_id_salt("post").selected_text(names[self.post_index].clone()).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
-                for (i, name) in names.iter().enumerate() {
-                    if i == POSTS.len() {
-                        ui.separator();
+            // Either a post processor chosen straight away, or one of the CNC machines, which
+            // brings its own.
+            let by_machine = self.machine_chosen.is_some() || self.pick_machine;
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Icon(Icon::SaveTp)), crate::i18n::tr("A post processor")), (Some(crate::ui::Pic::Icon(Icon::Machine)), crate::i18n::tr("A CNC machine"))], usize::from(by_machine)) {
+                if k == 0 {
+                    self.pick_machine = false;
+                    if self.machine_chosen.take().is_some() {
+                        self.remember_machines();
                     }
-                    ui.selectable_value(&mut self.post_index, i, name.as_str());
+                } else {
+                    self.pick_machine = true;
+                    if self.machine_chosen.is_none() && !self.machines.is_empty() {
+                        self.use_machine(self.machine_edit.filter(|i| *i < self.machines.len()).unwrap_or(0));
+                    }
                 }
-            });
-            if self.post_index != before {
-                self.remember_posts();
-                // Files for this machine use arcs; it can still be turned off below.
-                if self.is_planetcnc() {
-                    self.output_arcs = true;
+            }
+            let by_machine = self.machine_chosen.is_some() || self.pick_machine;
+            let total = POSTS.len() + self.loaded_posts.len();
+            self.post_index = self.post_index.min(total - 1);
+            if !by_machine {
+                let before = self.post_index;
+                let names: Vec<String> = (0..total).map(|i| self.post_name(i)).collect();
+                egui::ComboBox::from_id_salt("post").selected_text(names[self.post_index].clone()).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+                    for (i, name) in names.iter().enumerate() {
+                        if i == POSTS.len() {
+                            ui.separator();
+                        }
+                        ui.selectable_value(&mut self.post_index, i, name.as_str());
+                    }
+                });
+                if self.post_index != before {
+                    self.remember_posts();
+                    // Files for this machine use arcs; it can still be turned off below.
+                    if self.is_planetcnc() {
+                        self.output_arcs = true;
+                    }
+                }
+            } else if self.machines.is_empty() {
+                note(ui, crate::i18n::tr("No CNC machine yet: add yours in the CNC machines tab."));
+                if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("CNC machines...")).clicked() {
+                    self.right = RightMode::Machines;
+                }
+            } else {
+                let names: Vec<String> = self.machines.iter().map(|m| m.name.clone()).collect();
+                let mut pick = self.machine_chosen;
+                let shown = pick.and_then(|i| names.get(i).cloned()).unwrap_or_else(|| crate::i18n::tr("Choose a machine").to_string());
+                egui::ComboBox::from_id_salt("save-machine").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+                    for (i, name) in names.iter().enumerate() {
+                        ui.selectable_value(&mut pick, Some(i), name.as_str());
+                    }
+                });
+                if let Some(i) = pick.filter(|i| Some(*i) != self.machine_chosen) {
+                    self.use_machine(i);
                 }
             }
             if self.is_planetcnc() {
                 note(ui, crate::i18n::tr("Laid out like your own PlanetCNC file, in millimetres."));
             }
-            // The machine in use, what it finds past it, and whether this post is its own.
+            // The machine in use: the post processor it writes with and what it finds past it.
             if let Some(m) = self.machine_in_use().cloned() {
                 let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
                 let problems = crate::machines::job_fits(&m, &self.doc.job, &chosen).len();
-                let mut line = tf!("Machine in use: {}.", m.name);
-                if m.post != self.post_name(self.post_index) {
-                    line = tf!("{} Its own post processor is {}.", line, m.post);
-                }
+                let mut line = tf!("Written with {}.", self.post_name(self.post_index));
                 if problems > 0 {
-                    line = tf!("{} {} things are past it: see CNC machines.", line, problems);
+                    line = tf!("{} Past the machine: {} (see CNC machines).", line, problems);
                 }
                 note(ui, &line);
             }
@@ -2138,23 +2171,26 @@ impl App {
                     note(ui, line);
                 }
             }
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                if crate::ui::worded_button(ui, true, Icon::Open, crate::i18n::tr("Add .pp files...")).clicked() {
-                    if let Some(files) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp", "PP"]).pick_files() {
-                        self.report_loaded_posts(files);
+            // Loading post processor files belongs to choosing one; a machine brings its own.
+            if !by_machine {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    if crate::ui::worded_button(ui, true, Icon::Open, crate::i18n::tr("Add .pp files...")).clicked() {
+                        if let Some(files) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp", "PP"]).pick_files() {
+                            self.report_loaded_posts(files);
+                        }
                     }
-                }
-                if crate::ui::worded_button(ui, true, Icon::Folder, crate::i18n::tr("Add a folder...")).clicked() {
-                    if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
-                        let files = App::post_files_in(&dir);
-                        self.report_loaded_posts(files);
+                    if crate::ui::worded_button(ui, true, Icon::Folder, crate::i18n::tr("Add a folder...")).clicked() {
+                        if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
+                            let files = App::post_files_in(&dir);
+                            self.report_loaded_posts(files);
+                        }
                     }
-                }
-                if self.post_index >= POSTS.len() && crate::ui::worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove this machine")).clicked() {
-                    self.remove_selected_post();
-                }
-            });
+                    if self.post_index >= POSTS.len() && crate::ui::worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove this post processor")).clicked() {
+                        self.remove_selected_post();
+                    }
+                });
+            }
             ui.add_space(2.0);
             crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Options"));
             ui.checkbox(&mut self.output_arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)")).on_hover_text(crate::i18n::tr("Smaller files and smoother curves. Try it in the air on your machine first."));

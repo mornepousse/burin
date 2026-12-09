@@ -570,7 +570,7 @@ fn a_loaded_post_processor_shows_in_the_save_form_with_its_limits() {
     h.get_by_label("Writes .tap files in the job's unit (inches).");
     h.get_by_label("Arcs are written as short straight lines.");
     assert!(h.query_by_label("SUBSTITUTE is not applied.").is_none());
-    click(&mut h, "Remove this machine");
+    click(&mut h, "Remove this post processor");
     assert!(h.state().loaded_posts.is_empty());
     assert_eq!(h.state().post_index, 0);
 }
@@ -9832,12 +9832,35 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.get_by_label_contains("past the machine's");
     let found = crate::checks::check_all(h.state(), None);
     assert!(found.iter().any(|f| f.text.contains("past the machine's")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
-    // The file form names it.
+    // The file form chooses either a post processor or a machine: here the machine, with its post.
     h.state_mut().right = RightMode::Save;
     h.run();
-    h.get_by_label_contains("Machine in use: Machine 1.");
-    // Deleting it leaves no machine in use.
+    h.get_by_label_contains(&format!("Written with {other}."));
+    // Choosing a post processor straight away leaves the machine out.
+    click(&mut h, "A post processor");
+    assert_eq!(h.state().machine_chosen, None);
+    assert!(h.query_by_label_contains("Written with").is_none());
+    let t = h.state().doc.toolpaths[0].clone();
+    assert!((h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM) - plain).abs() < 1e-9, "the usual estimate again");
+    // And the machine again.
+    click(&mut h, "A CNC machine");
+    assert_eq!(h.state().machine_chosen, Some(0));
+    assert_eq!(h.state().post_index, 3);
+    // The job sheet names it and times the job with it.
+    let sheet = h.state().job_sheet_html("job");
+    assert!(sheet.contains("Machine 1") && sheet.contains("Estimates for Machine 1"), "the job sheet names the machine");
+    // From its tab, going back to a post processor chosen straight away.
     h.state_mut().right = RightMode::Machines;
+    h.run();
+    click(&mut h, "Choose a post processor instead");
+    assert_eq!(h.state().machine_chosen, None);
+    assert!(!h.state().job_sheet_html("job").contains("Machine 1"));
+    // A machine whose post processor file isn't loaded says so and keeps the one there was.
+    h.state_mut().machines[0].post = "Not loaded (*.tap)".into();
+    h.state_mut().use_machine(0);
+    assert_eq!(h.state().post_index, 3);
+    assert!(h.state().status.contains("isn't loaded"), "{}", h.state().status);
+    // Deleting it leaves no machine in use.
     h.run();
     click(&mut h, "Delete");
     assert!(h.state().machines.is_empty());

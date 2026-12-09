@@ -1376,6 +1376,8 @@ pub struct App {
     pub machines: Vec<crate::machines::MachineProfile>,
     pub machine_chosen: Option<usize>,
     pub machine_edit: Option<usize>,
+    /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
+    pub pick_machine: bool,
     pub one_file: bool,
     /// Writes curves as true arcs in machine files.
     pub output_arcs: bool,
@@ -1902,6 +1904,7 @@ impl Default for App {
             machines: Vec::new(),
             machine_chosen: None,
             machine_edit: None,
+            pick_machine: false,
             one_file: crate::pieces::load_one_file(),
             output_arcs: false,
             corner_slow: kept_output.corner_slow,

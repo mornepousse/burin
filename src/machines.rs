@@ -117,14 +117,18 @@ impl App {
         let Some(m) = self.machines.get(i) else { return };
         let post = m.post.clone();
         self.machine_chosen = Some(i);
+        self.pick_machine = true;
         if let Some(k) = (0..crate::toolpath::POSTS.len() + self.loaded_posts.len()).find(|k| self.post_name(*k) == post) {
             self.post_index = k;
             self.remember_posts();
             if self.is_planetcnc() {
                 self.output_arcs = true;
             }
+            self.status = tf!("Machine in use: {}.", self.machines[i].name);
+        } else {
+            // A post processor file that isn't loaded any more: say so rather than write with another.
+            self.status = tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines[i].name, post);
         }
-        self.status = tf!("Machine in use: {}.", self.machines[i].name);
         self.remember_machines();
     }
 
@@ -253,6 +257,18 @@ impl App {
                     ui.selectable_value(&mut m.post, p.clone(), p);
                 }
             });
+            if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files...")).on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too.")).clicked() {
+                if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
+                    // Loading one doesn't change what the machine in use writes with.
+                    let (before, first_new) = (self.post_index, crate::toolpath::POSTS.len() + self.loaded_posts.len());
+                    self.report_loaded_posts(files);
+                    if self.loaded_posts.len() + crate::toolpath::POSTS.len() > first_new {
+                        m.post = self.post_name(first_new);
+                    }
+                    self.post_index = before;
+                    self.remember_posts();
+                }
+            }
             crate::ui::icon_caps(ui, Icon::Measure, tr("Travel"));
             ui.horizontal(|ui| {
                 crate::ui::labelled(ui, "X", 12.0, &mut m.travel[0], 54.0, "");
@@ -299,6 +315,12 @@ impl App {
             ui.label(RichText::new(tr("No machine in use: the files use the post processor chosen when saving, and the time is the usual estimate.")).size(12.0).color(theme::MUTED()));
             return;
         };
+        if crate::ui::worded_button(ui, true, Icon::SaveTp, tr("Choose a post processor instead")).on_hover_text(tr("No machine in use: the files take the post processor chosen in Machine files.")).clicked() {
+            self.machine_chosen = None;
+            self.pick_machine = false;
+            self.remember_machines();
+            return;
+        }
         crate::ui::icon_caps(ui, Icon::Validate, &tf!("This job on {}", m.name));
         let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
         let problems = job_fits(&m, &self.doc.job, &chosen);
