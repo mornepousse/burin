@@ -1955,7 +1955,7 @@ impl App {
     fn keyboard(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         // Keys pressed while choosing them don't do anything else.
-        if self.prefs_open {
+        if self.prefs.open {
             return;
         }
         self.nudge(&ctx);
@@ -2289,22 +2289,22 @@ impl App {
 
     /// Choosing the language and the keys. The list waits for a key while one is being changed.
     fn preferences_window(&mut self, ctx: &egui::Context) {
-        if !self.prefs_open {
+        if !self.prefs.open {
             return;
         }
-        if let Some(action) = self.prefs_waiting {
+        if let Some(action) = self.prefs.waiting {
             if let Some(key) = ctx.input(Shortcut::pressed_now) {
                 if key.key == egui::Key::Escape {
-                    self.prefs_waiting = None;
-                    self.prefs_note.clear();
+                    self.prefs.waiting = None;
+                    self.prefs.note.clear();
                 } else if crate::keys::reserved(key.key) {
-                    self.prefs_note = tf!("{} can't be changed: it already has its own use.", key.text());
+                    self.prefs.note = tf!("{} can't be changed: it already has its own use.", key.text());
                 } else if let Some(other) = self.keys.taken_by(key, action) {
-                    self.prefs_note = tf!("{} is already used by: {}", key.text(), crate::keys::action_name(other));
+                    self.prefs.note = tf!("{} is already used by: {}", key.text(), crate::keys::action_name(other));
                 } else {
                     self.keys.set(action, Some(key));
-                    self.prefs_waiting = None;
-                    self.prefs_note.clear();
+                    self.prefs.waiting = None;
+                    self.prefs.note.clear();
                     crate::keys::save(self.keys);
                 }
             }
@@ -2360,13 +2360,13 @@ impl App {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::ZoomSel, true);
-                ui.add(egui::TextEdit::singleline(&mut self.prefs_filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0));
+                ui.add(egui::TextEdit::singleline(&mut self.prefs.filter).hint_text(crate::i18n::tr("Find a command")).desired_width(200.0));
             });
             ui.label(RichText::new(crate::i18n::tr("Click a key to change it, then press the new one. Escape cancels.")).size(11.5).color(MUTED()));
-            if !self.prefs_note.is_empty() {
-                ui.label(RichText::new(self.prefs_note.as_str()).color(theme::ERROR));
+            if !self.prefs.note.is_empty() {
+                ui.label(RichText::new(self.prefs.note.as_str()).color(theme::ERROR));
             }
-            let filter = self.prefs_filter.trim().to_lowercase();
+            let filter = self.prefs.filter.trim().to_lowercase();
             egui::ScrollArea::vertical().max_height(ui.available_height() - 74.0).auto_shrink([false, false]).show(ui, |ui| {
                 for (section, actions) in crate::keys::SECTIONS {
                     let shown: Vec<_> = actions.iter().copied().filter(|a| filter.is_empty() || crate::keys::action_name(*a).to_lowercase().contains(&filter)).collect();
@@ -2390,11 +2390,11 @@ impl App {
                                     ui.set_min_width(name_width);
                                     ui.add(egui::Label::new(crate::keys::action_name(action)).truncate());
                                 });
-                                let waiting = self.prefs_waiting == Some(action);
+                                let waiting = self.prefs.waiting == Some(action);
                                 let text = if waiting { crate::i18n::tr("Press a key...").to_string() } else { self.keys.text(action) };
                                 if key_cap(ui, &text, waiting).clicked() {
-                                    self.prefs_waiting = (!waiting).then_some(action);
-                                    self.prefs_note.clear();
+                                    self.prefs.waiting = (!waiting).then_some(action);
+                                    self.prefs.note.clear();
                                 }
                                 let has = self.keys.get(action).is_some();
                                 let (r, response) = ui.allocate_exact_size(vec2(20.0, 20.0), if has { Sense::click() } else { Sense::hover() });
@@ -2404,8 +2404,8 @@ impl App {
                                 label_widget(&response, crate::i18n::tr("Remove this key"));
                                 if response.on_hover_text(crate::i18n::tr("Remove this key")).clicked() && has {
                                     self.keys.set(action, None);
-                                    self.prefs_waiting = None;
-                                    self.prefs_note.clear();
+                                    self.prefs.waiting = None;
+                                    self.prefs.note.clear();
                                     crate::keys::save(self.keys);
                                 }
                             });
@@ -2417,15 +2417,15 @@ impl App {
             ui.label(RichText::new(crate::i18n::tr("These keys can't be changed: the arrows move the selection, Escape cancels, Enter finishes a line, and Space starts a new one.")).size(11.5).color(MUTED()));
             if worded_button(ui, true, Icon::Undo, crate::i18n::tr("Restore Default Keys")).clicked() {
                 self.keys = crate::keys::Keys::default();
-                self.prefs_waiting = None;
-                self.prefs_note.clear();
+                self.prefs.waiting = None;
+                self.prefs.note.clear();
                 crate::keys::save(self.keys);
             }
         });
         if !open {
-            self.prefs_open = false;
-            self.prefs_waiting = None;
-            self.prefs_note.clear();
+            self.prefs.open = false;
+            self.prefs.waiting = None;
+            self.prefs.note.clear();
         }
     }
 

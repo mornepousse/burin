@@ -106,33 +106,33 @@ fn the_keys_can_be_changed_from_the_preferences() {
     use crate::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().doc.vectors[0].id;
-    h.state_mut().prefs_open = true;
+    h.state_mut().prefs.open = true;
     h.run();
 
     // Press a new key for Delete.
-    h.state_mut().prefs_waiting = Some(Action::Delete);
+    h.state_mut().prefs.waiting = Some(Action::Delete);
     h.run();
     h.key_press(egui::Key::K);
     h.run();
-    assert_eq!(h.state().prefs_waiting, None);
+    assert_eq!(h.state().prefs.waiting, None);
     assert_eq!(h.state().keys.text(Action::Delete), "K");
 
     // A key that's taken is refused and it says by what, and the list keeps waiting.
-    h.state_mut().prefs_waiting = Some(Action::Delete);
+    h.state_mut().prefs.waiting = Some(Action::Delete);
     h.run();
     h.key_press(egui::Key::G);
     h.run();
-    assert!(h.state().prefs_note.contains("Group"), "{}", h.state().prefs_note);
+    assert!(h.state().prefs.note.contains("Group"), "{}", h.state().prefs.note);
     assert_eq!(h.state().keys.text(Action::Delete), "K");
-    assert_eq!(h.state().prefs_waiting, Some(Action::Delete));
+    assert_eq!(h.state().prefs.waiting, Some(Action::Delete));
 
     // So is one with a use of its own, and Escape gives up.
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(h.state().prefs_note.contains("own use"), "{}", h.state().prefs_note);
+    assert!(h.state().prefs.note.contains("own use"), "{}", h.state().prefs.note);
     h.key_press(egui::Key::Escape);
     h.run();
-    assert_eq!(h.state().prefs_waiting, None);
+    assert_eq!(h.state().prefs.waiting, None);
     assert_eq!(h.state().keys.text(Action::Delete), "K");
 
     // While the window is open, keys do nothing to the drawing.
@@ -141,7 +141,7 @@ fn the_keys_can_be_changed_from_the_preferences() {
     assert_eq!(h.state().doc.vectors.len(), 1);
 
     // Afterwards the new key works, and the old one doesn't.
-    h.state_mut().prefs_open = false;
+    h.state_mut().prefs.open = false;
     h.state_mut().selected = vec![id];
     h.run();
     h.key_press(egui::Key::Delete);
@@ -152,7 +152,7 @@ fn the_keys_can_be_changed_from_the_preferences() {
     assert!(h.state().doc.vectors.is_empty());
 
     // The second Delete key is still there until it's removed too, and the defaults come back.
-    h.state_mut().prefs_open = true;
+    h.state_mut().prefs.open = true;
     h.run();
     click(&mut h, "Restore Default Keys");
     assert_eq!(h.state().keys, crate::keys::Keys::default());
@@ -162,10 +162,10 @@ fn the_keys_can_be_changed_from_the_preferences() {
 fn a_key_can_be_chosen_by_clicking_its_button() {
     use crate::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().prefs_open = true;
+    h.state_mut().prefs.open = true;
     h.run();
     click(&mut h, "Ctrl+S");
-    assert_eq!(h.state().prefs_waiting, Some(Action::Save));
+    assert_eq!(h.state().prefs.waiting, Some(Action::Save));
     h.key_press_modifiers(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, egui::Key::K);
     h.run();
     assert_eq!(h.state().keys.text(Action::Save), "Ctrl+Shift+K");
@@ -176,7 +176,7 @@ fn the_language_changes_at_once_from_the_preferences() {
     let _english_again = InFrench::start();
     crate::set_language(crate::i18n::Lang::English);
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().prefs_open = true;
+    h.state_mut().prefs.open = true;
     h.run();
     h.get_by_label("Language");
     click(&mut h, "Français");

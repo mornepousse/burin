@@ -475,6 +475,16 @@ pub fn save(keys: Keys) {
     }
 }
 
+/// The preferences window, and changing a shortcut in it.
+#[derive(Default)]
+pub struct PrefsState {
+    pub open: bool,
+    pub waiting: Option<crate::keys::Action>,
+    pub note: String,
+    /// Words typed to find a shortcut in the preferences.
+    pub filter: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

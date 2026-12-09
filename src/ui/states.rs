@@ -1352,7 +1352,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "preferences" => {
             app.load_sample();
             app.view3d = false;
-            app.prefs_open = true;
+            app.prefs.open = true;
         }
         "rotate" => {
             app.load_sample();

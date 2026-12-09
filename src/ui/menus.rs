@@ -780,7 +780,7 @@ impl App {
         ui.separator();
         // The Edit menu has this once there's a project.
         if !work && entry(ui, "Preferences...", true, None) {
-            self.prefs_open = true;
+            self.prefs.open = true;
         }
         if ui.button(tr("Exit")).clicked() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -962,7 +962,7 @@ impl App {
             ui.checkbox(&mut self.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));
         });
         if entry(ui, "Preferences...", true, None) {
-            self.prefs_open = true;
+            self.prefs.open = true;
         }
     }
 
@@ -1285,7 +1285,7 @@ impl App {
             self.help_open = true;
         }
         if entry(ui, "Keyboard Shortcuts", true, None) {
-            self.prefs_open = true;
+            self.prefs.open = true;
         }
         // Burin's own: a problem goes straight to the author (by the relay, or by mail), when this
         // copy knows where.

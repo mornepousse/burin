@@ -1735,7 +1735,8 @@ pub struct App {
     pub quality3d: Quality3d,
     /// The keyboard shortcuts in use, and the window that changes them.
     pub keys: crate::keys::Keys,
-    pub prefs_open: bool,
+    /// The preferences window, and changing a shortcut in it.
+    pub prefs: crate::keys::PrefsState,
     /// The form for merging the visible toolpaths, and what it was last set to.
     pub merge_form: Option<crate::merge::MergeForm>,
     /// The window copying the visible toolpaths in a grid, while open.
@@ -1846,10 +1847,6 @@ pub struct App {
     /// Whether calculating a toolpath shows it in the 3D view at once.
     pub auto_open_3d: bool,
     pub draw_rapids: bool,
-    pub prefs_waiting: Option<crate::keys::Action>,
-    pub prefs_note: String,
-    /// Words typed to find a shortcut in the preferences.
-    pub prefs_filter: String,
     /// How long the last sharp picture took, and the last preview from its start to that picture.
     pub picture_seconds: Option<f32>,
     pub preview_seconds: Option<f32>,
@@ -2162,7 +2159,7 @@ impl Default for App {
             surface_sliced: crate::platform::WEB,
             quality3d: load_quality(),
             keys: crate::keys::load(),
-            prefs_open: false,
+            prefs: Default::default(),
             merge_form: None,
             array_form: None,
             guide_form: None,
@@ -2230,9 +2227,6 @@ impl Default for App {
             guides_locked: false,
             auto_open_3d: true,
             draw_rapids: true,
-            prefs_waiting: None,
-            prefs_note: String::new(),
-            prefs_filter: String::new(),
             picture_seconds: None,
             preview_seconds: None,
             preview_started: None,
