@@ -662,6 +662,23 @@ impl Doc {
 }
 
 impl Doc {
+    /// Takes out the shapes whose numbers nothing could draw (a damaged file), and brings sizes
+    /// of material past making back to what a machine holds: how many shapes went.
+    pub fn leave_out_impossible(&mut self) -> usize {
+        for job in std::iter::once(&mut self.job).chain(self.sheet_jobs.iter_mut()) {
+            job.keep_sizes_sane();
+        }
+        let sane = |paths: &[Path]| paths.iter().all(|p| geom::sane(&p.pts));
+        let before = self.vectors.len() + self.components.len();
+        self.vectors.retain(|v| sane(&v.paths) && sane(&v.prim.paths()));
+        self.components.retain(|c| {
+            sane(&c.paths)
+                && geom::sane(&[[c.height, c.base]])
+                && c.surface.as_ref().is_none_or(|m| m.data.len() == m.w * m.h && geom::sane(&[m.at, [m.width, 0.0]]))
+        });
+        before - self.vectors.len() - self.components.len()
+    }
+
     /// The machine settings with the home position as a place on the job. It's held measured from
     /// the X/Y zero, so that it goes along when the zero moves.
     pub fn machine_on_job(&self) -> Machine {
@@ -1324,6 +1341,8 @@ pub struct XformForm {
     pub bulk_d: f64,
     pub bulk_w: f64,
     pub bulk_h: f64,
+    /// With one of the two set: the other follows, each shape keeping its proportions.
+    pub bulk_ratio: bool,
     pub set_d: bool,
     pub set_w: bool,
     pub set_h: bool,
@@ -1406,6 +1425,7 @@ impl XformForm {
             bulk_d: 0.0,
             bulk_w: 0.0,
             bulk_h: 0.0,
+            bulk_ratio: false,
             set_d: true,
             set_w: true,
             set_h: true,
@@ -2863,7 +2883,8 @@ impl App {
             return self.open_project(&path);
         }
         let text = crate::platform::read_to_string(&path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-        let doc = Doc::from_text(&text).map_err(|why| why.say(&path))?;
+        let mut doc = Doc::from_text(&text).map_err(|why| why.say(&path))?;
+        let impossible = doc.leave_out_impossible();
         // Notes starting with a dot ask to be read each time the job is opened.
         self.notes_open = doc.notes.starts_with('.');
         self.doc = doc;
@@ -2871,6 +2892,13 @@ impl App {
         self.screen = Screen::Work;
         self.recalculate(false);
         self.status = tf!("Opened {}", path.display());
+        if impossible > 0 {
+            self.status = format!(
+                "{} {}",
+                self.status,
+                tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible)
+            );
+        }
         self.remember(path.clone());
         self.path = Some(path);
         Ok(())

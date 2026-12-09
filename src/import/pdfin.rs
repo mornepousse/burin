@@ -46,7 +46,7 @@ pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
 }
 
 fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    if from >= hay.len() {
+    if from >= hay.len() || needle.is_empty() {
         return None;
     }
     hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
@@ -97,8 +97,8 @@ fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
         let nums: Vec<usize> = head.split_whitespace().filter_map(|t| t.parse().ok()).collect();
         for k in 0..count.min(nums.len() / 2) {
             let (num, off) = (nums[2 * k] as u32, nums[2 * k + 1]);
-            let next = if 2 * k + 3 < nums.len() { nums[2 * k + 3] } else { data.len() - first };
-            if let Some(text) = data.get(first + off..(first + next).min(data.len())) {
+            let next = if 2 * k + 3 < nums.len() { nums[2 * k + 3] } else { data.len().saturating_sub(first) };
+            if let Some(text) = data.get(first.saturating_add(off)..first.saturating_add(next).min(data.len())) {
                 objects.entry(num).or_insert(Object { text: text.to_vec(), stream: None });
             }
         }

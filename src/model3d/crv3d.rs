@@ -1207,7 +1207,7 @@ pub fn bezier_steps(a: P, c1: P, c2: P, b: P) -> usize {
     let second =
         (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
     let by_sag = (0.75 * second / crate::geom::ARC_SAG).sqrt().ceil() as usize;
-    ((((span - chord).max(0.0) * 8.0).sqrt().ceil() as usize + 6).min(64)).max(by_sag).min(4096)
+    (((span - chord).max(0.0) * 8.0).sqrt().ceil() as usize).min(58).saturating_add(6).max(by_sag).min(4096)
 }
 
 /// Reads one outline at `at`, returning it and where it ends.

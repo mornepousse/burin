@@ -6,6 +6,8 @@ use egui::{vec2, Pos2};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 
+#[path = "../../tests/damage/mod.rs"]
+mod damage;
 #[path = "ui_tests/drawing.rs"]
 mod drawing;
 #[path = "ui_tests/files.rs"]

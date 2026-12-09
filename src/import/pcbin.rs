@@ -502,7 +502,8 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
             }
             21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
             4 => {
-                let n = get(2).max(0.0) as usize;
+                // No more corners than the line gives: the number said may be a damaged file's.
+                let n = (get(2).max(0.0) as usize).min(v.len());
                 let pts: Vec<P> = (0..=n).map(|k| [s(get(3 + 2 * k)), s(get(4 + 2 * k))]).collect();
                 (vec![pts], dark, get(5 + 2 * n))
             }
@@ -593,9 +594,9 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
                     absolute = fs.chars().nth(1) != Some('I');
                     if let Some(i) = fs.find('X') {
                         let b = fs.as_bytes();
-                        if let (Some(a), Some(d)) = (b.get(i + 1), b.get(i + 2)) {
-                            digits = (a - b'0') as usize;
-                            decimals = (d - b'0') as usize;
+                        let digit = |k: usize| b.get(k).filter(|c| c.is_ascii_digit()).map(|c| (c - b'0') as usize);
+                        if let (Some(a), Some(d)) = (digit(i + 1), digit(i + 2)) {
+                            (digits, decimals) = (a, d);
                         }
                     }
                 } else if c == "MOMM" {

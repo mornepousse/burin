@@ -20,7 +20,7 @@ type Triangle = [[f32; 3]; 3];
 pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     if bytes.len() >= 84 {
         let count = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
-        if count > 0 && bytes.len() == 84 + count * 50 {
+        if count > 0 && count.checked_mul(50) == Some(bytes.len() - 84) {
             let tris = bytes[84..]
                 .chunks_exact(50)
                 .map(|t| {

@@ -2149,6 +2149,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Join the ends with a straight line", "Joindre les extrémités par une droite"),
     ("Join the ends with a curve", "Joindre les extrémités par une courbe"),
     ("Join the ends halfway", "Joindre les extrémités à mi-chemin"),
+    ("The other size of each shape follows, so none is stretched.", "L'autre dimension de chaque forme suit : aucune n'est étirée."),
     ("Edit its points", "Modifier ses points"),
     ("Closes this form and shows the shape's points, to move, add or take away (N).", "Ferme ce formulaire et montre les points de la forme, à déplacer, ajouter ou retirer (N)."),
     ("Two ends of lines", "Deux extrémités de lignes"),
@@ -2273,6 +2274,7 @@ pub const FR: &[(&str, &str)] = &[
     ("The report service answered with an error ({}). Try again later, or send it another way below.", "Le service de rapports a répondu par une erreur ({}). Réessayez plus tard, ou envoyez-le autrement ci-dessous."),
     ("Burin couldn't reach the report service: are you connected to the internet? Try again, or send it another way below.", "Burin n'a pas pu joindre le service de rapports : êtes-vous connecté à internet ? Réessayez, ou envoyez-le autrement ci-dessous."),
     // Damaged files.
+    ("This toolpath has impossible numbers: the file may be damaged.", "Ce parcours contient des nombres impossibles : le fichier est peut-être abîmé."),
     ("{} shapes with impossible coordinates were left out (the file may be damaged).", "{} formes aux coordonnées impossibles ont été laissées de côté (le fichier est peut-être abîmé)."),
     ("The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.", "Les dimensions du projet restent entre 1 mm et {} m de côté, et jusqu'à {} m d'épaisseur."),
     ("That number is too big.", "Ce nombre est trop grand."),

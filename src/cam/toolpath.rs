@@ -3073,6 +3073,9 @@ pub struct JobSize {
 
 /// Builds the moves of a cutting path; returns an explanation when it can't be made.
 pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
+    if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
+        return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
+    }
     if op.tool.dia <= 0.0 {
         return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());
     }
@@ -3830,6 +3833,21 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
 }
 
 impl Op {
+    /// Whether its sizes, depths and speeds are numbers something could be cut with. A damaged
+    /// file can hold any.
+    fn sane_settings(&self) -> bool {
+        fn sane(v: &serde_json::Value) -> bool {
+            match v {
+                serde_json::Value::Number(n) => !n.is_f64() || n.as_f64().is_some_and(|x| x.abs() <= 1e9),
+                serde_json::Value::Array(list) => list.iter().all(sane),
+                serde_json::Value::Object(fields) => fields.values().all(sane),
+                _ => true,
+            }
+        }
+        let settings = Op { paths: Vec::new(), ..self.clone() };
+        serde_json::to_value(settings).is_ok_and(|v| sane(&v))
+    }
+
     /// The clearing tools in the order they cut: the first one, then the smaller ones that are
     /// still bigger than the toolpath's own tool, largest first. Each clears where the one before
     /// it couldn't reach.
