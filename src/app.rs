@@ -2632,7 +2632,7 @@ impl App {
             // A contour saved before its drawing changed: its moves cut shapes that aren't these.
             // Such moves are kept as they are, but with no shapes of
             // their own, so the toolpath shows as needing Recalculate.
-            if saved.kind.starts_with("Profile") && !op.source.is_empty() && !kept_moves_follow(&op.paths, &moves, op.tool.dia / 2.0 + op.allowance.abs() + if op.lead { op.lead_distance } else { 0.0 }.max(op.overcut) + FOLLOW_SLACK) {
+            if saved.kind.starts_with("Profile") && !op.source.is_empty() && !kept_moves_follow(&op.paths, &moves, op.tool.dia / 2.0 + op.allowance.abs() + if op.lead { op.lead_length() } else { 0.0 }.max(op.overcut) + FOLLOW_SLACK) {
                 op.paths = Vec::new();
             }
             let moves = Arc::new(moves);

@@ -282,6 +282,10 @@ fn default_ramp_angle() -> f64 {
     20.0
 }
 
+fn default_lead_sweep() -> f64 {
+    90.0
+}
+
 fn default_lead_angle() -> f64 {
     90.0
 }
@@ -389,6 +393,12 @@ pub struct Op {
     pub ramp_distance: f64,
     pub lead: bool,
     pub lead_distance: f64,
+    /// A circular lead set by how far round it turns (`lead_sweep`, in degrees, at most a
+    /// quarter turn) rather than by its length.
+    #[serde(default)]
+    pub lead_by_angle: bool,
+    #[serde(default = "default_lead_sweep")]
+    pub lead_sweep: f64,
     pub order: Order,
     pub start_mid_span: bool,
     pub project: bool,
@@ -989,7 +999,7 @@ fn away_from_part(pts: &[P], closed: bool, side: Side) -> f64 {
 /// from far to near; going out (`out`), they run from `p` away.
 #[cfg(test)]
 fn lead_points(p: P, t: P, side_sign: f64, op: &Op, out: bool) -> Vec<P> {
-    lead_points_for(p, t, side_sign, op, out, op.lead_distance)
+    lead_points_for(p, t, side_sign, op, out, op.lead_length())
 }
 
 /// The same as `lead_points`, `distance` long instead of the toolpath's lead distance.
@@ -1035,7 +1045,7 @@ fn lead_points_for(p: P, t: P, side_sign: f64, op: &Op, out: bool, distance: f64
 /// (k - 1) tenths, the smallest fraction winning.
 fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign: f64, op: &Op) -> Option<f64> {
     if loop_pts.len() < 3 || side == Side::On {
-        return Some(op.lead_distance);
+        return Some(op.lead_length());
     }
     let start = loop_pts[0];
     let next = loop_pts.iter().copied().find(|q| (q[0] - start[0]).hypot(q[1] - start[1]) > 1e-9)?;
@@ -1045,12 +1055,12 @@ fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign: f64, op: 
     let waste_inside = side == Side::Inside;
     // The lead from the loop outwards.
     let mut chain = vec![start];
-    let mut far = lead_points_for(start, t, side_sign, op, false, op.lead_distance);
+    let mut far = lead_points_for(start, t, side_sign, op, false, op.lead_length());
     far.reverse();
     chain.extend(far);
     let total: f64 = chain.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
     if total <= 1e-12 {
-        return Some(op.lead_distance);
+        return Some(op.lead_length());
     }
     let at = |s: f64| -> P {
         let mut left = s;
@@ -1080,9 +1090,9 @@ fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign: f64, op: 
         if fraction <= 0.0 {
             return None;
         }
-        return Some(op.lead_distance * fraction);
+        return Some(op.lead_length() * fraction);
     }
-    Some(op.lead_distance)
+    Some(op.lead_length())
 }
 
 /// Starts a closed loop at the one of its points nearest to where the tool is.
@@ -2414,12 +2424,12 @@ fn profile_like(e: &mut Emit, op: &Op, side: Side) {
             let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
             let side_sign = away_from_part(&pts, closed, side);
             // A lead that would reach into the part is shortened, or left out.
-            let lead_length = if op.lead && op.lead_distance > 0.0 && pts.len() >= 2 {
+            let lead_length = if op.lead && op.lead_length() > 0.0 && pts.len() >= 2 {
                 if closed {
                     let others: Vec<&[P]> = group.iter().filter(|g| **g != pts).map(|g| g.as_slice()).collect();
                     fitted_lead(&pts, &others, side, side_sign, op)
                 } else {
-                    Some(op.lead_distance)
+                    Some(op.lead_length())
                 }
             } else {
                 None
@@ -5661,6 +5671,16 @@ impl Op {
         std::iter::once(first).chain(more).cloned().collect()
     }
 
+    /// How long the lead is: its distance, or for a circular lead set by angle, the arc of that
+    /// angle on its radius (a quarter turn at most).
+    pub fn lead_length(&self) -> f64 {
+        if self.lead_circular && self.lead_by_angle && self.lead_radius > 0.0 {
+            self.lead_radius * self.lead_sweep.clamp(0.0, 90.0).to_radians()
+        } else {
+            self.lead_distance
+        }
+    }
+
     /// The last clearing tool: the one whose leftovers this toolpath's own tool cuts.
     pub fn last_clearance(&self) -> Option<Tool> {
         self.clearing_chain().pop()
@@ -5679,6 +5699,8 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         ramp_angle_limit: 0.0,
         lead_circular: false,
         lead_angle: default_lead_angle(),
+        lead_by_angle: false,
+        lead_sweep: default_lead_sweep(),
         lead_radius: 0.5 * unit,
         lead_out: false,
         overcut: 0.0,
@@ -7960,6 +7982,24 @@ mod tests {
         o.lead_angle = 120.0;
         let start = lead_points([0.0, 0.0], [1.0, 0.0], 1.0, &o, false)[0];
         assert!(start[0].abs() < 1e-9 && (start[1].abs() - 2.0).abs() < 1e-9, "{start:?}");
+    }
+
+    /// A circular lead set by its turn: 60 degrees on a radius of 2 ends where a 60 degree arc
+    /// does (a chord of 2), whatever length was typed; past a quarter turn it stops at a quarter.
+    #[test]
+    fn a_circular_lead_can_be_set_by_how_far_it_turns() {
+        let mut o = lead_op(Side::Outside);
+        (o.lead_circular, o.lead_radius, o.lead_distance, o.lead_by_angle, o.lead_sweep) = (true, 2.0, 0.1, true, 60.0);
+        assert!((o.lead_length() - 2.0 * 60f64.to_radians()).abs() < 1e-12);
+        let far = |o: &Op| lead_points([0.0, 0.0], [1.0, 0.0], 1.0, o, false)[0];
+        let start = far(&o);
+        assert!((start[0].hypot(start[1]) - 2.0).abs() < 1e-9, "a chord as long as the radius: {start:?}");
+        o.lead_sweep = 150.0;
+        let start = far(&o);
+        assert!((start[0].hypot(start[1]) - 2.0 * 2f64.sqrt()).abs() < 1e-9, "a quarter turn at most");
+        // Set by length again, the typed length counts.
+        o.lead_by_angle = false;
+        assert_eq!(o.lead_length(), 0.1);
     }
 
     #[test]

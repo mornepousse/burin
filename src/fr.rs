@@ -2421,4 +2421,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Add a smaller one...", "Ajouter un plus petit..."),
     ("Each smaller tool clears only where the one before it couldn't reach: corners and narrow parts. The toolpath's own tool comes last.", "Chaque outil plus petit dégage seulement là où le précédent n'a pas pu aller : coins et parties étroites. L'outil du parcours passe en dernier."),
     ("{} [Clear {}: {}]", "{} [Dégagement {} : {}]"),
+    // A circular lead set by how far round it turns.
+    ("Turn", "Angle d'arc"),
+    ("A quarter turn at most. That's {} {} of lead.", "Un quart de tour au plus. Cela fait une amorce de {} {}."),
 ];

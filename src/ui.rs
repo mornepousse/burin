@@ -3775,10 +3775,21 @@ impl App {
                     explain(ui, if op.lead_circular { Pic::LeadCircular } else { Pic::LeadStraight }, if op.lead_circular { crate::i18n::tr("Curves into the cut: no mark where it starts.") } else { crate::i18n::tr("Comes in on a straight line from the waste side.") });
                     if op.lead_circular {
                         labelled(ui, crate::i18n::tr("Radius"), 96.0, &mut op.lead_radius, 50.0, unit);
+                        // How far it reaches: its length, or how far round it turns on the edge.
+                        if let Some(k) = pictured_pills(ui, &[(Some(Pic::RampDistance), crate::i18n::tr("Length")), (Some(Pic::RampAngle), crate::i18n::tr("Turn"))], usize::from(op.lead_by_angle)) {
+                            op.lead_by_angle = k == 1;
+                        }
+                        if op.lead_by_angle {
+                            labelled(ui, crate::i18n::tr("Turn"), 96.0, &mut op.lead_sweep, 50.0, crate::i18n::tr("degrees"));
+                            op.lead_sweep = op.lead_sweep.clamp(1.0, 90.0);
+                            ui.label(RichText::new(tf!("A quarter turn at most. That's {} {} of lead.", toolpath::trim((op.lead_length() * 1000.0).round() / 1000.0), unit)).size(11.5).color(MUTED()));
+                        } else {
+                            labelled(ui, crate::i18n::tr("Lead"), 96.0, &mut op.lead_distance, 50.0, unit);
+                        }
                     } else {
                         labelled(ui, crate::i18n::tr("Angle"), 96.0, &mut op.lead_angle, 50.0, crate::i18n::tr("degrees"));
+                        labelled(ui, crate::i18n::tr("Lead"), 96.0, &mut op.lead_distance, 50.0, unit);
                     }
-                    labelled(ui, crate::i18n::tr("Lead"), 96.0, &mut op.lead_distance, 50.0, unit);
                     ui.checkbox(&mut op.lead_out, crate::i18n::tr("Leave the same way"));
                     labelled(ui, crate::i18n::tr("Overcut"), 96.0, &mut op.overcut, 50.0, unit);
                 }
