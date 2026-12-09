@@ -119,10 +119,7 @@ impl App {
                 self.break_at_picked_node();
             }
             let curves = self
-                .doc
-                .vectors
-                .iter()
-                .filter(|v| self.selected.contains(&v.id))
+                .chosen_vectors()
                 .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
                 .collect::<Vec<_>>();
             let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
@@ -150,7 +147,7 @@ impl App {
     /// it. False when no selected curve is within `reach`.
     pub(crate) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
         let mut best: Option<(f64, u64, usize, f64)> = None;
-        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.chosen_vectors() {
             if let Prim::Bezier { anchors, closed } = &v.prim {
                 if let Some((i, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
                     if d <= reach && best.is_none_or(|b| d < b.0) {
@@ -253,7 +250,7 @@ impl App {
             self.picked_nodes.clear();
         }
         let mut found = Vec::new();
-        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.chosen_vectors() {
             if let Prim::Bezier { anchors, .. } = &v.prim {
                 for (k, a) in anchors.iter().enumerate() {
                     if r.contains(self.to_screen(a.at)) {
@@ -357,13 +354,8 @@ impl App {
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
     /// one between its last point and its first.
     pub(crate) fn toggle_closed_curves(&mut self) {
-        let ids: Vec<u64> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id) && matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2))
-            .map(|v| v.id)
-            .collect();
+        let ids: Vec<u64> =
+            self.chosen_vectors().filter(|v| matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
         if ids.is_empty() {
             return;
         }

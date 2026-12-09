@@ -852,7 +852,8 @@ impl Doc {
 
     /// What's in the same piece as these shapes, these included.
     pub fn with_their_pieces(&self, ids: &[u64]) -> Vec<u64> {
-        let pieces: Vec<u64> = self.vectors.iter().filter(|v| ids.contains(&v.id)).filter_map(|v| v.piece).collect();
+        let ids: std::collections::HashSet<u64> = ids.iter().copied().collect();
+        let pieces: std::collections::HashSet<u64> = self.vectors.iter().filter(|v| ids.contains(&v.id)).filter_map(|v| v.piece).collect();
         self.vectors.iter().filter(|v| ids.contains(&v.id) || v.piece.is_some_and(|p| pieces.contains(&p))).map(|v| v.id).collect()
     }
 
@@ -1641,6 +1642,16 @@ impl Default for CarveState {
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
+/// The ids of the shapes chosen, to look shapes up in.
+#[derive(Clone)]
+pub struct Chosen(Arc<std::collections::HashSet<u64>>);
+
+impl Chosen {
+    pub fn has(&self, id: u64) -> bool {
+        self.0.contains(&id)
+    }
+}
+
 pub struct App {
     pub doc: Doc,
     pub undo: crate::history::History,
@@ -1673,6 +1684,8 @@ pub struct App {
     /// The last drawing form opened, which Space opens again.
     pub last_draw: Option<DrawKind>,
     pub tool: Tool2,
+    /// The line tool: what is typed at the pointer, and the points pulled into bends.
+    pub line_tool: crate::linetool::LineTool,
     pub selected: Vec<u64>,
     pub clipboard: Vec<Vector>,
     /// Text for the computer's clipboard, put there at the end of the frame (`ui.rs`): the copied
@@ -1684,8 +1697,6 @@ pub struct App {
     pub selected_comp: Option<usize>,
     pub status: String,
     /// The tool list's window, and choosing a tool in it.
-    /// The line tool: what is typed at the pointer, and the points pulled into bends.
-    pub line_tool: crate::linetool::LineTool,
     pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
@@ -2015,6 +2026,7 @@ impl Default for App {
             tiled: None,
             last_draw: None,
             tool: Tool2::Select,
+            line_tool: Default::default(),
             selected: Vec::new(),
             clipboard: Vec::new(),
             clipboard_out: None,
@@ -2026,7 +2038,6 @@ impl Default for App {
             posts: Default::default(),
             machines: Default::default(),
             output: Default::default(),
-            line_tool: Default::default(),
             view2d: Default::default(),
             tp_list: Default::default(),
             shown: Default::default(),
@@ -2930,12 +2941,23 @@ impl App {
         }
     }
 
+    /// The shapes chosen, in the drawing's order.
+    pub fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
+        let chosen = self.chosen();
+        self.doc.vectors.iter().filter(move |v| chosen.has(v.id))
+    }
+
+    /// What is chosen, to look shapes up in: quick however many there are.
+    pub fn chosen(&self) -> Chosen {
+        Chosen(Arc::new(self.selected.iter().copied().collect()))
+    }
+
     pub fn selected_paths(&self) -> Vec<Path> {
-        self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect()
+        self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).collect()
     }
 
     pub fn selected_bbox(&self) -> Option<(P, P)> {
-        geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter()))
+        geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()))
     }
 
     pub fn apply_draw(&mut self) {
@@ -2995,6 +3017,9 @@ impl App {
         let LeftForm::Draw(form) = &mut self.left else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
+        let bent = self.bent_line(&pts).filter(|_| !curve);
+        self.line_tool.bends.clear();
+        self.line_tool.pulling = false;
         if pts.len() < 2 {
             return;
         }
@@ -3020,16 +3045,13 @@ impl App {
         let sel = std::mem::take(&mut self.selected);
         self.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
-        let bent = self.bent_line(&pts).filter(|_| !curve);
-        self.line_tool.bends.clear();
-        self.line_tool.pulling = false;
 
     /// Keeps the selected shapes for pasting, and puts them on the computer's clipboard too, as an
     /// SVG drawing at their real size. Two reasons: on a computer the window library only passes
     /// Ctrl+V on when that clipboard holds text, so with nothing there pasting did nothing (the
     /// person's report); and the shapes can then be pasted into a drawing program. Burin's own.
     pub fn copy_selected(&mut self) {
-        self.clipboard = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).cloned().collect();
+        self.clipboard = self.chosen_vectors().cloned().collect();
         if self.clipboard.is_empty() {
             return;
         }
@@ -3121,7 +3143,7 @@ impl App {
 
     /// The box of what moves when the selection does.
     pub fn moving_bbox(&self) -> Option<(P, P)> {
-        let ids = self.moving_ids();
+        let ids: std::collections::HashSet<u64> = self.moving_ids().into_iter().collect();
         geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
     }
 
@@ -3270,7 +3292,7 @@ impl App {
         }
         self.keep_rules(|a| {
             a.checkpoint();
-            let groups: Vec<u64> = a.doc.vectors.iter().filter(|v| a.selected.contains(&v.id) && v.is_group()).map(|v| v.id).collect();
+            let groups: Vec<u64> = a.chosen_vectors().filter(|v| v.is_group()).map(|v| v.id).collect();
             a.selected.retain(|id| !groups.contains(id));
             for id in groups {
                 if let Some(at) = a.doc.vectors.iter().position(|v| v.id == id) {
@@ -3291,11 +3313,11 @@ impl App {
     }
 
     pub fn can_make_piece(&self) -> bool {
-        self.selected.len() >= 2 || self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && v.is_group())
+        self.selected.len() >= 2 || self.chosen_vectors().any(|v| v.is_group())
     }
 
     pub fn selection_in_piece(&self) -> bool {
-        self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && v.piece.is_some())
+        self.chosen_vectors().any(|v| v.piece.is_some())
     }
 
     /// The shapes stay as they are, but no longer move together.
@@ -3317,7 +3339,7 @@ impl App {
 
     /// Whether something selected can be taken apart.
     pub fn can_ungroup(&self) -> bool {
-        self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && (v.is_group() || v.paths.len() > 1))
+        self.chosen_vectors().any(|v| v.is_group() || v.paths.len() > 1)
     }
 
     /// Takes the selected groups apart by one level, each shape back on its own layer.
@@ -3332,13 +3354,7 @@ impl App {
     }
 
     fn ungroup_inner(&mut self, deep: bool, own_layers: bool) {
-        let chosen: Vec<u64> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id) && (v.is_group() || v.paths.len() > 1))
-            .map(|v| v.id)
-            .collect();
+        let chosen: Vec<u64> = self.chosen_vectors().filter(|v| v.is_group() || v.paths.len() > 1).map(|v| v.id).collect();
         if chosen.is_empty() {
             self.status = crate::i18n::tr("Select a group to ungroup.").into();
             return;
@@ -3421,7 +3437,7 @@ impl App {
     }
 
     fn boolean_inner(&mut self, op: BoolOp) {
-        let items: Vec<Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).cloned().collect();
+        let items: Vec<Vector> = self.chosen_vectors().cloned().collect();
         if items.len() < 2 || items.iter().any(|v| v.paths.iter().all(|p| !p.closed)) {
             self.status = crate::i18n::tr("Select two or more closed shapes.").into();
             return;

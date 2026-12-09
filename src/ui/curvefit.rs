@@ -38,10 +38,7 @@ impl App {
     /// The shapes the fit would make of the chosen ones, as the window's settings are now.
     pub(crate) fn curve_fit_results(&self) -> Vec<(u64, Vec<Path>)> {
         let corners = self.curve_fit.corners.then_some(self.curve_fit.corner_angle);
-        self.doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id))
+        self.chosen_vectors()
             .map(|v| (v.id, v.paths.iter().map(|p| fitted_with(p, self.curve_fit.tolerance, self.curve_fit.kind, corners)).collect()))
             .collect()
     }
@@ -95,13 +92,7 @@ impl App {
         if apply {
             self.checkpoint();
             let results = self.curve_fit_results();
-            let before: usize = self
-                .doc
-                .vectors
-                .iter()
-                .filter(|v| self.selected.contains(&v.id))
-                .map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>())
-                .sum();
+            let before: usize = self.chosen_vectors().map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>()).sum();
             let after: usize = results.iter().map(|(_, p)| p.iter().map(|q| q.pts.len()).sum::<usize>()).sum();
             if self.curve_fit.replace {
                 for (id, paths) in results {

@@ -222,13 +222,7 @@ impl App {
     /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
     /// point, one per letter (its outline with its holes), the letters of one text grouped.
     pub fn text_to_curves(&mut self) {
-        let texts: Vec<u64> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. }))
-            .map(|v| v.id)
-            .collect();
+        let texts: Vec<u64> = self.chosen_vectors().filter(|v| matches!(v.prim, Prim::Text { .. })).map(|v| v.id).collect();
         if texts.is_empty() {
             self.status = crate::i18n::tr("Select a text to convert.").into();
             return;
@@ -953,7 +947,7 @@ impl App {
         let scope: Vec<&Vector> = if self.selected.is_empty() {
             self.doc.vectors.iter().filter(|v| self.doc.shows(v)).collect()
         } else {
-            self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).collect()
+            self.chosen_vectors().collect()
         };
         let tol = self.doc.job.width.max(self.doc.job.height) * 1e-5;
         let mut issues = Vec::new();

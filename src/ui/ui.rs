@@ -1672,7 +1672,7 @@ impl App {
             note += &said;
         }
         let (w, h) = (self.doc.job.width, self.doc.job.height);
-        let picked = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id));
+        let picked = self.chosen_vectors();
         if geom::bbox(picked.flat_map(|v| v.paths.iter()))
             .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6)
         {
@@ -3542,7 +3542,7 @@ impl App {
             self.doc.formulas_into_form(&mut form);
         }
         if !editing {
-            form.reference = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter()));
+            form.reference = geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()));
             if kind != DrawKind::Text {
                 self.selected.clear();
             }
@@ -3660,13 +3660,7 @@ impl App {
                     // side, or the middle), counted from the job's zero or from the same point of
                     // the other selected shapes. The shape is still kept by its middle.
                     let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-                    let others = geom::bbox(
-                        self.doc
-                            .vectors
-                            .iter()
-                            .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing)
-                            .flat_map(|v| v.paths.iter()),
-                    );
+                    let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
                     let base = others.or(f.reference).map(|(lo, hi)| crate::edit::anchor_point(lo, hi, f.anchor));
                     if base.is_none() {
                         f.relative = false;

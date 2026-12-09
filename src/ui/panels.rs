@@ -179,7 +179,7 @@ impl App {
     /// Fills the bulk form with the size of the first selected shape of each kind.
     pub fn prefill_bulk(&self, f: &mut XformForm) {
         use crate::bulk::{classify, Class};
-        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
                 Some(Class::Rectangle { w, h } | Class::Other { w, h }) if f.bulk_w == 0.0 => (f.bulk_w, f.bulk_h) = (w, h),
@@ -320,7 +320,7 @@ impl App {
                         }
                     }
                 });
-                let all_guides = some && self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).all(|v| v.construction);
+                let all_guides = some && self.chosen_vectors().all(|v| v.construction);
                 if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
                     self.set_construction(!all_guides);
                 }
@@ -1995,7 +1995,7 @@ impl App {
             f.tolerance = f.tolerance.max(0.0);
             ui.checkbox(&mut f.layer_only, crate::i18n::tr("Only the active layer"));
         });
-        let selected: Vec<Class> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(classify).collect();
+        let selected: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
         let circles = selected.iter().filter(|c| matches!(c, Class::Circle { .. })).count();
         let others = selected.len() - circles;
         card(ui, |ui| {

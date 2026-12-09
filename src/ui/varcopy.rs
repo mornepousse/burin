@@ -41,7 +41,7 @@ impl App {
     fn data_names(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         // Texts inside groups too: a frame and its text are often grouped.
-        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.chosen_vectors() {
             v.each(&mut |m: &Vector| {
                 if let Prim::Text { text, .. } = &m.prim {
                     for name in placeholders(text, DATA_MARK, DATA_MARK) {
@@ -94,7 +94,7 @@ impl App {
 
     /// Makes the copies, or says why it can't.
     pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
-        let chosen: Vec<Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).cloned().collect();
+        let chosen: Vec<Vector> = self.chosen_vectors().cloned().collect();
         if chosen.is_empty() {
             return Err(tr("Select the shapes to copy first.").into());
         }

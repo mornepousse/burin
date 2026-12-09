@@ -79,7 +79,7 @@ impl App {
 
     /// Adds to the selection every shape alike one that is already selected.
     pub fn select_similar(&mut self, tol: f64) {
-        let seeds: Vec<Class> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(classify).collect();
+        let seeds: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
         if seeds.is_empty() {
             self.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
             return;

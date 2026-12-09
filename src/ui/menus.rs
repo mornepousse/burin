@@ -366,7 +366,7 @@ impl App {
         row(ui, Icon::Rotate, Action::TurnLeft, some);
         row(ui, Icon::Rotate, Action::TurnRight, some);
         let mut convert = false;
-        if self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. })) {
+        if self.chosen_vectors().any(|v| matches!(v.prim, Prim::Text { .. })) {
             ui.separator();
             convert = entry(ui, "Convert Text to Curves", true, None);
         }
@@ -894,7 +894,7 @@ impl App {
         if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
             self.ungroup_with(true, true);
         }
-        let has_text = self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. }));
+        let has_text = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Text { .. }));
         if entry(
             ui,
             "Convert Text to Curves",

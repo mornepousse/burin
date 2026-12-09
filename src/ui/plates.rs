@@ -61,10 +61,7 @@ pub struct PlatesForm {
 impl PlatesForm {
     pub fn new(app: &App) -> Self {
         let texts = app
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| app.selected.contains(&v.id))
+            .chosen_vectors()
             .filter_map(|v| match &v.prim {
                 Prim::Text { text, .. } => Some((v.id, text.clone(), Fill::Same)),
                 _ => None,
@@ -154,7 +151,7 @@ impl App {
 
     /// Lays the plates out and fills their texts.
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) {
-        let template: Vec<Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).cloned().collect();
+        let template: Vec<Vector> = self.chosen_vectors().cloned().collect();
         let Some((lo, hi)) = geom::bbox(template.iter().flat_map(|v| v.paths.iter())) else { return };
         let plate = [hi[0] - lo[0], hi[1] - lo[1]];
         let count = self.plate_count(f, plate).min(2000);
@@ -210,7 +207,7 @@ impl App {
     pub(crate) fn plates_window(&mut self, ctx: &egui::Context) {
         let Some(mut f) = self.plates.take() else { return };
         let unit = self.doc.job.unit();
-        let template: Vec<&Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).collect();
+        let template: Vec<&Vector> = self.chosen_vectors().collect();
         let plate = geom::bbox(template.iter().flat_map(|v| v.paths.iter())).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         let mut open = true;
         let mut make = false;

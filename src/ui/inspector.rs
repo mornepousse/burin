@@ -40,7 +40,7 @@ impl App {
         let (mut x, mut y, mut w, mut h) = (lo[0] - zero[0], lo[1] - zero[1], hi[0] - lo[0], hi[1] - lo[1]);
         let layers: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = {
-            let mut found = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| v.layer);
+            let mut found = self.chosen_vectors().map(|v| v.layer);
             let first = found.next();
             first.filter(|f| found.all(|l| l == *f))
         };

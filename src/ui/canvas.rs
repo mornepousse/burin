@@ -241,6 +241,19 @@ impl App {
         pos2(self.view2d.origin.x + p[0] as f32 * self.view2d.scale, self.view2d.origin.y - p[1] as f32 * self.view2d.scale)
     }
 
+    /// A path's points on the screen, less those that fall on the same spot as the one before.
+    fn on_screen(&self, path: &Path) -> Vec<Pos2> {
+        let mut out: Vec<Pos2> = Vec::with_capacity(path.pts.len());
+        let last = path.pts.len().saturating_sub(1);
+        for (k, q) in path.pts.iter().enumerate() {
+            let at = self.to_screen(*q);
+            if k == last || out.last().is_none_or(|o| (o.x - at.x).abs() > 0.4 || (o.y - at.y).abs() > 0.4) {
+                out.push(at);
+            }
+        }
+        out
+    }
+
     pub fn to_world(&self, p: Pos2) -> P {
         [((p.x - self.view2d.origin.x) / self.view2d.scale) as f64, ((self.view2d.origin.y - p.y) / self.view2d.scale) as f64]
     }
@@ -773,6 +786,10 @@ impl App {
                 self.finish_line(false);
                 return;
             }
+            let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
+            if self.pull_line_point(press, pointer, let_go) {
+                return;
+            }
             if response.double_clicked() {
                 self.finish_line(false);
             } else if response.clicked() {
@@ -786,10 +803,6 @@ impl App {
                         LeftForm::Draw(f) => f.points.first().copied(),
                         _ => None,
                     };
-            let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-            if self.pull_line_point(press, pointer, let_go) {
-                return;
-            }
                     let count = match &self.left {
                         LeftForm::Draw(f) => f.points.len(),
                         _ => 0,
@@ -1092,7 +1105,7 @@ impl App {
     /// The anchor or handle of a selected curve under `p`: (shape, anchor, part).
     fn curve_part_at(&self, p: Pos2) -> Option<(u64, usize, u8)> {
         let mut best: Option<(f32, u64, usize, u8)> = None;
-        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+        for v in self.chosen_vectors() {
             let Prim::Bezier { anchors, .. } = &v.prim else { continue };
             for (k, a) in anchors.iter().enumerate() {
                 for (part, q) in [(0u8, a.at), (1, a.back), (2, a.on)] {
@@ -1216,8 +1229,8 @@ impl App {
             return;
         }
         if let Some(p) = press {
-            let on_shape = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).any(|v| matches!(v.prim, Prim::Bezier { .. }))
-                && self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).all(|v| matches!(v.prim, Prim::Bezier { .. }));
+            let on_shape = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Bezier { .. }))
+                && self.chosen_vectors().all(|v| matches!(v.prim, Prim::Bezier { .. }));
             if on_shape {
                 self.view2d.drag = Drag::NodeBox(p);
                 return;
@@ -1226,7 +1239,7 @@ impl App {
         if let Some(p) = press {
             let mut best: Option<(f32, u64, usize, usize)> = None;
             // Curves are edited by their anchors and handles, not the points drawn along them.
-            for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && !matches!(v.prim, Prim::Bezier { .. })) {
+            for v in self.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
                 for (pi, path) in v.paths.iter().enumerate() {
                     for (ni, n) in path.pts.iter().enumerate() {
                         let d = (self.to_screen(*n) - p).length();
@@ -1336,7 +1349,7 @@ impl App {
                 .find(|(i, (corner, _))| (self.to_screen(*corner) + HANDLE_OUT[*i] - p).length() < 7.0);
             if let Some((index, (start, anchor))) = handle {
                 self.checkpoint();
-                let orig = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
+                let orig = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
                 let middle = self.selected_bbox().map_or(anchor, |(lo, hi)| [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
                 // The first four handles are the corners.
                 self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out: HANDLE_OUT[index], orig };
@@ -1488,9 +1501,10 @@ impl App {
 
         if self.shown.vectors {
             let dash = Stroke::new(1.2, MAGENTA);
-            let in_selected_piece = self.doc.with_their_pieces(&self.selected);
+            let in_selected_piece: std::collections::HashSet<u64> = self.doc.with_their_pieces(&self.selected).into_iter().collect();
+            let all_chosen = self.chosen();
             for v in self.visible_vectors() {
-                let chosen = self.selected.contains(&v.id);
+                let chosen = all_chosen.has(v.id);
                 let piece_mate = !chosen && in_selected_piece.contains(&v.id);
                 let colour = self.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
                 // Lines under rules show how settled they are: blue can still move, red disagrees.
@@ -1501,10 +1515,16 @@ impl App {
                 };
                 let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
                 for p in &v.paths {
-                    let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                    let mut pts = self.on_screen(p);
                     if chosen {
                         if p.closed && !pts.is_empty() {
                             pts.push(pts[0]);
+                        }
+                        // Too small for dashes to show.
+                        let reach = Rect::from_points(&pts);
+                        if reach.width().max(reach.height()) < 12.0 {
+                            painter.add(Shape::line(pts, dash));
+                            continue;
                         }
                         painter.extend(dashed_within(&pts, dash, 4.0, 3.0, painter.clip_rect()));
                     } else if piece_mate {
@@ -1544,7 +1564,7 @@ impl App {
 
         // A frame around each piece with something selected in it.
         if self.shown.vectors {
-            let mut pieces: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(|v| v.piece).collect();
+            let mut pieces: Vec<u64> = self.chosen_vectors().filter_map(|v| v.piece).collect();
             pieces.sort_unstable();
             pieces.dedup();
             for piece in pieces {
@@ -1643,7 +1663,7 @@ impl App {
         }
         if self.tool == Tool2::Nodes {
             let blue = Color32::from_rgb(40, 80, 220);
-            for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            for v in self.chosen_vectors() {
                 if let Prim::Bezier { anchors, .. } = &v.prim {
                     // A curve: its anchors, each with its handles on thin lines.
                     for a in anchors {
@@ -1713,6 +1733,7 @@ impl App {
                 }
             }
             if !f.points.is_empty() {
+                let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
                 let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
                 if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
                     // Where the click would put the next point, its angle said when it is held.
@@ -1729,11 +1750,15 @@ impl App {
                         );
                     }
                 }
+                // Bent: the same points, the last one the pointer's, with their handles.
+                if let Some(mut anchors) = bent {
+                    anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
+                    pts = crate::bezier::sample(&anchors, false);
+                }
                 painter.add(Shape::line(pts.iter().map(|q| self.to_screen(*q)).collect(), preview));
                 for q in &f.points {
                     painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
                 }
-                let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
             }
             if let Some(c) = self.view2d.cursor {
                 let at = self.to_screen(c) + vec2(14.0, 14.0);
@@ -1741,6 +1766,7 @@ impl App {
                 let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
                 painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), Color32::BLACK);
             }
+            self.paint_line_tool(&painter);
         }
         match &self.view2d.drag {
             Drag::NodeBox(start) => {
@@ -1750,11 +1776,6 @@ impl App {
                     painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::ACCENT), StrokeKind::Inside);
                 }
             }
-                // Bent: the same points, the last one the pointer's, with their handles.
-                if let Some(mut anchors) = bent {
-                    anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
-                    pts = crate::bezier::sample(&anchors, false);
-                }
             Drag::Box(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
                     // Blue and solid takes what is inside; green and dashed also takes what it touches.
@@ -1766,7 +1787,6 @@ impl App {
                         painter.extend(dashed_within(&outline, Stroke::new(1.0, green), 5.0, 4.0, painter.clip_rect()));
                     } else {
                         painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0, 110, 230, 28));
-            self.paint_line_tool(&painter);
                         painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::from_rgb(0, 110, 230)), StrokeKind::Inside);
                     }
                 }

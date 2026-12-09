@@ -750,7 +750,7 @@ pub struct ModelToolsState {
 impl App {
     /// Splits the selected component in two with the one selected vector.
     pub fn split_component(&mut self) {
-        let vectors: Vec<&crate::app::Vector> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).collect();
+        let vectors: Vec<&crate::app::Vector> = self.chosen_vectors().collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
@@ -840,14 +840,7 @@ impl App {
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub fn reset_component(&mut self, inside: bool) {
-        let shapes: Vec<Path> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id))
-            .flat_map(|v| v.paths.iter().cloned())
-            .filter(|p| p.closed)
-            .collect();
+        let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && !shapes.is_empty()) else {
             self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;
@@ -987,13 +980,7 @@ impl App {
         let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
         let j = self.doc.job.clone();
         let tile = self.component_grid(i);
-        let bounds: Vec<Path> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id))
-            .flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned())
-            .collect();
+        let bounds: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
         let (bounds, lo) = match crate::geom::bbox(&bounds) {
             Some((lo, _)) if !bounds.is_empty() => (bounds, lo),
             _ => (vec![Path::closed(vec![[0.0, 0.0], [j.width, 0.0], [j.width, j.height], [0.0, j.height]])], [0.0, 0.0]),

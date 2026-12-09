@@ -3170,3 +3170,61 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     assert!((now - 30.0).abs() < 1e-3, "{now}");
     assert!((seen(&h) - 30.0).abs() < 1e-3);
 }
+
+/// How long a frame takes with a big drawing open, at rest and while the pointer moves:
+/// cargo test --release time_a_frame -- --ignored --nocapture
+#[test]
+#[ignore]
+fn time_a_frame_with_a_big_drawing() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    for i in 0..5000 {
+        let c = [0.1 + (i % 100) as f64 * 0.095, 0.1 + (i / 100) as f64 * 0.19];
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.04))], Prim::Free);
+    }
+    let time = |h: &mut Harness<'static, App>, what: &str| {
+        for _ in 0..3 {
+            h.step();
+        }
+        let start = std::time::Instant::now();
+        for k in 0..20 {
+            let at = h.state().to_screen([3.0 + k as f64 * 0.1, 5.0]);
+            h.hover_at(at);
+            h.step();
+        }
+        println!("{what}: {:.1} ms a frame", start.elapsed().as_secs_f64() * 1000.0 / 20.0);
+    };
+    time(&mut h, "5000 shapes");
+    h.state_mut().select_all();
+    time(&mut h, "all chosen");
+    if std::env::var_os("BURIN_CHOSEN_ONLY").is_some() {
+        return;
+    }
+    h.state_mut().selected.clear();
+    h.state_mut().start_draw(crate::app::DrawKind::Polyline);
+    time(&mut h, "drawing a line");
+    h.state_mut().left = LeftForm::None;
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    time(&mut h, "node tool");
+    h.state_mut().tool = crate::app::Tool2::Select;
+    h.state_mut().view2d.auto_fit = false;
+    h.state_mut().view2d.scale *= 8.0;
+    time(&mut h, "zoomed in");
+    h.state_mut().view2d.auto_fit = true;
+    h.state_mut().select_all();
+    h.state_mut().start_op(crate::toolpath::OpKind::Pocket);
+    time(&mut h, "toolpath form");
+    // Its toolpath for a few of them.
+    h.state_mut().selected.truncate(100);
+    if let RightMode::Op { op, .. } = &mut h.state_mut().right {
+        op.tool.dia = 0.05;
+        op.stepover = 0.02;
+    }
+    h.state_mut().calculate_op();
+    h.state_mut().selected.clear();
+    h.state_mut().view3d = false;
+    time(&mut h, "its toolpath shown");
+    h.state_mut().view3d = true;
+    time(&mut h, "3D view");
+}
