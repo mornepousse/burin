@@ -1161,7 +1161,7 @@ impl App {
             self.checks.open = true;
         }
         if entry(ui, "Start Again From a Cut...", true, None) {
-            self.resume_open = true;
+            self.resume.open = true;
         }
         ui.separator();
         if entry(ui, "Install Post Processor...", true, None) {

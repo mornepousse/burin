@@ -1247,9 +1247,9 @@ fn a_file_can_start_again_from_a_cut() {
     let cuts = crate::toolpath::cuts_of(&h.state().doc.toolpaths[profile].moves, 0);
     assert!(cuts.len() >= 2, "{}", cuts.len());
     let whole = h.state().gcode_text(None).unwrap();
-    h.state_mut().resume = Some((profile, 1));
+    h.state_mut().resume.from = Some((profile, 1));
     let from = h.state().gcode_text(None).unwrap();
-    h.state_mut().resume = None;
+    h.state_mut().resume.from = None;
     assert!(from.lines().count() < whole.lines().count(), "a shorter file once started later");
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
@@ -1262,7 +1262,7 @@ fn a_file_can_start_again_from_a_cut() {
     let safe = h.state().doc.machine_on_job().safe_z;
     assert!(moves.iter().any(|m| m.rapid && m.p == [entry[0], entry[1], safe]));
     assert_eq!(moves.iter().filter(|m| !m.rapid).count(), cuts[1..].iter().map(|c| c.moves.len() - 1).sum::<usize>());
-    h.state_mut().resume_open = true;
+    h.state_mut().resume.open = true;
     h.run();
     h.get_by_label("Save From Here...");
 }

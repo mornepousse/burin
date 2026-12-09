@@ -133,7 +133,7 @@ const FILE_STRAY_MM: f64 = 0.2;
 /// Reads the toolpath's machine file back as the machine would, and checks that it goes where the
 /// toolpath does and cuts all of it. Says nothing for a file Burin can't read back.
 fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
-    if app.resume.is_some() {
+    if app.resume.from.is_some() {
         return None;
     }
     let text = app.gcode_from(&[tp], &tp.op.name)?;
@@ -271,15 +271,29 @@ pub struct ChecksState {
     pub accepted: bool,
 }
 
+/// Writing the machine file from a toolpath's cut on, after a stop.
+pub struct ResumeState {
+    /// Writing the machine file from a toolpath's cut on, after a stop: toolpath, cut from 0.
+    pub from: Option<(usize, usize)>,
+    pub open: bool,
+    pub choice: (usize, usize),
+}
+
+impl Default for ResumeState {
+    fn default() -> Self {
+        ResumeState { from: None, open: false, choice: (0, 1) }
+    }
+}
+
 impl App {
     /// After a stop: a file from one cut of a toolpath on, then the toolpaths after it.
     pub(crate) fn resume_window(&mut self, ctx: &egui::Context) {
-        if !self.resume_open {
+        if !self.resume.open {
             return;
         }
         let mut open = true;
         let mut save = false;
-        let (mut index, mut cut) = self.resume_choice;
+        let (mut index, mut cut) = self.resume.choice;
         let visible: Vec<usize> =
             (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && !self.doc.toolpaths[*i].moves.is_empty()).collect();
         if !visible.contains(&index) {
@@ -330,15 +344,15 @@ impl App {
                     save = true;
                 }
             });
-        self.resume_choice = (index, cut);
+        self.resume.choice = (index, cut);
         if save {
-            self.resume = Some((index, cut - 1));
+            self.resume.from = Some((index, cut - 1));
             self.save_gcode_dialog();
             if !self.checks.open {
-                self.resume = None;
+                self.resume.from = None;
             }
         }
-        self.resume_open = open;
+        self.resume.open = open;
     }
 
     pub(crate) fn checks_window(&mut self, ctx: &egui::Context) {
@@ -392,12 +406,12 @@ impl App {
             self.checks.for_save = None;
             self.save_gcode_dialog();
             self.checks.accepted = false;
-            self.resume = None;
+            self.resume.from = None;
             return;
         }
         if !open {
             self.checks.for_save = None;
-            self.resume = None;
+            self.resume.from = None;
         }
         self.checks.open = open;
     }

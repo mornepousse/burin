@@ -1832,10 +1832,8 @@ pub struct App {
     pub pencil: crate::pencil::PencilState,
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
-    /// Writing the machine file from a toolpath's cut on, after a stop: toolpath, cut from 0.
-    pub resume: Option<(usize, usize)>,
-    pub resume_open: bool,
-    pub resume_choice: (usize, usize),
+    /// Writing the machine file from a toolpath's cut on, after a stop.
+    pub resume: crate::checks::ResumeState,
     /// A value typed while dragging, made exact with Enter.
     pub typed: String,
     pub draw_block: bool,
@@ -2223,9 +2221,7 @@ impl Default for App {
             plates: None,
             pencil: Default::default(),
             picked_nodes: Vec::new(),
-            resume: None,
-            resume_open: false,
-            resume_choice: (0, 1),
+            resume: Default::default(),
             typed: String::new(),
             draw_block: crate::viewprefs::load().draw_block,
             recent_wanted: None,
@@ -4044,7 +4040,7 @@ impl App {
             .map(|(_, t)| t)
             .collect();
         // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
-        if let Some((from, cut)) = self.resume {
+        if let Some((from, cut)) = self.resume.from {
             let started = self.doc.toolpaths.get(from).map(|t| {
                 let mut t = t.clone();
                 t.moves = std::sync::Arc::new(toolpath::moves_from_cut(&t.moves, cut, self.doc.machine_on_job(), t.op.tool.metric));
@@ -4273,7 +4269,7 @@ impl App {
         }
         // Groups to optimise go in the file in their shortest order (not when starting again
         // from a cut, which follows the toolpaths as they are).
-        let optimised = if self.resume.is_none() { self.optimized_for_output(chosen) } else { None };
+        let optimised = if self.resume.from.is_none() { self.optimized_for_output(chosen) } else { None };
         let refs: Vec<&Toolpath> = match &optimised {
             Some(list) => list.iter().collect(),
             None => chosen.to_vec(),
