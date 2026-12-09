@@ -821,13 +821,7 @@ impl Rings<'_> {
                         let k = left.swap_remove(nearest_of(e, &left.iter().map(|s| &rings[i + 1][*s]).collect::<Vec<_>>()));
                         self.cut_ring(e, rings[i + 1][k].clone(), z, from, Link::No, &[rings[i + 1][k].as_slice()], None);
                     }
-                    let link = if !strokes.is_empty() {
-                        Link::Near
-                    } else if children[i][j].is_empty() {
-                        Link::Near
-                    } else {
-                        Link::Clear
-                    };
+                    let link = if !strokes.is_empty() || children[i][j].is_empty() { Link::Near } else { Link::Clear };
                     // An innermost ring that is hardly more than a point, where the grid meets a level
                     // at the very middle of a stroke, isn't cut on its own: the passes around it
                     // reach it, and whatever they leave is cleaned from them afterwards (`tuck_spots`).

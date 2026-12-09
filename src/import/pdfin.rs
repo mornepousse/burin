@@ -611,7 +611,7 @@ impl Painter {
                         self.run(&content, false, forms);
                         self.depth -= 1;
                         self.ctm = saved_ctm;
-                        self.resources = if self.resources.is_empty() { saved_res } else { saved_res };
+                        self.resources = saved_res;
                     }
                 }
                 _ => {}
