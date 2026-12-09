@@ -1709,7 +1709,7 @@ fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind, t_on_first: bool) -
     let (u, v) = (unit(c, a)?, unit(c, b)?);
     let cos = (u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0);
     let half = cos.acos() / 2.0;
-    if half > 1.54 || half < 0.02 || r <= 0.0 {
+    if !(0.02..=1.54).contains(&half) || r <= 0.0 {
         return None;
     }
     let (la, lb) = ((a[0] - c[0]).hypot(a[1] - c[1]), (b[0] - c[0]).hypot(b[1] - c[1]));

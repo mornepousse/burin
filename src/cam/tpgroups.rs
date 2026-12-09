@@ -604,7 +604,7 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
         order.push(next);
     }
     // Worth improving up to a few hundred places; past that nearest first is kept.
-    if n < 3 || n > MOST_PLACES_IMPROVED {
+    if !(3..=MOST_PLACES_IMPROVED).contains(&n) {
         return order;
     }
     let cost = |o: &[usize]| {

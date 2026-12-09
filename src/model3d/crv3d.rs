@@ -833,7 +833,7 @@ impl<'a> Compound<'a> {
         let mut entries = Vec::new();
         for e in directory.chunks_exact(128) {
             let len = u16_at(e, 64)? as usize;
-            if len < 2 || len > 64 {
+            if !(2..=64).contains(&len) {
                 entries.push(None);
                 continue;
             }
