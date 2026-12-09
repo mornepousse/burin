@@ -16,7 +16,7 @@ cargo fmt --check                                         # rustfmt.toml: 140 co
 
 A picture of a screen: `target/release/burin --open <state> --screenshot out.png`, with
 `XDG_CONFIG_HOME` set to an empty temporary folder so no settings of this computer leak in. The
-states are in `open_state` (src/main.rs).
+states are in `open_state` (src/ui/states.rs).
 
 ## How the code is laid out
 
