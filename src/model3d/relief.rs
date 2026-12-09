@@ -830,7 +830,7 @@ mod tests {
     #[test]
     fn a_dish_goes_below_zero_only_into_something() {
         let dish = Component { height: 0.3, ..comp(Profile::Round, Combine::Subtract, 2.0) };
-        let alone = compose(&[dish.clone()], 10.0, 10.0, 40_000).unwrap();
+        let alone = compose(std::slice::from_ref(&dish), 10.0, 10.0, 40_000).unwrap();
         assert_eq!(alone.sample(5.0, 5.0), 0.0, "with nothing under it, nothing is cut");
         let plane = Component { name: "Zero Plane".into(), paths: vec![Path::closed(rect([5.0, 5.0], 10.0, 10.0, 0.0))], height: 0.0, whole: true, ..comp(Profile::Flat, Combine::Add, 1.0) };
         let g = compose(&[plane, dish], 10.0, 10.0, 40_000).unwrap();

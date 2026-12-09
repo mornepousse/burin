@@ -916,7 +916,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("ubuntu.ttf"), epaint_default_fonts::UBUNTU_LIGHT).unwrap();
         std::fs::write(dir.join("notes.txt"), "not a font").unwrap();
-        let found = find_families(&[dir.clone()]);
+        let found = find_families(std::slice::from_ref(&dir));
         assert_eq!(found.len(), 1, "{found:?}");
         assert!(found[0].name.starts_with("Ubuntu"), "{}", found[0].name);
         assert!(!found[0].faces[0].italic);

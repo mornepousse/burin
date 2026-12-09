@@ -1396,8 +1396,8 @@ fn a_saved_contour_made_from_another_shape_is_told_apart() {
         }
         m
     };
-    assert!(crate::app::kept_moves_follow(&[square.clone()], &around(0.0), 1.5 + 1.0));
-    assert!(!crate::app::kept_moves_follow(&[square.clone()], &around(3.5), 1.5 + 1.0));
+    assert!(crate::app::kept_moves_follow(std::slice::from_ref(&square), &around(0.0), 1.5 + 1.0));
+    assert!(!crate::app::kept_moves_follow(std::slice::from_ref(&square), &around(3.5), 1.5 + 1.0));
     // A hole too narrow for the tool isn't cut at all, and that's no sign of another drawing.
     let hole = Path::closed(crate::geom::circle([50.0, 50.0], 1.0));
     assert!(crate::app::kept_moves_follow(&[square, hole], &around(0.0), 1.5 + 1.0));

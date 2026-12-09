@@ -2096,7 +2096,7 @@ fn a_step_in_a_straight_side_gets_no_ear() {
 fn tabs_go_where_their_shapes_go() {
     let square = Path::closed(vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]);
     let moved = Path::closed(square.pts.iter().map(|q| [q[0] + 5.0, q[1] * 2.0]).collect());
-    let tabs = carry_tabs(&[square.clone()], &[moved], &[[10.0, 4.0], [3.0, 0.0]]);
+    let tabs = carry_tabs(std::slice::from_ref(&square), &[moved], &[[10.0, 4.0], [3.0, 0.0]]);
     assert!((tabs[0][0] - 15.0).abs() < 1e-9 && (tabs[0][1] - 8.0).abs() < 1e-9, "{tabs:?}");
     assert!((tabs[1][0] - 8.0).abs() < 1e-9 && tabs[1][1].abs() < 1e-9, "{tabs:?}");
     // Drawn again with a point more: a quarter of the way round stays a quarter of the way.

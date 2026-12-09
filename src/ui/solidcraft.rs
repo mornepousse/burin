@@ -674,7 +674,7 @@ mod tests {
         let body = &measured["bodies"][0];
         assert_eq!(body["closed"], true);
         let area = |shapes: &Shapes| shapes.iter().map(|s| s.iter().map(|l| crate::geom::signed_area(l)).sum::<f64>()).sum::<f64>();
-        let notched = area(&overlay(&[notch], &[disc.clone()], OverlayRule::Intersect));
+        let notched = area(&overlay(&[notch], std::slice::from_ref(&disc), OverlayRule::Intersect));
         let expected = area(&overlay(&[disc], &[], OverlayRule::Subject)) * 12.0 - notched * 4.0 - 100.0 * 4.0;
         let volume = body["volume_mm3"].as_f64().unwrap();
         assert!((volume - expected).abs() < 0.002 * expected, "volume {volume:.1} against {expected:.1}");

@@ -273,7 +273,7 @@ mod tests {
     fn the_pdf_has_one_page_for_each_part() {
         let square = Path::closed(vec![[0.0, 0.0], [600.0, 0.0], [600.0, 400.0], [0.0, 400.0]]);
         let setup = PrintSetup { paper: Paper::A4, landscape: false, fit: false };
-        let text = String::from_utf8(pdf(&[square.clone()], [600.0, 400.0], 72.0 / 25.4, &setup)).unwrap();
+        let text = String::from_utf8(pdf(std::slice::from_ref(&square), [600.0, 400.0], 72.0 / 25.4, &setup)).unwrap();
         assert!(text.contains("/Count 8"), "4 across and 2 up");
         // To look at it: BURIN_PDF_OUT=/some/file.pdf cargo test the_pdf_has
         if let Ok(out) = std::env::var("BURIN_PDF_OUT") {
