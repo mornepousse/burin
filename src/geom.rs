@@ -211,6 +211,33 @@ pub struct Field {
     pub d: Vec<f32>,
 }
 
+/// The side, in cells, of the square blocks a distance field is worked out by.
+const BLOCK: usize = 8;
+
+/// For each block of `BLOCK` by `BLOCK` cells in the band of rows starting at `iy`, the segments
+/// that can be the nearest one to some point of it. A point lies within half the block's diagonal
+/// `h` of its middle, so its nearest segment is no further from the middle than the middle's
+/// nearest plus `2h`: every other segment is left out, and the distances found are exactly the
+/// ones measuring against every segment would give.
+fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, iy: usize) -> Vec<Vec<u32>> {
+    let half = BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
+    let cy = y0 + (iy as f64 + (BLOCK - 1) as f64 / 2.0) * cell;
+    let mut out = Vec::with_capacity(nx.div_ceil(BLOCK));
+    let mut far: Vec<f64> = vec![0.0; segs.len()];
+    for bx in 0..nx.div_ceil(BLOCK) {
+        let c = [x0 + ((bx * BLOCK) as f64 + (BLOCK - 1) as f64 / 2.0) * cell, cy];
+        let mut nearest = f64::MAX;
+        for (k, (a, b)) in segs.iter().enumerate() {
+            far[k] = dist2_seg(c, *a, *b).sqrt();
+            nearest = nearest.min(far[k]);
+        }
+        // A hair more, so rounding can never leave the nearest out.
+        let reach = nearest + 2.0 * half + 1e-9 * (1.0 + nearest);
+        out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
+    }
+    out
+}
+
 impl Field {
     /// Exact signed distance to the closed paths, with `margin` of room around them.
     pub fn build(paths: &[Path], margin: f64, max_cells: usize) -> Option<Field> {
@@ -231,15 +258,23 @@ impl Field {
         let ny = ((hi[1] - lo[1] + 2.0 * margin) / cell).ceil() as usize + 5;
         let segs: Vec<(P, P)> = closed.iter().flat_map(|p| p.segments()).collect();
         let mut d = vec![0f32; nx * ny];
-        // One core is left for the window, so it stays alive on a modest computer.
+        // One core is left for the window, so it stays alive on a modest computer. Each worker
+        // takes whole blocks of rows.
         let threads = crate::platform::threads(true);
-        let rows_per = ny.div_ceil(threads).max(1);
+        let rows_per = ny.div_ceil(BLOCK).div_ceil(threads).max(1) * BLOCK;
         crate::platform::scope(|s| {
             for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
                 let segs = &segs;
                 s.spawn(move || {
+                    let mut near: Vec<Vec<u32>> = Vec::new();
                     for (r, row) in chunk.chunks_mut(nx).enumerate() {
-                        let y = y0 + (ci * rows_per + r) as f64 * cell;
+                        let iy = ci * rows_per + r;
+                        let y = y0 + iy as f64 * cell;
+                        // The segments that can be nearest somewhere in each block of this band
+                        // of rows, worked out from the block's middle once for the whole band.
+                        if iy % BLOCK == 0 {
+                            near = nearest_candidates(segs, x0, y0, cell, nx, iy);
+                        }
                         // Even-odd crossings of this row, for a fast inside test.
                         let mut xs: Vec<f64> = segs
                             .iter()
@@ -253,9 +288,12 @@ impl Field {
                             while crossed < xs.len() && xs[crossed] <= x {
                                 crossed += 1;
                             }
-                            let best = segs
+                            let best = near[i / BLOCK]
                                 .iter()
-                                .map(|(a, b)| dist2_seg([x, y], *a, *b))
+                                .map(|k| {
+                                    let (a, b) = segs[*k as usize];
+                                    dist2_seg([x, y], a, b)
+                                })
                                 .fold(f64::MAX, f64::min)
                                 .sqrt();
                             *v = if crossed % 2 == 1 { best as f32 } else { -(best as f32) };
@@ -823,6 +861,26 @@ pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_distance_field_is_what_measuring_against_every_segment_gives() {
+        // A wavy outline with a hole, so blocks see many segments at about the same distance.
+        let outer: Vec<P> = (0..300).map(|k| {
+            let a = k as f64 / 300.0 * std::f64::consts::TAU;
+            let r = 5.0 + 0.7 * (7.0 * a).sin();
+            [6.0 + r * a.cos(), 6.0 + r * a.sin()]
+        }).collect();
+        let paths = vec![Path::closed(outer), Path::closed(circle([6.5, 5.5], 1.3))];
+        let f = Field::build(&paths, 0.4, 200).unwrap();
+        let segs: Vec<(P, P)> = paths.iter().flat_map(|p| p.segments()).collect();
+        for iy in 0..f.ny {
+            for ix in 0..f.nx {
+                let p = [f.x0 + ix as f64 * f.cell, f.y0 + iy as f64 * f.cell];
+                let best = segs.iter().map(|(a, b)| dist2_seg(p, *a, *b)).fold(f64::MAX, f64::min).sqrt() as f32;
+                assert_eq!(f.at(ix, iy).abs(), best, "at {ix},{iy}");
+            }
+        }
+    }
 
     /// A wide, gentle arc (a plate's side, radius 700, 3° of it) is drawn with steps that stay
     /// within `ARC_SAG` of it; a small one keeps steps of 1/128 of a turn.

@@ -3206,3 +3206,27 @@ fn a_moulding_finds_its_profile_whatever_order_the_shapes_were_picked_in() {
         assert!(side.iter().any(|q| (q[0] - x).abs() < 1e-9), "{side:?}");
     }
 }
+
+/// Times an offset pocket and a raster pocket on a large invented plate with holes. Run with
+/// `cargo test --release time_a_large_pocket -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn time_a_large_pocket() {
+    let mut shapes = vec![Path::closed(rect([6.0, 4.0], 12.0, 8.0, 0.0))];
+    for i in 0..4 {
+        for j in 0..3 {
+            shapes.push(Path::closed(circle([1.8 + i as f64 * 2.8, 1.5 + j as f64 * 2.5], 0.6)));
+        }
+    }
+    for raster in [false, true] {
+        let mut o = op(OpKind::Pocket, shapes.clone());
+        o.raster = raster;
+        let start = std::time::Instant::now();
+        let moves = generate(&o, M, &J, None).unwrap();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for m in &moves {
+            std::hash::Hash::hash(&m.p.map(f64::to_bits), &mut h);
+        }
+        eprintln!("POCKET raster={raster} {:.3} s, {} moves, {:x}", start.elapsed().as_secs_f64(), moves.len(), std::hash::Hasher::finish(&h));
+    }
+}
