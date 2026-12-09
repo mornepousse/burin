@@ -1494,6 +1494,23 @@ impl App {
     }
 }
 
+/// The clipart tab: its folders, and what is in the one chosen.
+pub struct ClipartState {
+    pub tab: usize,
+    pub folders: Vec<PathBuf>,
+    pub folder: usize,
+    pub files: Vec<(String, Vec<Path>)>,
+    /// The 3D clipart in the chosen library folder, by name.
+    pub models: Vec<(String, Vec<crate::relief::Component>)>,
+    pub loaded: Option<PathBuf>,
+}
+
+impl Default for ClipartState {
+    fn default() -> Self {
+        ClipartState { tab: 0, folders: load_clip_folders(), folder: 0, files: Vec::new(), models: Vec::new(), loaded: None }
+    }
+}
+
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
@@ -1585,13 +1602,8 @@ pub struct App {
     pub snap_held_off: bool,
     pub snap_hit: std::cell::Cell<Option<crate::snap::SnapHit>>,
     pub issues: Vec<crate::edit::Issue>,
-    pub clip_tab: usize,
-    pub clip_folders: Vec<PathBuf>,
-    pub clip_folder: usize,
-    pub clip_files: Vec<(String, Vec<Path>)>,
-    /// The 3D clipart in the chosen library folder, by name.
-    pub clip_models: Vec<(String, Vec<crate::relief::Component>)>,
-    pub clip_loaded: Option<PathBuf>,
+    /// The clipart tab: its folders, and what is in the one chosen.
+    pub clipart: ClipartState,
     pub picks: Vec<crate::constraints::Elem>,
     pub hover_elem: Option<crate::constraints::Elem>,
     /// The deepest cut, while the warning about going through the material is up.
@@ -2072,12 +2084,7 @@ impl Default for App {
             snap_held_off: false,
             snap_hit: std::cell::Cell::new(None),
             issues: Vec::new(),
-            clip_tab: 0,
-            clip_folders: load_clip_folders(),
-            clip_folder: 0,
-            clip_files: Vec::new(),
-            clip_models: Vec::new(),
-            clip_loaded: None,
+            clipart: Default::default(),
             picks: Vec::new(),
             hover_elem: None,
             through_warning: None,
