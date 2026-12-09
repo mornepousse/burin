@@ -1700,7 +1700,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             op.selector = None;
             op.paths.clear();
             op.source.clear();
-            app.template_waiting = Some(templates::Waiting {
+            app.tp_tools.template_waiting = Some(templates::Waiting {
                 items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
                 missing: vec!["Outlines".into()],
             });

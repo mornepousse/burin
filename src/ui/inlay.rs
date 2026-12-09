@@ -55,7 +55,7 @@ pub fn mirrored(paths: &[Path]) -> Vec<Path> {
 
 impl App {
     pub(crate) fn open_inlay(&mut self) {
-        self.inlay_form = Some(InlayForm::new(&self.doc));
+        self.tp_tools.inlay = Some(InlayForm::new(&self.doc));
     }
 
     /// Makes the two toolpaths. The pocket goes on this sheet; the plug's shapes and toolpath on a
@@ -128,7 +128,7 @@ impl App {
     }
 
     pub(crate) fn inlay_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.inlay_form.clone() else { return };
+        let Some(mut form) = self.tp_tools.inlay.clone() else { return };
         let unit = self.doc.job.unit();
         let mut open = true;
         let mut make = false;
@@ -158,13 +158,13 @@ impl App {
         if make {
             match self.make_inlay(&form) {
                 Ok(()) => {
-                    self.inlay_form = None;
+                    self.tp_tools.inlay = None;
                     return;
                 }
                 Err(e) => self.message = Some(e),
             }
         }
-        self.inlay_form = if open { Some(form) } else { None };
+        self.tp_tools.inlay = if open { Some(form) } else { None };
     }
 }
 

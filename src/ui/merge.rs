@@ -37,7 +37,7 @@ impl App {
     }
 
     pub fn open_merge_form(&mut self) {
-        self.merge_form = Some(MergeForm { name: self.next_merged_name(), problem: None });
+        self.tp_tools.merge = Some(MergeForm { name: self.next_merged_name(), problem: None });
     }
 
     /// The toolpaths that would be merged have different rates: only the first's are kept.
@@ -74,7 +74,7 @@ impl App {
                 empty.join("\n")
             ));
         }
-        let c = self.merge_choices;
+        let c = self.tp_tools.merge_choices;
         let choices = OrderChoices {
             selection: false,
             left_to_right: c.left_to_right,
@@ -122,7 +122,7 @@ impl App {
     }
 
     pub(crate) fn merge_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.merge_form.take() else { return };
+        let Some(mut form) = self.tp_tools.merge.take() else { return };
         let mut open = true;
         let mut merge = false;
         let rates = self.merge_rates_differ();
@@ -141,7 +141,7 @@ impl App {
                 });
                 ui.add_space(6.0);
                 ui.label(RichText::new(tr("Cutting order")).strong());
-                let c = &mut self.merge_choices;
+                let c = &mut self.tp_tools.merge_choices;
                 ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
                 ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
                 ui.checkbox(&mut c.grid, tr("Grid"));
@@ -186,7 +186,7 @@ impl App {
             }
         }
         if open {
-            self.merge_form = Some(form);
+            self.tp_tools.merge = Some(form);
         }
     }
 }

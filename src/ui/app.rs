@@ -1745,8 +1745,8 @@ pub struct App {
     pub time_open: bool,
     /// The no-go zones' window.
     pub no_go_open: bool,
-    /// The V-carve inlay's window, while open.
-    pub inlay_form: Option<crate::inlay::InlayForm>,
+    /// The windows that work on toolpaths already made: merging, copying, templates.
+    pub tp_tools: crate::templates::ToolpathToolsState,
     pub show_advanced: bool,
     pub message: Option<String>,
     /// Waiting for an answer about unsaved work before doing this.
@@ -1777,15 +1777,10 @@ pub struct App {
     pub keys: crate::keys::Keys,
     /// The preferences window, and changing a shortcut in it.
     pub prefs: crate::keys::PrefsState,
-    /// The form for merging the visible toolpaths, and what it was last set to.
-    pub merge_form: Option<crate::merge::MergeForm>,
-    /// The window copying the visible toolpaths in a grid, while open.
-    pub array_form: Option<crate::toolpath_array::ArrayForm>,
     /// The guide whose window is open.
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
     pub menu_guide: Option<usize>,
-    pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     /// Where each selection turns about, once moved away from its middle: by the shapes chosen
     /// (in order of their ids), so each shape or set of shapes keeps its own.
@@ -1793,10 +1788,6 @@ pub struct App {
     /// The rotation centre, once moved, stays where it was put: for the next clicks and for
     /// other shapes chosen, until put back in the middle.
     pub keep_rotate_centre: bool,
-    /// A template waiting for a decision on the layers it needs.
-    pub template_waiting: Option<crate::templates::Waiting>,
-    /// A template's toolpaths waiting for the answer: every sheet, or this one.
-    pub template_sheets: Option<Vec<crate::templates::Item>>,
     pub support_open: bool,
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
@@ -2061,7 +2052,7 @@ impl Default for App {
             about_open: false,
             time_open: false,
             no_go_open: false,
-            inlay_form: None,
+            tp_tools: Default::default(),
             show_advanced: true,
             message: None,
             measure: Default::default(),
@@ -2076,15 +2067,10 @@ impl Default for App {
             surface: Default::default(),
             keys: crate::keys::load(),
             prefs: Default::default(),
-            merge_form: None,
-            array_form: None,
             guide_form: None,
             menu_guide: None,
-            merge_choices: Default::default(),
             rotate_centres: Default::default(),
             keep_rotate_centre: false,
-            template_waiting: None,
-            template_sheets: None,
             support_open: false,
             help_open: false,
             model_tools: Default::default(),

@@ -784,7 +784,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
     assert!(tp.moves.is_empty());
     assert!(tp.op.selector.as_ref().unwrap().layers == [at]);
     assert_eq!(other.state().selected_tp, Some(0));
-    assert!(other.state().template_waiting.is_none());
+    assert!(other.state().tp_tools.template_waiting.is_none());
 }
 
 #[test]
@@ -2960,7 +2960,7 @@ fn a_template_goes_on_every_sheet() {
     h.state_mut().show_sheet(0);
     let steps = h.state().undo.len();
     h.state_mut().load_template(&template).unwrap();
-    assert!(h.state().template_sheets.is_some(), "asked first");
+    assert!(h.state().tp_tools.template_sheets.is_some(), "asked first");
     h.run();
     click(&mut h, "Every sheet");
     let t = &h.state().doc.toolpaths;

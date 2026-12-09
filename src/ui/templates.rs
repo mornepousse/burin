@@ -39,6 +39,22 @@ fn layers_wanted(item: &Item) -> impl Iterator<Item = &String> {
     item.layer.iter().chain(item.selector_layers.iter())
 }
 
+/// The windows that work on toolpaths already made: merging, copying, templates.
+#[derive(Default)]
+pub struct ToolpathToolsState {
+    /// The V-carve inlay's window, while open.
+    pub inlay: Option<crate::inlay::InlayForm>,
+    /// The form for merging the visible toolpaths, and what it was last set to.
+    pub merge: Option<crate::merge::MergeForm>,
+    /// The window copying the visible toolpaths in a grid, while open.
+    pub array: Option<crate::toolpath_array::ArrayForm>,
+    pub merge_choices: crate::merge::MergeChoices,
+    /// A template waiting for a decision on the layers it needs.
+    pub template_waiting: Option<crate::templates::Waiting>,
+    /// A template's toolpaths waiting for the answer: every sheet, or this one.
+    pub template_sheets: Option<Vec<crate::templates::Item>>,
+}
+
 impl App {
     /// What a toolpath leaves in a template: no shapes and no moves.
     fn template_item(&self, tp: &Toolpath) -> Item {
@@ -144,7 +160,7 @@ impl App {
         if missing.is_empty() {
             self.add_template_items(template.toolpaths);
         } else {
-            self.template_waiting = Some(Waiting { items: template.toolpaths, missing });
+            self.tp_tools.template_waiting = Some(Waiting { items: template.toolpaths, missing });
         }
         Ok(())
     }
@@ -158,7 +174,7 @@ impl App {
             return;
         }
         if self.doc.sheet_count() > 1 {
-            self.template_sheets = Some(items);
+            self.tp_tools.template_sheets = Some(items);
             return;
         }
         self.add_template_items_here(items, None);
@@ -244,7 +260,7 @@ impl App {
 
     /// With several sheets: every sheet, or only the one showing.
     pub(crate) fn template_sheets_window(&mut self, ctx: &egui::Context) {
-        let Some(items) = self.template_sheets.take() else { return };
+        let Some(items) = self.tp_tools.template_sheets.take() else { return };
         let mut open = true;
         let mut answer = 0;
         egui::Window::new(tr("Toolpath Template")).id(egui::Id::unique("template-sheets")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
@@ -262,14 +278,14 @@ impl App {
         match answer {
             1 => self.add_template_items_everywhere(items),
             2 => self.add_template_items_here(items, None),
-            _ if open => self.template_sheets = Some(items),
+            _ if open => self.tp_tools.template_sheets = Some(items),
             _ => {}
         }
     }
 
     pub(crate) fn template_window(&mut self, ctx: &egui::Context) {
         self.template_sheets_window(ctx);
-        let Some(waiting) = self.template_waiting.take() else { return };
+        let Some(waiting) = self.tp_tools.template_waiting.take() else { return };
         let mut open = true;
         let mut answer = 0;
         egui::Window::new(tr("Missing Layers"))
@@ -302,7 +318,7 @@ impl App {
             1 => self.create_template_layers(waiting),
             2 => self.drop_template_items_without_layers(waiting),
             3 => self.add_template_items(waiting.items),
-            _ if open => self.template_waiting = Some(waiting),
+            _ if open => self.tp_tools.template_waiting = Some(waiting),
             _ => {}
         }
     }

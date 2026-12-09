@@ -2160,7 +2160,9 @@ impl App {
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
                     self.duplicate_toolpath();
                 }
-                if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.array_form.is_some()).clicked() {
+                if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.tp_tools.array.is_some())
+                    .clicked()
+                {
                     self.open_array_form();
                 }
                 if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {

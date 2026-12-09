@@ -1103,9 +1103,9 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
     two_parts_in_two_toolpaths(&mut h);
     h.state_mut().open_merge_form();
     h.run();
-    assert_eq!(h.state().merge_form.as_ref().unwrap().name, "Merged Toolpath 1");
+    assert_eq!(h.state().tp_tools.merge.as_ref().unwrap().name, "Merged Toolpath 1");
     click(&mut h, "Merge");
-    assert!(h.state().merge_form.is_none(), "{:?}", h.state().merge_form);
+    assert!(h.state().tp_tools.merge.is_none(), "{:?}", h.state().tp_tools.merge);
     let list = &h.state().doc.toolpaths;
     assert_eq!(list.len(), 3);
     assert!(!list[0].visible && !list[1].visible && list[2].visible, "only the merged one still shows");
@@ -1134,8 +1134,8 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
 fn merging_without_parts_can_mix_the_cuts_and_says_so() {
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
-    h.state_mut().merge_choices.by_part = false;
-    h.state_mut().merge_choices.left_to_right = true;
+    h.state_mut().tp_tools.merge_choices.by_part = false;
+    h.state_mut().tp_tools.merge_choices.left_to_right = true;
     h.state_mut().open_merge_form();
     h.run();
     h.get_by_label("Warning: cuts can change order, within a toolpath and between toolpaths.");
@@ -1168,7 +1168,7 @@ fn merging_says_why_it_cannot() {
     h.run();
     click(&mut h, "Merge");
     assert_eq!(h.state().doc.toolpaths.len(), 2, "nothing was added");
-    assert!(h.state().merge_form.as_ref().unwrap().problem.as_ref().unwrap().contains("Outlines"));
+    assert!(h.state().tp_tools.merge.as_ref().unwrap().problem.as_ref().unwrap().contains("Outlines"));
 }
 
 #[test]
@@ -1195,11 +1195,11 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     assert_eq!(*h.state().doc.toolpaths[2].moves, *moves);
 
     // The next one gets the next free name, and the choices are remembered.
-    h.state_mut().merge_choices.grid = true;
+    h.state_mut().tp_tools.merge_choices.grid = true;
     h.state_mut().open_merge_form();
     h.run();
-    assert_eq!(h.state().merge_form.as_ref().unwrap().name, "Merged Toolpath 2");
-    assert!(h.state().merge_choices.grid);
+    assert_eq!(h.state().tp_tools.merge.as_ref().unwrap().name, "Merged Toolpath 2");
+    assert!(h.state().tp_tools.merge_choices.grid);
 }
 
 #[test]
@@ -1584,7 +1584,7 @@ fn toolpaths_copied_in_a_grid() {
     h.run();
     h.get_by_label("Copy Toolpaths in a Grid");
     {
-        let f = h.state_mut().array_form.as_mut().unwrap();
+        let f = h.state_mut().tp_tools.array.as_mut().unwrap();
         assert_eq!(f.name, "Toolpath Array 1");
         // The copies don't overlap to begin with: the cuts span 8 by 3.
         assert!(f.x > 8.0 && f.y > 3.0, "{f:?}");
@@ -1592,7 +1592,7 @@ fn toolpaths_copied_in_a_grid() {
     }
     h.run();
     click(&mut h, "Calculate");
-    assert!(h.state().array_form.is_none(), "{:?}", h.state().array_form);
+    assert!(h.state().tp_tools.array.is_none(), "{:?}", h.state().tp_tools.array);
     let list = &h.state().doc.toolpaths;
     assert_eq!(list.len(), 4, "one new toolpath for each one copied");
     assert!(!list[0].visible && !list[1].visible && list[2].visible && list[3].visible);
@@ -1610,7 +1610,7 @@ fn toolpaths_copied_in_a_grid() {
     two_parts_in_two_toolpaths(&mut h);
     h.state_mut().open_array_form();
     {
-        let f = h.state_mut().array_form.as_mut().unwrap();
+        let f = h.state_mut().tp_tools.array.as_mut().unwrap();
         (f.rows, f.columns, f.gap, f.x, f.y, f.fewer_tool_changes) = (1, 2, true, 2.0, 0.0, false);
     }
     h.run();
@@ -2170,7 +2170,7 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     h.state_mut().open_inlay();
     h.run();
     h.get_by_label("Make the pocket and the plug");
-    let mut form = h.state().inlay_form.clone().unwrap();
+    let mut form = h.state().tp_tools.inlay.clone().unwrap();
     (form.pocket_depth, form.gap, form.margin) = (0.2, 0.1, 0.4);
     h.state_mut().make_inlay(&form).unwrap();
     let t = &h.state().doc.toolpaths;

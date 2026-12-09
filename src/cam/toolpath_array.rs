@@ -67,7 +67,7 @@ impl App {
             (w + (w / 10.0).max(least), h + (h / 10.0).max(least))
         });
         let round = |v: f64| (v * 10.0).round() / 10.0;
-        self.array_form = Some(ArrayForm {
+        self.tp_tools.array = Some(ArrayForm {
             rows: 2,
             columns: 2,
             gap: false,
@@ -204,7 +204,7 @@ impl App {
 
     /// The copies' places on the sheet while the window is open: a box round each.
     pub(crate) fn paint_array_preview(&self, painter: &egui::Painter) {
-        let Some(form) = &self.array_form else { return };
+        let Some(form) = &self.tp_tools.array else { return };
         let Some((lo, hi)) = self.array_box() else { return };
         let accent = theme::ACCENT;
         for (k, at) in self.array_offsets(form).iter().enumerate() {
@@ -229,7 +229,7 @@ impl App {
     }
 
     pub(crate) fn array_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.array_form.take() else { return };
+        let Some(mut form) = self.tp_tools.array.take() else { return };
         let mut open = true;
         let mut make = false;
         let mut close = false;
@@ -309,7 +309,7 @@ impl App {
             }
         }
         if open && !close {
-            self.array_form = Some(form);
+            self.tp_tools.array = Some(form);
         }
     }
 }
