@@ -69,10 +69,10 @@ pub fn read(text: &str) -> Read {
         for (letter, v) in &w {
             match (letter, *v) {
                 ('G', g) if g == 0.0 || g == 1.0 || g == 2.0 || g == 3.0 => motion = g as u8,
-                ('G', g) if g == 20.0 => metric = Some(false),
-                ('G', g) if g == 21.0 => metric = Some(true),
-                ('G', g) if g == 90.0 => absolute = true,
-                ('G', g) if g == 91.0 => absolute = false,
+                ('G', 20.0) => metric = Some(false),
+                ('G', 21.0) => metric = Some(true),
+                ('G', 90.0) => absolute = true,
+                ('G', 91.0) => absolute = false,
                 ('G', g) if (g - 90.1).abs() < 1e-9 => centres_absolute = true,
                 ('G', g) if (g - 91.1).abs() < 1e-9 => centres_absolute = false,
                 ('G', g) if [17.0, 40.0, 43.0, 49.0, 54.0, 64.0, 80.0, 94.0, 61.0].contains(&g) => {}
