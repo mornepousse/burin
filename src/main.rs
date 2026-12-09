@@ -1664,6 +1664,8 @@ fn open_state(app: &mut App, state: &str) {
             let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
             let text = app.doc.add_vector(label.paths(), label);
             app.selected = vec![rect, text];
+            // Grouped, as a frame and its text often are (the person's report, picture 28).
+            app.group_selected();
             app.open_var_copy();
             if let Some(f) = app.var_copy.as_mut() {
                 f.steps = vec![("a".into(), 10.0)];

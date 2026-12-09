@@ -347,6 +347,24 @@ impl Vector {
         self.id == id || self.members.iter().any(|m| m.holds(id))
     }
 
+    /// A group's own lines made again from its members' (nested groups first), after they changed.
+    pub fn refresh_group_paths(&mut self) {
+        if self.is_group() {
+            for m in &mut self.members {
+                m.refresh_group_paths();
+            }
+            self.paths = self.members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
+        }
+    }
+
+    /// This and everything in it, to look at.
+    pub fn each(&self, f: &mut impl FnMut(&Vector)) {
+        f(self);
+        for member in &self.members {
+            member.each(f);
+        }
+    }
+
     /// This and everything in it.
     pub fn each_mut(&mut self, f: &mut impl FnMut(&mut Vector)) {
         f(self);

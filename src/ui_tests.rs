@@ -10107,3 +10107,37 @@ fn a_template_goes_on_every_sheet() {
     h.state_mut().do_undo();
     assert!(h.state().doc.toolpaths.is_empty());
 }
+
+/// The person's report (picture 28): a frame and a ##nom## text, six lines of data with their
+/// column names, two columns: six copies, each text filled from its line.
+#[test]
+fn copy_with_variables_fills_texts_from_each_line_of_data() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let frame = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.5, 1.5, 0.0))], Prim::Free);
+    let text = Prim::Text { at: [1.4, 1.4], height: 0.3, text: "##nom##".into(), style: Default::default() };
+    let words = h.state_mut().doc.add_vector(text.paths(), text);
+    for group in [false, true] {
+        h.state_mut().selected = vec![frame, words];
+        if group {
+            h.state_mut().group_selected();
+        }
+        h.state_mut().open_var_copy();
+        let mut f = h.state().var_copy.clone().unwrap();
+        (f.cols, f.data, f.titles) = (2, "nom;prenom\npugin;mae\npugin2;mae2\npugin;ma2\npugin23;mae23\npugin4;mae5\npugin25;mae264".into(), true);
+        let before = h.state().doc.vectors.len();
+        let made = h.state_mut().make_var_copies(&f).unwrap();
+        assert_eq!(made, 6, "one copy per line of data");
+        let texts: Vec<String> = h.state().doc.vectors[before..].iter().flat_map(|v| {
+            let mut out = Vec::new();
+            v.each(&mut |m: &crate::app::Vector| if let Prim::Text { text, .. } = &m.prim { out.push(text.clone()) });
+            out
+        }).collect();
+        assert_eq!(texts, ["pugin", "pugin2", "pugin", "pugin23", "pugin4", "pugin25"], "grouped: {group}");
+        h.state_mut().do_undo();
+        if group {
+            h.state_mut().do_undo();
+        }
+    }
+}

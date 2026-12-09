@@ -2502,4 +2502,11 @@ pub const FR: &[(&str, &str)] = &[
     ("Every sheet", "Toutes les feuilles"),
     ("Only this sheet", "Seulement celle-ci"),
     ("Toolpath Template", "Modèle de parcours"),
+    ("One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.", "Une copie pour chacune des {} lignes de données ; les formes copiées restent telles quelles, avec leurs ##noms##."),
+    // Grid copies: what each X and Y is.
+    ("From one copy to the next", "D'une copie à la suivante"),
+    ("Space between two copies", "Espace entre deux copies"),
+    ("Staggered, if wanted", "En quinconce, si besoin"),
+    ("Each row, across (X)", "Chaque rangée, en X"),
+    ("Each column, up (Y)", "Chaque colonne, en Y"),
 ];

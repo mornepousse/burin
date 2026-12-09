@@ -1276,15 +1276,7 @@ impl App {
                     if let Some(k) = pictured_pills(ui, &[(Some(Pic::GridGap), crate::i18n::tr("Gap")), (Some(Pic::GridOffset), crate::i18n::tr("Offset"))], usize::from(f.use_offset)) {
                         f.use_offset = k == 1;
                     }
-                    ui.horizontal(|ui| {
-                        labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
-                        labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
-                    });
-                    ui.label(RichText::new(crate::i18n::tr("Each row or column shifted by")).size(12.0).color(theme::MUTED()));
-                    ui.horizontal(|ui| {
-                        labelled(ui, "X", 12.0, &mut f.shift[0], 54.0, "");
-                        labelled(ui, "Y", 12.0, &mut f.shift[1], 54.0, unit);
-                    });
+                    grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
                     ui.checkbox(&mut f.group, crate::i18n::tr("Group Copies"));
                 });
             }
@@ -3293,6 +3285,18 @@ fn flute_cards(ui: &mut Ui, op: &mut Op) {
             op.flute_ramp = share as f64;
         }
     });
+}
+
+/// The spacing of copies in a grid, the same in Copies in a grid and Copy with variables: the space
+/// (or the step) between copies across and up, then, apart, the optional stagger, each row moved
+/// across and each column moved up, each field saying what it does.
+pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, dy: &mut f64, shift: &mut [f64; 2], unit: &str) {
+    ui.label(RichText::new(if use_offset { crate::i18n::tr("From one copy to the next") } else { crate::i18n::tr("Space between two copies") }).size(12.0).color(theme::MUTED()));
+    labelled(ui, crate::i18n::tr("Across (X)"), 150.0, dx, 54.0, unit);
+    labelled(ui, crate::i18n::tr("Up (Y)"), 150.0, dy, 54.0, unit);
+    ui.label(RichText::new(crate::i18n::tr("Staggered, if wanted")).size(12.0).color(theme::MUTED()));
+    labelled(ui, crate::i18n::tr("Each row, across (X)"), 150.0, &mut shift[0], 54.0, unit);
+    labelled(ui, crate::i18n::tr("Each column, up (Y)"), 150.0, &mut shift[1], 54.0, unit);
 }
 
 fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {

@@ -98,14 +98,17 @@ impl App {
     /// The `##name##`s in the selected texts: columns of the data, in the order they come.
     fn data_names(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
+        // Texts inside groups too: a frame and its text are often grouped.
         for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
-            if let Prim::Text { text, .. } = &v.prim {
-                for name in placeholders(text, DATA_MARK, DATA_MARK) {
-                    if !out.contains(&name) {
-                        out.push(name);
+            v.each(&mut |m: &Vector| {
+                if let Prim::Text { text, .. } = &m.prim {
+                    for name in placeholders(text, DATA_MARK, DATA_MARK) {
+                        if !out.contains(&name) {
+                            out.push(name);
+                        }
                     }
                 }
-            }
+            });
         }
         out
     }
@@ -171,20 +174,33 @@ impl App {
             let shift = [col * w + row * f.shift[0], row * h + col * f.shift[1]];
             for v in &chosen {
                 let mut c = v.clone();
-                // Shapes drawn with sums: worked out with this copy's values.
-                if let Some(sf) = self.doc.shape_formulas.get(&v.id) {
-                    if let Some(prim) = self.doc.prim_with(v, sf, &context)? {
-                        c.paths = prim.paths();
-                        c.prim = prim;
+                // Each shape of it, those inside groups too: shapes drawn with sums worked out
+                // with this copy's values, texts filled from its line of data and its variables.
+                let mut problem: Option<String> = None;
+                c.each_mut(&mut |m: &mut Vector| {
+                    if let Some(sf) = self.doc.shape_formulas.get(&m.id) {
+                        match self.doc.prim_with(m, sf, &context) {
+                            Ok(Some(prim)) => {
+                                m.paths = prim.paths();
+                                m.prim = prim;
+                            }
+                            Ok(None) => {}
+                            Err(e) => problem = Some(e),
+                        }
                     }
-                }
-                if let Prim::Text { at, height, text, style } = &c.prim {
-                    let now = filled(&filled(text, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
-                    if now != *text {
-                        c.prim = Prim::Text { at: *at, height: *height, text: now, style: style.clone() };
-                        c.paths = c.prim.paths();
+                    if let Prim::Text { at, height, text, style } = &m.prim {
+                        let now = filled(&filled(text, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
+                        if now != *text {
+                            m.prim = Prim::Text { at: *at, height: *height, text: now, style: style.clone() };
+                            m.paths = m.prim.paths();
+                        }
                     }
+                });
+                if let Some(e) = problem {
+                    return Err(e);
                 }
+                // A group's own lines are its members': gathered again after they changed.
+                c.refresh_group_paths();
                 c.each_mut(&mut |m: &mut Vector| {
                     for p in m.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                         p[0] += shift[0];
@@ -269,7 +285,13 @@ impl App {
             crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("How many"));
             ui.horizontal(|ui| {
                 ui.label(tr("Rows (Y)"));
-                ui.add_enabled_ui(!has_data, |ui| crate::ui::count_box(ui, &mut f.rows, 44.0)).response.on_hover_text(tr("With data, one copy per line of data: as many rows as that takes."));
+                // With data the rows come from its lines: the box shows how many it takes.
+                if has_data {
+                    let mut taken = shown_rows;
+                    ui.add_enabled_ui(false, |ui| crate::ui::count_box(ui, &mut taken, 44.0)).response.on_hover_text(tr("With data, one copy per line of data: as many rows as that takes."));
+                } else {
+                    crate::ui::count_box(ui, &mut f.rows, 44.0);
+                }
                 ui.label(tr("Columns"));
                 crate::ui::count_box(ui, &mut f.cols, 44.0);
             });
@@ -290,15 +312,7 @@ impl App {
             if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::GridGap), tr("Gap")), (Some(crate::ui::Pic::GridOffset), tr("Offset"))], usize::from(f.use_offset)) {
                 f.use_offset = k == 1;
             }
-            ui.horizontal(|ui| {
-                crate::ui::labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
-                crate::ui::labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
-            });
-            ui.label(RichText::new(tr("Each row or column shifted by")).size(12.0).color(crate::theme::MUTED()));
-            ui.horizontal(|ui| {
-                crate::ui::labelled(ui, "X", 12.0, &mut f.shift[0], 54.0, "");
-                crate::ui::labelled(ui, "Y", 12.0, &mut f.shift[1], 54.0, unit);
-            });
+            crate::panels::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
             ui.checkbox(&mut f.group, tr("Group Copies"));
             ui.separator();
             crate::ui::icon_caps(ui, crate::icons::Icon::Variables, tr("Variables at each copy"));
@@ -339,6 +353,9 @@ impl App {
             }
             ui.separator();
             ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", Self::var_copy_count(&f))).strong());
+            if has_data {
+                ui.label(RichText::new(tf!("One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.", Self::var_copy_count(&f))).size(11.5).color(crate::theme::MUTED()));
+            }
             // Nothing to vary: say so before copies come out all alike.
             if f.steps.iter().all(|(_, s)| s.abs() < 1e-12) && read_data(&f.data, f.titles).1.is_empty() {
                 ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::theme::WARNING));
