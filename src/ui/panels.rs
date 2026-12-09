@@ -4074,7 +4074,7 @@ impl App {
                     usize::from(from_model),
                 ) {
                     let kept = op.photo.take().unwrap_or_default();
-                    let mut source = if k == 1 { Some(self.photo_of_model()) } else { self.photo_source(self.active_bitmap) };
+                    let mut source = if k == 1 { Some(self.photo_of_model()) } else { self.photo_source(self.pictures.active) };
                     if let Some(p) = &mut source {
                         p.keep_look_of(&kept);
                     }

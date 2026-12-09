@@ -1707,11 +1707,8 @@ pub struct App {
     /// The ends the last trim made: which shape, where, and what cut them.
     pub trim_ends: Vec<(u64, P, crate::constraints::Elem)>,
     pub trim_stroke: Option<crate::canvas::TrimStroke>,
-    pub bitmap_pixels: std::collections::HashMap<String, crate::bitmap::Image>,
-    pub bitmap_textures: std::collections::HashMap<String, egui::TextureHandle>,
-    pub bitmap_missing: std::collections::HashSet<String>,
-    pub active_bitmap: usize,
-    pub trace_preview: Arc<Vec<Path>>,
+    /// The pictures placed on the job: their pixels, and the one being traced.
+    pub pictures: crate::bitmap::PicturesState,
     pub envelope: Option<crate::distort::Envelope>,
     pub about_open: bool,
     pub time_open: bool,
@@ -2136,11 +2133,7 @@ impl Default for App {
             new_fillet: None,
             trim_ends: Vec::new(),
             trim_stroke: None,
-            bitmap_pixels: std::collections::HashMap::new(),
-            bitmap_textures: std::collections::HashMap::new(),
-            bitmap_missing: std::collections::HashSet::new(),
-            active_bitmap: 0,
-            trace_preview: Arc::new(Vec::new()),
+            pictures: Default::default(),
             envelope: None,
             about_open: false,
             time_open: false,
@@ -2613,7 +2606,7 @@ impl App {
         self.hover_rule = None;
         self.sketch_note = None;
         self.envelope = None;
-        self.trace_preview = Arc::new(Vec::new());
+        self.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.doc.vectors.iter().map(|v| v.id).collect();
         self.selected.retain(|s| ids.contains(s));
         self.model_dirty = true;
@@ -2674,8 +2667,8 @@ impl App {
         self.dirty = false;
         self.measure.line = None;
         self.envelope = None;
-        self.trace_preview = Arc::new(Vec::new());
-        self.active_bitmap = 0;
+        self.pictures.trace_preview = Arc::new(Vec::new());
+        self.pictures.active = 0;
         self.bump_surface();
     }
 
@@ -3710,7 +3703,7 @@ impl App {
         };
         let mut op = blank_op(kind, name, tool, depth, Vec::new());
         if kind == OpKind::Photo {
-            op.photo = self.photo_source(self.active_bitmap);
+            op.photo = self.photo_source(self.pictures.active);
             // With no picture placed, the 3D model is there to carve.
             if op.photo.is_none() && !self.doc.components.is_empty() {
                 op.photo = Some(self.photo_of_model());

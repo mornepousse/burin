@@ -1540,7 +1540,7 @@ impl App {
             painter.extend(dashed_within(&outline, Stroke::new(1.5, Color32::from_rgb(30, 80, 200)), 6.0, 4.0, painter.clip_rect()));
         }
         // What Trace Bitmap would make.
-        for p in self.trace_preview.iter() {
+        for p in self.pictures.trace_preview.iter() {
             let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
             if let Some(first) = pts.first().copied() {
                 pts.push(first);

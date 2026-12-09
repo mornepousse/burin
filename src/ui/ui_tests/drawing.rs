@@ -438,7 +438,7 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     h.state_mut().place_bitmap("square".into(), "square".into(), crate::bitmap::Image { w, h: size, rgba: std::sync::Arc::new(rgba) });
     h.run();
     click(&mut h, "Preview");
-    assert_eq!(h.state().trace_preview.len(), 1);
+    assert_eq!(h.state().pictures.trace_preview.len(), 1);
     assert!(h.state().doc.vectors.is_empty(), "a preview draws nothing yet");
     click(&mut h, "Apply");
     assert_eq!(h.state().doc.vectors.len(), 1);
@@ -446,7 +446,7 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
     h.get_all_by_label("Close").next().unwrap().click();
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
-    assert!(h.state().trace_preview.is_empty());
+    assert!(h.state().pictures.trace_preview.is_empty());
 }
 
 #[test]

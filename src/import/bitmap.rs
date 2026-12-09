@@ -301,6 +301,27 @@ fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
     ([w, h], out)
 }
 
+/// The pictures placed on the job: their pixels, and the one being traced.
+pub struct PicturesState {
+    pub pixels: std::collections::HashMap<String, crate::bitmap::Image>,
+    pub textures: std::collections::HashMap<String, egui::TextureHandle>,
+    pub missing: std::collections::HashSet<String>,
+    pub active: usize,
+    pub trace_preview: Arc<Vec<Path>>,
+}
+
+impl Default for PicturesState {
+    fn default() -> Self {
+        PicturesState {
+            pixels: std::collections::HashMap::new(),
+            textures: std::collections::HashMap::new(),
+            missing: std::collections::HashSet::new(),
+            active: 0,
+            trace_preview: Arc::new(Vec::new()),
+        }
+    }
+}
+
 impl App {
     /// Adds a picture from a file, fitted to the job.
     pub fn import_bitmap(&mut self, file: &FilePath) -> Result<(), String> {
@@ -318,11 +339,11 @@ impl App {
         let width = jw.min(jh / ratio);
         let at = [(jw - width) / 2.0, (jh - width * ratio) / 2.0];
         self.checkpoint();
-        self.bitmap_missing.remove(&file);
-        self.bitmap_textures.remove(&file);
-        self.bitmap_pixels.insert(file.clone(), img);
+        self.pictures.missing.remove(&file);
+        self.pictures.textures.remove(&file);
+        self.pictures.pixels.insert(file.clone(), img);
         self.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true });
-        self.active_bitmap = self.doc.bitmaps.len() - 1;
+        self.pictures.active = self.doc.bitmaps.len() - 1;
         self.view3d = false;
     }
 
@@ -347,23 +368,23 @@ impl App {
     /// Pixels for a placed picture, read again from its file after a project is opened.
     pub fn bitmap_image(&mut self, index: usize) -> Option<Image> {
         let file = self.doc.bitmaps.get(index)?.file.clone();
-        if !self.bitmap_pixels.contains_key(&file) {
+        if !self.pictures.pixels.contains_key(&file) {
             // Looked for once: the drawing is repainted far too often to search each time.
-            if self.bitmap_missing.contains(&file) {
+            if self.pictures.missing.contains(&file) {
                 return None;
             }
             match Image::load(FilePath::new(&file)) {
                 Ok(img) => {
-                    self.bitmap_pixels.insert(file.clone(), img);
+                    self.pictures.pixels.insert(file.clone(), img);
                 }
                 Err(_) => {
                     self.status = tf!("The picture {file} can't be found.");
-                    self.bitmap_missing.insert(file);
+                    self.pictures.missing.insert(file);
                     return None;
                 }
             }
         }
-        self.bitmap_pixels.get(&file).cloned()
+        self.pictures.pixels.get(&file).cloned()
     }
 
     pub fn start_trace(&mut self) {
@@ -375,11 +396,11 @@ impl App {
 
     /// Sorts the picture's colours again if the settings that decide them changed.
     fn refresh_sorting(&mut self, f: &mut TraceForm) {
-        let key = (self.active_bitmap, f.color, f.colors, f.threshold.to_bits());
+        let key = (self.pictures.active, f.color, f.colors, f.threshold.to_bits());
         if f.sorted_for == key && f.sorted.is_some() {
             return;
         }
-        let Some(img) = self.bitmap_image(self.active_bitmap) else {
+        let Some(img) = self.bitmap_image(self.pictures.active) else {
             f.sorted = None;
             return;
         };
@@ -394,7 +415,7 @@ impl App {
 
     /// The loops the current settings give, one list per ticked colour.
     pub fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
-        let (Some(sorted), Some(b)) = (&f.sorted, self.doc.bitmaps.get(self.active_bitmap)) else { return Vec::new() };
+        let (Some(sorted), Some(b)) = (&f.sorted, self.doc.bitmaps.get(self.pictures.active)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
             .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
@@ -429,7 +450,7 @@ impl App {
 
     pub fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
         self.refresh_sorting(&mut f);
-        let has_bitmap = self.doc.bitmaps.get(self.active_bitmap).is_some();
+        let has_bitmap = self.doc.bitmaps.get(self.pictures.active).is_some();
         title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
         let unit = self.doc.job.unit();
         card(ui, |ui| {
@@ -437,12 +458,12 @@ impl App {
             bold(ui, crate::i18n::tr("Bitmap"));
             if self.doc.bitmaps.len() > 1 {
                 let names: Vec<String> = self.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
-                let shown = names.get(self.active_bitmap).cloned().unwrap_or_default();
+                let shown = names.get(self.pictures.active).cloned().unwrap_or_default();
                 egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
                     ui,
                     |ui| {
                         for (i, n) in names.iter().enumerate() {
-                            ui.selectable_value(&mut self.active_bitmap, i, n.as_str());
+                            ui.selectable_value(&mut self.pictures.active, i, n.as_str());
                         }
                     },
                 );
@@ -462,12 +483,12 @@ impl App {
                 }
                 if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
                     self.checkpoint();
-                    self.doc.bitmaps.remove(self.active_bitmap);
-                    self.active_bitmap = 0;
+                    self.doc.bitmaps.remove(self.pictures.active);
+                    self.pictures.active = 0;
                     f.sorted = None;
                 }
             });
-            let i = self.active_bitmap;
+            let i = self.pictures.active;
             let zero = self.doc.job.origin();
             if let Some(b) = self.doc.bitmaps.get_mut(i) {
                 let was = (b.at, b.width);
@@ -552,7 +573,7 @@ impl App {
             slider_ends(ui, crate::i18n::tr("1 Pixel"), crate::i18n::tr("10 Pixels"));
             ui.add(egui::Slider::new(&mut f.noise, 1.0..=10.0).step_by(1.0).fixed_decimals(0));
             ui.separator();
-            let i = self.active_bitmap;
+            let i = self.pictures.active;
             ui.horizontal(|ui| {
                 bold(ui, crate::i18n::tr("Bitmap"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -601,10 +622,10 @@ impl App {
         if apply && self.apply_trace(&f) > 0 {
             f.preview = Arc::new(Vec::new());
         }
-        self.trace_preview = f.preview.clone();
+        self.pictures.trace_preview = f.preview.clone();
         if close {
             self.left = LeftForm::None;
-            self.trace_preview = Arc::new(Vec::new());
+            self.pictures.trace_preview = Arc::new(Vec::new());
         } else if matches!(self.left, LeftForm::Trace(_)) {
             self.left = LeftForm::Trace(Box::new(f));
         }
@@ -617,17 +638,17 @@ impl App {
             if !b.visible {
                 continue;
             }
-            if !self.bitmap_textures.contains_key(&b.file) {
+            if !self.pictures.textures.contains_key(&b.file) {
                 let Some(img) = self.bitmap_image(i) else { continue };
                 let (size, pixels) = shown_pixels(&img);
                 let colour = egui::ColorImage::from_rgba_unmultiplied(size, &pixels);
                 let handle = ui.ctx().load_texture(format!("bitmap {}", b.file), colour, egui::TextureOptions::LINEAR);
-                self.bitmap_textures.insert(b.file.clone(), handle);
+                self.pictures.textures.insert(b.file.clone(), handle);
             }
-            let Some(img) = self.bitmap_pixels.get(&b.file) else { continue };
+            let Some(img) = self.pictures.pixels.get(&b.file) else { continue };
             let height = b.width * img.h as f64 / img.w as f64;
             let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
-            if let Some(tex) = self.bitmap_textures.get(&b.file) {
+            if let Some(tex) = self.pictures.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(1.0 - b.fade);
                 painter.image(tex.id(), rect, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), tint);
             }
@@ -940,10 +961,10 @@ mod tests {
         crate::platform::write(&bad, "not a picture").unwrap();
         assert!(a.import_bitmap(&bad).unwrap_err().contains("Could not read"));
         // The pixels come back from the file after a project is reopened.
-        a.bitmap_pixels.clear();
+        a.pictures.pixels.clear();
         assert_eq!(a.bitmap_image(0).unwrap().w, 4);
         std::fs::remove_dir_all(&dir).unwrap();
-        a.bitmap_pixels.clear();
+        a.pictures.pixels.clear();
         assert!(a.bitmap_image(0).is_none());
         assert!(a.status.contains("can't be found"));
     }
