@@ -786,8 +786,6 @@ fn a_curved_strip_pocket_keeps_off_the_walls_and_lifts_once_per_depth() {
     assert!(lifts <= depths.len(), "{lifts} lifts over {} depths", depths.len());
 }
 
-/// The second raster (`_pkpdDo2ndRaster`) cuts the rows again across the first, at the angle
-/// + 90 degrees, after them, at every depth.
 /// Straight-down cutting moves into material no pass has reached yet: plunges. Coming down
 /// through the depth above, already cleared, doesn't count.
 fn plunges(moves: &[Move]) -> usize {
@@ -829,6 +827,8 @@ fn raster_rows_ramp_in_when_asked_and_plunge_otherwise() {
     }
 }
 
+/// The second raster (`_pkpdDo2ndRaster`) cuts the rows again across the first, at the angle
+/// plus 90 degrees, after them, at every depth.
 #[test]
 fn a_second_raster_crosses_the_first() {
     let shape = Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0));
