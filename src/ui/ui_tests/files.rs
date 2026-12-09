@@ -212,11 +212,11 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
     h.run();
-    assert!(!h.state().output_arcs, "off until asked for");
+    assert!(!h.state().output.arcs, "off until asked for");
     let plain = h.state().gcode_text(None).unwrap();
     assert!(!plain.contains("G3") && !plain.contains("G2 "));
     click(&mut h, "Write curves as arcs (G2 / G3)");
-    assert!(h.state().output_arcs);
+    assert!(h.state().output.arcs);
     let text = h.state().gcode_text(None).unwrap();
     assert!(text.lines().any(|l| l.starts_with("G2 ") || l.starts_with("G3 ")), "{text}");
     assert!(text.len() < plain.len() / 2, "{} vs {}", text.len(), plain.len());
@@ -237,7 +237,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     h.state_mut().right_open = true;
     let planet = crate::toolpath::POSTS.iter().position(|p| p.0 == crate::planetcnc::NAME).unwrap();
     h.state_mut().posts.index = planet;
-    h.state_mut().output_arcs = true;
+    h.state_mut().output.arcs = true;
     h.run();
     h.get_by_label("Laid out like your own PlanetCNC file, in millimetres.");
     let text = h.state().gcode_text_named(None, "sample").unwrap();
@@ -385,7 +385,7 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");
     a.posts.index = crate::toolpath::POSTS.iter().position(|p| p.0 == crate::planetcnc::NAME).unwrap();
-    a.output_arcs = true;
+    a.output.arcs = true;
     let text = a.gcode_text_named(None, "sample").unwrap();
     let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("G0")).collect();
     // Positions are back in the file's own coordinates, counted from its zero.

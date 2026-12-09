@@ -326,7 +326,7 @@ impl App {
         if self.format_missing() {
             return;
         }
-        crate::pieces::save_one_file(self.one_file);
+        crate::pieces::save_one_file(self.output.one_file);
         self.output_choices().save();
         let ext = self.post_extension(self.posts.index);
         let Some(path) = crate::platform::FileDialog::new()

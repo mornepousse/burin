@@ -1535,6 +1535,33 @@ impl Default for PostsState {
     }
 }
 
+/// How machine files are written.
+pub struct OutputState {
+    pub one_file: bool,
+    /// Writes curves as true arcs in machine files.
+    pub arcs: bool,
+    /// Cut more slowly near tight corners (`toolpath::slow_corners`), at this share of the rate.
+    pub corner_slow: bool,
+    pub corner_share: f64,
+    /// Write `G64 P` with this tolerance, in millimetres, for LinuxCNC.
+    pub blend: bool,
+    pub blend_mm: f64,
+}
+
+impl Default for OutputState {
+    fn default() -> Self {
+        let kept = crate::pieces::OutputChoices::load();
+        OutputState {
+            one_file: crate::pieces::load_one_file(),
+            arcs: false,
+            corner_slow: kept.corner_slow,
+            corner_share: kept.corner_share,
+            blend: kept.blend,
+            blend_mm: kept.blend_mm,
+        }
+    }
+}
+
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
@@ -1597,15 +1624,8 @@ pub struct App {
     pub tools_for_material: bool,
     /// The CNC machines kept on this computer.
     pub machines: crate::machines::MachinesState,
-    pub one_file: bool,
-    /// Writes curves as true arcs in machine files.
-    pub output_arcs: bool,
-    /// Cut more slowly near tight corners (`toolpath::slow_corners`), at this share of the rate.
-    pub corner_slow: bool,
-    pub corner_share: f64,
-    /// Write `G64 P` with this tolerance, in millimetres, for LinuxCNC.
-    pub blend: bool,
-    pub blend_mm: f64,
+    /// How machine files are written.
+    pub output: OutputState,
     /// The pointer catches on what is drawn.
     pub snap_shapes: bool,
     /// Clicks on the toolpath form's shapes put tabs on them or take them off, and tabs can be
@@ -2030,7 +2050,6 @@ pub enum Leave {
 
 impl Default for App {
     fn default() -> Self {
-        let kept_output = crate::pieces::OutputChoices::load();
         App {
             doc: Doc::default(),
             undo: Vec::new(),
@@ -2074,12 +2093,7 @@ impl Default for App {
             posts: Default::default(),
             tools_for_material: false,
             machines: Default::default(),
-            one_file: crate::pieces::load_one_file(),
-            output_arcs: false,
-            corner_slow: kept_output.corner_slow,
-            corner_share: kept_output.corner_share,
-            blend: kept_output.blend,
-            blend_mm: kept_output.blend_mm,
+            output: Default::default(),
             snap_shapes: true,
             placing_tabs: false,
             show_guides: true,
@@ -2469,7 +2483,7 @@ impl App {
         }
         if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
             self.posts.index = i;
-            self.output_arcs = self.is_planetcnc();
+            self.output.arcs = self.is_planetcnc();
             self.posts.never_chosen = false;
         }
     }
@@ -4210,16 +4224,16 @@ impl App {
         let tool = &t.op.tool.in_units(self.doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
         if let Some((rapid, max_feed, accel)) = self.machine_rates() {
-            let seconds = if self.corner_slow && t.kept_steps.is_none() {
-                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.corner_share, toolpath::CORNER_REACH);
+            let seconds = if self.output.corner_slow && t.kept_steps.is_none() {
+                let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
                 toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
             } else {
                 toolpath::estimate_moving(moves, tool, rapid, max_feed, accel, t.op.dwell, None)
             };
             return seconds;
         }
-        if self.corner_slow && t.kept_steps.is_none() {
-            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.corner_share, toolpath::CORNER_REACH);
+        if self.output.corner_slow && t.kept_steps.is_none() {
+            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
             return toolpath::estimate_with(&split, tool, rapid, t.op.dwell, Some(&slow));
         }
         toolpath::estimate_seconds(moves, tool, rapid, t.op.dwell)
@@ -4329,9 +4343,9 @@ impl App {
         let routes: Vec<Route> = chosen
             .iter()
             .zip(routes)
-            .map(|(t, (moves, steps))| match (self.corner_slow, &steps) {
+            .map(|(t, (moves, steps))| match (self.output.corner_slow, &steps) {
                 (true, None) => {
-                    let (moves, slow) = toolpath::slow_corners(&moves, t.op.tool.dia, self.corner_share, toolpath::CORNER_REACH);
+                    let (moves, slow) = toolpath::slow_corners(&moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
                     (moves, None, Some(slow))
                 }
                 _ => (moves, steps, None),
@@ -4364,10 +4378,10 @@ impl App {
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
                 metric: def.metric.unwrap_or(job_metric),
-                blend: (self.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
-                    self.blend_mm
+                blend: (self.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+                    self.output.blend_mm
                 } else {
-                    self.blend_mm / 25.4
+                    self.output.blend_mm / 25.4
                 }),
                 size: [j.width, j.height, j.thickness],
                 home: machine.home,
@@ -4378,7 +4392,7 @@ impl App {
                 time,
             };
             let tol = if job_metric { 0.012 } else { 0.0005 };
-            return Some(crate::postp::render(def, &items, &info, self.output_arcs.then_some(tol)));
+            return Some(crate::postp::render(def, &items, &info, self.output.arcs.then_some(tol)));
         }
         if self.is_planetcnc() {
             let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
@@ -4386,9 +4400,10 @@ impl App {
             // This file never visits the home position, not even at its start and end.
             let planet: Vec<(Vec<Move>, Option<toolpath::SlowMoves>)> = chosen
                 .iter()
-                .map(|t| match (self.corner_slow, &t.kept_steps) {
+                .map(|t| match (self.output.corner_slow, &t.kept_steps) {
                     (true, None) => {
-                        let (moves, slow) = toolpath::slow_corners(&t.moves, t.op.tool.dia, self.corner_share, toolpath::CORNER_REACH);
+                        let (moves, slow) =
+                            toolpath::slow_corners(&t.moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
                         (moves, Some(slow))
                     }
                     _ => (t.moves.to_vec(), None),
@@ -4414,7 +4429,7 @@ impl App {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
-                arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+                arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
             };
             return Some(crate::planetcnc::gcode(&items, &info));
         }
@@ -4431,8 +4446,12 @@ impl App {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
-                arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-                blend: (self.blend && self.post_takes_blend()).then_some(if metric { self.blend_mm } else { self.blend_mm / 25.4 }),
+                arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+                blend: (self.output.blend && self.post_takes_blend()).then_some(if metric {
+                    self.output.blend_mm
+                } else {
+                    self.output.blend_mm / 25.4
+                }),
             },
         ))
     }

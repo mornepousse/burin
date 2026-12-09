@@ -210,7 +210,7 @@ impl App {
             self.posts.index = k;
             self.remember_posts();
             if self.is_planetcnc() {
-                self.output_arcs = true;
+                self.output.arcs = true;
             }
             self.status = tf!("Machine in use: {}.", self.machines.list[i].name);
         } else {

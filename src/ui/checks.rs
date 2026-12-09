@@ -493,7 +493,7 @@ mod tests {
                 for post in 0..toolpath::POSTS.len() {
                     for arcs in [false, true] {
                         a.posts.index = post;
-                        a.output_arcs = arcs;
+                        a.output.arcs = arcs;
                         assert!(
                             file_follows(&a, &tp).is_none(),
                             "{} {units:?} {datum:?} arcs {arcs}: {:?}",
@@ -516,7 +516,7 @@ mod tests {
         let grbl = toolpath::POSTS.iter().position(|p| p.0.starts_with("GRBL (mm)")).unwrap();
         a.posts.index = mm;
         assert!(!a.gcode_from(&[&tp], "x").unwrap().contains("G64"), "off at first");
-        a.blend = true;
+        a.output.blend = true;
         let text = a.gcode_from(&[&tp], "x").unwrap();
         assert!(text.contains("G21 G90 G17\nG64 P0.0300\n"), "{}", &text[..120]);
         a.posts.index = inch;

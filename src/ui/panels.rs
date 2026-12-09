@@ -2431,8 +2431,8 @@ impl App {
                 crate::ui::bold_sized(ui, crate::i18n::tr("Machine file"), 15.0, theme::TEXT());
             });
             crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("What goes in"));
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Icon(Icon::TpProfile)), crate::i18n::tr("Selected toolpath")), (Some(crate::ui::Pic::Icon(Icon::Eye)), crate::i18n::tr("All visible"))], usize::from(self.one_file)) {
-                self.one_file = k == 1;
+            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Icon(Icon::TpProfile)), crate::i18n::tr("Selected toolpath")), (Some(crate::ui::Pic::Icon(Icon::Eye)), crate::i18n::tr("All visible"))], usize::from(self.output.one_file)) {
+                self.output.one_file = k == 1;
             }
             self.piece_chooser(ui);
             let rows: Vec<(String, [u8; 3])> = self
@@ -2440,7 +2440,7 @@ impl App {
                 .toolpaths
                 .iter()
                 .enumerate()
-                .filter(|(i, t)| if self.one_file { t.visible } else { self.selected_tp == Some(*i) })
+                .filter(|(i, t)| if self.output.one_file { t.visible } else { self.selected_tp == Some(*i) })
                 .filter(|(_, t)| self.save_piece.is_none_or(|piece| self.doc.vectors.iter().any(|v| v.piece == Some(piece) && t.op.source.contains(&v.id))))
                 .map(|(_, t)| (t.op.name.clone(), t.color))
                 .collect();
@@ -2514,7 +2514,7 @@ impl App {
                     self.remember_posts();
                     // Files for this machine use arcs; it can still be turned off below.
                     if self.is_planetcnc() {
-                        self.output_arcs = true;
+                        self.output.arcs = true;
                     }
                 }
             } else if self.machines.list.is_empty() {
@@ -2541,7 +2541,7 @@ impl App {
             // The machine in use: the post processor it writes with and what it finds past it.
             if self.machine_in_use().is_some() {
                 // What goes in this file: all visible, or the selected toolpath.
-                let problems = self.machine_problems(if self.one_file { None } else { self.selected_tp }).len();
+                let problems = self.machine_problems(if self.output.one_file { None } else { self.selected_tp }).len();
                 let mut line = tf!("Written with {}.", self.post_name(self.posts.index));
                 if problems > 0 {
                     line = tf!("{} Past the machine: {} (see CNC machines).", line, problems);
@@ -2554,7 +2554,7 @@ impl App {
                     Some(false) => crate::i18n::tr("inches").to_string(),
                     None => tf!("the job's unit ({})", self.doc.job.unit()),
                 };
-                let mut lines = vec![tf!("Writes .{} files in {unit}.", def.extension), if !self.output_arcs {
+                let mut lines = vec![tf!("Writes .{} files in {unit}.", def.extension), if !self.output.arcs {
                     crate::i18n::tr("Arcs are written as short straight lines.")
                 } else if def.can_write_arcs() {
                     crate::i18n::tr("Curves are written as arcs (G2 / G3).")
@@ -2595,25 +2595,25 @@ impl App {
             }
             ui.add_space(2.0);
             crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Options"));
-            ui.checkbox(&mut self.output_arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)")).on_hover_text(crate::i18n::tr("Smaller files and smoother curves. Try it in the air on your machine first."));
+            ui.checkbox(&mut self.output.arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)")).on_hover_text(crate::i18n::tr("Smaller files and smoother curves. Try it in the air on your machine first."));
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr("Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra."));
-                ui.add_enabled_ui(self.corner_slow, |ui| {
-                    let mut pct = self.corner_share * 100.0;
+                ui.checkbox(&mut self.output.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr("Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra."));
+                ui.add_enabled_ui(self.output.corner_slow, |ui| {
+                    let mut pct = self.output.corner_share * 100.0;
                     crate::ui::number(ui, &mut pct, 40.0);
-                    self.corner_share = (pct / 100.0).clamp(0.05, 1.0);
+                    self.output.corner_share = (pct / 100.0).clamp(0.05, 1.0);
                     ui.label("%");
                 });
             });
             if self.post_takes_blend() {
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut self.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."));
+                    ui.checkbox(&mut self.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."));
                 });
                 ui.horizontal(|ui| {
                     ui.add_space(24.0);
-                    ui.add_enabled_ui(self.blend, |ui| {
-                        crate::ui::number(ui, &mut self.blend_mm, 50.0);
-                        self.blend_mm = self.blend_mm.clamp(0.001, 1.0);
+                    ui.add_enabled_ui(self.output.blend, |ui| {
+                        crate::ui::number(ui, &mut self.output.blend_mm, 50.0);
+                        self.output.blend_mm = self.output.blend_mm.clamp(0.001, 1.0);
                         ui.label("mm");
                     });
                 });
@@ -2785,9 +2785,9 @@ impl App {
             return;
         }
         // The choices are kept when a save is asked for, not as they're ticked.
-        crate::pieces::save_one_file(self.one_file);
+        crate::pieces::save_one_file(self.output.one_file);
         self.output_choices().save();
-        let only = if self.one_file { None } else { self.selected_tp };
+        let only = if self.output.one_file { None } else { self.selected_tp };
         if let Some(piece) = self.save_piece {
             self.save_piece_dialog(piece, only);
             return;
