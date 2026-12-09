@@ -1012,6 +1012,12 @@ impl App {
             }
             ui.separator();
             crate::ui::explain(ui, crate::ui::Pic::Icon(icon), crate::i18n::tr("Click on the sheet to add points. Press the Space bar to finish this line and start a new one. Right click to finish and leave. Click the first point to close the shape."));
+            let typing = if f.kind == DrawKind::Curve {
+                crate::i18n::tr("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Burin's own extra.")
+            } else {
+                crate::i18n::tr("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Hold the button down while placing a point and drag: the line bends there. Burin's own extra.")
+            };
+            crate::ui::explain(ui, crate::ui::Pic::PointPolar, typing);
         });
         if matches!(self.left, LeftForm::Draw(_)) {
             self.left = LeftForm::Draw(f);

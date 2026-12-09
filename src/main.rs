@@ -118,6 +118,8 @@ mod inspector;
 mod jobsheet;
 #[path = "ui/keys.rs"]
 mod keys;
+#[path = "ui/linetool.rs"]
+mod linetool;
 #[path = "ui/linuxmenu.rs"]
 mod linuxmenu;
 #[path = "ui/machines.rs"]

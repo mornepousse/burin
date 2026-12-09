@@ -59,6 +59,85 @@ fn lines_tool_builds_a_closed_shape() {
     assert_eq!(a.doc.vectors[0].paths[0].pts.len(), 3);
 }
 
+/// With a point placed, digits typed over the sheet say where the next one goes; Up and Down
+/// choose what they say, and Backspace takes the last point back.
+#[test]
+fn a_lines_next_point_is_typed_at_the_pointer() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw lines");
+    let at = h.state().to_screen([2.0, 2.0]);
+    click_at(&mut h, at);
+    let start = h.state().line_points().unwrap()[0];
+    let type_in = |h: &mut Harness<'static, App>, text: &str| {
+        h.event(egui::Event::Text(text.into()));
+        h.run();
+        h.key_press(egui::Key::Enter);
+        h.run();
+    };
+    let off = |h: &Harness<'static, App>| {
+        let p = *h.state().line_points().unwrap().last().unwrap();
+        [p[0] - start[0], p[1] - start[1]]
+    };
+    let close = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-6;
+    // Toward the pointer, held level to the right.
+    let to = h.state().to_screen([6.0, 2.02]);
+    h.hover_at(to);
+    h.run();
+    type_in(&mut h, "3");
+    assert!(close(off(&h), [3.0, 0.0]), "{:?}", off(&h));
+    // A length and an angle, then from the job's zero, then from the last point.
+    h.key_press(egui::Key::ArrowDown);
+    h.run();
+    type_in(&mut h, "2,90");
+    assert!(close(off(&h), [3.0, 2.0]), "{:?}", off(&h));
+    h.key_press(egui::Key::ArrowDown);
+    h.run();
+    type_in(&mut h, "1,1");
+    let zero = h.state().doc.job.origin();
+    assert!(close(*h.state().line_points().unwrap().last().unwrap(), [zero[0] + 1.0, zero[1] + 1.0]));
+    h.key_press(egui::Key::Backspace);
+    h.run();
+    assert_eq!(h.state().line_points().unwrap().len(), 3);
+    h.key_press(egui::Key::ArrowDown);
+    h.run();
+    type_in(&mut h, "-1,0.5");
+    assert!(close(off(&h), [2.0, 2.5]), "{:?}", off(&h));
+    // With nothing typed, Enter ends the line as before.
+    h.key_press(egui::Key::Enter);
+    h.run();
+    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().doc.vectors[0].paths[0].pts.len(), 4);
+    assert!(h.state().typed.is_empty());
+}
+
+/// A point placed with the button held and dragged bends the line: the shape is a curve.
+#[test]
+fn pulling_a_point_bends_the_line() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw lines");
+    let at = h.state().to_screen([2.0, 2.0]);
+    click_at(&mut h, at);
+    let (from, to) = (h.state().to_screen([5.0, 4.0]), h.state().to_screen([6.0, 4.0]));
+    drag(&mut h, from, to);
+    let at = h.state().to_screen([8.0, 2.0]);
+    click_at(&mut h, at);
+    assert_eq!(h.state().line_points().unwrap().len(), 3);
+    h.key_press(egui::Key::Enter);
+    h.run();
+    let Prim::Bezier { anchors, closed } = &h.state().doc.vectors[0].prim else { panic!("a curve") };
+    assert!(!closed && anchors.len() == 3);
+    assert!(anchors[1].smooth && (anchors[1].on[0] - anchors[1].at[0] - 1.0).abs() < 0.1, "{:?}", anchors[1]);
+    assert!(!anchors[0].smooth && !anchors[2].smooth);
+    // The next line starts straight.
+    let at = h.state().to_screen([1.0, 1.0]);
+    click_at(&mut h, at);
+    assert!(h.state().line_tool.bends.is_empty());
+}
+
 #[test]
 fn transform_forms_open_from_the_panel_and_apply() {
     let mut h = harness();

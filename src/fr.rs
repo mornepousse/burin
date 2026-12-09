@@ -2577,6 +2577,13 @@ pub const FR: &[(&str, &str)] = &[
     ("Workshop router 6090", "Fraiseuse d'atelier 6090"),
     ("Workshop router 1325, DSP handheld", "Fraiseuse d'atelier 1325, télécommande DSP"),
     ("Workshop router 1325, controlled from a computer", "Fraiseuse d'atelier 1325, pilotée par ordinateur"),
+    // Drawing lines.
+    ("Length, angle", "Longueur, angle"),
+    ("X, Y", "X, Y"),
+    ("X, Y from the last point", "X, Y depuis le dernier point"),
+    ("Can't read {} as: {}.", "Impossible de lire {} comme : {}."),
+    ("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Burin's own extra.", "Un point posé, tapez où va le suivant : les flèches haut et bas choisissent entre une longueur, une longueur et un angle, et X et Y. Entrée le pose, Retour arrière reprend le dernier. Propre à Burin."),
+    ("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Hold the button down while placing a point and drag: the line bends there. Burin's own extra.", "Un point posé, tapez où va le suivant : les flèches haut et bas choisissent entre une longueur, une longueur et un angle, et X et Y. Entrée le pose, Retour arrière reprend le dernier. Gardez le bouton appuyé en posant un point et glissez : la ligne s'y courbe. Propre à Burin."),
     // Open lines in a profile.
     ("Open lines", "Lignes ouvertes"),
     ("There and back, without lifting", "Aller-retour, sans remonter"),

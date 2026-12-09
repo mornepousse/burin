@@ -786,6 +786,10 @@ impl App {
                         LeftForm::Draw(f) => f.points.first().copied(),
                         _ => None,
                     };
+            let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
+            if self.pull_line_point(press, pointer, let_go) {
+                return;
+            }
                     let count = match &self.left {
                         LeftForm::Draw(f) => f.points.len(),
                         _ => 0,
@@ -793,11 +797,8 @@ impl App {
                     let closes = first.is_some_and(|f| count >= 3 && (self.to_screen(f) - p).length() < 8.0);
                     if closes {
                         self.finish_line(true);
-                    } else if let LeftForm::Draw(f) = &mut self.left {
-                        f.points.push(world);
-                        f.next = world;
-                        f.delta = [0.0, 0.0];
-                        f.step = [0.0, 0.0];
+                    } else {
+                        self.add_line_point(world);
                     }
                 }
             }
@@ -1713,7 +1714,7 @@ impl App {
             }
             if !f.points.is_empty() {
                 let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
-                if let Some(c) = self.view2d.cursor {
+                if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
                     // Where the click would put the next point, its angle said when it is held.
                     let (at, held) = self.line_point(c, f.points.last().copied());
                     pts.push(at);
@@ -1732,6 +1733,7 @@ impl App {
                 for q in &f.points {
                     painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
                 }
+                let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
             }
             if let Some(c) = self.view2d.cursor {
                 let at = self.to_screen(c) + vec2(14.0, 14.0);
@@ -1748,6 +1750,11 @@ impl App {
                     painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::ACCENT), StrokeKind::Inside);
                 }
             }
+                // Bent: the same points, the last one the pointer's, with their handles.
+                if let Some(mut anchors) = bent {
+                    anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
+                    pts = crate::bezier::sample(&anchors, false);
+                }
             Drag::Box(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
                     // Blue and solid takes what is inside; green and dashed also takes what it touches.
@@ -1759,6 +1766,7 @@ impl App {
                         painter.extend(dashed_within(&outline, Stroke::new(1.0, green), 5.0, 4.0, painter.clip_rect()));
                     } else {
                         painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0, 110, 230, 28));
+            self.paint_line_tool(&painter);
                         painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::from_rgb(0, 110, 230)), StrokeKind::Inside);
                     }
                 }

@@ -1885,6 +1885,10 @@ impl App {
         if self.selected.is_empty() || self.view3d || self.recalc.is_some() || ctx.egui_wants_keyboard_input() {
             return;
         }
+        // While a line is drawn the arrows are the line's.
+        if self.line_points().is_some_and(|p| !p.is_empty()) {
+            return;
+        }
         let (mut dx, mut dy) = (0.0, 0.0);
         ctx.input(|i| {
             for (k, x, y) in arrows {
@@ -1977,6 +1981,9 @@ impl App {
             self.view2d.drag,
             crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }
         ) {
+            return;
+        }
+        if !self.view3d && self.line_tool_keys(&ctx) {
             return;
         }
         let keys = self.keys;

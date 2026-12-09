@@ -1684,6 +1684,8 @@ pub struct App {
     pub selected_comp: Option<usize>,
     pub status: String,
     /// The tool list's window, and choosing a tool in it.
+    /// The line tool: what is typed at the pointer, and the points pulled into bends.
+    pub line_tool: crate::linetool::LineTool,
     pub tool_list: ToolListState,
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
@@ -2024,6 +2026,7 @@ impl Default for App {
             posts: Default::default(),
             machines: Default::default(),
             output: Default::default(),
+            line_tool: Default::default(),
             view2d: Default::default(),
             tp_list: Default::default(),
             shown: Default::default(),
@@ -2996,7 +2999,10 @@ impl App {
             return;
         }
         self.checkpoint();
-        let id = if curve {
+        let id = if let Some(anchors) = bent {
+            let prim = Prim::Bezier { anchors, closed: close };
+            self.doc.add_vector(prim.paths(), prim)
+        } else if curve {
             // A curve keeps its clicked points as anchors with handles, for the node tool.
             let prim = Prim::Bezier { anchors: crate::bezier::through(&pts, close), closed: close };
             self.doc.add_vector(prim.paths(), prim)
@@ -3014,6 +3020,9 @@ impl App {
         let sel = std::mem::take(&mut self.selected);
         self.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
+        let bent = self.bent_line(&pts).filter(|_| !curve);
+        self.line_tool.bends.clear();
+        self.line_tool.pulling = false;
 
     /// Keeps the selected shapes for pasting, and puts them on the computer's clipboard too, as an
     /// SVG drawing at their real size. Two reasons: on a computer the window library only passes
