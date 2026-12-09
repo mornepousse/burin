@@ -831,7 +831,7 @@ impl App {
             self.open_plates();
         }
         if entry(ui, "Curve Fit Vectors", true, None) {
-            self.curve_fit_open = true;
+            self.curve_fit.open = true;
         }
         if entry(ui, "Nest Selected Objects", true, None) {
             self.start_xform(Xform::Nest);

@@ -1761,15 +1761,8 @@ pub struct App {
     pub solid_previews: bool,
     pub shaded_background: bool,
     pub draw_origin: bool,
-    pub curve_fit_open: bool,
-    pub curve_fit_tolerance: f64,
-    /// What the fit makes, whether sharp corners stay sharp (turns of more than this many degrees),
-    /// and whether the result replaces the chosen shapes or comes as new ones.
-    pub curve_fit_kind: crate::fit::FitKind,
-    pub curve_fit_corners: bool,
-    pub curve_fit_corner_angle: f64,
-    pub curve_fit_replace: bool,
-    pub curve_fit_preview: Option<(String, Vec<Path>)>,
+    /// The Fit Curves window.
+    pub curve_fit: crate::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
     pub plates: Option<crate::plates::PlatesForm>,
     /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
@@ -2199,13 +2192,7 @@ impl Default for App {
             solid_previews: false,
             shaded_background: crate::viewprefs::load().shaded_background,
             draw_origin: crate::viewprefs::load().draw_origin,
-            curve_fit_open: false,
-            curve_fit_tolerance: 0.01,
-            curve_fit_kind: crate::fit::FitKind::Arcs,
-            curve_fit_corners: true,
-            curve_fit_corner_angle: 60.0,
-            curve_fit_replace: false,
-            curve_fit_preview: None,
+            curve_fit: Default::default(),
             plates: None,
             pencil_stroke: Vec::new(),
             pencil_fidelity: 2.5,

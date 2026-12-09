@@ -1629,7 +1629,7 @@ impl App {
         self.paint_array_preview(&painter);
         self.paint_edit_reticle(&painter);
         // What Curve Fit Vectors would make, over the shapes, before it's applied.
-        if let Some((_, paths)) = self.curve_fit_preview.as_ref().filter(|_| self.curve_fit_open) {
+        if let Some((_, paths)) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
             let ink = Stroke::new(1.4, Color32::from_rgb(220, 0, 200));
             for p in paths {
                 let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
