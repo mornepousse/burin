@@ -2959,7 +2959,17 @@ impl App {
                             }
                         });
                         if let Some((i, group)) = dropped {
-                            if let Some(t) = tools.get_mut(i) {
+                            // With Ctrl (Cmd on a Mac) held, a copy goes there and the tool stays.
+                            if ui.input(|inp| inp.modifiers.command) {
+                                if let Some(mut copy) = tools.get(i).cloned() {
+                                    copy.group = group;
+                                    copy.name = tf!("{} (copy)", copy.name);
+                                    copy.number = tools.iter().map(|t| t.number).max().unwrap_or(0) + 1;
+                                    tools.push(copy);
+                                    self.tool_index = tools.len() - 1;
+                                    self.tool_group_picked = None;
+                                }
+                            } else if let Some(t) = tools.get_mut(i) {
                                 t.group = group;
                                 self.tool_index = i;
                                 self.tool_group_picked = None;
@@ -2971,7 +2981,8 @@ impl App {
                             }
                         }
                     });
-                    ui.add_space(4.0);
+                    ui.label(RichText::new(crate::i18n::tr("Drag a tool onto a group to move it there; with Ctrl, a copy goes there.")).size(11.0).color(theme::MUTED()));
+                    ui.add_space(2.0);
                     ui.horizontal(|ui| {
                         if wide(ui, crate::i18n::tr("New ..."), 68.0).clicked() {
                             let mut t = toolpath::default_tools().remove(1);
@@ -3058,8 +3069,18 @@ impl App {
                         bit_side_view(ui, t, unit);
                         ui.vertical(|ui| {
                             crate::ui::icon_caps(ui, Icon::Tools, crate::i18n::tr("The tool"));
-                            ui.add(TextEdit::singleline(&mut t.name).desired_width(f32::INFINITY).font(egui::FontId::proportional(14.0)));
+                            // Named from its pattern when it has one, kept up to date; else typed.
+                            if let Some(name) = t.name_from_pattern() {
+                                t.name = name;
+                            }
+                            let typed = t.name_format.trim().is_empty();
+                            ui.add_enabled(typed, TextEdit::singleline(&mut t.name).desired_width(f32::INFINITY).font(egui::FontId::proportional(14.0)));
                         });
+                    });
+                    egui::CollapsingHeader::new(crate::i18n::tr("Name from a pattern")).id_salt("tool-name-pattern").default_open(!t.name_format.is_empty()).show(ui, |ui| {
+                        ui.add(TextEdit::singleline(&mut t.name_format).desired_width(340.0).hint_text("{kind} {dia} {unit} {maker}"));
+                        ui.label(RichText::new(crate::i18n::tr("Fields: {kind} {dia} {unit} {angle} {number} {flute_length}, and the tool's own below.")).size(11.0).color(theme::MUTED()));
+                        ui.add(TextEdit::multiline(&mut t.name_values).desired_rows(2).desired_width(340.0).hint_text(crate::i18n::tr("maker = ...\ncoating = ...")).font(egui::TextStyle::Monospace));
                     });
                     let kinds = [ToolKind::EndMill, ToolKind::BallNose, ToolKind::VBit, ToolKind::Engraving, ToolKind::Drill];
                     let pics = [crate::ui::Pic::BitEndMill, crate::ui::Pic::BitBallNose, crate::ui::Pic::BitV, crate::ui::Pic::BitEngraving, crate::ui::Pic::BitDrill];

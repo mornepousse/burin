@@ -27,6 +27,13 @@ pub struct Tool {
     pub notes: String,
     #[serde(default)]
     pub number: u32,
+    /// A pattern its name is made from, with fields in braces ({kind}, {dia}, {unit}, {angle},
+    /// {number}, {flute_length}) and its own variables; empty for a name typed as it is.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name_format: String,
+    /// Its own variables for the name, one `name = value` a line (maker, coating, up or down cut).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name_values: String,
     /// Its own rates for some materials, kept with it: chosen again with the material.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub for_materials: Vec<crate::rates::MaterialRates>,
@@ -68,6 +75,28 @@ impl Tool {
             ToolKind::VBit | ToolKind::Engraving => format!("{kind} ({:.0} deg {} {unit})", self.angle, trim(self.dia)),
             _ => format!("{kind} ({} {unit})", trim(self.dia)),
         }
+    }
+
+    /// Its name made from its pattern: its own fields and variables filled in, others left as
+    /// written. None without a pattern.
+    pub fn name_from_pattern(&self) -> Option<String> {
+        if self.name_format.trim().is_empty() {
+            return None;
+        }
+        let unit = if self.metric { "mm" } else { crate::i18n::tr("inch") };
+        let own: Vec<(String, String)> = self.name_values.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.trim().to_string(), v.trim().to_string())).filter(|(k, _)| !k.is_empty()).collect();
+        let value = |field: &str| -> Option<String> {
+            Some(match field {
+                "kind" => self.kind.name().to_string(),
+                "dia" => trim(self.dia),
+                "unit" => unit.to_string(),
+                "angle" => trim(self.angle),
+                "number" => self.number.to_string(),
+                "flute_length" => trim(self.flute_length),
+                other => own.iter().find(|(k, _)| k == other)?.1.clone(),
+            })
+        };
+        Some(crate::varcopy::filled(&self.name_format, "{", "}", &value).trim().to_string())
     }
 
     /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that
@@ -124,6 +153,8 @@ pub fn default_tools() -> Vec<Tool> {
             number,
             flute_length: 0.0,
             for_materials: Vec::new(),
+            name_format: String::new(),
+            name_values: String::new(),
             group: String::new(),
             clear_step: 0.0,
         };
@@ -6802,6 +6833,16 @@ mod tests {
         // A tool too wide for the hole is refused with the size it needs.
         o.tool.dia = 0.5;
         assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+    }
+
+    /// A tool's name made from its pattern, with its own fields and variables.
+    #[test]
+    fn a_tool_is_named_from_its_pattern() {
+        let mut t = tool("End Mill (0.25 inch)");
+        assert_eq!(t.name_from_pattern(), None, "no pattern: the name typed");
+        t.name_format = "{kind} {dia} {unit} {maker} {coating} {other}".into();
+        t.name_values = "maker = Acme\ncoating=TiN\nnot a line".into();
+        assert_eq!(t.name_from_pattern().unwrap(), "End Mill 0.25 inch Acme TiN {other}");
     }
 
     #[test]

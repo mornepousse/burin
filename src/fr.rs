@@ -2516,4 +2516,9 @@ pub const FR: &[(&str, &str)] = &[
     ("Kept for: {}", "Gardées pour : {}"),
     ("Only those set for {}", "Seulement ceux réglés pour {}"),
     ("Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form).", "N'affiche que les outils qui ont leurs propres vitesses pour le matériau usiné (Garder pour ... dans la fiche d'un outil)."),
+    // A tool's name from a pattern.
+    ("Name from a pattern", "Nom d'après un modèle"),
+    ("Fields: {kind} {dia} {unit} {angle} {number} {flute_length}, and the tool's own below.", "Champs : {kind} {dia} {unit} {angle} {number} {flute_length}, et ceux de l'outil ci-dessous."),
+    ("maker = ...\ncoating = ...", "fabricant = ...\nrevêtement = ..."),
+    ("Drag a tool onto a group to move it there; with Ctrl, a copy goes there.", "Glissez un outil sur un groupe pour l'y déplacer ; avec Ctrl, c'est une copie qui y va."),
 ];
