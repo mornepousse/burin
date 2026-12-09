@@ -3626,7 +3626,7 @@ impl App {
     }
 
     /// The shapes a path should use, in the order that matters to it.
-    fn op_paths(&self, op: &Op) -> Vec<Path> {
+    pub(crate) fn op_paths(&self, op: &Op) -> Vec<Path> {
         let cut_ids: Vec<u64> = self.cut_ids();
         let by_click = || -> Vec<Path> { cut_ids.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect() };
         let by_drawing = || -> Vec<Path> { self.doc.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
@@ -4763,6 +4763,7 @@ fn saved_options(op: &mut Op, o: &crate::crv3d::SavedOptions) {
     // Spread as the file has them, where the saved moves put them.
     op.tabs_off_corners = false;
     op.fewer_lifts = false;
+    op.moulding_auto = false;
     op.chamfer_direction = false;
     op.ramp = o.ramp;
     op.ramp_kind = match o.ramp_kind {

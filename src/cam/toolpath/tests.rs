@@ -3180,3 +3180,29 @@ fn open_lines_start_from_the_nearer_end_when_either_way_is_ticked() {
     o.open_either_way = false;
     assert!((travel(&o) - drawn).abs() < 1e-12);
 }
+
+#[test]
+fn a_moulding_finds_its_profile_whatever_order_the_shapes_were_picked_in() {
+    let profile = Path::open(vec![[0.0, 0.0], [0.3, 0.2], [0.6, 0.25]]);
+    let rail = Path::closed(rect([5.0, 5.0], 6.0, 4.0, 0.0));
+    let mut o = op(OpKind::Moulding, vec![profile.clone(), rail.clone()]);
+    assert!(o.moulding_auto, "on for a new moulding");
+    let (found, rails) = moulding_parts(&o).unwrap();
+    assert_eq!(found.pts, profile.pts);
+    assert_eq!(rails.len(), 1);
+    // Off: the last picked is the profile, as in files from before.
+    o.moulding_auto = false;
+    assert_eq!(moulding_parts(&o).unwrap().0.pts, rail.pts);
+    o.moulding_auto = true;
+    // Picked the usual way round, the same moves either way.
+    o.paths = vec![rail, profile];
+    let auto = generate(&o, M, &J, None).unwrap();
+    o.moulding_auto = false;
+    assert_eq!(generate(&o, M, &J, None).unwrap(), auto);
+    // The strip: the rail's two edges, half the profile's 0.6 width either side.
+    let band = moulding_band(&o);
+    assert_eq!(band.len(), 1);
+    for (side, x) in band[0].iter().zip([2.0 + 0.3, 2.0 - 0.3]) {
+        assert!(side.iter().any(|q| (q[0] - x).abs() < 1e-9), "{side:?}");
+    }
+}

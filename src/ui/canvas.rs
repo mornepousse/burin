@@ -1820,6 +1820,25 @@ impl App {
             if op.tabs && self.placing_tabs {
                 self.paint_tabs(painter, op, view);
             }
+            // A moulding being set up: the strip each rail carves, and its profile picked out.
+            if op.kind == crate::toolpath::OpKind::Moulding {
+                let mut shaped = (**op).clone();
+                shaped.paths = self.op_paths(op);
+                let edge = egui::Stroke::new(1.2, crate::theme::HUE_AMBER());
+                for band in crate::toolpath::moulding_band(&shaped) {
+                    for side in band {
+                        let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
+                        painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
+                    }
+                }
+                if let Some((profile, _)) = crate::toolpath::moulding_parts(&shaped) {
+                    let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.to_screen(*q)).collect();
+                    if profile.closed {
+                        pts.extend(pts.first().copied());
+                    }
+                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, crate::theme::HUE_AMBER())));
+                }
+            }
         }
         for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
             let mut drawn = std::collections::HashSet::new();

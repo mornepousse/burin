@@ -3562,11 +3562,17 @@ fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
 
 fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
-        bold(ui, crate::i18n::tr("Drive Rail"));
-        note(ui, crate::i18n::tr("Select the drive rails for the toolpath followed by the profile you wish to extrude. You may select multiple rails. The last selected vector is the profile."));
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpMoulding, crate::i18n::tr("Drive Rail"));
+        ui.checkbox(&mut op.moulding_auto, crate::i18n::tr("Find the profile among the shapes"));
+        if op.moulding_auto {
+            note(ui, crate::i18n::tr("Select the rails and the profile in any order: the profile is the open line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra."));
+        } else {
+            note(ui, crate::i18n::tr("Select the drive rails for the toolpath followed by the profile you wish to extrude. You may select multiple rails. The last selected vector is the profile."));
+        }
     });
     card(ui, |ui| {
-        bold(ui, crate::i18n::tr("Toolpath"));
+        crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Toolpath"));
         labelled(ui, crate::i18n::tr("Gap Above Toolpath"), 110.0, &mut op.gap, 50.0, unit);
         labelled(ui, crate::i18n::tr("Stepover"), 110.0, &mut op.stepover, 50.0, unit);
     });

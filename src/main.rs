@@ -1112,6 +1112,19 @@ fn open_state(app: &mut App, state: &str) {
                 }
             }
         }
+        // A moulding with its profile picked first and its rail last: the profile is found anyway,
+        // and the strip the rail carves shows on the drawing.
+        "moulding" => {
+            app.new_file();
+            app.confirm_job();
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            let profile = geom::Path::open(vec![[w * 0.08, h * 0.12], [w * 0.1, h * 0.17], [w * 0.13, h * 0.19], [w * 0.16, h * 0.2]]);
+            let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
+            let a = app.doc.add_vector(vec![profile], Prim::Free);
+            let b = app.doc.add_vector(vec![rail], Prim::Free);
+            app.selected = vec![a, b];
+            app.start_op(toolpath::OpKind::Moulding);
+        }
         "editcircle" => {
             app.new_file();
             app.confirm_job();

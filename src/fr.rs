@@ -2552,4 +2552,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Each pass goes back along the line from where the last one ended, instead of lifting to start again.", "Chaque passe repart le long de la ligne depuis là où la précédente s'est arrêtée, au lieu de remonter pour recommencer."),
     ("From whichever end is nearer", "Par le bout le plus proche"),
     ("A line is started from its end nearer the tool: less travel between lines. Burin's own extra.", "Une ligne commence par son bout le plus proche de l'outil : moins de trajets entre les lignes. Propre à Burin."),
+    // Mouldings that find their profile.
+    ("Find the profile among the shapes", "Trouver le profil parmi les formes"),
+    ("Select the rails and the profile in any order: the profile is the open line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra.", "Sélectionnez les rails et le profil dans n'importe quel ordre : le profil est la ligne ouverte, ou la plus petite forme. La bande que creuse chaque rail s'affiche sur le dessin. Propre à Burin."),
 ];

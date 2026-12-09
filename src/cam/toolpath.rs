@@ -523,6 +523,10 @@ pub struct Op {
     /// they were drawn. Burin's own extra, off at first.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub open_either_way: bool,
+    /// A moulding finds its profile among its shapes (`moulding_parts`) instead of taking the
+    /// last one picked. Burin's own extra: on for new mouldings, off for those read from files.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub moulding_auto: bool,
     /// How much further from the walls raster rows stop, when an outline pass cleans up after them.
     #[serde(default)]
     pub raster_allowance: f64,
@@ -2591,8 +2595,72 @@ fn texture(e: &mut Emit, op: &Op, job: &JobSize) {
 }
 
 /// Sweeps the last selected shape, as a cross-section, along the others.
+/// A moulding's profile and its rails. The profile is the last shape picked, or with
+/// `moulding_auto` the one most like a cross-section: an open line before a closed one, and of
+/// those the smallest across.
+pub fn moulding_parts(op: &Op) -> Option<(&Path, Vec<&Path>)> {
+    if op.paths.len() < 2 {
+        return None;
+    }
+    let at = if op.moulding_auto {
+        let size = |p: &Path| bbox([p]).map_or(f64::MAX, |(lo, hi)| (hi[0] - lo[0]).hypot(hi[1] - lo[1]));
+        (0..op.paths.len()).min_by(|a, b| {
+            let (pa, pb) = (&op.paths[*a], &op.paths[*b]);
+            pa.closed.cmp(&pb.closed).then(size(pa).total_cmp(&size(pb)))
+        })?
+    } else {
+        op.paths.len() - 1
+    };
+    let rails = op.paths.iter().enumerate().filter(|(i, _)| *i != at).map(|(_, p)| p).collect();
+    Some((&op.paths[at], rails))
+}
+
+/// The strip each rail of a moulding covers: its two edges, half the profile's width either side.
+pub fn moulding_band(op: &Op) -> Vec<[Vec<P>; 2]> {
+    let Some((profile, rails)) = moulding_parts(op) else { return Vec::new() };
+    let Some((lo, hi)) = bbox([profile]) else { return Vec::new() };
+    let half = (hi[0] - lo[0]) / 2.0;
+    rails
+        .into_iter()
+        .filter(|r| r.pts.len() >= 2)
+        .map(|rail| {
+            let mut route = rail.pts.clone();
+            if rail.closed {
+                route.push(route[0]);
+            }
+            [beside_route(&route, rail.closed, half), beside_route(&route, rail.closed, -half)]
+        })
+        .collect()
+}
+
+/// A route moved `shift` to its left, each corner mitred so both sides keep their distance (a
+/// very sharp corner is held to four times the distance). `closed`: the route's last point is its
+/// first again, and that corner is mitred too.
+fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
+    let normal = |a: P, b: P| {
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+        [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
+    };
+    let n = route.len();
+    (0..n)
+        .map(|i| {
+            let before = if i > 0 { Some(normal(route[i - 1], route[i])) } else if closed && n > 2 { Some(normal(route[n - 2], route[0])) } else { None };
+            let after = if i + 1 < n { Some(normal(route[i], route[i + 1])) } else if closed && n > 2 { Some(normal(route[0], route[1])) } else { None };
+            let m = match (before, after) {
+                (Some(a), Some(b)) => {
+                    let k = 1.0 / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.125);
+                    [(a[0] + b[0]) * k, (a[1] + b[1]) * k]
+                }
+                (Some(a), None) | (None, Some(a)) => a,
+                (None, None) => [0.0, 0.0],
+            };
+            [route[i][0] + m[0] * shift, route[i][1] + m[1] * shift]
+        })
+        .collect()
+}
+
 fn moulding(e: &mut Emit, op: &Op) {
-    let Some((profile, rails)) = op.paths.split_last() else { return };
+    let Some((profile, rails)) = moulding_parts(op) else { return };
     let (lo, hi) = bbox([profile]).unwrap();
     let width = (hi[0] - lo[0]).max(1e-6);
     let step = step_of(op);
@@ -2615,20 +2683,16 @@ fn moulding(e: &mut Emit, op: &Op) {
         if rail.closed {
             route.push(route[0]);
         }
-        let normal_at = |i: usize| {
-            let (a, b) = (route[i.min(route.len() - 2)], route[(i + 1).min(route.len() - 1)]);
-            let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
-            [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
-        };
         for row in 0..=across {
             let u = width * row as f64 / across as f64;
             let shift = u - width / 2.0;
             let z = surface(u);
             let forward = row % 2 == 0;
+            // Each row the rail moved across, its corners mitred.
+            let beside = beside_route(&route, rail.closed, shift);
             let order: Vec<usize> = if forward { (0..route.len()).collect() } else { (0..route.len()).rev().collect() };
             for (k, i) in order.into_iter().enumerate() {
-                let n = normal_at(i);
-                let (x, y) = (route[i][0] + n[0] * shift, route[i][1] + n[1] * shift);
+                let [x, y] = beside[i];
                 if k == 0 {
                     e.go_to(x, y, z);
                 } else {
@@ -3661,6 +3725,7 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         keep_exact: false,
         zigzag_open: false,
         open_either_way: false,
+        moulding_auto: kind == OpKind::Moulding,
         stepover: if matches!(kind, OpKind::Finish3D | OpKind::Texture | OpKind::Engrave) { (tool.dia * tool.stepover).max(0.002 * unit) } else { 0.0 },
         retract_gap: 0.0,
         retract_to_start: true,
