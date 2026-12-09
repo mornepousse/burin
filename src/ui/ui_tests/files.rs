@@ -457,8 +457,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
 
 #[test]
 fn the_sample_opens_in_millimetres_too() {
-    let mut a = App::default();
-    a.metric_by_default = true;
+    let mut a = App { metric_by_default: true, ..App::default() };
     a.load_sample();
     assert_eq!(a.doc.job.units, Units::Mm);
     assert!((a.doc.job.width - 254.0).abs() < 1e-6);

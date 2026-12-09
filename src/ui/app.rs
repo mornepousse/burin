@@ -4913,8 +4913,7 @@ mod tests {
         last.resolution = 3;
         let saved = NewJob::of(&last);
         assert_eq!(saved.resolution, None, "the highest detail isn't kept");
-        let mut next = Job::default();
-        next.offset = [1.0, 2.0];
+        let mut next = Job { offset: [1.0, 2.0], ..Job::default() };
         saved.apply(&mut next);
         assert_eq!((next.units, next.width, next.height, next.thickness, next.z_on_bed, next.datum), (Units::Mm, 300.0, 200.0, 12.0, true, Datum::Centre));
         assert_eq!(next.resolution, 0);

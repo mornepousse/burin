@@ -406,8 +406,7 @@ mod tests {
     fn a_machine_finds_what_the_job_asks_too_much() {
         let mut m = MachineProfile::new("Small", "GRBL (mm) (*.gcode)");
         m.travel = [300.0, 200.0, 60.0];
-        let mut job = Job::default();
-        job.units = Units::Mm;
+        let mut job = Job { units: Units::Mm, ..Job::default() };
         (job.width, job.height, job.thickness) = (400.0, 150.0, 18.0);
         let said = job_fits(&m, &job, 0.0, &[]);
         assert_eq!(said.len(), 1, "{said:?}");

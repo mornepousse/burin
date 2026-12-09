@@ -438,9 +438,8 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
             if let Some(card) = adapter.or(gl) {
                 startup::set_graphics(&card);
             }
-            let mut app = App::default();
             // The picture to save has to be the finished one.
-            app.surface_in_background = screenshot.is_none();
+            let mut app = App { surface_in_background: screenshot.is_none(), ..App::default() };
             app.restore_posts();
             app.restore_machines();
             app.restore_tools();
