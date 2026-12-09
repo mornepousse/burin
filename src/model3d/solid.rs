@@ -434,6 +434,8 @@ pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
 
 type K2 = (i64, i64);
 type K3 = [i64; 3];
+/// An edge between two vertices, on a face, with the vertex beyond it when there is one.
+type EdgeKey = (K3, K3, usize, Option<K3>);
 
 fn k2(p: P) -> K2 {
     ((p[0] * 1e6).round() as i64, (p[1] * 1e6).round() as i64)
@@ -617,7 +619,7 @@ impl Arcs {
 struct Writer {
     lines: Vec<String>,
     vertices: HashMap<K3, usize>,
-    edges: HashMap<(K3, K3, usize, Option<K3>), (usize, K3)>,
+    edges: HashMap<EdgeKey, (usize, K3)>,
 }
 
 impl Writer {

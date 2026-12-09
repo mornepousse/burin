@@ -366,7 +366,8 @@ fn family_name(table: &[u8]) -> Option<String> {
 
 /// A face's bytes, read once.
 fn loaded(face: &Face) -> Option<Arc<FontVec>> {
-    static CACHE: OnceLock<Mutex<HashMap<(PathBuf, u32), Arc<FontVec>>>> = OnceLock::new();
+    type Loaded = HashMap<(PathBuf, u32), Arc<FontVec>>;
+    static CACHE: OnceLock<Mutex<Loaded>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
     let key = (face.path.clone(), face.index);
     if let Some(f) = cache.lock().ok()?.get(&key) {

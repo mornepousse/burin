@@ -940,6 +940,9 @@ fn text_block_starts(d: &[u8]) -> Vec<usize> {
 /// last line then sits on the text box's bottom margin to within 0.3 of 320).
 const LINE_PITCH: f64 = 1.5;
 
+/// One text block: its own mark, its layer's mark, its letters' outlines, and where it starts.
+type TextBlock = ([u8; 16], [u8; 16], Vec<Path>, usize);
+
 /// The letters of each text block (`txtBlock`), placed where the job's moves put them, with the
 /// block's own mark and its layer's mark. The block holds lines (version
 /// 1, its words, then the font and sizes, no position), lines words (version 1, letters), words
@@ -951,7 +954,7 @@ const LINE_PITCH: f64 = 1.5;
 /// start: on the person's test the line is exactly as long as the letters reach. The base line is
 /// the first line's; the others go down `LINE_PITCH` times the font size apart. The whole block then goes through the 2 × 3 matrix written after the
 /// base line.
-fn text_blocks(d: &[u8]) -> Vec<([u8; 16], [u8; 16], Vec<Path>, usize)> {
+fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
     let mut out = Vec::new();
     let starts = text_block_starts(d);
     for (k, &t) in starts.iter().enumerate() {
@@ -1169,7 +1172,9 @@ fn outline_at(d: &[u8], at: usize) -> Option<(Path, usize)> {
 
 /// An outline as `outline_at` reads it, with where each of its pieces starts and ends among its
 /// points (counted before a closed outline's last point, its first again, is dropped).
-fn outline_spans_at(d: &[u8], at: usize) -> Option<(Path, usize, Vec<(usize, usize)>)> {
+type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
+
+fn outline_spans_at(d: &[u8], at: usize) -> Option<OutlineSpans> {
     let version = u32_at(d, at)?;
     if !(4..=12).contains(&version) {
         return None;

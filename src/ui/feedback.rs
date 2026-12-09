@@ -104,6 +104,9 @@ impl Kind {
     }
 }
 
+/// How sending a report went: nothing yet, or done, or why not.
+pub type SendOutcome = Result<(), String>;
+
 pub struct FeedbackForm {
     pub kind: Kind,
     pub title: String,
@@ -115,7 +118,7 @@ pub struct FeedbackForm {
     pub picture: Arc<Mutex<Option<egui::ColorImage>>>,
     pub said: Option<String>,
     /// A report on its way to the relay: how it went, once it has.
-    pub sending: Option<Arc<Mutex<Option<Result<(), String>>>>>,
+    pub sending: Option<Arc<Mutex<Option<SendOutcome>>>>,
     pub sent: bool,
 }
 

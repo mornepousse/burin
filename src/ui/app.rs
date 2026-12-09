@@ -1413,6 +1413,9 @@ impl App {
 
 }
 
+/// The optimised groups' order: what it was worked out from, and each toolpath by its place.
+pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
+
 pub struct App {
     pub doc: Doc,
     pub undo: Vec<Doc>,
@@ -1677,7 +1680,7 @@ pub struct App {
     /// A toolpath dropped in the list this frame, moved once the list is drawn.
     pub tp_drop: Option<(usize, crate::tpgroups::TpDrop)>,
     /// The optimised groups' order last worked out, by what it was worked out from.
-    pub optimized_cache: std::cell::RefCell<Option<(u64, Vec<(usize, Toolpath)>)>>,
+    pub optimized_cache: std::cell::RefCell<Option<OptimizedOrder>>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     /// Where each selection turns about, once moved away from its middle: by the shapes chosen
@@ -4128,7 +4131,8 @@ impl App {
         }
         // Slower near tight corners, when asked: the moves there are split off first. Paths that
         // keep exact arcs from another program's file stay as they are.
-        let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>)> = chosen
+        type Route = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>);
+        let routes: Vec<Route> = chosen
             .iter()
             .zip(routes)
             .map(|(t, (moves, steps))| match (self.corner_slow, &steps) {
@@ -4671,7 +4675,8 @@ pub(crate) fn kept_moves_follow(paths: &[Path], moves: &[Move], reach: f64) -> b
     let cell = reach.max(1.0) * 2.0;
     let key = |q: [f64; 2]| ((q[0] / cell).floor() as i64, (q[1] / cell).floor() as i64);
     // The shapes' sides, by the squares of a grid they come near.
-    let mut grid: std::collections::HashMap<(i64, i64), Vec<([f64; 2], [f64; 2])>> = std::collections::HashMap::new();
+    type Sides = Vec<([f64; 2], [f64; 2])>;
+    let mut grid: std::collections::HashMap<(i64, i64), Sides> = std::collections::HashMap::new();
     for (a, b) in paths.iter().flat_map(|p| p.segments()) {
         let (ka, kb) = (key([a[0].min(b[0]) - reach, a[1].min(b[1]) - reach]), key([a[0].max(b[0]) + reach, a[1].max(b[1]) + reach]));
         if (kb.0 - ka.0 + 1) * (kb.1 - ka.1 + 1) > 1 << 16 {

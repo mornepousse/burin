@@ -374,6 +374,11 @@ fn compose(m: [f64; 6], n: [f64; 6]) -> [f64; 6] {
     [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]]
 }
 
+/// A form drawn by `Do`: its content, its matrix, and its own resources.
+type Form = (Vec<u8>, [f64; 6], Vec<u8>);
+/// Finds a form by its name among the resources given.
+type FindForm<'a> = dyn FnMut(&[u8], &[u8]) -> Option<Form> + 'a;
+
 impl Painter {
     fn new(ctm: [f64; 6]) -> Painter {
         Painter { ctm, saved: Vec::new(), path: Vec::new(), current: Vec::new(), start: [0.0; 2], pen: [0.0; 2], clipping: false, objects: Vec::new(), resources: Vec::new(), depth: 0 }
@@ -431,7 +436,7 @@ impl Painter {
 
     /// Runs drawing commands. `postscript` skips what lies between braces (procedure
     /// definitions) and knows PostScript's and Illustrator's names for the same commands.
-    fn run(&mut self, data: &[u8], postscript: bool, forms: &mut dyn FnMut(&[u8], &[u8]) -> Option<(Vec<u8>, [f64; 6], Vec<u8>)>) {
+    fn run(&mut self, data: &[u8], postscript: bool, forms: &mut FindForm) {
         let mut stack: Vec<f64> = Vec::new();
         let mut last_name: Vec<u8> = Vec::new();
         let mut braces = 0usize;

@@ -733,7 +733,8 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
         // Some programs draw parts of the outline twice: one copy of each, or joining goes astray.
         let length = |l: &[P]| l.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum::<f64>();
         let grid = |p: P| ((p[0] / (4.0 * tol)).round() as i64, (p[1] / (4.0 * tol)).round() as i64);
-        let mut seen: HashMap<((i64, i64), (i64, i64)), Vec<f64>> = HashMap::new();
+        type Ends = ((i64, i64), (i64, i64));
+        let mut seen: HashMap<Ends, Vec<f64>> = HashMap::new();
         let mut kept: Vec<Vec<P>> = Vec::new();
         for l in lines.into_iter().filter(|l| l.len() >= 2) {
             let (a, b, len) = (grid(l[0]), grid(*l.last().unwrap()), length(&l));
