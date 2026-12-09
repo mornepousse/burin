@@ -40,6 +40,8 @@ pub enum Drag {
     Sketch { elem: crate::constraints::Elem, last: P },
     /// A tab of the toolpath form being slid along its shape.
     Tab(usize),
+    /// A box drawn with the node tool to pick the curve points inside it.
+    NodeBox(Pos2),
 }
 
 /// A corner's new place when the shape keeps its proportions: the shorter way wins.
@@ -1088,6 +1090,25 @@ impl App {
             }
             return;
         }
+        // A box drawn from an empty place picks the curve points inside it (Shift adds to them).
+        if let Drag::NodeBox(start) = self.drag {
+            if response.drag_stopped() {
+                if let Some(end) = pointer {
+                    let shift = response.ctx.input(|i| i.modifiers.shift);
+                    self.pick_nodes_in(Rect::from_two_pos(start, end), shift);
+                }
+                self.drag = Drag::None;
+            }
+            return;
+        }
+        if let Some(p) = press {
+            let on_shape = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).any(|v| matches!(v.prim, Prim::Bezier { .. }))
+                && self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).all(|v| matches!(v.prim, Prim::Bezier { .. }));
+            if on_shape {
+                self.drag = Drag::NodeBox(p);
+                return;
+            }
+        }
         if let Some(p) = press {
             let mut best: Option<(f32, u64, usize, usize)> = None;
             // Curves are edited by their anchors and handles, not the points drawn along them.
@@ -1573,6 +1594,13 @@ impl App {
             }
         }
         match &self.drag {
+            Drag::NodeBox(start) => {
+                if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
+                    let r = Rect::from_two_pos(*start, p);
+                    painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(255, 138, 40, 24));
+                    painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::ACCENT), StrokeKind::Inside);
+                }
+            }
             Drag::Box(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
                     // Blue and solid takes what is inside; green and dashed also takes what it touches.

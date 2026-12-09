@@ -90,9 +90,18 @@ impl App {
         ui.add_space(6.0);
         ui.label(egui::RichText::new(tr("Points of the line")).strong());
         ui.label(egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away.")).size(12.0).color(crate::theme::MUTED()));
+        ui.label(egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points.")).size(12.0).color(crate::theme::MUTED()));
         ui.horizontal_wrapped(|ui| {
             if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
                 self.delete_picked_nodes();
+            }
+            if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point")).on_hover_text(tr("A closed line opens at the picked point; an open one becomes two.")).clicked() {
+                self.break_at_picked_node();
+            }
+            let curves = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None }).collect::<Vec<_>>();
+            let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
+            if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {
+                self.toggle_closed_curves();
             }
             let convertible = !self.convertible_to_curves().is_empty();
             if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points")).on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away.")).clicked() {
@@ -196,6 +205,155 @@ impl App {
         }
         self.doc.fillets.retain(|m| !ids.contains(&m.vector));
         self.status = tf!("{} shapes made curves with points.", ids.len());
+    }
+
+    /// Picks the points of the selected curves inside `r` (a rectangle on the screen); with `add`,
+    /// as well as those already picked.
+    pub(crate) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
+        if !add {
+            self.picked_nodes.clear();
+        }
+        let mut found = Vec::new();
+        for v in self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)) {
+            if let Prim::Bezier { anchors, .. } = &v.prim {
+                for (k, a) in anchors.iter().enumerate() {
+                    if r.contains(self.to_screen(a.at)) {
+                        found.push((v.id, k));
+                    }
+                }
+            }
+        }
+        for n in found {
+            if !self.picked_nodes.contains(&n) {
+                self.picked_nodes.push(n);
+            }
+        }
+    }
+
+    /// Moves the picked points by `d`, their handles with them.
+    pub(crate) fn nudge_picked_nodes(&mut self, d: crate::geom::P) {
+        let picked = self.live_picked_nodes();
+        if picked.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for v in self.doc.vectors.iter_mut() {
+            let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
+            if mine.is_empty() {
+                continue;
+            }
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                for k in mine {
+                    let a = anchors[k];
+                    crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + d[0], a.at[1] + d[1]], false);
+                }
+                crate::bezier::refresh_smart(anchors, *closed);
+            }
+            v.paths = v.prim.paths();
+        }
+    }
+
+    /// The one picked point, when exactly one is picked.
+    fn the_picked_node(&self) -> Option<(u64, usize)> {
+        match self.live_picked_nodes().as_slice() {
+            [one] => Some(*one),
+            _ => None,
+        }
+    }
+
+    /// Cuts the curve at the picked point: a closed curve opens there, an open one becomes two
+    /// shapes, each ending at that point.
+    pub(crate) fn break_at_picked_node(&mut self) {
+        let Some((id, k)) = self.the_picked_node() else {
+            self.status = tr("Pick the one point to cut the line at.").into();
+            return;
+        };
+        let Some(vi) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
+        let Prim::Bezier { anchors, closed } = self.doc.vectors[vi].prim.clone() else { return };
+        let n = anchors.len();
+        if closed {
+            // Opened at the point: it starts and ends there.
+            let mut list: Vec<crate::bezier::Anchor> = anchors[k..].iter().chain(anchors[..k].iter()).copied().collect();
+            let mut end = list[0];
+            list[0].back = list[0].at;
+            list[0].smooth = false;
+            end.on = end.at;
+            end.smooth = false;
+            list.push(end);
+            self.checkpoint();
+            let v = &mut self.doc.vectors[vi];
+            v.prim = Prim::Bezier { anchors: list, closed: false };
+            v.paths = v.prim.paths();
+            self.picked_nodes.clear();
+            self.status = tr("Line opened at the point.").into();
+            return;
+        }
+        if k == 0 || k + 1 >= n {
+            self.status = tr("That point already ends the line.").into();
+            return;
+        }
+        let mut first: Vec<crate::bezier::Anchor> = anchors[..=k].to_vec();
+        let mut second: Vec<crate::bezier::Anchor> = anchors[k..].to_vec();
+        if let Some(a) = first.last_mut() {
+            a.on = a.at;
+            a.smooth = false;
+        }
+        second[0].back = second[0].at;
+        second[0].smooth = false;
+        self.checkpoint();
+        let layer = self.doc.vectors[vi].layer;
+        let v = &mut self.doc.vectors[vi];
+        v.prim = Prim::Bezier { anchors: first, closed: false };
+        v.paths = v.prim.paths();
+        let prim = Prim::Bezier { anchors: second, closed: false };
+        let other = self.doc.add_vector(prim.paths(), prim);
+        if let Some(o) = self.doc.vectors.iter_mut().find(|v| v.id == other) {
+            o.layer = layer;
+        }
+        self.selected = vec![id, other];
+        self.picked_nodes.clear();
+        self.status = tr("Line cut in two at the point.").into();
+    }
+
+    /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
+    /// one between its last point and its first.
+    pub(crate) fn toggle_closed_curves(&mut self) {
+        let ids: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
+        if ids.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let mut closed_now = 0;
+        for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                if *closed {
+                    // Opened: the piece back to the start goes; a copy of the first point ends it.
+                    let mut end = anchors[0];
+                    end.on = end.at;
+                    end.smooth = false;
+                    anchors[0].back = anchors[0].at;
+                    anchors[0].smooth = false;
+                    if let Some(last) = anchors.last_mut() {
+                        last.on = last.at;
+                        last.smooth = false;
+                    }
+                    anchors.push(end);
+                    *closed = false;
+                } else if anchors.len() >= 3 || anchors.len() == 2 {
+                    // Ends on the same spot become one point; otherwise a straight piece joins them.
+                    let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
+                    if (s[0] - e[0]).hypot(s[1] - e[1]) < 1e-9 && anchors.len() > 2 {
+                        let last = anchors.pop().unwrap();
+                        anchors[0].back = last.back;
+                    }
+                    *closed = anchors.len() >= 2;
+                    closed_now += 1;
+                }
+            }
+            v.paths = v.prim.paths();
+        }
+        self.picked_nodes.clear();
+        self.status = if closed_now > 0 { tr("Line closed.").into() } else { tr("Line opened.").into() };
     }
 
     /// Back to choosing shapes.

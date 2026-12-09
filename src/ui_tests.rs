@@ -9637,3 +9637,54 @@ fn points_are_added_and_taken_away_on_a_curve() {
     assert_eq!(anchors(&h).len(), 4);
     assert_eq!(h.state().doc.vectors.len(), 1, "the shape is still there");
 }
+
+/// The node tool, continued: points picked with a box, moved with the arrow keys, a line cut at a
+/// point, and a line opened and closed.
+#[test]
+fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().snap = false;
+    let id = h.state().doc.vectors[0].id;
+    h.state_mut().selected = vec![id];
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    click(&mut h, "Make it a curve with points");
+    let anchors = |h: &Harness<'static, App>, id: u64| match &h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
+        Prim::Bezier { anchors, closed } => (anchors.clone(), *closed),
+        _ => panic!("a curve"),
+    };
+    // A box around the two bottom corners picks them.
+    let (lo, hi) = box_of(&h, id);
+    let a = h.state().to_screen([lo[0] - 0.3, lo[1] - 0.3]);
+    let b = h.state().to_screen([hi[0] + 0.3, lo[1] + 0.3]);
+    drag(&mut h, a, b);
+    assert_eq!(h.state().live_picked_nodes().len(), 2, "{:?}", h.state().picked_nodes);
+    // The right arrow moves them, and only them.
+    h.key_press(egui::Key::ArrowRight);
+    h.run();
+    let (pts, _) = anchors(&h, id);
+    let moved = pts.iter().filter(|p| p.at[1] < lo[1] + 1e-9 && p.at[0] > lo[0] + 1e-9).count();
+    assert_eq!(moved, 2, "{pts:?}");
+    assert!(pts.iter().any(|p| (p.at[0] - lo[0]).abs() < 1e-9 && (p.at[1] - hi[1]).abs() < 1e-9), "the top left stays");
+    // The closed square opened at one picked point: it starts and ends there.
+    h.state_mut().picked_nodes = vec![(id, 1)];
+    h.run();
+    click(&mut h, "Cut at the point");
+    let (pts, closed) = anchors(&h, id);
+    assert!(!closed && pts.len() == 5 && pts[0].at == pts[4].at);
+    // Cut again in the middle of the open line: two shapes.
+    h.state_mut().picked_nodes = vec![(id, 2)];
+    h.run();
+    click(&mut h, "Cut at the point");
+    assert_eq!(h.state().doc.vectors.len(), 2);
+    let other = h.state().doc.vectors[1].id;
+    assert_eq!(anchors(&h, id).0.len(), 3);
+    assert_eq!(anchors(&h, other).0.len(), 3);
+    // One of them closed, then opened again.
+    h.state_mut().selected = vec![id];
+    h.run();
+    click(&mut h, "Close the line");
+    assert!(anchors(&h, id).1);
+    click(&mut h, "Open the line");
+    assert!(!anchors(&h, id).1);
+}

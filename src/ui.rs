@@ -1635,6 +1635,31 @@ impl App {
             (false, true) => times,
             (false, false) => 0.05 * times,
         };
+        // With the node tool and points picked, the points move rather than the shape.
+        if self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+            let keep = self.nudging;
+            if keep {
+                // One step to undo for the whole run of key presses.
+                let picked = self.live_picked_nodes();
+                for v in self.doc.vectors.iter_mut() {
+                    let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
+                    if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                        for k in mine {
+                            let a = anchors[k];
+                            crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + dx * step, a.at[1] + dy * step], false);
+                        }
+                        crate::bezier::refresh_smart(anchors, *closed);
+                        v.paths = v.prim.paths();
+                    }
+                }
+            } else {
+                self.nudge_picked_nodes([dx * step, dy * step]);
+                self.nudging = true;
+            }
+            ctx.request_repaint();
+            self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.doc.job.unit());
+            return;
+        }
         if !self.nudging {
             self.checkpoint();
             self.nudging = true;
