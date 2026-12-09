@@ -3827,6 +3827,24 @@ impl App {
         self.dirty = true;
     }
 
+    /// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
+    /// sheet whose material differs its moves are behind: Recalculate works them out there.
+    pub(crate) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
+        if i >= self.doc.toolpaths.len() || sheet >= self.doc.sheet_count() || self.doc.toolpaths[i].sheet as usize == sheet {
+            return;
+        }
+        self.checkpoint();
+        let from = self.doc.toolpaths[i].sheet as usize;
+        let t = &mut self.doc.toolpaths[i];
+        t.sheet = sheet as u8;
+        t.group = None;
+        let name = t.op.name.clone();
+        let same = serde_json::to_string(self.doc.sheet_job(from)).ok() == serde_json::to_string(self.doc.sheet_job(sheet)).ok();
+        self.selected_tp = None;
+        self.status = if same { tf!("{} moved to {}.", name, self.doc.sheet_name(sheet)) } else { tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.doc.sheet_name(sheet)) };
+        self.dirty = true;
+    }
+
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.

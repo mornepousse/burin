@@ -2451,4 +2451,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Check Before Cutting found something dangerous in these toolpaths: look at it there (Toolpaths menu) before saving them.", "Vérifier avant de couper a trouvé quelque chose de dangereux dans ces parcours : regardez-le (menu Parcours) avant de les enregistrer."),
     ("{} machine files saved, one for each tool.", "Fichiers machine enregistrés, un par outil : {}."),
     ("Some files weren't saved:\n\n{}", "Certains fichiers n'ont pas été enregistrés :\n\n{}"),
+    // A toolpath moved to another sheet.
+    ("Move to sheet {}", "Déplacer vers la feuille {}"),
+    ("{} moved to {}.", "{} déplacé vers {}."),
+    ("{} moved to {}, whose material differs: recalculate it there before saving.", "{} déplacé vers {}, dont le matériau diffère : recalculez-le là-bas avant d'enregistrer."),
 ];

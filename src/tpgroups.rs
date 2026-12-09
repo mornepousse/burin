@@ -368,6 +368,17 @@ impl App {
             self.take_out_of_group(i);
             ui.close();
         }
+        // To another sheet, with its moves.
+        let here = self.doc.toolpaths.get(i).map_or(0, |t| t.sheet as usize);
+        if self.doc.sheet_count() > 1 {
+            ui.separator();
+            for k in (0..self.doc.sheet_count()).filter(|k| *k != here) {
+                if crate::ui::worded_button(ui, true, Icon::TileSide, &tf!("Move to sheet {}", self.doc.sheet_name(k))).clicked() {
+                    self.move_toolpath_to_sheet(i, k);
+                    ui.close();
+                }
+            }
+        }
     }
 }
 

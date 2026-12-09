@@ -10024,3 +10024,20 @@ fn one_machine_file_for_each_tool() {
     // Every toolpath shows again as it was.
     assert!(h.state().doc.toolpaths.iter().all(|t| t.visible));
 }
+
+/// A toolpath moves to another sheet from its right-click menu, out of its group, and shows there.
+#[test]
+fn a_toolpath_moves_to_another_sheet() {
+    let mut h = square_with_profile();
+    h.state_mut().add_sheet();
+    let other = h.state().doc.sheet_count() - 1;
+    h.state_mut().doc.active_sheet = 0;
+    h.state_mut().doc.toolpaths[0].group = Some("Parts".into());
+    h.state_mut().move_toolpath_to_sheet(0, other);
+    let t = &h.state().doc.toolpaths[0];
+    assert_eq!((t.sheet as usize, t.group.clone()), (other, None));
+    assert!(h.state().status.contains("moved to"), "{}", h.state().status);
+    // Undo brings it back.
+    h.state_mut().do_undo();
+    assert_eq!(h.state().doc.toolpaths[0].sheet, 0);
+}
