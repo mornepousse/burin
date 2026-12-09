@@ -2455,4 +2455,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Move to sheet {}", "Déplacer vers la feuille {}"),
     ("{} moved to {}.", "{} déplacé vers {}."),
     ("{} moved to {}, whose material differs: recalculate it there before saving.", "{} déplacé vers {}, dont le matériau diffère : recalculez-le là-bas avant d'enregistrer."),
+    ("For now it goes the way each line was drawn, as in the job file it came from.", "Pour l'instant il suit le sens de chaque tracé, comme dans le fichier de projet d'où il vient."),
+    // 3D roughing depth first.
+    ("Depth first", "Profondeur d'abord"),
+    ("Each separate area is roughed down to the bottom before the next, rather than every area at one level before the next level: far fewer moves across the model when its areas are apart.", "Chaque zone séparée est ébauchée jusqu'au fond avant la suivante, au lieu de toutes les zones à un niveau avant le niveau suivant : bien moins de trajets d'une zone à l'autre quand elles sont éloignées."),
 ];

@@ -389,6 +389,14 @@ pub struct Op {
     /// depth above has just cleared: across at that depth, then down.
     #[serde(default)]
     pub fewer_lifts: bool,
+    /// A chamfer goes round each closed edge the way `climb` says (as a profile outside an outer
+    /// edge, inside a hole), rather than the way it was drawn.
+    #[serde(default)]
+    pub chamfer_direction: bool,
+    /// 3D roughing by levels clears each separate region down to the bottom before the next one,
+    /// rather than every region at one level before the next level.
+    #[serde(default)]
+    pub depth_first: bool,
     /// Tabs spread evenly are moved off corners and curves, onto the nearest straight side.
     #[serde(default)]
     pub tabs_off_corners: bool,
@@ -4307,10 +4315,26 @@ pub fn chamfer_depth(op: &Op) -> f64 {
 fn chamfer(e: &mut Emit, op: &Op) {
     let mut deep = op.clone();
     deep.cut_depth = op.start_depth + chamfer_depth(op);
+    // Each closed edge the chosen way round: an outer edge as a profile outside it, a hole (inside
+    // an odd number of the other edges) as one inside it.
+    let lines: Vec<Vec<P>> = op
+        .paths
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.pts.len() >= 2)
+        .map(|(i, p)| {
+            if !(op.chamfer_direction && p.closed) {
+                return p.pts.clone();
+            }
+            let around = op.paths.iter().enumerate().filter(|(j, q)| *j != i && q.closed && inside_even_odd(std::slice::from_ref(*q), p.pts[0])).count();
+            let hole = around % 2 == 1;
+            oriented(p.pts.clone(), if hole { op.climb } else { !op.climb })
+        })
+        .collect();
     for z in depths(&deep) {
-        for p in op.paths.iter().filter(|p| p.pts.len() >= 2) {
-            e.go_to(p.pts[0][0], p.pts[0][1], z);
-            walk(e, &p.pts, p.closed, z, op, None, None);
+        for (p, pts) in op.paths.iter().filter(|p| p.pts.len() >= 2).zip(&lines) {
+            e.go_to(pts[0][0], pts[0][1], z);
+            walk(e, pts, p.closed, z, op, None, None);
             e.retract();
         }
     }
@@ -5003,6 +5027,79 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::First {
         boundary_ring(e);
     }
+    let depth_first = op.kind == OpKind::Rough3D && op.z_level && op.depth_first && levels.len() > 1 && !offset_strategy;
+    let cell_of = |x: f64, y: f64| {
+        let (ix, iy) = ((x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize, (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize);
+        iy * tip.nx + ix
+    };
+    // One level's rows, in a region of the grid when one is given.
+    let rows_at = |e: &mut Emit, level: Option<f64>, above: f64, region: Option<&Vec<bool>>| {
+        let mut forward = true;
+        for row in scan_rows(lo, hi, angle, step) {
+            let needed = |x: f64, y: f64| inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6) && region.is_none_or(|m| m[cell_of(x, y)]);
+            let mut spans = row_spans(row, along, &needed);
+            if spans.is_empty() {
+                continue;
+            }
+            if !forward {
+                spans.reverse();
+            }
+            for (a, b) in spans {
+                let (from, to) = if forward { (a, b) } else { (b, a) };
+                let z_of = |x: f64, y: f64| level.map_or(at(x, y), |l| at(x, y).max(l));
+                e.go_to(from[0], from[1], z_of(from[0], from[1]));
+                let d = (to[0] - from[0]).hypot(to[1] - from[1]);
+                let parts = ((d / along).ceil() as usize).max(1);
+                for k in 1..=parts {
+                    let t = k as f64 / parts as f64;
+                    let (x, y) = (from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
+                    e.feed(x, y, z_of(x, y));
+                }
+                e.retract();
+            }
+            forward = !forward;
+        }
+    };
+    // The separate parts of what level `li` has to cut, within `within` when given: each the
+    // grid cells it holds, joined side by side.
+    let regions = |within: Option<&Vec<bool>>, li: usize| -> Vec<Vec<usize>> {
+        // From the top of the material: what's already at it needs nothing.
+        let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
+        let (nx, ny) = (tip.nx, tip.ny);
+        let wanted = |c: usize| {
+            let (x, y) = ((c % nx) as f64 * tip.cell, (c / nx) as f64 * tip.cell);
+            within.is_none_or(|m| m[c]) && inside(x, y) && in_rest(x, y) && at(x, y) < above - 1e-6
+        };
+        let mut seen = vec![false; nx * ny];
+        let mut out = Vec::new();
+        for start in 0..nx * ny {
+            if seen[start] || !wanted(start) {
+                continue;
+            }
+            let (mut part, mut queue) = (Vec::new(), vec![start]);
+            seen[start] = true;
+            while let Some(c) = queue.pop() {
+                part.push(c);
+                let (x, y) = (c % nx, c / nx);
+                let around = [(x > 0).then(|| c - 1), (x + 1 < nx).then(|| c + 1), (y > 0).then(|| c - nx), (y + 1 < ny).then(|| c + nx)];
+                for n in around.into_iter().flatten() {
+                    if !seen[n] && wanted(n) {
+                        seen[n] = true;
+                        queue.push(n);
+                    }
+                }
+            }
+            out.push(part);
+        }
+        out
+    };
+    // Takes out the region nearest the tool.
+    let nearest_region = |e: &Emit, list: &mut Vec<Vec<usize>>| -> Option<Vec<usize>> {
+        let last = e.last();
+        let near = |part: &Vec<usize>| part.iter().map(|c| ((c % tip.nx) as f64 * tip.cell - last[0]).hypot((c / tip.nx) as f64 * tip.cell - last[1])).fold(f64::MAX, f64::min);
+        let k = (0..list.len()).min_by(|a, b| near(&list[*a]).total_cmp(&near(&list[*b])))?;
+        Some(list.swap_remove(k))
+    };
     for (li, level) in levels.iter().enumerate() {
         let above = if li == 0 { top.max(0.0) } else { levels[li - 1].unwrap() };
         if offset_strategy {
@@ -5033,30 +5130,31 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
             }
             continue;
         }
-        let mut forward = true;
-        for row in scan_rows(lo, hi, angle, step) {
-            let needed = |x: f64, y: f64| inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6);
-            let mut spans = row_spans(row, along, &needed);
-            if spans.is_empty() {
-                continue;
+        if depth_first {
+            break;
+        }
+        rows_at(e, *level, above, None);
+    }
+    // Depth first: a region of the first level, then each separate part of it still to cut one
+    // level down, the nearest first, each down to the bottom before the next, and so on.
+    if depth_first {
+        let mut frames: Vec<(usize, Vec<Vec<usize>>)> = vec![(0, regions(None, 0))];
+        let mut member = vec![false; tip.nx * tip.ny];
+        while let Some((li, mut siblings)) = frames.pop() {
+            let Some(next) = nearest_region(e, &mut siblings) else { continue };
+            frames.push((li, siblings));
+            for c in &next {
+                member[*c] = true;
             }
-            if !forward {
-                spans.reverse();
+            let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
+            rows_at(e, levels[li], above, Some(&member));
+            let below = if li + 1 < levels.len() { regions(Some(&member), li + 1) } else { Vec::new() };
+            for c in &next {
+                member[*c] = false;
             }
-            for (a, b) in spans {
-                let (from, to) = if forward { (a, b) } else { (b, a) };
-                let z_of = |x: f64, y: f64| level.map_or(at(x, y), |l| at(x, y).max(l));
-                e.go_to(from[0], from[1], z_of(from[0], from[1]));
-                let d = (to[0] - from[0]).hypot(to[1] - from[1]);
-                let parts = ((d / along).ceil() as usize).max(1);
-                for k in 1..=parts {
-                    let t = k as f64 / parts as f64;
-                    let (x, y) = (from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
-                    e.feed(x, y, z_of(x, y));
-                }
-                e.retract();
+            if !below.is_empty() {
+                frames.push((li + 1, below));
             }
-            forward = !forward;
         }
     }
     if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::Last {
@@ -5856,6 +5954,8 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         tab_count: 4,
         tabs_off_corners: true,
         fewer_lifts: true,
+        chamfer_direction: true,
+        depth_first: false,
         tab_spots: Vec::new(),
         ramp: false,
         ramp_distance: 1.0 * k,
@@ -6501,6 +6601,71 @@ mod tests {
         // Every depth still reaches the bottom.
         let lowest = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| p[2]).fold(0.0, f64::min);
         assert!((lowest + 0.375).abs() < 1e-9, "{lowest}");
+    }
+
+    /// Two dishes apart in a flat model: roughed depth first, each is cut to the bottom before
+    /// the tool goes to the other, so it crosses between them once instead of at every level.
+    /// The same material comes off either way.
+    #[test]
+    fn three_d_roughing_depth_first_finishes_one_area_before_the_next() {
+        let mut model = Grid::new(10.0, 10.0, 20_000, 0.5);
+        for iy in 0..model.ny {
+            for ix in 0..model.nx {
+                let (x, y) = (ix as f64 * model.cell, iy as f64 * model.cell);
+                for c in [[2.5, 5.0], [7.5, 5.0]] {
+                    let r2 = (x - c[0]).powi(2) + (y - c[1]).powi(2);
+                    if r2 < 1.5 * 1.5 {
+                        model.data[iy * model.nx + ix] = (0.5 - (1.5 * 1.5 - r2) * 0.2).max(0.0) as f32;
+                    }
+                }
+            }
+        }
+        let mut o = op(OpKind::Rough3D, vec![]);
+        (o.z_level, o.boundary, o.allowance) = (true, Boundary::Material, 0.0);
+        o.tool = tool("End Mill (0.25 inch)");
+        o.tool.pass_depth = 0.1;
+        let side = |p: &[f64; 3]| p[0] > 5.0;
+        let crossings = |moves: &[Move]| {
+            let cut: Vec<&Move> = moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).collect();
+            cut.windows(2).filter(|w| side(&w[0].p) != side(&w[1].p)).count()
+        };
+        let level_by_level = generate(&o, M, &J, Some(&model)).unwrap();
+        o.depth_first = true;
+        let first = generate(&o, M, &J, Some(&model)).unwrap();
+        assert!(crossings(&first) <= 1, "depth first crosses once: {}", crossings(&first));
+        assert!(crossings(&level_by_level) > crossings(&first), "{}", crossings(&level_by_level));
+        let lowest = |m: &[Move]| m.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
+        assert!((lowest(&first) - lowest(&level_by_level)).abs() < 1e-9, "both down to the bottom");
+    }
+
+    /// A chamfer goes round each edge the chosen way: climbing, an outer edge clockwise (as a
+    /// profile outside it) and a hole counterclockwise; conventional, the other way.
+    #[test]
+    fn a_chamfer_goes_round_its_edges_the_chosen_way() {
+        let outer = Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0));
+        let mut hole = rect([5.0, 5.0], 1.0, 1.0, 0.0);
+        hole.reverse();
+        let mut o = chamfer_op();
+        o.paths = vec![outer, Path::closed(hole)];
+        let turning = |o: &Op| -> Vec<f64> {
+            let moves = generate(o, M, &J, None).unwrap();
+            let mut loops: Vec<Vec<P>> = Vec::new();
+            for m in moves.iter() {
+                if m.rapid {
+                    loops.push(Vec::new());
+                } else if let Some(l) = loops.last_mut() {
+                    l.push([m.p[0], m.p[1]]);
+                }
+            }
+            loops.into_iter().filter(|l| l.len() > 3).map(|l| signed_area(&l)).collect()
+        };
+        o.climb = true;
+        let climb = turning(&o);
+        // The outer edge (area 16) clockwise, the hole (area 1) counterclockwise.
+        assert!(climb.iter().any(|a| *a < -10.0) && climb.iter().any(|a| *a > 0.5 && *a < 2.0), "{climb:?}");
+        o.climb = false;
+        let conventional = turning(&o);
+        assert!(conventional.iter().any(|a| *a > 10.0) && conventional.iter().any(|a| *a < -0.5 && *a > -2.0), "{conventional:?}");
     }
 
     #[test]

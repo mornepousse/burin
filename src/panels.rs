@@ -2519,7 +2519,19 @@ impl App {
                     OpKind::Texture => texture_cards(ui, &mut op, unit),
                     OpKind::Moulding => moulding_cards(ui, &mut op, unit),
                     OpKind::Flute => flute_cards(ui, &mut op),
-                    OpKind::Chamfer => {}
+                    OpKind::Chamfer => {
+                        card(ui, |ui| {
+                            crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
+                            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")), (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional"))], if op.climb { 0 } else { 1 }) {
+                                op.climb = k == 0;
+                                op.chamfer_direction = true;
+                            }
+                            crate::ui::explain_direction(ui, op.climb);
+                            if !op.chamfer_direction {
+                                ui.label(RichText::new(crate::i18n::tr("For now it goes the way each line was drawn, as in the job file it came from.")).size(11.5).color(theme::MUTED()));
+                            }
+                        });
+                    }
                     OpKind::Rough3D => model_cards(ui, &mut op, unit),
                     OpKind::Finish3D => {
                         // Larger tools first, the toolpath's own tool only where they couldn't reach.
@@ -3338,6 +3350,9 @@ fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
                 ui.radio_value(&mut op.z_level, true, crate::i18n::tr("Z Level"));
                 ui.radio_value(&mut op.z_level, false, crate::i18n::tr("3D Raster"));
             });
+            if op.z_level {
+                ui.checkbox(&mut op.depth_first, crate::i18n::tr("Depth first")).on_hover_text(crate::i18n::tr("Each separate area is roughed down to the bottom before the next, rather than every area at one level before the next level: far fewer moves across the model when its areas are apart."));
+            }
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Raster"));
                 ui.radio_value(&mut op.raster_along_x, true, crate::i18n::tr("Along X"));
