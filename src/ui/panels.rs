@@ -2462,21 +2462,21 @@ impl App {
             crate::ui::icon_caps(ui, Icon::Doc, crate::i18n::tr("For which machine"));
             // Either a post processor chosen straight away, or one of the CNC machines, which
             // brings its own.
-            let by_machine = self.machine_chosen.is_some() || self.pick_machine;
+            let by_machine = self.machines.chosen.is_some() || self.machines.picking;
             if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Icon(Icon::SaveTp)), crate::i18n::tr("A post processor")), (Some(crate::ui::Pic::Icon(Icon::Machine)), crate::i18n::tr("A CNC machine"))], usize::from(by_machine)) {
                 if k == 0 {
-                    self.pick_machine = false;
-                    if self.machine_chosen.take().is_some() {
+                    self.machines.picking = false;
+                    if self.machines.chosen.take().is_some() {
                         self.remember_machines();
                     }
                 } else {
-                    self.pick_machine = true;
-                    if self.machine_chosen.is_none() && !self.machines.is_empty() {
-                        self.use_machine(self.machine_edit.filter(|i| *i < self.machines.len()).unwrap_or(0));
+                    self.machines.picking = true;
+                    if self.machines.chosen.is_none() && !self.machines.list.is_empty() {
+                        self.use_machine(self.machines.edit.filter(|i| *i < self.machines.list.len()).unwrap_or(0));
                     }
                 }
             }
-            let by_machine = self.machine_chosen.is_some() || self.pick_machine;
+            let by_machine = self.machines.chosen.is_some() || self.machines.picking;
             self.post_index = self.post_index.min(self.post_count() - 1);
             if !by_machine {
                 let before = self.post_index;
@@ -2517,21 +2517,21 @@ impl App {
                         self.output_arcs = true;
                     }
                 }
-            } else if self.machines.is_empty() {
+            } else if self.machines.list.is_empty() {
                 note(ui, crate::i18n::tr("No CNC machine yet: add yours in the CNC machines tab."));
                 if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("CNC machines...")).clicked() {
                     self.right = RightMode::Machines;
                 }
             } else {
-                let names: Vec<String> = self.machines.iter().map(|m| m.name.clone()).collect();
-                let mut pick = self.machine_chosen;
+                let names: Vec<String> = self.machines.list.iter().map(|m| m.name.clone()).collect();
+                let mut pick = self.machines.chosen;
                 let shown = pick.and_then(|i| names.get(i).cloned()).unwrap_or_else(|| crate::i18n::tr("Choose a machine").to_string());
                 egui::ComboBox::from_id_salt("save-machine").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
                     for (i, name) in names.iter().enumerate() {
                         ui.selectable_value(&mut pick, Some(i), name.as_str());
                     }
                 });
-                if let Some(i) = pick.filter(|i| Some(*i) != self.machine_chosen) {
+                if let Some(i) = pick.filter(|i| Some(*i) != self.machines.chosen) {
                     self.use_machine(i);
                 }
             }

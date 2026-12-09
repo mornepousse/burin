@@ -1577,12 +1577,8 @@ pub struct App {
     pub tools_for_material: bool,
     /// The post processors chosen last, newest first (5 at most), at the top of the list.
     pub recent_posts: Vec<String>,
-    /// The CNC machines kept on this computer, the one in use and the one whose form is open.
-    pub machines: Vec<crate::machines::MachineProfile>,
-    pub machine_chosen: Option<usize>,
-    pub machine_edit: Option<usize>,
-    /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
-    pub pick_machine: bool,
+    /// The CNC machines kept on this computer.
+    pub machines: crate::machines::MachinesState,
     pub one_file: bool,
     /// Writes curves as true arcs in machine files.
     pub output_arcs: bool,
@@ -2068,10 +2064,7 @@ impl Default for App {
             loaded_posts: Vec::new(),
             tools_for_material: false,
             recent_posts: Vec::new(),
-            machines: Vec::new(),
-            machine_chosen: None,
-            machine_edit: None,
-            pick_machine: false,
+            machines: Default::default(),
             one_file: crate::pieces::load_one_file(),
             output_arcs: false,
             corner_slow: kept_output.corner_slow,

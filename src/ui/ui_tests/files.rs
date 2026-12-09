@@ -2778,37 +2778,37 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert!(matches!(h.state().right, RightMode::Machines));
     h.get_by_label_contains("No machine yet");
     click(&mut h, "Add a machine");
-    assert_eq!(h.state().machines.len(), 1);
-    assert_eq!(h.state().machine_edit, Some(0));
+    assert_eq!(h.state().machines.list.len(), 1);
+    assert_eq!(h.state().machines.edit, Some(0));
     // Its post processor is another one than the file form's; using it chooses that one.
     let other = h.state().post_name(3);
     assert_ne!(h.state().post_index, 3);
-    h.state_mut().machines[0].post = other.clone();
+    h.state_mut().machines.list[0].post = other.clone();
     let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), crate::toolpath::RAPID_RATE_MM);
     click(&mut h, "Use this machine");
-    assert_eq!(h.state().machine_chosen, Some(0));
+    assert_eq!(h.state().machines.chosen, Some(0));
     assert_eq!(h.state().post_index, 3);
     h.get_by_label_contains("fit this machine");
     // The toolpath's form says when its tool is past the machine, in the checks' words.
-    h.state_mut().machines[0].max_feed = 1.0;
+    h.state_mut().machines.list[0].max_feed = 1.0;
     h.state_mut().selected_tp = Some(0);
     h.state_mut().edit_toolpath();
     h.run();
     h.get_by_label_contains("past the machine's fastest cut");
-    h.state_mut().machines[0].max_feed = 0.0;
+    h.state_mut().machines.list[0].max_feed = 0.0;
     h.state_mut().right = RightMode::Machines;
     h.run();
     // The time now follows the machine: a slow one takes longer.
     let t = h.state().doc.toolpaths[0].clone();
     let fast = h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM);
     assert!(fast > 0.0 && (fast - plain).abs() > 1e-6, "{fast} vs {plain}");
-    h.state_mut().machines[0].accel = 5.0;
+    h.state_mut().machines.list[0].accel = 5.0;
     let slow = h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM);
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
     let width = h.state().doc.job.width;
     let mm = if h.state().doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
-    h.state_mut().machines[0].travel[0] = width * mm / 2.0;
+    h.state_mut().machines.list[0].travel[0] = width * mm / 2.0;
     h.run();
     h.get_by_label_contains("past the machine's");
     let found = crate::checks::check_all(h.state(), None);
@@ -2819,13 +2819,13 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.get_by_label_contains(&format!("Written with {other}."));
     // Choosing a post processor straight away leaves the machine out.
     click(&mut h, "A post processor");
-    assert_eq!(h.state().machine_chosen, None);
+    assert_eq!(h.state().machines.chosen, None);
     assert!(h.query_by_label_contains("Written with").is_none());
     let t = h.state().doc.toolpaths[0].clone();
     assert!((h.state().toolpath_seconds(&t, crate::toolpath::RAPID_RATE_MM) - plain).abs() < 1e-9, "the usual estimate again");
     // And the machine again.
     click(&mut h, "A CNC machine");
-    assert_eq!(h.state().machine_chosen, Some(0));
+    assert_eq!(h.state().machines.chosen, Some(0));
     assert_eq!(h.state().post_index, 3);
     // The job sheet names it and times the job with it.
     let sheet = h.state().job_sheet_html("job");
@@ -2834,30 +2834,30 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.state_mut().right = RightMode::Machines;
     h.run();
     click(&mut h, "Choose a post processor instead");
-    assert_eq!(h.state().machine_chosen, None);
+    assert_eq!(h.state().machines.chosen, None);
     assert!(!h.state().job_sheet_html("job").contains("Machine 1"));
     // A machine whose post processor file isn't loaded says so and keeps the one there was.
-    h.state_mut().machines[0].post = "Not loaded (*.tap)".into();
+    h.state_mut().machines.list[0].post = "Not loaded (*.tap)".into();
     h.state_mut().use_machine(0);
     assert_eq!(h.state().post_index, 3);
     assert!(h.state().status.contains("isn't loaded"), "{}", h.state().status);
     // Duplicating twice gives each copy a name of its own; a name already taken is pointed out.
-    h.state_mut().machine_edit = Some(0);
+    h.state_mut().machines.edit = Some(0);
     h.state_mut().right = RightMode::Machines;
     h.run();
     click(&mut h, "Duplicate");
-    h.state_mut().machine_edit = Some(0);
+    h.state_mut().machines.edit = Some(0);
     h.run();
     click(&mut h, "Duplicate");
-    let names: Vec<String> = h.state().machines.iter().map(|m| m.name.clone()).collect();
+    let names: Vec<String> = h.state().machines.list.iter().map(|m| m.name.clone()).collect();
     assert_eq!(names, ["Machine 1", "Machine 1 (copy)", "Machine 1 (copy) 2"]);
-    h.state_mut().machines[2].name = "Machine 1".into();
+    h.state_mut().machines.list[2].name = "Machine 1".into();
     h.run();
     h.get_by_label_contains("a name of its own");
-    h.state_mut().machines.truncate(1);
-    h.state_mut().machine_edit = Some(0);
+    h.state_mut().machines.list.truncate(1);
+    h.state_mut().machines.edit = Some(0);
     // Loading post processor files leaves the machine in use writing with its own.
-    h.state_mut().machines[0].post = other.clone();
+    h.state_mut().machines.list[0].post = other.clone();
     h.state_mut().use_machine(0);
     let dir = std::env::temp_dir().join(format!("burin-machine-pp-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -2869,8 +2869,8 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     // Deleting it leaves no machine in use.
     h.run();
     click(&mut h, "Delete");
-    assert!(h.state().machines.is_empty());
-    assert_eq!(h.state().machine_chosen, None);
+    assert!(h.state().machines.list.is_empty());
+    assert_eq!(h.state().machines.chosen, None);
 }
 
 /// The person asked for more post processors out of the box: the list carries those that come
@@ -2900,7 +2900,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     h.state_mut().right = RightMode::Machines;
     h.run();
     click(&mut h, "Add a machine");
-    h.state_mut().machines[0].post = "LinuxCNC (*.ngc)".into();
+    h.state_mut().machines.list[0].post = "LinuxCNC (*.ngc)".into();
     h.state_mut().use_machine(0);
     assert_eq!(h.state().post_index, linuxcnc);
 }
@@ -3033,8 +3033,8 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     tool.feed = 99.0;
     crate::rates::keep_for(&mut tool, crate::rates::Material::Mdf, Some("Big router"));
     tool.feed = 11.0;
-    h.state_mut().machines.push(crate::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
-    h.state_mut().machine_chosen = Some(0);
+    h.state_mut().machines.list.push(crate::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
+    h.state_mut().machines.chosen = Some(0);
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
     h.state_mut().picked_tool = Some((0, tool));

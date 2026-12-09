@@ -1837,9 +1837,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
             (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) =
                 ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
-            app.machines = vec![m, small];
+            app.machines.list = vec![m, small];
             // Set here rather than with use_machine, which would keep them on this computer.
-            (app.machine_chosen, app.machine_edit, app.post_index) = (Some(0), Some(0), 1);
+            (app.machines.chosen, app.machines.edit, app.post_index) = (Some(0), Some(0), 1);
             if state == "savemachine" {
                 app.right = RightMode::Save;
             }
