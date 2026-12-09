@@ -30,6 +30,9 @@ states are in `open_state` (src/main.rs).
   `#[path]` in lib.rs or main.rs (`crate::toolpath`, not `crate::cam::toolpath`), so a new
   module is declared there with its folder's path. The core and the program share cam/,
   import/ and model3d/; which crate a file belongs to is whichever of lib.rs or main.rs names it.
+- The interface tests sit in src/ui/ui_tests/, one file per subject (drawing, toolpaths,
+  preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
+  stay in src/ui/ui_tests.rs. A new test goes in its subject's file, a new helper in the parent.
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
   program's tests run. Helpers both need are compiled always (see `crv3d::tests`).
   So a guard that keeps tests from opening windows or starting programs belongs in the
