@@ -302,7 +302,7 @@ impl Carve<'_> {
     }
 
     /// The rings at each pass depth, then at the full depth where the tool can't reach the middle.
-    fn cut_rings(&self, e: &mut Emit, depths: Vec<f64>, passes: usize, capped: bool, clearing: f64, usual: f64, walks: &mut Vec<(Vec<Vec<P>>, Option<P>)>) {
+    fn cut_rings(&self, e: &mut Emit, depths: Vec<f64>, passes: usize, capped: bool, clearing: f64, usual: f64, walks: &mut [(Vec<Vec<P>>, Option<P>)]) {
     let last_depth = depths.len().saturating_sub(1);
     for (n, depth) in depths.into_iter().enumerate() {
         let pass_no = n;

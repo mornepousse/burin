@@ -2547,8 +2547,8 @@ impl App {
     }
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
-    fn recent_card(&mut self, ui: &mut Ui, path: &std::path::PathBuf, width: f32) -> bool {
-        let thumb = self.thumbs.entry(path.clone()).or_insert_with(|| crate::thumbs::read(path)).clone();
+    fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
+        let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
         ui.painter().rect(rect, 8.0, if resp.hovered() { theme::BUTTON() } else { CARD() }, Stroke::new(1.0, if resp.hovered() { theme::HUE_ORANGE() } else { LINE() }), StrokeKind::Inside);
