@@ -1318,7 +1318,7 @@ fn a_shape_can_be_adjusted_alone_in_its_piece() {
         hi[0] - lo[0]
     };
     let before = width(&h, outline);
-    h.state_mut().resize_each(Some(1.0), None, None, Datum::Centre);
+    h.state_mut().resize_each(Some(1.0), None, None, Datum::Centre, false);
     h.run();
     assert!((width(&h, hole) - 1.0).abs() < 1e-6);
     assert_eq!(width(&h, outline), before);

@@ -3160,7 +3160,7 @@ mod tests {
         let d2 = disc(&mut a, [5.0, 5.0], 0.5);
         assert!(a.add_constraint(Kind::Equal, vec![Elem::Round { v: d1 }, Elem::Round { v: d2 }]));
         a.selected = vec![d1];
-        a.resize_each(Some(2.0), None, None, Datum::Centre);
+        a.resize_each(Some(2.0), None, None, Datum::Centre, false);
         a.maintain_constraints();
         assert!((circle_of(&a, d2).1 - 1.0).abs() < 1e-3, "{:?}", circle_of(&a, d2));
         assert!((circle_of(&a, d1).1 - 1.0).abs() < 1e-3);

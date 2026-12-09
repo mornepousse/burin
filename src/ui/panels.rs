@@ -2022,6 +2022,10 @@ impl App {
                     labelled(ui, crate::i18n::tr("Height"), 52.0, &mut f.bulk_h, 60.0, unit);
                 });
             }
+            if others > 0 && f.set_w != f.set_h {
+                ui.checkbox(&mut f.bulk_ratio, crate::i18n::tr("Keep the proportions"))
+                    .on_hover_text(crate::i18n::tr("The other size of each shape follows, so none is stretched."));
+            }
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Keep in place"));
                 ui.add_space(8.0);
@@ -2033,7 +2037,7 @@ impl App {
                 let d = (circles > 0 && f.set_d).then_some(f.bulk_d);
                 let w = (others > 0 && f.set_w).then_some(f.bulk_w);
                 let h = (others > 0 && f.set_h).then_some(f.bulk_h);
-                self.resize_each(d, w, h, f.anchor);
+                self.resize_each(d, w, h, f.anchor, f.bulk_ratio);
             }
         });
     }

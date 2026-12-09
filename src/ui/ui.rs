@@ -2203,11 +2203,9 @@ impl App {
             if fired(Action::ZoomBox) {
                 self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
             }
-            if fired(Action::NodesOrSelect) {
-                if !self.form_to_nodes() {
-                    self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-                    self.left = LeftForm::None;
-                }
+            if fired(Action::NodesOrSelect) && !self.form_to_nodes() {
+                self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+                self.left = LeftForm::None;
             }
             if fired(Action::Measure) {
                 self.tool = Tool2::Measure;

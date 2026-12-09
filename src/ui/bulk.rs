@@ -101,8 +101,8 @@ impl App {
     }
 
     /// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
-    /// A value of `None` leaves that size as it is.
-    pub fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum) -> usize {
+    /// A value of `None` leaves that size as it is, or has it follow the other with `in_proportion`.
+    pub fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum, in_proportion: bool) -> usize {
         if d.is_some_and(|v| v <= 0.0) || w.is_some_and(|v| v <= 0.0) || h.is_some_and(|v| v <= 0.0) {
             self.status = crate::i18n::tr("Sizes must be above zero.").into();
             return 0;
@@ -129,15 +129,31 @@ impl App {
             let (old_w, old_h) = (hi[0] - lo[0], hi[1] - lo[1]);
             let sx = w.map_or(1.0, |n| if old_w > 0.0 { n / old_w } else { 1.0 });
             let sy = h.map_or(1.0, |n| if old_h > 0.0 { n / old_h } else { 1.0 });
+            let (sx, sy) = match (w, h) {
+                (Some(_), None) if in_proportion => (sx, sx),
+                (None, Some(_)) if in_proportion => (sy, sy),
+                _ => (sx, sy),
+            };
+            // A rounded corner keeps its radius, unless all of the shape grows or shrinks alike.
+            let round = if in_proportion && sx == sy { sx } else { 1.0 };
+            // Still drawn as the rectangle it began as: its rounded corners can stay round.
+            let drawn = v.prim.paths();
+            let true_rect = matches!(v.prim, Prim::Rect { .. }) && drawn.len() == 1 && v.paths.len() == 1 && drawn[0].pts == v.paths[0].pts;
             for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                 *p = [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
             }
             v.prim = match v.prim {
-                Prim::Rect { c, w: pw, h: ph, corner } => {
-                    Prim::Rect { c: [at[0] + (c[0] - at[0]) * sx, at[1] + (c[1] - at[1]) * sy], w: pw * sx, h: ph * sy, corner }
-                }
+                Prim::Rect { c, w: pw, h: ph, corner } => Prim::Rect {
+                    c: [at[0] + (c[0] - at[0]) * sx, at[1] + (c[1] - at[1]) * sy],
+                    w: pw * sx,
+                    h: ph * sy,
+                    corner: corner * round,
+                },
                 _ => Prim::Free,
             };
+            if true_rect {
+                v.paths = v.prim.paths();
+            }
             changed += 1;
         }
         self.status = tf!("Changed {changed} shapes.");
@@ -290,7 +306,7 @@ mod tests {
         let mut a = app();
         let ids: Vec<u64> = (0..3).map(|i| hole(&mut a, [1.0 + i as f64 * 2.0, 2.0], 0.16)).collect();
         a.selected = ids.clone();
-        assert_eq!(a.resize_each(Some(0.25), None, None, Datum::Centre), 3);
+        assert_eq!(a.resize_each(Some(0.25), None, None, Datum::Centre, false), 3);
         for (i, id) in ids.iter().enumerate() {
             let v = a.doc.vectors.iter().find(|v| v.id == *id).unwrap();
             let (c, r) = as_circle(&v.paths[0]).unwrap();
@@ -311,7 +327,7 @@ mod tests {
             .doc
             .add_vector(vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 2.0, h: 1.0, corner: 0.0 });
         a.selected = vec![h, r];
-        a.resize_each(Some(0.3), Some(4.0), None, Datum::Centre);
+        a.resize_each(Some(0.3), Some(4.0), None, Datum::Centre, false);
         let (lo, hi) = geom::bbox(&a.doc.vectors[1].paths).unwrap();
         assert!((hi[0] - lo[0] - 4.0).abs() < 1e-9 && (hi[1] - lo[1] - 1.0).abs() < 1e-9);
         assert!(matches!(a.doc.vectors[1].prim, Prim::Rect { w, .. } if (w - 4.0).abs() < 1e-9));
@@ -320,11 +336,34 @@ mod tests {
     }
 
     #[test]
+    fn each_shape_can_keep_its_proportions() {
+        let mut a = app();
+        let ids: Vec<u64> = [(2.0, 1.0), (1.0, 3.0)]
+            .into_iter()
+            .map(|(w, h)| {
+                let prim = Prim::Rect { c: [5.0, 5.0], w, h, corner: 0.1 };
+                a.doc.add_vector(prim.paths(), prim)
+            })
+            .collect();
+        a.selected = ids;
+        a.resize_each(None, Some(4.0), None, Datum::Centre, true);
+        let sizes: Vec<(f64, f64)> =
+            a.doc.vectors.iter().map(|v| geom::bbox(&v.paths).map(|(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1])).unwrap()).collect();
+        assert!((sizes[0].1 - 2.0).abs() < 1e-9 && (sizes[1].1 - 12.0).abs() < 1e-9, "{sizes:?}");
+        // What each is drawn as still matches its line.
+        assert!(a.doc.vectors.iter().all(|v| v.prim.paths()[0]
+            .pts
+            .iter()
+            .zip(&v.paths[0].pts)
+            .all(|(p, q)| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-9)));
+    }
+
+    #[test]
     fn zero_or_negative_sizes_are_refused() {
         let mut a = app();
         let h = hole(&mut a, [1.0, 1.0], 0.16);
         a.selected = vec![h];
-        assert_eq!(a.resize_each(Some(0.0), None, None, Datum::Centre), 0);
+        assert_eq!(a.resize_each(Some(0.0), None, None, Datum::Centre, false), 0);
         assert!(a.undo.is_empty());
     }
 
@@ -338,7 +377,7 @@ mod tests {
         assert_eq!(a.doc.toolpaths[0].op.source.len(), 2);
         let widest = |a: &App| a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
         let before = widest(&a);
-        a.resize_each(Some(2.0), None, None, Datum::Centre);
+        a.resize_each(Some(2.0), None, None, Datum::Centre, false);
         assert_eq!(widest(&a), before, "not on its own");
         a.recalculate_all();
         assert!((widest(&a) - before - 0.5).abs() < 0.02, "{} -> {}", before, widest(&a));
