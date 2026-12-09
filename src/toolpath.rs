@@ -4836,8 +4836,51 @@ fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
 
 /// Straight cutting lines across the model, back and forth.
 /// Machines the 3D model: raster rows or rings, in levels when roughing.
+/// Marks cells within `reach` cells of a marked one (a square around each), row then column.
+fn grow_marks(mark: &[bool], nx: usize, ny: usize, reach: usize) -> Vec<bool> {
+    let spread = |line: &[bool]| -> Vec<bool> {
+        let n = line.len();
+        let mut count = vec![0usize; n + 1];
+        for i in 0..n {
+            count[i + 1] = count[i] + usize::from(line[i]);
+        }
+        (0..n).map(|i| count[(i + reach + 1).min(n)] > count[i.saturating_sub(reach)]).collect()
+    };
+    let mut rows = vec![false; nx * ny];
+    for y in 0..ny {
+        rows[y * nx..(y + 1) * nx].copy_from_slice(&spread(&mark[y * nx..(y + 1) * nx]));
+    }
+    let mut out = vec![false; nx * ny];
+    for x in 0..nx {
+        let column: Vec<bool> = (0..ny).map(|y| rows[y * nx + x]).collect();
+        for (y, v) in spread(&column).into_iter().enumerate() {
+            out[y * nx + x] = v;
+        }
+    }
+    out
+}
+
+/// Where 3D finishing with `tool` still has something to take after `before`, a larger tool:
+/// cells where the smaller tool's tip goes deeper than the larger one's by more than 1% of its
+/// diameter, grown by its radius so the passes run into what was finished already. Other CAM
+/// programs' rest machining works from the same comparison of the two tools.
+fn rest_cells(surface: &Grid, tip: &Grid, tool: &Tool, before: &Tool) -> Vec<bool> {
+    let theirs = tool_surface(surface, before.kind, before.dia, before.angle);
+    let tol = (tool.dia * 0.01).max(surface.cell * 0.05);
+    let mark: Vec<bool> = tip.data.iter().zip(&theirs.data).map(|(mine, theirs)| (*theirs - *mine) as f64 > tol).collect();
+    grow_marks(&mark, tip.nx, tip.ny, (tool.dia / 2.0 / tip.cell).ceil() as usize)
+}
+
 fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize) {
     let tip = tool_surface(surface, op.tool.kind, op.tool.dia, op.tool.angle);
+    // Finishing after larger tools: only what they couldn't reach.
+    let rest = (op.kind == OpKind::Finish3D && op.rest_only).then(|| op.last_clearance()).flatten().map(|before| rest_cells(surface, &tip, &op.tool, &before));
+    let in_rest = |x: f64, y: f64| {
+        rest.as_ref().is_none_or(|m| {
+            let (ix, iy) = ((x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize, (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize);
+            m[iy * tip.nx + ix]
+        })
+    };
     let step = step_of(op).max(surface.cell);
     let allow = op.allowance;
     let along = surface.cell;
@@ -4870,7 +4913,8 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         }
     };
     let angle = if op.raster_along_x { op.raster_angle } else { op.raster_angle + 90.0 };
-    let offset_strategy = op.kind == OpKind::Finish3D && !op.raster;
+    // Rest machining works in rows, which can stop and start where there is something left.
+    let offset_strategy = op.kind == OpKind::Finish3D && !op.raster && rest.is_none();
     if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::First {
         boundary_ring(e);
     }
@@ -4906,7 +4950,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         }
         let mut forward = true;
         for row in scan_rows(lo, hi, angle, step) {
-            let needed = |x: f64, y: f64| inside(x, y) && (level.is_none() || at(x, y) < above - 1e-6);
+            let needed = |x: f64, y: f64| inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6);
             let mut spans = row_spans(row, along, &needed);
             if spans.is_empty() {
                 continue;
@@ -6292,6 +6336,40 @@ mod tests {
         rough.allowance = 0.02;
         assert!(!cuts(&generate(&rough, M, &J, Some(&model)).unwrap()).is_empty());
         assert!(generate(&rough, M, &J, None).is_err());
+    }
+
+    /// 3D finishing after a larger tool, as the person asked: the smaller ball nose only works
+    /// where the larger one couldn't reach, here a narrow groove across a flat model.
+    #[test]
+    fn three_d_rest_finishing_works_only_where_the_larger_tool_couldnt_reach() {
+        let mut model = Grid::new(10.0, 10.0, 40_000, 0.3);
+        for iy in 0..model.ny {
+            for ix in 0..model.nx {
+                let y = iy as f64 * model.cell;
+                if (y - 5.0).abs() < 0.06 {
+                    model.data[iy * model.nx + ix] = 0.1;
+                }
+            }
+        }
+        let mut o = op(OpKind::Finish3D, vec![]);
+        o.raster = true;
+        o.tool = tool("Ball Nose (0.125 inch)");
+        o.tool.dia = 0.0625;
+        o.stepover = 0.02;
+        let whole = cuts(&generate(&o, M, &J, Some(&model)).unwrap());
+        let mut big = o.tool.clone();
+        big.dia = 0.5;
+        o.clearance_tool = Some(big);
+        o.rest_only = true;
+        let rest = cuts(&generate(&o, M, &J, Some(&model)).unwrap());
+        assert!(!rest.is_empty(), "something is left in the groove");
+        assert!(rest.len() * 5 < whole.len(), "far less than the whole: {} of {}", rest.len(), whole.len());
+        // Only along the groove, its half width and the tool's radius around it, and a cell or two.
+        let reach = 0.06 + 0.0625 / 2.0 + 2.0 * model.cell;
+        assert!(rest.iter().all(|p| (p[1] - 5.0).abs() <= reach + 1e-9), "{:?}", rest.iter().map(|p| p[1]).fold(0.0, |m: f64, y| m.max((y - 5.0).abs())));
+        // And down to its bottom, 0.2 below the flat, where the larger ball reaches 0.007 at most.
+        let lowest = rest.iter().map(|p| p[2]).fold(0.0, f64::min);
+        assert!((lowest + 0.2).abs() < 0.01, "{lowest}");
     }
 
     #[test]

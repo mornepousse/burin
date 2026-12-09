@@ -2445,7 +2445,12 @@ impl App {
                     OpKind::Moulding => moulding_cards(ui, &mut op, unit),
                     OpKind::Flute => flute_cards(ui, &mut op),
                     OpKind::Chamfer => {}
-                    OpKind::Rough3D | OpKind::Finish3D => model_cards(ui, &mut op, unit),
+                    OpKind::Rough3D => model_cards(ui, &mut op, unit),
+                    OpKind::Finish3D => {
+                        // Larger tools first, the toolpath's own tool only where they couldn't reach.
+                        self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools finish first"), true);
+                        model_cards(ui, &mut op, unit);
+                    }
                 }
                 if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
                     card(ui, |ui| {

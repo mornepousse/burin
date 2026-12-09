@@ -3507,7 +3507,7 @@ impl App {
         // Larger tools clear the area first, each in a path of its own: the largest wherever it
         // reaches, each smaller one only where the one before it couldn't, and the toolpath's own
         // tool last, only where the smallest of them couldn't.
-        let chain = if matches!(op.kind, OpKind::Pocket | OpKind::VCarve) { op.clearing_chain() } else { Vec::new() };
+        let chain = if matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Finish3D) { op.clearing_chain() } else { Vec::new() };
         let clear_ops: Vec<toolpath::Op> = chain
             .iter()
             .enumerate()
@@ -3515,7 +3515,13 @@ impl App {
                 let mut first = (*op).clone();
                 first.clearance_tool = None;
                 first.more_clearance.clear();
-                first.name = if chain.len() == 1 { tf!("{} [Clear]", op.name) } else { tf!("{} [Clear {}: {}]", op.name, k + 1, tool.name) };
+                first.name = if op.kind == OpKind::Finish3D {
+                    tf!("{} [Tool {}: {}]", op.name, k + 1, tool.name)
+                } else if chain.len() == 1 {
+                    tf!("{} [Clear]", op.name)
+                } else {
+                    tf!("{} [Clear {}: {}]", op.name, k + 1, tool.name)
+                };
                 if op.kind == OpKind::VCarve {
                     let half = (op.tool.angle.to_radians() / 2.0).tan();
                     first.kind = OpKind::Pocket;
@@ -3532,7 +3538,7 @@ impl App {
             })
             .collect();
         let mut main = (*op).clone();
-        if !clear_ops.is_empty() && op.kind == OpKind::Pocket {
+        if !clear_ops.is_empty() && matches!(op.kind, OpKind::Pocket | OpKind::Finish3D) {
             main.rest_only = true;
         }
         let tasks: Vec<crate::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
@@ -3548,7 +3554,10 @@ impl App {
             // Its clearing toolpaths, just above it, are made again with it: the old ones go.
             // Named in either language: the one shown now, or English from a file made in it.
             let shown = tf!("{} [Clear]", old.op.name);
-            let prefixes = [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name)];
+            // "Name [Tool" in the language shown: the text up to the step's number.
+            let full = tf!("{} [Tool {}: {}]", old.op.name, 1, "\u{1}");
+            let tools = full.rfind(" 1").map_or(String::new(), |at| full[..at].to_string());
+            let prefixes = [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name), tools, format!("{} [Tool", old.op.name)];
             let clearing = |name: &str| prefixes.iter().any(|p| name.starts_with(p.as_str()));
             while index > 0 && clearing(&self.doc.toolpaths[index - 1].op.name) && self.doc.toolpaths[index - 1].sheet == old.sheet {
                 self.doc.toolpaths.remove(index - 1);

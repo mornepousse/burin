@@ -1769,6 +1769,23 @@ fn open_state(app: &mut App, state: &str) {
             app.doc.no_go = vec![geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)), geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0))];
             app.no_go_open = true;
         }
+        // 3D finishing with a larger ball nose first: its form lists the tools.
+        "finishchain" => {
+            app.load_sample();
+            app.view3d = false;
+            app.set_persona(app::Persona::Machining);
+            app.start_op(toolpath::OpKind::Finish3D);
+            let big = app.doc.tools.iter().find(|t| t.kind == relief::ToolKind::BallNose).cloned();
+            if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
+                big.dia = op.tool.dia * 4.0;
+                big.name = format!("Ball Nose ({} inch)", toolpath::trim(big.dia));
+                let mut mid = big.clone();
+                mid.dia = op.tool.dia * 2.0;
+                mid.name = format!("Ball Nose ({} inch)", toolpath::trim(mid.dia));
+                op.clearance_tool = Some(big);
+                op.more_clearance = vec![mid];
+            }
+        }
         "merge" => {
             app.load_sample();
             app.view3d = false;

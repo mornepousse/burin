@@ -2436,4 +2436,7 @@ pub const FR: &[(&str, &str)] = &[
     ("Select closed shapes first: the outlines of the clamps or fixtures.", "Sélectionnez d'abord des formes fermées : le contour des brides ou des montages."),
     ("{} no-go zones.", "Zones interdites : {}."),
     ("It cuts inside a no-go zone, where a clamp or a fixture is.", "Il usine dans une zone interdite, là où se trouve une bride ou un montage."),
+    // 3D finishing with several tools.
+    ("Larger tools finish first", "Des outils plus gros finissent d'abord"),
+    ("{} [Tool {}: {}]", "{} [Outil {} : {}]"),
 ];
