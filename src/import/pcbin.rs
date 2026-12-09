@@ -703,11 +703,10 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
                     }
                 }
             }
-            2 => {
-                if region {
+            2
+                if region => {
                     close(&mut contour, &mut batch, &mut regions);
                 }
-            }
             3 => {
                 if outline {
                     // A flash on an outline file is a hole or a mark: kept as its outline.

@@ -3065,7 +3065,7 @@ fn squared_distances_are_exact() {
     let d = squared_distances(&marked, nx, ny);
     assert_eq!(d[2 * nx + 3], 0.0);
     assert_eq!(d[2 * nx + 6], 9.0);
-    assert_eq!(d[(4 * nx)], 13.0);
+    assert_eq!(d[4 * nx], 13.0);
 }
 
 #[test]
