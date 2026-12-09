@@ -2630,7 +2630,7 @@ fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
 
 /// Photo V-carve: the picture as parallel grooves, deeper and wider where it is darker
 /// (crate::photo). Chosen shapes, when there are any, keep the carving inside them.
-fn photo(e: &mut Emit, op: &Op) -> Result<(), String> {
+fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), String> {
     let Some(src) = &op.photo else {
         return Err(crate::i18n::tr("Choose a picture placed on the job to carve.").into());
     };
@@ -2641,20 +2641,33 @@ fn photo(e: &mut Emit, op: &Op) -> Result<(), String> {
     if depth <= 0.0 {
         return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
-    let spacing = if op.stepover > 0.0 { op.stepover } else { crate::photo::spacing_for(depth, op.tool.angle) };
-    let shades = crate::photo::shades(&src.file)?;
+    let auto = if src.sketch { crate::sketch::spacing_for } else { crate::photo::spacing_for };
+    let spacing = if op.stepover > 0.0 { op.stepover } else { auto(depth, op.tool.angle) };
+    let mut src = src.clone();
+    let shades = if src.from_model {
+        let Some(grid) = model else {
+            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
+        };
+        (src.at, src.size) = crate::sketch::model_source(grid);
+        std::sync::Arc::new(crate::sketch::shades_of_model(grid))
+    } else {
+        crate::photo::shades(&src.file)?
+    };
     let shapes: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();
     let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), p);
     let top = -op.start_depth;
-    for runs in crate::photo::grooves(src, &shades, depth, spacing, op.raster_angle, &inside) {
-        for run in runs {
-            let (first, d) = run[0];
-            e.go_to(first[0], first[1], top - d);
-            for &(p, d) in &run[1..] {
-                e.feed(p[0], p[1], top - d);
-            }
-            e.retract();
+    let runs = if src.sketch {
+        crate::sketch::strokes(&src, &shades, depth, spacing, op.raster_angle, &inside)
+    } else {
+        crate::photo::grooves(&src, &shades, depth, spacing, op.raster_angle, &inside).concat()
+    };
+    for run in runs {
+        let (first, d) = run[0];
+        e.go_to(first[0], first[1], top - d);
+        for &(p, d) in &run[1..] {
+            e.feed(p[0], p[1], top - d);
         }
+        e.retract();
     }
     Ok(())
 }
@@ -3120,7 +3133,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         OpKind::Flute => flute(&mut e, op),
         OpKind::Chamfer => chamfer(&mut e, op),
         OpKind::Thread => thread(&mut e, op)?,
-        OpKind::Photo => photo(&mut e, op)?,
+        OpKind::Photo => photo(&mut e, op, model)?,
         OpKind::Rough3D | OpKind::Finish3D => {
             // Checked above: a toolpath that works from the model has one.
             if let Some(model) = model {

@@ -902,7 +902,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
         // with its form open.
-        "photo" | "photo3d" | "painted3d" | "plies3d" | "lithophane3d" => {
+        "photo" | "photo3d" | "painted3d" | "plies3d" | "lithophane3d" | "engraving" | "engraving3d" => {
             app.new_file();
             app.confirm_job();
             if state == "lithophane3d" {
@@ -917,6 +917,15 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.doc.bitmaps[0].width = w;
                 app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
                 app.start_op(toolpath::OpKind::Photo);
+                if state.starts_with("engraving") {
+                    if let RightMode::Op { op, .. } = &mut app.right {
+                        if let Some(photo) = op.photo.as_mut() {
+                            photo.sketch = true;
+                        }
+                        op.cut_depth = 0.03;
+                        op.raster_angle = 45.0;
+                    }
+                }
                 if state == "lithophane3d" {
                     // Light parts thin, so they glow.
                     if let RightMode::Op { op, .. } = &mut app.right {
@@ -934,7 +943,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 } else if state == "lithophane3d" {
                     app.doc.job.layers = layers::BoardLayers::backlit(app.doc.job.thickness);
                 }
-                if state != "photo" {
+                if state != "photo" && state != "engraving" {
                     app.right_open = true;
                     app.right = RightMode::Preview;
                     app.view3d = true;

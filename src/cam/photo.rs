@@ -1,6 +1,6 @@
 //! Photo V-carving: a picture placed on the job carved as parallel grooves, deeper and so wider
 //! where the picture is darker, so that from a little way off the grooves draw the picture.
-//! Burin's own toolpath; the idea comes from photo engraving with V-bits in other CAM programs.
+//! Burin's own toolpath.
 
 use crate::geom::P;
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,50 @@ pub struct PhotoSource {
     /// Contrast: above 1 keeps the light greys shallower, below 1 deepens them.
     #[serde(default = "one")]
     pub contrast: f64,
+    /// The 3D model, seen from above, rather than a picture.
+    #[serde(default)]
+    pub from_model: bool,
+    /// Carved like a pencil drawing (crate::sketch) rather than as parallel grooves.
+    #[serde(default)]
+    pub sketch: bool,
+    /// Sketch: how fine the outlines drawn are, from 0 (the main ones) to 1 (all of them).
+    #[serde(default = "half")]
+    pub detail: f64,
+    /// Sketch: the dark parts are hatched.
+    #[serde(default = "yes")]
+    pub hatching: bool,
+}
+
+impl Default for PhotoSource {
+    fn default() -> Self {
+        PhotoSource {
+            file: String::new(),
+            at: [0.0, 0.0],
+            size: [0.0, 0.0],
+            light_deep: false,
+            contrast: 1.0,
+            from_model: false,
+            sketch: false,
+            detail: 0.5,
+            hatching: true,
+        }
+    }
+}
+
+impl PhotoSource {
+    /// Takes how another picture was carved, for this one.
+    pub fn keep_look_of(&mut self, other: &PhotoSource) {
+        let (file, at, size, from_model) = (std::mem::take(&mut self.file), self.at, self.size, self.from_model);
+        *self = PhotoSource { file, at, size, from_model, ..other.clone() };
+    }
+}
+
+fn half() -> f64 {
+    0.5
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn one() -> f64 {
@@ -34,6 +78,9 @@ pub struct Shades {
     pub w: usize,
     pub h: usize,
     pub dark: Vec<f32>,
+    /// For the 3D model: the way its surface faces, toward the right and the top (outlines are
+    /// looked for there rather than in its shadows). Empty for a picture.
+    pub faces: Vec<Vec<f32>>,
 }
 
 impl Shades {
@@ -55,7 +102,7 @@ impl Shades {
                 1.0 - (grey * a + (1.0 - a))
             })
             .collect();
-        Ok(Shades { w, h, dark })
+        Ok(Shades { w, h, dark, faces: Vec::new() })
     }
 
     /// The darkness at (u, v), each from 0 to 1, from the picture's bottom left corner; smoothed
@@ -200,11 +247,11 @@ mod tests {
     /// A picture dark on its left half, white on its right.
     fn half_dark() -> Shades {
         let (w, h) = (40, 20);
-        Shades { w, h, dark: (0..w * h).map(|i| if i % w < w / 2 { 1.0 } else { 0.0 }).collect() }
+        Shades { w, h, dark: (0..w * h).map(|i| if i % w < w / 2 { 1.0 } else { 0.0 }).collect(), faces: Vec::new() }
     }
 
     fn src(light_deep: bool) -> PhotoSource {
-        PhotoSource { file: String::new(), at: [1.0, 2.0], size: [4.0, 2.0], light_deep, contrast: 1.0 }
+        PhotoSource { file: String::new(), at: [1.0, 2.0], size: [4.0, 2.0], light_deep, ..PhotoSource::default() }
     }
 
     #[test]

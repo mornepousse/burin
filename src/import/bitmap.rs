@@ -335,9 +335,13 @@ impl App {
             file: b.file.clone(),
             at: b.at,
             size: [b.width, b.width * img.h as f64 / img.w as f64],
-            light_deep: false,
-            contrast: 1.0,
+            ..Default::default()
         })
+    }
+
+    /// The 3D model, seen from above, as a photo V-carve takes it.
+    pub fn photo_of_model(&self) -> crate::photo::PhotoSource {
+        crate::photo::PhotoSource { from_model: true, size: [self.doc.job.width, self.doc.job.height], ..Default::default() }
     }
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
@@ -864,6 +868,44 @@ mod tests {
         let back = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
         assert_eq!(back.toolpaths[0].op.photo.as_ref(), Some(&src));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// With a 3D model and no picture, the model is what's carved, drawn like a pencil drawing.
+    #[test]
+    fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
+        use crate::toolpath::OpKind;
+        let mut a = App::default();
+        a.new_file();
+        a.confirm_job();
+        let (w, h) = (a.doc.job.width, a.doc.job.height);
+        let dome = |a: &mut App, at: f64| {
+            let id = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::app::Prim::Free);
+            a.selected = vec![id];
+            a.add_component(crate::app::ShapeForm {
+                profile: crate::relief::Profile::Round,
+                height: 0.3,
+                base: 0.0,
+                combine: crate::relief::Combine::Add,
+                editing: None,
+            });
+            a.selected.clear();
+        };
+        dome(&mut a, w / 4.0);
+        assert!(!a.doc.components.is_empty());
+        a.start_op(OpKind::Photo);
+        let RightMode::Op { op, .. } = &mut a.right else { panic!("the form opens") };
+        let photo = op.photo.as_mut().expect("the model is taken");
+        assert!(photo.from_model);
+        photo.sketch = true;
+        a.calculate_op();
+        assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
+        let reach = |a: &App| a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
+        assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
+        let Some(c) = a.doc.components.last_mut() else { unreachable!() };
+        c.visible = false;
+        dome(&mut a, w * 0.75);
+        a.recalculate_all();
+        assert!(reach(&a) > w / 2.0, "follows the model: {}", reach(&a));
     }
 
     #[test]

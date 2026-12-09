@@ -370,6 +370,11 @@ pub(crate) enum Pic {
     /// Photo V-carve: a dark to light strip with grooves widest where dark (or light) is deep.
     PhotoDarkDeep,
     PhotoLightDeep,
+    /// A photo V-carve of a picture or of the 3D model, in lines or as a sketch.
+    SourcePicture,
+    SourceModel,
+    PhotoLines,
+    PhotoSketch,
     /// The direction of a photo V-carve's lines.
     LinesAcross,
     /// A board seen from the side: all one material, a painted top, or plies.
@@ -665,6 +670,35 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                     .chain((0..=10).rev().map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row + half(i as f32 / 10.0))))
                     .collect();
                 p.add(Shape::closed_line(pts, Stroke::new(1.2, c)));
+            }
+        }
+        Pic::SourcePicture => {
+            // A framed landscape.
+            rect(0.08, 0.15, 0.92, 0.85, s);
+            line(&[(0.1, 0.75), (0.35, 0.45), (0.52, 0.65), (0.68, 0.5), (0.9, 0.75)], s);
+            p.circle_stroke(at(0.72, 0.32), 2.4, s);
+        }
+        Pic::SourceModel => {
+            // A dome on a board.
+            line(&[(0.05, 0.8), (0.95, 0.8)], s);
+            arc(0.5, 0.8, 0.36, 0.0, 180.0, s);
+            arc(0.42, 0.72, 0.22, 100.0, 175.0, faint);
+        }
+        Pic::PhotoLines => {
+            // A ball drawn by grooves.
+            for k in 0..5 {
+                let y = 0.2 + 0.15 * k as f32;
+                let half = (0.16f32 - (y - 0.5) * (y - 0.5)).max(0.0).sqrt();
+                line(&[(0.08, y), (0.92, y)], faint);
+                line(&[(0.5 - half, y), (0.5 + half, y)], Stroke::new(2.4, c));
+            }
+        }
+        Pic::PhotoSketch => {
+            // The same ball as a drawing: its outline, and hatching on its dark side.
+            arc(0.5, 0.5, 0.38, 0.0, 360.0, s);
+            for k in 0..4 {
+                let o = 0.16 * k as f32;
+                line(&[(0.42 + o * 0.6, 0.82 - o * 0.2), (0.82 - o * 0.1, 0.42 + o * 0.45)], faint);
             }
         }
         Pic::OpenThereAndBack => {

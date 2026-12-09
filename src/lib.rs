@@ -40,6 +40,8 @@ pub mod postp;
 pub mod rates;
 #[path = "model3d/relief.rs"]
 pub mod relief;
+#[path = "cam/sketch.rs"]
+pub mod sketch;
 #[path = "model3d/solid.rs"]
 pub mod solid;
 #[path = "import/svg.rs"]

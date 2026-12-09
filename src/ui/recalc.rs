@@ -61,7 +61,7 @@ impl App {
             self.doc.machine_on_job(),
             JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness },
         );
-        let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project);
+        let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
         if !background || tasks.is_empty() {
             let mut results = Vec::with_capacity(tasks.len());
             for (at, op) in tasks {

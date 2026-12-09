@@ -3764,6 +3764,10 @@ impl App {
         let mut op = blank_op(kind, name, tool, depth, Vec::new());
         if kind == OpKind::Photo {
             op.photo = self.photo_source(self.active_bitmap);
+            // With no picture placed, the 3D model is there to carve.
+            if op.photo.is_none() && !self.doc.components.is_empty() {
+                op.photo = Some(self.photo_of_model());
+            }
         }
         self.placing_tabs = false;
         self.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };

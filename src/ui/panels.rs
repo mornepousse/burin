@@ -4006,72 +4006,117 @@ pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, d
 }
 
 impl App {
+    /// Photo V-carve: placing a picture on the job, and choosing which of those placed is carved.
+    fn photo_picture(&mut self, ui: &mut Ui, op: &mut Op) {
+        // A picture to carve, placed on the job like one to trace.
+        let place = crate::ui::worded_button(
+            ui,
+            true,
+            Icon::ReliefPicture,
+            if self.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") },
+        );
+        if place.clicked() {
+            if let Some(path) =
+                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
+            {
+                match self.import_bitmap(&path) {
+                    Ok(()) => {
+                        let kept = op.photo.clone();
+                        op.photo = self.photo_source(self.doc.bitmaps.len() - 1).map(|mut p| {
+                            if let Some(k) = kept {
+                                p.keep_look_of(&k);
+                            }
+                            p
+                        });
+                    }
+                    Err(e) => self.message = Some(e),
+                }
+            }
+        }
+        if self.doc.bitmaps.is_empty() {
+            return;
+        }
+        let chosen = op.photo.as_ref().and_then(|p| self.doc.bitmaps.iter().position(|b| b.file == p.file));
+        let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.doc.bitmaps[i].name.clone());
+        let mut pick = None;
+        egui::ComboBox::from_id_salt("photo-picture").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+            for (i, b) in self.doc.bitmaps.iter().enumerate() {
+                if ui.selectable_label(chosen == Some(i), &b.name).clicked() {
+                    pick = Some(i);
+                }
+            }
+        });
+        if let Some(i) = pick {
+            let kept = op.photo.clone();
+            op.photo = self.photo_source(i).map(|mut p| {
+                if let Some(k) = kept {
+                    p.keep_look_of(&k);
+                }
+                p
+            });
+        }
+    }
+
     /// Photo V-carve: which picture, which parts go deep, the lines' direction and spacing.
     fn photo_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPhoto, crate::i18n::tr("Picture"));
-            // A picture to carve, placed on the job like one to trace.
-            let place = crate::ui::worded_button(
-                ui,
-                true,
-                Icon::ReliefPicture,
-                if self.doc.bitmaps.is_empty() {
-                    crate::i18n::tr("Place a picture...")
-                } else {
-                    crate::i18n::tr("Place another picture...")
-                },
-            );
-            if place.clicked() {
-                if let Some(path) =
-                    crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
-                {
-                    match self.import_bitmap(&path) {
-                        Ok(()) => {
-                            let kept = op.photo.clone();
-                            op.photo = self.photo_source(self.doc.bitmaps.len() - 1).map(|mut p| {
-                                if let Some(k) = kept {
-                                    (p.light_deep, p.contrast) = (k.light_deep, k.contrast);
-                                }
-                                p
-                            });
-                        }
-                        Err(e) => self.message = Some(e),
+            let from_model = op.photo.as_ref().is_some_and(|p| p.from_model);
+            if from_model || !self.doc.components.is_empty() {
+                if let Some(k) = crate::ui::pictured_pills(
+                    ui,
+                    &[
+                        (Some(crate::ui::Pic::SourcePicture), crate::i18n::tr("A picture")),
+                        (Some(crate::ui::Pic::SourceModel), crate::i18n::tr("The 3D model")),
+                    ],
+                    usize::from(from_model),
+                ) {
+                    let kept = op.photo.take().unwrap_or_default();
+                    let mut source = if k == 1 { Some(self.photo_of_model()) } else { self.photo_source(self.active_bitmap) };
+                    if let Some(p) = &mut source {
+                        p.keep_look_of(&kept);
                     }
+                    op.photo = source;
                 }
             }
-            if self.doc.bitmaps.is_empty() {
-                return;
-            }
-            let chosen = op.photo.as_ref().and_then(|p| self.doc.bitmaps.iter().position(|b| b.file == p.file));
-            let shown = chosen.map_or_else(|| crate::i18n::tr("Choose...").to_string(), |i| self.doc.bitmaps[i].name.clone());
-            let mut pick = None;
-            egui::ComboBox::from_id_salt("photo-picture").selected_text(shown).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
-                for (i, b) in self.doc.bitmaps.iter().enumerate() {
-                    if ui.selectable_label(chosen == Some(i), &b.name).clicked() {
-                        pick = Some(i);
-                    }
-                }
-            });
-            if let Some(i) = pick {
-                let kept = op.photo.clone();
-                op.photo = self.photo_source(i).map(|mut p| {
-                    if let Some(k) = kept {
-                        (p.light_deep, p.contrast) = (k.light_deep, k.contrast);
-                    }
-                    p
-                });
+            if !op.photo.as_ref().is_some_and(|p| p.from_model) {
+                self.photo_picture(ui, op);
             }
             let Some(src) = op.photo.as_mut() else { return };
-            ui.label(
-                RichText::new(tf!(
+            let sits = if src.from_model {
+                crate::i18n::tr("The whole model seen from above, lit from the top left. Chosen shapes keep the carving inside them.")
+                    .to_string()
+            } else {
+                tf!(
                     "{} × {} {unit}, where the picture sits on the job. Chosen shapes keep the carving inside them.",
                     toolpath::trim((src.size[0] * 10.0).round() / 10.0),
                     toolpath::trim((src.size[1] * 10.0).round() / 10.0)
-                ))
-                .size(11.5)
-                .color(theme::MUTED()),
-            );
+                )
+            };
+            ui.label(RichText::new(sits).size(11.5).color(theme::MUTED()));
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::PhotoLines), crate::i18n::tr("Lines")),
+                    (Some(crate::ui::Pic::PhotoSketch), crate::i18n::tr("Pencil drawing")),
+                ],
+                usize::from(src.sketch),
+            ) {
+                src.sketch = k == 1;
+            }
+            if src.sketch {
+                crate::ui::explain(
+                    ui,
+                    crate::ui::Pic::PhotoSketch,
+                    crate::i18n::tr("Like a pencil drawing: the outlines as strokes that start and end fine, and the shadows hatched. Burin's own extra."),
+                );
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Fineness of the outlines"));
+                    ui.add(egui::Slider::new(&mut src.detail, 0.0..=1.0).fixed_decimals(2));
+                });
+                ui.checkbox(&mut src.hatching, crate::i18n::tr("Hatch the shadows"));
+            }
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
                 &[
@@ -4098,6 +4143,9 @@ impl App {
                 ui.add(egui::Slider::new(&mut src.contrast, 0.3..=3.0).logarithmic(true).fixed_decimals(2));
             });
         });
+        if op.photo.as_ref().is_some_and(|p| p.sketch && !p.hatching) {
+            return;
+        }
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::Grid, crate::i18n::tr("Lines"));
@@ -4115,13 +4163,17 @@ impl App {
                 op.raster_angle = angles[k];
             }
             labelled(ui, crate::i18n::tr("Angle"), 90.0, &mut op.raster_angle, 60.0, crate::i18n::tr("degrees"));
-            let auto = crate::photo::spacing_for(op.cut_depth - op.start_depth, op.tool.angle);
+            let sketch = op.photo.as_ref().is_some_and(|p| p.sketch);
+            let spacing = if sketch { crate::sketch::spacing_for } else { crate::photo::spacing_for };
+            let auto = spacing(op.cut_depth - op.start_depth, op.tool.angle);
             let mut own = op.stepover > 0.0;
             if ui.checkbox(&mut own, crate::i18n::tr("Choose the spacing")).changed() {
                 op.stepover = if own { auto } else { 0.0 };
             }
             if own {
                 labelled(ui, crate::i18n::tr("Spacing"), 90.0, &mut op.stepover, 60.0, unit);
+            } else if sketch {
+                ui.label(RichText::new(tf!("A hatching line every {} {unit}.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
             } else {
                 ui.label(
                     RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto)))
