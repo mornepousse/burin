@@ -36,8 +36,10 @@ const MENU_WIDTH: f32 = 300.0;
 /// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
 /// counts as its key pressed (`forced_action`), so it does exactly what the key does.
 fn action_row(ui: &mut Ui, keys: &crate::keys::Keys, icon: crate::icons::Icon, action: Action, enabled: bool) -> bool {
-    let label = crate::keys::action_name(action);
-    let key = keys.text(action);
+    pictured_row(ui, icon, crate::keys::action_name(action), keys.text(action), enabled)
+}
+
+fn pictured_row(ui: &mut Ui, icon: crate::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
     let colour = if enabled { crate::theme::TEXT() } else { crate::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
@@ -345,6 +347,15 @@ impl App {
             }
         };
         ui.set_min_width(MENU_WIDTH);
+        // Two ends of lines picked with the node tool: the ways to join them come first.
+        if self.ends_to_join().is_some() {
+            for (how, icon, label) in crate::nodes::joints() {
+                if pictured_row(ui, icon, label, String::new(), true) {
+                    self.join_ends(how);
+                }
+            }
+            ui.separator();
+        }
         row(ui, Icon::Cut, Action::Cut, some);
         row(ui, Icon::Copy, Action::Copy, some);
         row(ui, Icon::Paste, Action::Paste, !self.clipboard.is_empty());

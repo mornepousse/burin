@@ -3278,3 +3278,75 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     assert_eq!(f.editing, Some(id));
     assert!(f.formulas.get("corner").is_none_or(|sum| sum.is_empty()), "its sum no longer holds: {:?}", f.formulas);
 }
+
+#[test]
+fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
+    let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    // The right side of the rectangle, one unit to the right: the two others stretch with it.
+    let (from, to) = (h.state().to_screen([8.0, 5.5]), h.state().to_screen([9.0, 5.5]));
+    drag(&mut h, from, to);
+    let (lo, hi) = box_of(&h, id);
+    assert!((lo[0] - 2.0).abs() < 1e-9 && (hi[0] - 9.0).abs() < 0.02 && is_square(h.state(), id), "{lo:?} {hi:?}");
+    click(&mut h, "Undo");
+    assert!((box_of(&h, id).1[0] - 8.0).abs() < 1e-9);
+    // As a curve with points: the same, and Alt bends it, its ends staying.
+    click(&mut h, "Make it a curve with points");
+    let (from, to) = (h.state().to_screen([5.0, 7.0]), h.state().to_screen([5.0, 8.0]));
+    drag(&mut h, from, to);
+    assert!((box_of(&h, id).1[1] - 8.0).abs() < 0.02);
+    let ends = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors.iter().map(|a| a.at).collect::<Vec<_>>(),
+        _ => panic!("a curve"),
+    };
+    let before = ends(&h);
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+    let (from, to) = (h.state().to_screen([5.0, 8.0]), h.state().to_screen([5.0, 9.0]));
+    drag(&mut h, from, to);
+    assert_eq!(ends(&h), before, "bent, its ends stay");
+    let top = box_of(&h, id).1[1];
+    assert!(top > 8.5 && top < 9.1, "bent up to the pointer: {top}");
+}
+
+#[test]
+fn two_ends_picked_join_into_one_line() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let curve = |p: [f64; 2], q: [f64; 2]| Prim::Bezier {
+        anchors: vec![crate::bezier::Anchor::corner(p), crate::bezier::Anchor::corner(q)],
+        closed: false,
+    };
+    for prim in [curve([2.0, 2.0], [6.0, 2.0]), curve([2.0, 5.0], [6.0, 5.0])] {
+        h.state_mut().doc.add_vector(prim.paths(), prim);
+    }
+    let ids: Vec<u64> = h.state().doc.vectors.iter().map(|v| v.id).collect();
+    h.state_mut().selected = vec![ids[0]];
+    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.run();
+    // The right end of the first, then (Shift) the other line and its right end.
+    let at = h.state().to_screen([6.0, 2.0]);
+    click_at(&mut h, at);
+    let shift_click = |h: &mut Harness<'static, App>, p: [f64; 2]| {
+        let at = h.state().to_screen(p);
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
+        click_at(h, at);
+        h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));
+        h.run();
+    };
+    shift_click(&mut h, [4.0, 5.0]);
+    assert_eq!(h.state().selected, ids, "both lines are being edited");
+    h.state_mut().picked_nodes.push((ids[1], 1));
+    h.run();
+    click(&mut h, "Join the ends with a straight line");
+    assert_eq!(h.state().doc.vectors.len(), 1);
+    let pts = h.state().doc.vectors[0].paths[0].pts.clone();
+    assert_eq!(pts, [[2.0, 2.0], [6.0, 2.0], [6.0, 5.0], [2.0, 5.0]]);
+    // Its own two ends close it, from the right-click menu.
+    h.state_mut().picked_nodes = vec![(ids[0], 0), (ids[0], 3)];
+    h.run();
+    click(&mut h, "Join the ends with a straight line");
+    assert!(h.state().doc.vectors[0].paths[0].closed);
+    assert!(h.state().ends_to_join().is_none());
+}

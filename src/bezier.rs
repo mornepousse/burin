@@ -323,6 +323,119 @@ pub fn remove(anchors: &mut Vec<Anchor>, closed: bool, k: usize) -> bool {
     true
 }
 
+/// Moves piece `i` whole: the anchors at its two ends go by `d`, their handles with them.
+pub fn shift_piece(anchors: &mut [Anchor], closed: bool, i: usize, d: P) {
+    let j = (i + 1) % anchors.len().max(1);
+    for k in [i, j] {
+        if let Some(a) = anchors.get_mut(k) {
+            let to = add(a.at, d);
+            drag(a, 0, to, false);
+        }
+    }
+    refresh_smart(anchors, closed);
+}
+
+/// Bends piece `i` so the point `t` along it goes by `d`, its two ends staying where they are.
+pub fn bend_piece(anchors: &mut [Anchor], closed: bool, i: usize, t: f64, d: P) {
+    let n = anchors.len();
+    if i >= n || n < 2 {
+        return;
+    }
+    let j = (i + 1) % n;
+    // Both handles move alike; together they weigh 3t(1-t) at that point.
+    let t = t.clamp(0.1, 0.9);
+    let pull = mul(d, 1.0 / (3.0 * t * (1.0 - t)));
+    let (on, back) = (add(anchors[i].on, pull), add(anchors[j].back, pull));
+    drag(&mut anchors[i], 2, on, false);
+    drag(&mut anchors[j], 1, back, false);
+    refresh_smart(anchors, closed);
+}
+
+/// How two ends of lines are brought together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Joint {
+    /// A straight piece between them.
+    Straight,
+    /// A curved piece that carries on from both lines.
+    Curved,
+    /// Both moved to the middle between them.
+    Middle,
+}
+
+/// The same line run the other way.
+pub fn reversed(anchors: &[Anchor]) -> Vec<Anchor> {
+    anchors.iter().rev().map(|a| Anchor { back: a.on, on: a.back, ..*a }).collect()
+}
+
+/// Joins the end of `first` to the start of `second`.
+pub fn join(first: &[Anchor], second: &[Anchor], how: Joint) -> Vec<Anchor> {
+    let mut out = first.to_vec();
+    let mut rest = second.to_vec();
+    // Where each line comes from, to carry on its way.
+    let before = first.iter().rev().nth(1).map(|a| a.on);
+    let after = second.get(1).map(|b| b.back);
+    if let (Some(a), Some(b)) = (out.last_mut(), rest.first_mut()) {
+        meet(a, b, before, after, how);
+        if how == Joint::Middle {
+            a.on = b.on;
+            rest.remove(0);
+        }
+    }
+    out.append(&mut rest);
+    refresh_smart(&mut out, false);
+    out
+}
+
+/// Closes an open line, its end joined to its start; None when nothing would be enclosed.
+pub fn close(anchors: &[Anchor], how: Joint) -> Option<Vec<Anchor>> {
+    let mut out = anchors.to_vec();
+    if out.len() < 2 {
+        return None;
+    }
+    let (before, after) = (out[out.len() - 2].on, out[1].back);
+    let mut last = out.pop()?;
+    meet(&mut last, &mut out[0], Some(before), Some(after), how);
+    if how == Joint::Middle {
+        out[0].back = last.back;
+    } else {
+        out.push(last);
+    }
+    refresh_smart(&mut out, true);
+    let flat = out.len() < 2 || crate::geom::signed_area(&sample(&out, true)).abs() < 1e-9;
+    (!flat).then_some(out)
+}
+
+/// Sets the handles (and, for the middle, the places) of two ends about to be joined: `a` ends a
+/// line, `b` starts the next. `before` and `after` are what the lines head from and to beyond them.
+fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how: Joint) {
+    (a.smart, b.smart) = (false, false);
+    (a.smooth, b.smooth) = (false, false);
+    match how {
+        Joint::Straight => (a.on, b.back) = (a.at, b.at),
+        Joint::Curved => {
+            // Out of each line the way it was going.
+            let reach = len(sub(b.at, a.at)) * 0.4;
+            let way = |end: P, handle: P, from: Option<P>| {
+                let own = sub(end, handle);
+                if len(own) > 1e-9 {
+                    unit(own)
+                } else {
+                    from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
+                }
+            };
+            a.smooth = a.back != a.at;
+            b.smooth = b.on != b.at;
+            a.on = add(a.at, mul(way(a.at, a.back, before), reach));
+            b.back = add(b.at, mul(way(b.at, b.on, after), reach));
+        }
+        Joint::Middle => {
+            let mid = mul(add(a.at, b.at), 0.5);
+            drag(a, 0, mid, false);
+            drag(b, 0, mid, false);
+        }
+    }
+}
+
 /// A curve of anchors for a line drawn as points: corners where it turns sharply, smooth curves
 /// where it bends gently (a circle drawn as many short sides becomes a few smooth anchors).
 pub fn from_points(points: &[P], closed: bool) -> Vec<Anchor> {
@@ -628,6 +741,44 @@ fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_ends_join_straight_curved_or_in_the_middle() {
+        let line = |p: P, q: P| vec![Anchor::corner(p), Anchor::corner(q)];
+        let (a, b) = (line([0.0, 0.0], [4.0, 0.0]), line([4.0, 2.0], [0.0, 2.0]));
+        assert_eq!(sample(&join(&a, &b, Joint::Straight), false), [[0.0, 0.0], [4.0, 0.0], [4.0, 2.0], [0.0, 2.0]]);
+        // The curve leaves each line the way it was going, so it bulges out beyond them.
+        let round = sample(&join(&a, &b, Joint::Curved), false);
+        let far = round.iter().fold(0.0f64, |m, p| m.max(p[0]));
+        assert!(far > 4.4 && far < 5.0, "{far}");
+        let middle = join(&a, &b, Joint::Middle);
+        assert_eq!(sample(&middle, false), [[0.0, 0.0], [4.0, 1.0], [0.0, 2.0]]);
+        // Closed on itself: three sides of a square make four, and the curve closes two.
+        let u = join(&a, &b, Joint::Straight);
+        assert_eq!(close(&u, Joint::Straight).unwrap().len(), 4);
+        assert_eq!(close(&u, Joint::Middle).unwrap().len(), 3);
+        assert!(close(&a, Joint::Straight).is_none(), "one straight line encloses nothing");
+        assert_eq!(reversed(&reversed(&round_trip())), round_trip());
+    }
+
+    fn round_trip() -> Vec<Anchor> {
+        through(&[[0.0, 0.0], [4.0, 4.0], [8.0, 0.0]], false)
+    }
+
+    #[test]
+    fn a_piece_moves_whole_or_bends_to_where_it_is_pulled() {
+        let mut a = through(&[[0.0, 0.0], [4.0, 4.0], [8.0, 0.0]], false);
+        let spot = at(a[0].at, a[0].on, a[1].back, a[1].at, 0.4);
+        for k in &mut a {
+            (k.smooth, k.smart) = (false, false);
+        }
+        bend_piece(&mut a, false, 0, 0.4, [-1.0, 0.5]);
+        let now = at(a[0].at, a[0].on, a[1].back, a[1].at, 0.4);
+        assert!(len(sub(now, add(spot, [-1.0, 0.5]))) < 1e-9, "the point pulled follows: {now:?}");
+        assert_eq!((a[0].at, a[1].at), ([0.0, 0.0], [4.0, 4.0]), "its ends stay");
+        shift_piece(&mut a, false, 1, [1.0, 1.0]);
+        assert_eq!((a[0].at, a[1].at, a[2].at), ([0.0, 0.0], [5.0, 5.0], [9.0, 1.0]));
+    }
 
     #[test]
     fn a_point_added_keeps_the_shape_and_one_removed_stays_close() {

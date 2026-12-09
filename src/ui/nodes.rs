@@ -2,10 +2,48 @@
 //! with a button for each kind to change them, and a button to leave the tool.
 
 use crate::app::*;
-use crate::bezier::Kind;
+use crate::bezier::{Joint, Kind};
 use crate::i18n::tr;
 use crate::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
+
+/// A stretch of a shape's line between two of its points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stretch {
+    pub id: u64,
+    pub path: usize,
+    /// Which stretch: the point it starts from.
+    pub piece: usize,
+    /// How far along it, 0 to 1.
+    pub t: f64,
+}
+
+/// The ways of joining two ends, with their pictures and names.
+pub(crate) fn joints() -> [(Joint, Icon, &'static str); 3] {
+    [
+        (Joint::Straight, Icon::Lines, tr("Join the ends with a straight line")),
+        (Joint::Curved, Icon::Curve, tr("Join the ends with a curve")),
+        (Joint::Middle, Icon::Join, tr("Join the ends halfway")),
+    ]
+}
+
+/// Whether stretch `i` of a line drawn as points is a real side: not one of the many short ones
+/// that draw a round.
+fn is_straight_stretch(line: &crate::geom::Path, i: usize) -> bool {
+    let n = line.pts.len();
+    if n < 2 || (!line.closed && i + 1 >= n) {
+        return false;
+    }
+    let at = |k: usize| line.pts[k % n];
+    let (a, b) = (at(i), at(i + 1));
+    let turns = |p: crate::geom::P, q: crate::geom::P, r: crate::geom::P| {
+        let (u, w) = ([q[0] - p[0], q[1] - p[1]], [r[0] - q[0], r[1] - q[1]]);
+        (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs() > 12f64.to_radians()
+    };
+    let first = (!line.closed && i == 0) || turns(at(i + n - 1), a, b);
+    let last = (!line.closed && i + 2 == n) || turns(a, b, at(i + 2));
+    first && last
+}
 
 impl App {
     /// The picked points still on a selected curve, as (shape, anchor).
@@ -108,6 +146,11 @@ impl App {
                 .size(12.0)
                 .color(crate::theme::MUTED()),
         );
+        ui.label(
+            egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
+                .size(12.0)
+                .color(crate::theme::MUTED()),
+        );
         ui.horizontal_wrapped(|ui| {
             if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
                 self.delete_picked_nodes();
@@ -134,6 +177,24 @@ impl App {
                 self.convert_to_curves();
             }
         });
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
+        let ends = self.ends_to_join().is_some();
+        let mut joint = None;
+        ui.horizontal_wrapped(|ui| {
+            for (how, icon, name) in joints() {
+                if crate::ui::worded_button(ui, ends, icon, name)
+                    .on_hover_text(tr("Pick the two ends first: click one, then the other with Shift."))
+                    .on_disabled_hover_text(tr("Pick the two ends first: click one, then the other with Shift."))
+                    .clicked()
+                {
+                    joint = Some(how);
+                }
+            }
+        });
+        if let Some(how) = joint {
+            self.join_ends(how);
+        }
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));
@@ -349,6 +410,112 @@ impl App {
         self.selected = vec![id, other];
         self.picked_nodes.clear();
         self.status = tr("Line cut in two at the point.").into();
+    }
+
+    /// The two ends of open curves to join: exactly two points picked, each ending a curve.
+    pub(crate) fn ends_to_join(&self) -> Option<[(u64, usize); 2]> {
+        if self.tool != Tool2::Nodes {
+            return None;
+        }
+        let picked = self.live_picked_nodes();
+        let [a, b] = picked.as_slice() else { return None };
+        let ends = |(id, k): (u64, usize)| {
+            self.doc.vectors.iter().any(|v| {
+                v.id == id && matches!(&v.prim, Prim::Bezier { anchors, closed: false } if anchors.len() >= 2 && (k == 0 || k + 1 == anchors.len()))
+            })
+        };
+        (ends(*a) && ends(*b)).then_some([*a, *b])
+    }
+
+    /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
+    pub(crate) fn join_ends(&mut self, how: Joint) {
+        let Some([(a, ka), (b, kb)]) = self.ends_to_join() else { return };
+        let anchors_of = |app: &App, id: u64| match app.doc.vectors.iter().find(|v| v.id == id).map(|v| &v.prim) {
+            Some(Prim::Bezier { anchors, .. }) => Some(anchors.clone()),
+            _ => None,
+        };
+        let (Some(first), Some(second)) = (anchors_of(self, a), anchors_of(self, b)) else { return };
+        let (anchors, closed) = if a == b {
+            let Some(loop_) = crate::bezier::close(&first, how) else {
+                self.status = tr("These two ends would enclose nothing.").into();
+                return;
+            };
+            (loop_, true)
+        } else {
+            // The first runs up to its picked end, the second away from its own.
+            let first = if ka == 0 { crate::bezier::reversed(&first) } else { first };
+            let second = if kb == 0 { second } else { crate::bezier::reversed(&second) };
+            (crate::bezier::join(&first, &second, how), false)
+        };
+        self.checkpoint();
+        self.keep_rules(|app| {
+            if a != b {
+                app.doc.vectors.retain(|v| v.id != b);
+            }
+            if let Some(v) = app.doc.vectors.iter_mut().find(|v| v.id == a) {
+                v.prim = Prim::Bezier { anchors, closed };
+                v.paths = v.prim.paths();
+            }
+        });
+        self.selected = vec![a];
+        self.picked_nodes.clear();
+        self.status = if closed { tr("Line closed.").into() } else { tr("The two lines are now one.").into() };
+    }
+
+    /// The stretch of line of a chosen shape under `p`, to drag whole.
+    pub(crate) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
+        const REACH: f32 = 7.0;
+        let at = self.to_world(p);
+        let reach = (REACH / self.view2d.scale) as f64;
+        let mut best: Option<(f64, Stretch)> = None;
+        let mut offer = |d: f64, s: Stretch| {
+            if d <= reach && best.as_ref().is_none_or(|b| d < b.0) {
+                best = Some((d, s));
+            }
+        };
+        for v in self.chosen_vectors() {
+            if let Prim::Bezier { anchors, closed } = &v.prim {
+                if let Some((piece, t, _, d)) = crate::bezier::nearest(anchors, *closed, at) {
+                    offer(d, Stretch { id: v.id, path: 0, piece, t });
+                }
+                continue;
+            }
+            for (path, line) in v.paths.iter().enumerate() {
+                let n = line.pts.len();
+                for piece in 0..n {
+                    let d = crate::geom::dist2_seg(at, line.pts[piece], line.pts[(piece + 1) % n]).sqrt();
+                    if d <= reach && is_straight_stretch(line, piece) {
+                        offer(d, Stretch { id: v.id, path, piece, t: 0.5 });
+                    }
+                }
+            }
+        }
+        best.map(|b| b.1)
+    }
+
+    /// Puts shape `s` drags a stretch of back to `from`, then moves that stretch by `d` (or, with
+    /// `bend`, pulls a curve's stretch into a bend).
+    pub(crate) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
+        let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
+        (v.prim, v.paths) = from.clone();
+        if d == [0.0, 0.0] {
+            return;
+        }
+        if let Prim::Bezier { anchors, closed } = &mut v.prim {
+            if bend {
+                crate::bezier::bend_piece(anchors, *closed, s.piece, s.t, d);
+            } else {
+                crate::bezier::shift_piece(anchors, *closed, s.piece, d);
+            }
+            v.paths = v.prim.paths();
+        } else if let Some(line) = v.paths.get_mut(s.path) {
+            let n = line.pts.len();
+            for k in [s.piece, (s.piece + 1) % n] {
+                let q = &mut line.pts[k];
+                *q = [q[0] + d[0], q[1] + d[1]];
+            }
+            v.prim = Prim::Free;
+        }
     }
 
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed

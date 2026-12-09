@@ -81,6 +81,12 @@ pub enum Drag {
     },
     /// A tab of the toolpath form being slid along its shape.
     Tab(usize),
+    /// A stretch of line dragged whole with the node tool, from `start`; `from` is the shape as it was.
+    Stretch {
+        stretch: crate::nodes::Stretch,
+        start: P,
+        from: Box<(Prim, Vec<Path>)>,
+    },
     /// A box drawn with the node tool to pick the curve points inside it.
     NodeBox(Pos2),
 }
@@ -1181,7 +1187,15 @@ impl App {
                 }
                 return;
             }
-            self.selected = pointer.and_then(|p| self.pick(p)).into_iter().collect();
+            let hit = pointer.and_then(|p| self.pick(p));
+            // Shift adds a shape to those being edited, so its points can be picked with theirs.
+            if response.ctx.input(|i| i.modifiers.shift) {
+                if let Some(id) = hit.filter(|id| !self.selected.contains(id)) {
+                    self.selected.push(id);
+                }
+                return;
+            }
+            self.selected = hit.into_iter().collect();
             self.picked_nodes.clear();
             return;
         }
@@ -1238,6 +1252,37 @@ impl App {
                 self.view2d.drag = Drag::None;
             }
             return;
+        }
+        // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
+        if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.view2d.drag.clone(), pointer) {
+            let keys = response.ctx.input(|i| i.modifiers);
+            let now = self.to_world(p);
+            let mut d = [now[0] - start[0], now[1] - start[1]];
+            if keys.shift {
+                d[if d[0].abs() > d[1].abs() { 1 } else { 0 }] = 0.0;
+            }
+            self.drag_stretch(stretch, &from, d, keys.alt);
+            if response.drag_stopped() {
+                self.view2d.drag = Drag::None;
+            }
+            return;
+        }
+        let point_near = |app: &App, p: Pos2| {
+            app.chosen_vectors()
+                .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
+                .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (app.to_screen(*q) - p).length() < 8.0))
+        };
+        if let Some((p, stretch)) = press.filter(|p| !point_near(self, *p)).and_then(|p| Some((p, self.stretch_under(p)?))) {
+            let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
+            if let Some(from) = from {
+                self.checkpoint();
+                self.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
+                return;
+            }
+        }
+        if response.hover_pos().is_some_and(|p| self.curve_part_at(p).is_none() && !point_near(self, p) && self.stretch_under(p).is_some())
+        {
+            response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         if let Some(p) = press {
             let on_shape = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Bezier { .. }))
