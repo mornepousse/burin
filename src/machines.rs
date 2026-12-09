@@ -51,7 +51,9 @@ fn machines_file() -> Option<std::path::PathBuf> {
 }
 
 /// What a machine finds wrong with the job and its toolpaths, in words.
-pub fn job_fits(m: &MachineProfile, job: &Job, toolpaths: &[&Toolpath]) -> Vec<String> {
+/// `clear` is the clearance height above the material, in the job's units: the material and it
+/// together have to fit under the machine's Z travel.
+pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
     let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
@@ -61,7 +63,11 @@ pub fn job_fits(m: &MachineProfile, job: &Job, toolpaths: &[&Toolpath]) -> Vec<S
             out.push(tf!("The material is {} mm in {}, past the machine's {} mm.", trim(size[k]), axis, trim(m.travel[k])));
         }
     }
-    let mut tools: Vec<String> = Vec::new();
+    let lifted = size[2] + mm(clear);
+    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + 1e-6 && lifted > m.travel[2] + 1e-6 {
+        out.push(tf!("The material and the clearance height above it take {} mm in Z, past the machine's {} mm.", trim(lifted), trim(m.travel[2])));
+    }
+    let mut tools: Vec<&crate::toolpath::Tool> = Vec::new();
     for t in toolpaths {
         let tool = &t.op.tool;
         let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
@@ -72,8 +78,8 @@ pub fn job_fits(m: &MachineProfile, job: &Job, toolpaths: &[&Toolpath]) -> Vec<S
         if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - 1e-6) || (high > 0.0 && tool.rpm > high + 1e-6)) {
             out.push(tf!("{}: the spindle speed ({} rpm) is outside the machine's {} to {} rpm.", t.op.name, trim(tool.rpm), trim(low), trim(high)));
         }
-        if !tools.contains(&tool.name) {
-            tools.push(tool.name.clone());
+        if !tools.iter().any(|t| t.same_cutter(tool)) {
+            tools.push(tool);
         }
     }
     if !m.tool_changer && tools.len() > 1 {
@@ -83,6 +89,14 @@ pub fn job_fits(m: &MachineProfile, job: &Job, toolpaths: &[&Toolpath]) -> Vec<S
 }
 
 impl App {
+    /// What the machine in use finds past it in what goes in the file: every visible toolpath of
+    /// the side shown (`only` None) or one toolpath. Empty without a machine.
+    pub(crate) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
+        let Some(m) = self.machine_in_use() else { return Vec::new() };
+        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i)).map(|(_, t)| t).collect();
+        job_fits(m, &self.doc.job, self.doc.machine.safe_z, &chosen)
+    }
+
     /// The machine in use, if one is.
     pub(crate) fn machine_in_use(&self) -> Option<&MachineProfile> {
         self.machine_chosen.and_then(|i| self.machines.get(i))
@@ -97,6 +111,22 @@ impl App {
         let Ok(kept) = serde_json::from_str::<Kept>(&text) else { return };
         self.machines = kept.machines;
         self.machine_chosen = kept.in_use.and_then(|n| self.machines.iter().position(|m| m.name == n));
+        // The machine in use writes with its own post processor, whatever was chosen last.
+        if let Some(m) = self.machine_in_use() {
+            let post = m.post.clone();
+            if let Some(k) = (0..crate::toolpath::POSTS.len() + self.loaded_posts.len()).find(|k| self.post_name(*k) == post) {
+                self.post_index = k;
+            }
+        }
+    }
+
+    /// `name`, or with a number after it when another machine has it already.
+    fn unused_name(&self, name: &str) -> String {
+        let taken = |n: &str| self.machines.iter().any(|m| m.name == n);
+        if !taken(name) {
+            return name.to_string();
+        }
+        (2..1000).map(|k| format!("{name} {k}")).find(|n| !taken(n)).unwrap_or_else(|| name.to_string())
     }
 
     pub fn remember_machines(&self) {
@@ -194,7 +224,7 @@ impl App {
                 if let Some(i) = self.machine_editing() {
                     if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
                         let mut m = self.machines[i].clone();
-                        m.name = tf!("{} (copy)", m.name);
+                        m.name = self.unused_name(&tf!("{} (copy)", m.name));
                         self.machines.push(m);
                         self.machine_edit = Some(self.machines.len() - 1);
                         self.remember_machines();
@@ -217,11 +247,15 @@ impl App {
                         match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Vec<MachineProfile>>(&t).map_err(|e| e.to_string())) {
                             Ok(list) => {
                                 let n = list.len();
+                                // One of the same name is replaced; the one in use takes its new post processor.
                                 for m in list {
                                     match self.machines.iter_mut().find(|x| x.name == m.name) {
                                         Some(x) => *x = m,
                                         None => self.machines.push(m),
                                     }
+                                }
+                                if let Some(c) = self.machine_chosen {
+                                    self.use_machine(c);
                                 }
                                 self.remember_machines();
                                 self.status = tf!("{} machines read.", n);
@@ -251,6 +285,10 @@ impl App {
                 ui.label(tr("Name"));
                 ui.add(egui::TextEdit::singleline(&mut m.name).desired_width(180.0));
             });
+            // Machines are found again by their name: each needs its own.
+            if m.name.trim().is_empty() || self.machines.iter().enumerate().any(|(k, o)| k != i && o.name == m.name) {
+                ui.label(RichText::new(tr("Give this machine a name of its own: machines are found again by their name.")).size(11.5).color(theme::WARNING));
+            }
             crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
             egui::ComboBox::from_id_salt("machine-post").selected_text(m.post.clone()).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
                 for p in &posts {
@@ -259,14 +297,16 @@ impl App {
             });
             if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files...")).on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too.")).clicked() {
                 if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
-                    // Loading one doesn't change what the machine in use writes with.
+                    // The machine being edited takes the first one loaded; the one in use, if
+                    // another, keeps writing with its own.
                     let (before, first_new) = (self.post_index, crate::toolpath::POSTS.len() + self.loaded_posts.len());
                     self.report_loaded_posts(files);
                     if self.loaded_posts.len() + crate::toolpath::POSTS.len() > first_new {
                         m.post = self.post_name(first_new);
                     }
-                    self.post_index = before;
-                    self.remember_posts();
+                    if self.machine_in_use().is_some() {
+                        self.post_index = before;
+                    }
                 }
             }
             crate::ui::icon_caps(ui, Icon::Measure, tr("Travel"));
@@ -312,18 +352,17 @@ impl App {
     /// What the machine in use says about the job: all fine, or what's past it.
     fn machine_checks(&mut self, ui: &mut Ui) {
         let Some(m) = self.machine_in_use().cloned() else {
-            ui.label(RichText::new(tr("No machine in use: the files use the post processor chosen when saving, and the time is the usual estimate.")).size(12.0).color(theme::MUTED()));
+            ui.label(RichText::new(tr("No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.")).size(12.0).color(theme::MUTED()));
             return;
         };
-        if crate::ui::worded_button(ui, true, Icon::SaveTp, tr("Choose a post processor instead")).on_hover_text(tr("No machine in use: the files take the post processor chosen in Machine files.")).clicked() {
+        if crate::ui::worded_button(ui, true, Icon::SaveTp, tr("Choose a post processor instead")).on_hover_text(tr("No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.")).clicked() {
             self.machine_chosen = None;
             self.pick_machine = false;
             self.remember_machines();
             return;
         }
         crate::ui::icon_caps(ui, Icon::Validate, &tf!("This job on {}", m.name));
-        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
-        let problems = job_fits(&m, &self.doc.job, &chosen);
+        let problems = self.machine_problems(None);
         if problems.is_empty() {
             ui.label(RichText::new(tr("The job and its visible toolpaths fit this machine.")).size(12.0).color(Color32::from_rgb(120, 214, 140)));
         }
@@ -346,10 +385,13 @@ mod tests {
         let mut job = Job::default();
         job.units = Units::Mm;
         (job.width, job.height, job.thickness) = (400.0, 150.0, 18.0);
-        let said = job_fits(&m, &job, &[]);
+        let said = job_fits(&m, &job, 0.0, &[]);
         assert_eq!(said.len(), 1, "{said:?}");
         assert!(said[0].contains("400") && said[0].contains("X"));
         m.travel[0] = 0.0;
-        assert!(job_fits(&m, &job, &[]).is_empty(), "0 isn't checked");
+        assert!(job_fits(&m, &job, 0.0, &[]).is_empty(), "0 isn't checked");
+        // The material fits in Z, but not with the clearance height above it.
+        let said = job_fits(&m, &job, 50.0, &[]);
+        assert!(said.len() == 1 && said[0].contains("68"), "{said:?}");
     }
 }

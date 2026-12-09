@@ -3623,8 +3623,7 @@ impl App {
             return None;
         }
         let first = tools.first()?;
-        let same = |t: &toolpath::Tool| t.kind == first.kind && t.metric == first.metric && (t.dia - first.dia).abs() < 1e-6 && (t.angle - first.angle).abs() < 1e-6;
-        let other = tools.iter().find(|t| !same(t))?;
+        let other = tools.iter().find(|t| !t.same_cutter(first))?;
         Some(tf!(
             "This post processor can't change tool, and these toolpaths use more than one:\n\n{}\n{}\n\nThe machine would cut them all with the first. Untick \"Output all visible toolpaths to one file\" and save each tool's toolpaths separately.",
             first.name, other.name
@@ -3756,9 +3755,10 @@ impl App {
     /// A toolpath's machining time, counting the slower corners when they're asked for.
     pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         let moves = toolpath::working_moves(&t.moves);
+        // The moves are in the job's units: the tool's rates too.
+        let tool = &t.op.tool.in_units(self.doc.job.units == Units::Mm);
         // The machine in use: its own fast moves, fastest cut and acceleration, in the job's units.
         if let Some((rapid, max_feed, accel)) = self.machine_rates() {
-            let tool = &t.op.tool;
             let seconds = if self.corner_slow && t.kept_steps.is_none() {
                 let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.corner_share, toolpath::CORNER_REACH);
                 toolpath::estimate_moving(&split, tool, rapid, max_feed, accel, t.op.dwell, Some(&slow))
@@ -3768,10 +3768,10 @@ impl App {
             return seconds;
         }
         if self.corner_slow && t.kept_steps.is_none() {
-            let (split, slow) = toolpath::slow_corners(moves, t.op.tool.dia, self.corner_share, toolpath::CORNER_REACH);
-            return toolpath::estimate_with(&split, &t.op.tool, rapid, t.op.dwell, Some(&slow));
+            let (split, slow) = toolpath::slow_corners(moves, tool.dia, self.corner_share, toolpath::CORNER_REACH);
+            return toolpath::estimate_with(&split, tool, rapid, t.op.dwell, Some(&slow));
         }
-        toolpath::estimate_seconds(moves, &t.op.tool, rapid, t.op.dwell)
+        toolpath::estimate_seconds(moves, tool, rapid, t.op.dwell)
     }
 
     /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second

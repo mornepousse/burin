@@ -1282,6 +1282,10 @@ impl App {
                 self.report_loaded_posts(files);
             }
         }
+        if entry(ui, "CNC Machines...", true, None) {
+            self.right = RightMode::Machines;
+            self.right_open = true;
+        }
         if entry(ui, "Save Toolpaths...", true, None) {
             self.right = RightMode::Save;
             self.right_open = true;

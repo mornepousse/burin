@@ -200,7 +200,8 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         .toolpaths
         .iter()
         .enumerate()
-        .filter(|(i, t)| only.map_or(t.visible, |o| o == *i) && !t.moves.is_empty())
+        // The same toolpaths as the file: the visible ones of the side shown, or one.
+        .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i) && !t.moves.is_empty())
         .flat_map(|(_, t)| {
             let mut found = check_toolpath(t, &app.doc.job, &machine);
             found.extend(file_follows(app, t));
@@ -209,10 +210,7 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         .collect();
     // What the machine in use can't do: material past its travel, feeds and speeds past its own.
     if let Some(m) = app.machine_in_use() {
-        let checked: Vec<&Toolpath> = app.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible, |o| o == *i) && !t.moves.is_empty()).map(|(_, t)| t).collect();
-        if !checked.is_empty() {
-            out.extend(crate::machines::job_fits(m, &app.doc.job, &checked).into_iter().map(|text| Finding { level: Level::Check, toolpath: m.name.clone(), text }));
-        }
+        out.extend(app.machine_problems(only).into_iter().map(|text| Finding { level: Level::Check, toolpath: m.name.clone(), text }));
     }
     out.sort_by_key(|f| f.level);
     out

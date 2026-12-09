@@ -2144,9 +2144,9 @@ impl App {
                 note(ui, crate::i18n::tr("Laid out like your own PlanetCNC file, in millimetres."));
             }
             // The machine in use: the post processor it writes with and what it finds past it.
-            if let Some(m) = self.machine_in_use().cloned() {
-                let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
-                let problems = crate::machines::job_fits(&m, &self.doc.job, &chosen).len();
+            if self.machine_in_use().is_some() {
+                // What goes in this file: all visible, or the selected toolpath.
+                let problems = self.machine_problems(if self.one_file { None } else { self.selected_tp }).len();
                 let mut line = tf!("Written with {}.", self.post_name(self.post_index));
                 if problems > 0 {
                     line = tf!("{} Past the machine: {} (see CNC machines).", line, problems);
@@ -2244,7 +2244,8 @@ impl App {
         }
         let first_new = POSTS.len() + self.loaded_posts.len();
         let (added, failed) = self.load_posts(files);
-        if added > 0 {
+        // Chosen at once, unless a CNC machine is in use: it keeps writing with its own.
+        if added > 0 && self.machine_in_use().is_none() {
             self.post_index = first_new;
             self.remember_posts();
         }

@@ -58,7 +58,7 @@ impl App {
         }
         let first = self.doc.toolpaths[chosen[0]].clone();
         let tool = &first.op.tool;
-        let same = |t: &toolpath::Tool| t.kind == tool.kind && t.metric == tool.metric && (t.dia - tool.dia).abs() < 1e-6 && (t.angle - tool.angle).abs() < 1e-6;
+        let same = |t: &toolpath::Tool| t.same_cutter(tool);
         if !chosen.iter().all(|i| same(&self.doc.toolpaths[*i].op.tool)) {
             return Err(tr("All the toolpaths to merge must use the same tool. The visible ones don't.").into());
         }

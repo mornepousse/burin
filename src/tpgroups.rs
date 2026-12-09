@@ -375,10 +375,7 @@ impl App {
 /// the same cutter and the same rates.
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
     let (s, t) = (&a.op.tool, &b.op.tool);
-    s.kind == t.kind
-        && s.metric == t.metric
-        && (s.dia - t.dia).abs() < 1e-9
-        && (s.angle - t.angle).abs() < 1e-9
+    s.same_cutter(t)
         && (s.feed - t.feed).abs() < 1e-9
         && (s.plunge - t.plunge).abs() < 1e-9
         && (s.rpm - t.rpm).abs() < 1e-9
@@ -650,5 +647,5 @@ const IMPROVING_ROUNDS: usize = 6;
 
 /// Whether two tools are the same cutter: kind, diameter, angle and units.
 pub(crate) fn same_tool(a: &crate::toolpath::Tool, b: &crate::toolpath::Tool) -> bool {
-    a.kind == b.kind && a.metric == b.metric && (a.dia - b.dia).abs() < 1e-9 && (a.angle - b.angle).abs() < 1e-9
+    a.same_cutter(b)
 }

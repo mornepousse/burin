@@ -4053,7 +4053,7 @@ fn the_menus_have_all_their_entries() {
         ("File", &["Close", "Increment and Save", "Import", "Export", "Recent Files", "Print..."][..]),
         ("Edit", &["Selection", "Align Selected Objects", "Join Vectors", "Curve Fit Vectors", "Snap Options", "Preferences..."][..]),
         ("Model", &["Create Component", "Export as STL", "Sculpt Visible Model", "Selected Component Properties"][..]),
-        ("Toolpaths", &["Toolpath Drawing", "Preview Simulation Quality", "Templates", "Install Post Processor..."][..]),
+        ("Toolpaths", &["Toolpath Drawing", "Preview Simulation Quality", "Templates", "Install Post Processor...", "CNC Machines..."][..]),
         ("View", &["Guide Lines", "Refresh 2D View", "Draw Origin", "Save Shaded Image"][..]),
         ("Help", &["Keyboard Shortcuts", "Help Contents", "About"][..]),
     ] {
@@ -9860,6 +9860,31 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.state_mut().use_machine(0);
     assert_eq!(h.state().post_index, 3);
     assert!(h.state().status.contains("isn't loaded"), "{}", h.state().status);
+    // Duplicating twice gives each copy a name of its own; a name already taken is pointed out.
+    h.state_mut().machine_edit = Some(0);
+    h.state_mut().right = RightMode::Machines;
+    h.run();
+    click(&mut h, "Duplicate");
+    h.state_mut().machine_edit = Some(0);
+    h.run();
+    click(&mut h, "Duplicate");
+    let names: Vec<String> = h.state().machines.iter().map(|m| m.name.clone()).collect();
+    assert_eq!(names, ["Machine 1", "Machine 1 (copy)", "Machine 1 (copy) 2"]);
+    h.state_mut().machines[2].name = "Machine 1".into();
+    h.run();
+    h.get_by_label_contains("a name of its own");
+    h.state_mut().machines.truncate(1);
+    h.state_mut().machine_edit = Some(0);
+    // Loading post processor files leaves the machine in use writing with its own.
+    h.state_mut().machines[0].post = other.clone();
+    h.state_mut().use_machine(0);
+    let dir = std::env::temp_dir().join(format!("burin-machine-pp-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let pp = dir.join("mine.pp");
+    std::fs::write(&pp, "POST_NAME = \"Mine (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nVAR X_POSITION = [X|C| X|1.3]\nVAR Y_POSITION = [Y|C| Y|1.3]\nVAR Z_POSITION = [Z|C| Z|1.3]\nbegin HEADER\n\"G21\"\nbegin RAPID_MOVE\n\"G0 [X] [Y] [Z]\"\nbegin FEED_MOVE\n\"G1 [X] [Y] [Z]\"\n").unwrap();
+    h.state_mut().report_loaded_posts(vec![pp]);
+    assert!(!h.state().loaded_posts.is_empty(), "{:?}", h.state().message);
+    assert_eq!(h.state().post_index, 3, "still the machine's own");
     // Deleting it leaves no machine in use.
     h.run();
     click(&mut h, "Delete");

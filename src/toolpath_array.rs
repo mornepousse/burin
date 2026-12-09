@@ -250,5 +250,5 @@ impl App {
 
 /// Whether two tools are the same cutter, so their cuts can share one toolpath.
 fn same_cutter(a: &toolpath::Tool, b: &toolpath::Tool) -> bool {
-    a.kind == b.kind && a.metric == b.metric && (a.dia - b.dia).abs() < 1e-6 && (a.angle - b.angle).abs() < 1e-6
+    a.same_cutter(b)
 }

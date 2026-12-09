@@ -67,6 +67,12 @@ impl Tool {
         }
     }
 
+    /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that
+    /// asks whether toolpaths share a tool (groups, merging, copies, tool changes) asks this.
+    pub fn same_cutter(&self, other: &Tool) -> bool {
+        self.kind == other.kind && self.metric == other.metric && (self.dia - other.dia).abs() < 1e-6 && (self.angle - other.angle).abs() < 1e-6
+    }
+
     /// The same tool with its numbers in millimetres or in inches.
     pub fn in_units(&self, metric: bool) -> Tool {
         let mut t = self.clone();
