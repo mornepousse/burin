@@ -2411,4 +2411,7 @@ pub const FR: &[(&str, &str)] = &[
     ("The spindle speed ({} rpm) is outside the machine's {} to {} rpm.", "La vitesse de broche ({} tr/min) sort des {} à {} tr/min de la machine."),
     ("The spindle's slowest speed is above its fastest.", "La vitesse de broche la plus lente dépasse la plus rapide."),
     ("The fastest cut is quicker than the fast moves: fast moves are usually the quickest.", "L'avance maximale dépasse les déplacements rapides : d'habitude, ce sont eux les plus rapides."),
+    ("Comes with Burin, written from the controller's documentation: try the first file in the air above the material.", "Fourni avec Burin, écrit d'après la documentation du contrôleur : essayez le premier fichier en l'air au-dessus du matériau."),
+    ("Save a copy to adapt...", "Enregistrer une copie à adapter..."),
+    ("Writes this post processor as a .pp file you can edit, and adds it to the list.", "Écrit ce post-processeur dans un fichier .pp modifiable, et l'ajoute à la liste."),
 ];

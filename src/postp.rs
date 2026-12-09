@@ -315,7 +315,7 @@ fn is_known_field(token: &str) -> bool {
     matches!(
         token,
         "I" | "J" | "IA" | "JA" | "R" | "X" | "Y" | "Z" | "XH" | "YH" | "ZH" | "F" | "FC" | "FP" | "S" | "N" | "T" | "SAFEZ" | "DWELL" | "XMIN" | "XMAX" | "YMIN" | "YMAX" | "ZMIN" | "ZMAX" | "XLENGTH" | "YLENGTH" | "ZLENGTH"
-            | "TP_FILENAME" | "TP_DIR" | "TP_EXT" | "PATHNAME" | "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" | "TOOLNAME" | "TOOL_NAME" | "TOOL_DIAMETER" | "DATE" | "TIME" | "PRODUCT" | "FILE_NOTES" | "TOOLPATH_NOTES" | "TOOL_NOTES" | "UNITS"
+            | "TP_FILENAME" | "TP_DIR" | "TP_EXT" | "PATHNAME" | "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" | "TOOLNAME" | "TOOL_NAME" | "TOOL_DIAMETER" | "DATE" | "TIME" | "PRODUCT" | "FILE_NOTES" | "TOOLPATH_NOTES" | "TOOL_NOTES" | "UNITS" | "UNIT_CODE" | "G64"
     )
 }
 
@@ -327,6 +327,10 @@ pub struct PostJob<'a> {
     pub z_shift: f64,
     /// Multiplies every length, when the file's unit differs from the job's.
     pub scale: f64,
+    /// The file is written in millimetres (else in inches): the file's own unit, or the job's.
+    pub metric: bool,
+    /// LinuxCNC's corner tolerance, in the file's unit, when asked for: Burin's own `[G64]` field.
+    pub blend: Option<f64>,
     pub size: [f64; 3],
     pub home: [f64; 3],
     pub safe_z: f64,
@@ -457,7 +461,11 @@ impl Writer<'_> {
             "DATE" => self.job.date.clone(),
             "TIME" => self.job.time.clone(),
             "PRODUCT" => "Burin".to_string(),
-            "UNITS" => if self.def.metric == Some(false) { "inch".to_string() } else { "mm".to_string() },
+            "UNITS" => if self.job.metric { "mm".to_string() } else { "inch".to_string() },
+            // Burin's own fields: LinuxCNC's corner tolerance, when asked for in Machine files,
+            "G64" => self.job.blend.map_or(String::new(), |p| format!("G64 P{p:.4}")),
+            // and the code that sets the file's unit, for files written in the job's.
+            "UNIT_CODE" => if self.job.metric { "G21".to_string() } else { "G20".to_string() },
             _ => String::new(),
         };
         self.substituted(&text)
@@ -514,6 +522,11 @@ impl Writer<'_> {
                     }
                 }
                 text.push_str(rest);
+                // A line made only of fields that had nothing to say (a corner tolerance not asked
+                // for) goes; a line left empty on purpose stays.
+                if text.trim().is_empty() && !line.trim().is_empty() {
+                    continue;
+                }
                 self.out.push_str(&text);
                 self.out.push_str(&self.def.line_ending);
             }
@@ -657,9 +670,13 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
                 continue;
             }
         };
-        w.at = m.p;
         let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
         let rise = m.p[2] - before[2];
+        // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
+        if flat < 1e-9 && rise.abs() < 1e-9 && i > 0 {
+            continue;
+        }
+        w.at = m.p;
         if m.rapid {
             if flat < 1e-9 && rise < 0.0 && !w.def.rapid_plunge {
                 w.rate = tool.plunge;
@@ -792,6 +809,8 @@ begin FOOTER
             origin: [0.0, 0.0],
             z_shift: 0.0,
             scale: 1.0,
+            metric: true,
+            blend: None,
             size: [100.0, 50.0, 10.0],
             home: [0.0, 0.0, 20.0],
             safe_z: 5.0,

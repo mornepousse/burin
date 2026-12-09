@@ -2102,17 +2102,20 @@ impl App {
                 }
             }
             let by_machine = self.machine_chosen.is_some() || self.pick_machine;
-            let total = POSTS.len() + self.loaded_posts.len();
-            self.post_index = self.post_index.min(total - 1);
+            self.post_index = self.post_index.min(self.post_count() - 1);
             if !by_machine {
                 let before = self.post_index;
-                let names: Vec<String> = (0..total).map(|i| self.post_name(i)).collect();
-                egui::ComboBox::from_id_salt("post").selected_text(names[self.post_index].clone()).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
-                    for (i, name) in names.iter().enumerate() {
-                        if i == POSTS.len() {
+                // Burin's own formats, those that come with it as files, then the person's files.
+                let rows: Vec<(usize, String, bool)> = self.post_order().into_iter().map(|i| (i, self.post_name(i), self.is_loaded_post(i))).collect();
+                egui::ComboBox::from_id_salt("post").selected_text(self.post_name(self.post_index)).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
+                    let mut group = 0;
+                    for (i, name, loaded) in &rows {
+                        let now = if *i < POSTS.len() { 0 } else if *loaded { 2 } else { 1 };
+                        if now != group {
                             ui.separator();
+                            group = now;
                         }
-                        ui.selectable_value(&mut self.post_index, i, name.as_str());
+                        ui.selectable_value(&mut self.post_index, *i, name.as_str());
                     }
                 });
                 if self.post_index != before {
@@ -2153,7 +2156,7 @@ impl App {
                 }
                 note(ui, &line);
             }
-            if let Some(def) = self.post_index.checked_sub(POSTS.len()).and_then(|k| self.loaded_posts.get(k)) {
+            if let Some(def) = self.post_def(self.post_index) {
                 let unit = match def.metric {
                     Some(true) => crate::i18n::tr("millimetres").to_string(),
                     Some(false) => crate::i18n::tr("inches").to_string(),
@@ -2167,6 +2170,9 @@ impl App {
                     crate::i18n::tr("This file doesn't say how to write arcs, so curves stay short straight lines.")
                 }.to_string()];
                 lines.extend(def.notes.iter().cloned());
+                if !self.is_loaded_post(self.post_index) {
+                    lines.push(crate::i18n::tr("Comes with Burin, written from the controller's documentation: try the first file in the air above the material.").to_string());
+                }
                 for line in &lines {
                     note(ui, line);
                 }
@@ -2186,7 +2192,11 @@ impl App {
                             self.report_loaded_posts(files);
                         }
                     }
-                    if self.post_index >= POSTS.len() && crate::ui::worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove this post processor")).clicked() {
+                    // One that comes with Burin can be saved as a file to adapt, which then joins the list.
+                    if self.post_def(self.post_index).is_some() && !self.is_loaded_post(self.post_index) && crate::ui::worded_button(ui, true, Icon::Save, crate::i18n::tr("Save a copy to adapt...")).on_hover_text(crate::i18n::tr("Writes this post processor as a .pp file you can edit, and adds it to the list.")).clicked() {
+                        self.save_post_copy();
+                    }
+                    if self.is_loaded_post(self.post_index) && crate::ui::worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove this post processor")).clicked() {
                         self.remove_selected_post();
                     }
                 });
@@ -2203,7 +2213,7 @@ impl App {
                     ui.label("%");
                 });
             });
-            if crate::toolpath::post_takes_blend(self.post_index) {
+            if self.post_takes_blend() {
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut self.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."));
                 });
@@ -2237,6 +2247,24 @@ impl App {
     }
 
     /// Loads post processor files and says plainly how it went.
+    /// Writes the post processor that comes with Burin, chosen in the list, as a file of the
+    /// person's own under another name, and loads it.
+    pub(crate) fn save_post_copy(&mut self) {
+        let name = self.post_name(self.post_index);
+        let Some(text) = crate::postlib::text_of(&name) else { return };
+        let ext = self.post_extension(self.post_index);
+        let file_name = format!("{}.pp", name.split(" (").next().unwrap_or("post").replace([' ', '/'], "-"));
+        let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp"]).set_file_name(&file_name).save_file() else { return };
+        // Its own name, so the list tells it from the one it was copied from.
+        let own = tf!("{} (copy)", name.replace(&format!(" (*.{ext})"), ""));
+        let text = crate::postlib::renamed(text, &format!("{own} (*.{ext})"));
+        if let Err(e) = crate::platform::write(&path, text) {
+            self.message = Some(tf!("Could not write {}: {e}", path.display()));
+            return;
+        }
+        self.report_loaded_posts(vec![path]);
+    }
+
     pub(crate) fn report_loaded_posts(&mut self, files: Vec<std::path::PathBuf>) {
         if files.is_empty() {
             self.message = Some(crate::i18n::tr("That folder has no .pp files.").into());

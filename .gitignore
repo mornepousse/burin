@@ -11,6 +11,8 @@
 *.nc
 *.tap
 *.pp
+# Except the post processors that come with Burin, written for it.
+!/assets/posts/*.pp
 *.dxf
 *.svg
 dist

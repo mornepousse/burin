@@ -135,7 +135,7 @@ impl App {
         // The machine in use writes with its own post processor, whatever was chosen last.
         if let Some(m) = self.machine_in_use() {
             let post = m.post.clone();
-            if let Some(k) = (0..crate::toolpath::POSTS.len() + self.loaded_posts.len()).find(|k| self.post_name(*k) == post) {
+            if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
                 self.post_index = k;
             }
         }
@@ -169,7 +169,7 @@ impl App {
         let post = m.post.clone();
         self.machine_chosen = Some(i);
         self.pick_machine = true;
-        if let Some(k) = (0..crate::toolpath::POSTS.len() + self.loaded_posts.len()).find(|k| self.post_name(*k) == post) {
+        if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
             self.post_index = k;
             self.remember_posts();
             if self.is_planetcnc() {
@@ -298,7 +298,7 @@ impl App {
     }
 
     fn machine_form(&mut self, ui: &mut Ui, i: usize) {
-        let posts: Vec<String> = (0..crate::toolpath::POSTS.len() + self.loaded_posts.len()).map(|k| self.post_name(k)).collect();
+        let posts: Vec<String> = self.post_order().into_iter().map(|k| self.post_name(k)).collect();
         let mut m = self.machines[i].clone();
         crate::ui::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -322,7 +322,7 @@ impl App {
                     // another, keeps writing with its own.
                     let (before, first_new) = (self.post_index, crate::toolpath::POSTS.len() + self.loaded_posts.len());
                     self.report_loaded_posts(files);
-                    if self.loaded_posts.len() + crate::toolpath::POSTS.len() > first_new {
+                    if self.is_loaded_post(first_new) {
                         m.post = self.post_name(first_new);
                     }
                     if self.machine_in_use().is_some() {

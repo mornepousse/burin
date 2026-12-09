@@ -2184,17 +2184,51 @@ fn post_list_file() -> Option<PathBuf> {
 impl App {
     /// The name of an entry in the machine file list.
     pub fn post_name(&self, i: usize) -> String {
-        match i.checked_sub(toolpath::POSTS.len()) {
-            None => toolpath::POSTS[i].0.to_string(),
-            Some(k) => self.loaded_posts.get(k).map_or_else(|| toolpath::POSTS[0].0.to_string(), |p| p.name.clone()),
+        match (toolpath::POSTS.get(i), self.post_def(i)) {
+            (Some(p), _) => p.0.to_string(),
+            (None, Some(def)) => def.name.clone(),
+            (None, None) => toolpath::POSTS[0].0.to_string(),
         }
     }
 
     pub fn post_extension(&self, i: usize) -> String {
-        match i.checked_sub(toolpath::POSTS.len()) {
-            None => toolpath::POSTS[i].1.to_string(),
-            Some(k) => self.loaded_posts.get(k).map_or_else(|| toolpath::POSTS[0].1.to_string(), |p| p.extension.clone()),
+        match (toolpath::POSTS.get(i), self.post_def(i)) {
+            (Some(p), _) => p.1.to_string(),
+            (None, Some(def)) => def.extension.clone(),
+            (None, None) => toolpath::POSTS[0].1.to_string(),
         }
+    }
+
+    /// How many entries the machine file list has: the formats written by Burin's own code, the
+    /// files the person loaded, then the post processor files that come with Burin.
+    pub fn post_count(&self) -> usize {
+        toolpath::POSTS.len() + self.loaded_posts.len() + crate::postlib::library().len()
+    }
+
+    /// The post processor file behind entry `i`: one the person loaded or one that comes with
+    /// Burin. None for the formats written by Burin's own code.
+    pub fn post_def(&self, i: usize) -> Option<&crate::postp::PostDef> {
+        let k = i.checked_sub(toolpath::POSTS.len())?;
+        self.loaded_posts.get(k).or_else(|| crate::postlib::library().get(k - self.loaded_posts.len()))
+    }
+
+    /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
+    /// Burin writes itself, or a post processor file with the `[G64]` field.
+    pub fn post_takes_blend(&self) -> bool {
+        toolpath::post_takes_blend(self.post_index) || self.post_def(self.post_index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
+    }
+
+    /// Whether entry `i` is a file the person loaded (and so can take out of the list).
+    pub fn is_loaded_post(&self, i: usize) -> bool {
+        i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.loaded_posts.len())
+    }
+
+    /// The entries in the order the list shows them: Burin's own formats, those that come with it
+    /// as files, then the person's.
+    pub fn post_order(&self) -> Vec<usize> {
+        let own = toolpath::POSTS.len();
+        let loaded = own..own + self.loaded_posts.len();
+        (0..own).chain(loaded.end..self.post_count()).chain(loaded).collect()
     }
 
     /// Adds post processor files. Returns how many loaded, and why the others didn't.
@@ -2269,8 +2303,7 @@ impl App {
                 self.loaded_posts.push(def);
             }
         }
-        let total = toolpath::POSTS.len() + self.loaded_posts.len();
-        if let Some(i) = (0..total).find(|i| self.post_name(*i) == chosen) {
+        if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
             self.post_index = i;
             self.output_arcs = self.is_planetcnc();
         }
@@ -3618,7 +3651,7 @@ impl App {
 
     /// When the post processor can't change tool and these need more than one.
     pub(crate) fn tool_change_problem(&self, tools: &[&toolpath::Tool]) -> Option<String> {
-        let def = self.post_index.checked_sub(toolpath::POSTS.len()).and_then(|i| self.loaded_posts.get(i))?;
+        let def = self.post_def(self.post_index)?;
         if def.can_change_tool() {
             return None;
         }
@@ -3792,7 +3825,7 @@ impl App {
     pub(crate) fn output_space(&self) -> (P, f64, f64) {
         let j = &self.doc.job;
         let job_metric = j.units == Units::Mm;
-        let scale = if let Some(def) = self.post_index.checked_sub(toolpath::POSTS.len()).and_then(|i| self.loaded_posts.get(i)) {
+        let scale = if let Some(def) = self.post_def(self.post_index) {
             match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
                 (false, true) => 25.4,
@@ -3851,7 +3884,7 @@ impl App {
             .map(|(t, (moves, steps, slow))| toolpath::PostPath { name: t.op.name.as_str(), tool: &t.op.tool, moves: moves.as_slice(), dwell: t.op.dwell, steps: steps.as_deref(), notes: t.op.notes.as_str(), slow: slow.as_ref() })
             .collect();
         let j = &self.doc.job;
-        if let Some(def) = self.post_index.checked_sub(toolpath::POSTS.len()).and_then(|i| self.loaded_posts.get(i)) {
+        if let Some(def) = self.post_def(self.post_index) {
             let job_metric = j.units == Units::Mm;
             let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
                 (true, false) => 1.0 / 25.4,
@@ -3863,6 +3896,8 @@ impl App {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
+                metric: def.metric.unwrap_or(job_metric),
+                blend: (self.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) { self.blend_mm } else { self.blend_mm / 25.4 }),
                 size: [j.width, j.height, j.thickness],
                 home: machine.home,
                 safe_z: machine.safe_z,
@@ -3912,7 +3947,7 @@ impl App {
         };
         Some(toolpath::gcode(
             &items,
-            &toolpath::PostSettings { inches: !metric, origin: j.origin(), z_shift: if j.z_on_bed { j.thickness } else { 0.0 }, scale, arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }), blend: (self.blend && toolpath::post_takes_blend(self.post_index)).then_some(if metric { self.blend_mm } else { self.blend_mm / 25.4 }) },
+            &toolpath::PostSettings { inches: !metric, origin: j.origin(), z_shift: if j.z_on_bed { j.thickness } else { 0.0 }, scale, arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }), blend: (self.blend && self.post_takes_blend()).then_some(if metric { self.blend_mm } else { self.blend_mm / 25.4 }) },
         ))
     }
 

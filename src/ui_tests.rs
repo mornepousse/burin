@@ -9900,3 +9900,35 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert!(h.state().machines.is_empty());
     assert_eq!(h.state().machine_chosen, None);
 }
+
+/// The person asked for more post processors out of the box: the list carries those that come
+/// with Burin, after its own formats; one of them can be saved as a copy to adapt, not removed.
+#[test]
+fn post_processors_that_come_with_burin_are_in_the_list() {
+    let mut h = square_with_profile();
+    let names: Vec<String> = h.state().post_order().into_iter().map(|i| h.state().post_name(i)).collect();
+    for expected in ["LinuxCNC (*.ngc)", "Mach4 (*.tap)", "UCCNC (*.nc)", "FluidNC (*.nc)", "Masso G3 (*.nc)", "ShopBot (mm) (*.sbp)"] {
+        assert!(names.iter().any(|n| n == expected), "{expected} in {names:?}");
+    }
+    assert_eq!(names[..crate::toolpath::POSTS.len()], crate::toolpath::POSTS.map(|p| p.0.to_string()), "Burin's own first");
+    let linuxcnc = (0..h.state().post_count()).find(|i| h.state().post_name(*i) == "LinuxCNC (*.ngc)").unwrap();
+    h.state_mut().post_index = linuxcnc;
+    h.state_mut().right = RightMode::Save;
+    h.run();
+    h.get_by_label_contains("Comes with Burin");
+    h.get_by_label("Save a copy to adapt...");
+    assert!(h.query_by_label("Remove this post processor").is_none(), "it can't be taken out of the list");
+    h.get_by_label("Corner tolerance for LinuxCNC (G64 P)");
+    // Its file: LinuxCNC's own extension, in the job's unit.
+    assert_eq!(h.state().post_extension(linuxcnc), "ngc");
+    let text = h.state().gcode_text(None).unwrap();
+    let code = if h.state().doc.job.units == crate::app::Units::Mm { "G21" } else { "G20" };
+    assert!(text.contains(code) && text.contains("M30"), "{text}");
+    // A machine can take it too.
+    h.state_mut().right = RightMode::Machines;
+    h.run();
+    click(&mut h, "Add a machine");
+    h.state_mut().machines[0].post = "LinuxCNC (*.ngc)".into();
+    h.state_mut().use_machine(0);
+    assert_eq!(h.state().post_index, linuxcnc);
+}

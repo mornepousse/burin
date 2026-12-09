@@ -48,6 +48,7 @@ mod tpgroups;
 mod varcopy;
 mod filletmarks;
 mod machines;
+mod postlib;
 mod bezier;
 mod merge;
 mod curvefit;
@@ -1704,6 +1705,15 @@ fn open_state(app: &mut App, state: &str) {
             if state == "savemachine" {
                 app.right = RightMode::Save;
             }
+        }
+        // The machine file form with a post processor that comes with Burin.
+        "postlib" => {
+            app.load_sample();
+            app.view3d = false;
+            app.set_persona(app::Persona::Machining);
+            app.right_open = true;
+            app.right = RightMode::Save;
+            app.post_index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
         }
         "merge" => {
             app.load_sample();
