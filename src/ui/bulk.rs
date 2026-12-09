@@ -72,7 +72,7 @@ impl App {
                 None => groups.push(SimilarGroup { class, ids: vec![v.id] }),
             }
         }
-        groups.sort_by(|a, b| b.ids.len().cmp(&a.ids.len()));
+        groups.sort_by_key(|g| std::cmp::Reverse(g.ids.len()));
         groups
     }
 
