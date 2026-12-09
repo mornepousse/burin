@@ -1490,6 +1490,8 @@ pub struct App {
     pub time_open: bool,
     /// The no-go zones' window.
     pub no_go_open: bool,
+    /// The V-carve inlay's window, while open.
+    pub inlay_form: Option<crate::inlay::InlayForm>,
     pub edit_passes: bool,
     pub show_advanced: bool,
     pub message: Option<String>,
@@ -1984,6 +1986,7 @@ impl Default for App {
             about_open: false,
             time_open: false,
             no_go_open: false,
+            inlay_form: None,
             edit_passes: false,
             show_advanced: true,
             message: None,

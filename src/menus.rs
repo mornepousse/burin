@@ -1282,6 +1282,9 @@ impl App {
                 self.report_loaded_posts(files);
             }
         }
+        if entry(ui, "V-Carve Inlay...", true, None) {
+            self.open_inlay();
+        }
         if entry(ui, "No-Go Zones...", true, None) {
             self.no_go_open = true;
         }

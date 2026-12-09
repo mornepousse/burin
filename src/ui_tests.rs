@@ -10041,3 +10041,31 @@ fn a_toolpath_moves_to_another_sheet() {
     h.state_mut().do_undo();
     assert_eq!(h.state().doc.toolpaths[0].sheet, 0);
 }
+
+/// A V-carve inlay, as the person asked: the pocket on this sheet with its flat bottom, and the
+/// plug, turned over in a frame, on a new sheet, started lower by the glue gap.
+#[test]
+fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.state_mut().open_inlay();
+    h.run();
+    h.get_by_label("Make the pocket and the plug");
+    let mut form = h.state().inlay_form.clone().unwrap();
+    (form.pocket_depth, form.gap, form.margin) = (0.2, 0.1, 0.4);
+    h.state_mut().make_inlay(&form).unwrap();
+    let t = &h.state().doc.toolpaths;
+    assert_eq!(t.len(), 2);
+    let (pocket, plug) = (&t[0], &t[1]);
+    assert!(pocket.op.name.contains("pocket") && plug.op.name.contains("plug"));
+    assert_eq!((pocket.sheet, plug.sheet), (0, 1), "the plug on a sheet of its own");
+    let lowest = |t: &crate::app::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
+    assert!((lowest(pocket) + 0.2).abs() < 1e-6, "{}", lowest(pocket));
+    assert!((lowest(plug) + 0.3).abs() < 1e-6, "the gap then the pocket's depth: {}", lowest(plug));
+    // The plug's frame and turned-over square are on the new sheet; the plug cuts round the square.
+    let on_new: Vec<&crate::app::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
+    assert_eq!(on_new.len(), 2);
+    assert!(plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95), "nothing taken from the plug itself");
+    // Without a selection it says why.
+    h.state_mut().selected.clear();
+    assert!(h.state_mut().make_inlay(&form).unwrap_err().contains("Select"));
+}

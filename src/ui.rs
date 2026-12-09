@@ -4295,6 +4295,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.op_windows(&ctx);
         self.recalc_window(&ctx);
         self.no_go_window(&ctx);
+        self.inlay_window(&ctx);
         if self.tools_open {
             self.tool_list(&ctx);
         }

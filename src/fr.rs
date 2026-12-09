@@ -2459,4 +2459,23 @@ pub const FR: &[(&str, &str)] = &[
     // 3D roughing depth first.
     ("Depth first", "Profondeur d'abord"),
     ("Each separate area is roughed down to the bottom before the next, rather than every area at one level before the next level: far fewer moves across the model when its areas are apart.", "Chaque zone séparée est ébauchée jusqu'au fond avant la suivante, au lieu de toutes les zones à un niveau avant le niveau suivant : bien moins de trajets d'une zone à l'autre quand elles sont éloignées."),
+    // V-carve inlays.
+    ("V-Carve Inlay...", "Incrustation V-Carve..."),
+    ("V-Carve Inlay", "Incrustation V-Carve"),
+    ("Inlay", "Incrustation"),
+    ("Inlay {} pocket", "Incrustation {} poche"),
+    ("Inlay {} plug", "Incrustation {} bouchon"),
+    ("Select the closed shapes to inlay first.", "Sélectionnez d'abord les formes fermées à incruster."),
+    ("An inlay is carved with a V-bit: choose one.", "Une incrustation se grave avec une fraise en V : choisissez-en une."),
+    ("The glue gap has to be less than the pocket's depth, and the depth more than 0.", "L'espace pour la colle doit être inférieur à la profondeur de la poche, et la profondeur supérieure à 0."),
+    ("Inlay made: the pocket on this sheet, the plug on a new one, turned over.", "Incrustation faite : la poche sur cette feuille, le bouchon retourné sur une nouvelle."),
+    ("Inlay made: the pocket and, beside it, the plug turned over.", "Incrustation faite : la poche et, à côté, le bouchon retourné."),
+    ("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.", "Les deux moitiés d'une incrustation à partir des formes fermées sélectionnées : la poche, et le bouchon retourné à découper dans une autre planche puis à coller dedans."),
+    ("Choose a V-bit", "Choisir une fraise en V"),
+    ("Pocket depth", "Profondeur de poche"),
+    ("Glue gap", "Espace pour la colle"),
+    ("Frame around", "Cadre autour"),
+    ("The plug starts {} {} down, so that much is left under it for glue, and goes as deep as the pocket below that.", "Le bouchon commence {} {} plus bas, ce qui laisse autant de place pour la colle, et descend aussi profond que la poche en dessous."),
+    ("The plug on a sheet of its own", "Le bouchon sur sa propre feuille"),
+    ("Make the pocket and the plug", "Faire la poche et le bouchon"),
 ];

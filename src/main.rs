@@ -49,6 +49,7 @@ mod varcopy;
 mod filletmarks;
 mod machines;
 mod nogo;
+mod inlay;
 mod postlib;
 mod bezier;
 mod merge;
@@ -1785,6 +1786,13 @@ fn open_state(app: &mut App, state: &str) {
                 op.clearance_tool = Some(big);
                 op.more_clearance = vec![mid];
             }
+        }
+        // The V-carve inlay's window, the sample's circle selected.
+        "inlay" => {
+            app.load_sample();
+            app.view3d = false;
+            app.selected = app.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+            app.open_inlay();
         }
         "merge" => {
             app.load_sample();
