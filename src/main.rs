@@ -9,7 +9,7 @@
 // The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
 extern crate burin;
-use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, pcbin, pdfin, photo, planetcnc, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
+use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, pcbin, pdfin, photo, planetcnc, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
@@ -1086,7 +1086,7 @@ fn open_state(app: &mut App, state: &str) {
         }
         // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
         // with its form open.
-        "photo" | "photo3d" => {
+        "photo" | "photo3d" | "painted3d" | "plies3d" => {
             app.new_file();
             app.confirm_job();
             let file = std::env::temp_dir().join("burin-photo-sample.png");
@@ -1098,7 +1098,13 @@ fn open_state(app: &mut App, state: &str) {
                 app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
                 app.start_op(toolpath::OpKind::Photo);
                 app.calculate_op();
-                if state == "photo3d" {
+                // The same carving on a painted board, or on plies.
+                if state == "painted3d" {
+                    app.doc.job.layers = layers::BoardLayers::painted(app.doc.job.thickness);
+                } else if state == "plies3d" {
+                    app.doc.job.layers = layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
+                }
+                if state != "photo" {
                     app.right_open = true;
                     app.right = RightMode::Preview;
                     app.view3d = true;

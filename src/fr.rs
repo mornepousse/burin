@@ -2555,4 +2555,13 @@ pub const FR: &[(&str, &str)] = &[
     // Mouldings that find their profile.
     ("Find the profile among the shapes", "Trouver le profil parmi les formes"),
     ("Select the rails and the profile in any order: the profile is the open line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra.", "Sélectionnez les rails et le profil dans n'importe quel ordre : le profil est la ligne ouverte, ou la plus petite forme. La bande que creuse chaque rail s'affiche sur le dessin. Propre à Burin."),
+    // The board as layers in the carve preview.
+    ("The board", "La planche"),
+    ("one material", "une matière"),
+    ("painted", "peinte"),
+    ("plies", "en plis"),
+    ("Remove this layer", "Enlever cette couche"),
+    ("Add a layer", "Ajouter une couche"),
+    ("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.", "Des couches sur la planche, de haut en bas : la gravure montre le bois partout où elle les traverse. Propre à Burin."),
+    ("Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.", "Des couches qui se répètent jusqu'en bas, depuis le dessus : chaque coupe montre la couche qu'elle atteint. Propre à Burin."),
 ];

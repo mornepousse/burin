@@ -346,6 +346,10 @@ pub(crate) enum Pic {
     PhotoLightDeep,
     /// The direction of a photo V-carve's lines.
     LinesAcross,
+    /// A board seen from the side: all one material, a painted top, or plies.
+    BoardPlain,
+    BoardPainted,
+    BoardLaminated,
     /// Open lines: passes there and back; started from the nearer end.
     OpenThereAndBack,
     OpenEitherWay,
@@ -986,6 +990,21 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
 fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
+        Pic::BoardPlain | Pic::BoardPainted | Pic::BoardLaminated => {
+            // The board's edge, with a V cut down into it showing what lies below the top.
+            let wood = Color32::from_rgb(200, 160, 110);
+            let bands: Vec<(f32, f32, Color32)> = match pic {
+                Pic::BoardPainted => vec![(0.3, 0.4, Color32::from_rgb(60, 90, 170)), (0.4, 0.9, wood)],
+                Pic::BoardLaminated => (0..6).map(|k| (0.3 + k as f32 * 0.1, 0.4 + k as f32 * 0.1, if k % 2 == 0 { Color32::from_rgb(230, 200, 150) } else { Color32::from_rgb(130, 85, 50) })).collect(),
+                _ => vec![(0.3, 0.9, wood)],
+            };
+            for (top, bottom, colour) in bands {
+                p.rect_filled(Rect::from_two_pos(at(0.05, top), at(0.95, bottom)), 0.0, colour);
+            }
+            let notch = vec![at(0.35, 0.3), at(0.5, 0.7), at(0.65, 0.3)];
+            p.add(Shape::convex_polygon(notch, theme::PANEL(), Stroke::NONE));
+            rect(0.05, 0.3, 0.95, 0.9, s);
+        }
         Pic::ProfileRound => {
             line(&[(0.0, 0.85), (1.0, 0.85)], faint);
             arc(0.5, 0.85, 0.42, 180.0, 0.0, s);
@@ -3771,6 +3790,56 @@ impl App {
 
 
 
+    /// The board as layers in the carve preview: plain, a painted top, or plies, each layer's
+    /// thickness and colour. Burin's own extra.
+    fn board_layers_card(&mut self, ui: &mut Ui) {
+        use crate::layers::{BoardLayers, Coat, LayerKind};
+        let unit = self.doc.job.unit();
+        let thickness = self.doc.job.thickness;
+        let layers = &mut self.doc.job.layers;
+        let chosen = match layers.kind {
+            LayerKind::Plain => 0,
+            LayerKind::Painted => 1,
+            LayerKind::Laminated => 2,
+        };
+        ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
+        if let Some(k) = pictured_pills(ui, &[(Some(Pic::BoardPlain), crate::i18n::tr("one material")), (Some(Pic::BoardPainted), crate::i18n::tr("painted")), (Some(Pic::BoardLaminated), crate::i18n::tr("plies"))], chosen) {
+            *layers = match k {
+                1 if layers.kind != LayerKind::Painted => BoardLayers::painted(thickness),
+                2 if layers.kind != LayerKind::Laminated => BoardLayers::laminated(thickness),
+                0 => BoardLayers::default(),
+                _ => layers.clone(),
+            };
+        }
+        if layers.kind == LayerKind::Plain {
+            return;
+        }
+        explain(ui, if layers.kind == LayerKind::Painted { Pic::BoardPainted } else { Pic::BoardLaminated }, if layers.kind == LayerKind::Painted {
+            crate::i18n::tr("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.")
+        } else {
+            crate::i18n::tr("Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.")
+        });
+        let mut gone = None;
+        for (i, coat) in layers.coats.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                ui.color_edit_button_srgb(&mut coat.colour);
+                crate::ui::number(ui, &mut coat.thickness, 54.0);
+                coat.thickness = coat.thickness.max(0.0);
+                ui.label(unit);
+                if ui.small_button("×").on_hover_text(crate::i18n::tr("Remove this layer")).clicked() {
+                    gone = Some(i);
+                }
+            });
+        }
+        if let Some(i) = gone.filter(|_| layers.coats.len() > 1) {
+            layers.coats.remove(i);
+        }
+        if worded_button(ui, true, Icon::Layer, crate::i18n::tr("Add a layer")).clicked() {
+            let last = layers.coats.last().copied().unwrap_or(Coat { thickness: thickness / 20.0, colour: [200, 200, 200] });
+            layers.coats.push(Coat { colour: last.colour.map(|v| 255 - v), ..last });
+        }
+    }
+
     pub(crate) fn profile_cards(&mut self, ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str, tab: &mut usize) {
         // Burin's own layout: pills for the side and the direction, then what to leave on the wall.
         card(ui, |ui| {
@@ -4166,6 +4235,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
                     ui.color_edit_button_srgb(&mut self.doc.job.solid);
                 }
             });
+            self.board_layers_card(ui);
             ui.label(RichText::new(crate::i18n::tr("Cut areas")).size(12.0).color(MUTED()));
             let chosen = match self.machined {
                 Machined::Material => 0,

@@ -43,6 +43,8 @@ pub mod export;
 pub mod gcodein;
 #[path = "model3d/sweep.rs"]
 pub mod sweep;
+#[path = "model3d/layers.rs"]
+pub mod layers;
 pub mod fonts;
 #[path = "cam/photo.rs"]
 pub mod photo;

@@ -80,6 +80,9 @@ pub struct Job {
     pub solid: [u8; 3],
     /// How the wood looks in the carve preview: `None` means the solid colour.
     pub preview_material: Option<usize>,
+    /// The board as layers in the carve preview: coats of paint on top, or plies.
+    #[serde(default, skip_serializing_if = "crate::layers::BoardLayers::is_plain")]
+    pub layers: crate::layers::BoardLayers,
     /// Both sides of the material are cut.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub two_sided: bool,
@@ -105,6 +108,7 @@ impl Default for Job {
             material: None,
             solid: [122, 122, 62],
             preview_material: Some(0),
+            layers: Default::default(),
             two_sided: false,
             flip_around_y: false,
         }

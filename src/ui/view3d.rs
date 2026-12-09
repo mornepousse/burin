@@ -123,6 +123,7 @@ struct ImageKey {
     size: [f64; 3],
     material: Option<usize>,
     solid: [u8; 3],
+    layers: crate::layers::BoardLayers,
     machined: Machined,
     fill: [u8; 3],
     colours: Vec<[u8; 3]>,
@@ -209,6 +210,7 @@ struct Order {
     palette: Vec<[f32; 3]>,
     machined: Machined,
     quick_pixels: f32,
+    layers: crate::layers::BoardLayers,
     light: [f32; 3],
     /// The light that casts shadows, when they are on.
     shadow_light: Option<[f32; 3]>,
@@ -237,6 +239,7 @@ impl Order {
             baked,
             wood,
             solid: self.solid,
+            layers: &self.layers,
             tags: self.tags.as_deref(),
             machined: self.machined,
             fill: self.fill,
@@ -840,6 +843,8 @@ struct Scene<'a> {
     baked: &'a Baked,
     wood: Option<&'a WoodTable>,
     solid: [f32; 3],
+    /// The board's layers, coloured by depth.
+    layers: &'a crate::layers::BoardLayers,
     /// Which toolpath cut each cell, when the machined area is coloured.
     tags: Option<&'a [u8]>,
     machined: Machined,
@@ -937,6 +942,10 @@ impl Scene<'_> {
             Some(table) => table.at(x, y + z * GRAIN_PER_DEPTH),
             None => self.solid,
         };
+        // A painted or layered board: the colour of the layer at this depth.
+        if let Some(c) = self.layers.colour_at(-z as f64) {
+            base = c.map(|v| v as f32);
+        }
         if let (Some(tags), true) = (self.tags, z < -1e-3 && self.machined != Machined::Material && hit.side.is_none()) {
             let b = self.baked;
             let i = ((x / b.cell).round() as usize).min(b.nx - 1);
@@ -1140,6 +1149,7 @@ impl App {
             palette: self.doc.toolpaths.iter().map(|t| t.color.map(|v| v as f32)).collect(),
             machined: self.machined,
             quick_pixels: self.quick_pixels,
+            layers: job.layers.clone(),
             light: key_light(&self.cam, self.light_follows_viewer),
             shadow_light: self.shadow_light(),
             // The plane lies at the model's zero; over a carving there's no model to show it against.
@@ -1292,6 +1302,7 @@ impl App {
             size: [job.width, job.height, job.thickness],
             material: self.shown_material(),
             solid: job.solid,
+            layers: job.layers.clone(),
             machined: self.machined,
             fill: self.global_fill,
             colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
