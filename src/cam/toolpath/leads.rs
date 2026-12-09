@@ -45,7 +45,6 @@ pub(super) fn zig_zag(op: &Op, depth: f64) -> (f64, usize) {
     (limit, times)
 }
 
-
 /// A ramp that goes the whole way round each time: a spiral, or no distance set.
 /// On a closed loop it isn't followed by a lap at depth except at the last depth.
 pub(super) fn ramps_whole_way(op: &Op) -> bool {

@@ -192,7 +192,10 @@ impl App {
                 }
             }
             if component.is_some_and(|i| !self.doc.components[i].visible) {
-                return Err(crate::i18n::tr("The selected component is not visible. To work with a selected component it must be visible.").to_string());
+                return Err(crate::i18n::tr(
+                    "The selected component is not visible. To work with a selected component it must be visible.",
+                )
+                .to_string());
             }
             return Ok((Vec::new(), order));
         }
@@ -269,7 +272,13 @@ impl App {
             _ => None,
         };
         let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-6) / 48.0;
-        let orig: Vec<(u64, Vec<Path>)> = self.doc.vectors.iter().filter(|v| objects.contains(&v.id)).map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect())).collect();
+        let orig: Vec<(u64, Vec<Path>)> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| objects.contains(&v.id))
+            .map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect()))
+            .collect();
         let corners = [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
         let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, component };
         self.keep_rules(|a| {

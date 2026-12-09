@@ -31,17 +31,24 @@ pub const RELAY: Option<&str> = None;
 /// What a report sent by the relay holds, as JSON: what kind, its title and text, which version.
 pub fn relay_message(kind: &str, title: &str, text: &str) -> String {
     let language = if crate::i18n::language() == crate::i18n::Lang::French { "fr" } else { "en" };
-    serde_json::json!({ "kind": kind, "title": title, "text": text, "version": env!("CARGO_PKG_VERSION"), "language": language }).to_string()
+    serde_json::json!({ "kind": kind, "title": title, "text": text, "version": env!("CARGO_PKG_VERSION"), "language": language })
+        .to_string()
 }
 
 /// How a relay's answer reads: sent, or why not, in words for the person.
 pub fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
     match (reached, code) {
         (true, 200..=299) => Ok(()),
-        (true, 429) => Err(tr("Several reports were already sent from here in the last hour. Try again later, or send it another way below.").to_string()),
+        (true, 429) => {
+            Err(tr("Several reports were already sent from here in the last hour. Try again later, or send it another way below.")
+                .to_string())
+        }
         (true, 413) => Err(tr("The text is too long to send. Shorten it, or copy it and send it another way.").to_string()),
         (true, _) => Err(tf!("The report service answered with an error ({}). Try again later, or send it another way below.", code)),
-        (false, _) => Err(tr("Burin couldn't reach the report service: are you connected to the internet? Try again, or send it another way below.").to_string()),
+        (false, _) => {
+            Err(tr("Burin couldn't reach the report service: are you connected to the internet? Try again, or send it another way below.")
+                .to_string())
+        }
     }
 }
 
@@ -50,7 +57,20 @@ pub fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
 pub fn post_report(url: &str, message: &str) -> Result<(), String> {
     use std::io::Write;
     let mut command = std::process::Command::new("curl");
-    command.args(["-sS", "--max-time", "20", "-w", "\n%{http_code}", "-H", "Content-Type: application/json", "-A", concat!("Burin/", env!("CARGO_PKG_VERSION")), "--data-binary", "@-", url]);
+    command.args([
+        "-sS",
+        "--max-time",
+        "20",
+        "-w",
+        "\n%{http_code}",
+        "-H",
+        "Content-Type: application/json",
+        "-A",
+        concat!("Burin/", env!("CARGO_PKG_VERSION")),
+        "--data-binary",
+        "@-",
+        url,
+    ]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -194,7 +214,17 @@ impl App {
         let picture = Arc::new(Mutex::new(None));
         let title = crash.as_ref().map_or(String::new(), Report::headline);
         let text = if crash.is_some() { tr("What were you doing when it stopped?").to_string() } else { String::new() };
-        self.feedback = Some(FeedbackForm { kind: Kind::Problem, title, text, with_details: true, crash, picture: picture.clone(), said: None, sending: None, sent: false });
+        self.feedback = Some(FeedbackForm {
+            kind: Kind::Problem,
+            title,
+            text,
+            with_details: true,
+            crash,
+            picture: picture.clone(),
+            said: None,
+            sending: None,
+            sent: false,
+        });
         // Taken at once, so the picture shows the work rather than this form.
         self.want_picture = Some(picture);
         ctx.request_repaint();
@@ -347,45 +377,57 @@ impl App {
         let mut report_it = None;
         let mut remove = None;
         let mut remove_all = false;
-        egui::Window::new(tr("Crash Reports")).id(egui::Id::unique("crash-reports")).open(&mut open).collapsible(false).default_width(640.0).default_height(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            if reports.is_empty() {
-                ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
-                return;
-            }
-            ui.label(RichText::new(tr("These stay on this computer. Nothing is sent unless you choose to report one.")).size(12.0).color(theme::MUTED()));
-            ui.add_space(4.0);
-            egui::ScrollArea::vertical().id_salt("crash-list").max_height(130.0).show(ui, |ui| {
-                for (i, r) in reports.iter().enumerate() {
-                    let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
-                    let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                    if ui.selectable_label(self.crash_chosen == i, line).clicked() {
-                        self.crash_chosen = i;
+        egui::Window::new(tr("Crash Reports"))
+            .id(egui::Id::unique("crash-reports"))
+            .open(&mut open)
+            .collapsible(false)
+            .default_width(640.0)
+            .default_height(420.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                if reports.is_empty() {
+                    ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
+                    return;
+                }
+                ui.label(
+                    RichText::new(tr("These stay on this computer. Nothing is sent unless you choose to report one."))
+                        .size(12.0)
+                        .color(theme::MUTED()),
+                );
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().id_salt("crash-list").max_height(130.0).show(ui, |ui| {
+                    for (i, r) in reports.iter().enumerate() {
+                        let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
+                        let line = format!("{}{times}  {}", r.last_seen, r.headline());
+                        if ui.selectable_label(self.crash_chosen == i, line).clicked() {
+                            self.crash_chosen = i;
+                        }
                     }
-                }
+                });
+                let chosen = self.crash_chosen.min(reports.len() - 1);
+                ui.separator();
+                let text = reports[chosen].text();
+                egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
+                    let mut shown = text.as_str();
+                    ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
+                });
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(tr("Report This...")).clicked() {
+                        report_it = Some(reports[chosen].clone());
+                    }
+                    if ui.button(tr("Copy the Text")).clicked() {
+                        ui.ctx().copy_text(text.clone());
+                    }
+                    if ui.button(tr("Delete")).clicked() {
+                        remove = Some(reports[chosen].file.clone());
+                    }
+                    if ui.button(tr("Delete All")).clicked() {
+                        remove_all = true;
+                    }
+                });
             });
-            let chosen = self.crash_chosen.min(reports.len() - 1);
-            ui.separator();
-            let text = reports[chosen].text();
-            egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
-                let mut shown = text.as_str();
-                ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
-            });
-            ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| {
-                if ui.button(tr("Report This...")).clicked() {
-                    report_it = Some(reports[chosen].clone());
-                }
-                if ui.button(tr("Copy the Text")).clicked() {
-                    ui.ctx().copy_text(text.clone());
-                }
-                if ui.button(tr("Delete")).clicked() {
-                    remove = Some(reports[chosen].file.clone());
-                }
-                if ui.button(tr("Delete All")).clicked() {
-                    remove_all = true;
-                }
-            });
-        });
         if let Some(file) = remove {
             let _ = std::fs::remove_file(file);
         }
@@ -415,28 +457,36 @@ impl App {
         }
         let mut open = true;
         let (mut see, mut restore, mut forget) = (false, false, false);
-        egui::Window::new(tr("Last Time")).id(egui::Id::unique("after-crash")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            if self.new_crashes > 0 {
-                ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
-                ui.add_space(4.0);
-                if ui.button(tr("See the Report...")).clicked() {
-                    see = true;
+        egui::Window::new(tr("Last Time"))
+            .id(egui::Id::unique("after-crash"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(420.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                if self.new_crashes > 0 {
+                    ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
+                    ui.add_space(4.0);
+                    if ui.button(tr("See the Report...")).clicked() {
+                        see = true;
+                    }
+                    ui.add_space(8.0);
                 }
-                ui.add_space(8.0);
-            }
-            if let Some(found) = &self.recovery {
-                ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.button(tr("Get It Back")).clicked() {
-                        restore = true;
-                    }
-                    if ui.button(tr("Delete It")).clicked() {
-                        forget = true;
-                    }
-                });
-            }
-        });
+                if let Some(found) = &self.recovery {
+                    ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        if ui.button(tr("Get It Back")).clicked() {
+                            restore = true;
+                        }
+                        if ui.button(tr("Delete It")).clicked() {
+                            forget = true;
+                        }
+                    });
+                }
+            });
         if see {
             self.crashes_open = true;
             self.new_crashes = 0;
@@ -480,7 +530,17 @@ mod tests {
 
     #[test]
     fn the_text_is_kept_to_a_size_on_a_character_boundary() {
-        let form = FeedbackForm { kind: Kind::Idea, title: " Hello ".into(), text: "é".repeat(LONGEST_TEXT), with_details: false, crash: None, picture: Default::default(), said: None, sending: None, sent: false };
+        let form = FeedbackForm {
+            kind: Kind::Idea,
+            title: " Hello ".into(),
+            text: "é".repeat(LONGEST_TEXT),
+            with_details: false,
+            crash: None,
+            picture: Default::default(),
+            said: None,
+            sending: None,
+            sent: false,
+        };
         assert_eq!(form.title_of_draft(), "[Idea] Hello");
         let body = form.body("");
         assert!(body.len() < LONGEST_TEXT + 40 && body.ends_with("(cut short)\n"));
@@ -488,7 +548,17 @@ mod tests {
 
     #[test]
     fn details_are_only_there_when_asked_for() {
-        let mut form = FeedbackForm { kind: Kind::Problem, title: "x".into(), text: "It broke".into(), with_details: true, crash: None, picture: Default::default(), said: None, sending: None, sent: false };
+        let mut form = FeedbackForm {
+            kind: Kind::Problem,
+            title: "x".into(),
+            text: "It broke".into(),
+            with_details: true,
+            crash: None,
+            picture: Default::default(),
+            said: None,
+            sending: None,
+            sent: false,
+        };
         assert!(form.body("the details").contains("the details"));
         form.with_details = false;
         assert!(!form.body("the details").contains("the details"));

@@ -83,7 +83,13 @@ impl BoardLayers {
 
     /// Plies to start from: two colours, each a tenth of the board's thickness.
     pub fn laminated(thickness: f64) -> Self {
-        BoardLayers { kind: LayerKind::Laminated, coats: vec![Coat { thickness: thickness / 10.0, colour: [226, 196, 150] }, Coat { thickness: thickness / 10.0, colour: [120, 78, 44] }] }
+        BoardLayers {
+            kind: LayerKind::Laminated,
+            coats: vec![
+                Coat { thickness: thickness / 10.0, colour: [226, 196, 150] },
+                Coat { thickness: thickness / 10.0, colour: [120, 78, 44] },
+            ],
+        }
     }
 }
 

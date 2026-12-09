@@ -123,7 +123,15 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                     // Only an arc that also goes down says so; the flat ones stay as in their files.
                     let height = written.axis(2, (end[2] + job.z_shift) * k);
                     let feed = written.feed(tool_feed(tool, k));
-                    let _ = write!(s, "{} X{} Y{}{height} I{} J{}{feed}{LINE}", if *counter_clockwise { "G03" } else { "G02" }, mm(x), mm(y), mm(ci), mm(cj));
+                    let _ = write!(
+                        s,
+                        "{} X{} Y{}{height} I{} J{}{feed}{LINE}",
+                        if *counter_clockwise { "G03" } else { "G02" },
+                        mm(x),
+                        mm(y),
+                        mm(ci),
+                        mm(cj)
+                    );
                     prev = *end;
                     continue;
                 }
@@ -136,7 +144,11 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                 }
             } else {
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
-                let rate = if flat < (m.p[2] - prev[2]).abs() { tool.plunge } else { tool.feed * crate::toolpath::SlowMoves::share_at(path.slow, m.p) } * k;
+                let rate = if flat < (m.p[2] - prev[2]).abs() {
+                    tool.plunge
+                } else {
+                    tool.feed * crate::toolpath::SlowMoves::share_at(path.slow, m.p)
+                } * k;
                 if !words.is_empty() {
                     // Going straight down always states its speed, as every plunge in their files does.
                     if flat < 1e-9 {
@@ -167,9 +179,9 @@ pub fn file_bytes(text: &str) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use crate::toolpath::Move;
     use super::*;
     use crate::geom::{circle, rect, Path};
+    use crate::toolpath::Move;
     use crate::toolpath::{blank_op, default_tools, generate, JobSize, Machine, OpKind};
 
     /// The start and end of a real job for this machine.
@@ -192,7 +204,15 @@ mod tests {
     }
 
     fn job(arcs: Option<f64>) -> PlanetJob<'static> {
-        PlanetJob { name: "sample", created: "2026-11-05 10:00".into(), material: [300.0, 200.0, 13.0], origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs }
+        PlanetJob {
+            name: "sample",
+            created: "2026-11-05 10:00".into(),
+            material: [300.0, 200.0, 13.0],
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs,
+        }
     }
 
     #[test]
@@ -215,7 +235,13 @@ mod tests {
 
     fn profile() -> (Vec<Move>, Tool) {
         let t = tool();
-        let o = blank_op(OpKind::Profile, "Contour externe".into(), t.clone(), 6.9, vec![Path::closed(circle([100.0, 100.0], 40.0)), Path::closed(rect([220.0, 60.0], 50.0, 30.0, 0.0))]);
+        let o = blank_op(
+            OpKind::Profile,
+            "Contour externe".into(),
+            t.clone(),
+            6.9,
+            vec![Path::closed(circle([100.0, 100.0], 40.0)), Path::closed(rect([220.0, 60.0], 50.0, 30.0, 0.0))],
+        );
         let moves = generate(&o, machine(), &JobSize { width: 300.0, height: 200.0, thickness: 13.0 }, None).unwrap();
         (moves, t)
     }
@@ -232,7 +258,10 @@ mod tests {
     #[test]
     fn it_opens_and_closes_exactly_like_their_file() {
         let (moves, t) = profile();
-        let text = gcode(&[PostPath { name: "Contour externe", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(Some(0.012)));
+        let text = gcode(
+            &[PostPath { name: "Contour externe", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
+            &job(Some(0.012)),
+        );
         let head = "(sample)\r\n(Created: 2026-11-05 10:00)\r\n(Material Size: X=300.000, Y=200.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (3 mm))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (3 mm))\r\nG43 H1\r\nS17000.00 M3\r\n(Contour externe)\r\n";
         assert!(text.starts_with(head), "{}", &text[..head.len().min(text.len())]);
         let tail = "\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
@@ -244,10 +273,29 @@ mod tests {
     #[test]
     fn every_line_has_a_shape_their_file_has() {
         // Every kind of line in their 40 PlanetCNC files, about 290000 lines.
-        const THEIRS: [&str; 17] = ["G00 X", "G00 Y", "G00 X Y", "G00 X Z", "G00 Z", "G00 X Y Z", "G01 Z F", "G01 X Y", "G01 X", "G01 Y", "G01 X Y F", "G01 X F", "G01 Y F", "G02 X Y I J", "G02 X Y I J F", "G03 X Y I J", "G03 X Y I J F"];
+        const THEIRS: [&str; 17] = [
+            "G00 X",
+            "G00 Y",
+            "G00 X Y",
+            "G00 X Z",
+            "G00 Z",
+            "G00 X Y Z",
+            "G01 Z F",
+            "G01 X Y",
+            "G01 X",
+            "G01 Y",
+            "G01 X Y F",
+            "G01 X F",
+            "G01 Y F",
+            "G02 X Y I J",
+            "G02 X Y I J F",
+            "G03 X Y I J",
+            "G03 X Y I J F",
+        ];
         let (moves, t) = profile();
         for arcs in [Some(0.012), None] {
-            let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(arcs));
+            let text =
+                gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(arcs));
             for line in motion_lines(&text) {
                 assert!(THEIRS.contains(&shape(line).as_str()), "{line} has the shape {}", shape(line));
             }
@@ -274,7 +322,8 @@ mod tests {
     #[test]
     fn the_feed_is_only_written_when_it_changes() {
         let (moves, t) = profile();
-        let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(Some(0.012)));
+        let text =
+            gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(Some(0.012)));
         let mut last = "";
         for line in motion_lines(&text) {
             if let Some(i) = line.find(" F") {
@@ -344,7 +393,11 @@ mod tests {
         second.number = 4;
         second.rpm = 12000.0;
         let text = gcode(
-            &[PostPath { name: "a", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }, PostPath { name: "b", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }, PostPath { name: "c", tool: &second, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
+            &[
+                PostPath { name: "a", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None },
+                PostPath { name: "b", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None },
+                PostPath { name: "c", tool: &second, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None },
+            ],
             &job(None),
         );
         assert!(text.contains("(1 = End Mill (3 mm))\r\n(4 = V-Bit)\r\n"), "both in the list");
@@ -366,12 +419,16 @@ mod tests {
     #[test]
     fn inches_become_millimetres_and_the_origin_is_respected() {
         let (moves, t) = profile();
-        let inch: Vec<Move> = moves.iter().map(|m| Move { p: [m.p[0] / 25.4, m.p[1] / 25.4, m.p[2] / 25.4], rapid: m.rapid, join: m.join }).collect();
+        let inch: Vec<Move> =
+            moves.iter().map(|m| Move { p: [m.p[0] / 25.4, m.p[1] / 25.4, m.p[2] / 25.4], rapid: m.rapid, join: m.join }).collect();
         let mut tool_in = t.clone();
         tool_in.feed /= 25.4;
         tool_in.plunge /= 25.4;
         let inches = PlanetJob { scale: 25.4, ..job(Some(0.0005)) };
-        let a = replay(&gcode(&[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }], &inches));
+        let a = replay(&gcode(
+            &[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }],
+            &inches,
+        ));
         let b = gcode(&[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }], &inches);
         assert!(b.contains("F800.0") && b.contains("F300.0"), "{}", &b[..400]);
         assert!(a.iter().map(|p| p[0]).fold(0.0, f64::max) > 200.0, "millimetres");

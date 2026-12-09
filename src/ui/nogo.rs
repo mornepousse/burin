@@ -206,7 +206,8 @@ impl App {
                 let mut ts: Vec<f32> = (0..pts.len())
                     .filter_map(|i| {
                         let (c, d) = (pts[i], pts[(i + 1) % pts.len()]);
-                        crossing([a.x as f64, a.y as f64], [b.x as f64, b.y as f64], [c.x as f64, c.y as f64], [d.x as f64, d.y as f64]).map(|t| t as f32)
+                        crossing([a.x as f64, a.y as f64], [b.x as f64, b.y as f64], [c.x as f64, c.y as f64], [d.x as f64, d.y as f64])
+                            .map(|t| t as f32)
                     })
                     .collect();
                 ts.sort_by(f32::total_cmp);

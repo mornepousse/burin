@@ -1,12 +1,12 @@
 //! Reports of what went wrong, kept on this computer. Burin never sends one: the person reads it and
 //! decides (`feedback.rs`). They hold what helps to find the fault, never the job or its file names.
 
+use crate::platform::{Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
-use crate::platform::{Instant, SystemTime, UNIX_EPOCH};
 
 const FORMAT: &str = "burin-crash/1";
 const MOST_KEPT: usize = 20;
@@ -58,18 +58,31 @@ impl Report {
     pub fn headline(&self) -> String {
         let first = self.message.lines().next().unwrap_or("");
         let short: String = first.chars().take(90).collect();
-        if short.chars().count() < first.chars().count() { format!("{short}...") } else { short }
+        if short.chars().count() < first.chars().count() {
+            format!("{short}...")
+        } else {
+            short
+        }
     }
 
     /// The report as text a person can read and check.
     pub fn text(&self) -> String {
         let mut out = format!("{}\nKind: {}\nVersion: {}\nSystem: {}\n", self.message, self.kind, self.version, self.system);
-        for (label, value) in [("Where", &self.location), ("Thread", &self.thread), ("Graphics", &self.graphics), ("Last step", &self.last_step), ("Job", &self.job)] {
+        for (label, value) in [
+            ("Where", &self.location),
+            ("Thread", &self.thread),
+            ("Graphics", &self.graphics),
+            ("Last step", &self.last_step),
+            ("Job", &self.job),
+        ] {
             if !value.is_empty() {
                 out.push_str(&format!("{label}: {value}\n"));
             }
         }
-        out.push_str(&format!("Running for: {} s\nTimes seen: {} (first {}, last {})\n", self.seconds_running, self.count, self.first_seen, self.last_seen));
+        out.push_str(&format!(
+            "Running for: {} s\nTimes seen: {} (first {}, last {})\n",
+            self.seconds_running, self.count, self.first_seen, self.last_seen
+        ));
         if !self.recent_actions.is_empty() {
             out.push_str("\nLast actions:\n");
             for a in &self.recent_actions {
@@ -116,7 +129,12 @@ pub fn set_job(shapes: usize, toolpaths: usize, moves: u64) {
 }
 
 fn job_now() -> String {
-    format!("{} shapes, {} toolpaths, {} moves", SHAPES.load(Ordering::Relaxed), TOOLPATHS.load(Ordering::Relaxed), MOVES.load(Ordering::Relaxed))
+    format!(
+        "{} shapes, {} toolpaths, {} moves",
+        SHAPES.load(Ordering::Relaxed),
+        TOOLPATHS.load(Ordering::Relaxed),
+        MOVES.load(Ordering::Relaxed)
+    )
 }
 
 // ---- Keeping private things out ----
@@ -148,7 +166,17 @@ fn clean_frames(raw: &str) -> Vec<String> {
         }
     }
     // Everything up to the panic itself is the machinery of panicking, and of this report.
-    let machinery = ["record_panic", "PanicHookInfo", "panic_with_hook", "rust_panic", "panic_handler", "begin_panic", "rust_begin_unwind", "__rust_end_short_backtrace", "core::panicking"];
+    let machinery = [
+        "record_panic",
+        "PanicHookInfo",
+        "panic_with_hook",
+        "rust_panic",
+        "panic_handler",
+        "begin_panic",
+        "rust_begin_unwind",
+        "__rust_end_short_backtrace",
+        "core::panicking",
+    ];
     if let Some(last) = frames.iter().rposition(|f| machinery.iter().any(|m| f.contains(m))) {
         frames.drain(..=last);
     }
@@ -349,7 +377,14 @@ mod tests {
     }
 
     fn report(message: &str) -> Report {
-        Report { format: FORMAT.into(), kind: "panic".into(), message: message.into(), signature: signature("panic", "here", message), version: "1".into(), ..Default::default() }
+        Report {
+            format: FORMAT.into(),
+            kind: "panic".into(),
+            message: message.into(),
+            signature: signature("panic", "here", message),
+            version: "1".into(),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -409,7 +444,11 @@ mod tests {
         assert_eq!(opening.location, "opening: Trying: opengl");
         assert!(opening.message.contains("opening"));
 
-        let native = died_last_time("Burin 1.0 on windows\nTrying: graphics\nCrash outside the program's code: 0xc0000005 at 0x1 in driver.dll\n", "1.0").unwrap();
+        let native = died_last_time(
+            "Burin 1.0 on windows\nTrying: graphics\nCrash outside the program's code: 0xc0000005 at 0x1 in driver.dll\n",
+            "1.0",
+        )
+        .unwrap();
         assert!(native.message.contains("driver.dll"));
     }
 

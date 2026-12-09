@@ -157,7 +157,12 @@ impl App {
             for a in &anchors {
                 let at = self.to_screen(a.at);
                 painter.rect_filled(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Color32::WHITE);
-                painter.rect_stroke(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Stroke::new(1.0, accent), egui::StrokeKind::Middle);
+                painter.rect_stroke(
+                    egui::Rect::from_center_size(at, vec2(5.0, 5.0)),
+                    0.0,
+                    Stroke::new(1.0, accent),
+                    egui::StrokeKind::Middle,
+                );
             }
             let (start, end) = (self.pencil_stroke[0], *self.pencil_stroke.last().unwrap());
             let close_reach = self.pencil_close_px / self.scale as f64;
@@ -183,7 +188,10 @@ impl App {
             crate::icons::paint(ui.painter(), r, Icon::Pencil, true);
             crate::ui::bold_sized(ui, tr("Pencil"), 15.0, crate::theme::TEXT());
         });
-        ui.label(egui::RichText::new(tr("Hold the button down and draw. The line is smoothed when you let go; sharp turns stay corners.")).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(tr("Hold the button down and draw. The line is smoothed when you let go; sharp turns stay corners."))
+                .color(crate::theme::MUTED()),
+        );
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("Fidelity")).strong());
         ui.horizontal(|ui| {
@@ -207,7 +215,13 @@ impl App {
             ui.label(tr("pixels"));
         });
         ui.add_space(4.0);
-        ui.label(egui::RichText::new(tr("Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.")).size(12.0).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(tr(
+                "Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.",
+            ))
+            .size(12.0)
+            .color(crate::theme::MUTED()),
+        );
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add_space((ui.available_width() - 80.0).max(0.0));

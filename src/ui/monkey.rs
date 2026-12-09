@@ -17,9 +17,9 @@
 
 use crate::app::App;
 use egui::accesskit::Role;
-use egui::{Event, Key, Modifiers, PointerButton, Pos2, vec2};
-use egui_kittest::Harness;
+use egui::{vec2, Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
+use egui_kittest::Harness;
 use std::time::{Duration, Instant};
 
 /// A small, fast random source (xorshift*), the same everywhere for the same seed.
@@ -36,7 +36,11 @@ impl Dice {
         self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
     fn below(&mut self, n: usize) -> usize {
-        if n == 0 { 0 } else { (self.next() % n as u64) as usize }
+        if n == 0 {
+            0
+        } else {
+            (self.next() % n as u64) as usize
+        }
     }
     fn unit(&mut self) -> f32 {
         (self.next() >> 40) as f32 / (1u64 << 24) as f32
@@ -71,10 +75,55 @@ fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
 
 /// Odd things to put in a file.
 const ODD: &[&[u8]] = &[
-    b"-", b"0", b"-0", b"1e308", b"-1e308", b"1e-308", b"NaN", b"inf", b"99999999999999999999", b"4294967295", b"-2147483648",
-    b"\n", b"\r\n", b"\0", b" ", b",", b".", b"..", b"(", b")", b"<", b">", b"/>", b"%", b"*", b"\"", b"'", b"{", b"}", b"[", b"]",
-    b"0\n", b"\n0\n", b"G2", b"G3", b"G36*", b"G37*", b"D03*", b"M48\n", b"T1C0\n", b"stream", b"endstream", b"obj", b"endobj",
-    b"\xff\xff\xff\xff", b"\x00\x00\x00\x00", b"\xff\xfe", b"\x80", b"\xe2\x82",
+    b"-",
+    b"0",
+    b"-0",
+    b"1e308",
+    b"-1e308",
+    b"1e-308",
+    b"NaN",
+    b"inf",
+    b"99999999999999999999",
+    b"4294967295",
+    b"-2147483648",
+    b"\n",
+    b"\r\n",
+    b"\0",
+    b" ",
+    b",",
+    b".",
+    b"..",
+    b"(",
+    b")",
+    b"<",
+    b">",
+    b"/>",
+    b"%",
+    b"*",
+    b"\"",
+    b"'",
+    b"{",
+    b"}",
+    b"[",
+    b"]",
+    b"0\n",
+    b"\n0\n",
+    b"G2",
+    b"G3",
+    b"G36*",
+    b"G37*",
+    b"D03*",
+    b"M48\n",
+    b"T1C0\n",
+    b"stream",
+    b"endstream",
+    b"obj",
+    b"endobj",
+    b"\xff\xff\xff\xff",
+    b"\x00\x00\x00\x00",
+    b"\xff\xfe",
+    b"\x80",
+    b"\xe2\x82",
 ];
 
 fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
@@ -254,18 +303,89 @@ fn monkey_damaged_files_never_crash_burin() {
 /// What the monkey must not press: it would leave the test (other programs) or only wait.
 const NOT_PRESSED: &[&str] = &["Open in SolidCraft...", "Add to Applications Menu", "Remove from Applications Menu"];
 
-const PRESSED_ROLES: &[Role] = &[Role::Button, Role::CheckBox, Role::RadioButton, Role::ComboBox, Role::MenuItem, Role::MenuItemCheckBox, Role::MenuItemRadio, Role::Tab, Role::Slider];
-
-const KEYS: &[Key] = &[
-    Key::Escape, Key::Enter, Key::Delete, Key::Backspace, Key::Tab, Key::Space, Key::ArrowLeft, Key::ArrowRight, Key::ArrowUp, Key::ArrowDown,
-    Key::Z, Key::Y, Key::C, Key::V, Key::X, Key::A, Key::G, Key::U, Key::D, Key::H, Key::M, Key::R, Key::S, Key::N, Key::Num0, Key::Num1, Key::Num5,
-    Key::Plus, Key::Minus, Key::Equals, Key::F1, Key::F2, Key::F3, Key::F5, Key::F9, Key::F11, Key::Home, Key::End, Key::PageUp, Key::PageDown,
+const PRESSED_ROLES: &[Role] = &[
+    Role::Button,
+    Role::CheckBox,
+    Role::RadioButton,
+    Role::ComboBox,
+    Role::MenuItem,
+    Role::MenuItemCheckBox,
+    Role::MenuItemRadio,
+    Role::Tab,
+    Role::Slider,
 ];
 
-const TYPED: &[&str] = &["0", "1", "2.5", "-3", "8*3", "100", "1e9", "-0", "abc", "", "1/0", "(2+3)*4", "999999999", "0.0001", "12,5", "3'", "π", "  7  ", "x", "-1e-9"];
+const KEYS: &[Key] = &[
+    Key::Escape,
+    Key::Enter,
+    Key::Delete,
+    Key::Backspace,
+    Key::Tab,
+    Key::Space,
+    Key::ArrowLeft,
+    Key::ArrowRight,
+    Key::ArrowUp,
+    Key::ArrowDown,
+    Key::Z,
+    Key::Y,
+    Key::C,
+    Key::V,
+    Key::X,
+    Key::A,
+    Key::G,
+    Key::U,
+    Key::D,
+    Key::H,
+    Key::M,
+    Key::R,
+    Key::S,
+    Key::N,
+    Key::Num0,
+    Key::Num1,
+    Key::Num5,
+    Key::Plus,
+    Key::Minus,
+    Key::Equals,
+    Key::F1,
+    Key::F2,
+    Key::F3,
+    Key::F5,
+    Key::F9,
+    Key::F11,
+    Key::Home,
+    Key::End,
+    Key::PageUp,
+    Key::PageDown,
+];
+
+const TYPED: &[&str] = &[
+    "0",
+    "1",
+    "2.5",
+    "-3",
+    "8*3",
+    "100",
+    "1e9",
+    "-0",
+    "abc",
+    "",
+    "1/0",
+    "(2+3)*4",
+    "999999999",
+    "0.0001",
+    "12,5",
+    "3'",
+    "π",
+    "  7  ",
+    "x",
+    "-1e-9",
+];
 
 fn window_harness() -> Harness<'static, App> {
-    let h = Harness::builder().with_size(vec2(1600.0, 960.0)).with_accessibility_check(false).build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+    let h = Harness::builder()
+        .with_size(vec2(1600.0, 960.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
     crate::ui::setup_style(&h.ctx);
     h
 }
@@ -295,7 +415,11 @@ fn controls(h: &Harness<'static, App>) -> Vec<(Role, String, egui::Rect)> {
 /// One random action, and what it was (for the report).
 fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
     let drawing = h.state().last_rect;
-    let drawing = if drawing.is_positive() && drawing.is_finite() { drawing } else { egui::Rect::from_min_size(Pos2::new(400.0, 100.0), vec2(900.0, 700.0)) };
+    let drawing = if drawing.is_positive() && drawing.is_finite() {
+        drawing
+    } else {
+        egui::Rect::from_min_size(Pos2::new(400.0, 100.0), vec2(900.0, 700.0))
+    };
     let spot = |dice: &mut Dice| Pos2::new(drawing.min.x + dice.unit() * drawing.width(), drawing.min.y + dice.unit() * drawing.height());
     let roll = dice.below(100);
     if roll < 42 {
@@ -326,12 +450,20 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
     }
     if roll < 68 {
         let key = *dice.pick(KEYS);
-        let modifiers = *dice.pick(&[Modifiers::NONE, Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT, Modifiers::ALT, Modifiers::COMMAND | Modifiers::SHIFT]);
+        let modifiers = *dice.pick(&[
+            Modifiers::NONE,
+            Modifiers::NONE,
+            Modifiers::COMMAND,
+            Modifiers::SHIFT,
+            Modifiers::ALT,
+            Modifiers::COMMAND | Modifiers::SHIFT,
+        ]);
         h.key_press_modifiers(modifiers, key);
         return format!("key {modifiers:?} {key:?}");
     }
     if roll < 82 {
-        let boxes: Vec<egui::Rect> = h.query_all_by_role(Role::TextInput).map(|n| n.rect()).filter(|r| r.min.x < 1600.0 && r.min.y < 960.0).collect();
+        let boxes: Vec<egui::Rect> =
+            h.query_all_by_role(Role::TextInput).map(|n| n.rect()).filter(|r| r.min.x < 1600.0 && r.min.y < 960.0).collect();
         if boxes.is_empty() {
             return "no box to type in".into();
         }
@@ -350,7 +482,13 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
         let at = spot(dice);
         let delta = vec2(0.0, if dice.below(2) == 0 { 120.0 } else { -120.0 });
         h.event(Event::PointerMoved(at));
-        h.event(Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta, modifiers: *dice.pick(&[Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT]), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Unknown });
+        h.event(Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta,
+            modifiers: *dice.pick(&[Modifiers::NONE, Modifiers::COMMAND, Modifiers::SHIFT]),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+        });
         return format!("wheel {delta:?} at {at:?}");
     }
     if roll < 95 {

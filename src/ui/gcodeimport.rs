@@ -9,7 +9,11 @@ use std::sync::Arc;
 
 impl App {
     pub fn import_toolpath_dialog(&mut self) {
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &["nc", "gcode", "ngc", "tap", "txt", "cnc"]).pick_file() else { return };
+        let Some(path) =
+            crate::platform::FileDialog::new().add_filter(tr("Machine file"), &["nc", "gcode", "ngc", "tap", "txt", "cnc"]).pick_file()
+        else {
+            return;
+        };
         let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         match crate::platform::read(&path) {
             Ok(bytes) => {
@@ -39,7 +43,11 @@ impl App {
         let z_shift = if self.doc.job.z_on_bed { -self.doc.job.thickness } else { 0.0 };
         let machine = self.doc.machine_on_job();
         let mut moves = vec![Move { p: machine.home, rapid: true, join: false }];
-        moves.extend(read.moves.iter().map(|m| Move { p: [m.p[0] * k + zero[0], m.p[1] * k + zero[1], m.p[2] * k + z_shift], rapid: m.rapid, join: m.join }));
+        moves.extend(read.moves.iter().map(|m| Move {
+            p: [m.p[0] * k + zero[0], m.p[1] * k + zero[1], m.p[2] * k + z_shift],
+            rapid: m.rapid,
+            join: m.join,
+        }));
         moves.push(Move { p: machine.home, rapid: true, join: false });
         let tool = self.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
         let mut op = toolpath::blank_op(OpKind::Profile, name.to_string(), tool, toolpath::deepest_move(&moves), Vec::new());
@@ -47,7 +55,17 @@ impl App {
         let moves = Arc::new(moves);
         self.checkpoint();
         let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-        self.doc.toolpaths.push(Toolpath { group: None, op, visible: true, color, moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+        self.doc.toolpaths.push(Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color,
+            moves: moves.clone(),
+            kept_moves: Some(moves),
+            kept_steps: None,
+            face: self.doc.active_face,
+            sheet: self.doc.active_sheet,
+        });
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.screen = Screen::Work;
         self.right_open = true;

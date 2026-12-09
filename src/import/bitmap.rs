@@ -211,7 +211,17 @@ pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     for y in 1..ny - 1 {
         for x in 1..nx - 1 {
             let mut sum = 0.0;
-            for (dy, dx, weight) in [(0, 0, 4.0f32), (0, 1, 2.0), (0, -1, 2.0), (1, 0, 2.0), (-1, 0, 2.0), (1, 1, 1.0), (1, -1, 1.0), (-1, 1, 1.0), (-1, -1, 1.0)] {
+            for (dy, dx, weight) in [
+                (0, 0, 4.0f32),
+                (0, 1, 2.0),
+                (0, -1, 2.0),
+                (1, 0, 2.0),
+                (-1, 0, 2.0),
+                (1, 1, 1.0),
+                (1, -1, 1.0),
+                (-1, 1, 1.0),
+                (-1, -1, 1.0),
+            ] {
                 sum += raw[((y as i32 + dy) as usize) * nx + (x as i32 + dx) as usize] * weight;
             }
             d[y * nx + x] = sum / 16.0;
@@ -220,12 +230,7 @@ pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let field = Field { x0: fit.at[0] + (0.5 - 2.0) * cell, y0: fit.at[1] + (0.5 - 2.0) * cell, cell, nx, ny, d };
     let tol = cell * (1.6 - 1.5 * fit.corner.clamp(0.0, 1.0));
     let smallest = (fit.noise.max(1.0) * cell).powi(2);
-    field
-        .contours(0.5)
-        .into_iter()
-        .filter(|l| signed_area(l).abs() >= smallest)
-        .map(|l| Path::closed(thin_loop(&l, tol)))
-        .collect()
+    field.contours(0.5).into_iter().filter(|l| signed_area(l).abs() >= smallest).map(|l| Path::closed(thin_loop(&l, tol))).collect()
 }
 
 /// The values of the open Trace Bitmap form.
@@ -326,7 +331,13 @@ impl App {
         let index = if self.doc.bitmaps.get(index).is_some() { index } else { self.doc.bitmaps.iter().position(|b| b.visible)? };
         let img = self.bitmap_image(index)?;
         let b = &self.doc.bitmaps[index];
-        Some(crate::photo::PhotoSource { file: b.file.clone(), at: b.at, size: [b.width, b.width * img.h as f64 / img.w as f64], light_deep: false, contrast: 1.0 })
+        Some(crate::photo::PhotoSource {
+            file: b.file.clone(),
+            at: b.at,
+            size: [b.width, b.width * img.h as f64 / img.w as f64],
+            light_deep: false,
+            contrast: 1.0,
+        })
     }
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
@@ -381,7 +392,10 @@ impl App {
     pub fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
         let (Some(sorted), Some(b)) = (&f.sorted, self.doc.bitmaps.get(self.active_bitmap)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
-        (0..sorted.palette.len()).filter(|k| f.ticked.get(*k).copied().unwrap_or(false)).map(|k| trace_color(sorted, k as u8, fit)).collect()
+        (0..sorted.palette.len())
+            .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
+            .map(|k| trace_color(sorted, k as u8, fit))
+            .collect()
     }
 
     /// Makes vectors from the picture. Returns how many outlines were added.
@@ -420,17 +434,23 @@ impl App {
             if self.doc.bitmaps.len() > 1 {
                 let names: Vec<String> = self.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
                 let shown = names.get(self.active_bitmap).cloned().unwrap_or_default();
-                egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
-                    for (i, n) in names.iter().enumerate() {
-                        ui.selectable_value(&mut self.active_bitmap, i, n.as_str());
-                    }
-                });
+                egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
+                    ui,
+                    |ui| {
+                        for (i, n) in names.iter().enumerate() {
+                            ui.selectable_value(&mut self.active_bitmap, i, n.as_str());
+                        }
+                    },
+                );
             } else if let Some(b) = self.doc.bitmaps.first() {
                 ui.add(egui::Label::new(b.name.as_str()).truncate());
             }
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file() {
+                    if let Some(path) = crate::platform::FileDialog::new()
+                        .add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"])
+                        .pick_file()
+                    {
                         if let Err(e) = self.import_bitmap(&path) {
                             self.message = Some(e);
                         }
@@ -541,7 +561,10 @@ impl App {
             });
             slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
             let mut fade = self.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
-            if ui.add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0))).changed() {
+            if ui
+                .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
+                .changed()
+            {
                 if let Some(b) = self.doc.bitmaps.get_mut(i) {
                     b.fade = fade;
                 }
@@ -562,7 +585,14 @@ impl App {
         ui.horizontal(|ui| {
             close = wide(ui, crate::i18n::tr("Close"), 74.0).clicked();
             ui.add_space((ui.available_width() - 80.0).max(0.0));
-            apply = ui.add_enabled(ready, egui::Button::new(RichText::new(crate::i18n::tr("Apply")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0))).clicked();
+            apply = ui
+                .add_enabled(
+                    ready,
+                    egui::Button::new(RichText::new(crate::i18n::tr("Apply")).color(theme::ON_ACCENT).strong())
+                        .fill(theme::ACCENT)
+                        .min_size(vec2(74.0, 22.0)),
+                )
+                .clicked();
         });
         if apply && self.apply_trace(&f) > 0 {
             f.preview = Arc::new(Vec::new());
@@ -724,7 +754,14 @@ mod tests {
     fn a_missing_picture_is_only_searched_for_once() {
         let mut a = App::default();
         a.new_file();
-        a.doc.bitmaps.push(BitmapRef { name: "gone".into(), file: "/nowhere/gone.png".into(), at: [0.0, 0.0], width: 1.0, fade: 0.5, visible: true });
+        a.doc.bitmaps.push(BitmapRef {
+            name: "gone".into(),
+            file: "/nowhere/gone.png".into(),
+            at: [0.0, 0.0],
+            width: 1.0,
+            fade: 0.5,
+            visible: true,
+        });
         assert!(a.bitmap_image(0).is_none());
         assert!(a.status.contains("can't be found"));
         a.status.clear();
@@ -812,7 +849,11 @@ mod tests {
         assert!(deepest < -tp.op.cut_depth * 0.8 && deepest >= -tp.op.cut_depth - 1e-9, "{deepest}");
         for m in &cuts {
             let (lo, hi) = (src.at, [src.at[0] + src.size[0], src.at[1] + src.size[1]]);
-            assert!(m.p[0] >= lo[0] - 1e-6 && m.p[0] <= hi[0] + 1e-6 && m.p[1] >= lo[1] - 1e-6 && m.p[1] <= hi[1] + 1e-6, "inside the picture: {:?}", m.p);
+            assert!(
+                m.p[0] >= lo[0] - 1e-6 && m.p[0] <= hi[0] + 1e-6 && m.p[1] >= lo[1] - 1e-6 && m.p[1] <= hi[1] + 1e-6,
+                "inside the picture: {:?}",
+                m.p
+            );
         }
         // Recalculate works it out again, with no shapes chosen.
         let before = tp.moves.clone();

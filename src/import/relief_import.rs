@@ -107,10 +107,8 @@ pub fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
         }
     }
     let range = (hi[2] - lo[2]).max(1e-9);
-    let heights = top
-        .iter()
-        .map(|z| if z.is_finite() { 1 + (((z - lo[2]) / range).clamp(0.0, 1.0) * 65534.0) as u16 } else { 0 })
-        .collect();
+    let heights =
+        top.iter().map(|z| if z.is_finite() { 1 + (((z - lo[2]) / range).clamp(0.0, 1.0) * 65534.0) as u16 } else { 0 }).collect();
     Ok(TopView { w, h, heights, size })
 }
 
@@ -238,7 +236,11 @@ impl App {
     }
 
     pub fn dialog_relief_picture(&mut self) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file() else { return };
+        let Some(file) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
+        else {
+            return;
+        };
         match Image::load(&file) {
             Ok(img) => self.open_relief_picture(short_name(&file), &img),
             Err(why) => self.message = Some(why),
@@ -287,7 +289,9 @@ impl App {
             });
             labelled(ui, crate::i18n::tr("Width"), 44.0, &mut f.width, 60.0, unit);
             f.width = f.width.max(1e-3);
-            ui.label(RichText::new(tf!("Depth (Y): {} {unit}", crate::toolpath::trim(f.width * f.h as f64 / f.w as f64))).color(theme::MUTED()));
+            ui.label(
+                RichText::new(tf!("Depth (Y): {} {unit}", crate::toolpath::trim(f.width * f.h as f64 / f.w as f64))).color(theme::MUTED()),
+            );
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
@@ -319,13 +323,21 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             bold(ui, crate::i18n::tr("Combine"));
-            for (mode, label) in [(Combine::Add, crate::i18n::tr("Add")), (Combine::Subtract, crate::i18n::tr("Subtract")), (Combine::Merge, crate::i18n::tr("Merge")), (Combine::Low, crate::i18n::tr("Low"))] {
+            for (mode, label) in [
+                (Combine::Add, crate::i18n::tr("Add")),
+                (Combine::Subtract, crate::i18n::tr("Subtract")),
+                (Combine::Merge, crate::i18n::tr("Merge")),
+                (Combine::Low, crate::i18n::tr("Low")),
+            ] {
                 ui.radio_value(&mut f.combine, mode, label);
             }
         });
         if !f.is_picture {
             card(ui, |ui| {
-                ui.label(RichText::new(crate::i18n::tr("The model is read from straight above: what is hidden underneath is filled in.")).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(crate::i18n::tr("The model is read from straight above: what is hidden underneath is filled in."))
+                        .color(theme::MUTED()),
+                );
             });
         }
         if self.form_buttons(ui, crate::i18n::tr("Apply")) {
@@ -523,7 +535,17 @@ mod tests {
     #[test]
     fn older_projects_without_reliefs_still_open() {
         let mut a = app();
-        a.doc.components.push(Component { name: "old".into(), paths: Vec::new(), profile: Profile::Flat, height: 1.0, base: 0.0, combine: Combine::Add, visible: true, surface: None, whole: false });
+        a.doc.components.push(Component {
+            name: "old".into(),
+            paths: Vec::new(),
+            profile: Profile::Flat,
+            height: 1.0,
+            base: 0.0,
+            combine: Combine::Add,
+            visible: true,
+            surface: None,
+            whole: false,
+        });
         let text = serde_json::to_string(&a.doc).unwrap();
         assert!(!text.contains("surface"), "nothing extra is written for ordinary shapes");
         let back: Doc = serde_json::from_str(&text).unwrap();

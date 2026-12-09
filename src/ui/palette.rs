@@ -38,7 +38,8 @@ const KINDS: [OpKind; 14] = [
 
 /// Every command with what it's called.
 pub fn commands() -> Vec<(Command, String)> {
-    let mut out: Vec<(Command, String)> = crate::keys::all_actions().map(|a| (Command::Act(a), crate::keys::action_name(a).to_string())).collect();
+    let mut out: Vec<(Command, String)> =
+        crate::keys::all_actions().map(|a| (Command::Act(a), crate::keys::action_name(a).to_string())).collect();
     out.extend(KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
     out.push((Command::Workspace(Persona::Design), tr("Design").to_string()));
     out.push((Command::Workspace(Persona::Machining), tr("Machining").to_string()));
@@ -115,7 +116,12 @@ impl App {
         }
         let found = matching(&self.palette_query);
         let (up, down, enter, escape) = ctx.input_mut(|i| {
-            (i.consume_key(egui::Modifiers::NONE, Key::ArrowUp), i.consume_key(egui::Modifiers::NONE, Key::ArrowDown), i.consume_key(egui::Modifiers::NONE, Key::Enter), i.consume_key(egui::Modifiers::NONE, Key::Escape))
+            (
+                i.consume_key(egui::Modifiers::NONE, Key::ArrowUp),
+                i.consume_key(egui::Modifiers::NONE, Key::ArrowDown),
+                i.consume_key(egui::Modifiers::NONE, Key::Enter),
+                i.consume_key(egui::Modifiers::NONE, Key::Escape),
+            )
         });
         let last = found.len().min(SHOWN).saturating_sub(1);
         if down {
@@ -136,7 +142,9 @@ impl App {
             .fixed_size([460.0, 0.0])
             .anchor(Align2::CENTER_TOP, [0.0, top])
             .show(ctx, |ui| {
-                let field = ui.add(egui::TextEdit::singleline(&mut self.palette_query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY));
+                let field = ui.add(
+                    egui::TextEdit::singleline(&mut self.palette_query).hint_text(tr("Find a command ...")).desired_width(f32::INFINITY),
+                );
                 field.request_focus();
                 if field.changed() {
                     self.palette_pick = 0;
@@ -149,12 +157,18 @@ impl App {
                     let picked = i == self.palette_pick;
                     let line = ui.horizontal(|ui| {
                         ui.set_width(ui.available_width());
-                        let text = if picked { RichText::new(name).color(theme::TEXT()).strong() } else { RichText::new(name).color(theme::MUTED()) };
+                        let text = if picked {
+                            RichText::new(name).color(theme::TEXT()).strong()
+                        } else {
+                            RichText::new(name).color(theme::MUTED())
+                        };
                         let r = ui.selectable_label(picked, text);
                         if let Command::Act(a) = command {
                             let key = keys.text(*a);
                             if !key.is_empty() {
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(RichText::new(key).size(11.5).color(theme::FAINT())));
+                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                    ui.label(RichText::new(key).size(11.5).color(theme::FAINT()))
+                                });
                             }
                         }
                         r

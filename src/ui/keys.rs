@@ -48,7 +48,13 @@ impl Shortcut {
 
     /// As it's kept in the file, the same in any language.
     fn saved(self) -> String {
-        format!("{}{}{}{}", if self.ctrl { "ctrl+" } else { "" }, if self.shift { "shift+" } else { "" }, if self.alt { "alt+" } else { "" }, self.key.name())
+        format!(
+            "{}{}{}{}",
+            if self.ctrl { "ctrl+" } else { "" },
+            if self.shift { "shift+" } else { "" },
+            if self.alt { "alt+" } else { "" },
+            self.key.name()
+        )
     }
 
     fn from_saved(text: &str) -> Option<Shortcut> {
@@ -102,7 +108,11 @@ impl Shortcut {
 
 /// The key a clipboard event came from. It doesn't say about Shift, which is held or not at the time.
 fn clipboard_key(input: &InputState, key: Key) -> Shortcut {
-    if input.modifiers.shift { ctrl_shift(key) } else { ctrl(key) }
+    if input.modifiers.shift {
+        ctrl_shift(key)
+    } else {
+        ctrl(key)
+    }
 }
 
 /// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.
@@ -267,13 +277,88 @@ const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
 /// The actions as the list shows them.
 pub const SECTIONS: [(&str, &[Action]); 8] = [
     ("Files", &[Action::New, Action::Open, Action::Save, Action::SaveAs, Action::IncrementSave, Action::Import]),
-    ("Shapes", &[Action::DrawLines, Action::DrawCircle, Action::DrawEllipse, Action::DrawRect, Action::DrawPolygon, Action::DrawStar, Action::DrawArc, Action::DrawCurve, Action::DrawSpiral, Action::DrawText, Action::EditShape]),
-    ("Editing", &[Action::Undo, Action::Redo, Action::RedoAgain, Action::Cut, Action::Copy, Action::Paste, Action::Delete, Action::DeleteAgain, Action::SelectAll, Action::SelectSimilar]),
+    (
+        "Shapes",
+        &[
+            Action::DrawLines,
+            Action::DrawCircle,
+            Action::DrawEllipse,
+            Action::DrawRect,
+            Action::DrawPolygon,
+            Action::DrawStar,
+            Action::DrawArc,
+            Action::DrawCurve,
+            Action::DrawSpiral,
+            Action::DrawText,
+            Action::EditShape,
+        ],
+    ),
+    (
+        "Editing",
+        &[
+            Action::Undo,
+            Action::Redo,
+            Action::RedoAgain,
+            Action::Cut,
+            Action::Copy,
+            Action::Paste,
+            Action::Delete,
+            Action::DeleteAgain,
+            Action::SelectAll,
+            Action::SelectSimilar,
+        ],
+    ),
     ("Groups", &[Action::Group, Action::Ungroup, Action::UngroupAll, Action::UngroupStay, Action::UngroupAllStay]),
     ("Pieces", &[Action::MakePiece, Action::SelectPiece, Action::AdjustPiece, Action::ReleasePiece]),
-    ("Mirror and turn", &[Action::MirrorX, Action::MirrorXJob, Action::MirrorXCopy, Action::MirrorXJobCopy, Action::MirrorY, Action::MirrorYJob, Action::MirrorYCopy, Action::MirrorYJobCopy, Action::TurnLeft, Action::TurnRight]),
-    ("Tools", &[Action::NodesOrSelect, Action::MoveForm, Action::SizeForm, Action::RotateForm, Action::JoinForm, Action::AlignForm, Action::CentreOnMaterial, Action::Measure]),
-    ("Views and panels", &[Action::View2d, Action::View3d, Action::TileSideBySide, Action::TileStacked, Action::TopSide, Action::BottomSide, Action::MultiSided, Action::Refresh, Action::ZoomFit, Action::ZoomFitAgain, Action::ZoomBox, Action::DrawingOrModeling, Action::DrawingTab, Action::LayersTab, Action::LeftPanel, Action::RightPanel]),
+    (
+        "Mirror and turn",
+        &[
+            Action::MirrorX,
+            Action::MirrorXJob,
+            Action::MirrorXCopy,
+            Action::MirrorXJobCopy,
+            Action::MirrorY,
+            Action::MirrorYJob,
+            Action::MirrorYCopy,
+            Action::MirrorYJobCopy,
+            Action::TurnLeft,
+            Action::TurnRight,
+        ],
+    ),
+    (
+        "Tools",
+        &[
+            Action::NodesOrSelect,
+            Action::MoveForm,
+            Action::SizeForm,
+            Action::RotateForm,
+            Action::JoinForm,
+            Action::AlignForm,
+            Action::CentreOnMaterial,
+            Action::Measure,
+        ],
+    ),
+    (
+        "Views and panels",
+        &[
+            Action::View2d,
+            Action::View3d,
+            Action::TileSideBySide,
+            Action::TileStacked,
+            Action::TopSide,
+            Action::BottomSide,
+            Action::MultiSided,
+            Action::Refresh,
+            Action::ZoomFit,
+            Action::ZoomFitAgain,
+            Action::ZoomBox,
+            Action::DrawingOrModeling,
+            Action::DrawingTab,
+            Action::LayersTab,
+            Action::LeftPanel,
+            Action::RightPanel,
+        ],
+    ),
 ];
 
 /// Every action, in the order of the list of keys.

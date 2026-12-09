@@ -57,12 +57,7 @@ pub fn rect(c: P, w: f64, h: f64, corner: f64) -> Vec<P> {
     let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
     let r = corner.clamp(0.0, hw.min(hh));
     if r <= 0.0 {
-        return vec![
-            [c[0] - hw, c[1] - hh],
-            [c[0] + hw, c[1] - hh],
-            [c[0] + hw, c[1] + hh],
-            [c[0] - hw, c[1] + hh],
-        ];
+        return vec![[c[0] - hw, c[1] - hh], [c[0] + hw, c[1] - hh], [c[0] + hw, c[1] + hh], [c[0] - hw, c[1] + hh]];
     }
     let corners = [
         ([c[0] + hw - r, c[1] - hh + r], -0.25),
@@ -162,11 +157,7 @@ pub fn bbox<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Option<(P, P)> {
 pub fn dist2_seg(p: P, a: P, b: P) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let len2 = dx * dx + dy * dy;
-    let t = if len2 <= 0.0 {
-        0.0
-    } else {
-        (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2).clamp(0.0, 1.0)
-    };
+    let t = if len2 <= 0.0 { 0.0 } else { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2).clamp(0.0, 1.0) };
     let (ex, ey) = (a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
     ex * ex + ey * ey
 }
@@ -178,9 +169,7 @@ pub fn inside_even_odd<'a>(paths: impl IntoIterator<Item = &'a Path>, p: P) -> b
             continue;
         }
         for (a, b) in path.segments() {
-            if (a[1] > p[1]) != (b[1] > p[1])
-                && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0])
-            {
+            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
                 inside = !inside;
             }
         }
@@ -332,16 +321,9 @@ impl Field {
             let node = edge / 2;
             let (ix, iy) = (node % self.nx, node / self.nx);
             let a = self.at(ix, iy);
-            let (b, dx, dy) = if edge.is_multiple_of(2) {
-                (self.at(ix + 1, iy), 1.0, 0.0)
-            } else {
-                (self.at(ix, iy + 1), 0.0, 1.0)
-            };
+            let (b, dx, dy) = if edge.is_multiple_of(2) { (self.at(ix + 1, iy), 1.0, 0.0) } else { (self.at(ix, iy + 1), 0.0, 1.0) };
             let t = ((level - a) / (b - a)).clamp(0.0, 1.0) as f64;
-            [
-                self.x0 + (ix as f64 + dx * t) * self.cell,
-                self.y0 + (iy as f64 + dy * t) * self.cell,
-            ]
+            [self.x0 + (ix as f64 + dx * t) * self.cell, self.y0 + (iy as f64 + dy * t) * self.cell]
         };
         let mut next: HashMap<usize, usize> = HashMap::new();
         for iy in 0..self.ny - 1 {
@@ -372,12 +354,7 @@ impl Field {
                     13 => seg(right, bottom),
                     14 => seg(bottom, left),
                     5 | 10 => {
-                        let centre = (self.at(ix, iy)
-                            + self.at(ix + 1, iy)
-                            + self.at(ix + 1, iy + 1)
-                            + self.at(ix, iy + 1))
-                            / 4.0
-                            >= level;
+                        let centre = (self.at(ix, iy) + self.at(ix + 1, iy) + self.at(ix + 1, iy + 1) + self.at(ix, iy + 1)) / 4.0 >= level;
                         match (case, centre) {
                             (5, true) => {
                                 seg(left, top);
@@ -456,9 +433,7 @@ pub enum BoolOp {
 
 /// Combines the shapes: `Subtract` removes `clip` from `subject`.
 pub fn boolean(subject: &[Path], clip: &[Path], op: BoolOp) -> Vec<Path> {
-    let loops = |paths: &[Path]| -> Vec<Vec<P>> {
-        paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
-    };
+    let loops = |paths: &[Path]| -> Vec<Vec<P>> { paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect() };
     let rule = match op {
         BoolOp::Weld => OverlayRule::Union,
         BoolOp::Subtract => OverlayRule::Difference,
@@ -591,10 +566,7 @@ fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -
 
 pub fn dxf_read(text: &str) -> Vec<Path> {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
-    let pairs: Vec<(i32, &str)> = lines
-        .chunks_exact(2)
-        .filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1])))
-        .collect();
+    let pairs: Vec<(i32, &str)> = lines.chunks_exact(2).filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1]))).collect();
     let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
     let mut out = Vec::new();
     let mut in_entities = false;
@@ -735,7 +707,6 @@ pub fn is_rectangle(path: &Path) -> bool {
         })
 }
 
-
 /// Connects open lines whose ends touch within `tolerance`. The closest pairs of ends over the whole
 /// drawing are joined first (so an end goes to its nearest neighbour, not merely the first found),
 /// a chain whose ends meet is closed, and two ends a little apart meet halfway, leaving no tiny
@@ -851,11 +822,12 @@ pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
     let d = if (am - a0).rem_euclid(tau) <= ccw { ccw } else { ccw - tau };
     let d = if d.abs() < 1e-9 { tau } else { d };
     let n = ((d.abs() / 5f64.to_radians()).ceil() as usize).max(8);
-    (0..=n).map(|k| {
-        let t = a0 + d * k as f64 / n as f64;
-        [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
-    })
-    .collect()
+    (0..=n)
+        .map(|k| {
+            let t = a0 + d * k as f64 / n as f64;
+            [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -865,11 +837,13 @@ mod tests {
     #[test]
     fn the_distance_field_is_what_measuring_against_every_segment_gives() {
         // A wavy outline with a hole, so blocks see many segments at about the same distance.
-        let outer: Vec<P> = (0..300).map(|k| {
-            let a = k as f64 / 300.0 * std::f64::consts::TAU;
-            let r = 5.0 + 0.7 * (7.0 * a).sin();
-            [6.0 + r * a.cos(), 6.0 + r * a.sin()]
-        }).collect();
+        let outer: Vec<P> = (0..300)
+            .map(|k| {
+                let a = k as f64 / 300.0 * std::f64::consts::TAU;
+                let r = 5.0 + 0.7 * (7.0 * a).sin();
+                [6.0 + r * a.cos(), 6.0 + r * a.sin()]
+            })
+            .collect();
         let paths = vec![Path::closed(outer), Path::closed(circle([6.5, 5.5], 1.3))];
         let f = Field::build(&paths, 0.4, 200).unwrap();
         let segs: Vec<(P, P)> = paths.iter().flat_map(|p| p.segments()).collect();
@@ -921,10 +895,7 @@ mod tests {
 
     #[test]
     fn holes_are_respected() {
-        let shape = vec![
-            Path::closed(rect([0.0, 0.0], 6.0, 6.0, 0.0)),
-            Path::closed(rect([0.0, 0.0], 2.0, 2.0, 0.0)),
-        ];
+        let shape = vec![Path::closed(rect([0.0, 0.0], 6.0, 6.0, 0.0)), Path::closed(rect([0.0, 0.0], 2.0, 2.0, 0.0))];
         assert!(!inside_even_odd(&shape, [0.0, 0.0]));
         assert!(inside_even_odd(&shape, [2.0, 0.0]));
         let f = Field::build(&shape, 0.2, 200).unwrap();
@@ -955,10 +926,7 @@ mod tests {
 
     #[test]
     fn dxf_round_trip_keeps_shapes() {
-        let shapes = vec![
-            Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0)),
-            Path::open(vec![[0.0, 0.0], [3.0, 4.0]]),
-        ];
+        let shapes = vec![Path::closed(rect([1.0, 1.0], 2.0, 2.0, 0.0)), Path::open(vec![[0.0, 0.0], [3.0, 4.0]])];
         assert_eq!(dxf_read(&dxf_write(&shapes)).len(), 2);
         let read = dxf_read(&dxf_write(&shapes));
         assert!(read[0].closed && !read[1].closed);
@@ -992,7 +960,17 @@ mod tests {
     fn a_rational_spline_draws_a_true_circle() {
         // The classic circle from nine weighted points on a square.
         let s = std::f64::consts::FRAC_1_SQRT_2;
-        let pts = [(1.0, 0.0, 1.0), (1.0, 1.0, s), (0.0, 1.0, 1.0), (-1.0, 1.0, s), (-1.0, 0.0, 1.0), (-1.0, -1.0, s), (0.0, -1.0, 1.0), (1.0, -1.0, s), (1.0, 0.0, 1.0)];
+        let pts = [
+            (1.0, 0.0, 1.0),
+            (1.0, 1.0, s),
+            (0.0, 1.0, 1.0),
+            (-1.0, 1.0, s),
+            (-1.0, 0.0, 1.0),
+            (-1.0, -1.0, s),
+            (0.0, -1.0, 1.0),
+            (1.0, -1.0, s),
+            (1.0, 0.0, 1.0),
+        ];
         let mut e = String::from("0\nSPLINE\n70\n13\n71\n2\n72\n12\n73\n9\n");
         for k in [0.0, 0.0, 0.0, 0.25, 0.25, 0.5, 0.5, 0.75, 0.75, 1.0, 1.0, 1.0] {
             e += &format!("40\n{k}\n");

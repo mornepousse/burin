@@ -23,7 +23,12 @@ impl App {
     }
 
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
-        if self.screen != Screen::Work || self.view3d || self.persona == Persona::Machining || self.selected.is_empty() || self.view_rect.width() < 2.0 * CARD_W {
+        if self.screen != Screen::Work
+            || self.view3d
+            || self.persona == Persona::Machining
+            || self.selected.is_empty()
+            || self.view_rect.width() < 2.0 * CARD_W
+        {
             self.inspector_editing = false;
             return;
         }

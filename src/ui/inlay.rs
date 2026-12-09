@@ -28,7 +28,13 @@ impl InlayForm {
     pub fn new(doc: &Doc) -> Self {
         let mm = doc.job.units == Units::Mm;
         let tool = doc.tools.iter().position(|t| t.kind == ToolKind::VBit).unwrap_or(0);
-        InlayForm { pocket_depth: if mm { 5.0 } else { 0.2 }, gap: if mm { 2.5 } else { 0.1 }, margin: if mm { 10.0 } else { 0.4 }, tool, own_sheet: true }
+        InlayForm {
+            pocket_depth: if mm { 5.0 } else { 0.2 },
+            gap: if mm { 2.5 } else { 0.1 },
+            margin: if mm { 10.0 } else { 0.4 },
+            tool,
+            own_sheet: true,
+        }
     }
 }
 
@@ -55,13 +61,30 @@ impl App {
     /// Makes the two toolpaths. The pocket goes on this sheet; the plug's shapes and toolpath on a
     /// new sheet, or here.
     pub(crate) fn make_inlay(&mut self, form: &InlayForm) -> Result<(), String> {
-        let chosen: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed))).collect();
-        let shapes: Vec<Path> = self.doc.vectors.iter().filter(|v| chosen.contains(&v.id)).flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned()).collect();
+        let chosen: Vec<u64> = self
+            .selected
+            .iter()
+            .copied()
+            .filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
+            .collect();
+        let shapes: Vec<Path> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| chosen.contains(&v.id))
+            .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
+            .collect();
         if shapes.is_empty() {
             return Err(tr("Select the closed shapes to inlay first.").into());
         }
         let metric = self.doc.job.units == Units::Mm;
-        let tool = self.doc.tools.get(form.tool).filter(|t| t.kind == ToolKind::VBit).map(|t| t.in_units(metric)).ok_or_else(|| tr("An inlay is carved with a V-bit: choose one."))?;
+        let tool = self
+            .doc
+            .tools
+            .get(form.tool)
+            .filter(|t| t.kind == ToolKind::VBit)
+            .map(|t| t.in_units(metric))
+            .ok_or_else(|| tr("An inlay is carved with a V-bit: choose one."))?;
         if form.pocket_depth <= 0.0 || form.gap < 0.0 || form.gap >= form.pocket_depth {
             return Err(tr("The glue gap has to be less than the pocket's depth, and the depth more than 0.").into());
         }
@@ -77,7 +100,12 @@ impl App {
         // The plug: turned over, inside a frame, started lower by the glue gap and as deep again.
         let turned = mirrored(&shapes);
         let (lo, hi) = crate::geom::bbox(&turned).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
-        let frame = Path::closed(crate::geom::rect([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], hi[0] - lo[0] + 2.0 * form.margin, hi[1] - lo[1] + 2.0 * form.margin, 0.0));
+        let frame = Path::closed(crate::geom::rect(
+            [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
+            hi[0] - lo[0] + 2.0 * form.margin,
+            hi[1] - lo[1] + 2.0 * form.margin,
+            0.0,
+        ));
         if form.own_sheet {
             self.add_sheet();
         }
@@ -91,7 +119,11 @@ impl App {
         let size = toolpath::JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness };
         let plug_moves = toolpath::generate(&plug, self.doc.machine_on_job(), &size, None)?;
         self.keep_calculated(vec![(plug, std::sync::Arc::new(plug_moves))], None);
-        self.status = if form.own_sheet { tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into() } else { tr("Inlay made: the pocket and, beside it, the plug turned over.").into() };
+        self.status = if form.own_sheet {
+            tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into()
+        } else {
+            tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
+        };
         Ok(())
     }
 

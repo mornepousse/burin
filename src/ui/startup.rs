@@ -35,7 +35,11 @@ impl Engine {
                 options.renderer = eframe::Renderer::Wgpu;
                 let mut setup = WgpuSetupCreateNew::without_display_handle();
                 setup.native_adapter_selector = Some(std::sync::Arc::new(|adapters, _| {
-                    adapters.iter().find(|a| a.get_info().device_type == wgpu::DeviceType::Cpu).cloned().ok_or_else(|| "no software drawing on this computer".to_string())
+                    adapters
+                        .iter()
+                        .find(|a| a.get_info().device_type == wgpu::DeviceType::Cpu)
+                        .cloned()
+                        .ok_or_else(|| "no software drawing on this computer".to_string())
                 }));
                 options.wgpu_options.wgpu_setup = setup.into();
             }
@@ -205,7 +209,10 @@ pub fn begin_log() {
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = crate::platform::write(file, format!("Burin {} on {} {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH));
+    let _ = crate::platform::write(
+        file,
+        format!("Burin {} on {} {}\n", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH),
+    );
     log(&system_line());
     #[cfg(windows)]
     native_crash::catch();
@@ -268,7 +275,14 @@ mod native_crash {
     }
 
     pub fn windows_version() -> String {
-        let mut info = VersionInfo { size: std::mem::size_of::<VersionInfo>() as u32, major: 0, minor: 0, build: 0, platform: 0, service_pack: [0; 128] };
+        let mut info = VersionInfo {
+            size: std::mem::size_of::<VersionInfo>() as u32,
+            major: 0,
+            minor: 0,
+            build: 0,
+            platform: 0,
+            service_pack: [0; 128],
+        };
         unsafe { RtlGetVersion(&mut info) };
         format!("Windows {}.{} build {}", info.major, info.minor, info.build)
     }
@@ -289,7 +303,11 @@ mod native_crash {
         let (code, address) = unsafe { ((*(*info).record).code, (*(*info).record).address) };
         super::log(&format!("Crash outside the program's code: {code:#x} at {address:p} in {}", module_at(address)));
         let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-        let text = wide(&format!("{}\n\n{}", crate::i18n::tr("Burin stopped unexpectedly."), crate::i18n::tr("Start it again: it will try another way of drawing if this happened while opening.")));
+        let text = wide(&format!(
+            "{}\n\n{}",
+            crate::i18n::tr("Burin stopped unexpectedly."),
+            crate::i18n::tr("Start it again: it will try another way of drawing if this happened while opening.")
+        ));
         const ERROR_ICON: u32 = 0x10;
         unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), wide("Burin").as_ptr(), ERROR_ICON) };
         1
@@ -318,7 +336,11 @@ pub fn log_panics() {
 }
 
 pub fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
-    payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned()).unwrap_or_else(|| crate::i18n::tr("it stopped unexpectedly").to_string())
+    payload
+        .downcast_ref::<&str>()
+        .map(|s| s.to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| crate::i18n::tr("it stopped unexpectedly").to_string())
 }
 
 /// The message for someone whose program didn't open, with what they can do and what to send on.
@@ -327,7 +349,10 @@ pub fn failure_text(started: bool, reasons: &[String]) -> String {
     let (heading, advice) = if started {
         (crate::i18n::tr("Burin stopped unexpectedly."), crate::i18n::tr("Unsaved work may be lost."))
     } else {
-        (crate::i18n::tr("Burin could not open its window."), crate::i18n::tr("This usually comes from the graphics card's driver. Updating it from the maker's website often fixes this."))
+        (
+            crate::i18n::tr("Burin could not open its window."),
+            crate::i18n::tr("This usually comes from the graphics card's driver. Updating it from the maker's website often fixes this."),
+        )
     };
     format!("{heading}\n\n{advice}\n\n{}{where_to}", reasons.join("\n"))
 }
@@ -335,7 +360,12 @@ pub fn failure_text(started: bool, reasons: &[String]) -> String {
 pub fn show_failure(text: &str) {
     eprintln!("{text}");
     #[cfg(not(target_arch = "wasm32"))]
-    let answer = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("Burin").set_description(text).set_buttons(rfd::MessageButtons::Ok).show();
+    let answer = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Burin")
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
     #[cfg(not(target_arch = "wasm32"))]
     log(&format!("Message box closed: {answer:?}"));
 }
@@ -381,9 +411,16 @@ mod tests {
         let died = "Burin 1.0 on windows x86_64\nTrying: graphics\n";
         assert_eq!(stopped_before(died, v), [Engine::Graphics]);
         // A crash once it was drawing isn't to do with how it opened.
-        assert!(stopped_before("Burin 1.0 on windows x86_64\nTrying: opengl\nDrawing: opengl\nCrash outside the program's code: 0xc0000005\n", v).is_empty());
+        assert!(stopped_before(
+            "Burin 1.0 on windows x86_64\nTrying: opengl\nDrawing: opengl\nCrash outside the program's code: 0xc0000005\n",
+            v
+        )
+        .is_empty());
         // An ordinary failure has already moved on to the next way.
-        assert_eq!(stopped_before("Burin 1.0 on windows x86_64\nTrying: graphics\ngraphics: no adapter\nTrying: opengl\n", v), [Engine::OpenGl]);
+        assert_eq!(
+            stopped_before("Burin 1.0 on windows x86_64\nTrying: graphics\ngraphics: no adapter\nTrying: opengl\n", v),
+            [Engine::OpenGl]
+        );
         // Remembered from one start to the next, while the way that works goes on working.
         let later = "Burin 1.0 on windows x86_64\nAvoiding: graphics\nTrying: opengl\nDrawing: opengl\n";
         assert_eq!(stopped_before(later, v), [Engine::Graphics]);

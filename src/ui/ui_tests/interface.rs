@@ -4,7 +4,10 @@ use super::*;
 
 #[test]
 fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
-    let mut h = Harness::builder().with_size(vec2(943.0, 700.0)).with_accessibility_check(false).build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+    let mut h = Harness::builder()
+        .with_size(vec2(943.0, 700.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -193,7 +196,8 @@ fn the_interface_can_be_used_in_french() {
     click(&mut h, "Commencer un projet");
     h.get_by_label("Une face");
     click(&mut h, "OK");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::app::Prim::Free);
+    let id =
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::app::Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label("Modifier les formes");
@@ -220,7 +224,100 @@ fn files_for_the_machine_are_the_same_in_either_language() {
 #[test]
 fn french_wordings_stay_inside_their_panels() {
     let mut too_wide = Vec::new();
-    for state in ["smooth", "modeltrim", "textfit", "fonts", "variables", "printsetup", "help", "shadows", "checks", "drawmoves", "backups", "feedback", "crashes", "merge", "rotate", "support", "missinglayers", "pieces", "savepiece", "3d", "align", "array", "board", "boardalert", "boardmaterial", "carved", "chamfer", "circle", "clipart", "corners", "cut", "distort", "distorted", "drawing", "drill", "editcircle", "engrave", "finish", "flute", "grid", "grid3d", "grouped", "handles", "job", "layers", "leads", "lines", "material", "material-changed", "millimetres", "model", "modeling", "move", "order", "origin", "origin_set", "passes", "paths2d", "piece", "pocket", "posts", "preferences", "profile", "progress", "ramp", "relief", "relief3d", "rough", "rules", "save", "selector", "sharp3d", "sharp3dfar", "similar", "sketch", "startat", "sweep", "tabs", "tabs-before", "tee_after", "tee_before", "through", "toodeep", "toolrates", "tools", "trace", "traced", "trim_after", "trim_before", "unsaved", "vcarve", "zero"] {
+    for state in [
+        "smooth",
+        "modeltrim",
+        "textfit",
+        "fonts",
+        "variables",
+        "printsetup",
+        "help",
+        "shadows",
+        "checks",
+        "drawmoves",
+        "backups",
+        "feedback",
+        "crashes",
+        "merge",
+        "rotate",
+        "support",
+        "missinglayers",
+        "pieces",
+        "savepiece",
+        "3d",
+        "align",
+        "array",
+        "board",
+        "boardalert",
+        "boardmaterial",
+        "carved",
+        "chamfer",
+        "circle",
+        "clipart",
+        "corners",
+        "cut",
+        "distort",
+        "distorted",
+        "drawing",
+        "drill",
+        "editcircle",
+        "engrave",
+        "finish",
+        "flute",
+        "grid",
+        "grid3d",
+        "grouped",
+        "handles",
+        "job",
+        "layers",
+        "leads",
+        "lines",
+        "material",
+        "material-changed",
+        "millimetres",
+        "model",
+        "modeling",
+        "move",
+        "order",
+        "origin",
+        "origin_set",
+        "passes",
+        "paths2d",
+        "piece",
+        "pocket",
+        "posts",
+        "preferences",
+        "profile",
+        "progress",
+        "ramp",
+        "relief",
+        "relief3d",
+        "rough",
+        "rules",
+        "save",
+        "selector",
+        "sharp3d",
+        "sharp3dfar",
+        "similar",
+        "sketch",
+        "startat",
+        "sweep",
+        "tabs",
+        "tabs-before",
+        "tee_after",
+        "tee_before",
+        "through",
+        "toodeep",
+        "toolrates",
+        "tools",
+        "trace",
+        "traced",
+        "trim_after",
+        "trim_before",
+        "unsaved",
+        "vcarve",
+        "zero",
+    ] {
         let english = out_of_place(state).len();
         let french = {
             let _french = InFrench::start();
@@ -235,15 +332,17 @@ fn french_wordings_stay_inside_their_panels() {
 
 #[test]
 fn the_first_keys_open_the_tools_and_views() {
-    use egui::{Key, Modifiers};
     use crate::app::{LeftTab, Tool2};
+    use egui::{Key, Modifiers};
     let mut h = job_with_square([1.0, 1.0]);
     let id = h.state().doc.vectors[0].id;
     let form = |h: &Harness<'static, App>| match &h.state().left {
         LeftForm::Xform(f) => Some(f.kind),
         _ => None,
     };
-    for (key, kind) in [(Key::M, Xform::Move), (Key::T, Xform::Scale), (Key::R, Xform::Rotate), (Key::J, Xform::Join), (Key::F10, Xform::Align)] {
+    for (key, kind) in
+        [(Key::M, Xform::Move), (Key::T, Xform::Scale), (Key::R, Xform::Rotate), (Key::J, Xform::Join), (Key::F10, Xform::Align)]
+    {
         h.key_press(key);
         h.run();
         assert_eq!(form(&h), Some(kind), "{key:?}");
@@ -447,7 +546,10 @@ fn space_opens_the_last_drawing_form_again() {
 /// In a narrow window the two-sided buttons stay inside the view's toolbar.
 #[test]
 fn two_sided_buttons_fit_a_narrow_window() {
-    let mut h = Harness::builder().with_size(vec2(943.0, 700.0)).with_accessibility_check(false).build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+    let mut h = Harness::builder()
+        .with_size(vec2(943.0, 700.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
     crate::ui::setup_style(&h.ctx);
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -478,9 +580,25 @@ fn equals_toggles_the_multi_sided_view() {
     h.key_press(egui::Key::Equals);
     h.run();
     assert!(!h.state().multi_sided);
-    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+    let mut op = crate::toolpath::blank_op(
+        crate::toolpath::OpKind::Profile,
+        "p".into(),
+        crate::toolpath::default_tools()[0].clone(),
+        0.5,
+        Vec::new(),
+    );
     op.tool.dia = 0.5;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: Default::default(),
+        kept_moves: None,
+        kept_steps: None,
+        face: 1,
+        sheet: 0,
+    });
     h.state_mut().preview_all_sides();
     assert!(h.state().multi_sided);
 }

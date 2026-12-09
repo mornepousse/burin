@@ -9,7 +9,10 @@
 // The core (geometry, toolpaths, files, 3D) is the burin library: it can't call the interface.
 #[macro_use]
 extern crate burin;
-use burin::{arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, pcbin, pdfin, photo, planetcnc, postlib, postp, rates, relief, solid, svg, sweep, toolpath};
+use burin::{
+    arcs, bezier, crv3d, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, pcbin, pdfin, photo, planetcnc, postlib, postp,
+    rates, relief, solid, svg, sweep, toolpath,
+};
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
@@ -57,7 +60,6 @@ mod platform {
     }
 }
 
-
 /// The language of the whole program; in tests, of the test's own thread, as tests run side by side.
 pub fn set_language(lang: i18n::Lang) {
     if cfg!(test) {
@@ -67,137 +69,137 @@ pub fn set_language(lang: i18n::Lang) {
     }
 }
 
-#[path = "ui/modeltools.rs"]
-mod modeltools;
-#[path = "ui/solidcraft.rs"]
-mod solidcraft;
-#[path = "ui/variables.rs"]
-mod variables;
-#[path = "ui/printing.rs"]
-mod printing;
-#[path = "ui/viewprefs.rs"]
-mod viewprefs;
-#[cfg(target_arch = "wasm32")]
-#[path = "ui/web.rs"]
-mod web;
 #[path = "ui/app.rs"]
 mod app;
+#[path = "ui/backups.rs"]
+mod backups;
 #[path = "import/bitmap.rs"]
 mod bitmap;
 #[path = "ui/bulk.rs"]
 mod bulk;
 #[path = "ui/canvas.rs"]
 mod canvas;
+#[path = "ui/checks.rs"]
+mod checks;
 #[path = "ui/constraints.rs"]
 mod constraints;
+#[path = "ui/crash.rs"]
+mod crash;
+#[path = "ui/curvefit.rs"]
+mod curvefit;
 #[path = "ui/distort.rs"]
 mod distort;
 #[path = "ui/edit.rs"]
 mod edit;
-#[path = "ui/icons.rs"]
-mod icons;
-#[path = "ui/keys.rs"]
-mod keys;
-#[path = "ui/menus.rs"]
-mod menus;
-#[path = "ui/fontpick.rs"]
-mod fontpick;
-#[path = "ui/sweepwin.rs"]
-mod sweepwin;
-#[path = "ui/gcodeimport.rs"]
-mod gcodeimport;
-#[path = "ui/measure.rs"]
-mod measure;
-#[path = "ui/wavetexture.rs"]
-mod wavetexture;
-#[path = "ui/plates.rs"]
-mod plates;
-#[path = "ui/pencil.rs"]
-mod pencil;
-#[path = "ui/nodes.rs"]
-mod nodes;
-#[path = "cam/toolpath_array.rs"]
-mod toolpath_array;
-#[path = "ui/sheets.rs"]
-mod sheets;
-#[path = "ui/guides.rs"]
-mod guides;
-#[path = "cam/tpgroups.rs"]
-mod tpgroups;
-#[path = "ui/varcopy.rs"]
-mod varcopy;
-#[path = "ui/filletmarks.rs"]
-mod filletmarks;
-#[path = "ui/machines.rs"]
-mod machines;
-#[path = "ui/nogo.rs"]
-mod nogo;
-#[path = "ui/inlay.rs"]
-mod inlay;
-#[path = "ui/merge.rs"]
-mod merge;
-#[path = "ui/curvefit.rs"]
-mod curvefit;
-#[path = "ui/help.rs"]
-mod help;
-#[path = "ui/checks.rs"]
-mod checks;
-#[path = "ui/backups.rs"]
-mod backups;
-#[path = "ui/crash.rs"]
-mod crash;
 #[path = "ui/feedback.rs"]
 mod feedback;
-#[path = "ui/linuxmenu.rs"]
-mod linuxmenu;
-#[path = "ui/recovery.rs"]
-mod recovery;
-#[path = "ui/jobsheet.rs"]
-mod jobsheet;
-#[path = "ui/support.rs"]
-mod support;
-#[path = "ui/templates.rs"]
-mod templates;
-#[path = "ui/opdialogs.rs"]
-mod opdialogs;
-#[path = "ui/panels.rs"]
-mod panels;
-#[path = "ui/starters.rs"]
-mod starters;
-#[path = "ui/thumbs.rs"]
-mod thumbs;
+#[path = "ui/filletmarks.rs"]
+mod filletmarks;
+#[path = "ui/fontpick.rs"]
+mod fontpick;
+#[path = "ui/gcodeimport.rs"]
+mod gcodeimport;
+#[path = "ui/guides.rs"]
+mod guides;
+#[path = "ui/help.rs"]
+mod help;
+#[path = "ui/icons.rs"]
+mod icons;
+#[path = "ui/inlay.rs"]
+mod inlay;
 #[path = "ui/inspector.rs"]
 mod inspector;
+#[path = "ui/jobsheet.rs"]
+mod jobsheet;
+#[path = "ui/keys.rs"]
+mod keys;
+#[path = "ui/linuxmenu.rs"]
+mod linuxmenu;
+#[path = "ui/machines.rs"]
+mod machines;
+#[path = "ui/measure.rs"]
+mod measure;
+#[path = "ui/menus.rs"]
+mod menus;
+#[path = "ui/merge.rs"]
+mod merge;
+#[path = "ui/modeltools.rs"]
+mod modeltools;
+#[cfg(test)]
+#[path = "ui/monkey.rs"]
+mod monkey;
+#[path = "ui/nodes.rs"]
+mod nodes;
+#[path = "ui/nogo.rs"]
+mod nogo;
+#[path = "ui/opdialogs.rs"]
+mod opdialogs;
 #[path = "ui/palette.rs"]
 mod palette;
+#[path = "ui/panels.rs"]
+mod panels;
+#[path = "ui/pencil.rs"]
+mod pencil;
 #[path = "ui/pieces.rs"]
 mod pieces;
+#[path = "ui/plates.rs"]
+mod plates;
+#[path = "ui/printing.rs"]
+mod printing;
 #[path = "ui/recalc.rs"]
 mod recalc;
-#[path = "ui/snap.rs"]
-mod snap;
-#[path = "ui/startup.rs"]
-mod startup;
-#[path = "ui/theme.rs"]
-mod theme;
+#[path = "ui/recovery.rs"]
+mod recovery;
 #[path = "import/relief_import.rs"]
 mod relief_import;
 #[path = "model3d/sculpt.rs"]
 mod sculpt;
-#[path = "ui/ui.rs"]
-mod ui;
-#[path = "ui/update.rs"]
-mod update;
-#[path = "ui/view3d.rs"]
-mod view3d;
+#[path = "ui/sheets.rs"]
+mod sheets;
+#[path = "ui/snap.rs"]
+mod snap;
+#[path = "ui/solidcraft.rs"]
+mod solidcraft;
+#[path = "ui/starters.rs"]
+mod starters;
+#[path = "ui/startup.rs"]
+mod startup;
 #[path = "ui/states.rs"]
 mod states;
+#[path = "ui/support.rs"]
+mod support;
+#[path = "ui/sweepwin.rs"]
+mod sweepwin;
+#[path = "ui/templates.rs"]
+mod templates;
+#[path = "ui/theme.rs"]
+mod theme;
+#[path = "ui/thumbs.rs"]
+mod thumbs;
+#[path = "cam/toolpath_array.rs"]
+mod toolpath_array;
+#[path = "cam/tpgroups.rs"]
+mod tpgroups;
+#[path = "ui/ui.rs"]
+mod ui;
 #[cfg(test)]
 #[path = "ui/ui_tests.rs"]
 mod ui_tests;
-#[cfg(test)]
-#[path = "ui/monkey.rs"]
-mod monkey;
+#[path = "ui/update.rs"]
+mod update;
+#[path = "ui/varcopy.rs"]
+mod varcopy;
+#[path = "ui/variables.rs"]
+mod variables;
+#[path = "ui/view3d.rs"]
+mod view3d;
+#[path = "ui/viewprefs.rs"]
+mod viewprefs;
+#[path = "ui/wavetexture.rs"]
+mod wavetexture;
+#[cfg(target_arch = "wasm32")]
+#[path = "ui/web.rs"]
+mod web;
 
 use app::App;
 use std::path::PathBuf;
@@ -330,7 +332,6 @@ pub(crate) fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Res
     platform::write(path, file).map_err(|e| e.to_string())
 }
 
-
 fn icon() -> egui::IconData {
     let picture = image::load_from_memory(include_bytes!("../release/burin.png")).expect("the icon is part of the program").into_rgba8();
     egui::IconData { width: picture.width(), height: picture.height(), rgba: picture.into_raw() }
@@ -388,7 +389,9 @@ fn main() {
             continue;
         }
         startup::log(&format!("Trying: {}", engine.word()));
-        let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| open_window(engine, screenshot.clone(), state.clone(), test_crash.as_deref())));
+        let opened = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            open_window(engine, screenshot.clone(), state.clone(), test_crash.as_deref())
+        }));
         let reason = match opened {
             Ok(Ok(())) => {
                 startup::log(startup::CLOSED);
@@ -413,11 +416,20 @@ fn main() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: Option<String>, test_crash: Option<&str>) -> eframe::Result {
+fn open_window(
+    engine: startup::Engine,
+    screenshot: Option<PathBuf>,
+    mut state: Option<String>,
+    test_crash: Option<&str>,
+) -> eframe::Result {
     let crash_now = test_crash == Some(engine.word());
     let crash_later = test_crash.filter(|t| matches!(*t, "panic" | "abort")).map(str::to_string);
     let options = engine.options(eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("Burin").with_icon(icon()).with_inner_size([1910.0, 1040.0]).with_min_inner_size([900.0, 600.0]),
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Burin")
+            .with_icon(icon())
+            .with_inner_size([1910.0, 1040.0])
+            .with_min_inner_size([900.0, 600.0]),
         ..Default::default()
     });
     eframe::run_native(
@@ -430,7 +442,11 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
             }
             crate::theme::load_look();
             ui::setup_style(&cc.egui_ctx);
-            let adapter = cc.wgpu_render_state.as_ref().map(|s| s.adapter.get_info()).map(|i| format!("{} ({:?}, {:?}, driver {})", i.name, i.backend, i.device_type, i.driver));
+            let adapter = cc
+                .wgpu_render_state
+                .as_ref()
+                .map(|s| s.adapter.get_info())
+                .map(|i| format!("{} ({:?}, {:?}, driver {})", i.name, i.backend, i.device_type, i.driver));
             let gl = cc.gl.as_ref().map(|gl| {
                 use eframe::glow::HasContext;
                 unsafe { gl.get_parameter_string(eframe::glow::RENDERER) }
@@ -445,7 +461,8 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
             app.restore_tools();
             // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
             let quiet = screenshot.is_some() && state.as_deref().is_none_or(|s| s != "lasttime");
-            app.data_dir = if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };
+            app.data_dir =
+                if quiet || startup::is_second_copy() { None } else { app::settings_file("x").and_then(|f| f.parent().map(PathBuf::from)) };
             // For pictures of an imported drawing: a new job of the drawing's size, then the file.
             if let Some(file) = state.as_deref().and_then(|s| s.strip_prefix("import:")) {
                 app.new_file();
@@ -454,7 +471,8 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
                     app.message = Some(why);
                 }
                 if let Some((lo, hi)) = geom::bbox(app.doc.vectors.iter().flat_map(|v| v.paths.iter())) {
-                    (app.doc.job.width, app.doc.job.height) = ((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0), (hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
+                    (app.doc.job.width, app.doc.job.height) =
+                        ((hi[0] - lo[0]).max(1.0) + lo[0].max(0.0), (hi[1] - lo[1]).max(1.0) + lo[1].max(0.0));
                 }
                 state = None;
             }
@@ -470,7 +488,11 @@ fn open_window(engine: startup::Engine, screenshot: Option<PathBuf>, mut state: 
                     }
                 }
             }
-            let carve_frames = std::env::var("BURIN_CARVE_FRAMES").ok().and_then(|v| v.parse::<u32>().ok()).filter(|n| *n > 0 && screenshot.is_some()).map(|n| (n, 0));
+            let carve_frames = std::env::var("BURIN_CARVE_FRAMES")
+                .ok()
+                .and_then(|v| v.parse::<u32>().ok())
+                .filter(|n| *n > 0 && screenshot.is_some())
+                .map(|n| (n, 0));
             Ok(Box::new(Program { app, screenshot, frames: 0, requested: false, engine, drawn: 0, crash_later, carve_frames }))
         }),
     )

@@ -22,7 +22,15 @@ pub struct CurveFitState {
 
 impl Default for CurveFitState {
     fn default() -> Self {
-        CurveFitState { open: false, tolerance: 0.01, kind: crate::fit::FitKind::Arcs, corners: true, corner_angle: 60.0, replace: false, preview: None }
+        CurveFitState {
+            open: false,
+            tolerance: 0.01,
+            kind: crate::fit::FitKind::Arcs,
+            corners: true,
+            corner_angle: 60.0,
+            replace: false,
+            preview: None,
+        }
     }
 }
 
@@ -76,7 +84,10 @@ impl App {
             }
         });
         // What it would make, kept while nothing changes.
-        let key = format!("{:?}{}{:?}{}{}", self.selected, self.curve_fit.tolerance, self.curve_fit.kind, self.curve_fit.corners, self.curve_fit.corner_angle);
+        let key = format!(
+            "{:?}{}{:?}{}{}",
+            self.selected, self.curve_fit.tolerance, self.curve_fit.kind, self.curve_fit.corners, self.curve_fit.corner_angle
+        );
         if self.curve_fit.preview.as_ref().is_none_or(|(k, _)| *k != key) {
             let shown = self.curve_fit_results().into_iter().flat_map(|(_, p)| p).collect();
             self.curve_fit.preview = Some((key, shown));
@@ -84,7 +95,13 @@ impl App {
         if apply {
             self.checkpoint();
             let results = self.curve_fit_results();
-            let before: usize = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>()).sum();
+            let before: usize = self
+                .doc
+                .vectors
+                .iter()
+                .filter(|v| self.selected.contains(&v.id))
+                .map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>())
+                .sum();
             let after: usize = results.iter().map(|(_, p)| p.iter().map(|q| q.pts.len()).sum::<usize>()).sum();
             if self.curve_fit.replace {
                 for (id, paths) in results {

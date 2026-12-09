@@ -66,9 +66,25 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     h.state_mut().doc.set_units(Units::Mm);
     h.state_mut().doc.job.width = 600.0;
     h.state_mut().doc.job.height = 400.0;
-    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].in_units(true), 3.0, Vec::new());
+    let mut op = crate::toolpath::blank_op(
+        crate::toolpath::OpKind::Profile,
+        "p".into(),
+        crate::toolpath::default_tools()[0].in_units(true),
+        3.0,
+        Vec::new(),
+    );
     op.tool.dia = 3.0;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op: op.clone(),
+        visible: true,
+        color: [0, 0, 0],
+        moves: Default::default(),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    });
     let points = h.state().sim_points();
     let cell = (600.0f64 * 400.0 / points as f64).sqrt();
     assert!((cell - 0.375).abs() < 1e-3, "{cell}");
@@ -169,10 +185,12 @@ fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
 fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     let mut h = square_with_profile();
     // Many tiny moves, as in a real job.
-    let cut: Vec<crate::toolpath::Move> = (0..400_000).map(|i| {
-        let a = i as f64 * 0.001;
-        crate::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
-    }).collect();
+    let cut: Vec<crate::toolpath::Move> = (0..400_000)
+        .map(|i| {
+            let a = i as f64 * 0.001;
+            crate::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
+        })
+        .collect();
     h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(cut);
     h.state_mut().doc.toolpaths[0].visible = false;
     h.state_mut().right = RightMode::Preview;
@@ -455,7 +473,9 @@ fn a_component_is_split_in_two_by_a_vector() {
     h.run();
     let app = h.state_mut();
     let comps = app.doc.components.len();
-    let height = |app: &crate::app::App, i: usize, at: [f64; 2]| crate::relief::component_height(&app.doc.components[i], 10.0, 10.0, 40_000).sample(at[0], at[1]);
+    let height = |app: &crate::app::App, i: usize, at: [f64; 2]| {
+        crate::relief::component_height(&app.doc.components[i], 10.0, 10.0, 40_000).sample(at[0], at[1])
+    };
     let (left, right) = ([4.0, 6.0], [6.0, 6.0]);
     assert!(height(app, 1, left) > 0.0 && height(app, 1, right) > 0.0);
     // Without exactly one vector, it says how to choose.
@@ -560,7 +580,8 @@ fn a_component_repeats_inside_a_shape_as_a_texture() {
     let LeftForm::Shape(f) = h.state().left.clone() else { panic!("the shape form") };
     h.state_mut().add_component(f);
     h.state_mut().left = LeftForm::None;
-    let bound = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[1.0, 4.0], [9.0, 4.0], [9.0, 9.0], [1.0, 9.0]])], Prim::Free);
+    let bound =
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[1.0, 4.0], [9.0, 4.0], [9.0, 9.0], [1.0, 9.0]])], Prim::Free);
     h.state_mut().selected = vec![bound];
     h.state_mut().selected_comp = Some(0);
     h.state_mut().open_texture_area();
@@ -652,10 +673,30 @@ fn both_sides_preview_as_one_block() {
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+            group: None,
+            op: op.clone(),
+            visible: true,
+            color: [0, 0, 0],
+            moves,
+            kept_moves: None,
+            kept_steps: None,
+            face,
+            sheet: 0,
+        });
     }
     // A bottom-only slot elsewhere, which doesn't meet anything from the top.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(slot(10.0 - 7.0)), kept_moves: None, kept_steps: None, face: 1, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op: op.clone(),
+        visible: true,
+        color: [0, 0, 0],
+        moves: std::sync::Arc::new(slot(10.0 - 7.0)),
+        kept_moves: None,
+        kept_steps: None,
+        face: 1,
+        sheet: 0,
+    });
     assert!(t < 0.6 + 1e-9, "0.3 from each side reaches through {t}");
     h.state_mut().preview_all_sides();
     h.state_mut().finish_preview();
@@ -696,7 +737,17 @@ fn both_sides_preview_from_the_active_side() {
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: op.clone(), visible: false, color: [0, 0, 0], moves: slot(y), kept_moves: None, kept_steps: None, face, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+            group: None,
+            op: op.clone(),
+            visible: false,
+            color: [0, 0, 0],
+            moves: slot(y),
+            kept_moves: None,
+            kept_steps: None,
+            face,
+            sheet: 0,
+        });
     }
     h.state_mut().set_active_face(1);
     h.state_mut().preview_all_sides();
@@ -815,7 +866,10 @@ fn extrude_checks_rails_then_section_and_uses_every_path() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().extrude(&crate::sweep::ExtrudeForm::default());
     assert!(h.state().message.as_deref().unwrap().contains("rails"));
-    let two = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]]), crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])], Prim::Free);
+    let two = h.state_mut().doc.add_vector(
+        vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]]), crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])],
+        Prim::Free,
+    );
     let form = crate::sweep::ExtrudeForm { rails: vec![two], ..Default::default() };
     assert!(!h.state_mut().extrude(&form));
     assert!(h.state().message.as_deref().unwrap().contains("cross section"));
@@ -831,7 +885,17 @@ fn extrude_checks_rails_then_section_and_uses_every_path() {
 fn the_chosen_component_is_extruded_along_a_rail() {
     let mut h = job_with_square([5.0, 5.0]);
     let bead = h.state().doc.components.len();
-    h.state_mut().doc.components.push(crate::relief::Component { name: "Bead".into(), paths: vec![crate::geom::Path::closed(crate::geom::circle([1.0, 9.0], 0.4))], profile: crate::relief::Profile::Round, height: 0.3, base: 0.0, combine: crate::relief::Combine::Add, visible: false, surface: None, whole: false });
+    h.state_mut().doc.components.push(crate::relief::Component {
+        name: "Bead".into(),
+        paths: vec![crate::geom::Path::closed(crate::geom::circle([1.0, 9.0], 0.4))],
+        profile: crate::relief::Profile::Round,
+        height: 0.3,
+        base: 0.0,
+        combine: crate::relief::Combine::Add,
+        visible: false,
+        surface: None,
+        whole: false,
+    });
     let rail = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]])], Prim::Free);
     h.state_mut().selected = vec![rail];
     h.state_mut().open_extrude();
@@ -850,7 +914,9 @@ fn the_chosen_component_is_extruded_along_a_rail() {
 #[test]
 fn two_rail_sweep_sweeps_every_pair_of_rails() {
     let mut h = job_with_square([5.0, 5.0]);
-    let line = |h: &mut Harness<'static, App>, a: [f64; 2], b: [f64; 2]| h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![a, b])], Prim::Free);
+    let line = |h: &mut Harness<'static, App>, a: [f64; 2], b: [f64; 2]| {
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![a, b])], Prim::Free)
+    };
     let (l1, r1) = (line(&mut h, [1.0, 1.0], [9.0, 1.0]), line(&mut h, [1.0, 2.0], [9.0, 2.0]));
     let (l2, r2) = (line(&mut h, [1.0, 7.0], [9.0, 7.0]), line(&mut h, [1.0, 8.0], [9.0, 8.0]));
     let section = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);

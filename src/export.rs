@@ -24,7 +24,11 @@ pub fn svg_text(paths: &[Path], width: f64, height: f64, unit: &str) -> String {
         if path.closed {
             d.push('Z');
         }
-        s.push_str(&format!("<path d=\"{}\" fill=\"none\" stroke=\"black\" stroke-width=\"{}\"/>\n", d.trim_end(), num(width.max(height) / 1000.0)));
+        s.push_str(&format!(
+            "<path d=\"{}\" fill=\"none\" stroke=\"black\" stroke-width=\"{}\"/>\n",
+            d.trim_end(),
+            num(width.max(height) / 1000.0)
+        ));
     }
     s.push_str("</svg>\n");
     s
@@ -35,7 +39,12 @@ fn line_art(paths: &[Path], points_per_unit: f64, moveto: &str, lineto: &str, cl
     let mut s = String::new();
     for path in paths {
         for (i, p) in path.pts.iter().enumerate() {
-            s.push_str(&format!("{} {} {}\n", num(p[0] * points_per_unit), num(p[1] * points_per_unit), if i == 0 { moveto } else { lineto }));
+            s.push_str(&format!(
+                "{} {} {}\n",
+                num(p[0] * points_per_unit),
+                num(p[1] * points_per_unit),
+                if i == 0 { moveto } else { lineto }
+            ));
         }
         if path.closed {
             s.push_str(close);
@@ -55,7 +64,13 @@ pub const POINTS_PER_MM: f64 = 2.834645669291339;
 fn point_box(paths: &[Path], k: f64) -> (String, String) {
     let (lo, hi) = crate::geom::bbox(paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
     (
-        format!("%%BoundingBox: {} {} {} {}\n", (lo[0] * k).floor() as i64, (lo[1] * k).floor() as i64, (hi[0] * k).ceil() as i64, (hi[1] * k).ceil() as i64),
+        format!(
+            "%%BoundingBox: {} {} {} {}\n",
+            (lo[0] * k).floor() as i64,
+            (lo[1] * k).floor() as i64,
+            (hi[0] * k).ceil() as i64,
+            (hi[1] * k).ceil() as i64
+        ),
         format!("%%HiResBoundingBox: {:.8} {:.8} {:.8} {:.8}\n", lo[0] * k, lo[1] * k, hi[0] * k, hi[1] * k),
     )
 }
@@ -81,7 +96,8 @@ pub fn long_date() -> String {
     let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = parts[..] else { return date };
     const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const MONTHS: [&str; 12] =
+        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     // Sakamoto's day of the week.
     let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let yy = if m < 3 { y - 1 } else { y };
@@ -159,7 +175,11 @@ pub fn pdf_bytes(paths: &[Path], width: f64, height: f64, points_per_unit: f64) 
     let objects = [
         "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
         "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-        format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Contents 4 0 R >>", num(width * points_per_unit), num(height * points_per_unit)),
+        format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {} {}] /Contents 4 0 R >>",
+            num(width * points_per_unit),
+            num(height * points_per_unit)
+        ),
         format!("<< /Length {} >>\nstream\n{content}endstream", content.len()),
     ];
     let mut out = String::from("%PDF-1.4\n");
@@ -184,7 +204,11 @@ pub fn stl_bytes(model: &crate::relief::Grid, most: usize) -> Vec<u8> {
     let rows: Vec<usize> = (0..model.ny).step_by(stride).collect();
     let height = |ix: usize, iy: usize| {
         let z = model.data[ix + iy * model.nx];
-        if z.is_finite() { z } else { 0.0 }
+        if z.is_finite() {
+            z
+        } else {
+            0.0
+        }
     };
     let bottom = model.data.iter().copied().filter(|z| z.is_finite()).fold(0.0f32, f32::min) - model.cell as f32;
     let corner = |ix: usize, iy: usize, z: f32| [(ix as f64 * model.cell) as f32, (iy as f64 * model.cell) as f32, z];
@@ -196,20 +220,45 @@ pub fn stl_bytes(model: &crate::relief::Grid, most: usize) -> Vec<u8> {
     for j in 1..rows.len() {
         for i in 1..columns.len() {
             let (x0, x1, y0, y1) = (columns[i - 1], columns[i], rows[j - 1], rows[j]);
-            square(corner(x0, y0, height(x0, y0)), corner(x1, y0, height(x1, y0)), corner(x1, y1, height(x1, y1)), corner(x0, y1, height(x0, y1)));
+            square(
+                corner(x0, y0, height(x0, y0)),
+                corner(x1, y0, height(x1, y0)),
+                corner(x1, y1, height(x1, y1)),
+                corner(x0, y1, height(x0, y1)),
+            );
             square(corner(x0, y0, bottom), corner(x0, y1, bottom), corner(x1, y1, bottom), corner(x1, y0, bottom));
         }
     }
     let (first_x, last_x, first_y, last_y) = (columns[0], *columns.last().unwrap_or(&0), rows[0], *rows.last().unwrap_or(&0));
     for i in 1..columns.len() {
         let (x0, x1) = (columns[i - 1], columns[i]);
-        square(corner(x0, first_y, bottom), corner(x1, first_y, bottom), corner(x1, first_y, height(x1, first_y)), corner(x0, first_y, height(x0, first_y)));
-        square(corner(x1, last_y, bottom), corner(x0, last_y, bottom), corner(x0, last_y, height(x0, last_y)), corner(x1, last_y, height(x1, last_y)));
+        square(
+            corner(x0, first_y, bottom),
+            corner(x1, first_y, bottom),
+            corner(x1, first_y, height(x1, first_y)),
+            corner(x0, first_y, height(x0, first_y)),
+        );
+        square(
+            corner(x1, last_y, bottom),
+            corner(x0, last_y, bottom),
+            corner(x0, last_y, height(x0, last_y)),
+            corner(x1, last_y, height(x1, last_y)),
+        );
     }
     for j in 1..rows.len() {
         let (y0, y1) = (rows[j - 1], rows[j]);
-        square(corner(last_x, y0, bottom), corner(last_x, y1, bottom), corner(last_x, y1, height(last_x, y1)), corner(last_x, y0, height(last_x, y0)));
-        square(corner(first_x, y1, bottom), corner(first_x, y0, bottom), corner(first_x, y0, height(first_x, y0)), corner(first_x, y1, height(first_x, y1)));
+        square(
+            corner(last_x, y0, bottom),
+            corner(last_x, y1, bottom),
+            corner(last_x, y1, height(last_x, y1)),
+            corner(last_x, y0, height(last_x, y0)),
+        );
+        square(
+            corner(first_x, y1, bottom),
+            corner(first_x, y0, bottom),
+            corner(first_x, y0, height(first_x, y0)),
+            corner(first_x, y1, height(first_x, y1)),
+        );
     }
     let mut out = Vec::with_capacity(84 + triangles.len() * 50);
     out.extend_from_slice(&[0u8; 80]);
@@ -259,11 +308,21 @@ mod tests {
         let paths = vec![Path::closed(rect([1.0, 1.0], 1.0, 1.0, 0.0))];
         let eps = eps_text(&paths, 10.0, 5.0, 72.0);
         // The shapes' own box, in whole points outwards, and the last side drawn back to the start.
-        assert!(eps.starts_with("%!PS-Adobe-3.0 EPSF-3.0\n") && eps.contains("%%BoundingBox: 36 36 108 108\n") && eps.contains("%%HiResBoundingBox: 36.00000000 36.00000000 108.00000000 108.00000000"), "{eps}");
+        assert!(
+            eps.starts_with("%!PS-Adobe-3.0 EPSF-3.0\n")
+                && eps.contains("%%BoundingBox: 36 36 108 108\n")
+                && eps.contains("%%HiResBoundingBox: 36.00000000 36.00000000 108.00000000 108.00000000"),
+            "{eps}"
+        );
         assert!(!eps.contains("closepath") && eps.matches("lineto").count() == 4 && eps.trim_end().ends_with("stroke"));
         let ai = ai_text(&paths, 72.0);
         assert!(ai.starts_with("%!PS-Adobe-3.0\n%%Creator: Adobe Illustrator(TM) 3.2\n") && ai.contains("%%BoundingBox: 36 36 108 108\n"));
-        assert!(ai.contains("0 0 0 1 K\n0 J 0 j 1 w 4 M []0 d\n36.000000 36.000000 m\n") && ai.matches(" L\n").count() == 4 && ai.contains("\nS\n%%PageTrailer\n") && ai.ends_with("%%EOF\n"));
+        assert!(
+            ai.contains("0 0 0 1 K\n0 J 0 j 1 w 4 M []0 d\n36.000000 36.000000 m\n")
+                && ai.matches(" L\n").count() == 4
+                && ai.contains("\nS\n%%PageTrailer\n")
+                && ai.ends_with("%%EOF\n")
+        );
         assert!(long_date().contains(", "));
         let pdf = pdf_bytes(&paths, 10.0, 5.0, 72.0);
         let text = String::from_utf8(pdf).unwrap();

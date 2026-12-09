@@ -20,7 +20,8 @@ pub struct Board {
 /// Endings drill files use.
 pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd"];
 /// Endings Gerber files use.
-pub const GERBER_ENDINGS: &[&str] = &["gbr", "ger", "pho", "gtl", "gbl", "gto", "gbo", "gts", "gbs", "gtp", "gbp", "gko", "gm1", "gml", "gm", "g1", "g2", "g3", "g4"];
+pub const GERBER_ENDINGS: &[&str] =
+    &["gbr", "ger", "pho", "gtl", "gbl", "gto", "gbo", "gts", "gbs", "gtp", "gbp", "gko", "gm1", "gml", "gm", "g1", "g2", "g3", "g4"];
 /// Gerber endings that mean the board's outline.
 const OUTLINE_ENDINGS: &[&str] = &["gko", "gm1", "gml", "gm"];
 
@@ -55,11 +56,12 @@ fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) ->
 fn round(c: P, r: f64, tol: f64) -> Vec<P> {
     // An even count, so the circle is as wide as it is tall.
     let n = steps(r, TAU, tol).max(12).next_multiple_of(4);
-    (0..n).map(|k| {
-        let a = TAU * k as f64 / n as f64;
-        [c[0] + r * a.cos(), c[1] + r * a.sin()]
-    })
-    .collect()
+    (0..n)
+        .map(|k| {
+            let a = TAU * k as f64 / n as f64;
+            [c[0] + r * a.cos(), c[1] + r * a.sin()]
+        })
+        .collect()
 }
 
 /// How many straight pieces a turn of `sweep` at radius `r` needs.
@@ -112,11 +114,12 @@ fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -> Vec<P> {
         }
     }
     let n = steps(r, sweep, tol);
-    let mut pts: Vec<P> = (1..n).map(|k| {
-        let a = a0 + sweep * k as f64 / n as f64;
-        [centre[0] + r * a.cos(), centre[1] + r * a.sin()]
-    })
-    .collect();
+    let mut pts: Vec<P> = (1..n)
+        .map(|k| {
+            let a = a0 + sweep * k as f64 / n as f64;
+            [centre[0] + r * a.cos(), centre[1] + r * a.sin()]
+        })
+        .collect();
     pts.push(to);
     pts
 }
@@ -156,7 +159,8 @@ fn combine(acc: &[Vec<P>], add: &[Vec<P>], rule: OverlayRule) -> Vec<Vec<P>> {
     if acc.is_empty() && rule == OverlayRule::Difference {
         return Vec::new();
     }
-    let (subject, clip): (Vec<Vec<P>>, Vec<Vec<P>>) = if rule == OverlayRule::Union { (acc.iter().chain(add).cloned().collect(), Vec::new()) } else { (acc.to_vec(), add.to_vec()) };
+    let (subject, clip): (Vec<Vec<P>>, Vec<Vec<P>>) =
+        if rule == OverlayRule::Union { (acc.iter().chain(add).cloned().collect(), Vec::new()) } else { (acc.to_vec(), add.to_vec()) };
     let rule = if rule == OverlayRule::Union { OverlayRule::Subject } else { rule };
     turned(subject.overlay(&clip, rule, FillRule::NonZero))
 }
@@ -362,8 +366,14 @@ fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
             let mut v = self.product();
             loop {
                 match self.peek() {
-                    b'+' => { self.i += 1; v += self.product(); }
-                    b'-' => { self.i += 1; v -= self.product(); }
+                    b'+' => {
+                        self.i += 1;
+                        v += self.product();
+                    }
+                    b'-' => {
+                        self.i += 1;
+                        v -= self.product();
+                    }
                     _ => return v,
                 }
             }
@@ -372,7 +382,10 @@ fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
             let mut v = self.single();
             loop {
                 match self.peek() {
-                    b'x' | b'X' | b'*' => { self.i += 1; v *= self.single(); }
+                    b'x' | b'X' | b'*' => {
+                        self.i += 1;
+                        v *= self.single();
+                    }
                     b'/' => {
                         self.i += 1;
                         let d = self.single();
@@ -384,8 +397,14 @@ fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
         }
         fn single(&mut self) -> f64 {
             match self.peek() {
-                b'-' => { self.i += 1; -self.single() }
-                b'+' => { self.i += 1; self.single() }
+                b'-' => {
+                    self.i += 1;
+                    -self.single()
+                }
+                b'+' => {
+                    self.i += 1;
+                    self.single()
+                }
                 b'(' => {
                     self.i += 1;
                     let v = self.sum();
@@ -423,16 +442,22 @@ fn turn(p: P, degrees: f64) -> P {
 }
 
 fn rectangle(c: P, w: f64, h: f64) -> Vec<P> {
-    vec![[c[0] - w / 2.0, c[1] - h / 2.0], [c[0] + w / 2.0, c[1] - h / 2.0], [c[0] + w / 2.0, c[1] + h / 2.0], [c[0] - w / 2.0, c[1] + h / 2.0]]
+    vec![
+        [c[0] - w / 2.0, c[1] - h / 2.0],
+        [c[0] + w / 2.0, c[1] - h / 2.0],
+        [c[0] + w / 2.0, c[1] + h / 2.0],
+        [c[0] - w / 2.0, c[1] + h / 2.0],
+    ]
 }
 
 fn regular(c: P, diameter: f64, sides: usize, start_degrees: f64) -> Vec<P> {
     let sides = sides.clamp(3, 64);
-    (0..sides).map(|k| {
-        let a = (start_degrees + 360.0 * k as f64 / sides as f64).to_radians();
-        [c[0] + diameter / 2.0 * a.cos(), c[1] + diameter / 2.0 * a.sin()]
-    })
-    .collect()
+    (0..sides)
+        .map(|k| {
+            let a = (start_degrees + 360.0 * k as f64 / sides as f64).to_radians();
+            [c[0] + diameter / 2.0 * a.cos(), c[1] + diameter / 2.0 * a.sin()]
+        })
+        .collect()
 }
 
 /// An aperture macro's shape for the given values (in the file's unit, scaled by `scale`).
@@ -464,7 +489,16 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
                 let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
                 let len = dx.hypot(dy).max(1e-12);
                 let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
-                (vec![vec![[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]], dark, get(7))
+                (
+                    vec![vec![
+                        [a[0] - n[0], a[1] - n[1]],
+                        [b[0] - n[0], b[1] - n[1]],
+                        [b[0] + n[0], b[1] + n[1]],
+                        [a[0] + n[0], a[1] + n[1]],
+                    ]],
+                    dark,
+                    get(7),
+                )
             }
             21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
             4 => {
@@ -476,12 +510,16 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
             7 => {
                 // A thermal: a ring (its gaps left out).
                 let c = [s(get(1)), s(get(2))];
-                let ring = vec![anticlockwise(round(c, s(get(3)) / 2.0, tol)), anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect()];
+                let ring = vec![
+                    anticlockwise(round(c, s(get(3)) / 2.0, tol)),
+                    anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect(),
+                ];
                 (ring, true, get(6))
             }
             _ => continue,
         };
-        let loops: Vec<Vec<P>> = loops.into_iter().filter(|l| l.len() >= 3).map(|l| l.into_iter().map(|p| turn(p, rot)).collect()).collect();
+        let loops: Vec<Vec<P>> =
+            loops.into_iter().filter(|l| l.len() >= 3).map(|l| l.into_iter().map(|p| turn(p, rot)).collect()).collect();
         let loops: Vec<Vec<P>> = if code == 7 { loops } else { loops.into_iter().map(anticlockwise).collect() };
         acc = combine(&acc, &loops, if dark { OverlayRule::Union } else { OverlayRule::Difference });
     }
@@ -493,7 +531,8 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
     let stem = stem_of(name);
     let tol = ROUNDNESS_MM * per_mm;
     let lower = name.to_ascii_lowercase();
-    let mut outline = OUTLINE_ENDINGS.contains(&ending(name).as_str()) || ["edge", "outline", "profile"].iter().any(|w| stem_of(&lower).contains(w));
+    let mut outline =
+        OUTLINE_ENDINGS.contains(&ending(name).as_str()) || ["edge", "outline", "profile"].iter().any(|w| stem_of(&lower).contains(w));
     // Blocks end with '*'; extended commands sit between '%' signs.
     let mut blocks: Vec<(bool, String)> = Vec::new();
     let mut extended = false;
@@ -690,7 +729,9 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
                 } else {
                     // Each move on its own, joined at the end (programs draw some twice).
                     lines.push(std::iter::once(at).chain(path.iter().copied()).collect());
-                    let Some(ap) = (!outline).then(|| aperture.and_then(|n| aperture_of(n, &defined, &macros, &mut made, unit, tol))).flatten() else {
+                    let Some(ap) =
+                        (!outline).then(|| aperture.and_then(|n| aperture_of(n, &defined, &macros, &mut made, unit, tol))).flatten()
+                    else {
                         at = next;
                         continue;
                     };
@@ -703,10 +744,9 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
                     }
                 }
             }
-            2
-                if region => {
-                    close(&mut contour, &mut batch, &mut regions);
-                }
+            2 if region => {
+                close(&mut contour, &mut batch, &mut regions);
+            }
             3 => {
                 if outline {
                     // A flash on an outline file is a hole or a mark: kept as its outline.
@@ -775,7 +815,14 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
 }
 
 /// The aperture numbered `n`, made once in the job's unit.
-fn aperture_of(n: u32, defined: &HashMap<u32, (String, Vec<f64>)>, macros: &HashMap<String, Vec<String>>, made: &mut HashMap<u32, Aperture>, unit: f64, tol: f64) -> Option<Aperture> {
+fn aperture_of(
+    n: u32,
+    defined: &HashMap<u32, (String, Vec<f64>)>,
+    macros: &HashMap<String, Vec<String>>,
+    made: &mut HashMap<u32, Aperture>,
+    unit: f64,
+    tol: f64,
+) -> Option<Aperture> {
     if let Some(a) = made.get(&n) {
         return Some(a.clone());
     }
@@ -787,17 +834,27 @@ fn aperture_of(n: u32, defined: &HashMap<u32, (String, Vec<f64>)>, macros: &Hash
         "R" => Aperture { loops: vec![rectangle(o, get(0), get(1))], width: get(0).min(get(1)) },
         "O" => {
             let (w, h) = (get(0), get(1));
-            let loop_ = if w >= h { stadium([-(w - h) / 2.0, 0.0], [(w - h) / 2.0, 0.0], h, tol) } else { stadium([0.0, -(h - w) / 2.0], [0.0, (h - w) / 2.0], w, tol) };
+            let loop_ = if w >= h {
+                stadium([-(w - h) / 2.0, 0.0], [(w - h) / 2.0, 0.0], h, tol)
+            } else {
+                stadium([0.0, -(h - w) / 2.0], [0.0, (h - w) / 2.0], w, tol)
+            };
             Aperture { loops: vec![loop_], width: w.min(h) }
         }
-        "P" => Aperture { loops: vec![regular(o, get(0), v.get(1).copied().unwrap_or(3.0) as usize, v.get(2).copied().unwrap_or(0.0))], width: get(0) },
+        "P" => Aperture {
+            loops: vec![regular(o, get(0), v.get(1).copied().unwrap_or(3.0) as usize, v.get(2).copied().unwrap_or(0.0))],
+            width: get(0),
+        },
         name => {
             let body = macros.get(name)?;
             let loops = macro_shape(body, v, unit, tol);
             Aperture { loops, width: 0.0 }
         }
     };
-    let made_one = Aperture { loops: made_one.loops.into_iter().filter(|l| l.len() >= 3).map(|l| if kind.len() == 1 { anticlockwise(l) } else { l }).collect(), width: made_one.width };
+    let made_one = Aperture {
+        loops: made_one.loops.into_iter().filter(|l| l.len() >= 3).map(|l| if kind.len() == 1 { anticlockwise(l) } else { l }).collect(),
+        width: made_one.width,
+    };
     made.insert(n, made_one.clone());
     Some(made_one)
 }
@@ -821,7 +878,8 @@ mod tests {
 
     #[test]
     fn drill_holes_come_as_circles_on_a_layer_per_size() {
-        let text = "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nM30\n";
+        let text =
+            "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nM30\n";
         let b = read("plate.drl", text, 1.0);
         assert_eq!(b.objects.len(), 4);
         let layers: Vec<&str> = b.objects.iter().map(|o| o.0.as_str()).collect();
@@ -926,7 +984,16 @@ mod tests {
                 svg += "</g></svg>";
                 std::fs::write(format!("{out}/{}.svg", path.file_name().unwrap().to_string_lossy()), svg).unwrap();
             }
-            println!("{}: {} objects, {} loops, layers {:?}, box {:?}, {:?}, {:?}", path.file_name().unwrap().to_string_lossy(), b.objects.len(), paths.len(), &layers[..layers.len().min(6)], crate::geom::bbox(&paths), started.elapsed(), b.notes);
+            println!(
+                "{}: {} objects, {} loops, layers {:?}, box {:?}, {:?}, {:?}",
+                path.file_name().unwrap().to_string_lossy(),
+                b.objects.len(),
+                paths.len(),
+                &layers[..layers.len().min(6)],
+                crate::geom::bbox(&paths),
+                started.elapsed(),
+                b.notes
+            );
         }
     }
 }

@@ -4,12 +4,12 @@
 //! meanwhile, since the bar covers the program, so results always fit the drawing they came from.
 
 use crate::app::*;
+use crate::platform::Instant;
 use crate::toolpath::{self, JobSize, Move, Op};
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
-use crate::platform::Instant;
 use std::time::Duration;
 
 /// One toolpath to work out: its place in the list, and its settings.
@@ -57,7 +57,10 @@ const SHOW_AFTER: Duration = Duration::from_millis(250);
 impl App {
     /// Starts the work, here and now or away from the window. Returns how many were finished now.
     pub(crate) fn run_tasks(&mut self, tasks: Vec<Task>, finish: Finish, background: bool) -> usize {
-        let (machine, job) = (self.doc.machine_on_job(), JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness });
+        let (machine, job) = (
+            self.doc.machine_on_job(),
+            JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness },
+        );
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project);
         if !background || tasks.is_empty() {
             let mut results = Vec::with_capacity(tasks.len());
@@ -91,7 +94,17 @@ impl App {
                     None => false,
                 }
             });
-            self.recalc = Some(Running { total, results: Vec::with_capacity(total), current: names, messages, stop, started: Instant::now(), finish: Some(finish), step: Some(step), shown: 0 });
+            self.recalc = Some(Running {
+                total,
+                results: Vec::with_capacity(total),
+                current: names,
+                messages,
+                stop,
+                started: Instant::now(),
+                finish: Some(finish),
+                step: Some(step),
+                shown: 0,
+            });
             return 0;
         }
         // Toolpaths don't depend on one another: several are worked out at once, each by one
@@ -116,7 +129,17 @@ impl App {
                 }
             });
         });
-        self.recalc = Some(Running { total, results: Vec::with_capacity(total), current: names, messages, stop, started: Instant::now(), finish: Some(finish), step: None, shown: 0 });
+        self.recalc = Some(Running {
+            total,
+            results: Vec::with_capacity(total),
+            current: names,
+            messages,
+            stop,
+            started: Instant::now(),
+            finish: Some(finish),
+            step: None,
+            shown: 0,
+        });
         0
     }
 
@@ -226,7 +249,9 @@ impl App {
                         Ok(moves) => made.push((op, Arc::new(moves))),
                         // A V-Carve's clearing pass that fits nowhere just has nothing to cut: the
                         // carving goes ahead, and the message below says why.
-                        Err(_) if form.kind == toolpath::OpKind::VCarve && op.kind == toolpath::OpKind::Pocket && made.is_empty() => made.push((op, Arc::new(Vec::new()))),
+                        Err(_) if form.kind == toolpath::OpKind::VCarve && op.kind == toolpath::OpKind::Pocket && made.is_empty() => {
+                            made.push((op, Arc::new(Vec::new())))
+                        }
                         Err(error) => {
                             self.right = RightMode::Op { op: form, editing, tab, error: Some(error) };
                             return 0;

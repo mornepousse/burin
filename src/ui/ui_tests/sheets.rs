@@ -111,7 +111,23 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     let on = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op: crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new()), visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 1 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op: crate::toolpath::blank_op(
+            crate::toolpath::OpKind::Profile,
+            "p".into(),
+            crate::toolpath::default_tools()[0].clone(),
+            0.1,
+            Vec::new(),
+        ),
+        visible: true,
+        color: [0, 0, 0],
+        moves: Default::default(),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 1,
+    });
     assert!(h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]));
     h.state_mut().show_sheet(0);
     assert!(!h.state().doc.toolpath_on_side(&h.state().doc.toolpaths[0]));
@@ -162,14 +178,22 @@ fn nesting_may_turn_parts() {
     let make = |h: &mut Harness<'static, App>| {
         h.state_mut().new_file();
         h.state_mut().doc.job.height = 5.0;
-        let ids: Vec<u64> = (0..3).map(|k| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free)).collect();
+        let ids: Vec<u64> = (0..3)
+            .map(|k| {
+                h.state_mut()
+                    .doc
+                    .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free)
+            })
+            .collect();
         h.state_mut().selected = ids;
         h.state_mut().start_xform(Xform::Nest);
     };
-    let inside = |h: &Harness<'static, App>| h.state().doc.vectors.iter().all(|v| {
-        let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
-        lo[0] >= -1e-9 && hi[0] <= 10.0 + 1e-9 && lo[1] >= -1e-9 && hi[1] <= 5.0 + 1e-9
-    });
+    let inside = |h: &Harness<'static, App>| {
+        h.state().doc.vectors.iter().all(|v| {
+            let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
+            lo[0] >= -1e-9 && hi[0] <= 10.0 + 1e-9 && lo[1] >= -1e-9 && hi[1] <= 5.0 + 1e-9
+        })
+    };
     let mut h = harness();
     make(&mut h);
     if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
@@ -215,8 +239,20 @@ fn nesting_settings_below_zero_count_as_zero() {
 fn nesting_puts_small_parts_in_holes() {
     let mut h = harness();
     h.state_mut().new_file();
-    let frame = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 6.0, 6.0, 0.0)), crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
-    let smalls: Vec<u64> = (0..3).map(|k| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([1.0 + k as f64 * 1.5, 9.0], 1.0, 1.0, 0.0))], Prim::Free)).collect();
+    let frame = h.state_mut().doc.add_vector(
+        vec![
+            crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 6.0, 6.0, 0.0)),
+            crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0)),
+        ],
+        Prim::Free,
+    );
+    let smalls: Vec<u64> = (0..3)
+        .map(|k| {
+            h.state_mut()
+                .doc
+                .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([1.0 + k as f64 * 1.5, 9.0], 1.0, 1.0, 0.0))], Prim::Free)
+        })
+        .collect();
     let mut all = vec![frame];
     all.extend(&smalls);
     h.state_mut().selected = all;
@@ -235,7 +271,8 @@ fn nesting_puts_small_parts_in_holes() {
         assert!(lo[0] >= flo[0] && lo[1] >= flo[1] && hi[0] <= fhi[0] && hi[1] <= fhi[1], "in the hole: {lo:?} {hi:?} vs {flo:?} {fhi:?}");
     }
     // Apart from each other.
-    let boxes: Vec<_> = smalls.iter().map(|id| crate::geom::bbox(&doc.vectors.iter().find(|v| v.id == *id).unwrap().paths).unwrap()).collect();
+    let boxes: Vec<_> =
+        smalls.iter().map(|id| crate::geom::bbox(&doc.vectors.iter().find(|v| v.id == *id).unwrap().paths).unwrap()).collect();
     for i in 0..3 {
         for j in i + 1..3 {
             let (a, b) = (boxes[i], boxes[j]);
@@ -250,7 +287,13 @@ fn nesting_puts_small_parts_in_holes() {
 fn nesting_fills_a_chosen_outline() {
     let mut h = harness();
     h.state_mut().new_file();
-    let parts: Vec<u64> = (0..6).map(|k| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([1.0 + k as f64 * 1.4, 9.3], 1.0, 1.0, 0.0))], Prim::Free)).collect();
+    let parts: Vec<u64> = (0..6)
+        .map(|k| {
+            h.state_mut()
+                .doc
+                .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([1.0 + k as f64 * 1.4, 9.3], 1.0, 1.0, 0.0))], Prim::Free)
+        })
+        .collect();
     let circle = crate::geom::circle([5.0, 4.5], 3.5);
     let ring = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(circle.clone())], Prim::Free);
     let mut chosen = parts.clone();
@@ -297,10 +340,12 @@ fn a_zero_turn_step_means_no_turning() {
 fn nesting_by_shape_fits_triangles_together() {
     let make = |h: &mut Harness<'static, App>, by_shape: bool| {
         h.state_mut().new_file();
-        let ids: Vec<u64> = (0..6).map(|k| {
-            let (x, y) = (0.5 + k as f64 * 1.5, 9.0);
-            h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[x, y - 4.0], [x + 4.0, y - 4.0], [x, y]])], Prim::Free)
-        }).collect();
+        let ids: Vec<u64> = (0..6)
+            .map(|k| {
+                let (x, y) = (0.5 + k as f64 * 1.5, 9.0);
+                h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[x, y - 4.0], [x + 4.0, y - 4.0], [x, y]])], Prim::Free)
+            })
+            .collect();
         h.state_mut().selected = ids;
         h.state_mut().start_xform(Xform::Nest);
         if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
@@ -316,14 +361,21 @@ fn nesting_by_shape_fits_triangles_together() {
     let doc = &h.state().doc;
     assert_eq!(doc.sheet_count(), 1, "{}", h.state().status);
     let shapes: Vec<&crate::geom::Path> = doc.vectors.iter().map(|v| &v.paths[0]).collect();
-    let near = |p: [f64; 2], path: &crate::geom::Path| path.segments().map(|(a, b)| {
-        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
-        (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
-    }).fold(f64::MAX, f64::min);
+    let near = |p: [f64; 2], path: &crate::geom::Path| {
+        path.segments()
+            .map(|(a, b)| {
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+                (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+            })
+            .fold(f64::MAX, f64::min)
+    };
     for i in 0..shapes.len() {
         let (lo, hi) = crate::geom::bbox(std::slice::from_ref(shapes[i])).unwrap();
-        assert!(lo[0] >= 0.25 - 1e-6 && lo[1] >= 0.25 - 1e-6 && hi[0] <= 9.75 + 1e-6 && hi[1] <= 9.75 + 1e-6, "inside the border: {lo:?} {hi:?}");
+        assert!(
+            lo[0] >= 0.25 - 1e-6 && lo[1] >= 0.25 - 1e-6 && hi[0] <= 9.75 + 1e-6 && hi[1] <= 9.75 + 1e-6,
+            "inside the border: {lo:?} {hi:?}"
+        );
         for j in 0..shapes.len() {
             if i != j {
                 let d = shapes[i].pts.iter().map(|p| near(*p, shapes[j])).fold(f64::MAX, f64::min);
@@ -385,7 +437,13 @@ fn nesting_makes_the_copies_each_part_asks_for() {
     assert!(h.state().status.contains("first sheet"), "{}", h.state().status);
     // An outline with an open line in it: refused.
     h.state_mut().show_sheet(0);
-    let open_outline = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0)), crate::geom::Path::open(vec![[1.0, 1.0], [2.0, 2.0]])], Prim::Free);
+    let open_outline = h.state_mut().doc.add_vector(
+        vec![
+            crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0)),
+            crate::geom::Path::open(vec![[1.0, 1.0], [2.0, 2.0]]),
+        ],
+        Prim::Free,
+    );
     h.state_mut().selected = vec![square, open_outline];
     h.state_mut().start_xform(Xform::Nest);
     if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
@@ -407,7 +465,8 @@ fn the_copies_box_shows_a_shared_count_or_nothing() {
     h.state_mut().selected = vec![a, b];
     h.state_mut().start_xform(Xform::Nest);
     h.run();
-    let values = |h: &Harness<'static, App>| h.get_all_by_role(egui::accesskit::Role::TextInput).filter_map(|n| n.value()).collect::<Vec<String>>();
+    let values =
+        |h: &Harness<'static, App>| h.get_all_by_role(egui::accesskit::Role::TextInput).filter_map(|n| n.value()).collect::<Vec<String>>();
     let shown = values(&h);
     assert!(!shown.iter().any(|v| v == "7" || v == "9"), "{shown:?}");
     h.state_mut().doc.nest_copies.insert(b, 7);
@@ -441,7 +500,10 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     let a = h.state_mut();
     a.doc.job.units = crate::app::Units::Mm;
     (a.doc.job.width, a.doc.job.height) = (400.0, 400.0);
-    let frame = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], Prim::Rect { c: [60.0, 50.0], w: 114.0, h: 98.0, corner: 0.0 });
+    let frame = a.doc.add_vector(
+        vec![crate::geom::Path::closed(crate::geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))],
+        Prim::Rect { c: [60.0, 50.0], w: 114.0, h: 98.0, corner: 0.0 },
+    );
     let prim = Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
     let text = a.doc.add_vector(prim.paths(), prim);
     a.selected = vec![frame, text];
@@ -454,10 +516,19 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     a.make_plates(&f);
     h.run();
     let a = h.state();
-    let texts: Vec<String> = a.doc.vectors.iter().filter_map(|v| match &v.prim { Prim::Text { text, .. } => Some(text.clone()), _ => None }).collect();
+    let texts: Vec<String> = a
+        .doc
+        .vectors
+        .iter()
+        .filter_map(|v| match &v.prim {
+            Prim::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect();
     assert_eq!(texts, ["Anna", "Bob", "Chloé"]);
     assert_eq!(a.doc.vectors.len(), 6, "three plates of two shapes");
-    let boxes: Vec<([f64; 2], [f64; 2])> = a.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
+    let boxes: Vec<([f64; 2], [f64; 2])> =
+        a.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
     assert!((boxes[0].0[0] - 10.0).abs() < 1e-6 && (boxes[0].1[1] - 390.0).abs() < 1e-6, "the first at the top left: {:?}", boxes[0]);
     assert!((boxes[1].0[0] - 129.0).abs() < 1e-6, "the next to its right: {:?}", boxes[1]);
 }
@@ -528,9 +599,25 @@ fn the_document_variables_open_from_the_draw_panel() {
 fn sheet_tabs_rename_and_duplicate() {
     let mut h = job_with_square([5.0, 5.0]);
     let square = h.state().doc.vectors[0].id;
-    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Outline".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+    let mut op = crate::toolpath::blank_op(
+        crate::toolpath::OpKind::Profile,
+        "Outline".into(),
+        crate::toolpath::default_tools()[0].clone(),
+        0.5,
+        Vec::new(),
+    );
     op.source = vec![square];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: Some("Cuts".into()), op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: Some("Cuts".into()),
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: Default::default(),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    });
     h.state_mut().doc.job.thickness = 12.0;
     h.run();
     // One sheet: its tab, and + to add one.
@@ -583,9 +670,25 @@ fn changing_a_variable_redraws_what_uses_it() {
     h.state_mut().apply_draw();
     let rect = h.state().doc.vectors[0].id;
     // A toolpath cuts it.
-    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Outline".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new());
+    let mut op = crate::toolpath::blank_op(
+        crate::toolpath::OpKind::Profile,
+        "Outline".into(),
+        crate::toolpath::default_tools()[0].clone(),
+        0.1,
+        Vec::new(),
+    );
     op.source = vec![rect];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: Default::default(),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    });
     // A line with a dimension typed as {len}*2.
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
     use crate::constraints::{DimMode, Elem};
@@ -629,7 +732,8 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let square = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([20.0, 20.0], 30.0, 30.0, 0.0))], Prim::Free);
+    let square =
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([20.0, 20.0], 30.0, 30.0, 0.0))], Prim::Free);
     let circle = Prim::Circle { c: [20.0, 20.0], r: 5.0 };
     let round = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.run();
@@ -653,9 +757,19 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     h.run();
     click(&mut h, "Make the copies");
     assert!(h.state().var_copy.is_none(), "{:?}", h.state().var_copy.as_ref().and_then(|f| f.problem.clone()));
-    let diameters: Vec<f64> = h.state().doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::geom::as_circle(&v.paths[0]).is_some()).map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().1 * 2.0).collect();
+    let diameters: Vec<f64> = h
+        .state()
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim, Prim::Circle { .. }) || crate::geom::as_circle(&v.paths[0]).is_some())
+        .map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().1 * 2.0)
+        .collect();
     assert_eq!(diameters.len(), 3);
-    assert!((diameters[0] - 10.0).abs() < 1e-3 && (diameters[1] - 15.0).abs() < 1e-3 && (diameters[2] - 20.0).abs() < 1e-3, "{diameters:?}");
+    assert!(
+        (diameters[0] - 10.0).abs() < 1e-3 && (diameters[1] - 15.0).abs() < 1e-3 && (diameters[2] - 20.0).abs() < 1e-3,
+        "{diameters:?}"
+    );
     // The copies keep their own size: changing d later changes only the first.
     assert!(h.state().doc.constraints.iter().filter(|c| !c.formula.is_empty()).count() == 1);
 }
@@ -719,15 +833,23 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
         }
         h.state_mut().open_var_copy();
         let mut f = h.state().var_copy.clone().unwrap();
-        (f.cols, f.data, f.titles) = (2, "nom;prenom\npugin;mae\npugin2;mae2\npugin;ma2\npugin23;mae23\npugin4;mae5\npugin25;mae264".into(), true);
+        (f.cols, f.data, f.titles) =
+            (2, "nom;prenom\npugin;mae\npugin2;mae2\npugin;ma2\npugin23;mae23\npugin4;mae5\npugin25;mae264".into(), true);
         let before = h.state().doc.vectors.len();
         let made = h.state_mut().make_var_copies(&f).unwrap();
         assert_eq!(made, 6, "one copy per line of data");
-        let texts: Vec<String> = h.state().doc.vectors[before..].iter().flat_map(|v| {
-            let mut out = Vec::new();
-            v.each(&mut |m: &crate::app::Vector| if let Prim::Text { text, .. } = &m.prim { out.push(text.clone()) });
-            out
-        }).collect();
+        let texts: Vec<String> = h.state().doc.vectors[before..]
+            .iter()
+            .flat_map(|v| {
+                let mut out = Vec::new();
+                v.each(&mut |m: &crate::app::Vector| {
+                    if let Prim::Text { text, .. } = &m.prim {
+                        out.push(text.clone())
+                    }
+                });
+                out
+            })
+            .collect();
         assert_eq!(texts, ["pugin", "pugin2", "pugin", "pugin23", "pugin4", "pugin25"], "grouped: {group}");
         h.state_mut().do_undo();
         if group {

@@ -42,60 +42,108 @@ pub fn save_look() {
 /// Menu and status bars, rulers.
 #[allow(non_snake_case)]
 pub fn CHROME() -> Color32 {
-    if light() { Color32::from_rgb(236, 230, 218) } else { Color32::from_rgb(15, 19, 25) }
+    if light() {
+        Color32::from_rgb(236, 230, 218)
+    } else {
+        Color32::from_rgb(15, 19, 25)
+    }
 }
 /// Side panels.
 #[allow(non_snake_case)]
 pub fn PANEL() -> Color32 {
-    if light() { Color32::from_rgb(245, 240, 231) } else { Color32::from_rgb(27, 32, 41) }
+    if light() {
+        Color32::from_rgb(245, 240, 231)
+    } else {
+        Color32::from_rgb(27, 32, 41)
+    }
 }
 /// Grouped controls on a panel.
 #[allow(non_snake_case)]
 pub fn CARD() -> Color32 {
-    if light() { Color32::from_rgb(251, 247, 239) } else { Color32::from_rgb(36, 42, 54) }
+    if light() {
+        Color32::from_rgb(251, 247, 239)
+    } else {
+        Color32::from_rgb(36, 42, 54)
+    }
 }
 /// Buttons.
 #[allow(non_snake_case)]
 pub fn BUTTON() -> Color32 {
-    if light() { Color32::from_rgb(230, 222, 207) } else { Color32::from_rgb(48, 56, 71) }
+    if light() {
+        Color32::from_rgb(230, 222, 207)
+    } else {
+        Color32::from_rgb(48, 56, 71)
+    }
 }
 #[allow(non_snake_case)]
 pub fn BUTTON_HOVER() -> Color32 {
-    if light() { Color32::from_rgb(218, 207, 188) } else { Color32::from_rgb(63, 72, 91) }
+    if light() {
+        Color32::from_rgb(218, 207, 188)
+    } else {
+        Color32::from_rgb(63, 72, 91)
+    }
 }
 /// Number boxes and lists.
 #[allow(non_snake_case)]
 pub fn INPUT() -> Color32 {
-    if light() { Color32::from_rgb(255, 253, 248) } else { Color32::from_rgb(12, 15, 20) }
+    if light() {
+        Color32::from_rgb(255, 253, 248)
+    } else {
+        Color32::from_rgb(12, 15, 20)
+    }
 }
 #[allow(non_snake_case)]
 pub fn LINE() -> Color32 {
-    if light() { Color32::from_rgb(212, 201, 183) } else { Color32::from_rgb(56, 64, 82) }
+    if light() {
+        Color32::from_rgb(212, 201, 183)
+    } else {
+        Color32::from_rgb(56, 64, 82)
+    }
 }
 #[allow(non_snake_case)]
 pub fn TEXT() -> Color32 {
-    if light() { Color32::from_rgb(23, 19, 15) } else { Color32::from_rgb(236, 238, 241) }
+    if light() {
+        Color32::from_rgb(23, 19, 15)
+    } else {
+        Color32::from_rgb(236, 238, 241)
+    }
 }
 #[allow(non_snake_case)]
 pub fn MUTED() -> Color32 {
-    if light() { Color32::from_rgb(96, 84, 70) } else { Color32::from_rgb(166, 173, 189) }
+    if light() {
+        Color32::from_rgb(96, 84, 70)
+    } else {
+        Color32::from_rgb(166, 173, 189)
+    }
 }
 #[allow(non_snake_case)]
 pub fn FAINT() -> Color32 {
-    if light() { Color32::from_rgb(142, 128, 112) } else { Color32::from_rgb(112, 122, 142) }
+    if light() {
+        Color32::from_rgb(142, 128, 112)
+    } else {
+        Color32::from_rgb(112, 122, 142)
+    }
 }
 /// The one bright colour: what is active or chosen. The orange of the logo's block, exactly.
 pub const ACCENT: Color32 = Color32::from_rgb(255, 122, 0);
 #[allow(non_snake_case)]
 pub fn ACCENT_SOFT() -> Color32 {
-    if light() { Color32::from_rgb(255, 226, 196) } else { Color32::from_rgb(60, 38, 20) }
+    if light() {
+        Color32::from_rgb(255, 226, 196)
+    } else {
+        Color32::from_rgb(60, 38, 20)
+    }
 }
 /// For saying to be careful, and only that.
 pub const WARNING: Color32 = Color32::from_rgb(245, 176, 65);
 /// Around the sheet in the 2D view.
 #[allow(non_snake_case)]
 pub fn WORKSPACE() -> Color32 {
-    if light() { Color32::from_rgb(229, 222, 208) } else { Color32::from_rgb(10, 13, 17) }
+    if light() {
+        Color32::from_rgb(229, 222, 208)
+    } else {
+        Color32::from_rgb(10, 13, 17)
+    }
 }
 /// The material in the 2D view: stays light, so shapes read as ink on a sheet.
 pub const SHEET: Color32 = Color32::from_rgb(249, 248, 245);
@@ -112,17 +160,29 @@ pub const PLUNGE: Color32 = Color32::from_rgb(0, 220, 220);
 pub const RETRACT: Color32 = Color32::from_rgb(60, 205, 90);
 /// Joins: purple, made lighter to show on the dark view.
 /// The rulers while the bottom side of a two-sided job is worked on: `0x64C2ED` as Windows keeps colours, blue first.
-pub const BOTTOM_RULER: Color32 = Color32::from_rgb((BOTTOM_RULER_VALUE & 0xff) as u8, ((BOTTOM_RULER_VALUE >> 8) & 0xff) as u8, ((BOTTOM_RULER_VALUE >> 16) & 0xff) as u8);
+pub const BOTTOM_RULER: Color32 = Color32::from_rgb(
+    (BOTTOM_RULER_VALUE & 0xff) as u8,
+    ((BOTTOM_RULER_VALUE >> 8) & 0xff) as u8,
+    ((BOTTOM_RULER_VALUE >> 16) & 0xff) as u8,
+);
 /// The same colour as a Windows colour value (red in the low byte).
 pub const BOTTOM_RULER_VALUE: u32 = 6603501;
 pub const JOIN: Color32 = Color32::from_rgb(190, 100, 230);
 #[allow(non_snake_case)]
 pub fn BACKDROP_TOP() -> Color32 {
-    if light() { Color32::from_rgb(240, 234, 223) } else { Color32::from_rgb(40, 46, 58) }
+    if light() {
+        Color32::from_rgb(240, 234, 223)
+    } else {
+        Color32::from_rgb(40, 46, 58)
+    }
 }
 #[allow(non_snake_case)]
 pub fn BACKDROP_BOTTOM() -> Color32 {
-    if light() { Color32::from_rgb(210, 200, 183) } else { Color32::from_rgb(11, 14, 18) }
+    if light() {
+        Color32::from_rgb(210, 200, 183)
+    } else {
+        Color32::from_rgb(11, 14, 18)
+    }
 }
 /// Guide lines that are never cut.
 /// The rest of a piece, and the frame around it, when one of its shapes is selected.
@@ -132,11 +192,19 @@ pub const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
 pub const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
 #[allow(non_snake_case)]
 pub fn GRID_FINE_DARK() -> Color32 {
-    if light() { Color32::from_rgb(228, 220, 206) } else { Color32::from_rgb(27, 32, 41) }
+    if light() {
+        Color32::from_rgb(228, 220, 206)
+    } else {
+        Color32::from_rgb(27, 32, 41)
+    }
 }
 #[allow(non_snake_case)]
 pub fn GRID_BOLD_DARK() -> Color32 {
-    if light() { Color32::from_rgb(208, 197, 179) } else { Color32::from_rgb(40, 46, 58) }
+    if light() {
+        Color32::from_rgb(208, 197, 179)
+    } else {
+        Color32::from_rgb(40, 46, 58)
+    }
 }
 pub const ERROR: Color32 = Color32::from_rgb(255, 136, 120);
 
@@ -145,27 +213,51 @@ pub const ERROR: Color32 = Color32::from_rgb(255, 136, 120);
 /// teal, repeating violet, machine files green. Burin's own.
 #[allow(non_snake_case)]
 pub fn HUE_ORANGE() -> Color32 {
-    if light() { Color32::from_rgb(214, 88, 0) } else { Color32::from_rgb(255, 138, 40) }
+    if light() {
+        Color32::from_rgb(214, 88, 0)
+    } else {
+        Color32::from_rgb(255, 138, 40)
+    }
 }
 #[allow(non_snake_case)]
 pub fn HUE_BLUE() -> Color32 {
-    if light() { Color32::from_rgb(46, 104, 196) } else { Color32::from_rgb(112, 168, 250) }
+    if light() {
+        Color32::from_rgb(46, 104, 196)
+    } else {
+        Color32::from_rgb(112, 168, 250)
+    }
 }
 #[allow(non_snake_case)]
 pub fn HUE_TEAL() -> Color32 {
-    if light() { Color32::from_rgb(12, 140, 122) } else { Color32::from_rgb(70, 205, 190) }
+    if light() {
+        Color32::from_rgb(12, 140, 122)
+    } else {
+        Color32::from_rgb(70, 205, 190)
+    }
 }
 #[allow(non_snake_case)]
 pub fn HUE_VIOLET() -> Color32 {
-    if light() { Color32::from_rgb(122, 82, 206) } else { Color32::from_rgb(180, 142, 250) }
+    if light() {
+        Color32::from_rgb(122, 82, 206)
+    } else {
+        Color32::from_rgb(180, 142, 250)
+    }
 }
 #[allow(non_snake_case)]
 pub fn HUE_AMBER() -> Color32 {
-    if light() { Color32::from_rgb(168, 106, 0) } else { Color32::from_rgb(255, 190, 40) }
+    if light() {
+        Color32::from_rgb(168, 106, 0)
+    } else {
+        Color32::from_rgb(255, 190, 40)
+    }
 }
 #[allow(non_snake_case)]
 pub fn HUE_GREEN() -> Color32 {
-    if light() { Color32::from_rgb(52, 140, 48) } else { Color32::from_rgb(126, 212, 112) }
+    if light() {
+        Color32::from_rgb(52, 140, 48)
+    } else {
+        Color32::from_rgb(126, 212, 112)
+    }
 }
 
 /// The colour of a panel section, by its title in the language shown.

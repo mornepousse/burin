@@ -26,10 +26,12 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
     let mm = |v: f64| v * scale;
     let through = |d: f64| d >= thickness - 1e-6;
     // Each depth something is cut to, shallowest first: one parameter each.
-    let mut depths: Vec<f64> = parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > 1e-6 && !through(*d)).collect();
+    let mut depths: Vec<f64> =
+        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > 1e-6 && !through(*d)).collect();
     depths.sort_by(f64::total_cmp);
     depths.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
-    let mut commands = vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
+    let mut commands =
+        vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
     for (k, d) in depths.iter().enumerate() {
         commands.push(json!({"command": "parameters.add", "params": {"name": format!("depth_{}", k + 1), "expression": format!("{} mm", number(mm(*d)))}}));
     }
@@ -37,7 +39,11 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
     for part in parts {
         let outline = loops_of(&part.outline);
         let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth)).map(|r| &r.region));
-        let base = clean(if holes.is_empty() { overlay(&outline, &[], OverlayRule::Subject) } else { overlay(&outline, &holes, OverlayRule::Difference) });
+        let base = clean(if holes.is_empty() {
+            overlay(&outline, &[], OverlayRule::Subject)
+        } else {
+            overlay(&outline, &holes, OverlayRule::Difference)
+        });
         if base.is_empty() {
             continue;
         }
@@ -45,7 +51,11 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
         // The floors: each depth's face is what is cut to that depth and no deeper.
         let covered = |d: f64| -> Vec<Vec<P>> {
             let at: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| r.depth > d - 1e-6 && !through(r.depth)).map(|r| &r.region));
-            if at.is_empty() { at } else { loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect)) }
+            if at.is_empty() {
+                at
+            } else {
+                loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect))
+            }
         };
         let floors: Vec<(usize, Shapes)> = depths
             .iter()
@@ -56,7 +66,11 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
                     return None;
                 }
                 let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
-                let face = clean(if deeper.is_empty() { overlay(&here, &[], OverlayRule::Subject) } else { overlay(&here, &deeper, OverlayRule::Difference) });
+                let face = clean(if deeper.is_empty() {
+                    overlay(&here, &[], OverlayRule::Subject)
+                } else {
+                    overlay(&here, &deeper, OverlayRule::Difference)
+                });
                 (!face.is_empty()).then_some((k, face))
             })
             .collect();
@@ -118,13 +132,21 @@ fn clean(shapes: Shapes) -> Shapes {
         })
         .filter(wide)
         .collect();
-    overlay(&loops, &[], OverlayRule::Subject).into_iter().map(|shape| shape.into_iter().filter(wide).collect::<Vec<_>>()).filter(|s| !s.is_empty() && wide(&s[0])).collect()
+    overlay(&loops, &[], OverlayRule::Subject)
+        .into_iter()
+        .map(|shape| shape.into_iter().filter(wide).collect::<Vec<_>>())
+        .filter(|s| !s.is_empty() && wide(&s[0]))
+        .collect()
 }
 
 /// A number as SolidCraft reads it, without the noise of the last digits.
 fn number(v: f64) -> f64 {
     let r = (v * 1e6).round() / 1e6;
-    if r == 0.0 { 0.0 } else { r }
+    if r == 0.0 {
+        0.0
+    } else {
+        r
+    }
 }
 
 /// The edges of several faces, welded where they meet and cut into pieces at every point where
@@ -155,7 +177,13 @@ impl Pieces {
             grid.entry(cell).or_default().push(points.len() - 1);
             points.len() - 1
         };
-        let welded: Vec<(usize, Vec<usize>)> = faces.iter().enumerate().take(64).flat_map(|(f, face)| face.iter().flatten().map(move |l| (f, l))).map(|(f, l)| (f, l.iter().map(|p| weld(*p)).collect())).collect();
+        let welded: Vec<(usize, Vec<usize>)> = faces
+            .iter()
+            .enumerate()
+            .take(64)
+            .flat_map(|(f, face)| face.iter().flatten().map(move |l| (f, l)))
+            .map(|(f, l)| (f, l.iter().map(|p| weld(*p)).collect()))
+            .collect();
         // A point of one outline lying on another's edge splits that edge there: a pocket
         // running along the part's edge meets it between the edge's own points, and both must
         // draw that stretch as the same piece.
@@ -206,7 +234,9 @@ impl Pieces {
             // No spikes: an edge run out and straight back bounds nothing.
             loop {
                 let n = out.len();
-                let Some(k) = (0..n).find(|&k| n >= 3 && (out[(k + n - 1) % n] == out[(k + 1) % n] || out[k] == out[(k + 1) % n])) else { break };
+                let Some(k) = (0..n).find(|&k| n >= 3 && (out[(k + n - 1) % n] == out[(k + 1) % n] || out[k] == out[(k + 1) % n])) else {
+                    break;
+                };
                 if out[k] == out[(k + 1) % n] {
                     out.remove(k);
                 } else {
@@ -511,7 +541,9 @@ pub fn command_line() -> Option<std::process::Command> {
 /// SolidCraft itself, to open a design in.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn program() -> Option<PathBuf> {
-    desktop_image().or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f))).or_else(app_image)
+    desktop_image()
+        .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
+        .or_else(app_image)
 }
 
 /// Whether a program found on the path can start: a small launcher script naming a program that
@@ -535,11 +567,17 @@ fn desktop_image() -> Option<PathBuf> {
         .ok()?
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_lowercase().contains("solidcraft") && n.ends_with(".desktop")))
+        .filter(|p| {
+            p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_lowercase().contains("solidcraft") && n.ends_with(".desktop"))
+        })
         .filter_map(|p| std::fs::read_to_string(p).ok())
         .filter_map(|text| {
             let exec = text.lines().find_map(|l| l.strip_prefix("Exec="))?;
-            let program = exec.trim().strip_prefix('"').and_then(|e| e.split('"').next()).unwrap_or_else(|| exec.split_whitespace().next().unwrap_or(""));
+            let program = exec
+                .trim()
+                .strip_prefix('"')
+                .and_then(|e| e.split('"').next())
+                .unwrap_or_else(|| exec.split_whitespace().next().unwrap_or(""));
             let program = PathBuf::from(program);
             (program.is_file() && program.to_string_lossy().ends_with(".AppImage")).then_some(program)
         })
@@ -565,7 +603,9 @@ fn app_image() -> Option<PathBuf> {
         .flatten()
         .flatten()
         .map(|e| e.path())
-        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_lowercase().starts_with("solidcraft") && n.ends_with(".AppImage")))
+        .filter(|p| {
+            p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.to_lowercase().starts_with("solidcraft") && n.ends_with(".AppImage"))
+        })
         .collect();
     found.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
     found.pop()
@@ -577,11 +617,23 @@ pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), Stri
     let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
     // A folder of its own, even with two built at once.
     static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let folder = std::env::temp_dir().join(format!("burin-solidcraft-{}-{}", std::process::id(), COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+    let folder = std::env::temp_dir().join(format!(
+        "burin-solidcraft-{}-{}",
+        std::process::id(),
+        COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let file = folder.join("parts.json");
     std::fs::write(&file, serde_json::to_vec_pretty(script).unwrap_or_default()).map_err(|e| e.to_string())?;
-    let out = command.arg("run").arg(&file).arg("--save").arg(target).arg("--quiet").stdin(std::process::Stdio::null()).output().map_err(|e| e.to_string())?;
+    let out = command
+        .arg("run")
+        .arg(&file)
+        .arg("--save")
+        .arg(target)
+        .arg("--quiet")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
     let _ = std::fs::remove_dir_all(&folder);
     if out.status.success() && target.is_file() {
         Ok(())
@@ -628,7 +680,10 @@ mod tests {
         let part = Part {
             name: "Plate".into(),
             outline: vec![vec![square(0.0, 0.0, 100.0)]],
-            removals: vec![Removal { region: vec![crate::geom::circle([20.0, 20.0], 4.0)], depth: 18.0 }, Removal { region: vec![square(50.0, 50.0, 30.0)], depth: 6.0 }],
+            removals: vec![
+                Removal { region: vec![crate::geom::circle([20.0, 20.0], 4.0)], depth: 18.0 },
+                Removal { region: vec![square(50.0, 50.0, 30.0)], depth: 6.0 },
+            ],
         };
         let s = script(&[part], 18.0, 1.0);
         let commands: Vec<&str> = s.as_array().unwrap().iter().map(|c| c["command"].as_str().unwrap()).collect();

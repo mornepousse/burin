@@ -87,7 +87,8 @@ fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
         i = end;
     }
     // Objects packed in object streams.
-    let packs: Vec<(u32, Object)> = objects.iter().filter(|(_, o)| has_name(&o.text, b"/Type", b"/ObjStm")).map(|(k, o)| (*k, o.clone())).collect();
+    let packs: Vec<(u32, Object)> =
+        objects.iter().filter(|(_, o)| has_name(&o.text, b"/Type", b"/ObjStm")).map(|(k, o)| (*k, o.clone())).collect();
     for (_, o) in packs {
         let Some(data) = stream_data(bytes, &o) else { continue };
         let count = dict_number(&o.text, b"/N").unwrap_or(0.0) as usize;
@@ -103,7 +104,11 @@ fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
         }
     }
     let pages: Vec<u32> = {
-        let mut p: Vec<u32> = objects.iter().filter(|(_, o)| has_name(&o.text, b"/Type", b"/Page") && !has_name(&o.text, b"/Type", b"/Pages")).map(|(k, _)| *k).collect();
+        let mut p: Vec<u32> = objects
+            .iter()
+            .filter(|(_, o)| has_name(&o.text, b"/Type", b"/Page") && !has_name(&o.text, b"/Type", b"/Pages"))
+            .map(|(k, _)| *k)
+            .collect();
         p.sort_unstable();
         p
     };
@@ -157,7 +162,9 @@ fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
         if !has_name(&o.text, b"/Subtype", b"/Form") {
             return None;
         }
-        let m = dict_array(&o.text, b"/Matrix").filter(|m| m.len() == 6).map_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], |m| [m[0], m[1], m[2], m[3], m[4], m[5]]);
+        let m = dict_array(&o.text, b"/Matrix")
+            .filter(|m| m.len() == 6)
+            .map_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], |m| [m[0], m[1], m[2], m[3], m[4], m[5]]);
         let res = resolve_dict(objects_ref, &o.text, b"/Resources").unwrap_or_default();
         Some((stream_data(bytes, o)?, m, res))
     };
@@ -187,7 +194,9 @@ fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
     let mut data = raw.to_vec();
     for filter in filters(&o.text) {
         data = match filter.as_str() {
-            "FlateDecode" | "Fl" => miniz_oxide::inflate::decompress_to_vec_zlib(&data).ok().or_else(|| miniz_oxide::inflate::decompress_to_vec(&data).ok())?,
+            "FlateDecode" | "Fl" => {
+                miniz_oxide::inflate::decompress_to_vec_zlib(&data).ok().or_else(|| miniz_oxide::inflate::decompress_to_vec(&data).ok())?
+            }
             "ASCIIHexDecode" | "AHx" => hex_decoded(&data),
             "ASCII85Decode" | "A85" => a85_decoded(&data)?,
             _ => return None,
@@ -200,7 +209,11 @@ fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
 fn filters(text: &[u8]) -> Vec<String> {
     let Some(rest) = after_key(text, b"/Filter") else { return Vec::new() };
     let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
-    let part = if rest.starts_with(b"[") { &rest[1..rest.iter().position(|c| *c == b']').unwrap_or(rest.len())] } else { &rest[..rest.iter().skip(1).position(|c| c.is_ascii_whitespace() || matches!(c, b'/' | b'>')).map_or(rest.len(), |p| p + 1)] };
+    let part = if rest.starts_with(b"[") {
+        &rest[1..rest.iter().position(|c| *c == b']').unwrap_or(rest.len())]
+    } else {
+        &rest[..rest.iter().skip(1).position(|c| c.is_ascii_whitespace() || matches!(c, b'/' | b'>')).map_or(rest.len(), |p| p + 1)]
+    };
     String::from_utf8_lossy(part).split('/').map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect()
 }
 
@@ -290,7 +303,7 @@ fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
     let mut it = s.split_whitespace();
     let num: u32 = it.next()?.parse().ok()?;
     let _generation: u32 = it.next()?.parse().ok()?;
-    (it.next()? .starts_with('R')).then_some(num)
+    (it.next()?.starts_with('R')).then_some(num)
 }
 
 /// One reference after a key, or every reference in the array after it.
@@ -349,7 +362,8 @@ fn dedupe(objects: Vec<Vec<Path>>) -> Vec<Vec<Path>> {
     objects
         .into_iter()
         .filter(|o| {
-            let key: Vec<(i64, i64)> = o.iter().flat_map(|p| p.pts.iter()).map(|q| ((q[0] * 1e4).round() as i64, (q[1] * 1e4).round() as i64)).collect();
+            let key: Vec<(i64, i64)> =
+                o.iter().flat_map(|p| p.pts.iter()).map(|q| ((q[0] * 1e4).round() as i64, (q[1] * 1e4).round() as i64)).collect();
             seen.insert(key)
         })
         .collect()
@@ -371,7 +385,14 @@ struct Painter {
 
 /// [a b c d e f] then [g h i j k l]: the first applied first.
 fn compose(m: [f64; 6], n: [f64; 6]) -> [f64; 6] {
-    [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]]
+    [
+        m[0] * n[0] + m[1] * n[2],
+        m[0] * n[1] + m[1] * n[3],
+        m[2] * n[0] + m[3] * n[2],
+        m[2] * n[1] + m[3] * n[3],
+        m[4] * n[0] + m[5] * n[2] + n[4],
+        m[4] * n[1] + m[5] * n[3] + n[5],
+    ]
 }
 
 /// A form drawn by `Do`: its content, its matrix, and its own resources.
@@ -381,7 +402,18 @@ type FindForm<'a> = dyn FnMut(&[u8], &[u8]) -> Option<Form> + 'a;
 
 impl Painter {
     fn new(ctm: [f64; 6]) -> Painter {
-        Painter { ctm, saved: Vec::new(), path: Vec::new(), current: Vec::new(), start: [0.0; 2], pen: [0.0; 2], clipping: false, objects: Vec::new(), resources: Vec::new(), depth: 0 }
+        Painter {
+            ctm,
+            saved: Vec::new(),
+            path: Vec::new(),
+            current: Vec::new(),
+            start: [0.0; 2],
+            pen: [0.0; 2],
+            clipping: false,
+            objects: Vec::new(),
+            resources: Vec::new(),
+            depth: 0,
+        }
     }
 
     fn place(&self, x: f64, y: f64) -> P {
@@ -413,13 +445,15 @@ impl Painter {
         if self.current.is_empty() {
             self.current.push(self.place(self.pen[0], self.pen[1]));
         }
-        let (a, b, c, d) = (self.place(self.pen[0], self.pen[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
+        let (a, b, c, d) =
+            (self.place(self.pen[0], self.pen[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
         let n = crate::crv3d::bezier_steps(a, b, c, d).clamp(2, 400);
         for k in 1..=n {
             let t = k as f64 / n as f64;
             let u = 1.0 - t;
             let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-            self.current.push([w[0] * a[0] + w[1] * b[0] + w[2] * c[0] + w[3] * d[0], w[0] * a[1] + w[1] * b[1] + w[2] * c[1] + w[3] * d[1]]);
+            self.current
+                .push([w[0] * a[0] + w[1] * b[0] + w[2] * c[0] + w[3] * d[0], w[0] * a[1] + w[1] * b[1] + w[2] * c[1] + w[3] * d[1]]);
         }
         self.pen = end;
     }
@@ -650,13 +684,19 @@ mod tests {
     fn a_pdf_pages_lines_come_in_at_their_size() {
         // A 1 × 0.5 inch rectangle at (1, 1) inch, stroked; and the same filled then stroked (one shape).
         for compressed in [false, true] {
-            let pdf = small_pdf("q 1 0 0 1 72 72 cm 0 0 72 36 re S Q\n0.5 w 300 100 m 372 100 l 372 172 l h f 300 100 m 372 100 l 372 172 l h S", compressed);
+            let pdf = small_pdf(
+                "q 1 0 0 1 72 72 cm 0 0 72 36 re S Q\n0.5 w 300 100 m 372 100 l 372 172 l h f 300 100 m 372 100 l 372 172 l h S",
+                compressed,
+            );
             let d = read(&pdf, 1.0).unwrap();
             assert_eq!(d.objects.len(), 2, "two shapes, the second painted twice: {:?}", d.objects);
             let r = &d.objects[0][0];
             assert!(r.closed && r.pts.len() == 4);
             let (lo, hi) = crate::geom::bbox(std::slice::from_ref(r)).unwrap();
-            assert!((lo[0] - 1.0).abs() < 1e-9 && (lo[1] - 1.0).abs() < 1e-9 && (hi[0] - 2.0).abs() < 1e-9 && (hi[1] - 1.5).abs() < 1e-9, "{lo:?} {hi:?}");
+            assert!(
+                (lo[0] - 1.0).abs() < 1e-9 && (lo[1] - 1.0).abs() < 1e-9 && (hi[0] - 2.0).abs() < 1e-9 && (hi[1] - 1.5).abs() < 1e-9,
+                "{lo:?} {hi:?}"
+            );
             assert!(d.objects[1][0].closed, "a filled triangle");
         }
     }
@@ -714,7 +754,15 @@ mod try_files {
         match super::read(&std::fs::read(&f).unwrap(), 25.4) {
             Ok(d) => {
                 let all: Vec<crate::geom::Path> = d.objects.iter().flatten().cloned().collect();
-                eprintln!("shapes {} outlines {} closed {} box {:?} left out {:?} in {:?}", d.objects.len(), all.len(), all.iter().filter(|p| p.closed).count(), crate::geom::bbox(&all), d.left_out, t.elapsed());
+                eprintln!(
+                    "shapes {} outlines {} closed {} box {:?} left out {:?} in {:?}",
+                    d.objects.len(),
+                    all.len(),
+                    all.iter().filter(|p| p.closed).count(),
+                    crate::geom::bbox(&all),
+                    d.left_out,
+                    t.elapsed()
+                );
             }
             Err(e) => eprintln!("error {e}"),
         }

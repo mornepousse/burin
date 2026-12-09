@@ -15,7 +15,8 @@ pub enum Material {
     Aluminium,
 }
 
-pub const MATERIALS: [Material; 6] = [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
+pub const MATERIALS: [Material; 6] =
+    [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
 
 impl Material {
     /// How it is kept in files: the same in every language.
@@ -80,7 +81,14 @@ pub struct MaterialRates {
 
 /// Keeps the tool's present rates as its own for `material`, in place of any it had.
 pub fn keep_for(tool: &mut Tool, material: Material) {
-    let rates = MaterialRates { material: material.key().into(), feed: tool.feed, plunge: tool.plunge, rpm: tool.rpm, pass_depth: tool.pass_depth, stepover: tool.stepover };
+    let rates = MaterialRates {
+        material: material.key().into(),
+        feed: tool.feed,
+        plunge: tool.plunge,
+        rpm: tool.rpm,
+        pass_depth: tool.pass_depth,
+        stepover: tool.stepover,
+    };
     tool.for_materials.retain(|r| r.material != rates.material);
     tool.for_materials.push(rates);
 }
@@ -169,4 +177,3 @@ mod own_rates_tests {
         assert_eq!(Material::from_key("mdf"), Some(Material::Mdf));
     }
 }
-

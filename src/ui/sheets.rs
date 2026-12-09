@@ -55,13 +55,24 @@ impl App {
             let bench = crate::theme::WORKSPACE();
             let share = if lit { 0.62 } else { 0.5 };
             let mix = |a: u8, b: u8| (a as f32 * share + b as f32 * (1.0 - share)) as u8;
-            painter.rect_filled(r, 0.0, Color32::from_rgb(mix(ground.r(), bench.r()), mix(ground.g(), bench.g()), mix(ground.b(), bench.b())));
-            painter.rect_stroke(r, 0.0, Stroke::new(if lit { 1.6 } else { 1.0 }, if lit { crate::theme::ACCENT } else { Color32::from_gray(120) }), egui::StrokeKind::Middle);
+            painter.rect_filled(
+                r,
+                0.0,
+                Color32::from_rgb(mix(ground.r(), bench.r()), mix(ground.g(), bench.g()), mix(ground.b(), bench.b())),
+            );
+            painter.rect_stroke(
+                r,
+                0.0,
+                Stroke::new(if lit { 1.6 } else { 1.0 }, if lit { crate::theme::ACCENT } else { Color32::from_gray(120) }),
+                egui::StrokeKind::Middle,
+            );
             let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
             // Its shapes, in grey.
             if self.show_vectors {
                 let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
-                let shown = |v: &&Vector| v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.doc.layers.get(v.layer).is_none_or(|l| l.visible);
+                let shown = |v: &&Vector| {
+                    v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.doc.layers.get(v.layer).is_none_or(|l| l.visible)
+                };
                 for v in self.doc.vectors.iter().filter(shown) {
                     for p in &v.paths {
                         let pts: Vec<Pos2> = p.pts.iter().map(|q| at(*q)).collect();
@@ -164,11 +175,18 @@ impl App {
             }
         }
         self.doc.vectors.extend(copies);
-        let toolpaths: Vec<Toolpath> = self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k).cloned().map(|mut t| {
-            t.sheet = new;
-            t.op.source = t.op.source.iter().map(|id| *ids.get(id).unwrap_or(id)).collect();
-            t
-        }).collect();
+        let toolpaths: Vec<Toolpath> = self
+            .doc
+            .toolpaths
+            .iter()
+            .filter(|t| t.sheet as usize == k)
+            .cloned()
+            .map(|mut t| {
+                t.sheet = new;
+                t.op.source = t.op.source.iter().map(|id| *ids.get(id).unwrap_or(id)).collect();
+                t
+            })
+            .collect();
         self.doc.toolpaths.extend(toolpaths);
         self.doc.extra_sheets += 1;
         self.doc.sheet_jobs.push(job);
@@ -308,7 +326,13 @@ impl App {
         crate::pieces::save_one_file(self.one_file);
         self.output_choices().save();
         let ext = self.post_extension(self.post_index);
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(format!("toolpaths.{ext}")).save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(tr("Machine file"), &[ext.as_str()])
+            .set_file_name(format!("toolpaths.{ext}"))
+            .save_file()
+        else {
+            return;
+        };
         let path = crate::pieces::with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
@@ -353,25 +377,41 @@ impl App {
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::theme::TEXT());
         let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 46.0, 24.0), Sense::click());
         let lit = resp.hovered();
-        ui.painter().rect(rect, 12.0, if lit { crate::theme::BUTTON_HOVER() } else { crate::theme::CARD() }, Stroke::NONE, egui::StrokeKind::Inside);
+        ui.painter().rect(
+            rect,
+            12.0,
+            if lit { crate::theme::BUTTON_HOVER() } else { crate::theme::CARD() },
+            Stroke::NONE,
+            egui::StrokeKind::Inside,
+        );
         // Two sheets, one over the other.
         let at = rect.left_center() + vec2(14.0, 0.0);
         for (d, alpha) in [(vec2(2.5, -2.5), 150u8), (vec2(-1.5, 1.5), 255)] {
             let r = Rect::from_center_size(at + d, vec2(11.0, 8.0));
             let c = crate::theme::ACCENT;
             ui.painter().rect_filled(r, 1.0, crate::theme::CARD());
-            ui.painter().rect_stroke(r, 1.0, Stroke::new(1.3, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)), egui::StrokeKind::Middle);
+            ui.painter().rect_stroke(
+                r,
+                1.0,
+                Stroke::new(1.3, Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), alpha)),
+                egui::StrokeKind::Middle,
+            );
         }
         ui.painter().galley(pos2(rect.left() + 27.0, rect.center().y - galley.size().y / 2.0), galley, crate::theme::TEXT());
         let c = pos2(rect.right() - 11.0, rect.center().y);
-        ui.painter().add(Shape::convex_polygon(vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)], crate::theme::MUTED(), Stroke::NONE));
+        ui.painter().add(Shape::convex_polygon(
+            vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)],
+            crate::theme::MUTED(),
+            Stroke::NONE,
+        ));
         crate::ui::label_widget(&resp, tr("Sheets"));
         let resp = resp.on_hover_text(tr("The sheets: each has its own material, origin, shapes and toolpaths."));
         egui::Popup::menu(&resp).width(260.0).show(|ui| {
             for k in 0..count {
                 let job = self.doc.sheet_job(k);
                 let n = |v: f64| crate::toolpath::trim(v);
-                let line = format!("{}   {} × {} × {} {}", self.doc.sheet_name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
+                let line =
+                    format!("{}   {} × {} × {} {}", self.doc.sheet_name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
                 if ui.selectable_label(k == self.doc.active_sheet as usize, line).clicked() {
                     self.show_sheet(k);
                     ui.close();

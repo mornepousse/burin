@@ -4,11 +4,14 @@ use crate::app::*;
 use crate::edit::{DimKind, Edge, FilletKind};
 use crate::geom::{self, BoolOp};
 use crate::icons::Icon;
+use crate::keys::Action;
 use crate::relief::ToolKind;
 use crate::theme;
 use crate::toolpath::{self, Boundary, Op, OpKind, ProfilePass, Tool, POSTS};
-use crate::keys::Action;
-use crate::ui::{bold, card, primary, count_box, icon_button, icon_button_saying, icon_row, label_widget, labelled, labelled_formula, labelled_from, number, number_from, wide, wood_block};
+use crate::ui::{
+    bold, card, count_box, icon_button, icon_button_saying, icon_row, label_widget, labelled, labelled_formula, labelled_from, number,
+    number_from, primary, wide, wood_block,
+};
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, TextEdit, Ui};
 
 fn note(ui: &mut Ui, text: &str) {
@@ -26,7 +29,17 @@ pub fn datum_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
 }
 
 /// Every point a shape can be held or placed by.
-const ALL_SPOTS: [Datum; 9] = [Datum::TopLeft, Datum::Top, Datum::TopRight, Datum::Left, Datum::Centre, Datum::Right, Datum::BottomLeft, Datum::Bottom, Datum::BottomRight];
+const ALL_SPOTS: [Datum; 9] = [
+    Datum::TopLeft,
+    Datum::Top,
+    Datum::TopRight,
+    Datum::Left,
+    Datum::Centre,
+    Datum::Right,
+    Datum::BottomLeft,
+    Datum::Bottom,
+    Datum::BottomRight,
+];
 
 /// How the grid of copies will look: one square per copy, the rows and columns shifted as asked.
 pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {
@@ -43,7 +56,13 @@ pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: 
             let at = start + vec2(j as f32 * cell + i as f32 * lean[0], -(i as f32 * cell + j as f32 * lean[1]) - cell);
             let sq = Rect::from_min_size(at, vec2(cell * 0.72, cell * 0.72));
             let first = i == 0 && j == 0;
-            p.rect(sq, 2.0, if first { theme::ACCENT } else { theme::ACCENT_SOFT() }, egui::Stroke::new(1.0, theme::ACCENT), egui::StrokeKind::Inside);
+            p.rect(
+                sq,
+                2.0,
+                if first { theme::ACCENT } else { theme::ACCENT_SOFT() },
+                egui::Stroke::new(1.0, theme::ACCENT),
+                egui::StrokeKind::Inside,
+            );
         }
     }
 }
@@ -113,7 +132,6 @@ fn anchor_spots(ui: &mut Ui, value: &mut Datum, name: &str, spots: &[Datum]) {
         }
     }
 }
-
 
 /// The tool in a small rounded box of its own, with buttons to change it or adjust it there.
 fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
@@ -312,7 +330,15 @@ impl App {
                 }
                 // Showing the rules on the drawing, on or off.
                 let shown = self.show_constraints;
-                if icon_button(ui, if shown { Icon::Eye } else { Icon::EyeOff }, crate::i18n::tr("Show the drawing constraints"), true, shown).clicked() {
+                if icon_button(
+                    ui,
+                    if shown { Icon::Eye } else { Icon::EyeOff },
+                    crate::i18n::tr("Show the drawing constraints"),
+                    true,
+                    shown,
+                )
+                .clicked()
+                {
                     self.show_constraints = !shown;
                 }
             });
@@ -323,7 +349,14 @@ impl App {
                 }
                 if !self.doc.constraints.is_empty() {
                     // The count opens the list of the rules.
-                    if ui.add(egui::Label::new(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()).underline()).sense(Sense::click())).on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them.")).clicked() {
+                    if ui
+                        .add(
+                            egui::Label::new(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()).underline())
+                                .sense(Sense::click()),
+                        )
+                        .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
+                        .clicked()
+                    {
                         self.rules_open = !self.rules_open;
                     }
                 }
@@ -363,13 +396,31 @@ impl App {
                 self.left = LeftForm::None;
                 self.view3d = false;
             }
-            if icon_button_saying(ui, Icon::Group, crate::i18n::tr("Group"), &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)), many, false).clicked() {
+            if icon_button_saying(
+                ui,
+                Icon::Group,
+                crate::i18n::tr("Group"),
+                &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)),
+                many,
+                false,
+            )
+            .clicked()
+            {
                 self.group_selected();
             }
             if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &tf!("Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own layer.\n{}: they stay on the group's layer.", self.keys.text(Action::Ungroup), self.keys.text(Action::UngroupStay)), apart, false).clicked() {
                 self.ungroup_selected();
             }
-            if icon_button_saying(ui, Icon::UngroupAll, crate::i18n::tr("Ungroup All"), &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)), apart, false).clicked() {
+            if icon_button_saying(
+                ui,
+                Icon::UngroupAll,
+                crate::i18n::tr("Ungroup All"),
+                &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)),
+                apart,
+                false,
+            )
+            .clicked()
+            {
                 self.ungroup_with(true, true);
             }
         });
@@ -377,13 +428,31 @@ impl App {
             if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &tf!("Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.", self.keys.text(Action::MakePiece)), can_make, false).clicked() {
                 self.make_piece();
             }
-            if icon_button_saying(ui, Icon::SelectPiece, crate::i18n::tr("Select Piece"), &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)), in_piece, false).clicked() {
+            if icon_button_saying(
+                ui,
+                Icon::SelectPiece,
+                crate::i18n::tr("Select Piece"),
+                &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)),
+                in_piece,
+                false,
+            )
+            .clicked()
+            {
                 self.select_piece();
             }
             if icon_button_saying(ui, Icon::AdjustPiece, crate::i18n::tr("Adjust Alone"), &tf!("Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the rest where it is, to adjust its place in the piece. Its size can always be changed alone.", self.keys.text(Action::AdjustPiece)), in_piece || self.adjust_piece, self.adjust_piece).clicked() {
                 self.adjust_piece = !self.adjust_piece;
             }
-            if icon_button_saying(ui, Icon::ReleasePiece, crate::i18n::tr("Release Piece"), &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)), in_piece, false).clicked() {
+            if icon_button_saying(
+                ui,
+                Icon::ReleasePiece,
+                crate::i18n::tr("Release Piece"),
+                &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)),
+                in_piece,
+                false,
+            )
+            .clicked()
+            {
                 self.release_piece();
             }
             if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
@@ -553,20 +622,23 @@ impl App {
         self.clip_models.clear();
         if let Some(dir) = &folder {
             if let Ok(entries) = std::fs::read_dir(dir) {
-                let mut files: Vec<_> = entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION))).collect();
+                let mut files: Vec<_> = entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION)))
+                    .collect();
                 files.sort();
                 for f in files {
-                    if let Some(c) = crate::platform::read(&f).ok().and_then(|b| crate::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok()) {
+                    if let Some(c) =
+                        crate::platform::read(&f).ok().and_then(|b| crate::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok())
+                    {
                         self.clip_models.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), c));
                     }
                 }
             }
             if let Ok(entries) = std::fs::read_dir(dir) {
-                let mut files: Vec<_> = entries
-                    .flatten()
-                    .map(|e| e.path())
-                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("dxf")))
-                    .collect();
+                let mut files: Vec<_> =
+                    entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("dxf"))).collect();
                 files.sort();
                 for f in files {
                     let paths = crate::platform::read(&f).map(|b| geom::dxf_read(&String::from_utf8_lossy(&b))).unwrap_or_default();
@@ -587,7 +659,8 @@ impl App {
             let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-9)) as f32;
             let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             for p in paths {
-                let mut pts: Vec<egui::Pos2> = p.pts.iter().map(|q| rect.center() + vec2((q[0] - c[0]) as f32, -(q[1] - c[1]) as f32) * k).collect();
+                let mut pts: Vec<egui::Pos2> =
+                    p.pts.iter().map(|q| rect.center() + vec2((q[0] - c[0]) as f32, -(q[1] - c[1]) as f32) * k).collect();
                 if p.closed && !pts.is_empty() {
                     pts.push(pts[0]);
                 }
@@ -628,7 +701,11 @@ impl App {
         if ui.selectable_label(self.clip_folder == 0, crate::i18n::tr("Sample Shapes")).clicked() {
             self.clip_folder = 0;
         }
-        let names: Vec<String> = self.clip_folders.iter().map(|p| p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string())).collect();
+        let names: Vec<String> = self
+            .clip_folders
+            .iter()
+            .map(|p| p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string()))
+            .collect();
         for (i, n) in names.iter().enumerate() {
             if ui.selectable_label(self.clip_folder == i + 1, n).clicked() {
                 self.clip_folder = i + 1;
@@ -719,7 +796,11 @@ impl App {
             if ui.small_button("+").on_hover_text(crate::i18n::tr("Add a sheet of the job's size")).clicked() {
                 self.add_sheet();
             }
-            if ui.add_enabled(count > 1, egui::Button::new("−").small()).on_hover_text(crate::i18n::tr("Delete this sheet with its shapes and toolpaths")).clicked() {
+            if ui
+                .add_enabled(count > 1, egui::Button::new("−").small())
+                .on_hover_text(crate::i18n::tr("Delete this sheet with its shapes and toolpaths"))
+                .clicked()
+            {
                 self.delete_sheet();
             }
         });
@@ -840,7 +921,12 @@ impl App {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
             crate::icons::paint(ui.painter(), r, icon, true);
-            crate::ui::bold_sized(ui, if f.kind == DrawKind::Curve { crate::i18n::tr("Curve") } else { crate::i18n::tr("Lines") }, 15.0, theme::TEXT());
+            crate::ui::bold_sized(
+                ui,
+                if f.kind == DrawKind::Curve { crate::i18n::tr("Curve") } else { crate::i18n::tr("Lines") },
+                15.0,
+                theme::TEXT(),
+            );
         });
         let last = f.points.last().copied();
         // A box being typed in when Enter comes: Enter then adds the point typed (the person: Enter
@@ -941,7 +1027,12 @@ impl App {
         // Enter applies.
         let mut pressed = enabled && self.enter_applies(ui);
         ui.horizontal(|ui| {
-            pressed |= ui.add_enabled(enabled, egui::Button::new(RichText::new(apply).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0))).clicked();
+            pressed |= ui
+                .add_enabled(
+                    enabled,
+                    egui::Button::new(RichText::new(apply).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0)),
+                )
+                .clicked();
             ui.add_space((ui.available_width() - 80.0).max(0.0));
             if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
                 self.left = LeftForm::None;
@@ -1008,10 +1099,22 @@ impl App {
                 use crate::ui::{explain, pictured_pills, Pic};
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))], if f.outward { 0 } else { 1 }) {
+                    if let Some(k) = pictured_pills(
+                        ui,
+                        &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
+                        if f.outward { 0 } else { 1 },
+                    ) {
                         f.outward = k == 0;
                     }
-                    explain(ui, if f.outward { Pic::OffsetOut } else { Pic::OffsetIn }, if f.outward { crate::i18n::tr("A new outline around the shape, this far out.") } else { crate::i18n::tr("A new outline inside the shape, this far in.") });
+                    explain(
+                        ui,
+                        if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
+                        if f.outward {
+                            crate::i18n::tr("A new outline around the shape, this far out.")
+                        } else {
+                            crate::i18n::tr("A new outline inside the shape, this far in.")
+                        },
+                    );
                     labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
                 });
             }
@@ -1026,7 +1129,11 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     explain(ui, Pic::Icon(Icon::Trim), crate::i18n::tr("To trim overlapping vectors click on sections of vectors you want to delete, or hold the button and sweep across them."));
-                    explain(ui, Pic::Icon(Icon::Delete), crate::i18n::tr("To delete closed non-overlapping vectors hold down the Shift key when clicking."));
+                    explain(
+                        ui,
+                        Pic::Icon(Icon::Delete),
+                        crate::i18n::tr("To delete closed non-overlapping vectors hold down the Shift key when clicking."),
+                    );
                     ui.checkbox(&mut f.rejoin, crate::i18n::tr("Join what's left when closing"));
                     if !self.doc.constraints.is_empty() {
                         note(ui, crate::i18n::tr("Rules stay on the edges they were on. A dimension on a shortened line takes its new length, and rules on a removed part are removed."));
@@ -1087,10 +1194,24 @@ impl App {
     }
 
     /// The settings of Xform::WaveTexture.
-    fn xform_wave_texture(&mut self, ui: &mut Ui, f: &mut XformForm, some: bool, unit: &'static str, apply_label: &mut Option<&'static str>) {
+    fn xform_wave_texture(
+        &mut self,
+        ui: &mut Ui,
+        f: &mut XformForm,
+        some: bool,
+        unit: &'static str,
+        apply_label: &mut Option<&'static str>,
+    ) {
         use crate::ui::icon_caps;
         *apply_label = Some(crate::i18n::tr("Create"));
-        note(ui, if some { crate::i18n::tr("Fills the selected closed shapes. The lines show on the sheet as you change the settings.") } else { crate::i18n::tr("Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings.") });
+        note(
+            ui,
+            if some {
+                crate::i18n::tr("Fills the selected closed shapes. The lines show on the sheet as you change the settings.")
+            } else {
+                crate::i18n::tr("Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings.")
+            },
+        );
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
@@ -1144,7 +1265,11 @@ impl App {
                 anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
             });
             let before = f.absolute;
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::MoveTo), crate::i18n::tr("To a place")), (Some(Pic::MoveBy), crate::i18n::tr("By a distance"))], if f.absolute { 0 } else { 1 }) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::MoveTo), crate::i18n::tr("To a place")), (Some(Pic::MoveBy), crate::i18n::tr("By a distance"))],
+                if f.absolute { 0 } else { 1 },
+            ) {
                 f.absolute = k == 0;
             }
             if before != f.absolute {
@@ -1157,7 +1282,15 @@ impl App {
                     (f.dx, f.dy) = (0.0, 0.0);
                 }
             }
-            explain(ui, if f.absolute { Pic::MoveTo } else { Pic::MoveBy }, if f.absolute { crate::i18n::tr("The point it's held by goes to X, Y, counted from the job's zero.") } else { crate::i18n::tr("Everything moves X across and Y up from where it is.") });
+            explain(
+                ui,
+                if f.absolute { Pic::MoveTo } else { Pic::MoveBy },
+                if f.absolute {
+                    crate::i18n::tr("The point it's held by goes to X, Y, counted from the job's zero.")
+                } else {
+                    crate::i18n::tr("Everything moves X across and Y up from where it is.")
+                },
+            );
             // An absolute position counts from the job's origin; a relative one is only a distance.
             let zero = if f.absolute { self.doc.job.origin() } else { [0.0, 0.0] };
             ui.horizontal(|ui| {
@@ -1257,7 +1390,12 @@ impl App {
             ui.checkbox(&mut f.about_job, crate::i18n::tr("Around the middle of the job"));
             icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip over an edge"));
             ui.horizontal_wrapped(|ui| {
-                for (pic, name, h, edge) in [(Pic::FlipEdgeLeft, crate::i18n::tr("Left"), true, Edge::Left), (Pic::FlipEdgeRight, crate::i18n::tr("Right"), true, Edge::Right), (Pic::FlipEdgeTop, crate::i18n::tr("Top"), false, Edge::Top), (Pic::FlipEdgeBottom, crate::i18n::tr("Bottom"), false, Edge::Bottom)] {
+                for (pic, name, h, edge) in [
+                    (Pic::FlipEdgeLeft, crate::i18n::tr("Left"), true, Edge::Left),
+                    (Pic::FlipEdgeRight, crate::i18n::tr("Right"), true, Edge::Right),
+                    (Pic::FlipEdgeTop, crate::i18n::tr("Top"), false, Edge::Top),
+                    (Pic::FlipEdgeBottom, crate::i18n::tr("Bottom"), false, Edge::Bottom),
+                ] {
                     if pic_button(ui, pic, name).clicked() {
                         go = Some((h, Some(edge), false));
                     }
@@ -1310,7 +1448,12 @@ impl App {
             for (label, inside) in [(crate::i18n::tr("Inside Edge"), true), (crate::i18n::tr("Outside Edge"), false)] {
                 ui.label(RichText::new(label).size(12.0).color(theme::MUTED()));
                 ui.horizontal_wrapped(|ui| {
-                    for (pic, name, edge) in [(Pic::AlignLeft, crate::i18n::tr("Left"), Edge::Left), (Pic::AlignRight, crate::i18n::tr("Right"), Edge::Right), (Pic::AlignTop, crate::i18n::tr("Top"), Edge::Top), (Pic::AlignBottom, crate::i18n::tr("Bottom"), Edge::Bottom)] {
+                    for (pic, name, edge) in [
+                        (Pic::AlignLeft, crate::i18n::tr("Left"), Edge::Left),
+                        (Pic::AlignRight, crate::i18n::tr("Right"), Edge::Right),
+                        (Pic::AlignTop, crate::i18n::tr("Top"), Edge::Top),
+                        (Pic::AlignBottom, crate::i18n::tr("Bottom"), Edge::Bottom),
+                    ] {
                         let response = pic_button(ui, pic, name);
                         label_widget(&response, &format!("{label} {name}"));
                         if response.clicked() {
@@ -1352,18 +1495,30 @@ impl App {
             icon_caps(ui, Icon::Move, crate::i18n::tr("Which way"));
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Columns"));
-                if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("To the right")), (None, crate::i18n::tr("To the left"))], usize::from(f.copy_left)) {
+                if let Some(k) = pictured_pills(
+                    ui,
+                    &[(None, crate::i18n::tr("To the right")), (None, crate::i18n::tr("To the left"))],
+                    usize::from(f.copy_left),
+                ) {
                     f.copy_left = k == 1;
                 }
             });
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Rows"));
-                if let Some(k) = pictured_pills(ui, &[(None, crate::i18n::tr("Upwards")), (None, crate::i18n::tr("Downwards"))], usize::from(f.copy_down)) {
+                if let Some(k) = pictured_pills(
+                    ui,
+                    &[(None, crate::i18n::tr("Upwards")), (None, crate::i18n::tr("Downwards"))],
+                    usize::from(f.copy_down),
+                ) {
                     f.copy_down = k == 1;
                 }
             });
             icon_caps(ui, Icon::Measure, crate::i18n::tr("Spacing"));
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::GridGap), crate::i18n::tr("Gap")), (Some(Pic::GridOffset), crate::i18n::tr("Offset"))], usize::from(f.use_offset)) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::GridGap), crate::i18n::tr("Gap")), (Some(Pic::GridOffset), crate::i18n::tr("Offset"))],
+                usize::from(f.use_offset),
+            ) {
                 f.use_offset = k == 1;
             }
             grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
@@ -1390,14 +1545,26 @@ impl App {
             ui.checkbox(&mut f.rotate_copies, crate::i18n::tr("Rotate Copies"));
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Angle"));
             let before = f.total_angle;
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::TotalAngle), crate::i18n::tr("Total Angle")), (Some(Pic::StepAngle), crate::i18n::tr("Step Angle"))], if f.total_angle { 0 } else { 1 }) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::TotalAngle), crate::i18n::tr("Total Angle")), (Some(Pic::StepAngle), crate::i18n::tr("Step Angle"))],
+                if f.total_angle { 0 } else { 1 },
+            ) {
                 f.total_angle = k == 0;
             }
             if before != f.total_angle {
                 let n = f.count.max(1) as f64;
                 f.angle = if f.total_angle { f.angle * n } else { f.angle / n };
             }
-            explain(ui, if f.total_angle { Pic::TotalAngle } else { Pic::StepAngle }, if f.total_angle { crate::i18n::tr("The copies share this angle between them.") } else { crate::i18n::tr("Each copy turns this much from the one before.") });
+            explain(
+                ui,
+                if f.total_angle { Pic::TotalAngle } else { Pic::StepAngle },
+                if f.total_angle {
+                    crate::i18n::tr("The copies share this angle between them.")
+                } else {
+                    crate::i18n::tr("Each copy turns this much from the one before.")
+                },
+            );
             ui.horizontal(|ui| {
                 crate::ui::number(ui, &mut f.angle, 60.0);
                 ui.label("°");
@@ -1413,7 +1580,11 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::CopyAlong, crate::i18n::tr("What goes along the line"));
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlongObjects), crate::i18n::tr("The shape picked")), (Some(Pic::AlongCircles), crate::i18n::tr("Circles"))], usize::from(f.copy_circles)) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::AlongObjects), crate::i18n::tr("The shape picked")), (Some(Pic::AlongCircles), crate::i18n::tr("Circles"))],
+                usize::from(f.copy_circles),
+            ) {
                 f.copy_circles = k == 1;
             }
             if f.copy_circles {
@@ -1422,7 +1593,11 @@ impl App {
                 explain(ui, Pic::AlongObjects, crate::i18n::tr("Select the object to copy, then one vector to copy it along."));
             }
             icon_caps(ui, Icon::Measure, crate::i18n::tr("How they're spaced"));
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::ByDistance), crate::i18n::tr("A set distance apart")), (Some(Pic::ByCount), crate::i18n::tr("A set number"))], usize::from(f.by_number)) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::ByDistance), crate::i18n::tr("A set distance apart")), (Some(Pic::ByCount), crate::i18n::tr("A set number"))],
+                usize::from(f.by_number),
+            ) {
                 f.by_number = k == 1;
             }
             if f.by_number {
@@ -1476,7 +1651,16 @@ impl App {
             let kinds = [FilletKind::Normal, FilletKind::DogBone, FilletKind::TBone, FilletKind::Loop];
             let pics = [Pic::FilletNormal, Pic::FilletDogBone, Pic::FilletTBone, Pic::FilletLoop];
             let at = kinds.iter().position(|k| *k == f.fillet).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &[(Some(pics[0]), crate::i18n::tr("Rounded")), (Some(pics[1]), crate::i18n::tr("Dog-bone")), (Some(pics[2]), crate::i18n::tr("T-bone")), (Some(pics[3]), crate::i18n::tr("Plasma / drag knife"))], at) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(pics[0]), crate::i18n::tr("Rounded")),
+                    (Some(pics[1]), crate::i18n::tr("Dog-bone")),
+                    (Some(pics[2]), crate::i18n::tr("T-bone")),
+                    (Some(pics[3]), crate::i18n::tr("Plasma / drag knife")),
+                ],
+                at,
+            ) {
                 f.fillet = kinds[k];
             }
             explain(ui, pics[at], match f.fillet {
@@ -1496,11 +1680,33 @@ impl App {
         let zero = self.issues.iter().filter(|i| i.kind == crate::edit::IssueKind::ZeroLength).count();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
-            explain(ui, Pic::Icon(Icon::Validate), crate::i18n::tr("Looks for what would trouble a toolpath. With nothing selected, it looks at every visible shape."));
+            explain(
+                ui,
+                Pic::Icon(Icon::Validate),
+                crate::i18n::tr("Looks for what would trouble a toolpath. With nothing selected, it looks at every visible shape."),
+            );
             for (name, what, colour, kind, pic) in [
-                (crate::i18n::tr("Zero-length"), crate::i18n::tr("a span with no length"), theme::RAPID, crate::edit::IssueKind::ZeroLength, Pic::IssueZero),
-                (crate::i18n::tr("Overlaps"), crate::i18n::tr("lines lying on each other"), theme::WARNING, crate::edit::IssueKind::Overlap, Pic::IssueOverlap),
-                (crate::i18n::tr("Intersections"), crate::i18n::tr("a shape crossing itself or another"), theme::CUT, crate::edit::IssueKind::Intersection, Pic::IssueCross),
+                (
+                    crate::i18n::tr("Zero-length"),
+                    crate::i18n::tr("a span with no length"),
+                    theme::RAPID,
+                    crate::edit::IssueKind::ZeroLength,
+                    Pic::IssueZero,
+                ),
+                (
+                    crate::i18n::tr("Overlaps"),
+                    crate::i18n::tr("lines lying on each other"),
+                    theme::WARNING,
+                    crate::edit::IssueKind::Overlap,
+                    Pic::IssueOverlap,
+                ),
+                (
+                    crate::i18n::tr("Intersections"),
+                    crate::i18n::tr("a shape crossing itself or another"),
+                    theme::CUT,
+                    crate::edit::IssueKind::Intersection,
+                    Pic::IssueCross,
+                ),
             ] {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
@@ -1531,10 +1737,22 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             let kinds = [DimKind::Length, DimKind::Vertical, DimKind::Horizontal];
             let at = kinds.iter().position(|k| *k == f.dim).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::DimAlong), crate::i18n::tr("Along")), (Some(Pic::DimVertical), crate::i18n::tr("Up")), (Some(Pic::DimHorizontal), crate::i18n::tr("Across"))], at) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(Pic::DimAlong), crate::i18n::tr("Along")),
+                    (Some(Pic::DimVertical), crate::i18n::tr("Up")),
+                    (Some(Pic::DimHorizontal), crate::i18n::tr("Across")),
+                ],
+                at,
+            ) {
                 f.dim = kinds[k];
             }
-            explain(ui, [Pic::DimAlong, Pic::DimVertical, Pic::DimHorizontal][at], crate::i18n::tr("Drag on the sheet from the first point to the second."));
+            explain(
+                ui,
+                [Pic::DimAlong, Pic::DimVertical, Pic::DimHorizontal][at],
+                crate::i18n::tr("Drag on the sheet from the first point to the second."),
+            );
             icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
             ui.horizontal(|ui| {
                 labelled(ui, crate::i18n::tr("Height"), 0.0, &mut f.size, 50.0, unit);
@@ -1571,7 +1789,11 @@ impl App {
                     f.anchor = Datum::BottomLeft;
                 }
             });
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::NestAlongX), crate::i18n::tr("Along X")), (Some(Pic::NestAlongY), crate::i18n::tr("Along Y"))], if f.along_x { 0 } else { 1 }) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::NestAlongX), crate::i18n::tr("Along X")), (Some(Pic::NestAlongY), crate::i18n::tr("Along Y"))],
+                if f.along_x { 0 } else { 1 },
+            ) {
                 f.along_x = k == 0;
             }
             ui.horizontal(|ui| {
@@ -1609,12 +1831,15 @@ impl App {
                 }
                 self.dirty = true;
             }
-            ui.checkbox(&mut f.part_in_part, crate::i18n::tr("Part in part")).on_hover_text(crate::i18n::tr("Small parts go in the holes of bigger ones."));
-            ui.checkbox(&mut f.by_shape, crate::i18n::tr("Nest by true shape")).on_hover_text(crate::i18n::tr("Parts fit together by their real outline, not their box. Slower."));
+            ui.checkbox(&mut f.part_in_part, crate::i18n::tr("Part in part"))
+                .on_hover_text(crate::i18n::tr("Small parts go in the holes of bigger ones."));
+            ui.checkbox(&mut f.by_shape, crate::i18n::tr("Nest by true shape"))
+                .on_hover_text(crate::i18n::tr("Parts fit together by their real outline, not their box. Slower."));
             ui.add_enabled_ui(f.by_shape, |ui| {
                 ui.checkbox(&mut f.nest_mirror, crate::i18n::tr("Mirror parts to find best fit"));
             });
-            ui.checkbox(&mut f.into_boundary, crate::i18n::tr("Last vector is nest boundary")).on_hover_text(crate::i18n::tr("Select the parts, then the closed outline to nest them in, last."));
+            ui.checkbox(&mut f.into_boundary, crate::i18n::tr("Last vector is nest boundary"))
+                .on_hover_text(crate::i18n::tr("Select the parts, then the closed outline to nest them in, last."));
             note(ui, crate::i18n::tr("Parts are packed in rows by their outer box. Those that don't fit go on new sheets."));
             // None of these goes below 0.
             for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
@@ -1633,7 +1858,15 @@ impl App {
             ui.add_space(4.0);
             let kinds = [EnvelopeKind::BoundingBox, EnvelopeKind::OneCurve, EnvelopeKind::TwoCurves];
             let at = kinds.iter().position(|k| *k == f.envelope_kind).unwrap_or(0);
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::EnvelopeBox), crate::i18n::tr("Bounding Box")), (Some(crate::ui::Pic::EnvelopeOneCurve), crate::i18n::tr("Above a Single Curve")), (Some(crate::ui::Pic::EnvelopeTwoCurves), crate::i18n::tr("Between Two Curves"))], at) {
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::EnvelopeBox), crate::i18n::tr("Bounding Box")),
+                    (Some(crate::ui::Pic::EnvelopeOneCurve), crate::i18n::tr("Above a Single Curve")),
+                    (Some(crate::ui::Pic::EnvelopeTwoCurves), crate::i18n::tr("Between Two Curves")),
+                ],
+                at,
+            ) {
                 f.envelope_kind = kinds[k];
             }
             ui.add_space(4.0);
@@ -1649,7 +1882,10 @@ impl App {
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let active = self.envelope.is_some();
-                    if ui.add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0))).clicked() {
+                    if ui
+                        .add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0)))
+                        .clicked()
+                    {
                         self.apply_envelope(f.envelope_kind);
                     }
                 });
@@ -1666,7 +1902,10 @@ impl App {
             } else {
                 crate::i18n::tr("Apply an envelope to edit it here.")
             });
-            if ui.add_enabled(active, egui::Button::new(crate::i18n::tr("Bake Distortion")).min_size(vec2(ui.available_width() - 2.0, 20.0))).clicked() {
+            if ui
+                .add_enabled(active, egui::Button::new(crate::i18n::tr("Bake Distortion")).min_size(vec2(ui.available_width() - 2.0, 20.0)))
+                .clicked()
+            {
                 self.bake_envelope();
             }
         });
@@ -1685,11 +1924,23 @@ impl App {
             note(ui, crate::i18n::tr("A positive offset sits above the curve, a negative one below."));
             let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
             let at = spots.iter().position(|d| *d == f.anchor).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::AlignLeft), crate::i18n::tr("Left")), (Some(Pic::AlignCentreX), crate::i18n::tr("Middle")), (Some(Pic::AlignRight), crate::i18n::tr("Right"))], at) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(Pic::AlignLeft), crate::i18n::tr("Left")),
+                    (Some(Pic::AlignCentreX), crate::i18n::tr("Middle")),
+                    (Some(Pic::AlignRight), crate::i18n::tr("Right")),
+                ],
+                at,
+            ) {
                 f.anchor = spots[k];
             }
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Letters"));
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::TextFollows), crate::i18n::tr("Align to Curve")), (Some(Pic::TextUpright), crate::i18n::tr("Keep Vertical"))], if f.align { 0 } else { 1 }) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::TextFollows), crate::i18n::tr("Align to Curve")), (Some(Pic::TextUpright), crate::i18n::tr("Keep Vertical"))],
+                if f.align { 0 } else { 1 },
+            ) {
                 f.align = k == 0;
             }
         });
@@ -1715,11 +1966,13 @@ impl App {
                         Class::Rectangle { .. } => Icon::Rect,
                         Class::Other { .. } => Icon::Curve,
                     };
-                    let picked = ui.horizontal_wrapped(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                        crate::icons::paint(ui.painter(), r, icon, true);
-                        ui.selectable_label(chosen, text).clicked()
-                    }).inner;
+                    let picked = ui
+                        .horizontal_wrapped(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            crate::icons::paint(ui.painter(), r, icon, true);
+                            ui.selectable_label(chosen, text).clicked()
+                        })
+                        .inner;
                     if picked {
                         self.selected = g.ids.clone();
                         f.bulk_d = 0.0;
@@ -1800,34 +2053,54 @@ impl App {
             ui.set_width(width - 22.0);
             ui.spacing_mut().item_spacing.y = 4.0;
             // One card for the material: the slab with its zero, then its size and the zero's place.
-            egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(8.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-                ui.set_width(width - 40.0);
-                ui.horizontal(|ui| {
-                    let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
-                    wood_block(ui.painter(), r);
-                    let (job, zero) = (&self.doc.job, self.doc.job.origin());
-                    let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
-                    crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
-                    label_widget(&resp, crate::i18n::tr("X/Y zero"));
-                    if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
-                        self.right = RightMode::Material(Box::new(self.doc.clone()));
-                    }
-                    ui.add_space(6.0);
-                    ui.vertical(|ui| {
-                        bold(ui, crate::i18n::tr("Material"));
-                        let size = format!("{} \u{d7} {} \u{d7} {} {}", toolpath::trim(job.width), toolpath::trim(job.height), toolpath::trim(job.thickness), job.unit());
-                        ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
-                        let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
-                        ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
-                        if wide(ui, crate::i18n::tr("Set ..."), 60.0).clicked() {
+            egui::Frame::new()
+                .fill(theme::CARD())
+                .stroke(egui::Stroke::new(1.0, theme::LINE()))
+                .corner_radius(8.0)
+                .inner_margin(egui::Margin::same(8))
+                .show(ui, |ui| {
+                    ui.set_width(width - 40.0);
+                    ui.horizontal(|ui| {
+                        let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
+                        wood_block(ui.painter(), r);
+                        let (job, zero) = (&self.doc.job, self.doc.job.origin());
+                        let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
+                        crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
+                        label_widget(&resp, crate::i18n::tr("X/Y zero"));
+                        if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
                             self.right = RightMode::Material(Box::new(self.doc.clone()));
                         }
+                        ui.add_space(6.0);
+                        ui.vertical(|ui| {
+                            bold(ui, crate::i18n::tr("Material"));
+                            let size = format!(
+                                "{} \u{d7} {} \u{d7} {} {}",
+                                toolpath::trim(job.width),
+                                toolpath::trim(job.height),
+                                toolpath::trim(job.thickness),
+                                job.unit()
+                            );
+                            ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
+                            let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
+                            ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
+                            if wide(ui, crate::i18n::tr("Set ..."), 60.0).clicked() {
+                                self.right = RightMode::Material(Box::new(self.doc.clone()));
+                            }
+                        });
                     });
                 });
-            });
             ui.add_space(2.0);
             let (safe, home) = (self.doc.machine.safe_z, self.doc.machine.home);
-            note(ui, &tf!("Safe Z: {}   Home: X{} Y{} Z{}", toolpath::trim(safe), toolpath::trim(home[0]), toolpath::trim(home[1]), toolpath::trim(home[2])));
+            note(
+                ui,
+                &tf!(
+                    "Safe Z: {}   Home: X{} Y{} Z{}",
+                    toolpath::trim(safe),
+                    toolpath::trim(home[0]),
+                    toolpath::trim(home[1]),
+                    toolpath::trim(home[2])
+                ),
+            );
             ui.add_space(6.0);
             if self.section_open(ui, crate::i18n::tr("New Toolpath")) {
                 icon_row(ui, |ui| {
@@ -1860,7 +2133,12 @@ impl App {
                 });
                 crate::icons::set_tint(Some(theme::HUE_VIOLET()));
                 icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [(Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute), (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer), (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread), (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo)] {
+                    for (icon, tip, kind) in [
+                        (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
+                        (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer),
+                        (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread),
+                        (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo),
+                    ] {
                         if icon_button(ui, icon, tip, true, false).clicked() {
                             self.start_op(kind);
                         }
@@ -1922,7 +2200,11 @@ impl App {
                     crate::ui::bold_sized(ui, crate::i18n::tr("Board and heights"), 15.0, theme::TEXT());
                 });
                 if self.doc.sheet_count() > 1 {
-                    let says = tf!("Sheet {} of {}: its material and origin are its own.", self.doc.active_sheet as usize + 1, self.doc.sheet_count());
+                    let says = tf!(
+                        "Sheet {} of {}: its material and origin are its own.",
+                        self.doc.active_sheet as usize + 1,
+                        self.doc.sheet_count()
+                    );
                     ui.label(egui::RichText::new(says).color(theme::ACCENT));
                 }
                 self.heights_picture(ui);
@@ -1948,7 +2230,14 @@ impl App {
                             });
                         });
                     });
-                    if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::ZOnTop), crate::i18n::tr("Z on top")), (Some(crate::ui::Pic::ZOnBed), crate::i18n::tr("Z on the bed"))], usize::from(self.doc.job.z_on_bed)) {
+                    if let Some(k) = crate::ui::pictured_pills(
+                        ui,
+                        &[
+                            (Some(crate::ui::Pic::ZOnTop), crate::i18n::tr("Z on top")),
+                            (Some(crate::ui::Pic::ZOnBed), crate::i18n::tr("Z on the bed")),
+                        ],
+                        usize::from(self.doc.job.z_on_bed),
+                    ) {
                         self.doc.job.z_on_bed = k == 1;
                     }
                 });
@@ -1957,7 +2246,14 @@ impl App {
                     crate::ui::icon_caps(ui, Icon::Dome, crate::i18n::tr("The 3D model in the board"));
                     let mut changed = false;
                     let above = self.doc.machine.gap_below.is_none();
-                    if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::ModelGapAbove), crate::i18n::tr("Gap above")), (Some(crate::ui::Pic::ModelGapBelow), crate::i18n::tr("Gap below"))], if above { 0 } else { 1 }) {
+                    if let Some(k) = crate::ui::pictured_pills(
+                        ui,
+                        &[
+                            (Some(crate::ui::Pic::ModelGapAbove), crate::i18n::tr("Gap above")),
+                            (Some(crate::ui::Pic::ModelGapBelow), crate::i18n::tr("Gap below")),
+                        ],
+                        if above { 0 } else { 1 },
+                    ) {
                         if (k == 0) != above {
                             self.doc.machine.gap_below = if k == 0 { None } else { Some(0.0) };
                             changed = true;
@@ -2034,7 +2330,11 @@ impl App {
         let band = if board > 0.0 { ((board * room.height() as f64 / total.max(1e-6)) as f32).max(16.0) } else { 0.0 };
         let k = (room.height() - band) as f64 / (t + above).max(1e-6);
         let y = |z: f64| {
-            if z >= 0.0 || board <= 0.0 { room.bottom() - band - (z * k) as f32 } else { room.bottom() - band * (1.0 + (z / board) as f32) }
+            if z >= 0.0 || board <= 0.0 {
+                room.bottom() - band - (z * k) as f32
+            } else {
+                room.bottom() - band * (1.0 + (z / board) as f32)
+            }
         };
         let (l, r) = (room.left(), room.right());
         if board > 0.0 {
@@ -2045,20 +2345,36 @@ impl App {
             let hatch = p.with_clip_rect(sb);
             let mut x = sb.left() - sb.height();
             while x < sb.right() {
-                hatch.line_segment([pos2(x, sb.bottom()), pos2(x + sb.height(), sb.top())], egui::Stroke::new(1.0, egui::Color32::from_rgb(120, 80, 45)));
+                hatch.line_segment(
+                    [pos2(x, sb.bottom()), pos2(x + sb.height(), sb.top())],
+                    egui::Stroke::new(1.0, egui::Color32::from_rgb(120, 80, 45)),
+                );
                 x += 6.0;
             }
             p.rect_stroke(sb, 1.0, egui::Stroke::new(1.0, edge), egui::StrokeKind::Inside);
-            p.text(pos2(r + 4.0, sb.center().y), egui::Align2::LEFT_CENTER, tf!("spoil {}", toolpath::trim(board)), egui::FontId::proportional(10.5), egui::Color32::from_rgb(190, 135, 85));
+            p.text(
+                pos2(r + 4.0, sb.center().y),
+                egui::Align2::LEFT_CENTER,
+                tf!("spoil {}", toolpath::trim(board)),
+                egui::FontId::proportional(10.5),
+                egui::Color32::from_rgb(190, 135, 85),
+            );
         }
-        p.rect(egui::Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))), 1.0, egui::Color32::from_rgb(255, 180, 0), egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)), egui::StrokeKind::Inside);
+        p.rect(
+            egui::Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))),
+            1.0,
+            egui::Color32::from_rgb(255, 180, 0),
+            egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)),
+            egui::StrokeKind::Inside,
+        );
         if let Some(model) = &self.model {
             let high = (model.max() as f64).min(t);
             let base = match m.gap_below {
                 Some(g) => g.min(t - high).max(0.0),
                 None => (t - m.gap_above - high).max(0.0),
             };
-            let pts = vec![pos2(l + 10.0, y(base)), pos2(l + 30.0, y(base + high)), pos2(r - 30.0, y(base + high)), pos2(r - 10.0, y(base))];
+            let pts =
+                vec![pos2(l + 10.0, y(base)), pos2(l + 30.0, y(base + high)), pos2(r - 30.0, y(base + high)), pos2(r - 10.0, y(base))];
             p.add(egui::Shape::line(pts, egui::Stroke::new(1.6, egui::Color32::from_rgb(90, 28, 0))));
         }
         let dashed = |z: f64, text: String, colour: egui::Color32| {
@@ -2072,16 +2388,34 @@ impl App {
         if close {
             let yy = y(t + m.plunge_gap);
             p.extend(egui::Shape::dashed_line(&[pos2(l, yy), pos2(r, yy)], egui::Stroke::new(1.0, theme::MUTED()), 4.0, 3.0));
-            p.text(pos2(r + 4.0, yy + 11.0), egui::Align2::LEFT_CENTER, tf!("slow {}", toolpath::trim(m.plunge_gap)), egui::FontId::proportional(10.5), theme::MUTED());
+            p.text(
+                pos2(r + 4.0, yy + 11.0),
+                egui::Align2::LEFT_CENTER,
+                tf!("slow {}", toolpath::trim(m.plunge_gap)),
+                egui::FontId::proportional(10.5),
+                theme::MUTED(),
+            );
         } else {
             dashed(m.plunge_gap, tf!("slow {}", toolpath::trim(m.plunge_gap)), theme::MUTED());
         }
         let home = pos2(l + 12.0, y(t + m.home[2]));
         p.circle_filled(home, 3.5, theme::ACCENT);
-        p.text(home + vec2(7.0, 0.0), egui::Align2::LEFT_CENTER, crate::i18n::tr("start"), egui::FontId::proportional(10.5), theme::MUTED());
+        p.text(
+            home + vec2(7.0, 0.0),
+            egui::Align2::LEFT_CENTER,
+            crate::i18n::tr("start"),
+            egui::FontId::proportional(10.5),
+            theme::MUTED(),
+        );
         let zero_y = if job.z_on_bed { y(0.0) } else { y(t) };
         p.text(pos2(l - 6.0, zero_y), egui::Align2::RIGHT_CENTER, "Z0", egui::FontId::proportional(11.0), theme::TEXT());
-        p.text(pos2(r + 4.0, (y(t) + y(0.0)) / 2.0), egui::Align2::LEFT_CENTER, format!("{} {unit}", toolpath::trim(t)), egui::FontId::proportional(10.5), theme::TEXT());
+        p.text(
+            pos2(r + 4.0, (y(t) + y(0.0)) / 2.0),
+            egui::Align2::LEFT_CENTER,
+            format!("{} {unit}", toolpath::trim(t)),
+            egui::FontId::proportional(10.5),
+            theme::TEXT(),
+        );
     }
 
     pub fn save_form(&mut self, ui: &mut Ui) {
@@ -2317,7 +2651,11 @@ impl App {
         let Some(text) = crate::postlib::text_of(&name) else { return };
         let ext = self.post_extension(self.post_index);
         let file_name = format!("{}.pp", name.split(" (").next().unwrap_or("post").replace([' ', '/'], "-"));
-        let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp"]).set_file_name(&file_name).save_file() else { return };
+        let Some(path) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Post processor"), &["pp"]).set_file_name(&file_name).save_file()
+        else {
+            return;
+        };
         // Its own name, so the list tells it from the one it was copied from.
         let own = tf!("{} (copy)", name.replace(&format!(" (*.{ext})"), ""));
         let text = crate::postlib::renamed(text, &format!("{own} (*.{ext})"));
@@ -2350,7 +2688,9 @@ impl App {
     /// run's places in the list.
     pub(crate) fn tool_files(&self) -> Vec<Vec<usize>> {
         let mut runs: Vec<Vec<usize>> = Vec::new();
-        for (i, t) in self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.toolpath_on_side(t) && !t.moves.is_empty()) {
+        for (i, t) in
+            self.doc.toolpaths.iter().enumerate().filter(|(_, t)| t.visible && self.doc.toolpath_on_side(t) && !t.moves.is_empty())
+        {
             match runs.last_mut() {
                 Some(run) if self.doc.toolpaths[*run.last().unwrap()].op.tool.same_cutter(&t.op.tool) => run.push(i),
                 _ => runs.push(vec![i]),
@@ -2385,7 +2725,13 @@ impl App {
             return;
         }
         let ext = self.post_extension(self.post_index);
-        let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()]).set_file_name(format!("toolpaths.{ext}")).save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()])
+            .set_file_name(format!("toolpaths.{ext}"))
+            .save_file()
+        else {
+            return;
+        };
         let path = crate::pieces::with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
@@ -2446,9 +2792,17 @@ impl App {
         }
         let ext = self.post_extension(self.post_index);
         // Called after the first toolpath going in the file.
-        let first = self.doc.toolpaths.iter().enumerate().find(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i)).map_or("", |(_, t)| t.op.name.as_str());
+        let first = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .find(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .map_or("", |(_, t)| t.op.name.as_str());
         let name = format!("{}.{ext}", crate::pieces::file_stem_of(first));
-        if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file() {
+        if let Some(path) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
+        {
             let path = crate::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
             let text = self.gcode_text_named(only, &stem).unwrap_or_default();
@@ -2503,11 +2857,13 @@ impl App {
                         Class::Rectangle { .. } => Icon::Rect,
                         Class::Other { .. } => Icon::Curve,
                     };
-                    let picked = ui.horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                        crate::icons::paint(ui.painter(), r, icon, true);
-                        ui.selectable_label(all, text).clicked()
-                    }).inner;
+                    let picked = ui
+                        .horizontal(|ui| {
+                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            crate::icons::paint(ui.painter(), r, icon, true);
+                            ui.selectable_label(all, text).clicked()
+                        })
+                        .inner;
                     if picked {
                         if !adding {
                             self.selected = g.ids.clone();
@@ -2553,76 +2909,94 @@ impl App {
         let bar_height = if error.is_some() { 76.0 } else { 44.0 };
         let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
         ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
-        egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-            egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
-                ui.set_width(full.width() - 30.0);
-                ui.spacing_mut().item_spacing.y = 6.0;
-                // Burin's own head: what kind of cut, small, then its name as the title.
-                ui.horizontal(|ui| {
-                    let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), egui::Sense::hover());
-                    crate::icons::paint(ui.painter(), r, op_icon(op.kind), true);
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 1.0;
-                        crate::ui::small_caps(ui, op.kind.title());
-                        ui.add(TextEdit::singleline(&mut op.name).font(egui::FontId::proportional(15.0)).desired_width(f32::INFINITY).hint_text(crate::i18n::tr("Name")));
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
+                    ui.set_width(full.width() - 30.0);
+                    ui.spacing_mut().item_spacing.y = 6.0;
+                    // Burin's own head: what kind of cut, small, then its name as the title.
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), egui::Sense::hover());
+                        crate::icons::paint(ui.painter(), r, op_icon(op.kind), true);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.0;
+                            crate::ui::small_caps(ui, op.kind.title());
+                            ui.add(
+                                TextEdit::singleline(&mut op.name)
+                                    .font(egui::FontId::proportional(15.0))
+                                    .desired_width(f32::INFINITY)
+                                    .hint_text(crate::i18n::tr("Name")),
+                            );
+                        });
                     });
-                });
-                if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
-                    self.op_shapes(ui, unit);
-                }
-                self.op_depths(ui, &mut op, unit);
-                self.op_tool(ui, &mut op, unit);
-                match op.kind {
-                    OpKind::Profile => self.profile_cards(ui, &mut op, unit, &mut tab),
-                    OpKind::Pocket => self.pocket_cards(ui, &mut op, unit),
-                    OpKind::Drill => drill_cards(ui, &mut op, unit),
-                    OpKind::Engrave => engrave_cards(ui, &mut op, unit),
-                    OpKind::VCarve => self.vcarve_cards(ui, &mut op, unit),
-                    OpKind::Prism => {
-                        card(ui, |ui| {
-                            ui.horizontal(|ui| {
-                                bold(ui, crate::i18n::tr("Cut"));
-                                ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
-                                ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
+                    if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
+                        self.op_shapes(ui, unit);
+                    }
+                    self.op_depths(ui, &mut op, unit);
+                    self.op_tool(ui, &mut op, unit);
+                    match op.kind {
+                        OpKind::Profile => self.profile_cards(ui, &mut op, unit, &mut tab),
+                        OpKind::Pocket => self.pocket_cards(ui, &mut op, unit),
+                        OpKind::Drill => drill_cards(ui, &mut op, unit),
+                        OpKind::Engrave => engrave_cards(ui, &mut op, unit),
+                        OpKind::VCarve => self.vcarve_cards(ui, &mut op, unit),
+                        OpKind::Prism => {
+                            card(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    bold(ui, crate::i18n::tr("Cut"));
+                                    ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
+                                    ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
+                                });
                             });
-                        });
-                    }
-                    OpKind::Texture => texture_cards(ui, &mut op, unit),
-                    OpKind::Moulding => moulding_cards(ui, &mut op, unit),
-                    OpKind::Flute => flute_cards(ui, &mut op),
-                    OpKind::Thread => thread_cards(ui, &mut op, unit),
-                    OpKind::Photo => self.photo_cards(ui, &mut op, unit),
-                    OpKind::Chamfer => {
-                        card(ui, |ui| {
-                            crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-                            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")), (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional"))], if op.climb { 0 } else { 1 }) {
-                                op.climb = k == 0;
-                                op.chamfer_direction = true;
-                            }
-                            crate::ui::explain_direction(ui, op.climb);
-                            if !op.chamfer_direction {
-                                ui.label(RichText::new(crate::i18n::tr("For now it goes the way each line was drawn, as in the job file it came from.")).size(11.5).color(theme::MUTED()));
-                            }
-                        });
-                    }
-                    OpKind::Rough3D => model_cards(ui, &mut op, unit),
-                    OpKind::Finish3D => {
-                        // Larger tools first, the toolpath's own tool only where they couldn't reach.
-                        self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools finish first"), true);
-                        model_cards(ui, &mut op, unit);
-                    }
-                }
-                if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
-                    card(ui, |ui| {
-                        let mut by_selection = op.order == toolpath::Order::AsDrawn;
-                        if ui.checkbox(&mut by_selection, crate::i18n::tr("Cut in the order the shapes were picked")).changed() {
-                            op.order = if by_selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
                         }
-                    });
-                }
-                self.op_footer(ui, &mut op, unit);
+                        OpKind::Texture => texture_cards(ui, &mut op, unit),
+                        OpKind::Moulding => moulding_cards(ui, &mut op, unit),
+                        OpKind::Flute => flute_cards(ui, &mut op),
+                        OpKind::Thread => thread_cards(ui, &mut op, unit),
+                        OpKind::Photo => self.photo_cards(ui, &mut op, unit),
+                        OpKind::Chamfer => {
+                            card(ui, |ui| {
+                                crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
+                                if let Some(k) = crate::ui::pictured_pills(
+                                    ui,
+                                    &[
+                                        (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
+                                        (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
+                                    ],
+                                    if op.climb { 0 } else { 1 },
+                                ) {
+                                    op.climb = k == 0;
+                                    op.chamfer_direction = true;
+                                }
+                                crate::ui::explain_direction(ui, op.climb);
+                                if !op.chamfer_direction {
+                                    ui.label(
+                                        RichText::new(crate::i18n::tr(
+                                            "For now it goes the way each line was drawn, as in the job file it came from.",
+                                        ))
+                                        .size(11.5)
+                                        .color(theme::MUTED()),
+                                    );
+                                }
+                            });
+                        }
+                        OpKind::Rough3D => model_cards(ui, &mut op, unit),
+                        OpKind::Finish3D => {
+                            // Larger tools first, the toolpath's own tool only where they couldn't reach.
+                            self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools finish first"), true);
+                            model_cards(ui, &mut op, unit);
+                        }
+                    }
+                    if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
+                        card(ui, |ui| {
+                            let mut by_selection = op.order == toolpath::Order::AsDrawn;
+                            if ui.checkbox(&mut by_selection, crate::i18n::tr("Cut in the order the shapes were picked")).changed() {
+                                op.order = if by_selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
+                            }
+                        });
+                    }
+                    self.op_footer(ui, &mut op, unit);
+                });
             });
-        });
         });
         // Always in view, however long the form above it.
         ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
@@ -2675,7 +3049,15 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
-                    labelled_formula(ui, crate::i18n::tr("Start depth"), 106.0, &mut op.start_depth, &mut op.formulas.start_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Start depth"),
+                        106.0,
+                        &mut op.start_depth,
+                        &mut op.formulas.start_depth,
+                        50.0,
+                        unit,
+                    );
                     let mut flat = op.flat_depth > 0.0;
                     ui.horizontal(|ui| {
                         if ui.checkbox(&mut flat, crate::i18n::tr("Flat depth")).changed() {
@@ -2701,7 +3083,15 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
-                    labelled_formula(ui, crate::i18n::tr("Start depth"), 106.0, &mut op.start_depth, &mut op.formulas.start_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Start depth"),
+                        106.0,
+                        &mut op.start_depth,
+                        &mut op.formulas.start_depth,
+                        50.0,
+                        unit,
+                    );
                     labelled_formula(ui, crate::i18n::tr("Prism Depth"), 106.0, &mut op.cut_depth, &mut op.formulas.cut_depth, 50.0, unit);
                     ui.vertical_centered(|ui| {
                         if wide(ui, crate::i18n::tr("Set Depth for Full Prism"), 170.0).clicked() {
@@ -2718,14 +3108,30 @@ impl App {
             }
             OpKind::Texture => {
                 card(ui, |ui| {
-                    labelled_formula(ui, crate::i18n::tr("Start Depth"), 76.0, &mut op.start_depth, &mut op.formulas.start_depth, 56.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Start Depth"),
+                        76.0,
+                        &mut op.start_depth,
+                        &mut op.formulas.start_depth,
+                        56.0,
+                        unit,
+                    );
                 });
             }
             OpKind::Flute => {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Depth"));
-                    labelled_formula(ui, crate::i18n::tr("Start depth"), 106.0, &mut op.start_depth, &mut op.formulas.start_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Start depth"),
+                        106.0,
+                        &mut op.start_depth,
+                        &mut op.formulas.start_depth,
+                        50.0,
+                        unit,
+                    );
                     labelled_formula(ui, crate::i18n::tr("Flute depth"), 106.0, &mut op.cut_depth, &mut op.formulas.cut_depth, 50.0, unit);
                 });
             }
@@ -2733,7 +3139,15 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     bold(ui, crate::i18n::tr("Chamfer"));
-                    labelled_formula(ui, crate::i18n::tr("Start depth"), 106.0, &mut op.start_depth, &mut op.formulas.start_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Start depth"),
+                        106.0,
+                        &mut op.start_depth,
+                        &mut op.formulas.start_depth,
+                        50.0,
+                        unit,
+                    );
                     labelled(ui, crate::i18n::tr("Chamfer width"), 106.0, &mut op.chamfer_width, 50.0, unit);
                     note(ui, &tf!("Cut depth: {} {unit}", toolpath::trim(toolpath::chamfer_depth(op))));
                     note(ui, crate::i18n::tr("The tip of the V-bit follows the line."));
@@ -2762,7 +3176,13 @@ impl App {
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {
                 let passes = toolpath::pass_list(op).len();
                 ui.horizontal_wrapped(|ui| {
-                    let said = if op.kind == OpKind::Rough3D { crate::i18n::tr("Passes chosen as it goes").to_string() } else if passes == 1 { crate::i18n::tr("In one pass").to_string() } else { tf!("In {passes} passes") };
+                    let said = if op.kind == OpKind::Rough3D {
+                        crate::i18n::tr("Passes chosen as it goes").to_string()
+                    } else if passes == 1 {
+                        crate::i18n::tr("In one pass").to_string()
+                    } else {
+                        tf!("In {passes} passes")
+                    };
                     ui.label(RichText::new(said).color(theme::MUTED()));
                     if crate::ui::worded_button(ui, true, Icon::TpRough, crate::i18n::tr("Change passes...")).clicked() {
                         self.open_passes(op);
@@ -2840,20 +3260,53 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Clearing"));
-            let way = if op.adaptive { 2 } else if op.raster { 1 } else { 0 };
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster")), (Some(crate::ui::Pic::ClearAdaptive), crate::i18n::tr("Adaptive"))], way) {
+            let way = if op.adaptive {
+                2
+            } else if op.raster {
+                1
+            } else {
+                0
+            };
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")),
+                    (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster")),
+                    (Some(crate::ui::Pic::ClearAdaptive), crate::i18n::tr("Adaptive")),
+                ],
+                way,
+            ) {
                 op.raster = k == 1;
                 op.adaptive = k == 2;
             }
-            crate::ui::explain(ui, [crate::ui::Pic::ClearOffset, crate::ui::Pic::ClearRaster, crate::ui::Pic::ClearAdaptive][if op.adaptive { 2 } else if op.raster { 1 } else { 0 }], if op.adaptive {
-                crate::i18n::tr("The cutter never bites more than its stepover: gentler on small cutters. Taken from other CAM programs.")
-            } else if op.raster {
-                crate::i18n::tr("Back and forth in straight rows.")
-            } else {
-                crate::i18n::tr("Rings that follow the shape, from the middle out.")
-            });
+            crate::ui::explain(
+                ui,
+                [crate::ui::Pic::ClearOffset, crate::ui::Pic::ClearRaster, crate::ui::Pic::ClearAdaptive][if op.adaptive {
+                    2
+                } else if op.raster {
+                    1
+                } else {
+                    0
+                }],
+                if op.adaptive {
+                    crate::i18n::tr(
+                        "The cutter never bites more than its stepover: gentler on small cutters. Taken from other CAM programs.",
+                    )
+                } else if op.raster {
+                    crate::i18n::tr("Back and forth in straight rows.")
+                } else {
+                    crate::i18n::tr("Rings that follow the shape, from the middle out.")
+                },
+            );
             crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")), (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional"))], if op.climb { 0 } else { 1 }) {
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
+                    (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
+                ],
+                if op.climb { 0 } else { 1 },
+            ) {
                 op.climb = k == 0;
             }
             crate::ui::explain_direction(ui, op.climb);
@@ -2870,7 +3323,15 @@ impl App {
                     ProfilePass::Last => 1,
                     ProfilePass::None => 2,
                 };
-                if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::WallFirst), crate::i18n::tr("before")), (Some(crate::ui::Pic::WallLast), crate::i18n::tr("after")), (Some(crate::ui::Pic::WallNever), crate::i18n::tr("never"))], pass) {
+                if let Some(k) = crate::ui::pictured_pills(
+                    ui,
+                    &[
+                        (Some(crate::ui::Pic::WallFirst), crate::i18n::tr("before")),
+                        (Some(crate::ui::Pic::WallLast), crate::i18n::tr("after")),
+                        (Some(crate::ui::Pic::WallNever), crate::i18n::tr("never")),
+                    ],
+                    pass,
+                ) {
                     op.profile_pass = [ProfilePass::First, ProfilePass::Last, ProfilePass::None][k];
                 }
                 if op.profile_pass != ProfilePass::None {
@@ -2893,7 +3354,14 @@ impl App {
             card(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 crate::ui::icon_caps(ui, Icon::TpVCarve, crate::i18n::tr("Clearing the flats"));
-                if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster"))], usize::from(op.raster)) {
+                if let Some(k) = crate::ui::pictured_pills(
+                    ui,
+                    &[
+                        (Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")),
+                        (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster")),
+                    ],
+                    usize::from(op.raster),
+                ) {
                     op.raster = k == 1;
                 }
                 if op.raster {
@@ -2927,7 +3395,10 @@ impl App {
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
                     crate::icons::paint(ui.painter(), r, Icon::Select, true);
                     ui.label(tf!("Shapes: {} selected", self.selected.len()));
-                    if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind...")).on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer")).clicked() {
+                    if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
+                        .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
+                        .clicked()
+                    {
                         self.open_selector(op);
                     }
                 });
@@ -2937,19 +3408,36 @@ impl App {
             let is_3d = op.kind.uses_model();
             if !is_3d && op.kind != OpKind::Moulding && op.kind != OpKind::Engrave {
                 if self.doc.components.is_empty() {
-                    ui.add_enabled(false, egui::Checkbox::new(&mut op.project, crate::i18n::tr("Follow the 3D model's surface"))).on_disabled_hover_text(crate::i18n::tr("Create a 3D shape first"));
+                    ui.add_enabled(false, egui::Checkbox::new(&mut op.project, crate::i18n::tr("Follow the 3D model's surface")))
+                        .on_disabled_hover_text(crate::i18n::tr("Create a 3D shape first"));
                 } else {
                     ui.checkbox(&mut op.project, crate::i18n::tr("Follow the 3D model's surface"));
                 }
             }
-            egui::CollapsingHeader::new(crate::i18n::tr("Notes")).id_salt("toolpath-notes").default_open(!op.notes.is_empty()).show(ui, |ui| {
-                ui.add(TextEdit::multiline(&mut op.notes).desired_width(f32::INFINITY).desired_rows(2));
-            });
+            egui::CollapsingHeader::new(crate::i18n::tr("Notes")).id_salt("toolpath-notes").default_open(!op.notes.is_empty()).show(
+                ui,
+                |ui| {
+                    ui.add(TextEdit::multiline(&mut op.notes).desired_width(f32::INFINITY).desired_rows(2));
+                },
+            );
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket) {
                 ui.checkbox(&mut self.show_advanced, crate::i18n::tr("Show every option"));
             }
             let m = self.doc.machine;
-            ui.add(egui::Label::new(RichText::new(tf!("Lifts to {} {unit} between cuts; starts and ends at X{:.2} Y{:.2} Z{:.2}.", toolpath::trim(m.safe_z), m.home[0], m.home[1], m.home[2])).size(11.0).color(theme::MUTED())).wrap());
+            ui.add(
+                egui::Label::new(
+                    RichText::new(tf!(
+                        "Lifts to {} {unit} between cuts; starts and ends at X{:.2} Y{:.2} Z{:.2}.",
+                        toolpath::trim(m.safe_z),
+                        m.home[0],
+                        m.home[1],
+                        m.home[2]
+                    ))
+                    .size(11.0)
+                    .color(theme::MUTED()),
+                )
+                .wrap(),
+            );
         });
     }
 
@@ -2966,7 +3454,13 @@ impl App {
     pub fn tool_list(&mut self, ctx: &egui::Context) {
         let Some(mut tools) = self.tool_edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
-        let mut chosen = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key).and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m)).unwrap_or(0);
+        let mut chosen = self
+            .doc
+            .cut_material
+            .as_deref()
+            .and_then(crate::rates::Material::from_key)
+            .and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m))
+            .unwrap_or(0);
         let chosen_before = chosen;
         // Only the tools set for the job's material, when asked.
         let keep_to: Option<String> = self.tools_for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
@@ -3325,9 +3819,21 @@ fn bit_side_view(ui: &mut Ui, t: &Tool, unit: &str) {
     };
     let square = egui::Rect::from_min_size(area.min + vec2(18.0, 6.0), vec2(60.0, 60.0));
     crate::ui::draw_pic(&p, square, pic, theme::ACCENT);
-    p.text(area.center_bottom() - vec2(0.0, 18.0), egui::Align2::CENTER_CENTER, format!("Ø {} {unit}", toolpath::trim(t.dia)), egui::FontId::proportional(11.0), theme::TEXT());
+    p.text(
+        area.center_bottom() - vec2(0.0, 18.0),
+        egui::Align2::CENTER_CENTER,
+        format!("Ø {} {unit}", toolpath::trim(t.dia)),
+        egui::FontId::proportional(11.0),
+        theme::TEXT(),
+    );
     if matches!(t.kind, ToolKind::VBit | ToolKind::Engraving) {
-        p.text(area.center_bottom() - vec2(0.0, 6.0), egui::Align2::CENTER_CENTER, format!("{}°", toolpath::trim(t.angle)), egui::FontId::proportional(11.0), theme::MUTED());
+        p.text(
+            area.center_bottom() - vec2(0.0, 6.0),
+            egui::Align2::CENTER_CENTER,
+            format!("{}°", toolpath::trim(t.angle)),
+            egui::FontId::proportional(11.0),
+            theme::MUTED(),
+        );
     }
 }
 
@@ -3361,7 +3867,11 @@ fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
         ui.checkbox(&mut op.peck, crate::i18n::tr("Peck: come up to clear the chips"));
         if op.peck {
             ui.label(RichText::new(crate::i18n::tr("Between pecks, back up to")).size(12.0).color(theme::MUTED()));
-            if let Some(k) = crate::ui::pills(ui, &[crate::i18n::tr("the start"), crate::i18n::tr("the last peck")], if op.retract_to_start { 0 } else { 1 }) {
+            if let Some(k) = crate::ui::pills(
+                ui,
+                &[crate::i18n::tr("the start"), crate::i18n::tr("the last peck")],
+                if op.retract_to_start { 0 } else { 1 },
+            ) {
                 op.retract_to_start = k == 0;
             }
             labelled(ui, crate::i18n::tr("plus a gap of"), 0.0, &mut op.retract_gap, 46.0, unit);
@@ -3381,12 +3891,20 @@ fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpEngrave, crate::i18n::tr("Engraving"));
-        if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::Outline), crate::i18n::tr("Outline")), (Some(crate::ui::Pic::Fill), crate::i18n::tr("Fill"))], usize::from(op.fill)) {
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[(Some(crate::ui::Pic::Outline), crate::i18n::tr("Outline")), (Some(crate::ui::Pic::Fill), crate::i18n::tr("Fill"))],
+            usize::from(op.fill),
+        ) {
             op.fill = k == 1;
         }
         if op.fill {
             labelled(ui, crate::i18n::tr("Stepover"), 0.0, &mut op.stepover, 46.0, unit);
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch"))], usize::from(op.hatch)) {
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch"))],
+                usize::from(op.hatch),
+            ) {
                 op.hatch = k == 1;
             }
             if op.hatch {
@@ -3411,7 +3929,15 @@ fn flute_cards(ui: &mut Ui, op: &mut Op) {
             FluteEnds::Start => 1,
             FluteEnds::End => 2,
         };
-        if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::FluteBoth), crate::i18n::tr("both ends")), (Some(crate::ui::Pic::FluteStart), crate::i18n::tr("the start")), (Some(crate::ui::Pic::FluteEnd), crate::i18n::tr("the end"))], k) {
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[
+                (Some(crate::ui::Pic::FluteBoth), crate::i18n::tr("both ends")),
+                (Some(crate::ui::Pic::FluteStart), crate::i18n::tr("the start")),
+                (Some(crate::ui::Pic::FluteEnd), crate::i18n::tr("the end")),
+            ],
+            k,
+        ) {
             op.flute_ends = [FluteEnds::Both, FluteEnds::Start, FluteEnds::End][k];
         }
         let mut share = op.flute_ramp as f32;
@@ -3437,7 +3963,11 @@ pub(crate) fn web_links(text: &str) -> Vec<String> {
 /// (or the step) between copies across and up, then, apart, the optional stagger, each row moved
 /// across and each column moved up, each field saying what it does.
 pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, dy: &mut f64, shift: &mut [f64; 2], unit: &str) {
-    ui.label(RichText::new(if use_offset { crate::i18n::tr("From one copy to the next") } else { crate::i18n::tr("Space between two copies") }).size(12.0).color(theme::MUTED()));
+    ui.label(
+        RichText::new(if use_offset { crate::i18n::tr("From one copy to the next") } else { crate::i18n::tr("Space between two copies") })
+            .size(12.0)
+            .color(theme::MUTED()),
+    );
     labelled(ui, crate::i18n::tr("Across (X)"), 150.0, dx, 54.0, unit);
     labelled(ui, crate::i18n::tr("Up (Y)"), 150.0, dy, 54.0, unit);
     ui.label(RichText::new(crate::i18n::tr("Staggered, if wanted")).size(12.0).color(theme::MUTED()));
@@ -3452,9 +3982,20 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPhoto, crate::i18n::tr("Picture"));
             // A picture to carve, placed on the job like one to trace.
-            let place = crate::ui::worded_button(ui, true, Icon::ReliefPicture, if self.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") });
+            let place = crate::ui::worded_button(
+                ui,
+                true,
+                Icon::ReliefPicture,
+                if self.doc.bitmaps.is_empty() {
+                    crate::i18n::tr("Place a picture...")
+                } else {
+                    crate::i18n::tr("Place another picture...")
+                },
+            );
             if place.clicked() {
-                if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file() {
+                if let Some(path) =
+                    crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
+                {
                     match self.import_bitmap(&path) {
                         Ok(()) => {
                             let kept = op.photo.clone();
@@ -3492,14 +4033,35 @@ impl App {
                 });
             }
             let Some(src) = op.photo.as_mut() else { return };
-            ui.label(RichText::new(tf!("{} × {} {unit}, where the picture sits on the job. Chosen shapes keep the carving inside them.", toolpath::trim((src.size[0] * 10.0).round() / 10.0), toolpath::trim((src.size[1] * 10.0).round() / 10.0))).size(11.5).color(theme::MUTED()));
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::PhotoDarkDeep), crate::i18n::tr("Dark is deep")), (Some(crate::ui::Pic::PhotoLightDeep), crate::i18n::tr("Light is deep"))], usize::from(src.light_deep)) {
+            ui.label(
+                RichText::new(tf!(
+                    "{} × {} {unit}, where the picture sits on the job. Chosen shapes keep the carving inside them.",
+                    toolpath::trim((src.size[0] * 10.0).round() / 10.0),
+                    toolpath::trim((src.size[1] * 10.0).round() / 10.0)
+                ))
+                .size(11.5)
+                .color(theme::MUTED()),
+            );
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::PhotoDarkDeep), crate::i18n::tr("Dark is deep")),
+                    (Some(crate::ui::Pic::PhotoLightDeep), crate::i18n::tr("Light is deep")),
+                ],
+                usize::from(src.light_deep),
+            ) {
                 src.light_deep = k == 1;
             }
             crate::ui::explain(
                 ui,
                 if src.light_deep { crate::ui::Pic::PhotoLightDeep } else { crate::ui::Pic::PhotoDarkDeep },
-                if src.light_deep { crate::i18n::tr("The light parts are carved deepest: for a carving filled with light paint, or on dark wood.") } else { crate::i18n::tr("The dark parts are carved deepest, so their grooves are widest: the picture shows in the shadows of the grooves.") },
+                if src.light_deep {
+                    crate::i18n::tr("The light parts are carved deepest: for a carving filled with light paint, or on dark wood.")
+                } else {
+                    crate::i18n::tr(
+                        "The dark parts are carved deepest, so their grooves are widest: the picture shows in the shadows of the grooves.",
+                    )
+                },
             );
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Contrast"));
@@ -3511,7 +4073,15 @@ impl App {
             crate::ui::icon_caps(ui, Icon::Grid, crate::i18n::tr("Lines"));
             let angles = [0.0, 45.0, 90.0];
             let at = angles.iter().position(|a| (op.raster_angle - a).abs() < 1e-6).unwrap_or(3);
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::LinesAcross), crate::i18n::tr("Level")), (Some(crate::ui::Pic::LinesSlanted), crate::i18n::tr("Slanted")), (Some(crate::ui::Pic::LinesUp), crate::i18n::tr("Upright"))], at) {
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[
+                    (Some(crate::ui::Pic::LinesAcross), crate::i18n::tr("Level")),
+                    (Some(crate::ui::Pic::LinesSlanted), crate::i18n::tr("Slanted")),
+                    (Some(crate::ui::Pic::LinesUp), crate::i18n::tr("Upright")),
+                ],
+                at,
+            ) {
                 op.raster_angle = angles[k];
             }
             labelled(ui, crate::i18n::tr("Angle"), 90.0, &mut op.raster_angle, 60.0, crate::i18n::tr("degrees"));
@@ -3523,7 +4093,11 @@ impl App {
             if own {
                 labelled(ui, crate::i18n::tr("Spacing"), 90.0, &mut op.stepover, 60.0, unit);
             } else {
-                ui.label(RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(tf!("A line every {} {unit}: the deepest grooves just meet.", toolpath::trim(auto)))
+                        .size(11.5)
+                        .color(theme::MUTED()),
+                );
             }
         });
     }
@@ -3533,7 +4107,11 @@ fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpThread, crate::i18n::tr("Thread"));
-        if let Some(k) = crate::ui::pictured_pills(ui, &[(None, crate::i18n::tr("In a hole (nut)")), (None, crate::i18n::tr("Round a post (bolt)"))], usize::from(!op.thread_inside)) {
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[(None, crate::i18n::tr("In a hole (nut)")), (None, crate::i18n::tr("Round a post (bolt)"))],
+            usize::from(!op.thread_inside),
+        ) {
             op.thread_inside = k == 0;
         }
         labelled(ui, crate::i18n::tr("Pitch"), 90.0, &mut op.thread_pitch, 60.0, unit);
@@ -3691,14 +4269,19 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             note(ui, crate::i18n::tr("The machine's X0 Y0, measured from the job's bottom left corner."));
             let mut at = self.doc.job.origin();
-            let changed = labelled(ui, crate::i18n::tr("Zero X"), 66.0, &mut at[0], 60.0, unit) | labelled(ui, crate::i18n::tr("Zero Y"), 66.0, &mut at[1], 60.0, unit);
+            let changed = labelled(ui, crate::i18n::tr("Zero X"), 66.0, &mut at[0], 60.0, unit)
+                | labelled(ui, crate::i18n::tr("Zero Y"), 66.0, &mut at[1], 60.0, unit);
             if changed {
                 self.checkpoint();
                 self.doc.job.set_origin(at);
             }
             ui.horizontal(|ui| {
                 let spot = self.selected_bbox().map(|(lo, hi)| crate::edit::anchor_point(lo, hi, anchor));
-                if ui.add_enabled(spot.is_some(), egui::Button::new(crate::i18n::tr("Zero to Anchor"))).on_hover_text(crate::i18n::tr("Puts the zero on the selection's anchor point")).clicked() {
+                if ui
+                    .add_enabled(spot.is_some(), egui::Button::new(crate::i18n::tr("Zero to Anchor")))
+                    .on_hover_text(crate::i18n::tr("Puts the zero on the selection's anchor point"))
+                    .clicked()
+                {
                     if let Some(spot) = spot {
                         self.checkpoint();
                         self.doc.job.set_origin(spot);
@@ -3813,7 +4396,9 @@ impl GroupTree<'_> {
                     self.show(ui, inner);
                 }
                 for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group && listed(&self.tools[*i], self.material)) {
-                    let r = ui.selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str()).interact(egui::Sense::click_and_drag());
+                    let r = ui
+                        .selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str())
+                        .interact(egui::Sense::click_and_drag());
                     // Where the tool sits among the groups.
                     let r = r.on_hover_text(group.replace(GROUP_SEP, " > "));
                     r.dnd_set_drag_payload(i);

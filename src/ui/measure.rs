@@ -262,7 +262,11 @@ impl App {
         self.checkpoint();
         let id = self.doc.add_vector(vec![path], Prim::Free);
         self.selected = vec![id];
-        self.status = tf!("Drew the model's section: {} long, {} high at most.", crate::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])), crate::toolpath::trim(high));
+        self.status = tf!(
+            "Drew the model's section: {} long, {} high at most.",
+            crate::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),
+            crate::toolpath::trim(high)
+        );
     }
 
     /// What the measure tool shows on the drawing: the line between the points, or the piece
@@ -288,7 +292,9 @@ impl App {
             // The piece a click would take, lit faintly under the pointer.
             let reach = (8.0 / self.scale) as f64;
             let hover = edge_near(self, w, reach).filter(|h| Some(h) != self.inspected.as_ref());
-            if let Some(piece) = hover.and_then(|h| self.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge))) {
+            if let Some(piece) =
+                hover.and_then(|h| self.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
+            {
                 let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
                 painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::theme::ACCENT.gamma_multiply(0.55))));
             }
@@ -309,7 +315,13 @@ impl App {
                         painter.circle_stroke(q, 3.5, Stroke::new(1.5, red));
                     }
                     let d = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    painter.text(pb + vec2(8.0, 8.0), Align2::LEFT_TOP, format!("{d:.4}"), FontId::proportional(12.0), Color32::from_rgb(170, 20, 20));
+                    painter.text(
+                        pb + vec2(8.0, 8.0),
+                        Align2::LEFT_TOP,
+                        format!("{d:.4}"),
+                        FontId::proportional(12.0),
+                        Color32::from_rgb(170, 20, 20),
+                    );
                 }
             }
             MeasureMode::Shape => {
@@ -347,7 +359,11 @@ impl App {
         });
         let modes = [MeasureMode::Points, MeasureMode::Shape, MeasureMode::Section];
         let at = modes.iter().position(|m| *m == self.measure_mode).unwrap_or(0);
-        let choices = [(Some(Pic::Icon(Icon::Measure)), tr("Two points")), (Some(Pic::Icon(Icon::Select)), tr("A shape")), (Some(Pic::Icon(Icon::ShowModel)), tr("Model section"))];
+        let choices = [
+            (Some(Pic::Icon(Icon::Measure)), tr("Two points")),
+            (Some(Pic::Icon(Icon::Select)), tr("A shape")),
+            (Some(Pic::Icon(Icon::ShowModel)), tr("Model section")),
+        ];
         if let Some(k) = pictured_pills(ui, &choices, at) {
             self.measure_mode = modes[k];
         }
@@ -357,7 +373,10 @@ impl App {
             MeasureMode::Shape => self.shape_panel(ui, unit, zero),
             MeasureMode::Section => {
                 card(ui, |ui| {
-                    hint(ui, tr("Click two points across the model: its height along the line is drawn as a new shape, standing on the line."));
+                    hint(
+                        ui,
+                        tr("Click two points across the model: its height along the line is drawn as a new shape, standing on the line."),
+                    );
                     if self.model.is_none() && !self.model_dirty {
                         hint(ui, tr("There is no 3D model to cut through."));
                     }
@@ -383,7 +402,9 @@ impl App {
 
     fn points_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
         let Some((a, b)) = self.measure else {
-            card(ui, |ui| hint(ui, tr("Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely.")));
+            card(ui, |ui| {
+                hint(ui, tr("Click the first point, then the second. The points catch on shapes and the grid when snapping is on; hold Alt to place them freely."))
+            });
             return;
         };
         let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
@@ -420,7 +441,12 @@ impl App {
     fn shape_panel(&mut self, ui: &mut Ui, unit: &str, zero: P) {
         let found = self.inspected.as_ref().and_then(|i| self.doc.vectors.iter().find(|v| v.id == i.vector).map(|v| (v.clone(), i.path)));
         let (Some(piece), Some((v, pi))) = (self.inspected_piece(), found) else {
-            card(ui, |ui| hint(ui, tr("Click on the line of a shape: the piece clicked (straight line, arc or curve) and the whole outline are measured.")));
+            card(ui, |ui| {
+                hint(
+                    ui,
+                    tr("Click on the line of a shape: the piece clicked (straight line, arc or curve) and the whole outline are measured."),
+                )
+            });
             return;
         };
         let rel = |q: P| [q[0] - zero[0], q[1] - zero[1]];
@@ -479,7 +505,11 @@ impl App {
 fn fmt(v: f64) -> String {
     let s = format!("{v:.4}");
     let t = s.trim_end_matches('0');
-    if t.ends_with('.') { format!("{t}0") } else { t.to_string() }
+    if t.ends_with('.') {
+        format!("{t}0")
+    } else {
+        t.to_string()
+    }
 }
 
 fn hint(ui: &mut Ui, text: &str) {
@@ -537,13 +567,25 @@ mod tests {
         let path = Path::closed(geom::rect([50.0, 25.0], 100.0, 50.0, 10.0));
         let n = path.pts.len();
         // The edge nearest the middle of the bottom side.
-        let k = (0..n).min_by(|&i, &j| geom::dist2_seg([50.0, 0.0], path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg([50.0, 0.0], path.pts[j], path.pts[(j + 1) % n]))).unwrap();
+        let k = (0..n)
+            .min_by(|&i, &j| {
+                geom::dist2_seg([50.0, 0.0], path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(
+                    [50.0, 0.0],
+                    path.pts[j],
+                    path.pts[(j + 1) % n],
+                ))
+            })
+            .unwrap();
         let side = piece_of(&path, k).unwrap();
         assert_eq!(side.kind, PieceKind::Line);
         assert!((side.length - 80.0).abs() < 1e-6, "between the two rounded corners: {}", side.length);
         // An edge on the rounded corner at the bottom right.
         let q = [100.0 - 10.0 + 10.0 * (-45f64).to_radians().cos(), 10.0 + 10.0 * (-45f64).to_radians().sin()];
-        let k = (0..n).min_by(|&i, &j| geom::dist2_seg(q, path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(q, path.pts[j], path.pts[(j + 1) % n]))).unwrap();
+        let k = (0..n)
+            .min_by(|&i, &j| {
+                geom::dist2_seg(q, path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(q, path.pts[j], path.pts[(j + 1) % n]))
+            })
+            .unwrap();
         let arc = piece_of(&path, k).unwrap();
         let PieceKind::Arc { c, r } = arc.kind else { panic!("an arc: {:?}", arc.kind) };
         assert!((r - 10.0).abs() < 0.02 && (c[0] - 90.0).abs() < 0.02 && (c[1] - 10.0).abs() < 0.02, "{c:?} {r}");

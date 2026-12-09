@@ -55,7 +55,20 @@ mod tests {
     use crate::toolpath::{default_tools, Move, PostPath};
 
     fn job() -> PostJob<'static> {
-        PostJob { origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, metric: true, blend: Some(0.03), size: [100.0, 50.0, 10.0], home: [0.0, 0.0, 20.0], safe_z: 5.0, file_name: "plate", notes: "A note (with brackets)", date: "2026-12-09".into(), time: "12:00".into() }
+        PostJob {
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            metric: true,
+            blend: Some(0.03),
+            size: [100.0, 50.0, 10.0],
+            home: [0.0, 0.0, 20.0],
+            safe_z: 5.0,
+            file_name: "plate",
+            notes: "A note (with brackets)",
+            date: "2026-12-09".into(),
+            time: "12:00".into(),
+        }
     }
 
     /// A hole drilled with a pause at the bottom, then a circle cut: straight moves, a plunge, a
@@ -63,9 +76,22 @@ mod tests {
     fn moves() -> Vec<Move> {
         let r = |p| Move { p, rapid: true, join: false };
         let f = |p| Move { p, rapid: false, join: false };
-        let mut m = vec![r([0.0, 0.0, 20.0]), r([10.0, 10.0, 5.0]), f([10.0, 10.0, -2.0]), r([10.0, 10.0, 5.0]), r([60.0, 25.0, 5.0]), f([60.0, 25.0, -1.0])];
-        m.extend((0..=72).map(|k| { let a = k as f64 / 72.0 * std::f64::consts::TAU; f([50.0 + 10.0 * a.cos(), 25.0 + 10.0 * a.sin(), -1.0]) }));
-        m.extend((0..=36).map(|k| { let a = -(k as f64) / 36.0 * std::f64::consts::PI; f([50.0 + 10.0 * a.cos(), 25.0 + 10.0 * a.sin(), -1.0]) }));
+        let mut m = vec![
+            r([0.0, 0.0, 20.0]),
+            r([10.0, 10.0, 5.0]),
+            f([10.0, 10.0, -2.0]),
+            r([10.0, 10.0, 5.0]),
+            r([60.0, 25.0, 5.0]),
+            f([60.0, 25.0, -1.0]),
+        ];
+        m.extend((0..=72).map(|k| {
+            let a = k as f64 / 72.0 * std::f64::consts::TAU;
+            f([50.0 + 10.0 * a.cos(), 25.0 + 10.0 * a.sin(), -1.0])
+        }));
+        m.extend((0..=36).map(|k| {
+            let a = -(k as f64) / 36.0 * std::f64::consts::PI;
+            f([50.0 + 10.0 * a.cos(), 25.0 + 10.0 * a.sin(), -1.0])
+        }));
         m.push(r([40.0, 25.0, 5.0]));
         m
     }
@@ -96,7 +122,14 @@ mod tests {
                 let text = render(def, &paths, &job(), arcs);
                 // To read what each writes: BURIN_DUMP_POSTS=folder cargo test postlib.
                 if let (Some(dir), Some(_)) = (std::env::var_os("BURIN_DUMP_POSTS"), arcs) {
-                    let _ = std::fs::write(std::path::Path::new(&dir).join(format!("{}.{}", def.name.split(" (").next().unwrap_or("post").replace([' ', '/'], "_"), def.extension)), &text);
+                    let _ = std::fs::write(
+                        std::path::Path::new(&dir).join(format!(
+                            "{}.{}",
+                            def.name.split(" (").next().unwrap_or("post").replace([' ', '/'], "_"),
+                            def.extension
+                        )),
+                        &text,
+                    );
                 }
                 // Brackets of tool names are fine; a field left as written isn't.
                 for field in ["[X]", "[Y]", "[Z]", "[F]", "[S]", "[T]", "[I]", "[J]", "[R]", "[DWELL]", "[SAFEZ]", "[N]"] {

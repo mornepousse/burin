@@ -71,7 +71,11 @@ fn len(a: P) -> f64 {
 }
 fn unit(a: P) -> P {
     let l = len(a);
-    if l > 1e-12 { mul(a, 1.0 / l) } else { [0.0, 0.0] }
+    if l > 1e-12 {
+        mul(a, 1.0 / l)
+    } else {
+        [0.0, 0.0]
+    }
 }
 
 /// Moves part of an anchor to `to`: the anchor itself (its handles with it), or one handle. A smooth
@@ -115,8 +119,20 @@ pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
         anchors[k].smart = false;
         return;
     }
-    let prev = if k > 0 { Some(anchors[k - 1].at) } else if closed { Some(anchors[n - 1].at) } else { None };
-    let next = if k + 1 < n { Some(anchors[k + 1].at) } else if closed { Some(anchors[0].at) } else { None };
+    let prev = if k > 0 {
+        Some(anchors[k - 1].at)
+    } else if closed {
+        Some(anchors[n - 1].at)
+    } else {
+        None
+    };
+    let next = if k + 1 < n {
+        Some(anchors[k + 1].at)
+    } else if closed {
+        Some(anchors[0].at)
+    } else {
+        None
+    };
     let a = &mut anchors[k];
     let dir = match (prev, next) {
         (Some(p), Some(q)) => unit(sub(q, p)),
@@ -138,8 +154,20 @@ pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
 /// The anchors before and after anchor `k`, if any.
 fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
     let n = anchors.len();
-    let prev = if k > 0 { Some(anchors[k - 1].at) } else if closed && n > 1 { Some(anchors[n - 1].at) } else { None };
-    let next = if k + 1 < n { Some(anchors[k + 1].at) } else if closed && n > 1 { Some(anchors[0].at) } else { None };
+    let prev = if k > 0 {
+        Some(anchors[k - 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[n - 1].at)
+    } else {
+        None
+    };
+    let next = if k + 1 < n {
+        Some(anchors[k + 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[0].at)
+    } else {
+        None
+    };
     (prev, next)
 }
 
@@ -334,7 +362,8 @@ pub fn sample(anchors: &[Anchor], closed: bool) -> Vec<P> {
         // More points on a longer, more bent piece.
         let span = len(sub(a.on, a.at)) + len(sub(b.back, a.on)) + len(sub(b.at, b.back));
         let chord = len(sub(b.at, a.at));
-        let steps = if span - chord < 1e-9 * span.max(1.0) { 1 } else { ((span / chord.max(1e-9)).sqrt() * 16.0).clamp(8.0, 64.0) as usize };
+        let steps =
+            if span - chord < 1e-9 * span.max(1.0) { 1 } else { ((span / chord.max(1e-9)).sqrt() * 16.0).clamp(8.0, 64.0) as usize };
         for k in 1..=steps {
             out.push(at(a.at, a.on, b.back, b.at, k as f64 / steps as f64));
         }
@@ -366,7 +395,11 @@ pub fn through(points: &[P], closed: bool) -> Vec<Anchor> {
                 // The ends: a third of the way to the neighbour.
                 let other = if i == 0 { points[1] } else { points[n - 2] };
                 let h = add(p, mul(sub(other, p), 1.0 / 3.0));
-                return if i == 0 { Anchor { at: p, back: p, on: h, smooth: false, smart: false } } else { Anchor { at: p, back: h, on: p, smooth: false, smart: false } };
+                return if i == 0 {
+                    Anchor { at: p, back: p, on: h, smooth: false, smart: false }
+                } else {
+                    Anchor { at: p, back: h, on: p, smooth: false, smart: false }
+                };
             }
             Anchor { at: p, back: sub(p, tangent), on: add(p, tangent), smooth: true, smart: false }
         })
@@ -423,7 +456,13 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
     let mut anchors = vec![Anchor { at: pieces[0][0], back: pieces[0][0], on: pieces[0][1], smooth: false, smart: false }];
     for (i, piece) in pieces.iter().enumerate() {
         let next = pieces.get(i + 1);
-        anchors.push(Anchor { at: piece[3], back: piece[2], on: next.map_or(piece[3], |n| n[1]), smooth: next.is_some() && !corner_after[i], smart: false });
+        anchors.push(Anchor {
+            at: piece[3],
+            back: piece[2],
+            on: next.map_or(piece[3], |n| n[1]),
+            smooth: next.is_some() && !corner_after[i],
+            smart: false,
+        });
     }
     if closed && anchors.len() > 2 {
         // The last anchor is the first again: one anchor, a corner where the line began and ended.
@@ -545,7 +584,11 @@ fn newton(bez: &[P; 4], p: P, t: f64) -> f64 {
     let d2 = add(mul(add(sub(bez[2], mul(bez[1], 2.0)), bez[0]), 6.0 * s), mul(add(sub(bez[3], mul(bez[2], 2.0)), bez[1]), 6.0 * t));
     let num = dot(sub(q, p), d1);
     let den = dot(d1, d1) + dot(sub(q, p), d2);
-    if den.abs() < 1e-12 { t } else { (t - num / den).clamp(0.0, 1.0) }
+    if den.abs() < 1e-12 {
+        t
+    } else {
+        (t - num / den).clamp(0.0, 1.0)
+    }
 }
 
 fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usize) {
@@ -617,7 +660,12 @@ mod tests {
         let rect = from_points(&[[0.0, 0.0], [10.0, 0.0], [10.0, 5.0], [0.0, 5.0]], true);
         assert_eq!(rect.len(), 4);
         assert!(rect.iter().all(|a| !a.smooth));
-        let circle: Vec<P> = (0..64).map(|k| { let t = k as f64 / 64.0 * std::f64::consts::TAU; [10.0 * t.cos(), 10.0 * t.sin()] }).collect();
+        let circle: Vec<P> = (0..64)
+            .map(|k| {
+                let t = k as f64 / 64.0 * std::f64::consts::TAU;
+                [10.0 * t.cos(), 10.0 * t.sin()]
+            })
+            .collect();
         let c = from_points(&circle, true);
         assert!(c.len() <= 8 && c.len() >= 2, "{}", c.len());
         for q in &circle {
@@ -647,7 +695,9 @@ mod tests {
     #[test]
     fn a_shaky_start_gives_no_extra_anchor_by_the_ends() {
         // A wave drawn with a shaking hand, every third point off by 0.8.
-        let pts: Vec<P> = (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
+        let pts: Vec<P> = (0..=120)
+            .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
+            .collect();
         let anchors = fit(&pts, false, 2.7, 70.0);
         assert!(anchors.len() <= 5, "{}", anchors.len());
         for w in anchors.windows(2) {
@@ -657,10 +707,12 @@ mod tests {
 
     #[test]
     fn a_hand_drawn_wave_becomes_a_few_anchors_close_to_it() {
-        let pts: Vec<P> = (0..=200).map(|i| {
-            let x = i as f64 * 0.05;
-            [x, x.sin() * 2.0 + if i % 2 == 0 { 0.01 } else { -0.01 }]
-        }).collect();
+        let pts: Vec<P> = (0..=200)
+            .map(|i| {
+                let x = i as f64 * 0.05;
+                [x, x.sin() * 2.0 + if i % 2 == 0 { 0.01 } else { -0.01 }]
+            })
+            .collect();
         let anchors = fit(&pts, false, 0.05, 70.0);
         assert!(anchors.len() >= 3 && anchors.len() <= 12, "{}", anchors.len());
         assert_eq!(anchors[0].at, pts[0]);
@@ -685,10 +737,12 @@ mod tests {
         assert!(anchors.iter().any(|a| !a.smooth && len(sub(a.at, [0.0, 0.0])) < 0.05), "the corner is an anchor");
         assert!(anchors.len() <= 5, "{}", anchors.len());
         // A circle drawn round: closed, a handful of anchors.
-        let ring: Vec<P> = (0..120).map(|i| {
-            let t = std::f64::consts::TAU * i as f64 / 120.0;
-            [3.0 * t.cos(), 3.0 * t.sin()]
-        }).collect();
+        let ring: Vec<P> = (0..120)
+            .map(|i| {
+                let t = std::f64::consts::TAU * i as f64 / 120.0;
+                [3.0 * t.cos(), 3.0 * t.sin()]
+            })
+            .collect();
         let anchors = fit(&ring, true, 0.02, 70.0);
         assert!(anchors.len() >= 3 && anchors.len() <= 10, "{}", anchors.len());
         assert!(sample(&anchors, true).iter().all(|p| (len(*p) - 3.0).abs() < 0.05));

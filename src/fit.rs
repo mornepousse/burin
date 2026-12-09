@@ -45,7 +45,12 @@ fn spline(pts: &[P], closed: bool, per: usize) -> Vec<P> {
         let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
         for s in 0..per {
             let t = s as f64 / per as f64;
-            let f = |k: usize| 0.5 * (2.0 * p1[k] + (p2[k] - p0[k]) * t + (2.0 * p0[k] - 5.0 * p1[k] + 4.0 * p2[k] - p3[k]) * t * t + (3.0 * p1[k] - p0[k] - 3.0 * p2[k] + p3[k]) * t * t * t);
+            let f = |k: usize| {
+                0.5 * (2.0 * p1[k]
+                    + (p2[k] - p0[k]) * t
+                    + (2.0 * p0[k] - 5.0 * p1[k] + 4.0 * p2[k] - p3[k]) * t * t
+                    + (3.0 * p1[k] - p0[k] - 3.0 * p2[k] + p3[k]) * t * t * t)
+            };
             out.push([f(0), f(1)]);
         }
     }
@@ -134,7 +139,15 @@ pub fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Ve
     let step_back = |i: usize| -> Option<P> {
         let mut k = i;
         for _ in 0..n {
-            k = if k == 0 { if closed { n - 1 } else { return None } } else { k - 1 };
+            k = if k == 0 {
+                if closed {
+                    n - 1
+                } else {
+                    return None;
+                }
+            } else {
+                k - 1
+            };
             if (pts[k][0] - pts[i][0]).hypot(pts[k][1] - pts[i][1]) >= reach {
                 return Some(pts[k]);
             }
@@ -144,7 +157,15 @@ pub fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Ve
     let step_on = |i: usize| -> Option<P> {
         let mut k = i;
         for _ in 0..n {
-            k = if k + 1 == n { if closed { 0 } else { return None } } else { k + 1 };
+            k = if k + 1 == n {
+                if closed {
+                    0
+                } else {
+                    return None;
+                }
+            } else {
+                k + 1
+            };
             if (pts[k][0] - pts[i][0]).hypot(pts[k][1] - pts[i][1]) >= reach {
                 return Some(pts[k]);
             }
@@ -181,12 +202,13 @@ pub fn fitted_with(path: &Path, tol: f64, kind: FitKind, corners: Option<f64>) -
             cuts.push(0);
         }
         let n = pts.len();
-        (0..cuts.len()).map(|k| {
-            let (from, to) = (cuts[k], cuts[(k + 1) % cuts.len()]);
-            let len = if to > from { to - from } else { to + n - from };
-            (0..=len).map(|i| pts[(from + i) % n]).collect()
-        })
-        .collect()
+        (0..cuts.len())
+            .map(|k| {
+                let (from, to) = (cuts[k], cuts[(k + 1) % cuts.len()]);
+                let len = if to > from { to - from } else { to + n - from };
+                (0..=len).map(|i| pts[(from + i) % n]).collect()
+            })
+            .collect()
     } else {
         let mut bounds = vec![0];
         bounds.extend(cuts.iter().copied().filter(|c| *c > 0 && *c < pts.len() - 1));
@@ -248,11 +270,13 @@ mod tests {
     #[test]
     fn arcs_lines_and_corners_as_asked() {
         // A circle of radius 10 drawn as 400 short pieces, a little rough.
-        let pts: Vec<P> = (0..400).map(|i| {
-            let t = std::f64::consts::TAU * i as f64 / 400.0;
-            let r = 10.0 + if i % 2 == 0 { 0.002 } else { -0.002 };
-            [r * t.cos(), r * t.sin()]
-        }).collect();
+        let pts: Vec<P> = (0..400)
+            .map(|i| {
+                let t = std::f64::consts::TAU * i as f64 / 400.0;
+                let r = 10.0 + if i % 2 == 0 { 0.002 } else { -0.002 };
+                [r * t.cos(), r * t.sin()]
+            })
+            .collect();
         let circle = Path::closed(pts);
         let arcs = fitted_with(&circle, 0.01, FitKind::Arcs, Some(60.0));
         assert!(arcs.closed && arcs.pts.len() < 200, "{}", arcs.pts.len());
@@ -280,10 +304,12 @@ mod tests {
     #[test]
     fn a_jagged_line_comes_out_smooth_and_close() {
         // A sine drawn with steps, the way a traced picture comes in.
-        let pts: Vec<P> = (0..200).map(|i| {
-            let x = i as f64 * 0.05;
-            [x, (x.sin() * 20.0).round() / 20.0]
-        }).collect();
+        let pts: Vec<P> = (0..200)
+            .map(|i| {
+                let x = i as f64 * 0.05;
+                [x, (x.sin() * 20.0).round() / 20.0]
+            })
+            .collect();
         let path = Path { pts: pts.clone(), closed: false };
         let out = fitted(&path, 0.05);
         assert_eq!(out.pts.first(), pts.first());
@@ -301,10 +327,12 @@ mod tests {
 
     #[test]
     fn a_loop_stays_a_loop() {
-        let pts: Vec<P> = (0..90).map(|i| {
-            let a = i as f64 * 4.0_f64.to_radians();
-            [10.0 * a.cos(), 10.0 * a.sin()]
-        }).collect();
+        let pts: Vec<P> = (0..90)
+            .map(|i| {
+                let a = i as f64 * 4.0_f64.to_radians();
+                [10.0 * a.cos(), 10.0 * a.sin()]
+            })
+            .collect();
         let out = fitted(&Path { pts, closed: true }, 0.05);
         assert!(out.closed);
         for p in &out.pts {

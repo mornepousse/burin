@@ -44,7 +44,11 @@ impl App {
     fn template_item(&self, tp: &Toolpath) -> Item {
         let mut op = tp.op.clone();
         let name_of = |i: usize| self.doc.layers.get(i).map(|l| l.name.clone());
-        let selector_layers: Vec<String> = op.selector.as_ref().filter(|f| !f.visible_layers).map_or(Vec::new(), |f| f.layers.iter().filter_map(|i| name_of(*i)).collect());
+        let selector_layers: Vec<String> = op
+            .selector
+            .as_ref()
+            .filter(|f| !f.visible_layers)
+            .map_or(Vec::new(), |f| f.layers.iter().filter_map(|i| name_of(*i)).collect());
         // With no filter, the layer its shapes are on says which shapes it is for.
         let mut on: Vec<usize> = self.doc.vectors.iter().filter(|v| op.source.contains(&v.id)).map(|v| v.layer).collect();
         on.dedup();
@@ -62,7 +66,14 @@ impl App {
     /// The template for the selected toolpath, or for all that are visible. Merged toolpaths have no
     /// settings that could make them again.
     pub fn template_of(&self, only_selected: bool) -> Result<TemplateFile, String> {
-        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| if only_selected { self.selected_tp == Some(*i) } else { t.visible }).map(|(_, t)| t).collect();
+        let chosen: Vec<&Toolpath> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| if only_selected { self.selected_tp == Some(*i) } else { t.visible })
+            .map(|(_, t)| t)
+            .collect();
         if only_selected && chosen.iter().any(|t| t.op.merged) {
             return Err(tr("A merged toolpath can't be saved as a template: its settings can't make it again.").into());
         }
@@ -82,7 +93,11 @@ impl App {
             }
         };
         // Named after the toolpath, or after the job, beside the job's file.
-        let named = if only_selected { self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)).map(|t| t.op.name.clone()) } else { self.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string()) };
+        let named = if only_selected {
+            self.selected_tp.and_then(|i| self.doc.toolpaths.get(i)).map(|t| t.op.name.clone())
+        } else {
+            self.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string())
+        };
         let name = format!("{}.{EXTENSION}", crate::pieces::file_stem_of(named.as_deref().unwrap_or("")));
         let mut dialog = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[EXTENSION]).set_file_name(name);
         if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
@@ -90,7 +105,9 @@ impl App {
         }
         let Some(path) = dialog.save_file() else { return };
         let path = crate::pieces::with_extension(path, EXTENSION);
-        let written = serde_json::to_string_pretty(&template).map_err(|e| e.to_string()).and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));
+        let written = serde_json::to_string_pretty(&template)
+            .map_err(|e| e.to_string())
+            .and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));
         match written {
             Ok(()) => self.status = tf!("{} toolpaths saved as a template.", template.toolpaths.len()),
             Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
@@ -161,7 +178,10 @@ impl App {
         self.show_sheet(shown);
         // One step of undo for them all: the one made before the first sheet's.
         self.undo.truncate(undo_from + 1);
-        self.status = tf!("{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.", self.doc.toolpaths.len() - before);
+        self.status = tf!(
+            "{} toolpaths loaded from the template, on every sheet. Edit them to choose their shapes, or Recalculate.",
+            self.doc.toolpaths.len() - before
+        );
     }
 
     fn add_template_items_here(&mut self, items: Vec<Item>, prefix: Option<&str>) {
@@ -175,7 +195,14 @@ impl App {
                 op.name = format!("{p} - {}", op.name);
             }
             if let Some(i) = item.layer.as_ref().and_then(layer_at) {
-                op.selector = Some(VectorFilter { open: true, closed: true, visible_layers: false, layers: vec![i], associate: true, ..Default::default() });
+                op.selector = Some(VectorFilter {
+                    open: true,
+                    closed: true,
+                    visible_layers: false,
+                    layers: vec![i],
+                    associate: true,
+                    ..Default::default()
+                });
             } else if let Some(f) = &mut op.selector {
                 if !f.visible_layers {
                     f.layers = item.selector_layers.iter().filter_map(layer_at).collect();
@@ -184,7 +211,17 @@ impl App {
             op.source = op.selector.as_ref().map_or(Vec::new(), |f| self.filter_ids(f, op.tool.dia));
             op.paths = op.source.iter().filter_map(|id| lines.get(id)).flatten().cloned().collect();
             let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.push(Toolpath { group: None, op, visible: true, color, moves: Arc::new(Vec::new()), kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+            self.doc.toolpaths.push(Toolpath {
+                group: None,
+                op,
+                visible: true,
+                color,
+                moves: Arc::new(Vec::new()),
+                kept_moves: None,
+                kept_steps: None,
+                face: self.doc.active_face,
+                sheet: self.doc.active_sheet,
+            });
         }
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.right_open = true;
@@ -235,24 +272,32 @@ impl App {
         let Some(waiting) = self.template_waiting.take() else { return };
         let mut open = true;
         let mut answer = 0;
-        egui::Window::new(tr("Missing Layers")).id(egui::Id::unique("template-layers")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(tr("This template has toolpaths for layers that this job doesn't have:"));
-            for name in &waiting.missing {
-                ui.label(RichText::new(name).strong());
-            }
-            ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| {
-                if ui.button(tr("Create these layers")).clicked() {
-                    answer = 1;
+        egui::Window::new(tr("Missing Layers"))
+            .id(egui::Id::unique("template-layers"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(380.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.label(tr("This template has toolpaths for layers that this job doesn't have:"));
+                for name in &waiting.missing {
+                    ui.label(RichText::new(name).strong());
                 }
-                if ui.button(tr("Remove their toolpaths")).clicked() {
-                    answer = 2;
-                }
-                if ui.button(tr("Load them as they are")).clicked() {
-                    answer = 3;
-                }
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(tr("Create these layers")).clicked() {
+                        answer = 1;
+                    }
+                    if ui.button(tr("Remove their toolpaths")).clicked() {
+                        answer = 2;
+                    }
+                    if ui.button(tr("Load them as they are")).clicked() {
+                        answer = 3;
+                    }
+                });
             });
-        });
         match answer {
             1 => self.create_template_layers(waiting),
             2 => self.drop_template_items_without_layers(waiting),

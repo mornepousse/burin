@@ -19,7 +19,11 @@ pub struct PieceRow {
 pub fn file_stem_of(name: &str) -> String {
     let stem: String = name.chars().map(|c| if ":\"/'<>?*|^\\".contains(c) { '_' } else { c }).collect();
     let stem = stem.trim();
-    if stem.is_empty() { "toolpaths".to_string() } else { stem.to_string() }
+    if stem.is_empty() {
+        "toolpaths".to_string()
+    } else {
+        stem.to_string()
+    }
 }
 
 /// A name nothing has yet: the path itself when it is free, else the same name with -2, -3...
@@ -32,22 +36,28 @@ pub fn unused_path(path: std::path::PathBuf) -> std::path::PathBuf {
     let stem = path.file_stem().map_or(String::new(), |s| s.to_string_lossy().to_string());
     let extension = path.extension().map(|e| format!(".{}", e.to_string_lossy()));
     let parent = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
-    (2..)
-        .map(|n| parent.join(format!("{stem}-{n}{}", extension.as_deref().unwrap_or(""))))
-        .find(|p| !p.exists())
-        .unwrap_or(path)
+    (2..).map(|n| parent.join(format!("{stem}-{n}{}", extension.as_deref().unwrap_or("")))).find(|p| !p.exists()).unwrap_or(path)
 }
 
 /// A file chosen with no extension gets the one the post processor writes.
 pub fn with_extension(path: std::path::PathBuf, extension: &str) -> std::path::PathBuf {
-    if path.extension().is_some() { path } else { path.with_extension(extension) }
+    if path.extension().is_some() {
+        path
+    } else {
+        path.with_extension(extension)
+    }
 }
 
 /// Says how writing the machine file went.
 pub(crate) fn report_written(app: &mut App, path: &std::path::Path, written: std::io::Result<()>) {
     match written {
         Ok(()) => app.status = tf!("Saved toolpaths to {}", path.display()),
-        Err(e) => app.message = Some(tf!("Could not write {}. Check that it isn't read only or open in another program, and that the disk has room.\n\n{e}", path.display())),
+        Err(e) => {
+            app.message = Some(tf!(
+                "Could not write {}. Check that it isn't read only or open in another program, and that the disk has room.\n\n{e}",
+                path.display()
+            ))
+        }
     }
 }
 
@@ -64,7 +74,12 @@ pub struct OutputChoices {
 
 impl Default for OutputChoices {
     fn default() -> Self {
-        OutputChoices { corner_slow: false, corner_share: crate::toolpath::CORNER_RATE_SHARE, blend: false, blend_mm: crate::toolpath::BLEND_TOLERANCE_MM }
+        OutputChoices {
+            corner_slow: false,
+            corner_share: crate::toolpath::CORNER_RATE_SHARE,
+            blend: false,
+            blend_mm: crate::toolpath::BLEND_TOLERANCE_MM,
+        }
     }
 }
 
@@ -86,7 +101,9 @@ impl OutputChoices {
         if cfg!(test) {
             return OutputChoices::default();
         }
-        settings_file("output-choices.json").and_then(|f| crate::platform::read_to_string(f).ok()).map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
+        settings_file("output-choices.json")
+            .and_then(|f| crate::platform::read_to_string(f).ok())
+            .map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
     }
 
     pub fn save(&self) {
@@ -166,7 +183,8 @@ impl Doc {
     /// A copy in a piece is cut by the same toolpaths as what it was copied from. They then count
     /// as out of date, as for any change of shape, until Recalculate.
     pub fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
-        let in_piece: Vec<(u64, u64)> = pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
+        let in_piece: Vec<(u64, u64)> =
+            pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
         for t in &mut self.toolpaths {
             for (original, copy) in &in_piece {
                 if t.op.source.contains(original) && !t.op.source.contains(copy) {
@@ -201,7 +219,14 @@ impl App {
     pub fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
         let shapes: Vec<u64> = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
         let lines = self.doc.current_paths();
-        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) && !t.op.merged).map(|(_, t)| t).collect();
+        let chosen: Vec<&Toolpath> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) && !t.op.merged)
+            .map(|(_, t)| t)
+            .collect();
         let mut ops = Vec::new();
         for t in chosen {
             let mine: Vec<u64> = t.op.source.iter().copied().filter(|id| shapes.contains(id)).collect();
@@ -253,7 +278,10 @@ impl App {
         };
         let ext = self.post_extension(self.post_index);
         let name = format!("{}.{ext}", file_stem_of(&self.doc.piece_name(piece)));
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
+        else {
+            return;
+        };
         let path = with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
@@ -270,7 +298,9 @@ impl App {
         crate::ui::bold(ui, tr("Pieces"));
         let rows = self.doc.pieces();
         if rows.is_empty() {
-            ui.label(RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes.")).size(11.5).color(crate::theme::MUTED()));
+            ui.label(
+                RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes.")).size(11.5).color(crate::theme::MUTED()),
+            );
             return;
         }
         for row in rows {
@@ -298,7 +328,11 @@ impl App {
             });
             let cutting = self.toolpaths_cutting(&row.shapes);
             let names: Vec<&str> = cutting.iter().map(|i| self.doc.toolpaths[*i].op.name.as_str()).collect();
-            let text = if names.is_empty() { tf!("{} shapes. No toolpath yet.", row.shapes.len()) } else { tf!("{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", ")) };
+            let text = if names.is_empty() {
+                tf!("{} shapes. No toolpath yet.", row.shapes.len())
+            } else {
+                tf!("{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
+            };
             ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::theme::MUTED())).wrap());
             if !self.all_behind && cutting.iter().any(|i| self.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
@@ -317,7 +351,8 @@ impl App {
             return;
         }
         crate::ui::bold(ui, tr("Pieces to cut"));
-        let shown = self.save_piece.and_then(|p| rows.iter().find(|r| r.id == p)).map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
+        let shown =
+            self.save_piece.and_then(|p| rows.iter().find(|r| r.id == p)).map_or_else(|| tr("All pieces").to_string(), |r| r.name.clone());
         egui::ComboBox::from_id_salt("save_piece").selected_text(shown).width(ui.available_width() - 16.0).show_ui(ui, |ui| {
             ui.selectable_value(&mut self.save_piece, None, tr("All pieces"));
             for row in &rows {
@@ -325,7 +360,13 @@ impl App {
             }
         });
         if self.save_piece.is_some() {
-            ui.label(RichText::new(tr("Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.")).size(11.5).color(crate::theme::MUTED()));
+            ui.label(
+                RichText::new(tr(
+                    "Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.",
+                ))
+                .size(11.5)
+                .color(crate::theme::MUTED()),
+            );
         }
     }
 }

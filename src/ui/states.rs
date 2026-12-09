@@ -14,11 +14,18 @@ pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
     (job.width, job.height, job.thickness) = (240.0, 240.0, 12.0);
     let size = JobSize { width: 240.0, height: 240.0, thickness: 12.0 };
     let machine = app.doc.machine_on_job();
-    let mut tool = default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in millimetres");
+    let mut tool =
+        default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in millimetres");
     tool.name = "End Mill (6 mm)".into();
     (tool.dia, tool.pass_depth) = (6.0, 6.0);
     let op_at = |c: [f64; 2]| {
-        let mut op = blank_op(OpKind::Profile, "Part with tabs".into(), tool.clone(), 12.0, vec![geom::Path::closed(geom::rect(c, 80.0, 80.0, 0.0))]);
+        let mut op = blank_op(
+            OpKind::Profile,
+            "Part with tabs".into(),
+            tool.clone(),
+            12.0,
+            vec![geom::Path::closed(geom::rect(c, 80.0, 80.0, 0.0))],
+        );
         op.side = Side::Outside;
         op.tabs = true;
         op.tab_length = tab_length;
@@ -132,9 +139,20 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.measure_mode = measure::MeasureMode::Shape;
                 let path = app.doc.vectors[0].paths[0].clone();
                 // The edge in the middle of the top right rounded corner.
-                let target = [w / 2.0 + w * 0.3 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2, h / 2.0 + h * 0.25 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2];
+                let target = [
+                    w / 2.0 + w * 0.3 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2,
+                    h / 2.0 + h * 0.25 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2,
+                ];
                 let n = path.pts.len();
-                let edge = (0..n).min_by(|&i, &j| geom::dist2_seg(target, path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(target, path.pts[j], path.pts[(j + 1) % n]))).unwrap_or(0);
+                let edge = (0..n)
+                    .min_by(|&i, &j| {
+                        geom::dist2_seg(target, path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(
+                            target,
+                            path.pts[j],
+                            path.pts[(j + 1) % n],
+                        ))
+                    })
+                    .unwrap_or(0);
                 app.inspected = Some(measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
             }
         }
@@ -170,7 +188,17 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             // Two loops crossing each other, woven, with a rounded cross section.
             let a = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.0, 5.0], 2.5))], Prim::Free);
             let b = app.doc.add_vector(vec![geom::Path::closed(geom::circle([6.0, 5.0], 2.5))], Prim::Free);
-            let section = app.doc.add_vector(vec![geom::Path::open((0..=16).map(|k| { let u = k as f64 / 16.0; [1.0 + u * 0.6, 9.0 + 0.2 * (std::f64::consts::PI * u).sin()] }).collect())], Prim::Free);
+            let section = app.doc.add_vector(
+                vec![geom::Path::open(
+                    (0..=16)
+                        .map(|k| {
+                            let u = k as f64 / 16.0;
+                            [1.0 + u * 0.6, 9.0 + 0.2 * (std::f64::consts::PI * u).sin()]
+                        })
+                        .collect(),
+                )],
+                Prim::Free,
+            );
             app.selected = vec![a, b, section];
             app.open_extrude();
             if let Some(mut f) = app.extrude_form.clone() {
@@ -187,8 +215,28 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             // A rounded bead, used as the cross section and repeated along a wave.
-            app.doc.components.push(relief::Component { name: "Bead".into(), paths: vec![geom::Path::closed(geom::circle([1.0, 9.0], 0.45))], profile: relief::Profile::Round, height: 0.35, base: 0.0, combine: relief::Combine::Add, visible: false, surface: None, whole: false });
-            let wave = app.doc.add_vector(vec![geom::Path::open((0..=60).map(|k| { let u = k as f64 / 60.0; [1.5 + u * 7.0, 5.0 + 1.6 * (std::f64::consts::TAU * u).sin()] }).collect())], Prim::Free);
+            app.doc.components.push(relief::Component {
+                name: "Bead".into(),
+                paths: vec![geom::Path::closed(geom::circle([1.0, 9.0], 0.45))],
+                profile: relief::Profile::Round,
+                height: 0.35,
+                base: 0.0,
+                combine: relief::Combine::Add,
+                visible: false,
+                surface: None,
+                whole: false,
+            });
+            let wave = app.doc.add_vector(
+                vec![geom::Path::open(
+                    (0..=60)
+                        .map(|k| {
+                            let u = k as f64 / 60.0;
+                            [1.5 + u * 7.0, 5.0 + 1.6 * (std::f64::consts::TAU * u).sin()]
+                        })
+                        .collect(),
+                )],
+                Prim::Free,
+            );
             app.selected = vec![wave];
             app.open_extrude();
             app.selected_comp = Some(0);
@@ -209,7 +257,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
             let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let tool = toolpath::default_tools().into_iter().find(|t| !t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in inches");
+            let tool = toolpath::default_tools()
+                .into_iter()
+                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .expect("an end mill in inches");
             let mut op = toolpath::blank_op(toolpath::OpKind::Pocket, "Adaptive Pocket".into(), tool, 0.25, vec![shape]);
             op.adaptive = true;
             op.ramp = true;
@@ -223,11 +274,15 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             // A room with a narrow slot: a 1 inch tool clears the room, a 1/8 inch one the rest.
-            let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
+            let shape =
+                geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
             let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let mut small = toolpath::default_tools().into_iter().find(|t| !t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in inches");
+            let mut small = toolpath::default_tools()
+                .into_iter()
+                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .expect("an end mill in inches");
             small.dia = 0.125;
             small.name = "End Mill (1/8 inch)".into();
             let mut big = small.clone();
@@ -252,11 +307,27 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "pocketchain" => {
             app.new_file();
             app.left = LeftForm::None;
-            let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [6.0, 6.0], [6.0, 8.5], [5.5, 8.5], [5.5, 6.0], [3.6, 6.0], [3.6, 8.5], [3.4, 8.5], [3.4, 6.0], [2.0, 6.0]]);
+            let shape = geom::Path::closed(vec![
+                [2.0, 2.0],
+                [7.0, 2.0],
+                [7.0, 6.0],
+                [6.0, 6.0],
+                [6.0, 8.5],
+                [5.5, 8.5],
+                [5.5, 6.0],
+                [3.6, 6.0],
+                [3.6, 8.5],
+                [3.4, 8.5],
+                [3.4, 6.0],
+                [2.0, 6.0],
+            ]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
             let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let mut small = toolpath::default_tools().into_iter().find(|t| !t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in inches");
+            let mut small = toolpath::default_tools()
+                .into_iter()
+                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .expect("an end mill in inches");
             small.dia = 0.125;
             small.name = "End Mill (1/8 inch)".into();
             let (mut big, mut mid) = (small.clone(), small.clone());
@@ -270,7 +341,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 .enumerate()
                 .map(|(k, t)| {
                     let mut o = own.clone();
-                    (o.clearance_tool, o.more_clearance, o.tool, o.name) = (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
+                    (o.clearance_tool, o.more_clearance, o.tool, o.name) =
+                        (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
                     if k > 0 {
                         (o.rest_only, o.clearance_tool) = (true, Some(chain[k - 1].clone()));
                     }
@@ -279,10 +351,13 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 .collect();
             own.rest_only = true;
             ops.push(own.clone());
-            let made: Vec<(toolpath::Op, std::sync::Arc<Vec<toolpath::Move>>)> = ops.into_iter().map(|o| {
-                let m = toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
-                (o, std::sync::Arc::new(m))
-            }).collect();
+            let made: Vec<(toolpath::Op, std::sync::Arc<Vec<toolpath::Move>>)> = ops
+                .into_iter()
+                .map(|o| {
+                    let m = toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
+                    (o, std::sync::Arc::new(m))
+                })
+                .collect();
             app.keep_calculated(made, None);
             app.message = None;
             app.view3d = true;
@@ -302,11 +377,24 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             }
             for k in 0..4 {
                 let (x, y) = (0.3 + k as f64 * 2.4, 5.5);
-                ids.push(app.doc.add_vector(vec![geom::Path::closed(vec![[x, y - 2.5], [x + 2.0, y - 2.5], [x + 2.0, y - 1.7], [x + 0.8, y - 1.7], [x + 0.8, y], [x, y]])], Prim::Free));
+                ids.push(app.doc.add_vector(
+                    vec![geom::Path::closed(vec![
+                        [x, y - 2.5],
+                        [x + 2.0, y - 2.5],
+                        [x + 2.0, y - 1.7],
+                        [x + 0.8, y - 1.7],
+                        [x + 0.8, y],
+                        [x, y],
+                    ])],
+                    Prim::Free,
+                ));
             }
             for k in 0..3 {
                 let c = [1.5 + k as f64 * 3.0, 1.2];
-                ids.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0)), geom::Path::closed(geom::circle(c, 0.6))], Prim::Free));
+                ids.push(
+                    app.doc
+                        .add_vector(vec![geom::Path::closed(geom::circle(c, 1.0)), geom::Path::closed(geom::circle(c, 0.6))], Prim::Free),
+                );
             }
             app.selected = ids;
             app.start_xform(app::Xform::Nest);
@@ -320,7 +408,19 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "nestoutline" => {
             app.new_file();
             // Parts nested inside a round outline chosen last.
-            let mut ids: Vec<u64> = (0..14).map(|k| app.doc.add_vector(vec![geom::Path::closed(geom::rect([0.8 + (k % 7) as f64 * 1.3, 9.0 - (k / 7) as f64 * 0.6], 1.0, 0.5 + 0.1 * (k % 3) as f64, 0.0))], Prim::Free)).collect();
+            let mut ids: Vec<u64> = (0..14)
+                .map(|k| {
+                    app.doc.add_vector(
+                        vec![geom::Path::closed(geom::rect(
+                            [0.8 + (k % 7) as f64 * 1.3, 9.0 - (k / 7) as f64 * 0.6],
+                            1.0,
+                            0.5 + 0.1 * (k % 3) as f64,
+                            0.0,
+                        ))],
+                        Prim::Free,
+                    )
+                })
+                .collect();
             ids.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 4.0], 3.6))], Prim::Free));
             app.selected = ids;
             app.start_xform(app::Xform::Nest);
@@ -335,7 +435,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             let mut ids = Vec::new();
             for k in 0..2 {
                 let c = [3.0 + k as f64 * 4.0, 7.0];
-                ids.push(app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, 4.0, 4.0, 0.0)), geom::Path::closed(geom::rect(c, 3.0, 3.0, 0.0))], Prim::Free));
+                ids.push(app.doc.add_vector(
+                    vec![geom::Path::closed(geom::rect(c, 4.0, 4.0, 0.0)), geom::Path::closed(geom::rect(c, 3.0, 3.0, 0.0))],
+                    Prim::Free,
+                ));
             }
             for k in 0..9 {
                 ids.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0 + k as f64 * 1.0, 2.0], 0.45))], Prim::Free));
@@ -351,7 +454,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.doc.job.height = 5.0;
             // Parts taller than the sheet, turned to lie along the rows.
-            let ids: Vec<u64> = (0..3).map(|k| app.doc.add_vector(vec![geom::Path::closed(geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free)).collect();
+            let ids: Vec<u64> = (0..3)
+                .map(|k| app.doc.add_vector(vec![geom::Path::closed(geom::rect([2.0 + k as f64 * 1.5, 2.5], 1.0, 6.0, 0.0))], Prim::Free))
+                .collect();
             app.selected = ids;
             app.start_xform(app::Xform::Nest);
             if let LeftForm::Xform(f) = &mut app.left {
@@ -390,7 +495,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.doc.job.thickness = 0.25 * k;
             app.doc.job.datum = app::Datum::Centre;
             for i in 0..3 {
-                app.doc.add_vector(vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))], Prim::Free);
+                app.doc.add_vector(
+                    vec![geom::Path::closed(geom::rect([(2.5 + 3.5 * i as f64) * k, 4.5 * k], 2.0 * k, 2.0 * k, 0.0))],
+                    Prim::Free,
+                );
             }
             app.selected.clear();
             app.left_tab = app::LeftTab::Layers;
@@ -412,7 +520,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             let i1 = app.doc.add_vector(vec![rect([3.0, 5.0], 2.6, 4.6)], Prim::Free);
             let o2 = app.doc.add_vector(vec![rect([7.5, 5.0], 4.0, 4.0)], Prim::Free);
             let i2 = app.doc.add_vector(vec![rect([7.5, 5.0], 2.6, 2.6)], Prim::Free);
-            let moulding = app.doc.add_vector(vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])], Prim::Free);
+            let moulding = app.doc.add_vector(
+                vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])],
+                Prim::Free,
+            );
             app.selected = vec![o1, i1, moulding];
             app.open_two_rail_sweep();
             if let Some(mut f) = app.sweep_form.clone() {
@@ -431,7 +542,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             // A frame: two closed rails, a moulding's cross section, the middle filled.
             let outer = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
             let inner = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
-            let moulding = app.doc.add_vector(vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])], Prim::Free);
+            let moulding = app.doc.add_vector(
+                vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])],
+                Prim::Free,
+            );
             app.selected = vec![outer, inner, moulding];
             app.open_two_rail_sweep();
             if let Some(mut f) = app.sweep_form.clone() {
@@ -511,7 +625,12 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         "upright" => {
             app.new_file();
-            let prim = Prim::Text { at: [5.0, 8.5], height: 1.0, text: "BOIS\nFER".into(), style: fonts::TextStyle { vertical: true, ..Default::default() } };
+            let prim = Prim::Text {
+                at: [5.0, 8.5],
+                height: 1.0,
+                text: "BOIS\nFER".into(),
+                style: fonts::TextStyle { vertical: true, ..Default::default() },
+            };
             app.doc.add_vector(prim.paths(), prim);
             let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
             f.text = "BOIS\nFER".into();
@@ -520,7 +639,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         "textfit" => {
             app.new_file();
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))], Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 });
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
+                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
+            );
             app.selected = vec![plate];
             let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
             f.text = "Atelier".into();
@@ -536,7 +658,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             let started = crate::platform::Instant::now();
             let installed = fonts::families();
             eprintln!("{} font families found in {:?}", installed.len(), started.elapsed());
-            let system = ["Acens", "DejaVu Serif", "DejaVu Sans"].iter().find(|n| installed.iter().any(|f| f.name == **n)).map_or(String::new(), |n| n.to_string());
+            let system = ["Acens", "DejaVu Serif", "DejaVu Sans"]
+                .iter()
+                .find(|n| installed.iter().any(|f| f.name == **n))
+                .map_or(String::new(), |n| n.to_string());
             let lines = [
                 (8.0, fonts::TextStyle::default(), "Burin"),
                 (5.5, fonts::TextStyle { font: "Single Line Sans".into(), ..Default::default() }, "Single line"),
@@ -637,7 +762,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             }
             app.tool_group_picked = Some("Roughing/Big".into());
         }
-        "modeling" | "clipart" | "layers" | "material" | "pocket" | "vcarve" | "rough" | "finish" | "drill" | "engrave" | "save" | "machining" => {
+        "modeling" | "clipart" | "layers" | "material" | "pocket" | "vcarve" | "rough" | "finish" | "drill" | "engrave" | "save"
+        | "machining" => {
             app.new_file();
             app.left = LeftForm::None;
             circle(app);
@@ -675,7 +801,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             use constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
+                Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
+            );
             app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
             app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
             app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
@@ -691,7 +820,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             use constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
-            let mut rect_at = |c: [f64; 2], w: f64, h: f64| app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 });
+            let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
+                app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
+            };
             let base = rect_at([5.0, 3.0], 6.0, 2.0);
             let post = rect_at([5.0, 5.5], 2.0, 5.0);
             app.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
@@ -705,7 +836,12 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.maintain_constraints();
             app.drop_stale_envelope();
             if state == "tee_after" {
-                let i = app.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post)).unwrap();
+                let i = app
+                    .doc
+                    .constraints
+                    .iter()
+                    .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post))
+                    .unwrap();
                 app.set_dimension(i, 3.5);
             }
             app.selected.clear();
@@ -756,7 +892,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "thread" => {
             app.new_file();
             app.confirm_job();
-            let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
+            let hole =
+                app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
             app.selected = vec![hole];
             app.start_op(toolpath::OpKind::Thread);
         }
@@ -863,7 +1000,17 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 std::thread::sleep(std::time::Duration::from_secs(120));
                 drop(send);
             });
-            app.recalc = Some(recalc::Running { total: names.len(), results: Vec::new(), current: names[1].into(), messages, stop: Default::default(), started: crate::platform::Instant::now() - std::time::Duration::from_secs(3), finish: None, step: None, shown: 0 });
+            app.recalc = Some(recalc::Running {
+                total: names.len(),
+                results: Vec::new(),
+                current: names[1].into(),
+                messages,
+                stop: Default::default(),
+                started: crate::platform::Instant::now() - std::time::Duration::from_secs(3),
+                finish: None,
+                step: None,
+                shown: 0,
+            });
         }
         "sharp3d" | "sharp3dfar" | "toodeep" => {
             app.metric_by_default = true;
@@ -871,7 +1018,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.confirm_job();
             let square = app.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
             let round = app.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
-            let star = app.doc.add_vector(vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])], Prim::Free);
+            let star = app.doc.add_vector(
+                vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])],
+                Prim::Free,
+            );
             app.right_open = true;
             let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut toolpath::Op)| {
                 app.selected = ids;
@@ -1038,7 +1188,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.right_open = false;
             // Sized for the job's units, so it shows at a readable size.
             let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))], Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 });
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))],
+                Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 },
+            );
             let (c, r) = ([5.0 * k, 5.0 * k], 1.0 * k);
             let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
             app.doc.new_construction = true;
@@ -1068,7 +1221,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 let r = if i < 4 { 0.08 } else { 0.2 };
                 holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r }));
             }
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 8.0, corner: 0.0 });
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))],
+                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 8.0, corner: 0.0 },
+            );
             let (c, r) = ([5.0, 5.0], 1.5);
             let big = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
             match state {
@@ -1134,7 +1290,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = LeftForm::None;
             app.screen = app::Screen::Work;
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))], Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 });
+            let id = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
+                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
+            );
             app.selected = vec![id];
             app.handles_on = Some(vec![id]);
         }
@@ -1150,7 +1309,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.left = LeftForm::None;
             app.screen = app::Screen::Work;
             app.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
-            let plate = app.doc.add_vector(vec![geom::Path::closed(geom::rect([3.2, 6.0], 4.0, 3.0, 0.2))], Prim::Rect { c: [3.2, 6.0], w: 4.0, h: 3.0, corner: 0.2 });
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([3.2, 6.0], 4.0, 3.0, 0.2))],
+                Prim::Rect { c: [3.2, 6.0], w: 4.0, h: 3.0, corner: 0.2 },
+            );
             let mut holes = Vec::new();
             for c in [[2.0, 5.2], [4.4, 5.2], [2.0, 6.8], [4.4, 6.8]] {
                 holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 0.2))], Prim::Circle { c, r: 0.2 }));
@@ -1233,13 +1395,17 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.new_file();
             app.left = app::LeftForm::None;
             app.tool = app::Tool2::Pencil;
-            app.pencil_stroke = (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
+            app.pencil_stroke = (0..=120)
+                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
+                .collect();
         }
         "anchors" => {
             app.new_file();
             app.left = app::LeftForm::None;
             app.tool = app::Tool2::Pencil;
-            app.pencil_stroke = (0..=120).map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }]).collect();
+            app.pencil_stroke = (0..=120)
+                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
+                .collect();
             // At the zoom the window will show, as when drawn by hand.
             app.scale = 0.92;
             app.finish_pencil(false);
@@ -1280,7 +1446,23 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = false;
             let dir = std::env::temp_dir().join("burin-sample-crashes");
             let _ = std::fs::remove_dir_all(&dir);
-            let sample = crash::Report { format: "burin-crash/1".into(), kind: "panic".into(), message: "index out of bounds: the len is 3 but the index is 7".into(), location: "src/toolpath.rs:812:14".into(), thread: "main".into(), version: env!("CARGO_PKG_VERSION").into(), system: "linux, 8 threads".into(), job: "3 shapes, 2 toolpaths, 1200 moves".into(), recent_actions: vec!["Recalculate All".into(), "Save Toolpaths...".into()], backtrace: vec!["burin::toolpath::generate (src/toolpath.rs:812:14)".into(), "burin::app::App::frame (src/app.rs:40:9)".into()], signature: "0".into(), ..Default::default() };
+            let sample = crash::Report {
+                format: "burin-crash/1".into(),
+                kind: "panic".into(),
+                message: "index out of bounds: the len is 3 but the index is 7".into(),
+                location: "src/toolpath.rs:812:14".into(),
+                thread: "main".into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+                system: "linux, 8 threads".into(),
+                job: "3 shapes, 2 toolpaths, 1200 moves".into(),
+                recent_actions: vec!["Recalculate All".into(), "Save Toolpaths...".into()],
+                backtrace: vec![
+                    "burin::toolpath::generate (src/toolpath.rs:812:14)".into(),
+                    "burin::app::App::frame (src/app.rs:40:9)".into(),
+                ],
+                signature: "0".into(),
+                ..Default::default()
+            };
             crash::save_in(&dir.join("crashes"), sample, 1794041400);
             app.data_dir = Some(dir);
             app.after_crash_checked = true;
@@ -1299,7 +1481,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         "variables" => {
             app.load_sample();
             app.view3d = false;
-            app.doc.variables = vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }];
+            app.doc.variables =
+                vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }];
             app.open_variables();
         }
         "allsides" | "multisided" => {
@@ -1414,7 +1597,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         "turnspin" => {
             app.new_file();
-            let arc = app.doc.add_vector(vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }], Prim::Free);
+            let arc = app.doc.add_vector(
+                vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }],
+                Prim::Free,
+            );
             app.selected = vec![arc];
             app.open_turn_spin();
             if let Some(form) = app.turn_form {
@@ -1502,11 +1688,17 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             op.selector = None;
             op.paths.clear();
             op.source.clear();
-            app.template_waiting = Some(templates::Waiting { items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }], missing: vec!["Outlines".into()] });
+            app.template_waiting = Some(templates::Waiting {
+                items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
+                missing: vec!["Outlines".into()],
+            });
         }
         "varshape" => {
             app.new_file();
-            let _ = app.set_variables(vec![formula::Variable { name: "len".into(), value: 200.0 }, formula::Variable { name: "margin".into(), value: 40.0 }]);
+            let _ = app.set_variables(vec![
+                formula::Variable { name: "len".into(), value: 200.0 },
+                formula::Variable { name: "margin".into(), value: 40.0 },
+            ]);
             app.start_draw(app::DrawKind::Rect);
             if let LeftForm::Draw(f) = &mut app.left {
                 f.anchor = app::Datum::BottomLeft;
@@ -1518,7 +1710,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 f.c = [140.0, 90.0];
             }
             app.apply_draw();
-            let _ = app.set_variables(vec![formula::Variable { name: "len".into(), value: 300.0 }, formula::Variable { name: "margin".into(), value: 40.0 }]);
+            let _ = app.set_variables(vec![
+                formula::Variable { name: "len".into(), value: 300.0 },
+                formula::Variable { name: "margin".into(), value: 40.0 },
+            ]);
             let id = app.doc.vectors[0].id;
             app.selected = vec![id];
             app.start_draw(app::DrawKind::Rect);
@@ -1628,7 +1823,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             m.travel = [600.0, 400.0, 90.0];
             m.notes = "Broche 2,2 kW".into();
             let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
-            (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) = ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
+            (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) =
+                ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
             app.machines = vec![m, small];
             // Set here rather than with use_machine, which would keep them on this computer.
             (app.machine_chosen, app.machine_edit, app.post_index) = (Some(0), Some(0), 1);
@@ -1650,7 +1846,10 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.load_sample();
             app.view3d = false;
             let (w, h) = (app.doc.job.width, app.doc.job.height);
-            app.doc.no_go = vec![geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)), geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0))];
+            app.doc.no_go = vec![
+                geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
+                geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),
+            ];
             app.no_go_open = true;
         }
         // 3D finishing with a larger ball nose first: its form lists the tools.

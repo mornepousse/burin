@@ -36,7 +36,17 @@ pub struct MachineProfile {
 
 impl MachineProfile {
     pub fn new(name: &str, post: &str) -> Self {
-        MachineProfile { name: name.into(), post: post.into(), travel: [600.0, 400.0, 100.0], rapid: 5000.0, max_feed: 3000.0, accel: 500.0, spindle: [8000.0, 24000.0], tool_changer: false, notes: String::new() }
+        MachineProfile {
+            name: name.into(),
+            post: post.into(),
+            travel: [600.0, 400.0, 100.0],
+            rapid: 5000.0,
+            max_feed: 3000.0,
+            accel: 500.0,
+            spindle: [8000.0, 24000.0],
+            tool_changer: false,
+            notes: String::new(),
+        }
     }
 }
 
@@ -65,7 +75,11 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     }
     let lifted = size[2] + mm(clear);
     if m.travel[2] > 0.0 && size[2] <= m.travel[2] + 1e-6 && lifted > m.travel[2] + 1e-6 {
-        out.push(tf!("The material and the clearance height above it take {} mm in Z, past the machine's {} mm.", trim(lifted), trim(m.travel[2])));
+        out.push(tf!(
+            "The material and the clearance height above it take {} mm in Z, past the machine's {} mm.",
+            trim(lifted),
+            trim(m.travel[2])
+        ));
     }
     let mut tools: Vec<&crate::toolpath::Tool> = Vec::new();
     for t in toolpaths {
@@ -88,7 +102,11 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::toolpath::Tool) -> Vec<String
     let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
     if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + 1e-6 {
-        out.push(tf!("The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.", trim(per_min(tool.feed)), trim(m.max_feed)));
+        out.push(tf!(
+            "The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.",
+            trim(per_min(tool.feed)),
+            trim(m.max_feed)
+        ));
     }
     let [low, high] = m.spindle;
     if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - 1e-6) || (high > 0.0 && tool.rpm > high + 1e-6)) {
@@ -114,7 +132,14 @@ impl App {
     /// the side shown (`only` None) or one toolpath. Empty without a machine.
     pub(crate) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
         let Some(m) = self.machine_in_use() else { return Vec::new() };
-        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i)).map(|(_, t)| t).collect();
+        let chosen: Vec<&Toolpath> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .map(|(_, t)| t)
+            .collect();
         job_fits(m, &self.doc.job, self.doc.machine.safe_z, &chosen)
     }
 
@@ -179,7 +204,8 @@ impl App {
             self.status = tf!("Machine in use: {}.", self.machines[i].name);
         } else {
             // A post processor file that isn't loaded any more: say so rather than write with another.
-            self.status = tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines[i].name, post);
+            self.status =
+                tf!("Machine in use: {}. Its post processor {} isn't loaded: load it in Machine files.", self.machines[i].name, post);
         }
         self.remember_machines();
     }
@@ -215,7 +241,9 @@ impl App {
     fn machine_list(&mut self, ui: &mut Ui) {
         crate::ui::card(ui, |ui| {
             if self.machines.is_empty() {
-                ui.label(RichText::new(tr("No machine yet. Add yours: its post processor and what it can do.")).size(12.0).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(tr("No machine yet. Add yours: its post processor and what it can do.")).size(12.0).color(theme::MUTED()),
+                );
             }
             let mut pick = None;
             for (i, m) in self.machines.iter().enumerate() {
@@ -230,7 +258,17 @@ impl App {
                         ui.label(RichText::new(tr("in use")).size(11.0).color(theme::ACCENT));
                     }
                 });
-                ui.label(RichText::new(format!("{}  ·  {} × {} × {} mm", m.post, crate::toolpath::trim(m.travel[0]), crate::toolpath::trim(m.travel[1]), crate::toolpath::trim(m.travel[2]))).size(11.0).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(format!(
+                        "{}  ·  {} × {} × {} mm",
+                        m.post,
+                        crate::toolpath::trim(m.travel[0]),
+                        crate::toolpath::trim(m.travel[1]),
+                        crate::toolpath::trim(m.travel[2])
+                    ))
+                    .size(11.0)
+                    .color(theme::MUTED()),
+                );
             }
             if let Some(i) = pick {
                 self.machine_edit = Some(i);
@@ -238,7 +276,10 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
                     let post = self.post_name(self.post_index);
-                    let name = (1..100).map(|n| tf!("Machine {}", n)).find(|n| !self.machines.iter().any(|m| m.name == *n)).unwrap_or_else(|| tr("Machine").into());
+                    let name = (1..100)
+                        .map(|n| tf!("Machine {}", n))
+                        .find(|n| !self.machines.iter().any(|m| m.name == *n))
+                        .unwrap_or_else(|| tr("Machine").into());
                     self.machines.push(MachineProfile::new(&name, &post));
                     self.machine_edit = Some(self.machines.len() - 1);
                     self.remember_machines();
@@ -266,7 +307,10 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 if crate::ui::worded_button(ui, true, Icon::Import, tr("Import...")).clicked() {
                     if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).pick_file() {
-                        match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str::<Vec<MachineProfile>>(&t).map_err(|e| e.to_string())) {
+                        match crate::platform::read_to_string(&path)
+                            .map_err(|e| e.to_string())
+                            .and_then(|t| serde_json::from_str::<Vec<MachineProfile>>(&t).map_err(|e| e.to_string()))
+                        {
                             Ok(list) => {
                                 let n = list.len();
                                 // One of the same name is replaced; the one in use takes its new post processor.
@@ -287,7 +331,9 @@ impl App {
                     }
                 }
                 if crate::ui::worded_button(ui, !self.machines.is_empty(), Icon::Export, tr("Export...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).set_file_name("machines.json").save_file() {
+                    if let Some(path) =
+                        crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).set_file_name("machines.json").save_file()
+                    {
                         let text = serde_json::to_string_pretty(&self.machines).unwrap_or_default();
                         if let Err(e) = crate::platform::write(&path, text) {
                             self.message = Some(tf!("Could not write {}: {e}", path.display()));
@@ -309,15 +355,25 @@ impl App {
             });
             // Machines are found again by their name: each needs its own.
             if m.name.trim().is_empty() || self.machines.iter().enumerate().any(|(k, o)| k != i && o.name == m.name) {
-                ui.label(RichText::new(tr("Give this machine a name of its own: machines are found again by their name.")).size(11.5).color(theme::WARNING));
+                ui.label(
+                    RichText::new(tr("Give this machine a name of its own: machines are found again by their name."))
+                        .size(11.5)
+                        .color(theme::WARNING),
+                );
             }
             crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
-            egui::ComboBox::from_id_salt("machine-post").selected_text(m.post.clone()).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
-                for p in &posts {
-                    ui.selectable_value(&mut m.post, p.clone(), p);
-                }
-            });
-            if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files...")).on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too.")).clicked() {
+            egui::ComboBox::from_id_salt("machine-post").selected_text(m.post.clone()).width(ui.available_width() - 8.0).show_ui(
+                ui,
+                |ui| {
+                    for p in &posts {
+                        ui.selectable_value(&mut m.post, p.clone(), p);
+                    }
+                },
+            );
+            if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files..."))
+                .on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too."))
+                .clicked()
+            {
                 if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
                     // The machine being edited takes the first one loaded; the one in use, if
                     // another, keeps writing with its own.
@@ -377,10 +433,21 @@ impl App {
     /// What the machine in use says about the job: all fine, or what's past it.
     fn machine_checks(&mut self, ui: &mut Ui) {
         let Some(m) = self.machine_in_use().cloned() else {
-            ui.label(RichText::new(tr("No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.")).size(12.0).color(theme::MUTED()));
+            ui.label(
+                RichText::new(tr(
+                    "No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.",
+                ))
+                .size(12.0)
+                .color(theme::MUTED()),
+            );
             return;
         };
-        if crate::ui::worded_button(ui, true, Icon::SaveTp, tr("Choose a post processor instead")).on_hover_text(tr("No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.")).clicked() {
+        if crate::ui::worded_button(ui, true, Icon::SaveTp, tr("Choose a post processor instead"))
+            .on_hover_text(tr(
+                "No machine in use: the files take the post processor chosen in Machine files, and the time is the usual estimate.",
+            ))
+            .clicked()
+        {
             self.machine_chosen = None;
             self.pick_machine = false;
             self.remember_machines();
@@ -389,7 +456,9 @@ impl App {
         crate::ui::icon_caps(ui, Icon::Validate, &tf!("This job on {}", m.name));
         let problems = self.machine_problems(None);
         if problems.is_empty() {
-            ui.label(RichText::new(tr("The job and its visible toolpaths fit this machine.")).size(12.0).color(Color32::from_rgb(120, 214, 140)));
+            ui.label(
+                RichText::new(tr("The job and its visible toolpaths fit this machine.")).size(12.0).color(Color32::from_rgb(120, 214, 140)),
+            );
         }
         for p in problems {
             ui.label(RichText::new(format!("• {p}")).size(12.0).color(theme::WARNING));

@@ -2,9 +2,9 @@
 //! when the program closes normally, or once the work has been saved.
 
 use crate::app::*;
+use crate::platform::Instant;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use crate::platform::Instant;
 
 const EVERY_SECONDS: u64 = 120;
 const COPY: &str = "recovery.burin";
@@ -24,7 +24,8 @@ pub fn find(data: &Path) -> Option<Found> {
     let file = data.join(COPY);
     let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
     let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
-    let project = crate::platform::read_to_string(data.join(WHERE_IT_WAS)).ok().filter(|p| !p.trim().is_empty()).map(|p| PathBuf::from(p.trim()));
+    let project =
+        crate::platform::read_to_string(data.join(WHERE_IT_WAS)).ok().filter(|p| !p.trim().is_empty()).map(|p| PathBuf::from(p.trim()));
     Some(Found { file, project, saved_at: crate::crash::stamp(seconds) })
 }
 
@@ -40,7 +41,8 @@ pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), Strin
     let beside = data.join("recovery.saving");
     crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
     std::fs::rename(&beside, data.join(COPY)).map_err(|e| e.to_string())?;
-    crate::platform::write(data.join(WHERE_IT_WAS), project.map_or(String::new(), |p| p.to_string_lossy().to_string())).map_err(|e| e.to_string())
+    crate::platform::write(data.join(WHERE_IT_WAS), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
+        .map_err(|e| e.to_string())
 }
 
 impl App {

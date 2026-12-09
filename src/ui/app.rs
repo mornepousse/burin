@@ -181,13 +181,43 @@ impl Job {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Prim {
     Free,
-    Circle { c: P, r: f64 },
-    Ellipse { c: P, rx: f64, ry: f64 },
-    Rect { c: P, w: f64, h: f64, corner: f64 },
-    Polygon { c: P, r: f64, sides: usize },
-    Star { c: P, outer: f64, inner: f64, points: usize },
-    Spiral { c: P, r: f64, turns: f64 },
-    Arc { c: P, r: f64, start: f64, sweep: f64 },
+    Circle {
+        c: P,
+        r: f64,
+    },
+    Ellipse {
+        c: P,
+        rx: f64,
+        ry: f64,
+    },
+    Rect {
+        c: P,
+        w: f64,
+        h: f64,
+        corner: f64,
+    },
+    Polygon {
+        c: P,
+        r: f64,
+        sides: usize,
+    },
+    Star {
+        c: P,
+        outer: f64,
+        inner: f64,
+        points: usize,
+    },
+    Spiral {
+        c: P,
+        r: f64,
+        turns: f64,
+    },
+    Arc {
+        c: P,
+        r: f64,
+        start: f64,
+        sweep: f64,
+    },
     Text {
         at: P,
         height: f64,
@@ -197,7 +227,10 @@ pub enum Prim {
         style: crate::fonts::TextStyle,
     },
     /// A curve of anchors with handles (the pencil, the curve tool).
-    Bezier { anchors: Vec<crate::bezier::Anchor>, closed: bool },
+    Bezier {
+        anchors: Vec<crate::bezier::Anchor>,
+        closed: bool,
+    },
 }
 
 impl Prim {
@@ -217,13 +250,21 @@ impl Prim {
             Prim::Star { c, outer, inner, points } => Prim::Star { c: place(c), outer: outer * sx, inner: inner * sx, points: *points },
             Prim::Spiral { c, r, turns } => Prim::Spiral { c: place(c), r: r * sx, turns: *turns },
             Prim::Arc { c, r, start, sweep } => Prim::Arc { c: place(c), r: r * sx, start: *start, sweep: *sweep },
-            Prim::Text { at, height, text, style } => Prim::Text { at: place(at), height: height * sy, text: text.clone(), style: style.clone() },
-            Prim::Bezier { anchors, closed } => Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed },
+            Prim::Text { at, height, text, style } => {
+                Prim::Text { at: place(at), height: height * sy, text: text.clone(), style: style.clone() }
+            }
+            Prim::Bezier { anchors, closed } => {
+                Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed }
+            }
         };
         let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(1e-6) * 1e-6;
         let made = fitted.paths();
         let fits = made.len() == new.len()
-            && made.iter().zip(new).all(|(m, n)| m.closed == n.closed && m.pts.len() == n.pts.len() && m.pts.iter().zip(&n.pts).all(|(p, q)| (p[0] - q[0]).abs() <= tolerance && (p[1] - q[1]).abs() <= tolerance));
+            && made.iter().zip(new).all(|(m, n)| {
+                m.closed == n.closed
+                    && m.pts.len() == n.pts.len()
+                    && m.pts.iter().zip(&n.pts).all(|(p, q)| (p[0] - q[0]).abs() <= tolerance && (p[1] - q[1]).abs() <= tolerance)
+            });
         if fits {
             fitted
         } else {
@@ -562,7 +603,10 @@ pub const FORMAT: u32 = 1;
 #[derive(Debug, PartialEq)]
 pub enum Unreadable {
     /// Saved by a newer Burin, in a format this one doesn't know: reading it could lose what it holds.
-    Newer { format: u32, written_by: String },
+    Newer {
+        format: u32,
+        written_by: String,
+    },
     NotAProject,
 }
 
@@ -571,9 +615,16 @@ impl Unreadable {
     pub fn say(&self, path: &std::path::Path) -> String {
         match self {
             Unreadable::Newer { written_by, .. } if !written_by.is_empty() => {
-                tf!("{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.", path.display(), written_by, env!("CARGO_PKG_VERSION"))
+                tf!(
+                    "{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.",
+                    path.display(),
+                    written_by,
+                    env!("CARGO_PKG_VERSION")
+                )
             }
-            Unreadable::Newer { .. } => tf!("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", path.display(), env!("CARGO_PKG_VERSION")),
+            Unreadable::Newer { .. } => {
+                tf!("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", path.display(), env!("CARGO_PKG_VERSION"))
+            }
             Unreadable::NotAProject => tf!("{} is not a project made by this program.", path.display()),
         }
     }
@@ -663,16 +714,28 @@ impl Doc {
         let metric = units == Units::Mm;
         for tp in &mut self.toolpaths {
             op_in_units(&mut tp.op, k, metric);
-            tp.moves = Arc::new(tp.moves.iter().map(|m| Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }).collect());
+            tp.moves =
+                Arc::new(tp.moves.iter().map(|m| Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }).collect());
             if tp.kept_moves.is_some() {
                 tp.kept_moves = Some(tp.moves.clone());
             }
             if let Some(steps) = &tp.kept_steps {
                 use crate::arcs::Step;
-                tp.kept_steps = Some(Arc::new(steps.iter().map(|s| match s {
-                    Step::Straight(m) => Step::Straight(Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }),
-                    Step::Arc { end, centre, counter_clockwise } => Step::Arc { end: [end[0] * k, end[1] * k, end[2] * k], centre: [centre[0] * k, centre[1] * k], counter_clockwise: *counter_clockwise },
-                }).collect()));
+                tp.kept_steps = Some(Arc::new(
+                    steps
+                        .iter()
+                        .map(|s| match s {
+                            Step::Straight(m) => {
+                                Step::Straight(Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join })
+                            }
+                            Step::Arc { end, centre, counter_clockwise } => Step::Arc {
+                                end: [end[0] * k, end[1] * k, end[2] * k],
+                                centre: [centre[0] * k, centre[1] * k],
+                                counter_clockwise: *counter_clockwise,
+                            },
+                        })
+                        .collect(),
+                ));
             }
         }
         let m = &mut self.machine;
@@ -743,7 +806,8 @@ impl Doc {
     /// Whether a sheet's material (size, thickness, origin) is the active sheet's.
     pub fn same_material(&self, k: usize) -> bool {
         let (a, b) = (self.sheet_job(k), &self.job);
-        (a.width, a.height, a.thickness, a.spoil_board, a.z_on_bed, a.datum, a.use_offset, a.offset) == (b.width, b.height, b.thickness, b.spoil_board, b.z_on_bed, b.datum, b.use_offset, b.offset)
+        (a.width, a.height, a.thickness, a.spoil_board, a.z_on_bed, a.datum, a.use_offset, a.offset)
+            == (b.width, b.height, b.thickness, b.spoil_board, b.z_on_bed, b.datum, b.use_offset, b.offset)
     }
 
     /// Whether a shape shows: on a visible layer and on the side being worked on.
@@ -763,7 +827,17 @@ impl Doc {
 
     pub fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {
         let id = self.new_id();
-        self.vectors.push(Vector { id, paths, layer: self.active_layer, prim, construction: self.new_construction, members: Vec::new(), piece: None, face: self.active_face, sheet: self.active_sheet });
+        self.vectors.push(Vector {
+            id,
+            paths,
+            layer: self.active_layer,
+            prim,
+            construction: self.new_construction,
+            members: Vec::new(),
+            piece: None,
+            face: self.active_face,
+            sheet: self.active_sheet,
+        });
         id
     }
 
@@ -994,9 +1068,11 @@ impl DrawForm {
         if last.kind != self.kind {
             return;
         }
-        (self.r, self.use_dia, self.rx, self.ry, self.w, self.h, self.corner) = (last.r, last.use_dia, last.rx, last.ry, last.w, last.h, last.corner);
+        (self.r, self.use_dia, self.rx, self.ry, self.w, self.h, self.corner) =
+            (last.r, last.use_dia, last.rx, last.ry, last.w, last.h, last.corner);
         (self.sides, self.inner, self.start, self.sweep, self.turns) = (last.sides, last.inner, last.start, last.sweep, last.turns);
-        (self.text_height, self.text_style, self.fill_percent, self.text_margin, self.spread_letters) = (last.text_height, last.text_style.clone(), last.fill_percent, last.text_margin, last.spread_letters);
+        (self.text_height, self.text_style, self.fill_percent, self.text_margin, self.spread_letters) =
+            (last.text_height, last.text_style.clone(), last.fill_percent, last.text_margin, last.spread_letters);
         (self.anchor, self.relative) = (last.anchor, last.relative);
     }
 
@@ -1021,7 +1097,9 @@ impl DrawForm {
         // What it was drawn as only counts if it still looks like that.
         let still_true = v.prim.paths().len() == v.paths.len()
             && v.prim.paths().iter().zip(&v.paths).all(|(p, q)| {
-                p.closed == q.closed && p.pts.len() == q.pts.len() && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-6)
+                p.closed == q.closed
+                    && p.pts.len() == q.pts.len()
+                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-6)
             });
         if still_true && self.load(v.id, &v.prim) {
             return true;
@@ -1408,9 +1486,12 @@ pub struct Anim {
 impl App {
     /// The toolpath at this place of the carve's queue.
     pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        if self.anim.staged.is_empty() { self.doc.toolpaths.get(i) } else { self.anim.staged.get(i).map(|(_, t)| t) }
+        if self.anim.staged.is_empty() {
+            self.doc.toolpaths.get(i)
+        } else {
+            self.anim.staged.get(i).map(|(_, t)| t)
+        }
     }
-
 }
 
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
@@ -1851,7 +1932,11 @@ impl Quality3d {
             Quality3d::Sharp => 16_000_000,
         };
         // Half as many in a browser, which has one core and less memory for it.
-        if crate::platform::WEB { points / 2 } else { points }
+        if crate::platform::WEB {
+            points / 2
+        } else {
+            points
+        }
     }
 
     /// The most spots looked at per side of a pixel: everywhere, and on the edges.
@@ -2229,7 +2314,13 @@ impl Default for App {
             preview_started: None,
             next_cut_picture: None,
             // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
-            quick_pixels: if cfg!(test) { crate::view3d::MOST_QUICK_PIXELS } else if crate::platform::WEB { 100_000.0 } else { 400_000.0 },
+            quick_pixels: if cfg!(test) {
+                crate::view3d::MOST_QUICK_PIXELS
+            } else if crate::platform::WEB {
+                100_000.0
+            } else {
+                400_000.0
+            },
             surface_rev: 1,
             ornament: None,
             view_rect: egui::Rect::NOTHING,
@@ -2246,7 +2337,9 @@ fn recent_file() -> Option<PathBuf> {
     let base = if cfg!(windows) {
         std::env::var_os("APPDATA").map(PathBuf::from)
     } else {
-        std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
     }?;
     Some(base.join("burin").join("recent.txt"))
 }
@@ -2325,7 +2418,8 @@ impl App {
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
     /// Burin writes itself, or a post processor file with the `[G64]` field.
     pub fn post_takes_blend(&self) -> bool {
-        toolpath::post_takes_blend(self.post_index) || self.post_def(self.post_index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
+        toolpath::post_takes_blend(self.post_index)
+            || self.post_def(self.post_index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
     /// Whether entry `i` is a file the person loaded (and so can take out of the list).
@@ -2354,7 +2448,10 @@ impl App {
                     self.loaded_posts.push(def);
                     added += 1;
                 }
-                Err(e) => failed.push(format!("{}: {e}", file.file_name().map_or_else(|| file.display().to_string(), |n| n.to_string_lossy().to_string()))),
+                Err(e) => failed.push(format!(
+                    "{}: {e}",
+                    file.file_name().map_or_else(|| file.display().to_string(), |n| n.to_string_lossy().to_string())
+                )),
             }
         }
         self.remember_posts();
@@ -2364,11 +2461,14 @@ impl App {
     /// Every .pp file in a folder.
     /// The post processors in a folder and the folders inside it.
     pub fn post_files_in(dir: &std::path::Path) -> Vec<PathBuf> {
-        let mut inner: Vec<PathBuf> = std::fs::read_dir(dir).map(|entries| entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
+        let mut inner: Vec<PathBuf> =
+            std::fs::read_dir(dir).map(|entries| entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
         inner.sort();
         let mut below: Vec<PathBuf> = inner.iter().flat_map(|d| App::post_files_in(d)).collect();
         let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
-            .map(|entries| entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("pp"))).collect())
+            .map(|entries| {
+                entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("pp"))).collect()
+            })
             .unwrap_or_default();
         files.sort();
         files.append(&mut below);
@@ -2636,7 +2736,11 @@ impl App {
 
     /// The 3D view's choices that are kept between sessions.
     pub fn view_prefs(&self) -> crate::viewprefs::ViewPrefs {
-        crate::viewprefs::ViewPrefs { draw_origin: self.draw_origin, draw_block: self.draw_block, shaded_background: self.shaded_background }
+        crate::viewprefs::ViewPrefs {
+            draw_origin: self.draw_origin,
+            draw_block: self.draw_block,
+            shaded_background: self.shaded_background,
+        }
     }
 
     pub fn bump_surface(&mut self) {
@@ -2707,14 +2811,18 @@ impl App {
             j.offset = gap;
         }
         if !p.layers.is_empty() {
-            doc.layers = p.layers.iter().map(|l| {
-                let mut layer = Layer::named(&l.name);
-                // Black reads as the usual ink on the sheet.
-                if l.color != [0, 0, 0] {
-                    layer.color = l.color;
-                }
-                layer
-            }).collect();
+            doc.layers = p
+                .layers
+                .iter()
+                .map(|l| {
+                    let mut layer = Layer::named(&l.name);
+                    // Black reads as the usual ink on the sheet.
+                    if l.color != [0, 0, 0] {
+                        layer.color = l.color;
+                    }
+                    layer
+                })
+                .collect();
         }
         let mut by_mark: std::collections::HashMap<[u8; 16], u64> = std::collections::HashMap::new();
         // The tabs put on each shape, by the shape's id.
@@ -2732,7 +2840,11 @@ impl App {
             }
             doc.active_layer = *layer;
             // The letters of one text block share its mark: they stay one object.
-            let same = p.marks.get(i).filter(|m| p.texts.contains(m) && i > 0 && p.marks.get(i - 1) == Some(*m)).and_then(|m| by_mark.get(m).copied());
+            let same = p
+                .marks
+                .get(i)
+                .filter(|m| p.texts.contains(m) && i > 0 && p.marks.get(i - 1) == Some(*m))
+                .and_then(|m| by_mark.get(m).copied());
             if let Some(v) = same.and_then(|id| doc.vectors.iter_mut().find(|v| v.id == id)) {
                 v.paths.push(outline);
                 continue;
@@ -2763,7 +2875,8 @@ impl App {
             let tool = saved_tool(saved);
             let op_kind = saved_kind(&saved.kind);
             let sources: Vec<u64> = saved.sources.iter().filter_map(|m| by_mark.get(m).copied()).collect();
-            let paths: Vec<Path> = sources.iter().filter_map(|id| doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect();
+            let paths: Vec<Path> =
+                sources.iter().filter_map(|id| doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect();
             // The file counts its cut depth and passes from the start depth; here they count from the top.
             let mut op = toolpath::blank_op(op_kind, saved.name.clone(), tool, saved.start_depth + saved.cut_depth, paths);
             op.start_depth = saved.start_depth;
@@ -2773,7 +2886,9 @@ impl App {
             op.notes = saved.notes.clone();
             // Only a toolpath that can be made again the same way follows its shapes. Others keep
             // their moves as saved: V-carves, and those made partly from shapes since removed.
-            let can_follow = (saved.kind.starts_with("Profile") || saved.kind == "Pocket" || saved.kind == "Drill") && !saved.options.area_clear && !saved.options.special;
+            let can_follow = (saved.kind.starts_with("Profile") || saved.kind == "Pocket" || saved.kind == "Drill")
+                && !saved.options.area_clear
+                && !saved.options.special;
             let whole = !sources.is_empty() && sources.len() == saved.sources.len();
             op.tab_spots = sources.iter().filter_map(|id| tabs_of.get(id)).flatten().copied().collect();
             op.source = if can_follow && whole { sources } else { Vec::new() };
@@ -2810,7 +2925,14 @@ impl App {
             // A contour saved before its drawing changed: its moves cut shapes that aren't these.
             // Such moves are kept as they are, but with no shapes of
             // their own, so the toolpath shows as needing Recalculate.
-            if saved.kind.starts_with("Profile") && !op.source.is_empty() && !kept_moves_follow(&op.paths, &moves, op.tool.dia / 2.0 + op.allowance.abs() + if op.lead { op.lead_length() } else { 0.0 }.max(op.overcut) + FOLLOW_SLACK) {
+            if saved.kind.starts_with("Profile")
+                && !op.source.is_empty()
+                && !kept_moves_follow(
+                    &op.paths,
+                    &moves,
+                    op.tool.dia / 2.0 + op.allowance.abs() + if op.lead { op.lead_length() } else { 0.0 }.max(op.overcut) + FOLLOW_SLACK,
+                )
+            {
                 op.paths = Vec::new();
             }
             let moves = Arc::new(moves);
@@ -2824,7 +2946,17 @@ impl App {
                     }
                 })
                 .collect();
-            doc.toolpaths.push(Toolpath { group: None, op, visible: true, kept_moves: Some(moves.clone()), kept_steps: Some(Arc::new(steps)), moves, color: palette[k % palette.len()], face: doc.active_face, sheet: doc.active_sheet });
+            doc.toolpaths.push(Toolpath {
+                group: None,
+                op,
+                visible: true,
+                kept_moves: Some(moves.clone()),
+                kept_steps: Some(Arc::new(steps)),
+                moves,
+                color: palette[k % palette.len()],
+                face: doc.active_face,
+                sheet: doc.active_sheet,
+            });
         }
         // A V-Carve made with a clearing tool is saved as two toolpaths of one calculation: its own
         // ("VCarveToolpath") and the clearing tool's ("AreaClearToolpath"), which are paired
@@ -2836,7 +2968,11 @@ impl App {
             if !saved.kind.to_lowercase().contains("carve") {
                 continue;
             }
-            let partner = p.toolpaths.iter().enumerate().find(|(j, o)| *j != k && o.name == saved.name && o.kind.to_lowercase().contains("areaclear"));
+            let partner = p
+                .toolpaths
+                .iter()
+                .enumerate()
+                .find(|(j, o)| *j != k && o.name == saved.name && o.kind.to_lowercase().contains("areaclear"));
             if let Some((j, _)) = partner {
                 let tool = doc.toolpaths[base + j].op.tool.clone();
                 let op = &mut doc.toolpaths[base + k].op;
@@ -2925,7 +3061,11 @@ impl App {
         self.dirty = false;
         self.status = tf!("{shapes} shapes on {layers} layers, {toolpaths} toolpaths.");
         if impossible > 0 {
-            self.status = format!("{} {}", self.status, tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible));
+            self.status = format!(
+                "{} {}",
+                self.status,
+                tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible)
+            );
         }
         if toolpaths > 0 {
             self.right_open = true;
@@ -2974,7 +3114,10 @@ impl App {
         self.doc = Doc::default();
         self.reset_state();
         self.screen = Screen::Work;
-        let border = self.doc.add_vector(vec![Path::closed(geom::rect([5.0, 5.0], 9.0, 9.0, 0.6))], Prim::Rect { c: [5.0, 5.0], w: 9.0, h: 9.0, corner: 0.6 });
+        let border = self.doc.add_vector(
+            vec![Path::closed(geom::rect([5.0, 5.0], 9.0, 9.0, 0.6))],
+            Prim::Rect { c: [5.0, 5.0], w: 9.0, h: 9.0, corner: 0.6 },
+        );
         let disc = self.doc.add_vector(vec![Path::closed(geom::circle([5.0, 6.0], 2.2))], Prim::Circle { c: [5.0, 6.0], r: 2.2 });
         let text = Prim::Text { at: [2.2, 1.6], height: 1.1, text: "Burin".into(), style: Default::default() };
         let word = self.doc.add_vector(text.paths(), text);
@@ -3016,12 +3159,7 @@ impl App {
     }
 
     pub fn selected_paths(&self) -> Vec<Path> {
-        self.doc
-            .vectors
-            .iter()
-            .filter(|v| self.selected.contains(&v.id))
-            .flat_map(|v| v.paths.iter().cloned())
-            .collect()
+        self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect()
     }
 
     pub fn selected_bbox(&self) -> Option<(P, P)> {
@@ -3053,7 +3191,8 @@ impl App {
             None => self.doc.add_vector(paths.clone(), prim),
         };
         // The sums it was typed with stay with it, so a variable changed later redraws it.
-        let sums: std::collections::BTreeMap<String, String> = form.formulas.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
+        let sums: std::collections::BTreeMap<String, String> =
+            form.formulas.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
         if sums.is_empty() {
             self.doc.shape_formulas.remove(&id);
         } else {
@@ -3257,8 +3396,6 @@ impl App {
         }
     }
 
-
-
     /// `ax`/`ay`: -1 left/bottom, 0 centre, 1 right/top of the job; `None` leaves that axis alone.
     pub fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
@@ -3328,7 +3465,17 @@ impl App {
         let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
         let construction = members.iter().all(|m| m.construction);
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
-        self.doc.vectors.push(Vector { id, paths, layer, prim: Prim::Free, construction, members, piece, face: self.doc.active_face, sheet: self.doc.active_sheet });
+        self.doc.vectors.push(Vector {
+            id,
+            paths,
+            layer,
+            prim: Prim::Free,
+            construction,
+            members,
+            piece,
+            face: self.doc.active_face,
+            sheet: self.doc.active_sheet,
+        });
         self.selected = vec![id];
     }
 
@@ -3408,7 +3555,13 @@ impl App {
     }
 
     fn ungroup_inner(&mut self, deep: bool, own_layers: bool) {
-        let chosen: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && (v.is_group() || v.paths.len() > 1)).map(|v| v.id).collect();
+        let chosen: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id) && (v.is_group() || v.paths.len() > 1))
+            .map(|v| v.id)
+            .collect();
         if chosen.is_empty() {
             self.status = crate::i18n::tr("Select a group to ungroup.").into();
             return;
@@ -3432,7 +3585,17 @@ impl App {
             None => group
                 .paths
                 .iter()
-                .map(|p| Vector { id: self.doc.new_id(), paths: vec![p.clone()], layer: group.layer, prim: Prim::Free, construction: group.construction, members: Vec::new(), piece: None, face: group.face, sheet: group.sheet })
+                .map(|p| Vector {
+                    id: self.doc.new_id(),
+                    paths: vec![p.clone()],
+                    layer: group.layer,
+                    prim: Prim::Free,
+                    construction: group.construction,
+                    members: Vec::new(),
+                    piece: None,
+                    face: group.face,
+                    sheet: group.sheet,
+                })
                 .collect(),
         };
         let mut ids = Vec::with_capacity(members.len());
@@ -3460,7 +3623,6 @@ impl App {
         }
         ids
     }
-
 
     pub fn close_selected(&mut self) {
         if self.selected.is_empty() {
@@ -3513,7 +3675,14 @@ impl App {
             c.combine = form.combine;
         } else {
             let cut = self.cut_ids();
-            let paths: Vec<Path> = self.doc.vectors.iter().filter(|v| cut.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
+            let paths: Vec<Path> = self
+                .doc
+                .vectors
+                .iter()
+                .filter(|v| cut.contains(&v.id))
+                .flat_map(|v| v.paths.iter().cloned())
+                .filter(|p| p.closed)
+                .collect();
             if paths.is_empty() {
                 self.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
                 return;
@@ -3562,7 +3731,9 @@ impl App {
         let size = |t: &Tool| {
             let inch = t.in_units(false).dia;
             match kind {
-                OpKind::Profile | OpKind::Rough3D | OpKind::Drill | OpKind::VCarve | OpKind::Prism | OpKind::Photo => (inch - 0.25).abs().min((inch - 1.25).abs() * if kind == OpKind::VCarve || kind == OpKind::Prism { 1.0 } else { 9.0 }),
+                OpKind::Profile | OpKind::Rough3D | OpKind::Drill | OpKind::VCarve | OpKind::Prism | OpKind::Photo => {
+                    (inch - 0.25).abs().min((inch - 1.25).abs() * if kind == OpKind::VCarve || kind == OpKind::Prism { 1.0 } else { 9.0 })
+                }
                 OpKind::Texture => (inch - 0.25).abs(),
                 _ => (inch - 0.125).abs(),
             }
@@ -3583,7 +3754,13 @@ impl App {
             OpKind::VCarve | OpKind::Flute => self.doc.job.thickness * 0.2,
             OpKind::Engrave => 0.0,
             // Grooves about 2 mm deep at the darkest: fine enough to draw a picture.
-            OpKind::Photo => if metric { 2.0 } else { 0.08 },
+            OpKind::Photo => {
+                if metric {
+                    2.0
+                } else {
+                    0.08
+                }
+            }
             OpKind::Pocket => self.doc.job.thickness * 0.5,
             _ => self.doc.job.thickness,
         };
@@ -3602,11 +3779,18 @@ impl App {
             return;
         };
         if self.doc.toolpaths[i].op.imported {
-            self.message = Some(crate::i18n::tr("This toolpath was read from another program's file: it can't be edited or calculated again here.").into());
+            self.message = Some(
+                crate::i18n::tr("This toolpath was read from another program's file: it can't be edited or calculated again here.").into(),
+            );
             return;
         }
         if self.doc.toolpaths[i].op.merged {
-            self.message = Some(crate::i18n::tr("A merged toolpath can't be edited or calculated again. Change the toolpaths it was made from and merge them again.").into());
+            self.message = Some(
+                crate::i18n::tr(
+                    "A merged toolpath can't be edited or calculated again. Change the toolpaths it was made from and merge them again.",
+                )
+                .into(),
+            );
             return;
         }
         let op = self.doc.toolpaths[i].op.clone();
@@ -3628,11 +3812,16 @@ impl App {
     /// The shapes a path should use, in the order that matters to it.
     pub(crate) fn op_paths(&self, op: &Op) -> Vec<Path> {
         let cut_ids: Vec<u64> = self.cut_ids();
-        let by_click = || -> Vec<Path> { cut_ids.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect() };
-        let by_drawing = || -> Vec<Path> { self.doc.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
+        let by_click = || -> Vec<Path> {
+            cut_ids.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).flat_map(|v| v.paths.iter().cloned()).collect()
+        };
+        let by_drawing =
+            || -> Vec<Path> { self.doc.vectors.iter().filter(|v| cut_ids.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).collect() };
         match op.kind {
             OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
-                toolpath::Boundary::Model => self.doc.components.iter().filter(|c| c.visible).flat_map(|c| c.paths.iter().cloned()).collect(),
+                toolpath::Boundary::Model => {
+                    self.doc.components.iter().filter(|c| c.visible).flat_map(|c| c.paths.iter().cloned()).collect()
+                }
                 toolpath::Boundary::Selected => by_click(),
                 toolpath::Boundary::Material => Vec::new(),
             },
@@ -3728,7 +3917,8 @@ impl App {
             // "Name [Tool" in the language shown: the text up to the step's number.
             let full = tf!("{} [Tool {}: {}]", old.op.name, 1, "\u{1}");
             let tools = full.rfind(" 1").map_or(String::new(), |at| full[..at].to_string());
-            let prefixes = [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name), tools, format!("{} [Tool", old.op.name)];
+            let prefixes =
+                [shown.trim_end_matches(']').to_string(), format!("{} [Clear", old.op.name), tools, format!("{} [Tool", old.op.name)];
             let clearing = |name: &str| prefixes.iter().any(|p| name.starts_with(p.as_str()));
             while index > 0 && clearing(&self.doc.toolpaths[index - 1].op.name) && self.doc.toolpaths[index - 1].sheet == old.sheet {
                 self.doc.toolpaths.remove(index - 1);
@@ -3738,7 +3928,20 @@ impl App {
         for (o, moves) in results {
             let n = self.doc.toolpaths.len();
             let color = TOOLPATH_COLOURS[n % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.insert(index, Toolpath { group: None, op: o, visible: true, color, moves, kept_moves: None, kept_steps: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+            self.doc.toolpaths.insert(
+                index,
+                Toolpath {
+                    group: None,
+                    op: o,
+                    visible: true,
+                    color,
+                    moves,
+                    kept_moves: None,
+                    kept_steps: None,
+                    face: self.doc.active_face,
+                    sheet: self.doc.active_sheet,
+                },
+            );
             index += 1;
         }
         self.selected_tp = Some(index - 1);
@@ -3788,7 +3991,10 @@ impl App {
         tasks.sort_by_key(|(at, _)| *at);
         // Nothing made yet: say so in a box.
         if warn && self.doc.toolpaths.is_empty() {
-            self.message = Some(crate::i18n::tr("No toolpaths to recalculate.\n\nYou can only recalculate toolpaths which have already been created.").into());
+            self.message = Some(
+                crate::i18n::tr("No toolpaths to recalculate.\n\nYou can only recalculate toolpaths which have already been created.")
+                    .into(),
+            );
             return;
         }
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
@@ -3835,7 +4041,10 @@ impl App {
     /// Why this machine file must not be written: it would cut something other than what's on screen.
     pub fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
         if self.all_behind {
-            return Some(crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.").into());
+            return Some(
+                crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.")
+                    .into(),
+            );
         }
         let behind: Vec<usize> = self.follow_tasks().into_iter().map(|(i, _)| i).collect();
         let (two, face) = (self.doc.job.two_sided, self.doc.active_face);
@@ -3854,11 +4063,19 @@ impl App {
                 old.join("\n")
             ));
         }
-        let empty: Vec<&str> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t) && t.moves.is_empty()).map(|(_, t)| t.op.name.as_str()).collect();
+        let empty: Vec<&str> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| chosen(*i, t) && t.moves.is_empty())
+            .map(|(_, t)| t.op.name.as_str())
+            .collect();
         if !empty.is_empty() {
             return Some(tf!("These toolpaths have no moves, so there's nothing to write for them:\n\n{}\n\nUse Recalculate, or edit them to choose their shapes again, then save.", empty.join("\n")));
         }
-        let tools: Vec<&toolpath::Tool> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)).map(|(_, t)| &t.op.tool).collect();
+        let tools: Vec<&toolpath::Tool> =
+            self.doc.toolpaths.iter().enumerate().filter(|(i, t)| chosen(*i, t)).map(|(_, t)| &t.op.tool).collect();
         self.tool_change_problem(&tools)
     }
 
@@ -3887,7 +4104,14 @@ impl App {
 
     /// The machine file's text. `file_name` is what a post processor file can print in it.
     pub fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
-        let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i)).map(|(_, t)| t).collect();
+        let chosen: Vec<&Toolpath> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
+            .map(|(_, t)| t)
+            .collect();
         // Starting again after a stop: the toolpaths before go, and that one starts from its cut.
         if let Some((from, cut)) = self.resume {
             let started = self.doc.toolpaths.get(from).map(|t| {
@@ -3897,7 +4121,13 @@ impl App {
                 t
             });
             let mut list: Vec<&Toolpath> = Vec::new();
-            for (i, t) in self.doc.toolpaths.iter().enumerate().filter(|(i, t)| (only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) || *i == from) && *i >= from) {
+            for (i, t) in self
+                .doc
+                .toolpaths
+                .iter()
+                .enumerate()
+                .filter(|(i, t)| (only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i) || *i == from) && *i >= from)
+            {
                 if i == from {
                     list.push(started.as_ref()?);
                 } else {
@@ -4012,7 +4242,11 @@ impl App {
         let name = t.op.name.clone();
         let same = serde_json::to_string(self.doc.sheet_job(from)).ok() == serde_json::to_string(self.doc.sheet_job(sheet)).ok();
         self.selected_tp = None;
-        self.status = if same { tf!("{} moved to {}.", name, self.doc.sheet_name(sheet)) } else { tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.doc.sheet_name(sheet)) };
+        self.status = if same {
+            tf!("{} moved to {}.", name, self.doc.sheet_name(sheet))
+        } else {
+            tf!("{} moved to {}, whose material differs: recalculate it there before saving.", name, self.doc.sheet_name(sheet))
+        };
         self.dirty = true;
     }
 
@@ -4058,7 +4292,11 @@ impl App {
 
     /// The fast moves' rate for the usual estimate, in the job's units a minute.
     pub(crate) fn usual_rapid(&self) -> f64 {
-        if self.doc.job.units == Units::Inches { toolpath::RAPID_RATE_MM / 25.4 } else { toolpath::RAPID_RATE_MM }
+        if self.doc.job.units == Units::Inches {
+            toolpath::RAPID_RATE_MM / 25.4
+        } else {
+            toolpath::RAPID_RATE_MM
+        }
     }
 
     /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
@@ -4081,7 +4319,11 @@ impl App {
                 _ => 1.0,
             }
         } else if self.is_planetcnc() {
-            if job_metric { 1.0 } else { 25.4 }
+            if job_metric {
+                1.0
+            } else {
+                25.4
+            }
         } else {
             let (_, _, metric) = toolpath::POSTS[self.post_index.min(toolpath::POSTS.len() - 1)];
             match (job_metric, metric) {
@@ -4112,7 +4354,15 @@ impl App {
         let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>)> = chosen
             .iter()
             .enumerate()
-            .map(|(k, t)| toolpath::route_in_file(&t.moves, t.kept_steps.as_ref().map(|s| s.as_slice()), machine.home, own_format && k == 0, own_format && k + 1 == chosen.len()))
+            .map(|(k, t)| {
+                toolpath::route_in_file(
+                    &t.moves,
+                    t.kept_steps.as_ref().map(|s| s.as_slice()),
+                    machine.home,
+                    own_format && k == 0,
+                    own_format && k + 1 == chosen.len(),
+                )
+            })
             .collect();
         // Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
         // next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
@@ -4128,7 +4378,10 @@ impl App {
                 if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
                     if first.rapid {
                         let z = prev.p[2].max(first.p[2]);
-                        let link: Vec<Move> = crate::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops).into_iter().map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false }).collect();
+                        let link: Vec<Move> = crate::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                            .into_iter()
+                            .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
+                            .collect();
                         moves.splice(0..0, link);
                     }
                 }
@@ -4152,7 +4405,15 @@ impl App {
         let items: Vec<toolpath::PostPath> = chosen
             .iter()
             .zip(&routes)
-            .map(|(t, (moves, steps, slow))| toolpath::PostPath { name: t.op.name.as_str(), tool: &t.op.tool, moves: moves.as_slice(), dwell: t.op.dwell, steps: steps.as_deref(), notes: t.op.notes.as_str(), slow: slow.as_ref() })
+            .map(|(t, (moves, steps, slow))| toolpath::PostPath {
+                name: t.op.name.as_str(),
+                tool: &t.op.tool,
+                moves: moves.as_slice(),
+                dwell: t.op.dwell,
+                steps: steps.as_deref(),
+                notes: t.op.notes.as_str(),
+                slow: slow.as_ref(),
+            })
             .collect();
         let j = &self.doc.job;
         if let Some(def) = self.post_def(self.post_index) {
@@ -4168,7 +4429,11 @@ impl App {
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
                 metric: def.metric.unwrap_or(job_metric),
-                blend: (self.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) { self.blend_mm } else { self.blend_mm / 25.4 }),
+                blend: (self.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+                    self.blend_mm
+                } else {
+                    self.blend_mm / 25.4
+                }),
                 size: [j.width, j.height, j.thickness],
                 home: machine.home,
                 safe_z: machine.safe_z,
@@ -4197,7 +4462,15 @@ impl App {
             let items: Vec<toolpath::PostPath> = chosen
                 .iter()
                 .zip(&planet)
-                .map(|(t, (moves, slow))| toolpath::PostPath { name: t.op.name.as_str(), tool: &t.op.tool, moves: moves.as_slice(), dwell: t.op.dwell, steps: t.kept_steps.as_ref().map(|s| s.as_slice()), notes: t.op.notes.as_str(), slow: slow.as_ref() })
+                .map(|(t, (moves, slow))| toolpath::PostPath {
+                    name: t.op.name.as_str(),
+                    tool: &t.op.tool,
+                    moves: moves.as_slice(),
+                    dwell: t.op.dwell,
+                    steps: t.kept_steps.as_ref().map(|s| s.as_slice()),
+                    notes: t.op.notes.as_str(),
+                    slow: slow.as_ref(),
+                })
                 .collect();
             let info = crate::planetcnc::PlanetJob {
                 name: file_name,
@@ -4218,7 +4491,14 @@ impl App {
         };
         Some(toolpath::gcode(
             &items,
-            &toolpath::PostSettings { inches: !metric, origin: j.origin(), z_shift: if j.z_on_bed { j.thickness } else { 0.0 }, scale, arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }), blend: (self.blend && self.post_takes_blend()).then_some(if metric { self.blend_mm } else { self.blend_mm / 25.4 }) },
+            &toolpath::PostSettings {
+                inches: !metric,
+                origin: j.origin(),
+                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+                scale,
+                arcs: self.output_arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+                blend: (self.blend && self.post_takes_blend()).then_some(if metric { self.blend_mm } else { self.blend_mm / 25.4 }),
+            },
         ))
     }
 
@@ -4237,7 +4517,10 @@ impl App {
         self.ensure_sim();
         // Optimised groups carve in the order the machine file cuts them.
         let chosen: Vec<&Toolpath> = queue.iter().filter_map(|i| self.doc.toolpaths.get(*i)).collect();
-        let staged: Vec<(usize, Toolpath)> = self.optimized_with_origin(&chosen).map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect()).unwrap_or_default();
+        let staged: Vec<(usize, Toolpath)> = self
+            .optimized_with_origin(&chosen)
+            .map(|list| list.into_iter().map(|(o, t)| (queue.get(o).copied().unwrap_or(o), t)).collect())
+            .unwrap_or_default();
         let queue = if staged.is_empty() { queue } else { (0..staged.len()).collect() };
         self.anim = Anim { queue, at: 0, step: 0, playing: true, tool_at: None, rush: false, staged };
         self.view3d = true;
@@ -4251,12 +4534,18 @@ impl App {
     pub(crate) fn sim_points(&self) -> usize {
         use crate::relief::ToolKind;
         let j = &self.doc.job;
-        let finest = self.doc.toolpaths.iter().map(|t| {
-            let tool = &t.op.tool;
-            // A V-bit's point is far finer than its width.
-            let per_tool = if matches!(tool.kind, ToolKind::VBit | ToolKind::Engraving) { 32.0 } else { 8.0 };
-            tool.dia / per_tool
-        }).filter(|c| *c > 0.0).fold(f64::MAX, f64::min);
+        let finest = self
+            .doc
+            .toolpaths
+            .iter()
+            .map(|t| {
+                let tool = &t.op.tool;
+                // A V-bit's point is far finer than its width.
+                let per_tool = if matches!(tool.kind, ToolKind::VBit | ToolKind::Engraving) { 32.0 } else { 8.0 };
+                tool.dia / per_tool
+            })
+            .filter(|c| *c > 0.0)
+            .fold(f64::MAX, f64::min);
         let wanted = if finest == f64::MAX { 0.0 } else { j.width * j.height / (finest * finest) };
         (wanted.ceil() as usize).clamp(1_000_000, self.quality3d.most_points())
     }
@@ -4339,7 +4628,8 @@ impl App {
     /// Carries the preview on to this share (0 to 1) of its moves, from wherever it is, and stops
     /// there with the tool shown: for a series of pictures of the carving under way.
     pub fn carve_to(&mut self, share: f64) {
-        let counts: Vec<usize> = self.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
+        let counts: Vec<usize> =
+            self.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
         let total: usize = counts.iter().sum();
         let done: usize = counts.iter().take(self.anim.at).sum::<usize>() + self.anim.step;
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
@@ -4475,7 +4765,6 @@ impl App {
     }
 }
 
-
 /// A toolpath's settings in the other unit: `k` is what lengths are multiplied by.
 pub(crate) fn op_in_units(o: &mut toolpath::Op, k: f64, metric: bool) {
     o.tool = o.tool.in_units(metric);
@@ -4515,14 +4804,7 @@ pub(crate) fn op_in_units(o: &mut toolpath::Op, k: f64, metric: bool) {
     }
 }
 
-pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [
-    [226, 92, 72],
-    [72, 134, 226],
-    [86, 176, 96],
-    [226, 176, 62],
-    [160, 96, 206],
-    [62, 184, 190],
-];
+pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
 
 pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
@@ -4559,8 +4841,18 @@ pub fn clipart_shape(name: &str) -> Vec<Path> {
         }
         "Flower" => polar(&|a| 0.65 + 0.35 * (5.0 * a).cos(), 180),
         "Cross" => vec![
-            [-0.3, -1.0], [0.3, -1.0], [0.3, -0.3], [1.0, -0.3], [1.0, 0.3], [0.3, 0.3],
-            [0.3, 1.0], [-0.3, 1.0], [-0.3, 0.3], [-1.0, 0.3], [-1.0, -0.3], [-0.3, -0.3],
+            [-0.3, -1.0],
+            [0.3, -1.0],
+            [0.3, -0.3],
+            [1.0, -0.3],
+            [1.0, 0.3],
+            [0.3, 0.3],
+            [0.3, 1.0],
+            [-0.3, 1.0],
+            [-0.3, 0.3],
+            [-1.0, 0.3],
+            [-1.0, -0.3],
+            [-0.3, -0.3],
         ],
         "Moon" => {
             let outer = (0..=60).map(|i| {
@@ -4599,7 +4891,8 @@ pub fn clipart_shape(name: &str) -> Vec<Path> {
 
 /// The tool a saved toolpath used, in a form this program knows.
 fn saved_tool(saved: &crate::crv3d::SavedToolpath) -> Tool {
-    let mut tool = default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).unwrap_or_else(|| default_tools().remove(0));
+    let mut tool =
+        default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).unwrap_or_else(|| default_tools().remove(0));
     if let Some(t) = &saved.tool {
         tool.name = t.name.clone();
         tool.number = t.number;
@@ -4644,7 +4937,8 @@ fn saved_tool(saved: &crate::crv3d::SavedToolpath) -> Tool {
             tool.kind = relief::ToolKind::VBit;
             // Named like "V-Bit (60 deg 12 mm)".
             let words: Vec<&str> = name.split_whitespace().collect();
-            tool.angle = words.windows(2).find(|w| w[1].starts_with("deg")).and_then(|w| w[0].trim_start_matches('(').parse().ok()).unwrap_or(90.0);
+            tool.angle =
+                words.windows(2).find(|w| w[1].starts_with("deg")).and_then(|w| w[0].trim_start_matches('(').parse().ok()).unwrap_or(90.0);
         } else if name.contains("ball") || name.contains("boule") {
             tool.kind = relief::ToolKind::BallNose;
         }
@@ -4926,7 +5220,10 @@ mod tests {
         assert_eq!(saved.resolution, None, "the highest detail isn't kept");
         let mut next = Job { offset: [1.0, 2.0], ..Job::default() };
         saved.apply(&mut next);
-        assert_eq!((next.units, next.width, next.height, next.thickness, next.z_on_bed, next.datum), (Units::Mm, 300.0, 200.0, 12.0, true, Datum::Centre));
+        assert_eq!(
+            (next.units, next.width, next.height, next.thickness, next.z_on_bed, next.datum),
+            (Units::Mm, 300.0, 200.0, 12.0, true, Datum::Centre)
+        );
         assert_eq!(next.resolution, 0);
         assert_eq!(next.offset, [1.0, 2.0], "its own offset stays");
         last.resolution = 2;
@@ -5028,7 +5325,8 @@ mod tests {
     #[test]
     fn groups_inside_groups_come_apart_one_level_or_all_at_once() {
         let mut a = working();
-        let (one, two, three) = (add_circle(&mut a, [1.0, 1.0], 0.2), add_circle(&mut a, [2.0, 1.0], 0.2), add_circle(&mut a, [3.0, 1.0], 0.2));
+        let (one, two, three) =
+            (add_circle(&mut a, [1.0, 1.0], 0.2), add_circle(&mut a, [2.0, 1.0], 0.2), add_circle(&mut a, [3.0, 1.0], 0.2));
         a.selected = vec![one, two];
         a.group_selected();
         let inner = a.selected[0];
@@ -5324,7 +5622,10 @@ mod tests {
         assert_eq!(a.post_extension(a.post_index), "tap");
         let text = a.gcode_text_named(None, "plate").unwrap();
         assert!(text.starts_with("(file plate)\n"), "{text}");
-        assert!(text.contains("G0 X127.0Y127.0Z5.1\nG1 Z-12.7\n"), "the job's inches become the file's mm, and only what changed is written: {text}");
+        assert!(
+            text.contains("G0 X127.0Y127.0Z5.1\nG1 Z-12.7\n"),
+            "the job's inches become the file's mm, and only what changed is written: {text}"
+        );
         assert!(text.trim_end().ends_with("END"));
         a.remove_selected_post();
         assert!(a.loaded_posts.is_empty());
@@ -5429,7 +5730,12 @@ mod file_format_tests {
 
     #[test]
     fn a_project_from_a_newer_burin_is_refused_with_a_reason() {
-        let text = sample().doc.to_text().unwrap().replacen(&format!("\"format\":{FORMAT}"), &format!("\"format\":{}", FORMAT + 1), 1).replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1);
+        let text = sample()
+            .doc
+            .to_text()
+            .unwrap()
+            .replacen(&format!("\"format\":{FORMAT}"), &format!("\"format\":{}", FORMAT + 1), 1)
+            .replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1);
         let why = Doc::from_text(&text).unwrap_err();
         assert_eq!(why, Unreadable::Newer { format: FORMAT + 1, written_by: "99.0.0".into() });
         let said = why.say(Path::new("job.burin"));

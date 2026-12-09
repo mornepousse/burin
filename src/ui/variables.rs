@@ -48,7 +48,9 @@ pub fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, 
             section = name.trim().to_string();
             continue;
         }
-        let Some((key, value)) = line.split_once('=') else { return Err(crate::i18n::tr("This isn't a file of document variables.").into()) };
+        let Some((key, value)) = line.split_once('=') else {
+            return Err(crate::i18n::tr("This isn't a file of document variables.").into());
+        };
         let (key, value) = (key.trim(), value.trim());
         match section.as_str() {
             "DocumentVariables" if key == "Version" => version = value.parse::<u32>().ok(),
@@ -87,7 +89,13 @@ impl App {
     /// What sums can use now.
     pub fn formula_context(&self) -> formula::Context {
         let job = &self.doc.job;
-        formula::Context { variables: self.doc.variables.clone(), width: job.width, height: job.height, thickness: job.thickness, metric: job.units == crate::app::Units::Mm }
+        formula::Context {
+            variables: self.doc.variables.clone(),
+            width: job.width,
+            height: job.height,
+            thickness: job.thickness,
+            metric: job.units == crate::app::Units::Mm,
+        }
     }
 
     pub fn open_variables(&mut self) {
@@ -144,7 +152,13 @@ impl App {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
-        let reshaped: Vec<u64> = self.doc.vectors.iter().filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths)).map(|v| v.id).collect();
+        let reshaped: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| before.iter().find(|b| b.id == v.id).is_none_or(|b| b.paths != v.paths))
+            .map(|v| v.id)
+            .collect();
         if !reshaped.is_empty() {
             self.status = tf!("{} shapes redrawn with the new values.", reshaped.len());
         }
@@ -280,7 +294,12 @@ impl crate::app::Doc {
 
     /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
     /// shape a form draws (any more).
-    pub fn prim_with(&self, v: &crate::app::Vector, sf: &crate::app::ShapeFormulas, context: &formula::Context) -> Result<Option<crate::app::Prim>, String> {
+    pub fn prim_with(
+        &self,
+        v: &crate::app::Vector,
+        sf: &crate::app::ShapeFormulas,
+        context: &formula::Context,
+    ) -> Result<Option<crate::app::Prim>, String> {
         use crate::app::DrawForm;
         let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
         let mut f = DrawForm::new(kind, &self.job);
@@ -338,7 +357,11 @@ mod tests {
         assert_eq!(text, "[DocumentVariables]\nVersion=1\n\n[Variables]\nthick=0.75\ntab_len=0.1\n");
         let mut mine = vec![("thick".to_string(), 1.0), ("width".to_string(), 3.0)];
         assert_eq!(read_docvars(&text, &mut mine), Ok(0));
-        assert_eq!(mine, vec![("thick".to_string(), 0.75), ("width".to_string(), 3.0), ("tab_len".to_string(), 0.1)], "same name takes the file's value");
+        assert_eq!(
+            mine,
+            vec![("thick".to_string(), 0.75), ("width".to_string(), 3.0), ("tab_len".to_string(), 0.1)],
+            "same name takes the file's value"
+        );
     }
 
     #[test]

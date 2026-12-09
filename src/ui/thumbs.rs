@@ -42,7 +42,8 @@ pub fn read(path: &FilePath) -> Option<Thumb> {
         .iter()
         .filter(|p| p.len() > 1)
         .map(|p| {
-            let mut kept: Vec<[f32; 2]> = p.iter().step_by(every).map(|q| [((q[0] - lo[0]) / side) as f32, ((q[1] - lo[1]) / side) as f32]).collect();
+            let mut kept: Vec<[f32; 2]> =
+                p.iter().step_by(every).map(|q| [((q[0] - lo[0]) / side) as f32, ((q[1] - lo[1]) / side) as f32]).collect();
             if let (Some(last), Some(end)) = (p.last(), kept.last()) {
                 let end_now = [((last[0] - lo[0]) / side) as f32, ((last[1] - lo[1]) / side) as f32];
                 if *end != end_now {

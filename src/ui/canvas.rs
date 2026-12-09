@@ -1,8 +1,8 @@
 //! The 2D view: rulers, material sheet, shapes and the mouse tools.
 
 use crate::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
-use crate::theme;
 use crate::geom::{self, Path, P};
+use crate::theme;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
 pub const MAGENTA: Color32 = crate::theme::PICK;
@@ -21,23 +21,56 @@ pub enum Drag {
     #[default]
     None,
     Box(Pos2),
-    Move { last: P, start: P },
+    Move {
+        last: P,
+        start: P,
+    },
     /// `corner` by which handle it is (corners are types 6 to 9).
     /// `out`: how far the handle is drawn from its own place, taken off the pointer while dragging.
-    Scale { anchor: P, middle: P, start: P, corner: bool, out: Vec2, orig: Vec<(u64, Vec<Path>)> },
-    Rotate { centre: P, start: P, orig: Vec<(u64, Vec<Path>)> },
+    Scale {
+        anchor: P,
+        middle: P,
+        start: P,
+        corner: bool,
+        out: Vec2,
+        orig: Vec<(u64, Vec<Path>)>,
+    },
+    Rotate {
+        centre: P,
+        start: P,
+        orig: Vec<(u64, Vec<Path>)>,
+    },
     RotateCentre,
     /// `start`: where the point was when the drag began, for values typed during it.
-    Node { id: u64, path: usize, index: usize, start: P },
+    Node {
+        id: u64,
+        path: usize,
+        index: usize,
+        start: P,
+    },
     /// An anchor (`part` 0) or one of its handles (1 back, 2 on) of a curve being dragged.
-    Handle { id: u64, anchor: usize, part: u8 },
-    Draw { start: P },
-    Measure { start: P },
+    Handle {
+        id: u64,
+        anchor: usize,
+        part: u8,
+    },
+    Draw {
+        start: P,
+    },
+    Measure {
+        start: P,
+    },
     Zoom(Pos2),
-    DimLabel { index: usize, last: Pos2 },
+    DimLabel {
+        index: usize,
+        last: Pos2,
+    },
     Envelope(usize),
     Guide(usize),
-    Sketch { elem: crate::constraints::Elem, last: P },
+    Sketch {
+        elem: crate::constraints::Elem,
+        last: P,
+    },
     /// A tab of the toolpath form being slid along its shape.
     Tab(usize),
     /// A box drawn with the node tool to pick the curve points inside it.
@@ -126,7 +159,11 @@ pub(crate) fn turned_degrees(centre: P, start: P, now: P, steps: bool) -> f64 {
     let (ax, ay) = (start[0] - centre[0], start[1] - centre[1]);
     let (bx, by) = (now[0] - centre[0], now[1] - centre[1]);
     let degrees = (ax * by - ay * bx).atan2(ax * bx + ay * by).to_degrees();
-    if steps { (degrees / 15.0).round() * 15.0 } else { degrees }
+    if steps {
+        (degrees / 15.0).round() * 15.0
+    } else {
+        degrees
+    }
 }
 
 /// A selection box drawn from right to left also takes what it touches.
@@ -180,10 +217,23 @@ impl App {
         let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let points = [mid, lo, hi, [lo[0], hi[1]], [hi[0], lo[1]], [mid[0], lo[1]], [mid[0], hi[1]], [lo[0], mid[1]], [hi[0], mid[1]]];
-        let names = [crate::i18n::tr("Centre"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Corner"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side"), crate::i18n::tr("Middle of a side")];
+        let names = [
+            crate::i18n::tr("Centre"),
+            crate::i18n::tr("Corner"),
+            crate::i18n::tr("Corner"),
+            crate::i18n::tr("Corner"),
+            crate::i18n::tr("Corner"),
+            crate::i18n::tr("Middle of a side"),
+            crate::i18n::tr("Middle of a side"),
+            crate::i18n::tr("Middle of a side"),
+            crate::i18n::tr("Middle of a side"),
+        ];
         // A point, centre or crossing caught beats a line followed or a line-up.
         let rank = |k: crate::snap::SnapKind| match k {
-            crate::snap::SnapKind::Point | crate::snap::SnapKind::Center | crate::snap::SnapKind::Middle | crate::snap::SnapKind::Crossing => 0,
+            crate::snap::SnapKind::Point
+            | crate::snap::SnapKind::Center
+            | crate::snap::SnapKind::Middle
+            | crate::snap::SnapKind::Crossing => 0,
             _ => 1,
         };
         let mut best: Option<(usize, f64, P, crate::snap::SnapHit, &str)> = None;
@@ -313,7 +363,9 @@ impl App {
         self.undo.truncate(stroke.undo_mark + usize::from(stroke.trimmed > 0));
         if stroke.trimmed > 1 && !self.status.contains(crate::i18n::tr("rule")) {
             self.status = tf!("Trimmed {} sections.", stroke.trimmed);
-        } else if stroke.trimmed > 0 && self.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.") {
+        } else if stroke.trimmed > 0
+            && self.status == crate::i18n::tr("That line doesn't cross anything. Hold Shift and click to delete it.")
+        {
             self.status = crate::i18n::tr("Ready").into();
         }
     }
@@ -469,7 +521,15 @@ impl App {
         }
         let Some((lo, hi)) = self.selected_bbox() else { return Vec::new() };
         let beyond = 17.0;
-        [([lo[0], lo[1]], vec2(-beyond, beyond)), ([hi[0], lo[1]], vec2(beyond, beyond)), ([hi[0], hi[1]], vec2(beyond, -beyond)), ([lo[0], hi[1]], vec2(-beyond, -beyond))].into_iter().map(|(corner, away)| self.to_screen(corner) + away).collect()
+        [
+            ([lo[0], lo[1]], vec2(-beyond, beyond)),
+            ([hi[0], lo[1]], vec2(beyond, beyond)),
+            ([hi[0], hi[1]], vec2(beyond, -beyond)),
+            ([lo[0], hi[1]], vec2(-beyond, -beyond)),
+        ]
+        .into_iter()
+        .map(|(corner, away)| self.to_screen(corner) + away)
+        .collect()
     }
 
     /// What the selection turns about: the middle of what moves with it, unless it has been moved.
@@ -489,10 +549,7 @@ impl App {
         let (w, h) = (((hi[0] - lo[0]) as f32).max(0.01), ((hi[1] - lo[1]) as f32).max(0.01));
         self.scale = (rect.width() * 0.7 / w).min(rect.height() * 0.7 / h);
         let c = rect.center();
-        self.origin = pos2(
-            c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.scale,
-            c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.scale,
-        );
+        self.origin = pos2(c.x - ((lo[0] + hi[0]) / 2.0) as f32 * self.scale, c.y + ((lo[1] + hi[1]) / 2.0) as f32 * self.scale);
         self.auto_fit = false;
     }
 
@@ -563,7 +620,9 @@ impl App {
         let top = Rect::from_min_max(pos2(sheet_rect.left(), full.top()), pos2(sheet_rect.right(), sheet_rect.top()));
         let side = Rect::from_min_max(pos2(full.left(), sheet_rect.top()), pos2(sheet_rect.left(), sheet_rect.bottom()));
         for (rect, vertical, name) in [(top, false, crate::i18n::tr("Top ruler")), (side, true, crate::i18n::tr("Side ruler"))] {
-            let ruler = ui.interact(rect, ui.scope_id().with(name), Sense::drag()).on_hover_text(crate::i18n::tr("Drag onto the sheet to add a guide line"));
+            let ruler = ui
+                .interact(rect, ui.scope_id().with(name), Sense::drag())
+                .on_hover_text(crate::i18n::tr("Drag onto the sheet to add a guide line"));
             crate::ui::label_widget(&ruler, name);
             if ruler.drag_started() {
                 self.checkpoint();
@@ -592,7 +651,10 @@ impl App {
                 self.auto_fit = false;
             }
         }
-        if response.dragged_by(egui::PointerButton::Middle) || response.dragged_by(egui::PointerButton::Secondary) || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary)) {
+        if response.dragged_by(egui::PointerButton::Middle)
+            || response.dragged_by(egui::PointerButton::Secondary)
+            || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
+        {
             self.origin += response.drag_delta();
             self.auto_fit = false;
             return;
@@ -601,10 +663,7 @@ impl App {
             return;
         }
         // A drag is only recognised after some movement, so its start is where the button went down.
-        let press = response
-            .drag_started_by(egui::PointerButton::Primary)
-            .then(|| ui.input(|i| i.pointer.press_origin()))
-            .flatten();
+        let press = response.drag_started_by(egui::PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
 
         let pointer = response.interact_pointer_pos().or(hover);
         if matches!(self.drag, Drag::Guide(_)) {
@@ -902,14 +961,23 @@ impl App {
             let now = self.snapped(self.to_world(p));
             // Sizes dragged go by whole millimetres (sixteenths of an inch), so no 4.973 comes of a
             // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
-            let step = if self.snap_held_off { 0.0 } else if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 0.0625 };
+            let step = if self.snap_held_off {
+                0.0
+            } else if self.doc.job.units == crate::app::Units::Mm {
+                1.0
+            } else {
+                0.0625
+            };
             let whole = |v: f64| if step > 0.0 { ((v / step).round() * step).max(step) } else { v };
             let use_dia = matches!(&self.left, LeftForm::Draw(f) if f.use_dia);
             if let LeftForm::Draw(f) = &mut self.left {
                 let radius = (now[0] - start[0]).hypot(now[1] - start[1]);
                 // A circle's size goes by whole diameters when it is given as a diameter.
                 let radius = if use_dia && f.kind == DrawKind::Circle { whole(radius * 2.0) / 2.0 } else { whole(radius) };
-                let now = [start[0] + whole((now[0] - start[0]).abs()) * (now[0] - start[0]).signum(), start[1] + whole((now[1] - start[1]).abs()) * (now[1] - start[1]).signum()];
+                let now = [
+                    start[0] + whole((now[0] - start[0]).abs()) * (now[0] - start[0]).signum(),
+                    start[1] + whole((now[1] - start[1]).abs()) * (now[1] - start[1]).signum(),
+                ];
                 match f.kind {
                     DrawKind::Rect => {
                         f.c = [(start[0] + now[0]) / 2.0, (start[1] + now[1]) / 2.0];
@@ -1151,7 +1219,8 @@ impl App {
         if let Some(p) = response.hover_pos() {
             use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
             // The sheet's Y goes up: its first corner is bottom left on the screen.
-            let icons = [ResizeNeSw, ResizeNwSe, ResizeNeSw, ResizeNwSe, ResizeVertical, ResizeHorizontal, ResizeVertical, ResizeHorizontal];
+            let icons =
+                [ResizeNeSw, ResizeNwSe, ResizeNeSw, ResizeNwSe, ResizeVertical, ResizeHorizontal, ResizeVertical, ResizeHorizontal];
             if let Some(i) = self.handle_rects().iter().position(|(h, _)| (*h - p).length() < 7.0) {
                 response.ctx.set_cursor_icon(icons[i]);
             } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
@@ -1160,7 +1229,11 @@ impl App {
                 response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
             } else if let Some((_, gap)) = self.text_gap_under(p) {
                 // Between letters or lines of the chosen text: a click there moves them.
-                response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) { ResizeHorizontal } else { ResizeVertical });
+                response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) {
+                    ResizeHorizontal
+                } else {
+                    ResizeVertical
+                });
             }
         }
         // A double click takes in the whole of a piece, without choosing it from the buttons.
@@ -1212,7 +1285,11 @@ impl App {
         if let Some(p) = press {
             // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
             // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-            let handle = self.handle_points().into_iter().enumerate().find(|(i, (corner, _))| (self.to_screen(*corner) + HANDLE_OUT[*i] - p).length() < 7.0);
+            let handle = self
+                .handle_points()
+                .into_iter()
+                .enumerate()
+                .find(|(i, (corner, _))| (self.to_screen(*corner) + HANDLE_OUT[*i] - p).length() < 7.0);
             if let Some((index, (start, anchor))) = handle {
                 self.checkpoint();
                 let orig = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
@@ -1403,7 +1480,13 @@ impl App {
                         // of the person's drawn over 17 m). There the line is drawn in its colour
                         // made readable on that ground, then again in its own colour within the sheet.
                         let reach = pts.iter().fold(Rect::NOTHING, |r, q| r.union(Rect::from_min_max(*q, *q)));
-                        let shape = |stroke: Stroke| if p.closed { Shape::closed_line(pts.clone(), stroke) } else { Shape::line(pts.clone(), stroke) };
+                        let shape = |stroke: Stroke| {
+                            if p.closed {
+                                Shape::closed_line(pts.clone(), stroke)
+                            } else {
+                                Shape::line(pts.clone(), stroke)
+                            }
+                        };
                         if sheet.contains_rect(reach) {
                             painter.add(shape(line));
                         } else {
@@ -1488,10 +1571,18 @@ impl App {
             }
             if matches!(self.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
                 if let Some(at) = ui.ctx().pointer_latest_pos() {
-                    let shown = if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
-                    let r = painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
+                    let shown =
+                        if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
+                    let r =
+                        painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
                     painter.rect_filled(r.expand(4.0), 4.0, theme::CARD());
-                    painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() }, egui::FontId::proportional(12.5), theme::TEXT());
+                    painter.text(
+                        at + vec2(16.0, 18.0),
+                        egui::Align2::LEFT_TOP,
+                        if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() },
+                        egui::FontId::proportional(12.5),
+                        theme::TEXT(),
+                    );
                 }
             }
             let turning = self.rotate_handles();
@@ -1538,7 +1629,11 @@ impl App {
                             crate::bezier::Kind::Smart => {
                                 let d = size + 1.0;
                                 let diamond = vec![at + vec2(0.0, -d), at + vec2(d, 0.0), at + vec2(0.0, d), at + vec2(-d, 0.0)];
-                                painter.add(Shape::convex_polygon(diamond, if picked { Color32::WHITE } else { colour }, if picked { ring } else { Stroke::NONE }));
+                                painter.add(Shape::convex_polygon(
+                                    diamond,
+                                    if picked { Color32::WHITE } else { colour },
+                                    if picked { ring } else { Stroke::NONE },
+                                ));
                             }
                             crate::bezier::Kind::Sharp => {
                                 let r = Rect::from_center_size(at, vec2(size * 1.75, size * 1.75));
@@ -1581,7 +1676,13 @@ impl App {
                     pts.push(at);
                     if let Some(a) = held {
                         let label = self.to_screen(at) + vec2(14.0, -18.0);
-                        painter.text(label, Align2::LEFT_BOTTOM, format!("{}°", crate::toolpath::trim(a)), FontId::proportional(12.0), theme::ACCENT);
+                        painter.text(
+                            label,
+                            Align2::LEFT_BOTTOM,
+                            format!("{}°", crate::toolpath::trim(a)),
+                            FontId::proportional(12.0),
+                            theme::ACCENT,
+                        );
                     }
                 }
                 painter.add(Shape::line(pts.iter().map(|q| self.to_screen(*q)).collect(), preview));
@@ -1741,7 +1842,15 @@ impl App {
             self.drag = drag;
             return;
         };
-        let nearest_tab = |spots: &[P], at: P| spots.iter().enumerate().map(|(i, s)| (i, (s[0] - at[0]).hypot(s[1] - at[1]))).filter(|(_, d)| *d <= reach).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(i, _)| i);
+        let nearest_tab = |spots: &[P], at: P| {
+            spots
+                .iter()
+                .enumerate()
+                .map(|(i, s)| (i, (s[0] - at[0]).hypot(s[1] - at[1])))
+                .filter(|(_, d)| *d <= reach)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(i, _)| i)
+        };
         if let Some(at) = press {
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
                 self.drag = Drag::Tab(i);
@@ -1781,10 +1890,20 @@ impl App {
             if !view.contains(c) {
                 continue;
             }
-            let along = op.paths.iter().filter_map(|path| tab_direction(path, *spot)).min_by(|a, b| a.0.total_cmp(&b.0)).map_or(vec2(1.0, 0.0), |d| vec2(d.1[0] as f32, -d.1[1] as f32));
+            let along = op
+                .paths
+                .iter()
+                .filter_map(|path| tab_direction(path, *spot))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map_or(vec2(1.0, 0.0), |d| vec2(d.1[0] as f32, -d.1[1] as f32));
             let across = vec2(-along.y, along.x);
             let size = half.max(3.0);
-            let corners = [c - along * size - across * 3.0, c + along * size - across * 3.0, c + along * size + across * 3.0, c - along * size + across * 3.0];
+            let corners = [
+                c - along * size - across * 3.0,
+                c + along * size - across * 3.0,
+                c + along * size + across * 3.0,
+                c - along * size + across * 3.0,
+            ];
             painter.add(egui::Shape::convex_polygon(corners.to_vec(), TAB_FILL, Stroke::new(1.0, theme::SHEET_INK)));
         }
     }
@@ -1943,7 +2062,17 @@ impl App {
         let font = FontId::proportional(12.0);
         let text_c = if bottom { theme::SHEET_INK } else { theme::MUTED() };
         let tick_len = |i: i64| -> f32 {
-            if i % 16 == 0 { 10.0 } else if i % 8 == 0 { 8.0 } else if i % 4 == 0 { 6.0 } else if i % 2 == 0 { 4.0 } else { 2.5 }
+            if i % 16 == 0 {
+                10.0
+            } else if i % 8 == 0 {
+                8.0
+            } else if i % 4 == 0 {
+                6.0
+            } else if i % 2 == 0 {
+                4.0
+            } else {
+                2.5
+            }
         };
 
         // The numbers count from the job's origin.
@@ -2152,7 +2281,11 @@ impl App {
                     [x, y] => [*x, *y],
                     [d] => {
                         let len = so_far[0].hypot(so_far[1]);
-                        if len > 1e-12 { [so_far[0] / len * d, so_far[1] / len * d] } else { [*d, 0.0] }
+                        if len > 1e-12 {
+                            [so_far[0] / len * d, so_far[1] / len * d]
+                        } else {
+                            [*d, 0.0]
+                        }
                     }
                     _ => so_far,
                 };
@@ -2171,7 +2304,11 @@ impl App {
                     [d] => {
                         let (dx, dy) = (now[0] - start[0], now[1] - start[1]);
                         let len = dx.hypot(dy);
-                        if len > 1e-12 { [start[0] + dx / len * d, start[1] + dy / len * d] } else { [start[0] + d, start[1]] }
+                        if len > 1e-12 {
+                            [start[0] + dx / len * d, start[1] + dy / len * d]
+                        } else {
+                            [start[0] + d, start[1]]
+                        }
                     }
                     _ => now,
                 };
@@ -2274,7 +2411,11 @@ mod zoom_tests {
 fn luminance(c: Color32) -> f32 {
     let lin = |v: u8| {
         let v = v as f32 / 255.0;
-        if v <= 0.039_28 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        if v <= 0.039_28 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }

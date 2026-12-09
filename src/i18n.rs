@@ -134,7 +134,11 @@ macro_rules! tf {
 
 /// The language to start in when none has been chosen: the computer's, if there's a wording for it.
 pub fn of_this_computer() -> Lang {
-    if computer_is_french() { Lang::French } else { Lang::English }
+    if computer_is_french() {
+        Lang::French
+    } else {
+        Lang::English
+    }
 }
 
 #[cfg(windows)]
@@ -188,9 +192,18 @@ mod tests {
     fn what_was_filled_in_goes_to_the_right_blanks() {
         set_language(Lang::French);
         assert_eq!(fill("Could not read {}: {e}", "Could not read a.svg: gone".into()), "Impossible de lire a.svg : gone");
-        assert_eq!(fill("Loaded {added}. These couldn't be read:\n{}", "Loaded 2. These couldn't be read:\nb.pp".into()), "2 chargé(s). Ceux-ci n'ont pas pu être lus :\nb.pp");
+        assert_eq!(
+            fill("Loaded {added}. These couldn't be read:\n{}", "Loaded 2. These couldn't be read:\nb.pp".into()),
+            "2 chargé(s). Ceux-ci n'ont pas pu être lus :\nb.pp"
+        );
         // A named blank can change places.
-        assert_eq!(fill("Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.", "Moved the selection by 1 mm. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.".into()), "Sélection déplacée de 1 mm. Maj : x10, Ctrl : x100, Alt : x0,1, Ctrl+Maj : distance fixe.");
+        assert_eq!(
+            fill(
+                "Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.",
+                "Moved the selection by 1 mm. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.".into()
+            ),
+            "Sélection déplacée de 1 mm. Maj : x10, Ctrl : x100, Alt : x0,1, Ctrl+Maj : distance fixe."
+        );
         assert_eq!(tr("Save"), "Enregistrer");
         assert_eq!(tr("Nothing like this is in the table"), "Nothing like this is in the table");
         set_language(Lang::English);

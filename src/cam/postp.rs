@@ -93,7 +93,8 @@ fn parse_substitutions(text: &str) -> Vec<(char, char)> {
     let mut chars: Vec<char> = Vec::new();
     let mut rest = text.as_str();
     while let Some(c) = rest.chars().next() {
-        let code = rest.strip_prefix('[').and_then(|r| r.split_once(']')).and_then(|(n, after)| n.trim().parse::<u8>().ok().map(|n| (n, after)));
+        let code =
+            rest.strip_prefix('[').and_then(|r| r.split_once(']')).and_then(|(n, after)| n.trim().parse::<u8>().ok().map(|n| (n, after)));
         if let Some((n, after)) = code {
             chars.push(n as char);
             rest = after;
@@ -109,7 +110,11 @@ fn parse_substitutions(text: &str) -> Vec<(char, char)> {
 /// nothing in it there is still one line, empty.
 fn note_lines(text: &str) -> Vec<&str> {
     let lines: Vec<&str> = text.split('\n').map(|l| l.split('\r').next().unwrap_or("")).filter(|l| !l.is_empty()).collect();
-    if lines.is_empty() { vec![""] } else { lines }
+    if lines.is_empty() {
+        vec![""]
+    } else {
+        lines
+    }
 }
 
 fn parse_line_ending(text: &str) -> String {
@@ -131,13 +136,7 @@ fn unquote(text: &str) -> String {
     t.strip_prefix('"').and_then(|s| s.strip_suffix('"')).unwrap_or(t).to_string()
 }
 
-const SETTINGS_WITHOUT_EFFECT: [&str; 5] = [
-    "DIRECT_OUTPUT",
-    "ROTARY_WRAP_X",
-    "ROTARY_WRAP_Y",
-    "LASER_MODE",
-    "SPINDLE_CONTROL",
-];
+const SETTINGS_WITHOUT_EFFECT: [&str; 5] = ["DIRECT_OUTPUT", "ROTARY_WRAP_X", "ROTARY_WRAP_Y", "LASER_MODE", "SPINDLE_CONTROL"];
 
 impl PostDef {
     /// Without this section, a second tool in the same file would never be asked for.
@@ -149,11 +148,9 @@ impl PostDef {
     /// an arc without a proper centre would send the machine somewhere else entirely.
     pub fn can_write_arcs(&self) -> bool {
         let names = ["FIRST_CW_ARC_MOVE", "CW_ARC_MOVE", "FIRST_CCW_ARC_MOVE", "CCW_ARC_MOVE"];
-        let centres_known = names
-            .iter()
-            .filter_map(|n| self.blocks.get(*n))
-            .flatten()
-            .all(|line| tokens_in(line).iter().all(|t| !matches!(t.as_str(), "I" | "J" | "IA" | "JA" | "R") || self.formats.contains_key(t)));
+        let centres_known = names.iter().filter_map(|n| self.blocks.get(*n)).flatten().all(|line| {
+            tokens_in(line).iter().all(|t| !matches!(t.as_str(), "I" | "J" | "IA" | "JA" | "R") || self.formats.contains_key(t))
+        });
         centres_known && names[..2].iter().any(|n| self.blocks.contains_key(*n)) && names[2..].iter().any(|n| self.blocks.contains_key(*n))
     }
 
@@ -314,8 +311,51 @@ fn tokens_in(line: &str) -> Vec<String> {
 fn is_known_field(token: &str) -> bool {
     matches!(
         token,
-        "I" | "J" | "IA" | "JA" | "R" | "X" | "Y" | "Z" | "XH" | "YH" | "ZH" | "F" | "FC" | "FP" | "S" | "N" | "T" | "SAFEZ" | "DWELL" | "XMIN" | "XMAX" | "YMIN" | "YMAX" | "ZMIN" | "ZMAX" | "XLENGTH" | "YLENGTH" | "ZLENGTH"
-            | "TP_FILENAME" | "TP_DIR" | "TP_EXT" | "PATHNAME" | "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" | "TOOLNAME" | "TOOL_NAME" | "TOOL_DIAMETER" | "DATE" | "TIME" | "PRODUCT" | "FILE_NOTES" | "TOOLPATH_NOTES" | "TOOL_NOTES" | "UNITS" | "UNIT_CODE" | "G64"
+        "I" | "J"
+            | "IA"
+            | "JA"
+            | "R"
+            | "X"
+            | "Y"
+            | "Z"
+            | "XH"
+            | "YH"
+            | "ZH"
+            | "F"
+            | "FC"
+            | "FP"
+            | "S"
+            | "N"
+            | "T"
+            | "SAFEZ"
+            | "DWELL"
+            | "XMIN"
+            | "XMAX"
+            | "YMIN"
+            | "YMAX"
+            | "ZMIN"
+            | "ZMAX"
+            | "XLENGTH"
+            | "YLENGTH"
+            | "ZLENGTH"
+            | "TP_FILENAME"
+            | "TP_DIR"
+            | "TP_EXT"
+            | "PATHNAME"
+            | "TOOLPATH_NAME"
+            | "TOOLPATHS_OUTPUT"
+            | "TOOLNAME"
+            | "TOOL_NAME"
+            | "TOOL_DIAMETER"
+            | "DATE"
+            | "TIME"
+            | "PRODUCT"
+            | "FILE_NOTES"
+            | "TOOLPATH_NOTES"
+            | "TOOL_NOTES"
+            | "UNITS"
+            | "UNIT_CODE"
+            | "G64"
     )
 }
 
@@ -461,11 +501,23 @@ impl Writer<'_> {
             "DATE" => self.job.date.clone(),
             "TIME" => self.job.time.clone(),
             "PRODUCT" => "Burin".to_string(),
-            "UNITS" => if self.job.metric { "mm".to_string() } else { "inch".to_string() },
+            "UNITS" => {
+                if self.job.metric {
+                    "mm".to_string()
+                } else {
+                    "inch".to_string()
+                }
+            }
             // Burin's own fields: LinuxCNC's corner tolerance, when asked for in Machine files,
             "G64" => self.job.blend.map_or(String::new(), |p| format!("G64 P{p:.4}")),
             // and the code that sets the file's unit, for files written in the job's.
-            "UNIT_CODE" => if self.job.metric { "G21".to_string() } else { "G20".to_string() },
+            "UNIT_CODE" => {
+                if self.job.metric {
+                    "G21".to_string()
+                } else {
+                    "G20".to_string()
+                }
+            }
             _ => String::new(),
         };
         self.substituted(&text)
@@ -482,7 +534,11 @@ impl Writer<'_> {
     fn note(&self, text: &str) -> String {
         let line = note_lines(text).get(self.note_line).copied().unwrap_or("");
         let done = self.substituted(line);
-        if self.def.substitute.is_empty() { done.replace('(', "[").replace(')', "]") } else { done }
+        if self.def.substitute.is_empty() {
+            done.replace('(', "[").replace(')', "]")
+        } else {
+            done
+        }
     }
 
     /// How many times a line of the file has to be written, for the notes in it.
@@ -828,7 +884,14 @@ begin FOOTER
     fn moves() -> Vec<Move> {
         let r = |p| Move { p, rapid: true, join: false };
         let f = |p| Move { p, rapid: false, join: false };
-        vec![r([0.0, 0.0, 20.0]), r([10.0, 5.0, 5.0]), f([10.0, 5.0, -2.0]), f([20.0, 5.0, -2.0]), f([20.0, 15.0, -2.0]), r([20.0, 15.0, 5.0])]
+        vec![
+            r([0.0, 0.0, 20.0]),
+            r([10.0, 5.0, 5.0]),
+            f([10.0, 5.0, -2.0]),
+            f([20.0, 5.0, -2.0]),
+            f([20.0, 15.0, -2.0]),
+            r([20.0, 15.0, 5.0]),
+        ]
     }
 
     fn lines(text: &str) -> Vec<String> {
@@ -855,7 +918,8 @@ begin FOOTER
         let text = "POST_NAME = \"x\"\nFILE_EXTENSION = \"nc\"\nbegin HEADER\n\"([FILE_NOTES])\"\n\"[TOOL_NOTES]!\"\n\"<[TOOLPATH_NOTES]>\"\n\"G0 X1\"\nbegin RAPID_MOVE\n\"G0\"\nbegin FEED_MOVE\n\"G1\"\nbegin FOOTER\n\"M30\"\n";
         let tool = crate::toolpath::Tool { notes: "One\nTwo".into(), ..crate::toolpath::default_tools().remove(0) };
         let moves = [Move { p: [0.0, 0.0, 5.0], rapid: true, join: false }];
-        let paths = [PostPath { name: "a", tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "Climb (careful)\nThen clean", slow: None }];
+        let paths =
+            [PostPath { name: "a", tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "Climb (careful)\nThen clean", slow: None }];
         let written = |def: &PostDef, notes: &str| render(def, &paths, &PostJob { notes, ..job() }, None);
 
         // No list in the file: brackets still can't end the comment early.
@@ -889,7 +953,12 @@ begin FOOTER
     fn a_file_is_written_the_way_the_blocks_say() {
         let t = mm_tool();
         let m = moves();
-        let text = render(&def(), &[PostPath { name: "Profile 1", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), None);
+        let text = render(
+            &def(),
+            &[PostPath { name: "Profile 1", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }],
+            &job(),
+            None,
+        );
         let l = lines(&text);
         assert_eq!(l[0], "( plate.tap by Burin )");
         // The file's SUBSTITUTE keeps the brackets in a tool's name from closing the comment early.
@@ -940,8 +1009,13 @@ begin FOOTER
     #[test]
     fn dwell_is_written_at_the_bottom_of_a_hole() {
         let t = mm_tool();
-        let m = vec![Move { p: [5.0, 5.0, 5.0], rapid: true, join: false }, Move { p: [5.0, 5.0, -3.0], rapid: false, join: false }, Move { p: [5.0, 5.0, 5.0], rapid: true, join: false }];
-        let text = render(&def(), &[PostPath { name: "d", tool: &t, moves: &m, dwell: 0.25, steps: None, notes: "", slow: None }], &job(), None);
+        let m = vec![
+            Move { p: [5.0, 5.0, 5.0], rapid: true, join: false },
+            Move { p: [5.0, 5.0, -3.0], rapid: false, join: false },
+            Move { p: [5.0, 5.0, 5.0], rapid: true, join: false },
+        ];
+        let text =
+            render(&def(), &[PostPath { name: "d", tool: &t, moves: &m, dwell: 0.25, steps: None, notes: "", slow: None }], &job(), None);
         assert!(text.contains("G4 P0.25"), "{text}");
     }
 
@@ -1033,7 +1107,11 @@ begin FOOTER
         assert!(!plain.contains("G3"));
         // Without a way to write the centres, it stays with straight moves.
         assert!(!render(&def(), &path, &job(), Some(0.012)).contains(" G3 "));
-        let with_centres = SAMPLE.replacen("begin FIRST_CW_ARC_MOVE", "VAR ARC_CENTRE_I_INC_POSITION = [I|A|I|1.0|3]\nVAR ARC_CENTRE_J_INC_POSITION = [J|A|J|1.0|3]\n\nbegin FIRST_CW_ARC_MOVE", 1);
+        let with_centres = SAMPLE.replacen(
+            "begin FIRST_CW_ARC_MOVE",
+            "VAR ARC_CENTRE_I_INC_POSITION = [I|A|I|1.0|3]\nVAR ARC_CENTRE_J_INC_POSITION = [J|A|J|1.0|3]\n\nbegin FIRST_CW_ARC_MOVE",
+            1,
+        );
         let d = PostDef::parse(&with_centres, &|_| None).unwrap();
         assert!(d.formats.contains_key("I"), "{:?}", d.formats.keys());
         let text = render(&d, &path, &job(), Some(0.012));
@@ -1050,7 +1128,8 @@ begin FOOTER
         let d = PostDef::parse(&no_arcs, &|_| None).unwrap();
         let t = mm_tool();
         let m = circle_moves();
-        let text = render(&d, &[PostPath { name: "p", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), Some(0.012));
+        let text =
+            render(&d, &[PostPath { name: "p", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), Some(0.012));
         assert!(!text.contains(" G2 ") && !text.contains(" G3 "), "{text}");
     }
 
@@ -1075,12 +1154,24 @@ begin FOOTER
         d.blocks.insert("HEADER".to_string(), vec!["HEAD".to_string()]);
         d.blocks.insert("FOOTER".to_string(), vec!["FOOT".to_string()]);
         let m = |p: [f64; 3], rapid: bool| Move { p, rapid, join: false };
-        let one = vec![m([10.0, 0.0, 5.0], true), m([20.0, 0.0, 5.0], true), m([20.0, 0.0, -2.0], false), m([30.0, 0.0, -2.0], false), m([40.0, 0.0, -2.0], false), m([40.0, 0.0, 5.0], true)];
+        let one = vec![
+            m([10.0, 0.0, 5.0], true),
+            m([20.0, 0.0, 5.0], true),
+            m([20.0, 0.0, -2.0], false),
+            m([30.0, 0.0, -2.0], false),
+            m([40.0, 0.0, -2.0], false),
+            m([40.0, 0.0, 5.0], true),
+        ];
         let (t, mut other) = (mm_tool(), mm_tool());
         other.number += 1;
         let path = |tool, moves| PostPath { name: "P", tool, moves, dwell: 0.0, steps: None, notes: "", slow: None };
         let text = render(&d, &[path(&t, &one), path(&t, &one), path(&other, &one)], &job(), None);
-        let blocks: Vec<String> = text.lines().map(|l| l.split_whitespace().next().unwrap_or("").trim_end_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '-').to_string()).collect();
+        let blocks: Vec<String> = text
+            .lines()
+            .map(|l| {
+                l.split_whitespace().next().unwrap_or("").trim_end_matches(|c: char| c.is_ascii_digit() || c == '.' || c == '-').to_string()
+            })
+            .collect();
         let first = ["HEAD", "INIT", "X", "RATE", "DOWN", "RATE", "G", "X", "UP"];
         assert!(blocks[..9].iter().zip(first).all(|(b, f)| b.starts_with(f)), "{text}");
         // The next toolpath starts over with the first block, and repeats what the last one set.
@@ -1100,7 +1191,9 @@ begin FOOTER
         let t = mm_tool();
         let mut d = def();
         d.blocks.insert("PLUNGE_MOVE".to_string(), vec!["DOWN [Z]".to_string()]);
-        let text = |d: &PostDef| render(d, &[PostPath { name: "P", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), None);
+        let text = |d: &PostDef| {
+            render(d, &[PostPath { name: "P", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), None)
+        };
         assert_eq!(text(&d).lines().filter(|l| l.contains("DOWN")).count(), 1, "fast to just above, by default");
         d.rapid_plunge = false;
         assert_eq!(text(&d).lines().filter(|l| l.contains("DOWN")).count(), 2, "{}", text(&d));

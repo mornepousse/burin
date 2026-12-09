@@ -35,7 +35,8 @@ impl Class {
         let near = |a: f64, b: f64| (a - b).abs() <= tol;
         match (self, other) {
             (Class::Circle { d: a }, Class::Circle { d: b }) => near(*a, *b),
-            (Class::Rectangle { w: a, h: b }, Class::Rectangle { w: c, h: d }) | (Class::Other { w: a, h: b }, Class::Other { w: c, h: d }) => near(*a, *c) && near(*b, *d),
+            (Class::Rectangle { w: a, h: b }, Class::Rectangle { w: c, h: d })
+            | (Class::Other { w: a, h: b }, Class::Other { w: c, h: d }) => near(*a, *c) && near(*b, *d),
             _ => false,
         }
     }
@@ -133,12 +134,9 @@ impl App {
                 *p = [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
             }
             v.prim = match v.prim {
-                Prim::Rect { c, w: pw, h: ph, corner } => Prim::Rect {
-                    c: [at[0] + (c[0] - at[0]) * sx, at[1] + (c[1] - at[1]) * sy],
-                    w: pw * sx,
-                    h: ph * sy,
-                    corner,
-                },
+                Prim::Rect { c, w: pw, h: ph, corner } => {
+                    Prim::Rect { c: [at[0] + (c[0] - at[0]) * sx, at[1] + (c[1] - at[1]) * sy], w: pw * sx, h: ph * sy, corner }
+                }
                 _ => Prim::Free,
             };
             changed += 1;
@@ -150,7 +148,13 @@ impl App {
     /// The toolpaths whose shapes have changed, each with its settings and its shapes as they are now.
     pub(crate) fn follow_tasks(&mut self) -> Vec<crate::recalc::Task> {
         // Shapes chosen by filter are chosen afresh, in case the drawing has changed.
-        let chosen: Vec<(usize, Vec<u64>)> = self.doc.toolpaths.iter().enumerate().filter_map(|(i, t)| t.op.selector.as_ref().map(|f| (i, self.filter_ids(f, t.op.tool.dia)))).collect();
+        let chosen: Vec<(usize, Vec<u64>)> = self
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter_map(|(i, t)| t.op.selector.as_ref().map(|f| (i, self.filter_ids(f, t.op.tool.dia))))
+            .collect();
         for (i, ids) in chosen {
             self.doc.toolpaths[i].op.source = ids;
         }
@@ -304,7 +308,9 @@ mod tests {
     fn mixed_selection_changes_each_kind_by_its_own_field() {
         let mut a = app();
         let h = hole(&mut a, [1.0, 1.0], 0.16);
-        let r = a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 2.0, h: 1.0, corner: 0.0 });
+        let r = a
+            .doc
+            .add_vector(vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 2.0, h: 1.0, corner: 0.0 });
         a.selected = vec![h, r];
         a.resize_each(Some(0.3), Some(4.0), None, Datum::Centre);
         let (lo, hi) = geom::bbox(&a.doc.vectors[1].paths).unwrap();

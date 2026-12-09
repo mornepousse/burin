@@ -43,11 +43,8 @@ fn inside_profile_stays_inside_and_directions_follow_climb() {
     }
     // Climb inside runs counter-clockwise; outside runs clockwise.
     let area_of = |o: &Op| {
-        let c: Vec<P> = cuts(&generate(o, M, &J, None).unwrap())
-            .iter()
-            .filter(|p| (p[2] + 0.125).abs() < 1e-9)
-            .map(|p| [p[0], p[1]])
-            .collect();
+        let c: Vec<P> =
+            cuts(&generate(o, M, &J, None).unwrap()).iter().filter(|p| (p[2] + 0.125).abs() < 1e-9).map(|p| [p[0], p[1]]).collect();
         signed_area(&c)
     };
     assert!(area_of(&o) > 0.0);
@@ -125,11 +122,8 @@ fn a_deep_flute_takes_several_passes() {
     let mut o = flute_op(FluteEnds::Both);
     o.tool.pass_depth = 0.1;
     let moves = generate(&o, M, &J, None).unwrap();
-    let lowest_per_pass: Vec<f64> = moves
-        .split(|m| m.rapid)
-        .filter(|run| !run.is_empty())
-        .map(|run| run.iter().map(|m| m.p[2]).fold(0.0, f64::min))
-        .collect();
+    let lowest_per_pass: Vec<f64> =
+        moves.split(|m| m.rapid).filter(|run| !run.is_empty()).map(|run| run.iter().map(|m| m.p[2]).fold(0.0, f64::min)).collect();
     assert_eq!(lowest_per_pass.len(), 2, "{lowest_per_pass:?}");
     assert!((lowest_per_pass[0] + 0.1).abs() < 1e-9 && (lowest_per_pass[1] + 0.2).abs() < 1e-9, "{lowest_per_pass:?}");
 }
@@ -215,7 +209,10 @@ fn drill_comes_down_fast_to_the_plunge_gap() {
         let moves = generate(&o, m, &J, None).unwrap();
         // No hole is drilled at the plunge rate from the safe height.
         assert!(moves.windows(2).all(|w| w[1].rapid || w[0].p[2] < 1.0 - 1e-9), "peck {peck}: a slow move from the safe height");
-        assert!(moves.windows(2).any(|w| w[0].rapid && !w[1].rapid && (w[0].p[2] - 0.05).abs() < 1e-9), "peck {peck}: drills from the plunge gap");
+        assert!(
+            moves.windows(2).any(|w| w[0].rapid && !w[1].rapid && (w[0].p[2] - 0.05).abs() < 1e-9),
+            "peck {peck}: drills from the plunge gap"
+        );
     }
 }
 
@@ -232,11 +229,14 @@ fn vcarve_with_an_end_mill_follows_the_outline_once_at_the_flat_depth() {
     assert!(cut.iter().all(|p| (p[2] + 0.1).abs() < 1e-9), "all at the flat depth");
     let r = o.tool.dia / 2.0;
     // On the ring one radius inside the rectangle.
-    assert!(cut.iter().all(|p| {
-        let (dx, dy) = ((p[0] - 5.0).abs(), (p[1] - 5.0).abs());
-        
-        ((dx - (1.0 - r)).abs() < 0.01 && dy <= 0.5 - r + 0.01) || ((dy - (0.5 - r)).abs() < 0.01 && dx <= 1.0 - r + 0.01)
-    }), "on the ring a radius inside");
+    assert!(
+        cut.iter().all(|p| {
+            let (dx, dy) = ((p[0] - 5.0).abs(), (p[1] - 5.0).abs());
+
+            ((dx - (1.0 - r)).abs() < 0.01 && dy <= 0.5 - r + 0.01) || ((dy - (0.5 - r)).abs() < 0.01 && dx <= 1.0 - r + 0.01)
+        }),
+        "on the ring a radius inside"
+    );
     assert_eq!(m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count(), 1, "one trace, one lift");
 }
 
@@ -278,7 +278,8 @@ fn vcarve_with_an_end_mill_clears_the_flat_when_asked() {
     let expected = ((2.0 - o.tool.dia / 2.0) / step).ceil() as usize;
     assert!(rings >= expected.max(2) - 1 && rings <= expected + 1, "{rings} rings, about {expected}");
     // The innermost cut comes within a stepover of the middle.
-    let nearest = moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| (m.p[0] - 5.0).abs().max((m.p[1] - 5.0).abs())).fold(f64::MAX, f64::min);
+    let nearest =
+        moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| (m.p[0] - 5.0).abs().max((m.p[1] - 5.0).abs())).fold(f64::MAX, f64::min);
     assert!(nearest <= step + 1e-6, "{nearest}");
 }
 
@@ -340,7 +341,10 @@ fn a_round_pocket_ends_with_a_plunge_in_its_middle() {
     let last = cuts.last().unwrap();
     assert!((last.p[0] - 20.0).hypot(last.p[1] - 20.0) < 0.1, "it ends in the middle: {:?}", last.p);
     // Reached by a lift: the move down into the middle comes straight from above it.
-    let down = moves.iter().position(|m| std::ptr::eq(m, *cuts.iter().rev().find(|m| (m.p[0] - 20.0).hypot(m.p[1] - 20.0) < 0.1 && !m.rapid).unwrap())).unwrap();
+    let down = moves
+        .iter()
+        .position(|m| std::ptr::eq(m, *cuts.iter().rev().find(|m| (m.p[0] - 20.0).hypot(m.p[1] - 20.0) < 0.1 && !m.rapid).unwrap()))
+        .unwrap();
     assert!(moves[..down].iter().rev().take_while(|m| !m.rapid).all(|m| (m.p[0] - 20.0).hypot(m.p[1] - 20.0) < 0.1), "a plunge of its own");
     // The rings come first and cut nothing near the middle.
     let first = cuts.first().unwrap();
@@ -418,7 +422,9 @@ fn a_ball_nose_carves_down_to_its_radius_and_clears_the_rest_there() {
     let deepest = cuts.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((deepest + 1.0).abs() < 1e-6, "no deeper than the ball: {deepest}");
     // Rings 0.2 apart at the full depth: a square ring a step inside the first.
-    let ring = |inset: f64| cuts.iter().any(|p| (p[2] + 1.0).abs() < 1e-6 && ((p[0] - 15.0).abs().max((p[1] - 15.0).abs()) - (3.0 - inset)).abs() < 0.05);
+    let ring = |inset: f64| {
+        cuts.iter().any(|p| (p[2] + 1.0).abs() < 1e-6 && ((p[0] - 15.0).abs().max((p[1] - 15.0).abs()) - (3.0 - inset)).abs() < 0.05)
+    };
     assert!(ring(1.0) && ring(1.2) && ring(1.4), "rings at 1.0, 1.2, 1.4 in");
     // Into the corners, coming up the ball's curve.
     let corner = cuts.iter().map(|p| (p[0] - 12.0).hypot(p[1] - 12.0)).fold(f64::MAX, f64::min);
@@ -547,7 +553,11 @@ fn three_d_rest_finishing_works_only_where_the_larger_tool_couldnt_reach() {
     assert!(rest.len() * 5 < whole.len(), "far less than the whole: {} of {}", rest.len(), whole.len());
     // Only along the groove, its half width and the tool's radius around it, and a cell or two.
     let reach = 0.06 + 0.0625 / 2.0 + 2.0 * model.cell;
-    assert!(rest.iter().all(|p| (p[1] - 5.0).abs() <= reach + 1e-9), "{:?}", rest.iter().map(|p| p[1]).fold(0.0, |m: f64, y| m.max((y - 5.0).abs())));
+    assert!(
+        rest.iter().all(|p| (p[1] - 5.0).abs() <= reach + 1e-9),
+        "{:?}",
+        rest.iter().map(|p| p[1]).fold(0.0, |m: f64, y| m.max((y - 5.0).abs()))
+    );
     // And down to its bottom, 0.2 below the flat, where the larger ball reaches 0.007 at most.
     let lowest = rest.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((lowest + 0.2).abs() < 0.01, "{lowest}");
@@ -570,7 +580,12 @@ fn spread_tabs_keep_off_corners_and_curves() {
     for (s, want) in moved.iter().zip(even) {
         assert!((s - want).abs() <= 1.5 + 1e-9, "{s} vs {want}");
     }
-    let circle: Vec<P> = (0..72).map(|k| { let a = k as f64 * std::f64::consts::TAU / 72.0; [5.0 * a.cos(), 5.0 * a.sin()] }).collect();
+    let circle: Vec<P> = (0..72)
+        .map(|k| {
+            let a = k as f64 * std::f64::consts::TAU / 72.0;
+            [5.0 * a.cos(), 5.0 * a.sin()]
+        })
+        .collect();
     let round = std::f64::consts::TAU * 5.0;
     let spots = [round / 8.0, round * 3.0 / 8.0];
     assert_eq!(off_corners(&circle, round, &spots, 0.5, 0.25), spots.to_vec(), "a circle keeps them");
@@ -684,8 +699,10 @@ fn a_thread_is_milled_a_pitch_a_turn() {
     assert!(((b[2] - a[2]) - o.thread_pitch / 4.0).abs() < 1e-9, "up a quarter of the pitch");
     // Left-hand: the other way round.
     o.thread_left = true;
-    let left: Vec<[f64; 3]> = generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && (dist(&m.p) - 0.15).abs() < 1e-9).map(|m| m.p).collect();
-    let turned = ((left[18][1] - 5.0).atan2(left[18][0] - 5.0) - (left[0][1] - 5.0).atan2(left[0][0] - 5.0)).rem_euclid(std::f64::consts::TAU);
+    let left: Vec<[f64; 3]> =
+        generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && (dist(&m.p) - 0.15).abs() < 1e-9).map(|m| m.p).collect();
+    let turned =
+        ((left[18][1] - 5.0).atan2(left[18][0] - 5.0) - (left[0][1] - 5.0).atan2(left[0][0] - 5.0)).rem_euclid(std::f64::consts::TAU);
     assert!((turned - 3.0 * std::f64::consts::FRAC_PI_2).abs() < 1e-6, "clockwise: {turned}");
     // A tool too wide for the hole is refused with the size it needs.
     o.tool.dia = 0.5;
@@ -728,10 +745,7 @@ fn gcode_uses_units_origin_and_z_shift() {
 #[test]
 fn estimate_counts_feed_and_rapid() {
     let t = tool("End Mill (0.25 inch)");
-    let m = [
-        Move { p: [0.0, 0.0, 0.0], rapid: true, join: false },
-        Move { p: [100.0, 0.0, 0.0], rapid: false, join: false },
-    ];
+    let m = [Move { p: [0.0, 0.0, 0.0], rapid: true, join: false }, Move { p: [100.0, 0.0, 0.0], rapid: false, join: false }];
     // One minute of cutting counts double.
     assert!((estimate_seconds(&m, &t, 200.0, 0.0) - 120.0).abs() < 1e-6);
     let feed = t.feed;
@@ -755,10 +769,12 @@ fn estimate_counts_feed_and_rapid() {
 #[test]
 fn a_curved_strip_pocket_keeps_off_the_walls_and_lifts_once_per_depth() {
     let (c, outer, inner) = ([5.0, 1.0], 4.0, 3.0);
-    let mut pts: Vec<P> = (0..=72).map(|i| {
-        let a = std::f64::consts::PI * i as f64 / 72.0;
-        [c[0] + outer * a.cos(), c[1] + outer * a.sin()]
-    }).collect();
+    let mut pts: Vec<P> = (0..=72)
+        .map(|i| {
+            let a = std::f64::consts::PI * i as f64 / 72.0;
+            [c[0] + outer * a.cos(), c[1] + outer * a.sin()]
+        })
+        .collect();
     pts.extend((0..=72).rev().map(|i| {
         let a = std::f64::consts::PI * i as f64 / 72.0;
         [c[0] + inner * a.cos(), c[1] + inner * a.sin()]
@@ -839,10 +855,20 @@ fn a_second_raster_crosses_the_first() {
     let once = generate(&o, M, &J, None).unwrap();
     o.raster_second = true;
     let twice = generate(&o, M, &J, None).unwrap();
-    let long = |m: &[Move], along_x: bool| m.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < 0.0 && {
-        let (dx, dy) = ((w[1].p[0] - w[0].p[0]).abs(), (w[1].p[1] - w[0].p[1]).abs());
-        if along_x { dx > 1.0 && dy < 1e-9 } else { dy > 1.0 && dx < 1e-9 }
-    }).count();
+    let long = |m: &[Move], along_x: bool| {
+        m.windows(2)
+            .filter(|w| {
+                !w[1].rapid && w[1].p[2] < 0.0 && {
+                    let (dx, dy) = ((w[1].p[0] - w[0].p[0]).abs(), (w[1].p[1] - w[0].p[1]).abs());
+                    if along_x {
+                        dx > 1.0 && dy < 1e-9
+                    } else {
+                        dy > 1.0 && dx < 1e-9
+                    }
+                }
+            })
+            .count()
+    };
     assert_eq!(long(&once, false), 0, "one raster: rows along X only");
     assert!(long(&twice, false) >= 4, "the second raster runs along Y");
     assert_eq!(long(&twice, true), long(&once, true), "the first rows are unchanged");
@@ -853,7 +879,12 @@ fn a_second_raster_crosses_the_first() {
     let first_y = at.windows(2).position(|w| (w[1].p[1] - w[0].p[1]).abs() > 1.0 && (w[1].p[0] - w[0].p[0]).abs() < 1e-9).unwrap();
     assert!(last_x < first_y, "the rows across come after the first rows");
     let r = o.tool.dia / 2.0;
-    let over = |m: &[Move]| m.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| ((m.p[0] - 5.0).abs() - (1.5 - r)).max((m.p[1] - 5.0).abs() - (1.0 - r))).fold(f64::MIN, f64::max);
+    let over = |m: &[Move]| {
+        m.iter()
+            .filter(|m| !m.rapid && m.p[2] < 0.0)
+            .map(|m| ((m.p[0] - 5.0).abs() - (1.5 - r)).max((m.p[1] - 5.0).abs() - (1.0 - r)))
+            .fold(f64::MIN, f64::max)
+    };
     assert!(over(&twice) <= over(&once).max(0.0) + 1e-6, "no closer to the wall than the first rows go");
 }
 
@@ -865,9 +896,9 @@ fn pocket_raster_at_an_angle_stays_in_the_shape() {
     o.profile_pass = ProfilePass::None;
     let cut = cuts(&generate(&o, M, &J, None).unwrap());
     assert!(cut.iter().filter(|p| p[2] < 0.0).all(|p| (p[0] - 5.0).abs() < 1.38 && (p[1] - 5.0).abs() < 1.38));
-    let near_middle = cut.windows(2).any(|w| {
-        w[0][2] < 0.0 && w[1][2] < 0.0 && crate::geom::dist2_seg([5.0, 5.0], [w[0][0], w[0][1]], [w[1][0], w[1][1]]) < 0.04
-    });
+    let near_middle = cut
+        .windows(2)
+        .any(|w| w[0][2] < 0.0 && w[1][2] < 0.0 && crate::geom::dist2_seg([5.0, 5.0], [w[0][0], w[0][1]], [w[1][0], w[1][1]]) < 0.04);
     assert!(near_middle, "a raster row crosses the middle");
 }
 
@@ -940,7 +971,20 @@ fn raster_rows_follow_the_edge_to_the_next_row() {
 fn ring_pockets_finish_a_branch_before_lifting_to_the_next() {
     // Two squares joined by a neck: inside, the rings split in two. Cut level by level the tool
     // would lift at every level to cross the neck; branch by branch, once per depth.
-    let shape = Path::closed(vec![[0.0, 0.0], [30.0, 0.0], [30.0, 12.5], [40.0, 12.5], [40.0, 0.0], [70.0, 0.0], [70.0, 30.0], [40.0, 30.0], [40.0, 17.5], [30.0, 17.5], [30.0, 30.0], [0.0, 30.0]]);
+    let shape = Path::closed(vec![
+        [0.0, 0.0],
+        [30.0, 0.0],
+        [30.0, 12.5],
+        [40.0, 12.5],
+        [40.0, 0.0],
+        [70.0, 0.0],
+        [70.0, 30.0],
+        [40.0, 30.0],
+        [40.0, 17.5],
+        [30.0, 17.5],
+        [30.0, 30.0],
+        [0.0, 30.0],
+    ]);
     let o = op(OpKind::Pocket, vec![shape]);
     let m = generate(&o, M, &J, None).unwrap();
     let radius = o.tool.dia / 2.0;
@@ -961,7 +1005,10 @@ fn ring_pockets_finish_a_branch_before_lifting_to_the_next() {
 #[test]
 fn ring_pockets_reach_their_corners_without_lifting() {
     // A long thin triangle and an L: their sharp corners are where rings leave something.
-    let shapes = vec![Path::closed(vec![[0.0, 0.0], [5.0, 0.0], [0.0, 2.2]]), Path::closed(vec![[6.0, 0.0], [9.5, 0.0], [9.5, 1.1], [7.2, 1.1], [7.2, 4.0], [6.0, 4.0]])];
+    let shapes = vec![
+        Path::closed(vec![[0.0, 0.0], [5.0, 0.0], [0.0, 2.2]]),
+        Path::closed(vec![[6.0, 0.0], [9.5, 0.0], [9.5, 1.1], [7.2, 1.1], [7.2, 4.0], [6.0, 4.0]]),
+    ];
     let mut o = op(OpKind::Pocket, shapes);
     // A wide stepover leaves the corners between rings.
     o.stepover = o.tool.dia * 0.85;
@@ -1004,7 +1051,10 @@ fn peck_drilling_goes_down_in_steps_with_dwell_in_the_file() {
     let moves = generate(&o, M, &J, None).unwrap();
     let zs: Vec<f64> = cuts(&moves).iter().map(|p| p[2]).collect();
     assert_eq!(zs, vec![-0.125, -0.25, -0.375, -0.5]);
-    let text = gcode(&[PostPath { name: "d", tool: &o.tool, moves: &moves, dwell: o.dwell, steps: None, notes: "", slow: None }], &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None });
+    let text = gcode(
+        &[PostPath { name: "d", tool: &o.tool, moves: &moves, dwell: o.dwell, steps: None, notes: "", slow: None }],
+        &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+    );
     assert_eq!(text.matches("G4 P0.50").count(), 4, "{text}");
 }
 
@@ -1095,7 +1145,6 @@ fn tools_convert_between_units() {
     assert!((mm.in_units(false).dia - 0.25).abs() < 1e-9);
 }
 
-
 /// Reads G-code back the way a machine would, returning points along the path it follows.
 fn run_gcode(text: &str) -> Vec<[f64; 3]> {
     let mut at = [0.0f64; 3];
@@ -1145,7 +1194,10 @@ fn run_gcode(text: &str) -> Vec<[f64; 3]> {
 fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op) {
     let o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 1.2)), Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))]);
     let moves = generate(&o, M, &J, None).unwrap();
-    let text = gcode(&[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &PostSettings { inches: true, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None });
+    let text = gcode(
+        &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
+        &PostSettings { inches: true, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None },
+    );
     (text, moves, o)
 }
 
@@ -1211,7 +1263,8 @@ fn hand_set_passes_are_used_only_for_the_depth_they_were_set_for() {
     let mut o = ring_op();
     o.cut_depth = 0.5;
     o.passes = vec![0.1, 0.3, 0.5];
-    let z: std::collections::BTreeSet<i64> = cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| (p[2] * 1000.0).round() as i64).collect();
+    let z: std::collections::BTreeSet<i64> =
+        cuts(&generate(&o, M, &J, None).unwrap()).iter().map(|p| (p[2] * 1000.0).round() as i64).collect();
     assert!(z.contains(&-100) && z.contains(&-300) && z.contains(&-500), "{z:?}");
     assert_eq!(pass_list(&o), [0.1, 0.3, 0.5]);
     // Changing the depth afterwards goes back to the tool's own passes.
@@ -1252,7 +1305,8 @@ fn a_ramp_can_be_set_by_angle_and_a_spiral_goes_all_the_way_round() {
     let c = first_cut(&generate(&o, M, &J, None).unwrap());
     let first_full = c.iter().position(|p| (p[2] + 0.5).abs() < 1e-9).unwrap();
     // The corners passed on the way down are all still shallower.
-    let corners_on_the_way = c[..first_full].iter().filter(|p| ((p[0] - 5.0).abs() - 2.0).abs() < 1e-9 && ((p[1] - 5.0).abs() - 2.0).abs() < 1e-9).count();
+    let corners_on_the_way =
+        c[..first_full].iter().filter(|p| ((p[0] - 5.0).abs() - 2.0).abs() < 1e-9 && ((p[1] - 5.0).abs() - 2.0).abs() < 1e-9).count();
     assert!(corners_on_the_way >= 4, "{corners_on_the_way} in {:?}", &c[..first_full]);
 }
 
@@ -1407,7 +1461,11 @@ fn a_zig_zag_on_the_lead_goes_most_of_the_way_along_it_and_back() {
     let gone = (turn[0] - first[0]).hypot(turn[1] - first[1]);
     assert!((gone - 0.8 * 0.95).abs() < 1e-6, "95% of the lead: {gone}");
     assert!((turn[2] + 0.125).abs() < 1e-9, "half way down there: {turn:?}");
-    assert!((c[2][0] - first[0]).abs() < 1e-9 && (c[2][1] - first[1]).abs() < 1e-9 && (c[2][2] + 0.25).abs() < 1e-9, "back at the start, at depth: {:?}", c[2]);
+    assert!(
+        (c[2][0] - first[0]).abs() < 1e-9 && (c[2][1] - first[1]).abs() < 1e-9 && (c[2][2] + 0.25).abs() < 1e-9,
+        "back at the start, at depth: {:?}",
+        c[2]
+    );
 }
 
 fn squares(centres: &[[f64; 2]]) -> Vec<Path> {
@@ -1469,7 +1527,10 @@ fn cells_are_a_size_worked_out_from_the_typical_shape() {
 
 #[test]
 fn left_to_right_goes_up_one_column_and_down_the_next() {
-    let spots: Vec<Placed> = [[1.0, 1.0], [1.0, 9.0], [9.0, 9.0], [9.0, 1.0], [5.0, 1.0], [5.0, 9.0]].iter().map(|s: &P| Placed { start: *s, end: *s, lo: *s, hi: [s[0] + 2.5, s[1] + 2.5] }).collect();
+    let spots: Vec<Placed> = [[1.0, 1.0], [1.0, 9.0], [9.0, 9.0], [9.0, 1.0], [5.0, 1.0], [5.0, 9.0]]
+        .iter()
+        .map(|s: &P| Placed { start: *s, end: *s, lo: *s, hi: [s[0] + 2.5, s[1] + 2.5] })
+        .collect();
     let level: Vec<usize> = (0..spots.len()).collect();
     assert_eq!(swept(&spots, &level, Sweep::LeftToRight, [0.0, 0.0]), [0, 1, 5, 4, 3, 2]);
     // The row between them has nothing in it, so the top row goes the same way as the bottom.
@@ -1713,7 +1774,8 @@ fn tabs_put_on_the_drawing_stand_where_they_were_put() {
     let tab_reach = o.tab_length + o.tool.dia;
     for p in &up {
         let near_first = (p[1] - 3.0).abs() < 1e-9 && (p[0] - 5.0).abs() <= tab_reach / 2.0 + 1e-9;
-        let near_second = (p[0] - 3.0).abs() < 1e-9 && (p[1] - 3.2).abs() <= tab_reach / 2.0 + 1e-9 || (p[1] - 3.0).abs() < 1e-9 && p[0] <= 3.0 + tab_reach / 2.0;
+        let near_second = (p[0] - 3.0).abs() < 1e-9 && (p[1] - 3.2).abs() <= tab_reach / 2.0 + 1e-9
+            || (p[1] - 3.0).abs() < 1e-9 && p[0] <= 3.0 + tab_reach / 2.0;
         assert!(near_first || near_second, "up at {p:?}, away from the tabs put");
     }
     // Down to full depth elsewhere.
@@ -1800,7 +1862,12 @@ fn the_time_follows_acceleration() {
     let t2 = estimate_moving(&square, &tool, 6000.0, 0.0, 100.0, 0.0, None);
     assert!((t2 - (10.0 + 4.0 * 0.1)).abs() < 1e-6, "{t2}");
     // A gentle curve keeps its speed.
-    let curve: Vec<Move> = (0..=100).map(|k| { let a = k as f64 / 100.0 * 0.5; mv(100.0 * a.cos(), 100.0 * a.sin()) }).collect();
+    let curve: Vec<Move> = (0..=100)
+        .map(|k| {
+            let a = k as f64 / 100.0 * 0.5;
+            mv(100.0 * a.cos(), 100.0 * a.sin())
+        })
+        .collect();
     let len: f64 = curve.windows(2).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum();
     let t3 = estimate_moving(&curve, &tool, 6000.0, 0.0, 100.0, 0.0, None);
     assert!(t3 < len / 10.0 + 0.2, "{t3} vs {}", len / 10.0);
@@ -1812,7 +1879,10 @@ fn the_time_follows_acceleration() {
 #[test]
 fn small_holes_on_a_big_sheet_are_all_cut() {
     // A 4 wide hole with a 3.125 tool leaves it very little room, 1100 away from the others.
-    let holes: Vec<Path> = [[40.0, 140.0], [190.0, 140.0], [40.0, 670.0], [120.0, 700.0], [40.0, 1185.0], [73.0, 1185.0]].iter().map(|c| circle_at(*c, 2.0)).collect();
+    let holes: Vec<Path> = [[40.0, 140.0], [190.0, 140.0], [40.0, 670.0], [120.0, 700.0], [40.0, 1185.0], [73.0, 1185.0]]
+        .iter()
+        .map(|c| circle_at(*c, 2.0))
+        .collect();
     let mut o = op(OpKind::Profile, holes.clone());
     o.tool.dia = 3.125;
     o.tool.pass_depth = 100.0;
@@ -1933,10 +2003,11 @@ fn left_in(o: &Op, moves: &[Move]) -> Vec<P> {
         while x <= hi[0] {
             let inside = field.sample(x, y);
             // Reachable: a place the tool fits is within its radius.
-            let fits = inside >= r || (0..24).any(|k| {
-                let a = k as f64 / 24.0 * std::f64::consts::TAU;
-                [0.5, 0.9].iter().any(|f: &f64| field.sample(x + a.cos() * r * f, y + a.sin() * r * f) >= r)
-            });
+            let fits = inside >= r
+                || (0..24).any(|k| {
+                    let a = k as f64 / 24.0 * std::f64::consts::TAU;
+                    [0.5, 0.9].iter().any(|f: &f64| field.sample(x + a.cos() * r * f, y + a.sin() * r * f) >= r)
+                });
             if inside > step && fits && !cuts.iter().any(|c| (c[0] - x).hypot(c[1] - y) <= r + step) {
                 left.push([x, y]);
             }
@@ -1962,10 +2033,16 @@ fn pocket_of(paths: Vec<Path>, dia: f64, stepover: f64) -> Op {
 #[test]
 fn a_round_pocket_ends_with_its_small_middle_ring() {
     let c = [50.0, 50.0];
-    let ring: Vec<P> = (0..256).map(|k| { let a = std::f64::consts::TAU * k as f64 / 256.0; [c[0] + 14.5 * a.cos(), c[1] + 14.5 * a.sin()] }).collect();
+    let ring: Vec<P> = (0..256)
+        .map(|k| {
+            let a = std::f64::consts::TAU * k as f64 / 256.0;
+            [c[0] + 14.5 * a.cos(), c[1] + 14.5 * a.sin()]
+        })
+        .collect();
     let o = pocket_of(vec![Path::closed(ring)], 3.175, 0.4);
     let moves = generate(&o, M, &J, None).unwrap();
-    let near: Vec<f64> = moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-6).map(|m| (m.p[0] - c[0]).hypot(m.p[1] - c[1])).filter(|d| *d < 1.0).collect();
+    let near: Vec<f64> =
+        moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-6).map(|m| (m.p[0] - c[0]).hypot(m.p[1] - c[1])).filter(|d| *d < 1.0).collect();
     assert!(near.iter().any(|d| (d - 0.2125).abs() < 0.03), "no ring 0.21 from the middle: {:?}", &near[..near.len().min(8)]);
 }
 
@@ -1984,7 +2061,9 @@ fn raster_rows_end_exactly_on_their_outline() {
     let mut ends = 0;
     // (The last pass round the wall, the tool's radius in, isn't a row.)
     let wall = |y: f64| (y - (35.0 + 3.175 / 2.0)).abs() < 1e-6 || (y - (65.0 - 3.175 / 2.0)).abs() < 1e-6;
-    for w in moves.windows(2).filter(|w| !w[1].rapid && (w[0].p[1] - w[1].p[1]).abs() < 1e-9 && !wall(w[0].p[1]) && (w[1].p[0] - w[0].p[0]).abs() > 5.0 && w[1].p[2] < 0.0) {
+    for w in moves.windows(2).filter(|w| {
+        !w[1].rapid && (w[0].p[1] - w[1].p[1]).abs() < 1e-9 && !wall(w[0].p[1]) && (w[1].p[0] - w[0].p[0]).abs() > 5.0 && w[1].p[2] < 0.0
+    }) {
         for x in [w[0].p[0], w[1].p[0]] {
             assert!((x - left).abs() < 2e-3 || (x - right).abs() < 2e-3, "a row ends at {x:.4}, not {left:.4} or {right:.4}");
             ends += 1;
@@ -2022,7 +2101,12 @@ fn a_wide_circular_lead_stays_on_its_arc() {
 #[test]
 fn a_hole_hardly_wider_than_the_tool_gets_its_one_ring() {
     let c = [20.0, 20.0];
-    let ring: Vec<P> = (0..64).map(|k| { let a = std::f64::consts::TAU * k as f64 / 64.0; [c[0] + 1.8 * a.cos(), c[1] + 1.8 * a.sin()] }).collect();
+    let ring: Vec<P> = (0..64)
+        .map(|k| {
+            let a = std::f64::consts::TAU * k as f64 / 64.0;
+            [c[0] + 1.8 * a.cos(), c[1] + 1.8 * a.sin()]
+        })
+        .collect();
     let o = pocket_of(vec![Path::closed(ring)], 3.175, 0.4);
     let moves = generate(&o, M, &J, None).unwrap();
     let cut: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-6).map(|m| m.p).collect();
@@ -2074,7 +2158,12 @@ fn a_lobe_the_next_ring_misses_is_cut_along_its_middle() {
     let field = Field::build(&o.paths, o.tool.dia, 400).unwrap();
     let r = 3.175 / 2.0;
     // Somewhere in the nose further from the walls than the first ring's reach is reached.
-    let reach = |q: P| moves.windows(2).filter(|w| !w[1].rapid).any(|w| crate::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) <= r * r * 1.0001);
+    let reach = |q: P| {
+        moves
+            .windows(2)
+            .filter(|w| !w[1].rapid)
+            .any(|w| crate::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) <= r * r * 1.0001)
+    };
     let spots: Vec<P> = (0..300).map(|k| [30.0 + k as f64 * 0.05, 6.0]).filter(|q| field.sample(q[0], q[1]) > 2.0 * r + 0.05).collect();
     assert!(!spots.is_empty());
     assert!(spots.iter().all(|q| reach(*q)), "left in the nose: {:?}", spots.iter().find(|q| !reach(**q)));
@@ -2128,7 +2217,13 @@ fn a_v_bit_with_a_clearing_tool_rings_the_flat_and_its_holes() {
     let moves = generate(&o, M, &J, None).unwrap();
     let cut: Vec<&Move> = moves.iter().filter(|m| !m.rapid).collect();
     // Round the hole, 1 mm out from it (the V's offset at the flat depth).
-    let passes_by = |q: P| moves.windows(2).any(|w| !w[1].rapid && (w[1].p[2] + 1.0).abs() < 1e-6 && crate::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 0.05 * 0.05);
+    let passes_by = |q: P| {
+        moves.windows(2).any(|w| {
+            !w[1].rapid
+                && (w[1].p[2] + 1.0).abs() < 1e-6
+                && crate::geom::dist2_seg(q, [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 0.05 * 0.05
+        })
+    };
     assert!(passes_by([44.0, 50.0]), "no ring round the hole");
     // Nothing in the middle of the flat, which is the clearing tool's.
     assert!(!cut.iter().any(|m| (m.p[0] - 37.0).abs() < 1.0 && (m.p[1] - 50.0).abs() < 1.0), "the flat was swept");
@@ -2171,7 +2266,13 @@ fn a_flat_v_carve_goes_into_the_corners_from_its_outer_ring() {
         }
     }
     // The middle of the flat is cut.
-    assert!(moves.windows(2).any(|w| !w[1].rapid && flat(&w[0].p) && flat(&w[1].p) && crate::geom::dist2_seg([50.0, 50.0], [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 1.0), "the middle of the flat was left");
+    assert!(
+        moves.windows(2).any(|w| !w[1].rapid
+            && flat(&w[0].p)
+            && flat(&w[1].p)
+            && crate::geom::dist2_seg([50.0, 50.0], [w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]) < 1.0),
+        "the middle of the flat was left"
+    );
 }
 
 /// Without a clearing tool the flat of a letter is ringed in one go: from ring to ring the tool
@@ -2189,7 +2290,11 @@ fn a_flat_v_carve_rings_its_flat_without_lifting() {
     o.flat_depth = 5.0;
     let moves = generate(&o, M, &J, None).unwrap();
     let lifts = moves.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
-    let flat_cut: f64 = moves.windows(2).filter(|w| !w[1].rapid && (w[0].p[2] + 5.0).abs() < 1e-6 && (w[1].p[2] + 5.0).abs() < 1e-6).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum();
+    let flat_cut: f64 = moves
+        .windows(2)
+        .filter(|w| !w[1].rapid && (w[0].p[2] + 5.0).abs() < 1e-6 && (w[1].p[2] + 5.0).abs() < 1e-6)
+        .map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]))
+        .sum();
     assert!(flat_cut > 500.0, "{flat_cut}");
     assert!(lifts <= 3, "{lifts} lifts");
 }
@@ -2216,7 +2321,10 @@ fn a_waist_between_two_holes_is_carved() {
     o.clearance_tool = Some(clear);
     let moves = generate(&o, M, &J, None).unwrap();
     // The holes are 1.4 apart: the waist's middle is 0.7 from each, so cut 0.7 deep there.
-    assert!(moves.iter().any(|m| !m.rapid && (m.p[1] - 50.0).abs() < 0.3 && (m.p[0] - 50.0).abs() < 5.0 && m.p[2] > -0.99), "the waist wasn't carved");
+    assert!(
+        moves.iter().any(|m| !m.rapid && (m.p[1] - 50.0).abs() < 0.3 && (m.p[0] - 50.0).abs() < 5.0 && m.p[2] > -0.99),
+        "the waist wasn't carved"
+    );
     // No trip into the outer corners.
     assert!(!moves.iter().any(|m| !m.rapid && (m.p[0] - 35.0).abs() < 0.8 && (m.p[1] - 25.0).abs() < 0.8), "a corner was walked");
 }
@@ -2233,12 +2341,27 @@ fn a_trip_made_twice_is_made_once() {
 /// 40%: the ring 15 in is only the bump at the neck, not the whole middle of each bar.
 #[test]
 fn a_ring_with_no_width_is_not_cut() {
-    let shape = vec![[120.0, 15.0], [185.0, 15.0], [185.0, 45.0], [156.0, 45.0], [156.0, 55.0], [185.0, 55.0], [185.0, 85.0], [120.0, 85.0], [120.0, 55.0], [149.0, 55.0], [149.0, 45.0], [120.0, 45.0]];
+    let shape = vec![
+        [120.0, 15.0],
+        [185.0, 15.0],
+        [185.0, 45.0],
+        [156.0, 45.0],
+        [156.0, 55.0],
+        [185.0, 55.0],
+        [185.0, 85.0],
+        [120.0, 85.0],
+        [120.0, 55.0],
+        [149.0, 55.0],
+        [149.0, 45.0],
+        [120.0, 45.0],
+    ];
     let o = pocket_of(vec![Path::closed(shape)], 6.0, 0.4);
     let moves = generate(&o, M, &J, None).unwrap();
     let along_middle = moves.windows(2).filter(|w| !w[1].rapid).filter(|w| {
         let mid = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
-        (w[0].p[1] - w[1].p[1]).abs() < 0.01 && ((mid[1] - 30.0).abs() < 0.05 || (mid[1] - 70.0).abs() < 0.05) && (mid[0] < 145.0 || mid[0] > 160.0)
+        (w[0].p[1] - w[1].p[1]).abs() < 0.01
+            && ((mid[1] - 30.0).abs() < 0.05 || (mid[1] - 70.0).abs() < 0.05)
+            && (mid[0] < 145.0 || mid[0] > 160.0)
     });
     let found: Vec<_> = along_middle.map(|w| (w[0].p, w[1].p)).collect();
     assert!(found.is_empty(), "nothing along the bars' middle lines away from the neck: {found:?}");
@@ -2272,13 +2395,17 @@ fn bent_band(width: f64) -> Path {
 
 #[test]
 fn a_pocket_leaves_nothing_a_tool_could_reach() {
-    let star: Vec<P> = (0..10).map(|k| {
-        let a = k as f64 / 10.0 * std::f64::consts::TAU;
-        let r = if k % 2 == 0 { 30.0 } else { 12.0 };
-        [50.0 + r * a.cos(), 50.0 + r * a.sin()]
-    }).collect();
+    let star: Vec<P> = (0..10)
+        .map(|k| {
+            let a = k as f64 / 10.0 * std::f64::consts::TAU;
+            let r = if k % 2 == 0 { 30.0 } else { 12.0 };
+            [50.0 + r * a.cos(), 50.0 + r * a.sin()]
+        })
+        .collect();
     let triangle = vec![[0.0, 0.0], [60.0, 0.0], [5.0, 40.0]];
-    for (name, path) in [("bend", bent_band(5.5)), ("wide bend", bent_band(9.0)), ("star", Path::closed(star)), ("triangle", Path::closed(triangle))] {
+    for (name, path) in
+        [("bend", bent_band(5.5)), ("wide bend", bent_band(9.0)), ("star", Path::closed(star)), ("triangle", Path::closed(triangle))]
+    {
         for stepover in [0.4, 0.6, 0.9] {
             let o = pocket_of(vec![path.clone()], 3.175, stepover);
             let moves = generate(&o, M, &J, None).unwrap();
@@ -2361,14 +2488,18 @@ fn even_a_thin_sliver_in_a_bend_is_cleared() {
     let o = pocket_of(vec![Path::closed(outline)], 3.175, 0.94);
     let moves = generate(&o, M, &J, None).unwrap();
     let field = Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap();
-    let cuts: Vec<P> = moves.windows(2).filter(|w| !w[1].rapid).flat_map(|w| {
-        let (a, b) = (w[0].p, w[1].p);
-        let n = (((b[0] - a[0]).hypot(b[1] - a[1]) / 0.1).ceil() as usize).max(1);
-        (0..=n).map(move |k| {
-            let t = k as f64 / n as f64;
-            [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+    let cuts: Vec<P> = moves
+        .windows(2)
+        .filter(|w| !w[1].rapid)
+        .flat_map(|w| {
+            let (a, b) = (w[0].p, w[1].p);
+            let n = (((b[0] - a[0]).hypot(b[1] - a[1]) / 0.1).ceil() as usize).max(1);
+            (0..=n).map(move |k| {
+                let t = k as f64 / n as f64;
+                [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+            })
         })
-    }).collect();
+        .collect();
     // The middle of the band, all along it: the tool's edge passed over each point.
     for k in 12..78 {
         let p = curve(30.0 - 3.3, k as f64 / 90.0 * std::f64::consts::FRAC_PI_2);
@@ -2519,7 +2650,8 @@ fn the_shortest_path_is_the_best_loop_back_to_the_start() {
     let way = shortest_tour(&line, [0.0, 0.0]);
     assert!((length(&way, &line, [0.0, 0.0]) - 300.0).abs() < 1e-6, "{way:?}");
     // Round a ring, however the spots were listed.
-    let ring: Vec<P> = (0..60).map(|i| (i * 37 % 60) as f64 * std::f64::consts::TAU / 60.0).map(|a: f64| [100.0 * a.cos(), 100.0 * a.sin()]).collect();
+    let ring: Vec<P> =
+        (0..60).map(|i| (i * 37 % 60) as f64 * std::f64::consts::TAU / 60.0).map(|a: f64| [100.0 * a.cos(), 100.0 * a.sin()]).collect();
     let way = shortest_tour(&ring, [100.0, 0.0]);
     let mut seen = way.clone();
     seen.sort();
@@ -2532,7 +2664,8 @@ fn the_shortest_path_is_the_best_loop_back_to_the_start() {
 #[test]
 fn the_way_back_counts_when_choosing_between_orders() {
     // Four on a line, and the tool in line with them.
-    let spots: Vec<Placed> = [[5.0, 0.0], [1.0, 0.0], [3.0, 0.0], [7.0, 0.0]].iter().map(|s: &P| Placed { start: *s, end: *s, lo: *s, hi: *s }).collect();
+    let spots: Vec<Placed> =
+        [[5.0, 0.0], [1.0, 0.0], [3.0, 0.0], [7.0, 0.0]].iter().map(|s: &P| Placed { start: *s, end: *s, lo: *s, hi: *s }).collect();
     let level = [0, 1, 2, 3];
     let selection = OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: true };
     // As chosen: 5 + 4 + 2 + 4 + 7 = 22; the best loop there and back is 14.
@@ -2553,7 +2686,8 @@ fn deeper_shapes_are_ordered_from_a_fixed_point_with_the_inside_cut_first() {
 #[test]
 fn crossings_are_undone_in_the_way_round() {
     // Nearest-first alone goes along a line and has to come all the way back.
-    let spots: Vec<(Vec<P>, bool)> = [10.0, -11.0, 22.0, -24.0, 40.0, -44.0, 70.0, -80.0].iter().map(|x: &f64| (vec![[*x, 0.0]], false)).collect();
+    let spots: Vec<(Vec<P>, bool)> =
+        [10.0, -11.0, 22.0, -24.0, 40.0, -44.0, 70.0, -80.0].iter().map(|x: &f64| (vec![[*x, 0.0]], false)).collect();
     let way = shortest_way(spots, [0.0, 0.0]);
     let travel = way.windows(2).map(|w| (w[1].0[0][0] - end_of(&w[0])[0]).hypot(w[1].0[0][1] - end_of(&w[0])[1])).sum::<f64>();
     // The best goes all the way to one end and back to the other.
@@ -2602,7 +2736,20 @@ fn a_pocket_stays_down_from_ring_to_ring_and_within_its_walls() {
 #[test]
 fn a_pocket_lifts_rather_than_cross_an_island() {
     // Two lobes joined by a neck narrower than the tool: nothing can pass between them.
-    let shape = vec![[0.0, 0.0], [40.0, 0.0], [40.0, 18.5], [60.0, 18.5], [60.0, 0.0], [100.0, 0.0], [100.0, 40.0], [60.0, 40.0], [60.0, 21.5], [40.0, 21.5], [40.0, 40.0], [0.0, 40.0]];
+    let shape = vec![
+        [0.0, 0.0],
+        [40.0, 0.0],
+        [40.0, 18.5],
+        [60.0, 18.5],
+        [60.0, 0.0],
+        [100.0, 0.0],
+        [100.0, 40.0],
+        [60.0, 40.0],
+        [60.0, 21.5],
+        [40.0, 21.5],
+        [40.0, 40.0],
+        [0.0, 40.0],
+    ];
     let o = pocket_of(vec![Path::closed(shape)], 6.0, 0.4);
     let moves = generate(&o, M, &J, None).unwrap();
     for w in moves.windows(2).filter(|w| !w[1].rapid) {
@@ -2714,7 +2861,9 @@ fn a_raster_pocket_goes_row_to_row_without_lifting() {
     assert!(ys.len() > 10, "{} rows before lifting, of {} cuts", ys.len(), cut_rows.len());
     // Nothing cut is closer to the wall than the tool's radius.
     let r = o.tool.dia / 2.0;
-    assert!(moves[first_cut..first_lift].iter().all(|m| m.p[0] >= 5.0 + r - 0.05 && m.p[0] <= 35.0 - r + 0.05 && m.p[1] >= 5.0 + r - 0.05 && m.p[1] <= 35.0 - r + 0.05));
+    assert!(moves[first_cut..first_lift]
+        .iter()
+        .all(|m| m.p[0] >= 5.0 + r - 0.05 && m.p[0] <= 35.0 - r + 0.05 && m.p[1] >= 5.0 + r - 0.05 && m.p[1] <= 35.0 - r + 0.05));
 }
 
 #[test]
@@ -2751,7 +2900,8 @@ fn raster_rows_stop_short_of_the_outline_pass_by_the_allowance() {
         o.raster_allowance = allowance;
         let moves = generate(&o, M, &J, None).unwrap();
         // The first cut along a row, before any outline.
-        let w = moves.windows(2).find(|w| !w[1].rapid && (w[1].p[0] - w[0].p[0]).abs() > 1.0 && (w[1].p[1] - w[0].p[1]).abs() < 1e-9).unwrap();
+        let w =
+            moves.windows(2).find(|w| !w[1].rapid && (w[1].p[0] - w[0].p[0]).abs() > 1.0 && (w[1].p[1] - w[0].p[1]).abs() < 1e-9).unwrap();
         w[0].p[0].min(w[1].p[0])
     };
     let none = extent(0.0, ProfilePass::None);
@@ -2761,7 +2911,8 @@ fn raster_rows_stop_short_of_the_outline_pass_by_the_allowance() {
 
 #[test]
 fn a_raster_pocket_lifts_rather_than_cross_an_island() {
-    let mut o = op(OpKind::Pocket, vec![Path::closed(rect([20.0, 20.0], 30.0, 30.0, 0.0)), Path::closed(rect([20.0, 20.0], 10.0, 10.0, 0.0))]);
+    let mut o =
+        op(OpKind::Pocket, vec![Path::closed(rect([20.0, 20.0], 30.0, 30.0, 0.0)), Path::closed(rect([20.0, 20.0], 10.0, 10.0, 0.0))]);
     o.tool.pass_depth = 10.0;
     o.cut_depth = 0.25;
     o.raster = true;
@@ -2906,7 +3057,8 @@ fn the_finish_starts_where_the_tool_is_and_can_run_the_other_way() {
     o.last_pass = true;
     o.last_allowance = 0.05;
     let area = |moves: &[Move], at_bottom: bool| {
-        let pts: Vec<[f64; 3]> = moves.iter().filter(|m| !m.rapid && ((m.p[2] + 0.5).abs() < 1e-9) == at_bottom && m.p[2] < -1e-9).map(|m| m.p).collect();
+        let pts: Vec<[f64; 3]> =
+            moves.iter().filter(|m| !m.rapid && ((m.p[2] + 0.5).abs() < 1e-9) == at_bottom && m.p[2] < -1e-9).map(|m| m.p).collect();
         (0..pts.len()).map(|i| pts[i][0] * pts[(i + 1) % pts.len()][1] - pts[(i + 1) % pts.len()][0] * pts[i][1]).sum::<f64>()
     };
     let same = generate(&o, M, &J, None).unwrap();
@@ -2972,7 +3124,12 @@ fn a_single_pass_with_a_separate_last_pass_is_just_the_finish() {
     o.last_allowance = 0.05;
     let moves = generate(&o, M, &J, None).unwrap();
     let r = o.tool.dia / 2.0;
-    assert!(moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-9).all(|m| (((m.p[0] - 10.0).abs() - 2.0).max(0.0).hypot(((m.p[1] - 10.0).abs() - 2.0).max(0.0)) - r).abs() < 0.02));
+    assert!(moves.iter().filter(|m| !m.rapid && m.p[2] < -1e-9).all(|m| (((m.p[0] - 10.0).abs() - 2.0)
+        .max(0.0)
+        .hypot(((m.p[1] - 10.0).abs() - 2.0).max(0.0))
+        - r)
+        .abs()
+        < 0.02));
 }
 
 #[test]
@@ -3006,7 +3163,8 @@ fn tight_corners_are_cut_slower_and_long_sides_are_not() {
     for w in out.windows(2) {
         if SlowMoves::share_at(Some(&slow), w[1].p) < 1.0 {
             let mid = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
-            let near = [[10.0, 0.0], [10.0, 10.0], [0.0, 10.0]].iter().any(|c: &[f64; 2]| (mid[0] - c[0]).hypot(mid[1] - c[1]) <= 0.25 + 1e-9);
+            let near =
+                [[10.0, 0.0], [10.0, 10.0], [0.0, 10.0]].iter().any(|c: &[f64; 2]| (mid[0] - c[0]).hypot(mid[1] - c[1]) <= 0.25 + 1e-9);
             assert!(near, "{mid:?}");
         }
     }
@@ -3039,7 +3197,10 @@ fn the_machine_file_lowers_the_rate_near_corners() {
         moves.push(cut([p[0], p[1], -0.1]));
     }
     let (moves, slow) = slow_corners(&moves, t.dia, 0.5, 1.0);
-    let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: Some(&slow) }], &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None });
+    let text = gcode(
+        &[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: Some(&slow) }],
+        &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+    );
     assert!(text.contains(&format!("F{:.1}", t.feed * 0.5)), "{text}");
     assert!(text.contains(&format!("F{:.1}", t.feed)));
 }
@@ -3109,7 +3270,12 @@ fn a_chain_of_clearing_tools_leaves_each_only_what_the_one_before_missed() {
     let near_mid = |moves: &[Move]| {
         moves.windows(2).any(|w| {
             let (p, q) = (w[0].p, w[1].p);
-            !w[1].rapid && q[2] < 0.0 && (p[0] - 2.0).abs() < 0.12 && (q[0] - 2.0).abs() < 0.12 && p[1].min(q[1]) < 6.5 && p[1].max(q[1]) > 4.8
+            !w[1].rapid
+                && q[2] < 0.0
+                && (p[0] - 2.0).abs() < 0.12
+                && (q[0] - 2.0).abs() < 0.12
+                && p[1].min(q[1]) < 6.5
+                && p[1].max(q[1]) > 4.8
         })
     };
     let mut middle = o.clone();
@@ -3135,12 +3301,19 @@ fn adaptive_clearing_clears_the_pocket_without_heavy_bites() {
         assert!(cut.iter().any(|p| p[2] < 0.0 && (p[0] - x).hypot(p[1] - y) < 0.13), "({x}, {y}) is left");
     }
     // Never closer to the wall than the cutter's radius.
-    assert!(cut.iter().filter(|p| p[2] < 0.0).all(|p| (p[0] - 5.0).abs() <= 1.5 - 0.125 + 1e-3 && (p[1] - 5.0).abs() <= 1.0 - 0.125 + 1e-3));
+    assert!(cut
+        .iter()
+        .filter(|p| p[2] < 0.0)
+        .all(|p| (p[0] - 5.0).abs() <= 1.5 - 0.125 + 1e-3 && (p[1] - 5.0).abs() <= 1.0 - 0.125 + 1e-3));
     // Few lifts: most hops from one stretch to the next stay down.
     let lifts = moves.windows(2).filter(|w| w[1].rapid && w[1].p[2] > w[0].p[2] && w[0].p[2] < 0.0).count();
     assert!(lifts < 12, "{lifts} lifts");
     // Many small steps rather than a few rings.
-    let plain = { let mut q = o.clone(); q.adaptive = false; cuts(&generate(&q, M, &J, None).unwrap()).len() };
+    let plain = {
+        let mut q = o.clone();
+        q.adaptive = false;
+        cuts(&generate(&q, M, &J, None).unwrap()).len()
+    };
     assert!(cut.len() > plain);
 }
 
@@ -3227,6 +3400,11 @@ fn time_a_large_pocket() {
         for m in &moves {
             std::hash::Hash::hash(&m.p.map(f64::to_bits), &mut h);
         }
-        eprintln!("POCKET raster={raster} {:.3} s, {} moves, {:x}", start.elapsed().as_secs_f64(), moves.len(), std::hash::Hasher::finish(&h));
+        eprintln!(
+            "POCKET raster={raster} {:.3} s, {} moves, {:x}",
+            start.elapsed().as_secs_f64(),
+            moves.len(),
+            std::hash::Hasher::finish(&h)
+        );
     }
 }

@@ -212,7 +212,10 @@ impl App {
         self.recalculate_all();
         self.path = project;
         self.dirty = true;
-        self.status = tf!("The version from {} is open. Saving makes it the project again; what was saved before is kept as a backup.", crate::crash::stamp(version.time));
+        self.status = tf!(
+            "The version from {} is open. Saving makes it the project again; what was saved before is kept as a backup.",
+            crate::crash::stamp(version.time)
+        );
         Ok(())
     }
 

@@ -170,7 +170,13 @@ fn place(e: &Entity, blocks: &HashMap<String, Block>, m: &Affine, outer_layer: &
 fn entity_paths(e: &Entity) -> Vec<Path> {
     // Drawn seen from below (extrusion 0, 0, -1): its x is mirrored.
     let below = e.num(230, 1.0) < 0.0;
-    let flip = |pts: Vec<P>| -> Vec<P> { if below { pts.into_iter().map(|p| [-p[0], p[1]]).collect() } else { pts } };
+    let flip = |pts: Vec<P>| -> Vec<P> {
+        if below {
+            pts.into_iter().map(|p| [-p[0], p[1]]).collect()
+        } else {
+            pts
+        }
+    };
     let num = |c: i32| e.num(c, 0.0);
     match e.kind {
         "LINE" => vec![Path::open(vec![[num(10), num(20)], [num(11), num(21)]])],
@@ -191,7 +197,9 @@ fn entity_paths(e: &Entity) -> Vec<Path> {
             let whole = (t1 - t0 - std::f64::consts::TAU).abs() < 1e-9;
             let size = major[0].hypot(major[1]).max(1e-9);
             // Steps no longer than a 200th of a turn, nor straying more than the arcs do.
-            let steps = (((t1 - t0) / std::f64::consts::TAU * 200.0).ceil() as usize).max(((t1 - t0) * (size / (8.0 * crate::geom::ARC_SAG)).sqrt()).ceil() as usize).clamp(8, 4000);
+            let steps = (((t1 - t0) / std::f64::consts::TAU * 200.0).ceil() as usize)
+                .max(((t1 - t0) * (size / (8.0 * crate::geom::ARC_SAG)).sqrt()).ceil() as usize)
+                .clamp(8, 4000);
             let count = if whole { steps } else { steps + 1 };
             let pts: Vec<P> = (0..count)
                 .map(|k| {
@@ -300,7 +308,14 @@ mod try_files {
             layers.sort();
             layers.dedup();
             let inserts = text.matches("\nINSERT").count();
-            eprintln!("{} | old {} new {} layers {:?} inserts {}", f.rsplit('/').next().unwrap_or(f), old.len(), new.len(), &layers[..layers.len().min(6)], inserts);
+            eprintln!(
+                "{} | old {} new {} layers {:?} inserts {}",
+                f.rsplit('/').next().unwrap_or(f),
+                old.len(),
+                new.len(),
+                &layers[..layers.len().min(6)],
+                inserts
+            );
         }
     }
 }

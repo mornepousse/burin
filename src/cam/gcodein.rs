@@ -107,7 +107,11 @@ pub fn read(text: &str) -> Read {
                 };
                 let tolerance = if metric == Some(false) { ARC_TOLERANCE_MM / 25.4 } else { ARC_TOLERANCE_MM };
                 match centre {
-                    Some(c) => moves.extend(arc_points(at, target, c, clockwise, tolerance).into_iter().map(|p| Move { p, rapid: false, join: false })),
+                    Some(c) => moves.extend(arc_points(at, target, c, clockwise, tolerance).into_iter().map(|p| Move {
+                        p,
+                        rapid: false,
+                        join: false,
+                    })),
                     None => moves.push(Move { p: target, rapid: false, join: false }),
                 }
             }

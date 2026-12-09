@@ -43,7 +43,8 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
     // a typical side of the run, as a curve's sides are all alike. Not of the longest: one long
     // straight side among short ones (a pocket's straight wall between its corners) would let an
     // arc of hundreds of millimetres stand in for it, a millimetre and more off the cut.
-    let mut sides: Vec<f64> = moves[from..to].iter().zip(&moves[from + 1..=to]).map(|(p, q)| (p.p[0] - q.p[0]).hypot(p.p[1] - q.p[1])).collect();
+    let mut sides: Vec<f64> =
+        moves[from..to].iter().zip(&moves[from + 1..=to]).map(|(p, q)| (p.p[0] - q.p[0]).hypot(p.p[1] - q.p[1])).collect();
     sides.sort_by(|x, y| x.total_cmp(y));
     // The longer half's middle: an exact offset of a curve drawn as sides alternates the sides'
     // own offsets with tiny pieces where they turn, which would hide the sides' bulge.
@@ -151,12 +152,15 @@ mod tests {
         let moves: Vec<Move> = angles.iter().map(|a: &f64| feed(c[0] + r * a.cos(), c[1] + r * a.sin(), -2.0)).collect();
         let tol = 0.012;
         let off = |q: [f64; 3]| {
-            moves.windows(2).map(|w| {
-                let (a, b) = (w[0].p, w[1].p);
-                let d = [b[0] - a[0], b[1] - a[1]];
-                let t = (((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1])).clamp(0.0, 1.0);
-                (a[0] + d[0] * t - q[0]).hypot(a[1] + d[1] * t - q[1])
-            }).fold(f64::MAX, f64::min)
+            moves
+                .windows(2)
+                .map(|w| {
+                    let (a, b) = (w[0].p, w[1].p);
+                    let d = [b[0] - a[0], b[1] - a[1]];
+                    let t = (((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1])).clamp(0.0, 1.0);
+                    (a[0] + d[0] * t - q[0]).hypot(a[1] + d[1] * t - q[1])
+                })
+                .fold(f64::MAX, f64::min)
         };
         let mut steps = vec![Step::Straight(moves[0])];
         steps.extend(fit_arcs(&moves, tol).into_iter().skip(1));
@@ -166,10 +170,12 @@ mod tests {
     }
 
     fn circle(c: [f64; 2], r: f64, n: usize, z: f64) -> Vec<Move> {
-        (0..=n).map(|i| {
-            let a = i as f64 / n as f64 * std::f64::consts::TAU;
-            feed(c[0] + r * a.cos(), c[1] + r * a.sin(), z)
-        }).collect()
+        (0..=n)
+            .map(|i| {
+                let a = i as f64 / n as f64 * std::f64::consts::TAU;
+                feed(c[0] + r * a.cos(), c[1] + r * a.sin(), z)
+            })
+            .collect()
     }
 
     /// Follows the steps as a machine would, and returns points along the way.
@@ -238,17 +244,20 @@ mod tests {
     fn straight_lines_and_corners_stay_straight() {
         let line: Vec<Move> = (0..50).map(|i| feed(i as f64 * 0.1, 0.0, -0.1)).collect();
         assert!(fit_arcs(&line, 0.001).iter().all(|s| matches!(s, Step::Straight(_))));
-        let square = [feed(0.0, 0.0, 0.0), feed(1.0, 0.0, 0.0), feed(1.0, 1.0, 0.0), feed(0.0, 1.0, 0.0), feed(0.0, 0.0, 0.0), feed(1.0, 0.0, 0.0)];
+        let square =
+            [feed(0.0, 0.0, 0.0), feed(1.0, 0.0, 0.0), feed(1.0, 1.0, 0.0), feed(0.0, 1.0, 0.0), feed(0.0, 0.0, 0.0), feed(1.0, 0.0, 0.0)];
         assert!(fit_arcs(&square, 0.001).iter().all(|s| matches!(s, Step::Straight(_))));
     }
 
     #[test]
     fn a_change_of_height_or_a_fast_move_breaks_an_arc() {
         // A spiral down: stays as straight moves so the depth is never in doubt.
-        let spiral: Vec<Move> = (0..64).map(|i| {
-            let a = i as f64 / 64.0 * std::f64::consts::TAU;
-            feed(a.cos(), a.sin(), -0.001 * i as f64)
-        }).collect();
+        let spiral: Vec<Move> = (0..64)
+            .map(|i| {
+                let a = i as f64 / 64.0 * std::f64::consts::TAU;
+                feed(a.cos(), a.sin(), -0.001 * i as f64)
+            })
+            .collect();
         assert!(fit_arcs(&spiral, 0.001).iter().all(|s| matches!(s, Step::Straight(_))));
         let mut moves = circle([0.0, 0.0], 1.0, 64, 0.0);
         moves[10].rapid = true;
@@ -258,10 +267,12 @@ mod tests {
 
     #[test]
     fn a_wavy_line_is_not_flattened_beyond_the_tolerance() {
-        let wave: Vec<Move> = (0..400).map(|i| {
-            let x = i as f64 * 0.02;
-            feed(x, (x * 3.0).sin(), -0.1)
-        }).collect();
+        let wave: Vec<Move> = (0..400)
+            .map(|i| {
+                let x = i as f64 * 0.02;
+                feed(x, (x * 3.0).sin(), -0.1)
+            })
+            .collect();
         let steps = fit_arcs(&wave, 0.001);
         assert!(steps.len() < 200, "{}", steps.len());
         let out = replay(&steps);

@@ -83,7 +83,10 @@ impl App {
     /// The first free group name, stopping at 99.
     fn next_group_name(&self) -> String {
         let named = |n: u32| tf!("Group {}", n);
-        (1..100).map(named).find(|name| !self.doc.toolpaths.iter().any(|t| t.group.as_deref() == Some(name.as_str()))).unwrap_or_else(|| named(99))
+        (1..100)
+            .map(named)
+            .find(|name| !self.doc.toolpaths.iter().any(|t| t.group.as_deref() == Some(name.as_str())))
+            .unwrap_or_else(|| named(99))
     }
 
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
@@ -126,7 +129,13 @@ impl App {
     fn refuse_group(&mut self, i: usize, name: &str) {
         let tool = self.group_tool(name, Some(i)).map(|t| t.name).unwrap_or_default();
         let own = self.doc.toolpaths.get(i).map(|t| t.op.tool.name.clone()).unwrap_or_default();
-        self.status = tf!("{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.", self.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(), own, name, tool);
+        self.status = tf!(
+            "{} uses {}, and the toolpaths of {} use {}: a group holds toolpaths with the same tool only.",
+            self.doc.toolpaths.get(i).map(|t| t.op.name.clone()).unwrap_or_default(),
+            own,
+            name,
+            tool
+        );
     }
 
     /// Whether the visible toolpaths of this side all use the same tool, so they can be grouped.
@@ -138,7 +147,9 @@ impl App {
 
     /// Puts the visible toolpaths of this side in a new group.
     pub(crate) fn group_visible_toolpaths(&mut self) {
-        let chosen: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i])).collect();
+        let chosen: Vec<usize> = (0..self.doc.toolpaths.len())
+            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i]))
+            .collect();
         if chosen.is_empty() {
             self.status = tr("No visible toolpaths!").into();
             return;
@@ -179,7 +190,12 @@ impl App {
         let mut t = self.doc.toolpaths.remove(i);
         t.group = Some(name.clone());
         let (sheet, face) = (t.sheet, t.face);
-        let after = self.doc.toolpaths.iter().rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face).map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
+        let after = self
+            .doc
+            .toolpaths
+            .iter()
+            .rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face)
+            .map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
         self.doc.toolpaths.insert(after, t);
         self.selected_tp = Some(after);
     }
@@ -191,13 +207,20 @@ impl App {
         let mut t = self.doc.toolpaths.remove(i);
         t.group = None;
         let (sheet, face) = (t.sheet, t.face);
-        let after = self.doc.toolpaths.iter().rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face).map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
+        let after = self
+            .doc
+            .toolpaths
+            .iter()
+            .rposition(|u| u.group.as_ref() == Some(&name) && u.sheet == sheet && u.face == face)
+            .map_or(i.min(self.doc.toolpaths.len()), |k| k + 1);
         self.doc.toolpaths.insert(after, t);
         self.selected_tp = Some(after);
     }
 
     fn group_members(&self, name: &str) -> Vec<usize> {
-        (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpath_on_side(&self.doc.toolpaths[*i]) && self.doc.toolpaths[*i].group.as_deref() == Some(name)).collect()
+        (0..self.doc.toolpaths.len())
+            .filter(|i| self.doc.toolpath_on_side(&self.doc.toolpaths[*i]) && self.doc.toolpaths[*i].group.as_deref() == Some(name))
+            .collect()
     }
 
     pub(crate) fn ungroup_toolpaths(&mut self, name: &str) {
@@ -394,10 +417,7 @@ impl App {
 /// the same cutter and the same rates.
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
     let (s, t) = (&a.op.tool, &b.op.tool);
-    s.same_cutter(t)
-        && (s.feed - t.feed).abs() < 1e-9
-        && (s.plunge - t.plunge).abs() < 1e-9
-        && (s.rpm - t.rpm).abs() < 1e-9
+    s.same_cutter(t) && (s.feed - t.feed).abs() < 1e-9 && (s.plunge - t.plunge).abs() < 1e-9 && (s.rpm - t.rpm).abs() < 1e-9
 }
 
 impl App {
@@ -500,7 +520,8 @@ impl App {
                 if kind.len() > 1 {
                     // Named by its kind of cut when they share one, else by its tool.
                     let one_kind = kind.iter().all(|t| t.op.kind == first.op.kind);
-                    joined.op.name = format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
+                    joined.op.name =
+                        format!("{} - {}", g, if one_kind { first.op.kind.title().to_string() } else { first.op.tool.name.clone() });
                 }
                 joined.moves = moves.clone();
                 joined.kept_moves = Some(moves);

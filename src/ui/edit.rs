@@ -226,7 +226,13 @@ impl App {
     /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
     /// point, one per letter (its outline with its holes), the letters of one text grouped.
     pub fn text_to_curves(&mut self) {
-        let texts: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. })).map(|v| v.id).collect();
+        let texts: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. }))
+            .map(|v| v.id)
+            .collect();
         if texts.is_empty() {
             self.status = crate::i18n::tr("Select a text to convert.").into();
             return;
@@ -238,7 +244,15 @@ impl App {
             let text = self.doc.vectors.remove(at);
             // Each outline with the holes inside it is one letter.
             let paths = text.paths.clone();
-            let depth = |k: usize| paths.iter().enumerate().filter(|(j, p)| *j != k && p.closed && paths[k].pts.first().is_some_and(|q| geom::inside_even_odd(std::iter::once(*p), *q))).count();
+            let depth = |k: usize| {
+                paths
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, p)| {
+                        *j != k && p.closed && paths[k].pts.first().is_some_and(|q| geom::inside_even_odd(std::iter::once(*p), *q))
+                    })
+                    .count()
+            };
             let mut letters: Vec<Vec<Path>> = Vec::new();
             let mut holes: Vec<Path> = Vec::new();
             for (k, p) in paths.iter().enumerate() {
@@ -287,7 +301,14 @@ impl App {
     }
 
     pub(crate) fn wave_settings(f: &XformForm) -> crate::wavetexture::WaveSettings {
-        crate::wavetexture::WaveSettings { angle: f.angle, spacing: f.spacing, variation: f.wave_variation, amplitude: f.wave_amplitude, length: f.wave_length, noise: f.wave_noise }
+        crate::wavetexture::WaveSettings {
+            angle: f.angle,
+            spacing: f.spacing,
+            variation: f.wave_variation,
+            amplitude: f.wave_amplitude,
+            length: f.wave_length,
+            noise: f.wave_noise,
+        }
     }
 
     /// The lines the form would make now, worked out again only when something changed.
@@ -297,7 +318,8 @@ impl App {
             return Vec::new();
         }
         let area = self.wave_area();
-        let key = format!("{:?}|{:?}", Self::wave_settings(f), area.iter().map(|p| (p.pts.len(), p.pts.first().copied())).collect::<Vec<_>>());
+        let key =
+            format!("{:?}|{:?}", Self::wave_settings(f), area.iter().map(|p| (p.pts.len(), p.pts.first().copied())).collect::<Vec<_>>());
         if let Some((k, lines)) = &self.wave_preview {
             if *k == key {
                 return lines.clone();
@@ -317,7 +339,11 @@ impl App {
         self.checkpoint();
         let id = self.doc.add_vector(lines, Prim::Free);
         if f.wave_layer {
-            let name = if f.wave_layer_name.trim().is_empty() { crate::i18n::tr("Texture").to_string() } else { f.wave_layer_name.trim().to_string() };
+            let name = if f.wave_layer_name.trim().is_empty() {
+                crate::i18n::tr("Texture").to_string()
+            } else {
+                f.wave_layer_name.trim().to_string()
+            };
             let layer = match self.doc.layers.iter().position(|l| l.name == name) {
                 Some(at) => at,
                 None => {
@@ -426,7 +452,17 @@ impl App {
             if f.copy_circles {
                 let id = self.doc.new_id();
                 let (c, r) = (at, f.size / 2.0);
-                self.doc.vectors.push(Vector { id, paths: vec![Path::closed(geom::circle(c, r))], layer, prim: Prim::Circle { c, r }, construction: false, members: Vec::new(), piece: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+                self.doc.vectors.push(Vector {
+                    id,
+                    paths: vec![Path::closed(geom::circle(c, r))],
+                    layer,
+                    prim: Prim::Circle { c, r },
+                    construction: false,
+                    members: Vec::new(),
+                    piece: None,
+                    face: self.doc.active_face,
+                    sheet: self.doc.active_sheet,
+                });
                 made.push(id);
                 continue;
             }
@@ -760,7 +796,11 @@ impl App {
                     continue;
                 }
                 for (osi, (c, d)) in p.segments().enumerate() {
-                    let e = if whole { crate::constraints::Elem::Round { v: v.id } } else { crate::constraints::Elem::Seg { v: v.id, path: opi, seg: osi } };
+                    let e = if whole {
+                        crate::constraints::Elem::Round { v: v.id }
+                    } else {
+                        crate::constraints::Elem::Seg { v: v.id, path: opi, seg: osi }
+                    };
                     others.push((c, d, e));
                 }
             }
@@ -805,7 +845,10 @@ impl App {
             let after = t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(t.cuts[0] + total);
             (before, after)
         } else {
-            (t.cuts.iter().rev().find(|c| **c <= t.click).copied().unwrap_or(0.0), t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(total))
+            (
+                t.cuts.iter().rev().find(|c| **c <= t.click).copied().unwrap_or(0.0),
+                t.cuts.iter().find(|c| **c > t.click).copied().unwrap_or(total),
+            )
         };
         let mut pts = vec![t.point_at(from.rem_euclid(total))];
         let mut k = from.floor() + 1.0;
@@ -885,7 +928,10 @@ impl App {
         self.trim_ends = ends_made
             .iter()
             .filter_map(|pos| {
-                let hit = crossings.iter().find(|c| (c.0 - pos).abs() < 1e-9).or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < 1e-9))?;
+                let hit = crossings
+                    .iter()
+                    .find(|c| (c.0 - pos).abs() < 1e-9)
+                    .or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < 1e-9))?;
                 (hit.1.vector_id() != trimmed_id).then(|| (trimmed_id, point_at(*pos), hit.1))
             })
             .collect();
@@ -1020,7 +1066,17 @@ impl App {
             }
         };
         let id = self.doc.new_id();
-        self.doc.vectors.push(Vector { id, paths, layer, prim: Prim::Free, construction: false, members: Vec::new(), piece: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+        self.doc.vectors.push(Vector {
+            id,
+            paths,
+            layer,
+            prim: Prim::Free,
+            construction: false,
+            members: Vec::new(),
+            piece: None,
+            face: self.doc.active_face,
+            sheet: self.doc.active_sheet,
+        });
         self.selected = vec![id];
     }
 
@@ -1083,7 +1139,10 @@ impl App {
                 for ix in 0..nx {
                     let c = [area_lo[0] + (ix as f64 + 0.5) * cell, area_lo[1] + (iy as f64 + 0.5) * cell];
                     let bad = match outline {
-                        Some(o) => !geom::inside_even_odd(std::iter::once(o), c) || o.segments().any(|(a, b)| seg_dist(c, a, b) <= (border - pad).max(0.0) + reach),
+                        Some(o) => {
+                            !geom::inside_even_odd(std::iter::once(o), c)
+                                || o.segments().any(|(a, b)| seg_dist(c, a, b) <= (border - pad).max(0.0) + reach)
+                        }
                         None => c[0] < border + reach || c[1] < border + reach || c[0] > jw - border - reach || c[1] > jh - border - reach,
                     };
                     if bad {
@@ -1115,7 +1174,13 @@ impl App {
         let mut items: Vec<(Vec<u64>, Vec<Path>, f64)> = parts
             .into_iter()
             .map(|ids| {
-                let paths: Vec<Path> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() > 2).cloned()).collect();
+                let paths: Vec<Path> = self
+                    .doc
+                    .vectors
+                    .iter()
+                    .filter(|v| ids.contains(&v.id))
+                    .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() > 2).cloned())
+                    .collect();
                 let area = geom::bbox(&paths).map_or(0.0, |(l, h)| (h[0] - l[0]) * (h[1] - l[1]));
                 (ids, paths, area)
             })
@@ -1148,10 +1213,14 @@ impl App {
                         let (dx, dy) = (x - centre[0], p[1] - centre[1]);
                         [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
                     };
-                    let shape: Vec<Path> = paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| map(*q)).collect(), ..p.clone() }).collect();
+                    let shape: Vec<Path> =
+                        paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| map(*q)).collect(), ..p.clone() }).collect();
                     let (sl, sh) = geom::bbox(&shape).unwrap();
                     let origin = [sl[0] - pad - cell, sl[1] - pad - cell];
-                    let (pw, ph) = (((sh[0] - sl[0] + 2.0 * pad) / cell).ceil() as usize + 3, ((sh[1] - sl[1] + 2.0 * pad) / cell).ceil() as usize + 3);
+                    let (pw, ph) = (
+                        ((sh[0] - sl[0] + 2.0 * pad) / cell).ceil() as usize + 3,
+                        ((sh[1] - sl[1] + 2.0 * pad) / cell).ceil() as usize + 3,
+                    );
                     let outer: Vec<&Path> = if f.part_in_part {
                         shape.iter().collect()
                     } else {
@@ -1165,7 +1234,8 @@ impl App {
                         for px in 0..=pw {
                             let on = px < pw && {
                                 let c = [origin[0] + (px as f64 + 0.5) * cell, origin[1] + (py as f64 + 0.5) * cell];
-                                geom::inside_even_odd(outer.iter().copied(), c) || shape.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= pad + reach))
+                                geom::inside_even_odd(outer.iter().copied(), c)
+                                    || shape.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= pad + reach))
                             };
                             match (on, start) {
                                 (true, None) => start = Some(px),
@@ -1267,7 +1337,15 @@ impl App {
     /// from the chosen corner where its box, kept the border gap from the outline and the tool's
     /// gap from the parts already in, fits wholly inside. Places are tried at the nester's
     /// resolution, coarser only for a very big outline. Parts that don't fit stay where they were.
-    fn nest_in_outline(&mut self, outline: &Path, mut sized: Vec<Block>, guests: &[(Vec<u64>, usize)], f: &XformForm, border: f64, clear: f64) {
+    fn nest_in_outline(
+        &mut self,
+        outline: &Path,
+        mut sized: Vec<Block>,
+        guests: &[(Vec<u64>, usize)],
+        f: &XformForm,
+        border: f64,
+        clear: f64,
+    ) {
         let Some((ol, oh)) = geom::bbox(std::slice::from_ref(outline)) else { return };
         let resolution = if self.doc.job.units == Units::Mm { NEST_RESOLUTION_MM } else { NEST_RESOLUTION_MM * INCH_PER_MM };
         let cells = ((oh[0] - ol[0]) / resolution) * ((oh[1] - ol[1]) / resolution);
@@ -1297,7 +1375,8 @@ impl App {
             };
             let fits = |p: P, taken: &[(P, P)]| {
                 let (a, b) = (p, [p[0] + bw, p[1] + bh]);
-                taken.iter().all(|(c, d)| b[0] + clear <= c[0] || a[0] >= d[0] + clear || b[1] + clear <= c[1] || a[1] >= d[1] + clear) && box_fits_in(outline, a, b, border)
+                taken.iter().all(|(c, d)| b[0] + clear <= c[0] || a[0] >= d[0] + clear || b[1] + clear <= c[1] || a[1] >= d[1] + clear)
+                    && box_fits_in(outline, a, b, border)
             };
             let mut spot = None;
             // Rows along the nesting direction, from the chosen corner.
@@ -1349,7 +1428,13 @@ impl App {
                 continue;
             }
             let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-            let pts: Vec<P> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter().flat_map(|p| p.pts.iter().copied())).collect();
+            let pts: Vec<P> = self
+                .doc
+                .vectors
+                .iter()
+                .filter(|v| ids.contains(&v.id))
+                .flat_map(|v| v.paths.iter().flat_map(|p| p.pts.iter().copied()))
+                .collect();
             let size = |a: f64| {
                 let (s, k) = a.to_radians().sin_cos();
                 let (mut l, mut g) = ([f64::MAX; 2], [f64::MIN; 2]);
@@ -1360,19 +1445,24 @@ impl App {
                     g = [g[0].max(q[0]), g[1].max(q[1])];
                 }
                 let (bw, bh) = (g[0] - l[0], g[1] - l[1]);
-                if f.along_x { (bw, bh) } else { (bh, bw) }
+                if f.along_x {
+                    (bw, bh)
+                } else {
+                    (bh, bw)
+                }
             };
             let fits = |a: &f64| {
                 let (run, depth) = size(*a);
                 run <= primary + 1e-9 && depth <= secondary + 1e-9
             };
-            let best = turns.iter().copied().filter(fits).min_by(|a, b| size(*a).1.total_cmp(&size(*b).1).then(a.total_cmp(b))).or_else(|| {
-                turns.iter().copied().min_by(|a, b| {
-                    let (ra, da) = size(*a);
-                    let (rb, db) = size(*b);
-                    (ra * da).total_cmp(&(rb * db))
-                })
-            });
+            let best =
+                turns.iter().copied().filter(fits).min_by(|a, b| size(*a).1.total_cmp(&size(*b).1).then(a.total_cmp(b))).or_else(|| {
+                    turns.iter().copied().min_by(|a, b| {
+                        let (ra, da) = size(*a);
+                        let (rb, db) = size(*b);
+                        (ra * da).total_cmp(&(rb * db))
+                    })
+                });
             let Some(a) = best.filter(|a| a.abs() > 1e-9) else { continue };
             let keep = std::mem::replace(&mut self.selected, ids.clone());
             let (s, k) = a.to_radians().sin_cos();
@@ -1438,7 +1528,9 @@ impl App {
         let mut sized = self.blocks(&items, None);
         // Only closed outlines make parts (a contour that is
         // closed and not empty); open lines stay where they are.
-        sized.retain(|b| self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)));
+        sized.retain(|b| {
+            self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2))
+        });
         if sized.is_empty() {
             self.status = crate::i18n::tr("No suitable parts to nest are selected").into();
             return;
@@ -1462,9 +1554,17 @@ impl App {
             });
             let mut taken: Vec<Vec<(P, P)>> = Vec::new();
             let holes_of = |ids: &[u64]| -> Vec<Path> {
-                let paths: Vec<Path> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
+                let paths: Vec<Path> = self
+                    .doc
+                    .vectors
+                    .iter()
+                    .filter(|v| ids.contains(&v.id))
+                    .flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned())
+                    .collect();
                 let size = |p: &Path| geom::bbox(std::slice::from_ref(p)).map_or(0.0, |(l, h)| (h[0] - l[0]) * (h[1] - l[1]));
-                let Some(outer) = paths.iter().map(size).fold(None, |m: Option<f64>, s| Some(m.map_or(s, |m| m.max(s)))) else { return Vec::new() };
+                let Some(outer) = paths.iter().map(size).fold(None, |m: Option<f64>, s| Some(m.map_or(s, |m| m.max(s)))) else {
+                    return Vec::new();
+                };
                 paths.into_iter().filter(|p| size(p) < outer).collect()
             };
             let hole_lists: Vec<Vec<Path>> = sized.iter().map(|b| holes_of(&b.ids)).collect();
@@ -1495,7 +1595,9 @@ impl App {
                             let mut x = hl[0] + clear;
                             while x + gw + clear <= hh[0] + 1e-9 {
                                 let (lo, hi) = ([x, y], [x + gw, y + gh]);
-                                let free = taken[h].iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
+                                let free = taken[h].iter().all(|(a, b)| {
+                                    hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear
+                                });
                                 if free && box_fits_in(hole, lo, hi, clear) {
                                     let ids = sized[g].ids.clone();
                                     self.translate_ids(&ids, x - glo[0], y - glo[1]);
@@ -1602,7 +1704,9 @@ impl App {
     fn text_on_curve(&mut self, f: &XformForm) {
         let items = self.selection_in_click_order();
         let text = items.iter().find_map(|v| match &v.prim {
-            Prim::Text { text, height, style, .. } => Some((v.id, text.clone(), *height, crate::fonts::TextStyle { align: crate::fonts::TextAlign::Left, ..style.clone() })),
+            Prim::Text { text, height, style, .. } => {
+                Some((v.id, text.clone(), *height, crate::fonts::TextStyle { align: crate::fonts::TextAlign::Left, ..style.clone() }))
+            }
             _ => None,
         });
         let curve = items.iter().rev().find(|v| !matches!(v.prim, Prim::Text { .. })).and_then(|v| v.paths.first().cloned());
@@ -1682,7 +1786,11 @@ pub const INCH_PER_MM: f64 = 0.03937007874;
 
 /// A nesting setting as the form reads it back: anything at or below 0 becomes 0.
 pub fn nest_value(v: f64) -> f64 {
-    if v > 0.0 { v } else { 0.0 }
+    if v > 0.0 {
+        v
+    } else {
+        0.0
+    }
 }
 
 /// How far nesting turns a part at a time when it may turn: a quarter turn, the step each part
@@ -1721,10 +1829,12 @@ fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind, t_on_first: bool) -
         if short == sweep_long {
             d -= std::f64::consts::TAU;
         }
-        (0..=24).map(|i| {
-            let t = a0 + d * i as f64 / 24.0;
-            [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
-        }).collect()
+        (0..=24)
+            .map(|i| {
+                let t = a0 + d * i as f64 / 24.0;
+                [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
+            })
+            .collect()
     };
     match kind {
         FilletKind::Normal => {
@@ -1932,10 +2042,13 @@ mod tests {
         a.left = LeftForm::Xform(f);
         a.apply_xform();
         assert_eq!(a.doc.vectors.len(), 4);
-        let centres: Vec<f64> = a.doc.vectors[1..].iter().map(|v| {
-            let (lo, hi) = geom::bbox(&v.paths).unwrap();
-            (lo[0] + hi[0]) / 2.0
-        }).collect();
+        let centres: Vec<f64> = a.doc.vectors[1..]
+            .iter()
+            .map(|v| {
+                let (lo, hi) = geom::bbox(&v.paths).unwrap();
+                (lo[0] + hi[0]) / 2.0
+            })
+            .collect();
         assert!((centres[0]).abs() < 1e-6 && (centres[1] - 5.0).abs() < 1e-6 && (centres[2] - 10.0).abs() < 1e-6, "{centres:?}");
     }
 
@@ -2200,7 +2313,6 @@ mod tests {
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
         assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-9, "turned about its own centre");
     }
-
 }
 
 /// The line a trim works on and where it is crossed.
@@ -2274,7 +2386,10 @@ fn round_corner(pts: &[P], closed: bool, i: usize, radius: f64) -> Option<(Vec<P
             .filter_map(|w| {
                 let d = unit(w[0].1, w[1].1)?;
                 let m = left(d);
-                Some(([w[0].1[0] + sign * m[0] * radius, w[0].1[1] + sign * m[1] * radius], [w[1].1[0] + sign * m[0] * radius, w[1].1[1] + sign * m[1] * radius]))
+                Some((
+                    [w[0].1[0] + sign * m[0] * radius, w[0].1[1] + sign * m[1] * radius],
+                    [w[1].1[0] + sign * m[0] * radius, w[1].1[1] + sign * m[1] * radius],
+                ))
             })
             .collect()
     };
@@ -2316,11 +2431,12 @@ fn round_corner(pts: &[P], closed: bool, i: usize, radius: f64) -> Option<(Vec<P
         sweep += std::f64::consts::TAU;
     }
     let steps = ((sweep.abs() / 5f64.to_radians()).ceil() as usize).max(2);
-    let arc: Vec<P> = (0..=steps).map(|k| {
-        let t = a0 + sweep * k as f64 / steps as f64;
-        [o[0] + radius * t.cos(), o[1] + radius * t.sin()]
-    })
-    .collect();
+    let arc: Vec<P> = (0..=steps)
+        .map(|k| {
+            let t = a0 + sweep * k as f64 / steps as f64;
+            [o[0] + radius * t.cos(), o[1] + radius * t.sin()]
+        })
+        .collect();
     // The path again: up to the arc's start on the way in, the arc, then on from its end.
     let first_dropped = back[ja + 1].0; // the last point kept before the arc
     let last_dropped = fwd[jb + 1].0; // the first point kept after it

@@ -178,7 +178,17 @@ fn is_line_gap(v: &f64) -> bool {
 
 impl Default for TextStyle {
     fn default() -> Self {
-        TextStyle { font: String::new(), bold: false, italic: false, align: TextAlign::Left, spacing: 1.0, line_spacing: LINE_GAP, vertical: false, letter_gaps: Vec::new(), line_gaps: Vec::new() }
+        TextStyle {
+            font: String::new(),
+            bold: false,
+            italic: false,
+            align: TextAlign::Left,
+            spacing: 1.0,
+            line_spacing: LINE_GAP,
+            vertical: false,
+            letter_gaps: Vec::new(),
+            line_gaps: Vec::new(),
+        }
     }
 }
 
@@ -271,7 +281,8 @@ pub fn find_families(folders: &[PathBuf]) -> Vec<Family> {
             }
         }
     }
-    let mut families: Vec<Family> = by_name.into_iter().filter(|(n, _)| !n.starts_with('.')).map(|(name, faces)| Family { name, faces }).collect();
+    let mut families: Vec<Family> =
+        by_name.into_iter().filter(|(n, _)| !n.starts_with('.')).map(|(name, faces)| Family { name, faces }).collect();
     families.sort_by_key(|f| f.name.to_lowercase());
     families
 }
@@ -318,7 +329,9 @@ fn read_faces(file: &std::path::Path) -> Vec<(String, Face)> {
         let Some(dir) = at(start as u64, 12) else { continue };
         let tables = be16(&dir, 4).min(100) as usize;
         let Some(records) = at(start as u64 + 12, tables * 16) else { continue };
-        let find = |tag: &[u8; 4]| (0..tables).map(|i| &records[i * 16..i * 16 + 16]).find(|r| &r[0..4] == tag).map(|r| (be32(r, 8) as u64, be32(r, 12) as usize));
+        let find = |tag: &[u8; 4]| {
+            (0..tables).map(|i| &records[i * 16..i * 16 + 16]).find(|r| &r[0..4] == tag).map(|r| (be32(r, 8) as u64, be32(r, 12) as usize))
+        };
         let Some((name_at, name_len)) = find(b"name") else { continue };
         let Some(names) = at(name_at, name_len.min(1 << 20)) else { continue };
         let Some(family) = family_name(&names) else { continue };
@@ -345,13 +358,16 @@ fn family_name(table: &[u8]) -> Option<String> {
     let mut best: Option<(u32, String)> = None;
     for i in 0..count {
         let r = 6 + i * 12;
-        let (platform, encoding, language, id, len, off) = (be16(r)?, be16(r + 2)?, be16(r + 4)?, be16(r + 6)?, be16(r + 8)? as usize, be16(r + 10)? as usize);
+        let (platform, encoding, language, id, len, off) =
+            (be16(r)?, be16(r + 2)?, be16(r + 4)?, be16(r + 6)?, be16(r + 8)? as usize, be16(r + 10)? as usize);
         if id != 1 && id != 16 {
             continue;
         }
         let bytes = table.get(strings + off..strings + off + len)?;
         let text = match (platform, encoding) {
-            (3, 1) | (3, 10) | (0, _) => String::from_utf16_lossy(&bytes.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>()),
+            (3, 1) | (3, 10) | (0, _) => {
+                String::from_utf16_lossy(&bytes.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>())
+            }
             (1, 0) => bytes.iter().map(|&b| b as char).collect(),
             _ => continue,
         };
@@ -525,7 +541,8 @@ pub const UPRIGHT_ADVANCE: f64 = 1.4;
 /// Upright writing: each letter standing up, centred on its column, one under the other from the
 /// origin down; each line of the text is a column, the next to the left of it.
 fn upright_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
-    let letter = TextStyle { font: style.font.trim_start_matches('@').to_string(), vertical: false, align: TextAlign::Centre, ..style.clone() };
+    let letter =
+        TextStyle { font: style.font.trim_start_matches('@').to_string(), vertical: false, align: TextAlign::Centre, ..style.clone() };
     let down = height * UPRIGHT_ADVANCE * style.spacing;
     let across = height * style.line_spacing;
     let mut paths = Vec::new();
@@ -590,7 +607,14 @@ fn outlines(text: &str, height: f64, origin: P, font: &impl Font, lean: bool, st
         let start = line_start(style.align, width);
         let y = -style.line_drop(row, height);
         for (i, id) in ids.iter().enumerate() {
-            carets.push(Caret { index: first + i, row, x: origin[0] + start + places[i], advance: font.h_advance_unscaled(*id) as f64 * k * style.spacing, kern: kerns[i], base: origin[1] + y });
+            carets.push(Caret {
+                index: first + i,
+                row,
+                x: origin[0] + start + places[i],
+                advance: font.h_advance_unscaled(*id) as f64 * k * style.spacing,
+                kern: kerns[i],
+                base: origin[1] + y,
+            });
         }
         first += line.chars().count() + 1;
         for (ch, place) in line.chars().zip(places) {
@@ -623,7 +647,10 @@ fn outlines(text: &str, height: f64, origin: P, font: &impl Font, lean: bool, st
                             for s in 1..=8 {
                                 let t = s as f32 / 8.0;
                                 let u = 1.0 - t;
-                                pts.push(map(ab_glyph::point(u * u * a.x + 2.0 * u * t * c.x + t * t * b.x, u * u * a.y + 2.0 * u * t * c.y + t * t * b.y)));
+                                pts.push(map(ab_glyph::point(
+                                    u * u * a.x + 2.0 * u * t * c.x + t * t * b.x,
+                                    u * u * a.y + 2.0 * u * t * c.y + t * t * b.y,
+                                )));
                             }
                             last = Some(*b);
                         }
@@ -691,7 +718,15 @@ pub fn parse_jhf(src: &str) -> Vec<Stroked> {
         .collect()
 }
 
-pub fn single_line(text: &str, height: f64, origin: P, glyphs: &[Stroked], lean: bool, style: &TextStyle, carets: &mut Vec<Caret>) -> Vec<Path> {
+pub fn single_line(
+    text: &str,
+    height: f64,
+    origin: P,
+    glyphs: &[Stroked],
+    lean: bool,
+    style: &TextStyle,
+    carets: &mut Vec<Caret>,
+) -> Vec<Path> {
     let glyph = |ch: char| (ch as u32).checked_sub(32).and_then(|i| glyphs.get(i as usize)).or_else(|| glyphs.get('?' as usize - 32));
     // The capital's height and the baseline, from the H.
     let (base, top) = glyph('H').map_or((-9, 12), |g| {
@@ -712,7 +747,14 @@ pub fn single_line(text: &str, height: f64, origin: P, glyphs: &[Stroked], lean:
                 x += style.letter_gap(first + i) * height;
             }
             let Some(g) = glyph(ch) else { continue };
-            carets.push(Caret { index: first + i, row, x: origin[0] + x, advance: (g.right - g.left) as f64 * k * style.spacing, kern: 0.0, base: origin[1] + y });
+            carets.push(Caret {
+                index: first + i,
+                row,
+                x: origin[0] + x,
+                advance: (g.right - g.left) as f64 * k * style.spacing,
+                kern: 0.0,
+                base: origin[1] + y,
+            });
             for stroke in &g.strokes {
                 let pts = stroke
                     .iter()
@@ -747,7 +789,11 @@ mod tests {
         assert!((moved + a.advance * KERN_STEP).abs() < 1e-9, "{moved}");
         let v = after.iter().find(|c| c.index == 2).unwrap().x - before.iter().find(|c| c.index == 2).unwrap().x;
         assert!((v - moved).abs() < 1e-9, "the rest of the line follows");
-        assert_eq!(after.iter().find(|c| c.index == 5).unwrap().x, before.iter().find(|c| c.index == 5).unwrap().x, "the other line doesn't");
+        assert_eq!(
+            after.iter().find(|c| c.index == 5).unwrap().x,
+            before.iter().find(|c| c.index == 5).unwrap().x,
+            "the other line doesn't"
+        );
         // Apart with Shift puts it back; Ctrl moves by 0.2.
         adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), true, false);
         assert!(style.letter_gaps.is_empty());

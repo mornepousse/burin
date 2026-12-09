@@ -78,7 +78,8 @@ pub fn refresh(data: &Path) {
         return;
     }
     let run = |program: &str, args: &[&std::ffi::OsStr]| {
-        let _ = std::process::Command::new(program).args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+        let _ =
+            std::process::Command::new(program).args(args).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
     };
     run("update-mime-database", &[data.join("mime").as_os_str()]);
     run("update-desktop-database", &[data.join("applications").as_os_str()]);
@@ -96,7 +97,12 @@ mod tests {
         assert_eq!(quoted(Path::new("/opt/my apps/burin")), "\"/opt/my apps/burin\"");
         assert_eq!(quoted(Path::new("/a\"b$c")), "\"/a\\\"b\\$c\"");
         let text = desktop_text(Path::new("/opt/my apps/burin"), Path::new("/i.png"));
-        assert!(text.contains("Exec=\"/opt/my apps/burin\" %f\n") && text.contains("Icon=/i.png\n") && text.contains("MimeType=application/x-burin;\n"), "{text}");
+        assert!(
+            text.contains("Exec=\"/opt/my apps/burin\" %f\n")
+                && text.contains("Icon=/i.png\n")
+                && text.contains("MimeType=application/x-burin;\n"),
+            "{text}"
+        );
     }
 
     #[test]

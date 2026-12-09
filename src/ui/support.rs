@@ -10,7 +10,8 @@ impl App {
     pub fn support_text(&self) -> String {
         let moves: usize = self.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
         let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
-        let log: Vec<String> = crate::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
+        let log: Vec<String> =
+            crate::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
         let mut out = format!(
             "Burin {}\n{}\n3D quality: {}\nLast picture: {}\nWhole preview: {}\nJob: {} x {} x {} {:?}, {} shapes, {} toolpaths, {} moves, resolution {}\n",
             env!("CARGO_PKG_VERSION"),
@@ -80,7 +81,10 @@ impl App {
             return;
         }
         if !path.extension().is_some_and(|e| ["burin", "crv3d", "crv"].iter().any(|k| e.eq_ignore_ascii_case(k))) {
-            self.message = Some(tf!("Burin can open .burin, .crv3d and .crv files, not {}.", path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string())));
+            self.message = Some(tf!(
+                "Burin can open .burin, .crv3d and .crv files, not {}.",
+                path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string())
+            ));
             return;
         }
         self.recent_wanted = Some(path);
@@ -97,7 +101,9 @@ impl App {
                 ui.add(egui::Spinner::new().size(20.0));
                 ui.label(egui::RichText::new(tf!("Opening {}...", name)).strong());
             });
-            ui.label(egui::RichText::new(tr("A large project can take a few seconds in the browser.")).size(11.5).color(crate::theme::MUTED()));
+            ui.label(
+                egui::RichText::new(tr("A large project can take a few seconds in the browser.")).size(11.5).color(crate::theme::MUTED()),
+            );
         });
         self.web_opening_shown = self.web_opening_shown.saturating_add(1);
         ctx.request_repaint();
@@ -109,15 +115,24 @@ impl App {
         }
         let mut open = true;
         let text = self.support_text();
-        egui::Window::new(tr("Details for Support")).id(egui::Id::unique("support")).open(&mut open).collapsible(false).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            let mut shown = text.as_str();
-            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace));
-            ui.add_space(6.0);
-            if ui.button(tr("Copy These Details")).clicked() {
-                ui.ctx().copy_text(text.clone());
-                self.status = tr("Copied. Paste this where you were asked for it.").into();
-            }
-        });
+        egui::Window::new(tr("Details for Support"))
+            .id(egui::Id::unique("support"))
+            .open(&mut open)
+            .collapsible(false)
+            .default_width(520.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                let mut shown = text.as_str();
+                ui.add(
+                    egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).desired_rows(14).font(egui::TextStyle::Monospace),
+                );
+                ui.add_space(6.0);
+                if ui.button(tr("Copy These Details")).clicked() {
+                    ui.ctx().copy_text(text.clone());
+                    self.status = tr("Copied. Paste this where you were asked for it.").into();
+                }
+            });
         self.support_open = open;
     }
 
@@ -154,7 +169,10 @@ impl App {
                     .map_err(|e| tf!("Could not open {}: {e}", path.display()))
                     .and_then(|bytes| self.import_toolpath(&name, &String::from_utf8_lossy(&bytes)))
             }
-            _ => Err(tf!("Burin can open .burin, .crv3d and .crv files, not {}.", path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string()))),
+            _ => Err(tf!(
+                "Burin can open .burin, .crv3d and .crv files, not {}.",
+                path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string())
+            )),
         };
         if let Err(why) = result {
             self.message = Some(why);

@@ -283,7 +283,9 @@ mod web {
     /// Shows the browser's file picker; the files chosen are kept and listed for `take_picked`.
     pub fn pick(extensions: &[String], several: bool) {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else { return };
-        let Ok(input) = document.create_element("input").and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().map_err(Into::into)) else { return };
+        let Ok(input) = document.create_element("input").and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().map_err(Into::into)) else {
+            return;
+        };
         input.set_type("file");
         input.set_multiple(several);
         if !extensions.is_empty() {
@@ -308,7 +310,9 @@ mod web {
         // Firefox and Safari only open a picker straight from a click, and Burin asks for it a frame
         // after the click. Chromium allows it a moment later; elsewhere a real button on the page
         // takes the click and opens the picker from it.
-        let chromium = web_sys::window().and_then(|w| w.navigator().user_agent().ok()).is_some_and(|ua| ua.contains("Chrome/") || ua.contains("Chromium/"));
+        let chromium = web_sys::window()
+            .and_then(|w| w.navigator().user_agent().ok())
+            .is_some_and(|ua| ua.contains("Chrome/") || ua.contains("Chromium/"));
         if chromium || ask_with_button(&document, input.clone(), several).is_err() {
             input.click();
         }
@@ -329,7 +333,14 @@ mod web {
         let button = |label: &str, main: bool| -> Result<web_sys::HtmlElement, wasm_bindgen::JsValue> {
             let b: web_sys::HtmlElement = document.create_element("button")?.dyn_into()?;
             b.set_text_content(Some(label));
-            b.set_attribute("style", if main { "background:#14a37f;color:#fff;border:0;border-radius:6px;padding:7px 14px;font-size:14px;cursor:pointer" } else { "background:#2a3039;color:#e6e8eb;border:0;border-radius:6px;padding:7px 14px;font-size:14px;cursor:pointer" })?;
+            b.set_attribute(
+                "style",
+                if main {
+                    "background:#14a37f;color:#fff;border:0;border-radius:6px;padding:7px 14px;font-size:14px;cursor:pointer"
+                } else {
+                    "background:#2a3039;color:#e6e8eb;border:0;border-radius:6px;padding:7px 14px;font-size:14px;cursor:pointer"
+                },
+            )?;
             Ok(b)
         };
         let cancel = button(crate::i18n::tr("Cancel"), false)?;

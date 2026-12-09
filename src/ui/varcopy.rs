@@ -36,7 +36,6 @@ pub struct VarCopyForm {
     pub problem: Option<String>,
 }
 
-
 impl App {
     /// The `##name##`s in the selected texts: columns of the data, in the order they come.
     fn data_names(&self) -> Vec<String> {
@@ -64,7 +63,21 @@ impl App {
         // As Copies in a grid starts: 2 by 2, a quarter of the size between copies.
         let (w, h) = self.selected_bbox().map_or((10.0, 10.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let steps = self.doc.variables.iter().map(|v| (v.name.clone(), 0.0)).collect();
-        self.var_copy = Some(VarCopyForm { rows: 2, cols: 2, dx: w * 0.25, dy: h * 0.25, use_offset: false, copy_left: false, copy_down: false, shift: [0.0, 0.0], group: false, steps, data: String::new(), titles: true, problem: None });
+        self.var_copy = Some(VarCopyForm {
+            rows: 2,
+            cols: 2,
+            dx: w * 0.25,
+            dy: h * 0.25,
+            use_offset: false,
+            copy_left: false,
+            copy_down: false,
+            shift: [0.0, 0.0],
+            group: false,
+            steps,
+            data: String::new(),
+            titles: true,
+            problem: None,
+        });
     }
 
     /// How many copies the form makes.
@@ -72,7 +85,11 @@ impl App {
     /// first place, so the copies fill the rest; with data, one copy per line of it.
     fn var_copy_count(f: &VarCopyForm) -> usize {
         let (_, lines) = read_data(&f.data, f.titles);
-        if lines.is_empty() { (f.cols.max(1) * f.rows.max(1)).saturating_sub(1) } else { lines.len() }
+        if lines.is_empty() {
+            (f.cols.max(1) * f.rows.max(1)).saturating_sub(1)
+        } else {
+            lines.len()
+        }
     }
 
     /// Makes the copies, or says why it can't.
@@ -84,7 +101,13 @@ impl App {
         let (names, lines) = read_data(&f.data, f.titles);
         let data_names = self.data_names();
         // Without column names, the data's columns go to the {name}s in the order they come.
-        let column_of = |name: &str| -> Option<usize> { if f.titles { names.iter().position(|n| n == name) } else { data_names.iter().position(|n| n == name) } };
+        let column_of = |name: &str| -> Option<usize> {
+            if f.titles {
+                names.iter().position(|n| n == name)
+            } else {
+                data_names.iter().position(|n| n == name)
+            }
+        };
         let count = Self::var_copy_count(f);
         if count == 0 {
             return Err(tr("One column and one line hold only the shapes copied: ask for more.").into());
@@ -105,10 +128,23 @@ impl App {
         for k in 0..count {
             // This copy's values: each variable moved on by its step, k times.
             let mut context = base.clone();
-            context.variables = base.variables.iter().map(|v| Variable { name: v.name.clone(), value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * (k + 1) as f64 }).collect();
+            context.variables = base
+                .variables
+                .iter()
+                .map(|v| Variable {
+                    name: v.name.clone(),
+                    value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * (k + 1) as f64,
+                })
+                .collect();
             let line = lines.get(k);
             // {a}: a variable's value; ##name##: the column of that name in this copy's line of data.
-            let variable = |name: &str| -> Option<String> { context.variables.iter().find(|v| v.name == name).map(|v| crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string()) };
+            let variable = |name: &str| -> Option<String> {
+                context
+                    .variables
+                    .iter()
+                    .find(|v| v.name == name)
+                    .map(|v| crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
+            };
             let column = |name: &str| -> Option<String> { line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned())) };
             contexts.push(context.clone());
             // The grid's places after the first (the shapes copied), row by row.
@@ -157,7 +193,8 @@ impl App {
         self.checkpoint();
         // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
         // the copy's value (and keeps it: the copy no longer follows the variable).
-        let rules: Vec<crate::constraints::Constraint> = self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
+        let rules: Vec<crate::constraints::Constraint> =
+            self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
         let per_copy = chosen.len();
         let mut copies: Vec<Vector> = made;
         let mut new_rules = Vec::new();
@@ -176,7 +213,8 @@ impl App {
                 let mut copy = r.clone();
                 copy.items = r.items.iter().map(|e| e.on_vector(map[&e.vector_id()])).collect();
                 if !r.formula.trim().is_empty() {
-                    let shown = crate::formula::evaluate(&r.formula, context).map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
+                    let shown = crate::formula::evaluate(&r.formula, context)
+                        .map_err(|e| format!("{} ({}): {}", r.kind.name(), r.formula, e.text()))?;
                     // An angle typed as seen at its corner, counted as the rule counts it.
                     copy.value = self.rule_value(r, shown);
                     copy.formula.clear();

@@ -8,19 +8,22 @@ use egui_kittest::Harness;
 
 #[path = "ui_tests/drawing.rs"]
 mod drawing;
-#[path = "ui_tests/toolpaths.rs"]
-mod toolpaths;
-#[path = "ui_tests/preview3d.rs"]
-mod preview3d;
-#[path = "ui_tests/sheets.rs"]
-mod sheets;
 #[path = "ui_tests/files.rs"]
 mod files;
 #[path = "ui_tests/interface.rs"]
 mod interface;
+#[path = "ui_tests/preview3d.rs"]
+mod preview3d;
+#[path = "ui_tests/sheets.rs"]
+mod sheets;
+#[path = "ui_tests/toolpaths.rs"]
+mod toolpaths;
 
 fn harness() -> Harness<'static, App> {
-    let h = Harness::builder().with_size(vec2(1910.0, 1040.0)).with_accessibility_check(false).build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
+    let h = Harness::builder()
+        .with_size(vec2(1910.0, 1040.0))
+        .with_accessibility_check(false)
+        .build_ui_state(|ui, app: &mut App| app.frame(ui), App::default());
     crate::ui::setup_style(&h.ctx);
     h
 }
@@ -344,7 +347,10 @@ fn out_of_place(state: &str) -> Vec<String> {
     for node in h.root().children_recursive() {
         let node = node.accesskit_node();
         let Some(b) = node.bounding_box() else { continue };
-        if b.y0 > 34.0 && b.x1 - b.x0 < 1000.0 && (b.x1 > w + 1.0 || (b.x0 < left - 1.0 && b.x1 > left + 1.0) || (b.x0 < right - 1.0 && b.x1 > right + 1.0)) {
+        if b.y0 > 34.0
+            && b.x1 - b.x0 < 1000.0
+            && (b.x1 > w + 1.0 || (b.x0 < left - 1.0 && b.x1 > left + 1.0) || (b.x0 < right - 1.0 && b.x1 > right + 1.0))
+        {
             found.push(format!("{state}: {:?} {:?} {:.0}..{:.0}", node.label(), node.value(), b.x0, b.x1));
         }
     }
@@ -396,7 +402,17 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves, kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves,
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        });
     }
 }
 
@@ -418,9 +434,20 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let mut op = toolpath::blank_op(OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, paths);
     op.source = vec![id];
     let doc = &h.state().doc;
-    let (machine, job) = (doc.machine_on_job(), toolpath::JobSize { width: doc.job.width, height: doc.job.height, thickness: doc.job.thickness });
+    let (machine, job) =
+        (doc.machine_on_job(), toolpath::JobSize { width: doc.job.width, height: doc.job.height, thickness: doc.job.thickness });
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: std::sync::Arc::new(moves),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    });
     h.state_mut().selected_tp = Some(0);
     on
 }
@@ -435,7 +462,17 @@ fn scratch_folder(name: &str) -> std::path::PathBuf {
 
 #[cfg(test)]
 fn a_saved_crash(dir: &std::path::Path) {
-    let report = crate::crash::Report { format: "burin-crash/1".into(), kind: "panic".into(), message: "index out of bounds".into(), location: "src/a.rs:1:2".into(), version: "1".into(), system: "test".into(), signature: "abc".into(), recent_actions: vec!["Save".into()], ..Default::default() };
+    let report = crate::crash::Report {
+        format: "burin-crash/1".into(),
+        kind: "panic".into(),
+        message: "index out of bounds".into(),
+        location: "src/a.rs:1:2".into(),
+        version: "1".into(),
+        system: "test".into(),
+        signature: "abc".into(),
+        recent_actions: vec!["Save".into()],
+        ..Default::default()
+    };
     crate::crash::save_in(&dir.join("crashes"), report, 1794041400);
 }
 
@@ -469,10 +506,26 @@ fn part_with_pocket_and_hole() -> App {
     let tool = default_tools().into_iter().find(|t| t.kind == crate::relief::ToolKind::EndMill && t.metric).unwrap();
     let mut cut = blank_op(OpKind::Profile, "Contour".into(), tool.clone(), 10.0, vec![square]);
     cut.side = Side::Outside;
-    let pocket = blank_op(OpKind::Pocket, "Poche".into(), tool.clone(), 3.0, vec![crate::geom::Path::closed(crate::geom::rect([46.0, 50.0], 6.0, 6.0, 0.0))]);
+    let pocket = blank_op(
+        OpKind::Pocket,
+        "Poche".into(),
+        tool.clone(),
+        3.0,
+        vec![crate::geom::Path::closed(crate::geom::rect([46.0, 50.0], 6.0, 6.0, 0.0))],
+    );
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: Default::default(), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        a.doc.toolpaths.push(crate::app::Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: Default::default(),
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        });
     }
     a
 }

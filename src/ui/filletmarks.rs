@@ -71,7 +71,11 @@ impl App {
             }
             let moved: Vec<P> = m.now.iter().chain(m.was.iter()).map(|p| [p[0] + d[0], p[1] + d[1]]).collect();
             let near = moved.iter().map(|p| (p[0] - at[0]).hypot(p[1] - at[1])).fold(f64::MAX, f64::min);
-            let along = m.now.windows(2).map(|w| crate::geom::dist2_seg(at, [w[0][0] + d[0], w[0][1] + d[1]], [w[1][0] + d[0], w[1][1] + d[1]]).sqrt()).fold(f64::MAX, f64::min);
+            let along = m
+                .now
+                .windows(2)
+                .map(|w| crate::geom::dist2_seg(at, [w[0][0] + d[0], w[0][1] + d[1]], [w[1][0] + d[0], w[1][1] + d[1]]).sqrt())
+                .fold(f64::MAX, f64::min);
             let gap = near.min(along);
             if gap <= reach && best.is_none_or(|b| gap < b.0) {
                 best = Some((gap, i));
@@ -89,7 +93,8 @@ impl App {
         let before = path.pts[(k + n - 1) % n];
         let after = path.pts[(k + mark.now.len()) % n];
         let was: Vec<P> = mark.was.iter().map(|p| [p[0] + d[0], p[1] + d[1]]).collect();
-        let corner = was.iter().copied().min_by(|a, b| (a[0] - at[0]).hypot(a[1] - at[1]).total_cmp(&(b[0] - at[0]).hypot(b[1] - at[1])))?;
+        let corner =
+            was.iter().copied().min_by(|a, b| (a[0] - at[0]).hypot(a[1] - at[1]).total_cmp(&(b[0] - at[0]).hypot(b[1] - at[1])))?;
         let mut line = vec![before];
         line.extend(was);
         line.push(after);

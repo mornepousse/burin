@@ -143,7 +143,9 @@ fn transform_of(text: &str) -> Matrix {
             "rotate" => {
                 let (s, c) = get(0, 0.0).to_radians().sin_cos();
                 let (cx, cy) = (get(1, 0.0), get(2, 0.0));
-                Matrix([1.0, 0.0, 0.0, 1.0, cx, cy]).then_inner(Matrix([c, s, -s, c, 0.0, 0.0])).then_inner(Matrix([1.0, 0.0, 0.0, 1.0, -cx, -cy]))
+                Matrix([1.0, 0.0, 0.0, 1.0, cx, cy])
+                    .then_inner(Matrix([c, s, -s, c, 0.0, 0.0]))
+                    .then_inner(Matrix([1.0, 0.0, 0.0, 1.0, -cx, -cy]))
             }
             "skewX" => Matrix([1.0, 0.0, get(0, 0.0).to_radians().tan(), 1.0, 0.0, 0.0]),
             "skewY" => Matrix([1.0, get(0, 0.0).to_radians().tan(), 0.0, 1.0, 0.0, 0.0]),
@@ -203,7 +205,8 @@ impl Outlines {
                 pts.push(q);
             }
         }
-        let ends_meet = pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < self.tolerance * 0.1;
+        let ends_meet =
+            pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < self.tolerance * 0.1;
         if ends_meet {
             pts.pop();
         }

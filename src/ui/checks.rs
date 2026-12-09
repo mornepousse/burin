@@ -31,7 +31,11 @@ const THROUGH_MARGIN_MM: f64 = 1.0;
 const DEEPEST_PASS_IN_DIAMETERS: f64 = 2.0;
 
 fn same_spot(metric: bool) -> f64 {
-    if metric { 0.001 } else { 0.001 / 25.4 }
+    if metric {
+        0.001
+    } else {
+        0.001 / 25.4
+    }
 }
 
 /// Everything worth saying about one toolpath. `top` is the material's top, where Z is 0.
@@ -53,19 +57,35 @@ pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> 
     }
     let deepest = toolpath::deepest_move(moves);
     if tool.flute_length > 0.0 && deepest > tool.flute_length + tol {
-        say(Level::Danger, tf!("It cuts {} {unit} deep, but the tool only cuts {} {unit}: the shank or the holder would rub.", toolpath::trim(deepest), toolpath::trim(tool.flute_length)));
+        say(
+            Level::Danger,
+            tf!(
+                "It cuts {} {unit} deep, but the tool only cuts {} {unit}: the shank or the holder would rub.",
+                toolpath::trim(deepest),
+                toolpath::trim(tool.flute_length)
+            ),
+        );
     }
     let margin = if metric { THROUGH_MARGIN_MM } else { THROUGH_MARGIN_MM / 25.4 };
     if deepest > job.deepest_allowed() + margin {
         say(Level::Check, tf!("It goes {} {unit} past the bottom of what's under it.", toolpath::trim(deepest - job.deepest_allowed())));
     }
-    if matches!(tool.kind, ToolKind::EndMill | ToolKind::BallNose) && tool.dia > 0.0 && tool.pass_depth > tool.dia * DEEPEST_PASS_IN_DIAMETERS + tol {
-        say(Level::Check, tf!("Each pass goes {} {unit} deep, more than twice the tool's diameter: a lot to ask of it.", toolpath::trim(tool.pass_depth)));
+    if matches!(tool.kind, ToolKind::EndMill | ToolKind::BallNose)
+        && tool.dia > 0.0
+        && tool.pass_depth > tool.dia * DEEPEST_PASS_IN_DIAMETERS + tol
+    {
+        say(
+            Level::Check,
+            tf!("Each pass goes {} {unit} deep, more than twice the tool's diameter: a lot to ask of it.", toolpath::trim(tool.pass_depth)),
+        );
     }
     if tp.op.kind == OpKind::Profile && tp.op.tabs {
         let thinnest = if metric { THINNEST_TAB_MM } else { THINNEST_TAB_MM / 25.4 };
         if tp.op.tab_thickness < thinnest - tol {
-            say(Level::Check, tf!("Its tabs are {} {unit} thick: thin enough to break before the cut ends.", toolpath::trim(tp.op.tab_thickness)));
+            say(
+                Level::Check,
+                tf!("Its tabs are {} {unit} thick: thin enough to break before the cut ends.", toolpath::trim(tp.op.tab_thickness)),
+            );
         }
     }
 
@@ -122,7 +142,11 @@ fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
         return None;
     }
     let (origin, z_shift, k) = app.output_space();
-    let expected: Vec<toolpath::Move> = tp.moves.iter().map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m }).collect();
+    let expected: Vec<toolpath::Move> = tp
+        .moves
+        .iter()
+        .map(|m| toolpath::Move { p: [(m.p[0] - origin[0]) * k, (m.p[1] - origin[1]) * k, (m.p[2] + z_shift) * k], ..*m })
+        .collect();
     let mm = if app.doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
     let limit = FILE_STRAY_MM * mm * k;
     let cuts = |moves: &[toolpath::Move]| moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect::<Vec<_>>();
@@ -175,7 +199,8 @@ fn strays(points: &[[f64; 3]], path: &[toolpath::Move], limit: f64) -> (usize, O
         let (a, b) = (path[i - 1].p, path[i].p);
         let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         let len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-        let t = if len2 < 1e-24 { 0.0 } else { (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / len2).clamp(0.0, 1.0) };
+        let t =
+            if len2 < 1e-24 { 0.0 } else { (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / len2).clamp(0.0, 1.0) };
         let q = [a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1], a[2] + d[2] * t - p[2]];
         q[0] * q[0] + q[1] * q[1] + q[2] * q[2] <= limit * limit
     };
@@ -183,7 +208,8 @@ fn strays(points: &[[f64; 3]], path: &[toolpath::Move], limit: f64) -> (usize, O
     let mut first = None;
     for p in points {
         let (cx, cy) = key(p[0], p[1]);
-        let fine = (-1..=1).any(|dx| (-1..=1).any(|dy| grid.get(&(cx + dx, cy + dy)).is_some_and(|l| l.iter().any(|i| near(*p, *i as usize)))));
+        let fine =
+            (-1..=1).any(|dx| (-1..=1).any(|dy| grid.get(&(cx + dx, cy + dy)).is_some_and(|l| l.iter().any(|i| near(*p, *i as usize)))));
         if !fine {
             count += 1;
             first.get_or_insert(*p);
@@ -210,9 +236,20 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         .collect();
     // Cutting inside a no-go zone: a clamp or a fixture is there.
     if !app.doc.no_go.is_empty() {
-        for t in app.doc.toolpaths.iter().enumerate().filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i)).map(|(_, t)| t) {
+        for t in app
+            .doc
+            .toolpaths
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i))
+            .map(|(_, t)| t)
+        {
             if crate::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
-                out.push(Finding { level: Level::Danger, toolpath: t.op.name.clone(), text: crate::i18n::tr("It cuts inside a no-go zone, where a clamp or a fixture is.").into() });
+                out.push(Finding {
+                    level: Level::Danger,
+                    toolpath: t.op.name.clone(),
+                    text: crate::i18n::tr("It cuts inside a no-go zone, where a clamp or a fixture is.").into(),
+                });
             }
         }
     }
@@ -233,37 +270,56 @@ impl App {
         let mut open = true;
         let mut save = false;
         let (mut index, mut cut) = self.resume_choice;
-        let visible: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && !self.doc.toolpaths[*i].moves.is_empty()).collect();
+        let visible: Vec<usize> =
+            (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && !self.doc.toolpaths[*i].moves.is_empty()).collect();
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
-        egui::Window::new(tr("Start Again From a Cut")).id(egui::Id::unique("resume")).open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(tr("After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.")).color(crate::theme::MUTED()));
-            let Some(tp) = self.doc.toolpaths.get(index) else {
-                ui.label(tr("No Toolpaths"));
-                return;
-            };
-            egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
-                for i in &visible {
-                    ui.selectable_value(&mut index, *i, self.doc.toolpaths[*i].op.name.clone());
+        egui::Window::new(tr("Start Again From a Cut"))
+            .id(egui::Id::unique("resume"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(420.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.label(
+                    RichText::new(tr(
+                        "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",
+                    ))
+                    .color(crate::theme::MUTED()),
+                );
+                let Some(tp) = self.doc.toolpaths.get(index) else {
+                    ui.label(tr("No Toolpaths"));
+                    return;
+                };
+                egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
+                    for i in &visible {
+                        ui.selectable_value(&mut index, *i, self.doc.toolpaths[*i].op.name.clone());
+                    }
+                });
+                let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
+                cut = cut.clamp(1, cuts.len().max(1));
+                ui.horizontal(|ui| {
+                    ui.label(tr("Cut"));
+                    ui.add(egui::DragValue::new(&mut cut).range(1..=cuts.len().max(1)));
+                    ui.label(tf!("of {}", cuts.len()));
+                });
+                if let Some(c) = cuts.get(cut - 1) {
+                    let deepest = c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min);
+                    ui.label(tf!(
+                        "It starts at X {} Y {}, down to {}.",
+                        toolpath::trim(c.moves[0].p[0]),
+                        toolpath::trim(c.moves[0].p[1]),
+                        toolpath::trim(-deepest)
+                    ));
+                }
+                ui.add_space(6.0);
+                if ui.button(tr("Save From Here...")).clicked() {
+                    save = true;
                 }
             });
-            let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
-            cut = cut.clamp(1, cuts.len().max(1));
-            ui.horizontal(|ui| {
-                ui.label(tr("Cut"));
-                ui.add(egui::DragValue::new(&mut cut).range(1..=cuts.len().max(1)));
-                ui.label(tf!("of {}", cuts.len()));
-            });
-            if let Some(c) = cuts.get(cut - 1) {
-                let deepest = c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min);
-                ui.label(tf!("It starts at X {} Y {}, down to {}.", toolpath::trim(c.moves[0].p[0]), toolpath::trim(c.moves[0].p[1]), toolpath::trim(-deepest)));
-            }
-            ui.add_space(6.0);
-            if ui.button(tr("Save From Here...")).clicked() {
-                save = true;
-            }
-        });
         self.resume_choice = (index, cut);
         if save {
             self.resume = Some((index, cut - 1));
@@ -282,33 +338,44 @@ impl App {
         let findings = check_all(self, self.checks_for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
-        egui::Window::new(tr("Check Before Cutting")).id(egui::Id::unique("checks")).open(&mut open).collapsible(false).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            if findings.is_empty() {
-                ui.label(tr("Nothing found. This doesn't replace a dry run above the material."));
-            }
-            egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                for f in &findings {
-                    let (mark, colour) = match f.level {
-                        Level::Danger => (tr("Danger"), crate::theme::ERROR),
-                        Level::Check => (tr("Check"), crate::theme::WARNING),
-                    };
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(mark).strong().color(colour));
-                        ui.label(RichText::new(&f.toolpath).strong());
-                        ui.label(&f.text);
-                    });
-                    ui.add_space(2.0);
+        egui::Window::new(tr("Check Before Cutting"))
+            .id(egui::Id::unique("checks"))
+            .open(&mut open)
+            .collapsible(false)
+            .default_width(560.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                if findings.is_empty() {
+                    ui.label(tr("Nothing found. This doesn't replace a dry run above the material."));
+                }
+                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                    for f in &findings {
+                        let (mark, colour) = match f.level {
+                            Level::Danger => (tr("Danger"), crate::theme::ERROR),
+                            Level::Check => (tr("Check"), crate::theme::WARNING),
+                        };
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(mark).strong().color(colour));
+                            ui.label(RichText::new(&f.toolpath).strong());
+                            ui.label(&f.text);
+                        });
+                        ui.add_space(2.0);
+                    }
+                });
+                ui.add_space(4.0);
+                ui.label(
+                    RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself."))
+                        .size(12.0)
+                        .color(crate::theme::MUTED()),
+                );
+                if self.checks_for_save.is_some() {
+                    ui.add_space(6.0);
+                    if ui.button(tr("Save Anyway")).clicked() {
+                        save_anyway = true;
+                    }
                 }
             });
-            ui.add_space(4.0);
-            ui.label(RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself.")).size(12.0).color(crate::theme::MUTED()));
-            if self.checks_for_save.is_some() {
-                ui.add_space(6.0);
-                if ui.button(tr("Save Anyway")).clicked() {
-                    save_anyway = true;
-                }
-            }
-        });
         if save_anyway {
             self.checks_open = false;
             self.checks_accepted = true;
@@ -339,7 +406,17 @@ mod tests {
         let mut moves = vec![Move { p: [0.0, 0.0, 20.0], rapid: true, join: false }];
         moves.extend(points.iter().map(|(p, rapid)| Move { p: *p, rapid: *rapid, join: false }));
         moves.push(Move { p: [0.0, 0.0, 20.0], rapid: true, join: false });
-        Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
+        Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: std::sync::Arc::new(moves),
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
     }
 
     fn job() -> Job {
@@ -361,12 +438,25 @@ mod tests {
         tool.dia = 3.125;
         tool.stepover = 0.9;
         tool.pass_depth = 2.0;
-        let shapes = vec![crate::geom::Path::closed(crate::geom::rect([40.0, 50.0], 30.0, 80.0, 4.0)), crate::geom::Path::closed(crate::geom::circle([80.0, 50.0], 6.0))];
+        let shapes = vec![
+            crate::geom::Path::closed(crate::geom::rect([40.0, 50.0], 30.0, 80.0, 4.0)),
+            crate::geom::Path::closed(crate::geom::circle([80.0, 50.0], 6.0)),
+        ];
         let op = toolpath::blank_op(OpKind::Pocket, "Pocket".into(), tool, 2.0, shapes);
         let size = toolpath::JobSize { width: 100.0, height: 100.0, thickness: 18.0 };
         let moves = toolpath::generate(&op, machine(), &size, None).unwrap();
         let _ = units;
-        Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 }
+        Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: std::sync::Arc::new(moves),
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
     }
 
     #[test]
@@ -380,7 +470,12 @@ mod tests {
                     for arcs in [false, true] {
                         a.post_index = post;
                         a.output_arcs = arcs;
-                        assert!(file_follows(&a, &tp).is_none(), "{} {units:?} {datum:?} arcs {arcs}: {:?}", toolpath::POSTS[post].0, file_follows(&a, &tp));
+                        assert!(
+                            file_follows(&a, &tp).is_none(),
+                            "{} {units:?} {datum:?} arcs {arcs}: {:?}",
+                            toolpath::POSTS[post].0,
+                            file_follows(&a, &tp)
+                        );
                     }
                 }
             }
@@ -411,7 +506,10 @@ mod tests {
 
     #[test]
     fn a_file_that_strays_from_its_toolpath_is_caught() {
-        let square: Vec<Move> = [[0.0, 0.0], [50.0, 0.0], [50.0, 50.0], [0.0, 50.0], [0.0, 0.0]].iter().map(|q| Move { p: [q[0], q[1], -2.0], rapid: false, join: false }).collect();
+        let square: Vec<Move> = [[0.0, 0.0], [50.0, 0.0], [50.0, 50.0], [0.0, 50.0], [0.0, 0.0]]
+            .iter()
+            .map(|q| Move { p: [q[0], q[1], -2.0], rapid: false, join: false })
+            .collect();
         // A wall written as a wide arc: right at its ends, a millimetre off in its middle.
         let text = "G21 G90 G91.1\nG0 X0 Y0 Z5\nG1 Z-2 F100\nG1 X50\nG3 X50 Y50 I-312 J25\nG1 X0\nG1 Y0\n";
         let read = crate::gcodein::read(text);
@@ -430,7 +528,13 @@ mod tests {
 
     #[test]
     fn an_ordinary_cut_says_nothing() {
-        let tp = toolpath(&[([10.0, 10.0, 5.0], true), ([10.0, 10.0, -3.0], false), ([50.0, 10.0, -3.0], false), ([50.0, 10.0, 5.0], true), ([60.0, 60.0, 5.0], true)]);
+        let tp = toolpath(&[
+            ([10.0, 10.0, 5.0], true),
+            ([10.0, 10.0, -3.0], false),
+            ([50.0, 10.0, -3.0], false),
+            ([50.0, 10.0, 5.0], true),
+            ([60.0, 60.0, 5.0], true),
+        ]);
         assert!(texts(&tp).is_empty(), "{:?}", texts(&tp));
     }
 
@@ -465,6 +569,10 @@ mod tests {
         let tp = toolpath(&[([10.0, 10.0, -1.0], false), ([20.0, 10.0, -1.0], false)]);
         let low = toolpath::Machine { safe_z: 0.0, home: [0.0, 0.0, -1.0], ..machine() };
         let found: Vec<String> = check_toolpath(&tp, &job(), &low).into_iter().map(|f| f.text).collect();
-        assert!(found.iter().any(|t| t.contains("clearance height is at or below")) && found.iter().any(|t| t.contains("home position is lower")), "{found:?}");
+        assert!(
+            found.iter().any(|t| t.contains("clearance height is at or below"))
+                && found.iter().any(|t| t.contains("home position is lower")),
+            "{found:?}"
+        );
     }
 }

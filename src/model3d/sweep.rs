@@ -23,7 +23,15 @@ pub struct SweepForm {
 
 impl Default for SweepForm {
     fn default() -> Self {
-        SweepForm { rails: Vec::new(), sections: Vec::new(), scale_with_width: true, fill_centre: false, between_spans: true, exact_height: false, height: 1.0 }
+        SweepForm {
+            rails: Vec::new(),
+            sections: Vec::new(),
+            scale_with_width: true,
+            fill_centre: false,
+            between_spans: true,
+            exact_height: false,
+            height: 1.0,
+        }
     }
 }
 
@@ -74,10 +82,14 @@ pub fn section_profile(path: &Path) -> Option<(Vec<(f64, f64)>, f64)> {
         return None;
     }
     let (ux, uy) = (dx / chord, dy / chord);
-    let mut pairs: Vec<(f64, f64)> = path.pts.iter().map(|p| {
-        let (px, py) = (p[0] - a[0], p[1] - a[1]);
-        ((px * ux + py * uy) / chord, -px * uy + py * ux)
-    }).collect();
+    let mut pairs: Vec<(f64, f64)> = path
+        .pts
+        .iter()
+        .map(|p| {
+            let (px, py) = (p[0] - a[0], p[1] - a[1]);
+            ((px * ux + py * uy) / chord, -px * uy + py * ux)
+        })
+        .collect();
     let up: f64 = pairs.iter().map(|q| q.1).sum();
     if up < 0.0 {
         for q in &mut pairs {
@@ -131,9 +143,17 @@ pub fn sweep_grid(rail_a: &Path, rail_b: &Path, sections: &[Path], form: &SweepF
         let height_at = |u: f64| -> f64 {
             let one = |p: &(Vec<(f64, f64)>, f64)| {
                 let h = profile_height(&p.0, u);
-                if form.scale_with_width { h * width / p.1 } else { h }
+                if form.scale_with_width {
+                    h * width / p.1
+                } else {
+                    h
+                }
             };
-            if m == 1 { one(&profiles[0]) } else { one(&profiles[k]) * (1.0 - frac) + one(&profiles[k + 1]) * frac }
+            if m == 1 {
+                one(&profiles[0])
+            } else {
+                one(&profiles[k]) * (1.0 - frac) + one(&profiles[k + 1]) * frac
+            }
         };
         let across = ((width / (cell * 0.5)).ceil() as usize).max(1);
         for j in 0..=across {
@@ -199,10 +219,14 @@ mod tests {
 
     /// An arch over 1 wide and 0.5 high.
     fn arch() -> Path {
-        Path::open((0..=20).map(|k| {
-            let u = k as f64 / 20.0;
-            [u, 0.5 * (std::f64::consts::PI * u).sin()]
-        }).collect())
+        Path::open(
+            (0..=20)
+                .map(|k| {
+                    let u = k as f64 / 20.0;
+                    [u, 0.5 * (std::f64::consts::PI * u).sin()]
+                })
+                .collect(),
+        )
     }
 
     /// A section 1 wide and 0.5 high, rounded.
@@ -239,7 +263,9 @@ mod tests {
         assert!(g.sample(1.0 + step * 2.0, 5.0) < 0.25, "{}", g.sample(1.0 + step * 2.0, 5.0));
         assert_eq!(g.sample(4.0, 5.6), 0.0, "its own width across");
         // Not tiled: one copy stretched over the whole rail, highest at the middle only.
-        let one = extrude_with(&[line([1.0, 5.0], [7.0, 5.0])], &[], Some(&p), &ExtrudeForm { tile: false, ..ExtrudeForm::default() }, &like).unwrap();
+        let one =
+            extrude_with(&[line([1.0, 5.0], [7.0, 5.0])], &[], Some(&p), &ExtrudeForm { tile: false, ..ExtrudeForm::default() }, &like)
+                .unwrap();
         assert!(one.sample(4.0, 5.0) > 0.3 && one.sample(1.0 + step * 2.0, 5.0) > 0.25);
     }
 
@@ -274,7 +300,8 @@ mod tests {
         assert_ne!(crossings[0][0].1, crossings[0][1].1, "over then under along one rail");
         // Where they cross, the other rail does the opposite.
         assert!(crossings[0].iter().all(|c| crossings[1].iter().filter(|d| d.1 == c.1).count() == 1));
-        let woven = extrude_grid(&[a.clone(), b.clone()], &[bump()], &ExtrudeForm { weave: true, ..ExtrudeForm::default() }, &like).unwrap();
+        let woven =
+            extrude_grid(&[a.clone(), b.clone()], &[bump()], &ExtrudeForm { weave: true, ..ExtrudeForm::default() }, &like).unwrap();
         let flat = extrude_grid(&[a, b], &[bump()], &ExtrudeForm::default(), &like).unwrap();
         let top = |g: &Grid| g.data.iter().copied().fold(0.0f32, f32::max);
         assert!((top(&woven) - 0.5 * WEAVE_OVER as f32).abs() < 0.03, "raised to 130% where it goes over: {}", top(&woven));
@@ -310,7 +337,9 @@ mod tests {
         let flat_high = Path::open(vec![[0.0, 0.0], [0.0, 0.8], [1.0, 0.8], [1.0, 0.0]]);
         let form = SweepForm { scale_with_width: false, ..SweepForm::default() };
         let g = sweep_grid(&a, &b, &[flat_low, flat_high], &form, &like).unwrap();
-        assert!((g.sample(1.1, 5.0) - 0.2).abs() < 0.03 && (g.sample(8.9, 5.0) - 0.8).abs() < 0.03 && (g.sample(5.0, 5.0) - 0.5).abs() < 0.03);
+        assert!(
+            (g.sample(1.1, 5.0) - 0.2).abs() < 0.03 && (g.sample(8.9, 5.0) - 0.8).abs() < 0.03 && (g.sample(5.0, 5.0) - 0.5).abs() < 0.03
+        );
         // A ring between two closed squares, filled in the middle at the height along the inner one.
         let outer = Path::closed(vec![[1.0, 1.0], [9.0, 1.0], [9.0, 9.0], [1.0, 9.0]]);
         let inner = Path::closed(vec![[3.0, 3.0], [7.0, 3.0], [7.0, 7.0], [3.0, 7.0]]);
@@ -348,7 +377,20 @@ pub struct ExtrudeForm {
 
 impl Default for ExtrudeForm {
     fn default() -> Self {
-        ExtrudeForm { rails: Vec::new(), sections: Vec::new(), sharp_corners: true, weave: false, under: WEAVE_UNDER, over: WEAVE_OVER, exact_height: false, height: 1.0, tile: true, tile_exactly: true, tile_mirror: false, overlap: 0.0 }
+        ExtrudeForm {
+            rails: Vec::new(),
+            sections: Vec::new(),
+            sharp_corners: true,
+            weave: false,
+            under: WEAVE_UNDER,
+            over: WEAVE_OVER,
+            exact_height: false,
+            height: 1.0,
+            tile: true,
+            tile_exactly: true,
+            tile_mirror: false,
+            overlap: 0.0,
+        }
     }
 }
 
@@ -383,7 +425,13 @@ impl Piece {
             return None;
         }
         let c = grid.cell;
-        Some(Piece { x0: lo[0] as f64 * c, y0: lo[1] as f64 * c, length: (hi[0] - lo[0]) as f64 * c, width: (hi[1] - lo[1]) as f64 * c, grid })
+        Some(Piece {
+            x0: lo[0] as f64 * c,
+            y0: lo[1] as f64 * c,
+            length: (hi[0] - lo[0]) as f64 * c,
+            width: (hi[1] - lo[1]) as f64 * c,
+            grid,
+        })
     }
 
     /// The height at a distance along the rail (of `total`) and an offset across it.
@@ -545,8 +593,20 @@ pub fn extrude_with(rails: &[Path], sections: &[Path], piece: Option<&Piece>, fo
             }
             let nrm = [-t[1], t[0]];
             // The lines halving the corners at each end, for sharp corners.
-            let prev = if k > 0 { Some(dir(k - 1)) } else if rail.closed { Some(dir(segs - 1)) } else { None };
-            let next = if k + 1 < segs { Some(dir(k + 1)) } else if rail.closed { Some(dir(0)) } else { None };
+            let prev = if k > 0 {
+                Some(dir(k - 1))
+            } else if rail.closed {
+                Some(dir(segs - 1))
+            } else {
+                None
+            };
+            let next = if k + 1 < segs {
+                Some(dir(k + 1))
+            } else if rail.closed {
+                Some(dir(0))
+            } else {
+                None
+            };
             let reach = widest / 2.0 + cell;
             let lo = [a[0].min(b[0]) - reach * 3.0, a[1].min(b[1]) - reach * 3.0];
             let hi = [a[0].max(b[0]) + reach * 3.0, a[1].max(b[1]) + reach * 3.0];
@@ -585,7 +645,13 @@ pub fn extrude_with(rails: &[Path], sections: &[Path], piece: Option<&Piece>, fo
                         (off, along.clamp(0.0, len))
                     } else if !form.sharp_corners {
                         // Round corners: the distance to the corner point itself, on joints only.
-                        let joint = if along < 0.0 && (k > 0 || rail.closed) { Some((a, 0.0)) } else if along > len && (k + 1 < segs || rail.closed) { Some((b, len)) } else { None };
+                        let joint = if along < 0.0 && (k > 0 || rail.closed) {
+                            Some((a, 0.0))
+                        } else if along > len && (k + 1 < segs || rail.closed) {
+                            Some((b, len))
+                        } else {
+                            None
+                        };
                         match joint {
                             Some((q, at)) => {
                                 let d = (ix as f64 * cell - q[0]).hypot(iy as f64 * cell - q[1]);
@@ -606,7 +672,9 @@ pub fn extrude_with(rails: &[Path], sections: &[Path], piece: Option<&Piece>, fo
         for (i, b) in best.iter().enumerate() {
             let Some((_, off, at)) = *b else { continue };
             let t = at / total;
-            let (k, frac) = if m <= 1 { (0, 0.0) } else {
+            let (k, frac) = if m <= 1 {
+                (0, 0.0)
+            } else {
                 let s = t * (m - 1) as f64;
                 let k = (s.floor() as usize).min(m - 2);
                 (k, s - k as f64)

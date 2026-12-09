@@ -167,7 +167,11 @@ pub const FEET_TIMES: &str = "*12";
 
 /// How the answer shows next to the box.
 pub fn shown(text: &str, value: f64, unit: &str, metric: bool) -> String {
-    if metric { format!("{text} = {value:4.3} {unit}") } else { format!("{text} = {value:4.4} {unit}") }
+    if metric {
+        format!("{text} = {value:4.3} {unit}")
+    } else {
+        format!("{text} = {value:4.4} {unit}")
+    }
 }
 
 /// `n!`: 1 × 2 × … × n, with n cut to a whole number and 0! = 1. Past 170! the answer is too big to show anyway, so the
@@ -294,7 +298,10 @@ fn separator(data: &str) -> char {
 /// The data's column names (or none) and its lines, each split in columns.
 pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
     let sep = separator(data);
-    let mut lines = data.lines().filter(|l| !l.trim().is_empty()).map(|l| l.split(sep).map(|c| c.trim().trim_matches('"').to_string()).collect::<Vec<_>>());
+    let mut lines = data
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.split(sep).map(|c| c.trim().trim_matches('"').to_string()).collect::<Vec<_>>());
     let names = if titles { lines.next().unwrap_or_default() } else { Vec::new() };
     (names, lines.collect())
 }
@@ -342,7 +349,13 @@ mod tests {
     use super::*;
 
     fn job() -> Context {
-        Context { variables: vec![Variable { name: "depth".into(), value: 0.75 }, Variable { name: "Tab_2".into(), value: 2.0 }], width: 24.0, height: 18.0, thickness: 0.75, metric: false }
+        Context {
+            variables: vec![Variable { name: "depth".into(), value: 0.75 }, Variable { name: "Tab_2".into(), value: 2.0 }],
+            width: 24.0,
+            height: 18.0,
+            thickness: 0.75,
+            metric: false,
+        }
     }
 
     #[test]

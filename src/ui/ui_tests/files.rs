@@ -176,7 +176,11 @@ fn an_svg_file_comes_in_selected_and_at_its_real_size() {
     let dir = std::env::temp_dir().join(format!("burin-svg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("plate.svg");
-    std::fs::write(&file, r#"<svg width="2in" height="2in" viewBox="0 0 2 2"><rect x="0.5" y="0.5" width="1" height="1"/><text>hi</text></svg>"#).unwrap();
+    std::fs::write(
+        &file,
+        r#"<svg width="2in" height="2in" viewBox="0 0 2 2"><rect x="0.5" y="0.5" width="1" height="1"/><text>hi</text></svg>"#,
+    )
+    .unwrap();
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -279,7 +283,11 @@ fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
     let drill = dir.join("plate.drl");
     std::fs::write(&drill, "M48\nMETRIC\nT1C0.8\nT2C3.0\n%\nT1\nX10.0Y10.0\nX20.0Y10.0\nT2\nX40.0Y20.0\nM30\n").unwrap();
     let edge = dir.join("plate.gko");
-    std::fs::write(&edge, "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nX0Y0D02*\nX50000000Y0D01*\nX50000000Y30000000D01*\nX0Y30000000D01*\nX0Y0D01*\nM02*\n").unwrap();
+    std::fs::write(
+        &edge,
+        "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nX0Y0D02*\nX50000000Y0D01*\nX50000000Y30000000D01*\nX0Y30000000D01*\nX0Y0D01*\nM02*\n",
+    )
+    .unwrap();
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -479,7 +487,8 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     }
     assert_eq!(h.state().doc.toolpaths.len(), 2);
     let moved = |code: &str| -> Vec<(f64, f64)> {
-        let word = |line: &str, letter: char| line.split_whitespace().find_map(|w| w.strip_prefix(letter).and_then(|v| v.parse::<f64>().ok()));
+        let word =
+            |line: &str, letter: char| line.split_whitespace().find_map(|w| w.strip_prefix(letter).and_then(|v| v.parse::<f64>().ok()));
         let (mut x, mut y) = (None, None);
         let mut out = Vec::new();
         for line in code.lines().filter(|l| l.starts_with("G0") || l.starts_with("G1") || l.starts_with('X') || l.starts_with('Y')) {
@@ -526,7 +535,10 @@ fn leaving_unsaved_work_asks_first() {
     h.state_mut().leave_for(Leave::New);
     assert_eq!(h.state().leave, None);
 
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
+    let id = h
+        .state_mut()
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     h.state_mut().checkpoint();
     assert!(h.state().has_unsaved_work());
     h.state_mut().leave_for(Leave::New);
@@ -573,7 +585,8 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     use crate::toolpath::{blank_op, default_tools, generate, JobSize, OpKind};
     let mut a = App::default();
     let tools = default_tools();
-    let id = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
+    let id =
+        a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     let paths = a.doc.vectors[0].paths.clone();
     let (machine, job) = (a.doc.machine_on_job(), JobSize { width: 10.0, height: 10.0, thickness: 1.0 });
     let add = |a: &mut App, tool: crate::toolpath::Tool, name: &str| {
@@ -714,7 +727,17 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: std::sync::Arc::new(moves),
+            kept_moves: None,
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        });
     }
     h.state_mut().open_merge_form();
     h.run();
@@ -725,7 +748,8 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
     assert_eq!(cutting(&moves), cutting(&list[0].moves) + cutting(&list[1].moves));
 
     // Everything on the left is cut before anything on the right, and each part goes shallow, then deep.
-    let cuts: Vec<(f64, f64)> = toolpath::cuts_of(&moves, 0).iter().map(|c| (c.moves[1].p[0], c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min))).collect();
+    let cuts: Vec<(f64, f64)> =
+        toolpath::cuts_of(&moves, 0).iter().map(|c| (c.moves[1].p[0], c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min))).collect();
     let part = |x: f64| x > 5.0;
     assert!(cuts.windows(2).all(|w| part(w[0].0) <= part(w[1].0)), "{cuts:?}");
     for side in [false, true] {
@@ -826,7 +850,12 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     h.run();
     let k = if h.state().doc.job.units == crate::app::Units::Mm { 25.4 } else { 1.0 / 25.4 };
     let new = &h.state().doc.toolpaths[1].op;
-    assert!((new.cut_depth - depth * k).abs() < 1e-9 && (new.tool.dia - dia).abs() < 1e-9 + dia * 26.0, "{} {}", new.cut_depth, new.tool.dia);
+    assert!(
+        (new.cut_depth - depth * k).abs() < 1e-9 && (new.tool.dia - dia).abs() < 1e-9 + dia * 26.0,
+        "{} {}",
+        new.cut_depth,
+        new.tool.dia
+    );
 
     let mut newer = h.state().template_of(false).unwrap();
     newer.version = 2;
@@ -846,7 +875,18 @@ fn the_job_sheet_lists_the_setup_and_each_toolpath() {
     a_layer_and_a_toolpath(&mut h);
     h.state_mut().doc.toolpaths[0].op.name = "Around <the> \"edge\" & more".into();
     let page = h.state().job_sheet_html("Wheel & hub");
-    for part in ["<title>Wheel &amp; hub</title>", "Job layout", "<polygon", "Material setup", "Toolpath summary", "Around &lt;the&gt; &quot;edge&quot; &amp; more", "Feed rate", "Tool number", "Clearance height", "Total time"] {
+    for part in [
+        "<title>Wheel &amp; hub</title>",
+        "Job layout",
+        "<polygon",
+        "Material setup",
+        "Toolpath summary",
+        "Around &lt;the&gt; &quot;edge&quot; &amp; more",
+        "Feed rate",
+        "Tool number",
+        "Clearance height",
+        "Total time",
+    ] {
         assert!(page.contains(part), "{part}");
     }
     assert!(!page.contains("<the>"), "names can't break the page");
@@ -1138,10 +1178,31 @@ fn the_backups_window_says_what_to_do_without_a_file() {
 fn saving_stops_on_a_danger_until_told_to_go_on() {
     use crate::toolpath::Move;
     let mut h = job_with_square([3.0, 3.0]);
-    let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, "Around".into(), crate::toolpath::default_tools().remove(0), 0.25, Vec::new());
+    let mut op = crate::toolpath::blank_op(
+        crate::toolpath::OpKind::Profile,
+        "Around".into(),
+        crate::toolpath::default_tools().remove(0),
+        0.25,
+        Vec::new(),
+    );
     op.tool.feed = 0.0;
-    let moves = vec![Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }, Move { p: [1.0, 1.0, -0.1], rapid: false, join: false }, Move { p: [2.0, 1.0, -0.1], rapid: false, join: false }, Move { p: [0.0, 0.0, 0.8], rapid: true, join: false }];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: std::sync::Arc::new(moves), kept_moves: None, kept_steps: None, face: 0, sheet: 0 });
+    let moves = vec![
+        Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
+        Move { p: [1.0, 1.0, -0.1], rapid: false, join: false },
+        Move { p: [2.0, 1.0, -0.1], rapid: false, join: false },
+        Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
+    ];
+    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        group: None,
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: std::sync::Arc::new(moves),
+        kept_moves: None,
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    });
     h.state_mut().save_gcode_dialog();
     assert!(h.state().checks_open);
     assert_eq!(h.state().checks_for_save, Some(None));
@@ -1192,7 +1253,12 @@ fn a_file_can_start_again_from_a_cut() {
     assert!(from.lines().count() < whole.lines().count(), "a shorter file once started later");
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
-    let moves = crate::toolpath::moves_from_cut(&h.state().doc.toolpaths[profile].moves, 1, h.state().doc.machine_on_job(), h.state().doc.toolpaths[profile].op.tool.metric);
+    let moves = crate::toolpath::moves_from_cut(
+        &h.state().doc.toolpaths[profile].moves,
+        1,
+        h.state().doc.machine_on_job(),
+        h.state().doc.toolpaths[profile].op.tool.metric,
+    );
     let safe = h.state().doc.machine_on_job().safe_z;
     assert!(moves.iter().any(|m| m.rapid && m.p == [entry[0], entry[1], safe]));
     assert_eq!(moves.iter().filter(|m| !m.rapid).count(), cuts[1..].iter().map(|c| c.moves.len() - 1).sum::<usize>());
@@ -1256,28 +1322,44 @@ fn raster_rows_against_saved_jobs() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     for file in files {
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
         for t in &app.doc.toolpaths {
-            if t.op.kind != crate::toolpath::OpKind::Pocket || !t.op.raster { continue }
+            if t.op.kind != crate::toolpath::OpKind::Pocket || !t.op.raster {
+                continue;
+            }
             let Some(saved) = &t.kept_moves else { continue };
             let step = if t.op.stepover > 0.0 { t.op.stepover } else { t.op.tool.dia * t.op.tool.stepover };
             let (s, k) = t.op.raster_angle.to_radians().sin_cos();
             let normal = [-s, k];
             let dir = [k, s];
             // Rows: cutting moves that run along the row direction.
-            let mut ns: Vec<f64> = saved.windows(2).filter(|w| !w[1].rapid && {
-                let d = [w[1].p[0] - w[0].p[0], w[1].p[1] - w[0].p[1]];
-                let len = d[0].hypot(d[1]);
-                len > step * 0.5 && ((d[0] * dir[0] + d[1] * dir[1]).abs() / len) > 0.9999
-            }).map(|w| w[1].p[0] * normal[0] + w[1].p[1] * normal[1]).collect();
+            let mut ns: Vec<f64> = saved
+                .windows(2)
+                .filter(|w| {
+                    !w[1].rapid && {
+                        let d = [w[1].p[0] - w[0].p[0], w[1].p[1] - w[0].p[1]];
+                        let len = d[0].hypot(d[1]);
+                        len > step * 0.5 && ((d[0] * dir[0] + d[1] * dir[1]).abs() / len) > 0.9999
+                    }
+                })
+                .map(|w| w[1].p[0] * normal[0] + w[1].p[1] * normal[1])
+                .collect();
             ns.sort_by(f64::total_cmp);
             ns.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
-            if ns.len() < 2 { continue }
+            if ns.len() < 2 {
+                continue;
+            }
             let phase = |v: f64| v.rem_euclid(step);
             let (lo, hi) = crate::geom::bbox(&t.op.paths).unwrap();
             let radius = t.op.tool.dia / 2.0 + t.op.allowance;
@@ -1288,9 +1370,22 @@ fn raster_rows_against_saved_jobs() {
                 c[0] * normal[0] + c[1] * normal[1] - reach
             };
             let inset = |d: f64| first_for([lo[0] + d, lo[1] + d], [hi[0] - d, hi[1] - d]);
-            println!("{} | {} | angle {} step {:.4} dia {:.4} allow {:.4} rallow {:.4} pass {:?} rows {}", file.file_name().unwrap().to_string_lossy(), t.op.name, t.op.raster_angle, step, t.op.tool.dia, t.op.allowance, t.op.raster_allowance, t.op.profile_pass, ns.len());
+            println!(
+                "{} | {} | angle {} step {:.4} dia {:.4} allow {:.4} rallow {:.4} pass {:?} rows {}",
+                file.file_name().unwrap().to_string_lossy(),
+                t.op.name,
+                t.op.raster_angle,
+                step,
+                t.op.tool.dia,
+                t.op.allowance,
+                t.op.raster_allowance,
+                t.op.profile_pass,
+                ns.len()
+            );
             println!("   saved first {:.4} phase {:.4} | box lo {:?} hi {:?}", ns[0], phase(ns[0]), lo, hi);
-            for (name, v) in [("raw", inset(0.0)), ("radius", inset(radius)), ("clear", inset(radius + extra)), ("dia", inset(t.op.tool.dia))] {
+            for (name, v) in
+                [("raw", inset(0.0)), ("radius", inset(radius)), ("clear", inset(radius + extra)), ("dia", inset(t.op.tool.dia))]
+            {
                 println!("   {name:7} first {:.4} phase {:.4}", v, phase(v));
             }
             let shown: Vec<String> = ns.iter().take(12).map(|v| format!("{v:.4}({:.4})", phase(*v))).collect();
@@ -1303,19 +1398,38 @@ fn raster_rows_against_saved_jobs() {
             let mut by: Vec<_> = counts.into_iter().collect();
             by.sort_by_key(|(_, n)| -(*n as i64));
             println!("   phases {:?}", &by[..by.len().min(4)]);
-            let mine = crate::toolpath::generate(&t.op, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None).unwrap_or_default();
-            let mut ms: Vec<f64> = mine.windows(2).filter(|w| !w[1].rapid && {
-                let d = [w[1].p[0] - w[0].p[0], w[1].p[1] - w[0].p[1]];
-                let len = d[0].hypot(d[1]);
-                len > step * 2.0 && ((d[0] * dir[0] + d[1] * dir[1]).abs() / len) > 0.9999
-            }).map(|w| w[1].p[0] * normal[0] + w[1].p[1] * normal[1]).collect();
+            let mine = crate::toolpath::generate(
+                &t.op,
+                app.doc.machine_on_job(),
+                &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                None,
+            )
+            .unwrap_or_default();
+            let mut ms: Vec<f64> = mine
+                .windows(2)
+                .filter(|w| {
+                    !w[1].rapid && {
+                        let d = [w[1].p[0] - w[0].p[0], w[1].p[1] - w[0].p[1]];
+                        let len = d[0].hypot(d[1]);
+                        len > step * 2.0 && ((d[0] * dir[0] + d[1] * dir[1]).abs() / len) > 0.9999
+                    }
+                })
+                .map(|w| w[1].p[0] * normal[0] + w[1].p[1] * normal[1])
+                .collect();
             ms.sort_by(f64::total_cmp);
             ms.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
             let shown: Vec<String> = ms.iter().take(12).map(|v| format!("{v:.4}({:.4})", phase(*v))).collect();
             println!("   burin {}", shown.join(" "));
             let hops = |m: &[crate::toolpath::Move]| m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
             println!("   hops saved {} burin {}", hops(saved), hops(&mine));
-            let at = |m: &[crate::toolpath::Move]| m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).map(|w| format!("{:.2},{:.2}", w[0].p[0], w[0].p[1])).take(14).collect::<Vec<_>>().join(" ");
+            let at = |m: &[crate::toolpath::Move]| {
+                m.windows(2)
+                    .filter(|w| w[1].rapid && !w[0].rapid)
+                    .map(|w| format!("{:.2},{:.2}", w[0].p[0], w[0].p[1]))
+                    .take(14)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
             println!("   saved at {}", at(saved));
             println!("   burin at {}", at(&mine));
         }
@@ -1331,23 +1445,39 @@ fn shortest_travel_against_saved_jobs() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     files.sort();
-    let travel = |m: &[crate::toolpath::Move]| m.windows(2).filter(|w| w[1].rapid).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum::<f64>();
+    let travel = |m: &[crate::toolpath::Move]| {
+        m.windows(2).filter(|w| w[1].rapid).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum::<f64>()
+    };
     let (mut total_saved, mut total_mine, mut n, mut shorter) = (0.0, 0.0, 0, 0);
     let (mut plunge_total, mut plunge_same) = (0, 0);
     let started = std::time::Instant::now();
     let mut kinds = std::collections::BTreeMap::new();
     for file in files {
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
         for t in &app.doc.toolpaths {
-            *kinds.entry(format!("{:?} {:?}", t.op.order_choices.map(|c| (c.selection, c.left_to_right, c.bottom_to_top, c.grid, c.shortest)), t.op.order)).or_insert(0) += 1;
+            *kinds
+                .entry(format!(
+                    "{:?} {:?}",
+                    t.op.order_choices.map(|c| (c.selection, c.left_to_right, c.bottom_to_top, c.grid, c.shortest)),
+                    t.op.order
+                ))
+                .or_insert(0) += 1;
             let Some(c) = t.op.order_choices else { continue };
             // Only those whose shapes were all found: the others keep their saved moves.
-            if c.selection || c.shortest || t.op.kind == crate::toolpath::OpKind::Pocket || t.op.source.is_empty() { continue }
+            if c.selection || c.shortest || t.op.kind == crate::toolpath::OpKind::Pocket || t.op.source.is_empty() {
+                continue;
+            }
             let Some(saved) = &t.kept_moves else { continue };
             let job = crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
             let Ok(mine) = crate::toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None) else { continue };
@@ -1355,24 +1485,46 @@ fn shortest_travel_against_saved_jobs() {
             total_saved += a;
             total_mine += b;
             n += 1;
-            if b <= a + 1.0 { shorter += 1 }
+            if b <= a + 1.0 {
+                shorter += 1
+            }
             // Plunges in turn: the first point of each cut after a rapid.
-            let plunges = |m: &[crate::toolpath::Move]| m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect::<Vec<_>>();
+            let plunges = |m: &[crate::toolpath::Move]| {
+                m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect::<Vec<_>>()
+            };
             let (ps, pm) = (plunges(saved), plunges(&mine));
             let same = ps.iter().zip(&pm).filter(|(a, b)| (a[0] - b[0]).hypot(a[1] - b[1]) < 1.0).count();
             plunge_total += ps.len();
             plunge_same += same;
             if ps.len() > 3 && same * 2 < ps.len() {
-                println!("{} | {} | {:?} | plunges {} same {} | saved {a:.0} burin {b:.0}", file.file_name().unwrap().to_string_lossy(), t.op.name, t.op.kind, ps.len(), same);
+                println!(
+                    "{} | {} | {:?} | plunges {} same {} | saved {a:.0} burin {b:.0}",
+                    file.file_name().unwrap().to_string_lossy(),
+                    t.op.name,
+                    t.op.kind,
+                    ps.len(),
+                    same
+                );
                 let show = |v: &[[f64; 2]]| v.iter().take(6).map(|p| format!("{:.0},{:.0}", p[0], p[1])).collect::<Vec<_>>().join(" ");
                 println!("   saved {}\n   burin {}", show(&ps), show(&pm));
-                println!("   first saved {:?} first burin {:?} home {:?} job {}x{} datum {:?}", saved.first().map(|m| m.p), mine.first().map(|m| m.p), app.doc.machine.home, app.doc.job.width, app.doc.job.height, app.doc.job.datum);
+                println!(
+                    "   first saved {:?} first burin {:?} home {:?} job {}x{} datum {:?}",
+                    saved.first().map(|m| m.p),
+                    mine.first().map(|m| m.p),
+                    app.doc.machine.home,
+                    app.doc.job.width,
+                    app.doc.job.height,
+                    app.doc.job.datum
+                );
             }
-
         }
     }
     println!("plunges at the same place in turn: {plunge_same} of {plunge_total}");
-    println!("{n} toolpaths: saved {total_saved:.0} mm, burin {total_mine:.0} mm ({:+.1}%), {shorter} as short or shorter, in {:?}", (total_mine / total_saved - 1.0) * 100.0, started.elapsed());
+    println!(
+        "{n} toolpaths: saved {total_saved:.0} mm, burin {total_mine:.0} mm ({:+.1}%), {shorter} as short or shorter, in {:?}",
+        (total_mine / total_saved - 1.0) * 100.0,
+        started.elapsed()
+    );
 }
 
 /// Groups go inside groups: New Group with a group chosen makes one inside it, New makes a tool
@@ -1474,7 +1626,11 @@ fn joins_come_in_from_saved_jobs() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     let (mut stored, mut kept) = (0, 0);
@@ -1483,7 +1639,9 @@ fn joins_come_in_from_saved_jobs() {
         let pattern = [0x20u8, 0, 0, 0, crate::crv3d::JOIN_KIND as u8, 0, 0, 0];
         stored += bytes.windows(8).filter(|w| *w == pattern).count();
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
         kept += app.doc.toolpaths.iter().filter_map(|t| t.kept_moves.as_ref()).map(|m| m.iter().filter(|m| m.join).count()).sum::<usize>();
     }
     eprintln!("joins stored {stored}, brought in {kept}");
@@ -1511,22 +1669,59 @@ fn vcarve_flat_against_saved_jobs() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     files.sort();
     for file in files {
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
-        if std::env::var("BURIN_ANY").is_ok() { println!("  vectors {} paths {}", app.doc.vectors.len(), app.doc.vectors.iter().map(|v| v.paths.len()).sum::<usize>()); }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
+        if std::env::var("BURIN_ANY").is_ok() {
+            println!("  vectors {} paths {}", app.doc.vectors.len(), app.doc.vectors.iter().map(|v| v.paths.len()).sum::<usize>());
+        }
         for t in &app.doc.toolpaths {
-            if std::env::var("BURIN_ANY").is_ok() { println!("  op paths {} source {:?}", t.op.paths.len(), t.op.source); }
-            if std::env::var("BURIN_WHERE").is_ok() { println!("  [{}] {:?} {} dia {:.2} angle {:.1} kept {}", file.file_name().unwrap().to_string_lossy(), t.op.kind, t.op.name, t.op.tool.dia, t.op.tool.angle, t.kept_moves.as_ref().map_or(0, |m| m.len())); }
-            if t.op.kind != crate::toolpath::OpKind::VCarve || (std::env::var("BURIN_ANY").is_err() && t.op.tool.angle >= crate::toolpath::FLAT_TOOL_ANGLE) { continue }
+            if std::env::var("BURIN_ANY").is_ok() {
+                println!("  op paths {} source {:?}", t.op.paths.len(), t.op.source);
+            }
+            if std::env::var("BURIN_WHERE").is_ok() {
+                println!(
+                    "  [{}] {:?} {} dia {:.2} angle {:.1} kept {}",
+                    file.file_name().unwrap().to_string_lossy(),
+                    t.op.kind,
+                    t.op.name,
+                    t.op.tool.dia,
+                    t.op.tool.angle,
+                    t.kept_moves.as_ref().map_or(0, |m| m.len())
+                );
+            }
+            if t.op.kind != crate::toolpath::OpKind::VCarve
+                || (std::env::var("BURIN_ANY").is_err() && t.op.tool.angle >= crate::toolpath::FLAT_TOOL_ANGLE)
+            {
+                continue;
+            }
             let Some(saved) = &t.kept_moves else { continue };
             let op = t.op.clone();
-            if std::env::var("BURIN_ANY").is_err() { assert!(op.clearance_tool.is_some(), "the import pairs the V-Carve with its clearing tool"); }
-            let mine = match crate::toolpath::generate(&op, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None) { Ok(m) => m, Err(e) => { println!("   error {e:?}"); Vec::new() } };
+            if std::env::var("BURIN_ANY").is_err() {
+                assert!(op.clearance_tool.is_some(), "the import pairs the V-Carve with its clearing tool");
+            }
+            let mine = match crate::toolpath::generate(
+                &op,
+                app.doc.machine_on_job(),
+                &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                None,
+            ) {
+                Ok(m) => m,
+                Err(e) => {
+                    println!("   error {e:?}");
+                    Vec::new()
+                }
+            };
             let traces = |m: &[crate::toolpath::Move]| -> Vec<f64> {
                 let mut out = Vec::new();
                 let mut len = 0.0;
@@ -1538,7 +1733,9 @@ fn vcarve_flat_against_saved_jobs() {
                         len = 0.0;
                     }
                 }
-                if len > 0.0 { out.push(len) }
+                if len > 0.0 {
+                    out.push(len)
+                }
                 out
             };
             let (a, b) = (traces(saved), traces(&mine));
@@ -1547,35 +1744,170 @@ fn vcarve_flat_against_saved_jobs() {
             sa.sort_by(f64::total_cmp);
             let mut sb = b.clone();
             sb.sort_by(f64::total_cmp);
-            println!("{} | {} | saved {} traces {:.1} | burin {} traces {:.1}", file.file_name().unwrap().to_string_lossy(), t.op.name, a.len(), sum(&a), b.len(), sum(&b));
+            println!(
+                "{} | {} | saved {} traces {:.1} | burin {} traces {:.1}",
+                file.file_name().unwrap().to_string_lossy(),
+                t.op.name,
+                a.len(),
+                sum(&a),
+                b.len(),
+                sum(&b)
+            );
             println!("   saved short {:?}", sa.iter().filter(|v| **v < 20.0).map(|v| format!("{v:.1}")).collect::<Vec<_>>());
             if std::env::var("BURIN_ANY").is_ok() {
-                let zs = |m: &[crate::toolpath::Move]| { let mut h = std::collections::BTreeMap::new(); for v in m.iter().filter(|v| !v.rapid) { *h.entry((v.p[2] * 2.0).round() as i64).or_insert(0usize) += 1; } h };
-                let per = |m: &[crate::toolpath::Move]| { let mut out = Vec::new(); let mut cur: Vec<[f64; 3]> = Vec::new(); for w in m.windows(2) { if !w[1].rapid { if cur.is_empty() { cur.push(w[0].p) } cur.push(w[1].p) } else if !cur.is_empty() { out.push(std::mem::take(&mut cur)) } } if !cur.is_empty() { out.push(cur) } out };
-                for (name, m) in [("saved", &saved[..]), ("burin", &mine[..])] { for (k, c) in per(m).iter().enumerate().take(80) { let len: f64 = c.windows(2).map(|q| (q[1][0]-q[0][0]).hypot(q[1][1]-q[0][1])).sum(); let flat = c.windows(2).filter(|q| q[0][2] < -4.99 && q[1][2] < -4.99).map(|q| (q[1][0]-q[0][0]).hypot(q[1][1]-q[0][1])).sum::<f64>(); let zmax = c.iter().map(|p| p[2]).fold(f64::MIN, f64::max); println!("   {name} {k}: len {len:.1} flat {flat:.1} zmax {zmax:.2} from ({:.1},{:.1}) n {}", c[0][0], c[0][1], c.len()); } }
-                if let Some(f) = crate::geom::Field::build(&t.op.paths, t.op.tool.dia, 900) { for w in saved.windows(2) { if !w[1].rapid && w[1].p[2] > -0.9 * t.op.flat_depth.max(0.1) { println!("   high saved ({:.2},{:.2},{:.3}) d {:.2} prev ({:.2},{:.2},{:.3})", w[1].p[0], w[1].p[1], w[1].p[2], f.sample(w[1].p[0], w[1].p[1]), w[0].p[0], w[0].p[1], w[0].p[2]); } } }
-                if let Ok(at) = std::env::var("BURIN_NEAR") { let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect(); for (k, p) in t.op.paths.iter().enumerate() { let near = p.pts.iter().map(|q| (q[0] - v[0]).hypot(q[1] - v[1])).fold(f64::MAX, f64::min); if near < 4.0 { println!("   path {k} closed {} n {} nearest {near:.2} area {:.1}", p.closed, p.pts.len(), crate::geom::signed_area(&p.pts)); for q in p.pts.iter().filter(|q| (q[0] - v[0]).hypot(q[1] - v[1]) < 3.0) { print!(" ({:.2},{:.2})", q[0], q[1]); } println!(); } } }
-                for m in mine.iter().filter(|m| !m.rapid && m.p[2] > -0.9 * t.op.flat_depth.max(0.1)) { println!("   high burin ({:.2},{:.2},{:.3})", m.p[0], m.p[1], m.p[2]); }
+                let zs = |m: &[crate::toolpath::Move]| {
+                    let mut h = std::collections::BTreeMap::new();
+                    for v in m.iter().filter(|v| !v.rapid) {
+                        *h.entry((v.p[2] * 2.0).round() as i64).or_insert(0usize) += 1;
+                    }
+                    h
+                };
+                let per = |m: &[crate::toolpath::Move]| {
+                    let mut out = Vec::new();
+                    let mut cur: Vec<[f64; 3]> = Vec::new();
+                    for w in m.windows(2) {
+                        if !w[1].rapid {
+                            if cur.is_empty() {
+                                cur.push(w[0].p)
+                            }
+                            cur.push(w[1].p)
+                        } else if !cur.is_empty() {
+                            out.push(std::mem::take(&mut cur))
+                        }
+                    }
+                    if !cur.is_empty() {
+                        out.push(cur)
+                    }
+                    out
+                };
+                for (name, m) in [("saved", &saved[..]), ("burin", &mine[..])] {
+                    for (k, c) in per(m).iter().enumerate().take(80) {
+                        let len: f64 = c.windows(2).map(|q| (q[1][0] - q[0][0]).hypot(q[1][1] - q[0][1])).sum();
+                        let flat = c
+                            .windows(2)
+                            .filter(|q| q[0][2] < -4.99 && q[1][2] < -4.99)
+                            .map(|q| (q[1][0] - q[0][0]).hypot(q[1][1] - q[0][1]))
+                            .sum::<f64>();
+                        let zmax = c.iter().map(|p| p[2]).fold(f64::MIN, f64::max);
+                        println!(
+                            "   {name} {k}: len {len:.1} flat {flat:.1} zmax {zmax:.2} from ({:.1},{:.1}) n {}",
+                            c[0][0],
+                            c[0][1],
+                            c.len()
+                        );
+                    }
+                }
+                if let Some(f) = crate::geom::Field::build(&t.op.paths, t.op.tool.dia, 900) {
+                    for w in saved.windows(2) {
+                        if !w[1].rapid && w[1].p[2] > -0.9 * t.op.flat_depth.max(0.1) {
+                            println!(
+                                "   high saved ({:.2},{:.2},{:.3}) d {:.2} prev ({:.2},{:.2},{:.3})",
+                                w[1].p[0],
+                                w[1].p[1],
+                                w[1].p[2],
+                                f.sample(w[1].p[0], w[1].p[1]),
+                                w[0].p[0],
+                                w[0].p[1],
+                                w[0].p[2]
+                            );
+                        }
+                    }
+                }
+                if let Ok(at) = std::env::var("BURIN_NEAR") {
+                    let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect();
+                    for (k, p) in t.op.paths.iter().enumerate() {
+                        let near = p.pts.iter().map(|q| (q[0] - v[0]).hypot(q[1] - v[1])).fold(f64::MAX, f64::min);
+                        if near < 4.0 {
+                            println!(
+                                "   path {k} closed {} n {} nearest {near:.2} area {:.1}",
+                                p.closed,
+                                p.pts.len(),
+                                crate::geom::signed_area(&p.pts)
+                            );
+                            for q in p.pts.iter().filter(|q| (q[0] - v[0]).hypot(q[1] - v[1]) < 3.0) {
+                                print!(" ({:.2},{:.2})", q[0], q[1]);
+                            }
+                            println!();
+                        }
+                    }
+                }
+                for m in mine.iter().filter(|m| !m.rapid && m.p[2] > -0.9 * t.op.flat_depth.max(0.1)) {
+                    println!("   high burin ({:.2},{:.2},{:.3})", m.p[0], m.p[1], m.p[2]);
+                }
                 println!("   saved z/0.5 {:?}", zs(saved));
                 println!("   burin z/0.5 {:?}", zs(&mine));
-                println!("   tool {} dia {:.2} angle {:.1} flat {:.3} step {:.3} clear {:?} clear_flat {}", t.op.tool.name, t.op.tool.dia, t.op.tool.angle, t.op.flat_depth, t.op.stepover, t.op.clearance_tool.as_ref().map(|c| c.dia), t.op.clear_flat);
+                println!(
+                    "   tool {} dia {:.2} angle {:.1} flat {:.3} step {:.3} clear {:?} clear_flat {}",
+                    t.op.tool.name,
+                    t.op.tool.dia,
+                    t.op.tool.angle,
+                    t.op.flat_depth,
+                    t.op.stepover,
+                    t.op.clearance_tool.as_ref().map(|c| c.dia),
+                    t.op.clear_flat
+                );
             }
             println!("   burin short {:?}", sb.iter().filter(|v| **v < 20.0).map(|v| format!("{v:.1}")).collect::<Vec<_>>());
             if std::env::var("BURIN_WHERE").is_ok() {
                 let f = crate::geom::Field::build(&t.op.paths, t.op.tool.dia, 900).unwrap();
-                for k in 0..12 { let lv = 1.0 + 0.8 * k as f64; let c = f.contours(lv); let len: f64 = c.iter().map(|r| r.windows(2).map(|q| (q[1][0]-q[0][0]).hypot(q[1][1]-q[0][1])).sum::<f64>()).sum(); println!("   level {lv:.1}: {} rings {len:.1}", c.len()); }
-                let (lo, hi) = crate::geom::bbox(&t.op.paths).unwrap(); println!("   paths {} box {:?} {:?}", t.op.paths.len(), lo, hi);
-                for p in &t.op.paths { let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap(); println!("     closed {} n {} area {:.1} box {:.1},{:.1} {:.1}x{:.1}", p.closed, p.pts.len(), crate::geom::signed_area(&p.pts), a[0], a[1], b[0]-a[0], b[1]-a[1]); }
-                let mut best = (0.0f32, 0usize); for (i, v) in f.d.iter().enumerate() { if *v > best.0 { best = (*v, i) } } println!("   max d {:.2} at {:.1},{:.1}", best.0, f.x0 + (best.1 % f.nx) as f64 * f.cell, f.y0 + (best.1 / f.nx) as f64 * f.cell);
+                for k in 0..12 {
+                    let lv = 1.0 + 0.8 * k as f64;
+                    let c = f.contours(lv);
+                    let len: f64 = c.iter().map(|r| r.windows(2).map(|q| (q[1][0] - q[0][0]).hypot(q[1][1] - q[0][1])).sum::<f64>()).sum();
+                    println!("   level {lv:.1}: {} rings {len:.1}", c.len());
+                }
+                let (lo, hi) = crate::geom::bbox(&t.op.paths).unwrap();
+                println!("   paths {} box {:?} {:?}", t.op.paths.len(), lo, hi);
+                for p in &t.op.paths {
+                    let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
+                    println!(
+                        "     closed {} n {} area {:.1} box {:.1},{:.1} {:.1}x{:.1}",
+                        p.closed,
+                        p.pts.len(),
+                        crate::geom::signed_area(&p.pts),
+                        a[0],
+                        a[1],
+                        b[0] - a[0],
+                        b[1] - a[1]
+                    );
+                }
+                let mut best = (0.0f32, 0usize);
+                for (i, v) in f.d.iter().enumerate() {
+                    if *v > best.0 {
+                        best = (*v, i)
+                    }
+                }
+                println!(
+                    "   max d {:.2} at {:.1},{:.1}",
+                    best.0,
+                    f.x0 + (best.1 % f.nx) as f64 * f.cell,
+                    f.y0 + (best.1 / f.nx) as f64 * f.cell
+                );
                 println!("   clearance {:?}", t.op.clearance_tool.as_ref().map(|c| (c.name.clone(), c.dia, c.stepover)));
-            println!("   cell {:.3} reach {:.3} op step {:.3} tool step {:.3} flat {:.3} allow {:.3}", f.cell, t.op.tool.dia / 2.0, t.op.stepover, t.op.tool.stepover, t.op.flat_depth, t.op.allowance);
+                println!(
+                    "   cell {:.3} reach {:.3} op step {:.3} tool step {:.3} flat {:.3} allow {:.3}",
+                    f.cell,
+                    t.op.tool.dia / 2.0,
+                    t.op.stepover,
+                    t.op.tool.stepover,
+                    t.op.flat_depth,
+                    t.op.allowance
+                );
                 let mut cur: Vec<[f64; 3]> = Vec::new();
                 for w in saved.windows(2) {
-                    if !w[1].rapid { if cur.is_empty() { cur.push(w[0].p) } cur.push(w[1].p) }
-                    else if !cur.is_empty() {
-                        let len: f64 = cur.windows(2).map(|q| (q[1][0]-q[0][0]).hypot(q[1][1]-q[0][1])).sum();
+                    if !w[1].rapid {
+                        if cur.is_empty() {
+                            cur.push(w[0].p)
+                        }
+                        cur.push(w[1].p)
+                    } else if !cur.is_empty() {
+                        let len: f64 = cur.windows(2).map(|q| (q[1][0] - q[0][0]).hypot(q[1][1] - q[0][1])).sum();
                         if len < 20.0 {
-                            let ds: Vec<String> = cur.iter().step_by((cur.len()/6).max(1)).map(|p| format!("({:.2},{:.2}) d{:.2}", p[0], p[1], f.sample(p[0], p[1]))).collect();
+                            let ds: Vec<String> = cur
+                                .iter()
+                                .step_by((cur.len() / 6).max(1))
+                                .map(|p| format!("({:.2},{:.2}) d{:.2}", p[0], p[1], f.sample(p[0], p[1])))
+                                .collect();
                             println!("   piece {len:.1}: {}", ds.join(" "));
                         }
                         cur.clear();
@@ -1596,10 +1928,13 @@ fn the_test_drawing_reads_back() {
     let paths = crate::geom::dxf_read(&text);
     assert_eq!(paths.len(), 20);
     assert!(paths.iter().all(|p| p.closed));
-    let mut holes: Vec<f64> = paths.iter().filter_map(|p| {
-        let (lo, hi) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
-        (hi[1] > 95.0).then_some(hi[0] - lo[0])
-    }).collect();
+    let mut holes: Vec<f64> = paths
+        .iter()
+        .filter_map(|p| {
+            let (lo, hi) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
+            (hi[1] > 95.0).then_some(hi[0] - lo[0])
+        })
+        .collect();
     holes.sort_by(f64::total_cmp);
     assert_eq!(holes.len(), 15);
     assert!((holes[0] - 4.8).abs() < 0.02 && (holes[14] - 7.6).abs() < 0.02, "{holes:?}");
@@ -1618,7 +1953,8 @@ fn the_test_drawing_reads_back() {
 #[test]
 fn series_against_saved_projects() {
     let Ok(dir) = std::env::var("BURIN_SERIES") else { return };
-    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "crv3d")).collect();
+    let mut files: Vec<_> =
+        std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "crv3d")).collect();
     files.sort();
     use crate::toolpath::Move;
     let traces = |m: &[Move]| -> Vec<Vec<[f64; 3]>> {
@@ -1626,64 +1962,199 @@ fn series_against_saved_projects() {
         let mut cur: Vec<[f64; 3]> = Vec::new();
         for w in m.windows(2) {
             if !w[1].rapid && w[1].p[2] < -1e-6 && w[0].p[2] < -1e-6 {
-                if cur.is_empty() { cur.push(w[0].p) }
+                if cur.is_empty() {
+                    cur.push(w[0].p)
+                }
                 cur.push(w[1].p);
-            } else if !cur.is_empty() { out.push(std::mem::take(&mut cur)) }
+            } else if !cur.is_empty() {
+                out.push(std::mem::take(&mut cur))
+            }
         }
-        if !cur.is_empty() { out.push(cur) }
+        if !cur.is_empty() {
+            out.push(cur)
+        }
         out
     };
     let seg_xy = |p: [f64; 3], tr: &[Vec<[f64; 3]>]| -> f64 {
         let mut best = f64::MAX;
-        for t in tr { for w in t.windows(2) {
-            let (a, b) = (w[0], w[1]);
-            let d = [b[0]-a[0], b[1]-a[1]];
-            let l2 = d[0]*d[0]+d[1]*d[1];
-            let k = if l2 > 0.0 { (((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1])/l2).clamp(0.0,1.0) } else { 0.0 };
-            best = best.min((p[0]-a[0]-d[0]*k).hypot(p[1]-a[1]-d[1]*k));
-        }}
+        for t in tr {
+            for w in t.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                let d = [b[0] - a[0], b[1] - a[1]];
+                let l2 = d[0] * d[0] + d[1] * d[1];
+                let k = if l2 > 0.0 { (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l2).clamp(0.0, 1.0) } else { 0.0 };
+                best = best.min((p[0] - a[0] - d[0] * k).hypot(p[1] - a[1] - d[1] * k));
+            }
+        }
         best
     };
     let seg_d = |p: [f64; 3], tr: &[Vec<[f64; 3]>]| -> f64 {
         let mut best = f64::MAX;
-        for t in tr { for w in t.windows(2) {
-            let (a, b) = (w[0], w[1]);
-            let d = [b[0]-a[0], b[1]-a[1], b[2]-a[2]];
-            let l2 = d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
-            let k = if l2 > 0.0 { (((p[0]-a[0])*d[0]+(p[1]-a[1])*d[1]+(p[2]-a[2])*d[2])/l2).clamp(0.0,1.0) } else { 0.0 };
-            best = best.min(((p[0]-a[0]-d[0]*k).powi(2)+(p[1]-a[1]-d[1]*k).powi(2)+(p[2]-a[2]-d[2]*k).powi(2)).sqrt());
-        }}
+        for t in tr {
+            for w in t.windows(2) {
+                let (a, b) = (w[0], w[1]);
+                let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                let l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+                let k = if l2 > 0.0 {
+                    (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / l2).clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+                best = best
+                    .min(((p[0] - a[0] - d[0] * k).powi(2) + (p[1] - a[1] - d[1] * k).powi(2) + (p[2] - a[2] - d[2] * k).powi(2)).sqrt());
+            }
+        }
         best
     };
     for file in files {
         let mut app = App::default();
-        if let Err(e) = app.open_project(&file) { println!("## {}: {e}", file.display()); continue }
-        println!("## {} — job {}x{}x{} shapes {}", file.file_name().unwrap().to_string_lossy(), app.doc.job.width, app.doc.job.height, app.doc.job.thickness, app.doc.vectors.len());
+        if let Err(e) = app.open_project(&file) {
+            println!("## {}: {e}", file.display());
+            continue;
+        }
+        println!(
+            "## {} — job {}x{}x{} shapes {}",
+            file.file_name().unwrap().to_string_lossy(),
+            app.doc.job.width,
+            app.doc.job.height,
+            app.doc.job.thickness,
+            app.doc.vectors.len()
+        );
         for t in &app.doc.toolpaths {
             let o = &t.op;
             println!("== {:?} '{}' tool '{}' kind {:?} dia {:.3} angle {:.1} step {:.2} cut {:.3} pass {:.3} side {:?} ramp {} {:?} {:.2} tabs {} n{} len {:.2} thick {:.2} raster {} angle {:.0} profile {:?} climb {} lead {} {:.2} flat {:.2} clear {:?} sources {}",
                 o.kind, o.name, o.tool.name, o.tool.kind, o.tool.dia, o.tool.angle, o.tool.stepover, o.cut_depth, o.tool.pass_depth, o.side, o.ramp, o.ramp_kind, o.ramp_distance, o.tabs, o.tab_count, o.tab_length, o.tab_thickness, o.raster, o.raster_angle, o.profile_pass, o.climb, o.lead, o.lead_distance, o.flat_depth, o.clearance_tool.as_ref().map(|c| c.dia), o.source.len());
             let Some(saved) = &t.kept_moves else { continue };
-            let mine = match crate::toolpath::generate(o, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None) { Ok(m) => m, Err(e) => {
-                println!("   burin error: {e} (paths {}, closed {}, source ids {:?})", o.paths.len(), o.paths.iter().filter(|p| p.closed).count(), &o.source[..o.source.len().min(5)]);
-                for id in &o.source { if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) { println!("     source {id}: {} paths box {:?}", v.paths.len(), crate::geom::bbox(&v.paths)); } }
-                let xs: Vec<[f64; 3]> = saved.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
-                let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]); for q in &xs { lo = [lo[0].min(q[0]), lo[1].min(q[1])]; hi = [hi[0].max(q[0]), hi[1].max(q[1])]; }
-                println!("     saved moves box {lo:?} {hi:?}");
-                for t in traces(saved) { let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]); for q in &t { a = [a[0].min(q[0]), a[1].min(q[1])]; b = [b[0].max(q[0]), b[1].max(q[1])]; } println!("     trace {:.1},{:.1} {:.1},{:.1} n {}", a[0], a[1], b[0], b[1], t.len()); }
-                for id in &o.source { if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) { for p in &v.paths { let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap(); println!("     shape {id} {:.1},{:.1} {:.1},{:.1}", a[0], a[1], b[0], b[1]); } } else { println!("     shape {id} missing"); } }
-                Vec::new() } };
+            let mine = match crate::toolpath::generate(
+                o,
+                app.doc.machine_on_job(),
+                &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                None,
+            ) {
+                Ok(m) => m,
+                Err(e) => {
+                    println!(
+                        "   burin error: {e} (paths {}, closed {}, source ids {:?})",
+                        o.paths.len(),
+                        o.paths.iter().filter(|p| p.closed).count(),
+                        &o.source[..o.source.len().min(5)]
+                    );
+                    for id in &o.source {
+                        if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) {
+                            println!("     source {id}: {} paths box {:?}", v.paths.len(), crate::geom::bbox(&v.paths));
+                        }
+                    }
+                    let xs: Vec<[f64; 3]> = saved.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
+                    let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
+                    for q in &xs {
+                        lo = [lo[0].min(q[0]), lo[1].min(q[1])];
+                        hi = [hi[0].max(q[0]), hi[1].max(q[1])];
+                    }
+                    println!("     saved moves box {lo:?} {hi:?}");
+                    for t in traces(saved) {
+                        let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]);
+                        for q in &t {
+                            a = [a[0].min(q[0]), a[1].min(q[1])];
+                            b = [b[0].max(q[0]), b[1].max(q[1])];
+                        }
+                        println!("     trace {:.1},{:.1} {:.1},{:.1} n {}", a[0], a[1], b[0], b[1], t.len());
+                    }
+                    for id in &o.source {
+                        if let Some(v) = app.doc.vectors.iter().find(|v| v.id == *id) {
+                            for p in &v.paths {
+                                let (a, b) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
+                                println!("     shape {id} {:.1},{:.1} {:.1},{:.1}", a[0], a[1], b[0], b[1]);
+                            }
+                        } else {
+                            println!("     shape {id} missing");
+                        }
+                    }
+                    Vec::new()
+                }
+            };
             let (a, b) = (traces(saved), traces(&mine));
-            let len = |tr: &[Vec<[f64; 3]>]| tr.iter().map(|t| t.windows(2).map(|w| ((w[1][0]-w[0][0]).powi(2)+(w[1][1]-w[0][1]).powi(2)).sqrt()).sum::<f64>()).sum::<f64>();
+            let len = |tr: &[Vec<[f64; 3]>]| {
+                tr.iter()
+                    .map(|t| t.windows(2).map(|w| ((w[1][0] - w[0][0]).powi(2) + (w[1][1] - w[0][1]).powi(2)).sqrt()).sum::<f64>())
+                    .sum::<f64>()
+            };
             let fa: Vec<f64> = a.iter().flat_map(|t| t.iter().map(|p| seg_d(*p, &b))).collect();
             let fb: Vec<f64> = b.iter().flat_map(|t| t.iter().map(|p| seg_d(*p, &a))).collect();
             let xa: Vec<f64> = a.iter().flat_map(|t| t.iter().map(|p| seg_xy(*p, &b))).collect();
             let xb: Vec<f64> = b.iter().flat_map(|t| t.iter().map(|p| seg_xy(*p, &a))).collect();
             let worst = |v: &[f64]| v.iter().cloned().fold(0.0, f64::max);
             let over2 = |v: &[f64], lim: f64| v.iter().filter(|d| **d > lim).count();
-            if std::env::var("BURIN_DIST").is_ok() { if let Some(f) = crate::geom::Field::build(&o.paths, o.tool.dia, 900) { for (nm, tr) in [("saved", &a), ("burin", &b)] { let mut h = std::collections::BTreeMap::new(); for t in tr.iter() { for p in t { *h.entry((f.sample(p[0], p[1]) * 10.0).round() as i64).or_insert(0usize) += 1; } } let v: Vec<String> = h.iter().take(12).map(|(k, n)| format!("{:.1}:{n}", *k as f64 / 10.0)).collect(); println!("     {nm} distance from the outline {}", v.join(" ")); } } }
-            if let Ok(at) = std::env::var("BURIN_NEAR") { let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect(); for (k, p) in o.paths.iter().enumerate() { let near = p.pts.iter().map(|q| (q[0] - v[0]).hypot(q[1] - v[1])).fold(f64::MAX, f64::min); if near < 5000.0 { let (lo, hi) = crate::geom::bbox(std::slice::from_ref(p)).unwrap(); println!("     path {k} closed {} n {} near {near:.2} box {lo:?} {hi:?} first {:?}", p.closed, p.pts.len(), &p.pts[..p.pts.len().min(4)]); if std::env::var("BURIN_PTS").is_ok() && near < 5.0 { let n = p.pts.len(); for (i, q) in p.pts.iter().enumerate() { if (q[0] - v[0]).hypot(q[1] - v[1]) < 4.0 { let (a, b) = (p.pts[(i + n - 1) % n], p.pts[(i + 1) % n]); let t = ((q[0]-a[0])*(b[1]-q[1]) - (q[1]-a[1])*(b[0]-q[0])).atan2((q[0]-a[0])*(b[0]-q[0]) + (q[1]-a[1])*(b[1]-q[1])).to_degrees(); println!("       pt {i} ({:.3},{:.3}) turn {t:.1} seg {:.3}", q[0], q[1], (b[0]-q[0]).hypot(b[1]-q[1])); } } } } } println!("     paths {} source {:?}", o.paths.len(), o.source); for t in traces(saved) { let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]); for q in &t { a = [a[0].min(q[0]), a[1].min(q[1])]; b = [b[0].max(q[0]), b[1].max(q[1])]; } println!("     saved trace {:.2},{:.2} {:.2},{:.2} n {} z {:.2}", a[0], a[1], b[0], b[1], t.len(), t[0][2]); } }
-            if let Ok(at) = std::env::var("BURIN_AT") { let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect(); for (nm, tr) in [("saved", &a), ("burin", &b)] { for t in tr.iter() { if t.iter().any(|p| (p[0]-v[0]).hypot(p[1]-v[1]) < 4.0) { let pts: Vec<String> = t.iter().take(if std::env::var("BURIN_ALL").is_ok() { 400 } else { 8 }).map(|p| format!("({:.3},{:.3},{:.2})", p[0], p[1], p[2])).collect(); println!("     {nm} trace n {} starts {}", t.len(), pts.join(" ")); break; } } } }
+            if std::env::var("BURIN_DIST").is_ok() {
+                if let Some(f) = crate::geom::Field::build(&o.paths, o.tool.dia, 900) {
+                    for (nm, tr) in [("saved", &a), ("burin", &b)] {
+                        let mut h = std::collections::BTreeMap::new();
+                        for t in tr.iter() {
+                            for p in t {
+                                *h.entry((f.sample(p[0], p[1]) * 10.0).round() as i64).or_insert(0usize) += 1;
+                            }
+                        }
+                        let v: Vec<String> = h.iter().take(12).map(|(k, n)| format!("{:.1}:{n}", *k as f64 / 10.0)).collect();
+                        println!("     {nm} distance from the outline {}", v.join(" "));
+                    }
+                }
+            }
+            if let Ok(at) = std::env::var("BURIN_NEAR") {
+                let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect();
+                for (k, p) in o.paths.iter().enumerate() {
+                    let near = p.pts.iter().map(|q| (q[0] - v[0]).hypot(q[1] - v[1])).fold(f64::MAX, f64::min);
+                    if near < 5000.0 {
+                        let (lo, hi) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
+                        println!(
+                            "     path {k} closed {} n {} near {near:.2} box {lo:?} {hi:?} first {:?}",
+                            p.closed,
+                            p.pts.len(),
+                            &p.pts[..p.pts.len().min(4)]
+                        );
+                        if std::env::var("BURIN_PTS").is_ok() && near < 5.0 {
+                            let n = p.pts.len();
+                            for (i, q) in p.pts.iter().enumerate() {
+                                if (q[0] - v[0]).hypot(q[1] - v[1]) < 4.0 {
+                                    let (a, b) = (p.pts[(i + n - 1) % n], p.pts[(i + 1) % n]);
+                                    let t = ((q[0] - a[0]) * (b[1] - q[1]) - (q[1] - a[1]) * (b[0] - q[0]))
+                                        .atan2((q[0] - a[0]) * (b[0] - q[0]) + (q[1] - a[1]) * (b[1] - q[1]))
+                                        .to_degrees();
+                                    println!(
+                                        "       pt {i} ({:.3},{:.3}) turn {t:.1} seg {:.3}",
+                                        q[0],
+                                        q[1],
+                                        (b[0] - q[0]).hypot(b[1] - q[1])
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                println!("     paths {} source {:?}", o.paths.len(), o.source);
+                for t in traces(saved) {
+                    let (mut a, mut b) = ([f64::MAX; 2], [f64::MIN; 2]);
+                    for q in &t {
+                        a = [a[0].min(q[0]), a[1].min(q[1])];
+                        b = [b[0].max(q[0]), b[1].max(q[1])];
+                    }
+                    println!("     saved trace {:.2},{:.2} {:.2},{:.2} n {} z {:.2}", a[0], a[1], b[0], b[1], t.len(), t[0][2]);
+                }
+            }
+            if let Ok(at) = std::env::var("BURIN_AT") {
+                let v: Vec<f64> = at.split(',').map(|x| x.parse().unwrap()).collect();
+                for (nm, tr) in [("saved", &a), ("burin", &b)] {
+                    for t in tr.iter() {
+                        if t.iter().any(|p| (p[0] - v[0]).hypot(p[1] - v[1]) < 4.0) {
+                            let pts: Vec<String> = t
+                                .iter()
+                                .take(if std::env::var("BURIN_ALL").is_ok() { 400 } else { 8 })
+                                .map(|p| format!("({:.3},{:.3},{:.2})", p[0], p[1], p[2]))
+                                .collect();
+                            println!("     {nm} trace n {} starts {}", t.len(), pts.join(" "));
+                            break;
+                        }
+                    }
+                }
+            }
             // Wood the saved cut's tool takes away that Burin's doesn't, depth by depth: points on the
             // edge of the saved tool, every 0.5 mm along its path, further than the tool's
             // radius from Burin's path at that depth.
@@ -1696,27 +2167,67 @@ fn series_against_saved_projects() {
                 for z in zs {
                     let runs = |tr: &[Vec<[f64; 3]>]| -> Vec<Vec<[f64; 3]>> {
                         let mut out = Vec::new();
-                        for t in tr { let mut run = Vec::new(); for p in t { if (p[2] - z).abs() < 1e-3 { run.push(*p); } else if !run.is_empty() { out.push(std::mem::take(&mut run)); } } if !run.is_empty() { out.push(run); } }
+                        for t in tr {
+                            let mut run = Vec::new();
+                            for p in t {
+                                if (p[2] - z).abs() < 1e-3 {
+                                    run.push(*p);
+                                } else if !run.is_empty() {
+                                    out.push(std::mem::take(&mut run));
+                                }
+                            }
+                            if !run.is_empty() {
+                                out.push(run);
+                            }
+                        }
                         out
                     };
                     let (sa, sb) = (runs(&a), runs(&b));
-                    for t in &sa { for w in t.windows(2) {
-                        let len = (w[1][0]-w[0][0]).hypot(w[1][1]-w[0][1]);
-                        let n = (len / 0.5).ceil().max(1.0) as usize;
-                        for k in 0..n { let c = [w[0][0] + (w[1][0]-w[0][0]) * k as f64 / n as f64, w[0][1] + (w[1][1]-w[0][1]) * k as f64 / n as f64];
-                            for j in 0..16 { let ang = j as f64 * std::f64::consts::TAU / 16.0; let q = [c[0] + (r - 0.02) * ang.cos(), c[1] + (r - 0.02) * ang.sin(), z];
-                                // Only wood the saved tool reaches nowhere else is counted once.
-                                tried += 1;
-                                let d = seg_xy(q, &sb) - r;
-                                if d > 0.01 { missed += 1; if d > worst.0 { worst = (d, q); } }
+                    for t in &sa {
+                        for w in t.windows(2) {
+                            let len = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+                            let n = (len / 0.5).ceil().max(1.0) as usize;
+                            for k in 0..n {
+                                let c = [
+                                    w[0][0] + (w[1][0] - w[0][0]) * k as f64 / n as f64,
+                                    w[0][1] + (w[1][1] - w[0][1]) * k as f64 / n as f64,
+                                ];
+                                for j in 0..16 {
+                                    let ang = j as f64 * std::f64::consts::TAU / 16.0;
+                                    let q = [c[0] + (r - 0.02) * ang.cos(), c[1] + (r - 0.02) * ang.sin(), z];
+                                    // Only wood the saved tool reaches nowhere else is counted once.
+                                    tried += 1;
+                                    let d = seg_xy(q, &sb) - r;
+                                    if d > 0.01 {
+                                        missed += 1;
+                                        if d > worst.0 {
+                                            worst = (d, q);
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }}
+                    }
                 }
                 println!("     cover: {missed} of {tried} edge points of the saved cut further than the radius from Burin's, worst {:.3} at ({:.3},{:.3},{:.3})", worst.0, worst.1[0], worst.1[1], worst.1[2]);
             }
-            if std::env::var("BURIN_FAR").is_ok() { for t in &a { for p in t { let d = seg_xy(*p, &b); if d > 0.05 { println!("     far saved ({:.3},{:.3},{:.3}) {d:.3}", p[0], p[1], p[2]); } } } }
-            println!("   XY only: saved→burin worst {:.3} (>0.05: {}) | burin→saved worst {:.3} (>0.05: {})", worst(&xa), over2(&xa, 0.05), worst(&xb), over2(&xb, 0.05));
+            if std::env::var("BURIN_FAR").is_ok() {
+                for t in &a {
+                    for p in t {
+                        let d = seg_xy(*p, &b);
+                        if d > 0.05 {
+                            println!("     far saved ({:.3},{:.3},{:.3}) {d:.3}", p[0], p[1], p[2]);
+                        }
+                    }
+                }
+            }
+            println!(
+                "   XY only: saved→burin worst {:.3} (>0.05: {}) | burin→saved worst {:.3} (>0.05: {})",
+                worst(&xa),
+                over2(&xa, 0.05),
+                worst(&xb),
+                over2(&xb, 0.05)
+            );
             let over = |v: &[f64], lim: f64| v.iter().filter(|d| **d > lim).count();
             println!("   saved {} traces {:.1} mm, {} pts | burin {} traces {:.1} mm, {} pts | saved→burin worst {:.3} (>{:.2}: {}) | burin→saved worst {:.3} (>{:.2}: {})",
                 a.len(), len(&a), fa.len(), b.len(), len(&b), fb.len(), worst(&fa), 0.05, over(&fa, 0.05), worst(&fb), 0.05, over(&fb, 0.05));
@@ -1731,18 +2242,37 @@ fn series_against_saved_projects() {
 #[test]
 fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/texte-centre.crv3d");
-    if !file.exists() { return }
+    if !file.exists() {
+        return;
+    }
     let mut app = App::default();
     app.open_project(&file).unwrap();
     // The contour cut on the word: on its lines, 1 mm deep.
-    let t = app.doc.toolpaths.iter().find(|t| t.op.kind == crate::toolpath::OpKind::Profile && t.op.side == crate::toolpath::Side::On && (t.op.cut_depth - 1.0).abs() < 1e-6).unwrap();
+    let t = app
+        .doc
+        .toolpaths
+        .iter()
+        .find(|t| {
+            t.op.kind == crate::toolpath::OpKind::Profile && t.op.side == crate::toolpath::Side::On && (t.op.cut_depth - 1.0).abs() < 1e-6
+        })
+        .unwrap();
     assert!(t.op.paths.len() >= 9, "the contour lost its letters");
     let saved = t.kept_moves.as_ref().unwrap();
-    let mine = crate::toolpath::generate(&t.op, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None).unwrap();
+    let mine = crate::toolpath::generate(
+        &t.op,
+        app.doc.machine_on_job(),
+        &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        None,
+    )
+    .unwrap();
     let cut: Vec<[f64; 2]> = mine.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < 0.0).map(|w| [w[1].p[0], w[1].p[1]]).collect();
     for m in saved.iter().filter(|m| !m.rapid && m.p[2] < 0.0) {
         let near = cut.windows(2).map(|w| crate::geom::dist2_seg([m.p[0], m.p[1]], w[0], w[1])).fold(f64::MAX, f64::min).sqrt();
-        assert!(near < 0.05 || cut.iter().any(|q| (q[0] - m.p[0]).hypot(q[1] - m.p[1]) < 0.05), "a saved cut point {:?} is {near:.3} from Burin's", m.p);
+        assert!(
+            near < 0.05 || cut.iter().any(|q| (q[0] - m.p[0]).hypot(q[1] - m.p[1]) < 0.05),
+            "a saved cut point {:?} is {near:.3} from Burin's",
+            m.p
+        );
     }
 }
 
@@ -1753,13 +2283,31 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
 #[test]
 fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/trous-en-groupe.crv3d");
-    if !file.exists() { return }
+    if !file.exists() {
+        return;
+    }
     let mut app = App::default();
     app.open_project(&file).unwrap();
     // The contour round the holes: inside, 13.5 mm deep in passes of 2.
-    let t = app.doc.toolpaths.iter().find(|t| t.op.kind == crate::toolpath::OpKind::Profile && t.op.side == crate::toolpath::Side::Inside && (t.op.cut_depth - 13.5).abs() < 1e-6 && (t.op.tool.pass_depth - 2.0).abs() < 1e-6).unwrap();
+    let t = app
+        .doc
+        .toolpaths
+        .iter()
+        .find(|t| {
+            t.op.kind == crate::toolpath::OpKind::Profile
+                && t.op.side == crate::toolpath::Side::Inside
+                && (t.op.cut_depth - 13.5).abs() < 1e-6
+                && (t.op.tool.pass_depth - 2.0).abs() < 1e-6
+        })
+        .unwrap();
     let saved = t.kept_moves.as_ref().unwrap();
-    let mine = crate::toolpath::generate(&t.op, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None).unwrap();
+    let mine = crate::toolpath::generate(
+        &t.op,
+        app.doc.machine_on_job(),
+        &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        None,
+    )
+    .unwrap();
     let cut: Vec<[f64; 2]> = mine.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| [m.p[0], m.p[1]]).collect();
     let mut worst = 0f64;
     for m in saved.iter().filter(|m| !m.rapid && m.p[2] < 0.0) {
@@ -1794,16 +2342,23 @@ fn contours_behind_on_open_in_saved_jobs() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     files.sort();
     let (mut contours, mut behind) = (0, 0);
     for file in files {
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
         let late: Vec<String> = app.follow_tasks().into_iter().map(|(i, _)| app.doc.toolpaths[i].op.name.clone()).collect();
-        contours += app.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, crate::toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
+        contours +=
+            app.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, crate::toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
         behind += late.len();
         if !late.is_empty() {
             println!("{}: {:?}", file.file_name().unwrap().to_string_lossy(), late);
@@ -1827,7 +2382,9 @@ fn a_machined_part_comes_out_as_a_closed_solid_named_after_its_piece() {
     let mut volume = 0.0f64;
     for t in 0..n {
         let at = 84 + t * 50 + 12;
-        let p: Vec<[f32; 3]> = (0..3).map(|k| std::array::from_fn(|j| f32::from_le_bytes(stl[at + k * 12 + j * 4..at + k * 12 + j * 4 + 4].try_into().unwrap()))).collect();
+        let p: Vec<[f32; 3]> = (0..3)
+            .map(|k| std::array::from_fn(|j| f32::from_le_bytes(stl[at + k * 12 + j * 4..at + k * 12 + j * 4 + 4].try_into().unwrap())))
+            .collect();
         let (a, b, c) = (p[0].map(f64::from), p[1].map(f64::from), p[2].map(f64::from));
         volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0;
         for k in 0..3 {
@@ -1894,7 +2451,13 @@ fn a_job_as_a_solidcraft_script() {
         let mut volume = 0.0f64;
         for t in 0..n {
             let at = 84 + t * 50 + 12;
-            let p: Vec<[f64; 3]> = (0..3).map(|k| std::array::from_fn(|j| f32::from_le_bytes(stl[at + k * 12 + j * 4..at + k * 12 + j * 4 + 4].try_into().unwrap()) as f64)).collect();
+            let p: Vec<[f64; 3]> = (0..3)
+                .map(|k| {
+                    std::array::from_fn(|j| {
+                        f32::from_le_bytes(stl[at + k * 12 + j * 4..at + k * 12 + j * 4 + 4].try_into().unwrap()) as f64
+                    })
+                })
+                .collect();
             let (a, b, c) = (p[0], p[1], p[2]);
             volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0;
         }
@@ -2019,7 +2582,10 @@ fn feedback_is_sent_straight_to_the_relay() {
             got.extend_from_slice(&buf[..n]);
             let text = String::from_utf8_lossy(&got).to_string();
             if let Some(end) = text.find("\r\n\r\n") {
-                let length = text.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0))).unwrap_or(0);
+                let length = text
+                    .lines()
+                    .find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                    .unwrap_or(0);
                 if got.len() >= end + 4 + length || n == 0 {
                     break;
                 }
@@ -2028,7 +2594,10 @@ fn feedback_is_sent_straight_to_the_relay() {
                 break;
             }
         }
-        conn.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}").unwrap();
+        conn.write_all(
+            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"ok\":true}",
+        )
+        .unwrap();
         String::from_utf8_lossy(&got).to_string()
     });
     let mut h = harness();
@@ -2074,7 +2643,13 @@ fn sheets_at_the_top_and_a_file_for_each() {
     use crate::toolpath::Move;
     let mut h = job_with_square([5.0, 5.0]);
     let tp = |sheet: u8, name: &str| {
-        let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Profile, name.into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+        let mut op = crate::toolpath::blank_op(
+            crate::toolpath::OpKind::Profile,
+            name.into(),
+            crate::toolpath::default_tools()[0].clone(),
+            0.5,
+            Vec::new(),
+        );
         op.merged = true;
         let moves = std::sync::Arc::new(vec![
             Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
@@ -2083,7 +2658,17 @@ fn sheets_at_the_top_and_a_file_for_each() {
             Move { p: [3.0, 2.0, -0.1], rapid: false, join: false },
             Move { p: [3.0, 2.0, 0.8], rapid: true, join: false },
         ]);
-        crate::app::Toolpath { group: None, op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet }
+        crate::app::Toolpath {
+            group: None,
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: moves.clone(),
+            kept_moves: Some(moves),
+            kept_steps: None,
+            face: 0,
+            sheet,
+        }
     };
     h.state_mut().doc.toolpaths.push(tp(0, "First"));
     h.state_mut().add_sheet();
@@ -2106,7 +2691,8 @@ fn sheets_at_the_top_and_a_file_for_each() {
     assert_eq!(files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["Sheet 1", "Walnut"]);
     let (w, ht) = (h.state().doc.sheet_job(1).width, h.state().doc.sheet_job(1).height);
     let x_of = |text: &str| -> f64 {
-        let line = text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");
+        let line =
+            text.lines().find(|l| l.contains("X3") || l.contains(&format!("X{}", crate::toolpath::trim(3.0 - w / 2.0)))).unwrap_or("");
         line.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok()).unwrap_or(f64::NAN)
     };
     assert!((x_of(&files[0].1) - 3.0).abs() < 1e-3, "{}", files[0].1);
@@ -2151,12 +2737,29 @@ fn copies_with_variables_step_and_fill_from_data() {
     let doc = &h.state().doc;
     // Two lines of data: two copies, each a rectangle and a text.
     assert_eq!(doc.vectors.len(), 6);
-    let texts: Vec<String> = doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
+    let texts: Vec<String> =
+        doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
     assert_eq!(texts, ["##nom## {a}", "Martin 20", "Durand 30"]);
     // The copies' rectangles are a = 20 and 30 wide, placed one step on each.
-    let widths: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); hi[0] - lo[0] }).collect();
+    let widths: Vec<f64> = doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .map(|v| {
+            let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
+            hi[0] - lo[0]
+        })
+        .collect();
     assert_eq!(widths, [10.0, 20.0, 30.0]);
-    let middles: Vec<f64> = doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Rect { .. })).map(|v| { let (lo, hi) = crate::geom::bbox(&v.paths).unwrap(); (lo[0] + hi[0]) / 2.0 }).collect();
+    let middles: Vec<f64> = doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .map(|v| {
+            let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
+            (lo[0] + hi[0]) / 2.0
+        })
+        .collect();
     assert_eq!(middles, [20.0, 60.0, 100.0]);
     // Without column names, the columns go to the {name}s in order.
     let (names, lines) = crate::formula::read_data("Martin;Anne", false);
@@ -2363,7 +2966,12 @@ fn a_template_goes_on_every_sheet() {
     let t = &h.state().doc.toolpaths;
     assert_eq!(t.len(), 2);
     assert_eq!((t[0].sheet, t[1].sheet), (0, 1));
-    assert!(t[0].op.name.starts_with(&h.state().doc.sheet_name(0)) && t[1].op.name.starts_with(&h.state().doc.sheet_name(1)), "{} / {}", t[0].op.name, t[1].op.name);
+    assert!(
+        t[0].op.name.starts_with(&h.state().doc.sheet_name(0)) && t[1].op.name.starts_with(&h.state().doc.sheet_name(1)),
+        "{} / {}",
+        t[0].op.name,
+        t[1].op.name
+    );
     assert_eq!(h.state().doc.active_sheet, 0, "back on the sheet shown");
     assert_eq!(h.state().undo.len(), steps + 1, "one step of undo");
     h.state_mut().do_undo();
@@ -2386,7 +2994,8 @@ fn recent_post_processors_come_first() {
 /// Web addresses in a tool's notes become links.
 #[test]
 fn web_addresses_in_tool_notes_are_found() {
-    let found = crate::panels::web_links("Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com");
+    let found =
+        crate::panels::web_links("Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com");
     assert_eq!(found, ["https://example.com/bits/6mm", "http://example.org/sheet.pdf"]);
 }
 
@@ -2403,7 +3012,13 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     h.state_mut().picked_tool = Some((0, tool));
     h.run();
     let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
-    let k = if op.tool.metric == h.state().doc.tools[0].metric { 1.0 } else if op.tool.metric { 25.4 } else { 1.0 / 25.4 };
+    let k = if op.tool.metric == h.state().doc.tools[0].metric {
+        1.0
+    } else if op.tool.metric {
+        25.4
+    } else {
+        1.0 / 25.4
+    };
     assert!((op.tool.feed - 77.0 * k).abs() < 1e-9, "{}", op.tool.feed);
 }
 

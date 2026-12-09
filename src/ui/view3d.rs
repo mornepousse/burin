@@ -253,7 +253,8 @@ impl Order {
 
     /// The picture's width and height, and the spots per side of a pixel, then on its edges.
     fn sizes(&self, baked: &Baked, stage: Stage) -> (usize, usize, usize, usize) {
-        let (width, height, samples) = picture_size(self.rect, self.key.pixels_per_point, self.proj.scale, baked.cell, stage != Stage::Moving, self.quick_pixels);
+        let (width, height, samples) =
+            picture_size(self.rect, self.key.pixels_per_point, self.proj.scale, baked.cell, stage != Stage::Moving, self.quick_pixels);
         let (most, edges) = self.key.quality.samples();
         let (samples, refine) = match stage {
             Stage::Moving => (1, 1),
@@ -314,7 +315,15 @@ impl Order {
         if !self.key.fine {
             let picture = self.draw(&baked, wood.as_deref(), Stage::Moving, stop);
             if !stop.load(Ordering::Relaxed) {
-                hand_over(Finished { key: self.key.clone(), baked_for: self.baked_for, baked, wood_for: self.wood_for, wood, picture, seconds: started.elapsed().as_secs_f32() });
+                hand_over(Finished {
+                    key: self.key.clone(),
+                    baked_for: self.baked_for,
+                    baked,
+                    wood_for: self.wood_for,
+                    wood,
+                    picture,
+                    seconds: started.elapsed().as_secs_f32(),
+                });
             }
             return;
         }
@@ -325,11 +334,27 @@ impl Order {
                 return;
             }
             let key = ImageKey { fine: false, ..self.key.clone() };
-            hand_over(Finished { key, baked_for: self.baked_for, baked: baked.clone(), wood_for: self.wood_for, wood: wood.clone(), picture, seconds: started.elapsed().as_secs_f32() });
+            hand_over(Finished {
+                key,
+                baked_for: self.baked_for,
+                baked: baked.clone(),
+                wood_for: self.wood_for,
+                wood: wood.clone(),
+                picture,
+                seconds: started.elapsed().as_secs_f32(),
+            });
         }
         let picture = self.draw(&baked, wood.as_deref(), Stage::Last, stop);
         if !stop.load(Ordering::Relaxed) {
-            hand_over(Finished { key: self.key, baked_for: self.baked_for, baked, wood_for: self.wood_for, wood, picture, seconds: started.elapsed().as_secs_f32() });
+            hand_over(Finished {
+                key: self.key,
+                baked_for: self.baked_for,
+                baked,
+                wood_for: self.wood_for,
+                wood,
+                picture,
+                seconds: started.elapsed().as_secs_f32(),
+            });
         }
     }
 }
@@ -381,7 +406,16 @@ impl Steps {
             if self.pass.is_none() {
                 let Some(stage) = self.stages.pop() else { return true };
                 let (width, height, samples, refine) = self.order.sizes(&self.baked, stage);
-                self.pass = Some(Pass { stage, width, height, samples, refine, out: vec![Color32::TRANSPARENT; width * height], first: None, row: 0 });
+                self.pass = Some(Pass {
+                    stage,
+                    width,
+                    height,
+                    samples,
+                    refine,
+                    out: vec![Color32::TRANSPARENT; width * height],
+                    first: None,
+                    row: 0,
+                });
             }
             let pass = self.pass.as_mut().unwrap();
             let scene = self.order.scene(&self.baked, self.wood.as_deref(), pass.stage, None);
@@ -609,7 +643,15 @@ impl Baked {
     }
 
     /// `shadow_light` is the light that casts shadows; none when shadows are off.
-    pub fn lit_by(g: &Grid, carved: Option<&crate::relief::Sim>, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
+    pub fn lit_by(
+        g: &Grid,
+        carved: Option<&crate::relief::Sim>,
+        top: f32,
+        thick: f32,
+        w: f32,
+        h: f32,
+        shadow_light: Option<[f32; 3]>,
+    ) -> Baked {
         let (nx, ny, cell) = (g.nx, g.ny, g.cell as f32);
         let floor = -thick;
         let z: Vec<f32> = g.data.iter().map(|v| (v - top).max(floor)).collect();
@@ -908,7 +950,11 @@ impl Scene<'_> {
             n[entry] = -d[entry].signum();
             return Some(Hit { p: first, side: Some(n) });
         }
-        if solid_at(first) || (entry == 2 && first[2] <= self.surface_height(first[0], first[1]) + 1e-6 && !b.is_air(self.surface_height(first[0], first[1]))) {
+        if solid_at(first)
+            || (entry == 2
+                && first[2] <= self.surface_height(first[0], first[1]) + 1e-6
+                && !b.is_air(self.surface_height(first[0], first[1])))
+        {
             return Some(Hit { p: first, side: None });
         }
         // Steps of under a cell across, and never skipping the whole depth when looking straight down.
@@ -968,7 +1014,9 @@ impl Scene<'_> {
         // The modeling plane, white and see-through (0.4, colour `0xffffff`), shows where
         // nothing of the model stands above it.
         match self.plane {
-            Some(at) if hit.side.is_none() && (z - at).abs() <= self.baked.cell * PLANE_REACH + 1e-5 => shaded.map(|v| v * (1.0 - MODELING_PLANE_OPACITY) + 255.0 * MODELING_PLANE_OPACITY),
+            Some(at) if hit.side.is_none() && (z - at).abs() <= self.baked.cell * PLANE_REACH + 1e-5 => {
+                shaded.map(|v| v * (1.0 - MODELING_PLANE_OPACITY) + 255.0 * MODELING_PLANE_OPACITY)
+            }
             _ => shaded,
         }
     }
@@ -992,7 +1040,12 @@ impl Scene<'_> {
             }
         }
         if cover > 0.0 {
-            Color32::from_rgba_premultiplied((sum[0] * share) as u8, (sum[1] * share) as u8, (sum[2] * share) as u8, (cover * share * 255.0) as u8)
+            Color32::from_rgba_premultiplied(
+                (sum[0] * share) as u8,
+                (sum[1] * share) as u8,
+                (sum[2] * share) as u8,
+                (cover * share * 255.0) as u8,
+            )
         } else {
             Color32::TRANSPARENT
         }
@@ -1032,7 +1085,18 @@ impl Scene<'_> {
 
     /// One row looked at again, closer, wherever its colour jumps from a neighbour's in `first`.
     #[allow(clippy::too_many_arguments)]
-    fn refine_row(&self, rect: Rect, pw: f32, ph: f32, width: usize, height: usize, first: &[Color32], y: usize, row: &mut [Color32], refine: usize) {
+    fn refine_row(
+        &self,
+        rect: Rect,
+        pw: f32,
+        ph: f32,
+        width: usize,
+        height: usize,
+        first: &[Color32],
+        y: usize,
+        row: &mut [Color32],
+        refine: usize,
+    ) {
         let jump = |a: Color32, b: Color32| {
             let d = |p: u8, q: u8| (p as i32 - q as i32).abs();
             d(a.r(), b.r()) + d(a.g(), b.g()) + d(a.b(), b.b()) + d(a.a(), b.a()) > 14
@@ -1178,7 +1242,14 @@ impl App {
             }
             None => ctx.load_texture("surface", done.picture, egui::TextureOptions::LINEAR),
         };
-        self.mesh = Some(SurfaceCache { key: done.key, baked_for: done.baked_for, baked: done.baked, wood_for: done.wood_for, wood: done.wood, texture });
+        self.mesh = Some(SurfaceCache {
+            key: done.key,
+            baked_for: done.baked_for,
+            baked: done.baked,
+            wood_for: done.wood_for,
+            wood: done.wood,
+            texture,
+        });
     }
 
     /// Takes in the picture made away from the window, if it's ready.
@@ -1232,7 +1303,8 @@ impl App {
         // Next time as big as can be done in time.
         let took = started.elapsed().as_secs_f32() * 1000.0;
         if self.surface_in_background {
-            self.quick_pixels = (self.quick_pixels * (QUICK_PICTURE_MS / took.max(1.0)).clamp(0.6, 1.25)).clamp(FEWEST_QUICK_PIXELS, MOST_QUICK_PIXELS);
+            self.quick_pixels =
+                (self.quick_pixels * (QUICK_PICTURE_MS / took.max(1.0)).clamp(0.6, 1.25)).clamp(FEWEST_QUICK_PIXELS, MOST_QUICK_PIXELS);
         }
     }
 
@@ -1265,7 +1337,8 @@ impl App {
         let (send, pictures) = channel();
         if self.surface_sliced {
             let steps = Steps::new(order, send);
-            self.surface_job = Some(SurfaceJob { started: crate::platform::Instant::now(), key, stop, pictures, steps: Some(Box::new(steps)) });
+            self.surface_job =
+                Some(SurfaceJob { started: crate::platform::Instant::now(), key, stop, pictures, steps: Some(Box::new(steps)) });
             ctx.request_repaint();
             return;
         }
@@ -1283,12 +1356,7 @@ impl App {
     fn gradient_background(painter: &egui::Painter, rect: Rect) {
         let mut mesh = Mesh::default();
         let (top, bottom) = (crate::theme::BACKDROP_TOP(), crate::theme::BACKDROP_BOTTOM());
-        for (p, c) in [
-            (rect.left_top(), top),
-            (rect.right_top(), top),
-            (rect.right_bottom(), bottom),
-            (rect.left_bottom(), bottom),
-        ] {
+        for (p, c) in [(rect.left_top(), top), (rect.right_top(), top), (rect.right_bottom(), bottom), (rect.left_bottom(), bottom)] {
             mesh.vertices.push(Vertex { pos: p, uv: WHITE_UV, color: c });
         }
         mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
@@ -1334,7 +1402,10 @@ impl App {
         let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::sculpt::SculptTool::Twiddle) && !alt;
         if sculpting {
             let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
-            if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked() {
+            if response.dragged_by(egui::PointerButton::Primary)
+                || response.drag_started_by(egui::PointerButton::Primary)
+                || response.clicked()
+            {
                 if let Some(p) = response.interact_pointer_pos() {
                     let first = response.drag_started_by(egui::PointerButton::Primary) || response.clicked();
                     let erase = ui.input(|i| i.modifiers.shift);
@@ -1345,15 +1416,18 @@ impl App {
             if let (Some(p), Some(s)) = (response.hover_pos(), self.sculpt.as_ref()) {
                 let c = proj.unproject(p);
                 let r = s.diameter / 2.0;
-                let ring: Vec<Pos2> = (0..=48).map(|k| {
-                    let a = k as f64 / 48.0 * std::f64::consts::TAU;
-                    proj.project((c[0] + r * a.cos()) as f32, (c[1] + r * a.sin()) as f32, 0.0)
-                }).collect();
+                let ring: Vec<Pos2> = (0..=48)
+                    .map(|k| {
+                        let a = k as f64 / 48.0 * std::f64::consts::TAU;
+                        proj.project((c[0] + r * a.cos()) as f32, (c[1] + r * a.sin()) as f32, 0.0)
+                    })
+                    .collect();
                 ui.painter().add(Shape::line(ring, Stroke::new(1.5, crate::theme::ERROR)));
             }
             // The wheel changes the brush's size, finer with Ctrl; with Shift, its strength.
             if response.hovered() {
-                let (scroll, ctrl, shift) = ui.input(|i| (i.smooth_scroll_delta.y + i.smooth_scroll_delta.x, i.modifiers.command, i.modifiers.shift));
+                let (scroll, ctrl, shift) =
+                    ui.input(|i| (i.smooth_scroll_delta.y + i.smooth_scroll_delta.x, i.modifiers.command, i.modifiers.shift));
                 if scroll != 0.0 {
                     if let Some(s) = self.sculpt.as_mut() {
                         if shift {
@@ -1403,7 +1477,13 @@ impl App {
             // Only the view moved, and there's a surface: a quick picture at once. All else takes
             // its time away from the window, which goes on showing the last picture meanwhile.
             let (wanted, _) = self.wanted_baked(&key);
-            let same_surface = self.mesh.as_ref().is_some_and(|m| m.baked_for.0 == wanted.0 && m.baked_for.1 == wanted.1 && m.baked_for.2 == wanted.2 && m.baked_for.3 == wanted.3 && m.baked_for.5 == wanted.5);
+            let same_surface = self.mesh.as_ref().is_some_and(|m| {
+                m.baked_for.0 == wanted.0
+                    && m.baked_for.1 == wanted.1
+                    && m.baked_for.2 == wanted.2
+                    && m.baked_for.3 == wanted.3
+                    && m.baked_for.5 == wanted.5
+            });
             if moving && !self.anim.playing && same_surface && self.surface_in_background {
                 self.quick_picture(ui.ctx(), &proj, rect, key);
             } else {
@@ -1421,9 +1501,16 @@ impl App {
             painter.image(cache.texture.id(), rect, whole, Color32::WHITE);
         }
         // Saying so once it's been a moment, so a slow computer doesn't look stuck.
-        if let Some(job) = self.surface_job.as_ref().filter(|j| j.key.fine && !self.anim.playing && j.started.elapsed().as_secs_f32() > 0.5) {
+        if let Some(job) = self.surface_job.as_ref().filter(|j| j.key.fine && !self.anim.playing && j.started.elapsed().as_secs_f32() > 0.5)
+        {
             let seconds = job.started.elapsed().as_secs_f32() as u32;
-            painter.text(rect.left_bottom() + vec2(10.0, -10.0), egui::Align2::LEFT_BOTTOM, tf!("Sharpening the picture... {seconds} s"), egui::FontId::proportional(12.0), crate::theme::MUTED());
+            painter.text(
+                rect.left_bottom() + vec2(10.0, -10.0),
+                egui::Align2::LEFT_BOTTOM,
+                tf!("Sharpening the picture... {seconds} s"),
+                egui::FontId::proportional(12.0),
+                crate::theme::MUTED(),
+            );
         }
 
         // The grid lies on the top of the material.
@@ -1463,7 +1550,11 @@ impl App {
             let (ox, oy) = (o[0] as f32, o[1] as f32);
             let long = (job.width.max(job.height) * 0.12) as f32;
             let at = proj.project(ox, oy, 0.0);
-            for (end, colour) in [((ox + long, oy, 0.0), Color32::from_rgb(230, 70, 60)), ((ox, oy + long, 0.0), Color32::from_rgb(80, 200, 90)), ((ox, oy, long), Color32::from_rgb(80, 140, 240))] {
+            for (end, colour) in [
+                ((ox + long, oy, 0.0), Color32::from_rgb(230, 70, 60)),
+                ((ox, oy + long, 0.0), Color32::from_rgb(80, 200, 90)),
+                ((ox, oy, long), Color32::from_rgb(80, 140, 240)),
+            ] {
                 painter.line_segment([at, proj.project(end.0, end.1, end.2)], Stroke::new(2.0, colour));
             }
         }
@@ -1840,7 +1931,11 @@ mod tests {
             a.order(&proj, VIEW, a.image_key(VIEW, 1.0, true)).run(&AtomicBool::new(false), &mut |done| {
                 stages.push(done.key.fine);
                 surfaces += usize::from(done.baked.cuts.is_some());
-                assert_eq!((done.picture.size[0], done.picture.size[1]), (VIEW.width() as usize, VIEW.height() as usize), "never the small picture");
+                assert_eq!(
+                    (done.picture.size[0], done.picture.size[1]),
+                    (VIEW.width() as usize, VIEW.height() as usize),
+                    "never the small picture"
+                );
             });
             (stages, surfaces)
         };
@@ -1870,10 +1965,12 @@ mod tests {
         // Cut as the simulation does, then seen from straight above at a high zoom.
         let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
         let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
-        let pts: Vec<[f64; 2]> = (0..=1440).map(|i| {
-            let a = i as f64 / 1440.0 * std::f64::consts::TAU;
-            [5.0 + 0.5 * a.cos(), 5.0 + 0.5 * a.sin()]
-        }).collect();
+        let pts: Vec<[f64; 2]> = (0..=1440)
+            .map(|i| {
+                let a = i as f64 / 1440.0 * std::f64::consts::TAU;
+                [5.0 + 0.5 * a.cos(), 5.0 + 0.5 * a.sin()]
+            })
+            .collect();
         for w in pts.windows(2) {
             sim.cut_move(&cutter, &mut [], [w[0][0], w[0][1], -0.5], [w[1][0], w[1][1], -0.5], 0);
         }
@@ -1885,21 +1982,23 @@ mod tests {
         // Across the outer edge, along many directions: where the picture crosses half cover.
         let centre = s.proj.project(5.0, 5.0, 0.0);
         let px_per_unit = s.proj.project(6.0, 5.0, 0.0).x - centre.x;
-        let spots: Vec<f32> = (0..360).map(|i| {
-            let a = i as f32 / 360.0 * std::f32::consts::TAU;
-            let mut last = 0.0;
-            for k in 0..200 {
-                let r = 0.56 * px_per_unit + k as f32 * 0.25;
-                let (x, y) = (centre.x + r * a.cos(), centre.y + r * a.sin());
-                let c = picture[y as usize * 700 + x as usize];
-                last = r;
-                // Past the dark hole and back on the bright top.
-                if c.a() > 200 && c.r() > 150 {
-                    break;
+        let spots: Vec<f32> = (0..360)
+            .map(|i| {
+                let a = i as f32 / 360.0 * std::f32::consts::TAU;
+                let mut last = 0.0;
+                for k in 0..200 {
+                    let r = 0.56 * px_per_unit + k as f32 * 0.25;
+                    let (x, y) = (centre.x + r * a.cos(), centre.y + r * a.sin());
+                    let c = picture[y as usize * 700 + x as usize];
+                    last = r;
+                    // Past the dark hole and back on the bright top.
+                    if c.a() > 200 && c.r() > 150 {
+                        break;
+                    }
                 }
-            }
-            last
-        }).collect();
+                last
+            })
+            .collect();
         // Lighting moves this line gently around the circle; whole cells would make it jump.
         let cell_px = baked.cell * px_per_unit;
         let worst = (0..360).map(|i| (spots[i] - spots[(i + 1) % 360]).abs()).fold(0.0, f32::max);
@@ -1910,10 +2009,12 @@ mod tests {
     fn walls_are_shaded_without_stripes_around_a_curve() {
         let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
         let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
-        let pts: Vec<[f64; 2]> = (0..=2880).map(|i| {
-            let a = i as f64 / 2880.0 * std::f64::consts::TAU;
-            [5.0 + 2.0 * a.cos(), 5.0 + 2.0 * a.sin()]
-        }).collect();
+        let pts: Vec<[f64; 2]> = (0..=2880)
+            .map(|i| {
+                let a = i as f64 / 2880.0 * std::f64::consts::TAU;
+                [5.0 + 2.0 * a.cos(), 5.0 + 2.0 * a.sin()]
+            })
+            .collect();
         for w in pts.windows(2) {
             sim.cut_move(&cutter, &mut [], [w[0][0], w[0][1], -0.5], [w[1][0], w[1][1], -0.5], 0);
         }
@@ -1995,10 +2096,12 @@ mod tests {
         assert!((height(wall + 0.5 * cell) + 0.2).abs() < 1e-4, "the floor: {}", height(wall + 0.5 * cell));
         assert!(height(wall - 0.05 * cell) > -0.1 && height(wall + 0.05 * cell) < -0.1, "the wall is at the tool's edge");
         // And the corner between them isn't rounded: at most a third of a cell is on the wall.
-        let on_wall = (0..300).filter(|k| {
-            let h = height(wall - cell + *k as f32 / 150.0 * cell);
-            h < -0.002 && h > -0.198
-        }).count();
+        let on_wall = (0..300)
+            .filter(|k| {
+                let h = height(wall - cell + *k as f32 / 150.0 * cell);
+                h < -0.002 && h > -0.198
+            })
+            .count();
         assert!(on_wall < 50, "{on_wall} of 150 spots a cell");
     }
 
@@ -2052,7 +2155,7 @@ mod tests {
 
     #[test]
     fn a_pointed_tool_only_counts_as_far_as_it_reaches() {
-        use crate::relief::{Cutter, CutIndex, Sim, ToolKind};
+        use crate::relief::{CutIndex, Cutter, Sim, ToolKind};
         // A wide V-bit barely touching: moves far from a point are not gone through for it.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let bit = Cutter::new(ToolKind::VBit, 60.0, 90.0, sim.grid.cell);
@@ -2331,11 +2434,13 @@ mod tests {
         // A part cut out of the sheet with a rounded, slanted outline, nothing lining up with the grid.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let cutter = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
-        let outline: Vec<[f64; 2]> = (0..=720).map(|k| {
-            let a = k as f64 / 720.0 * std::f64::consts::TAU;
-            let r = 30.0 + 6.0 * (3.0 * a).cos();
-            [50.03 + r * a.cos(), 50.07 + r * 0.8 * a.sin()]
-        }).collect();
+        let outline: Vec<[f64; 2]> = (0..=720)
+            .map(|k| {
+                let a = k as f64 / 720.0 * std::f64::consts::TAU;
+                let r = 30.0 + 6.0 * (3.0 * a).cos();
+                [50.03 + r * a.cos(), 50.07 + r * 0.8 * a.sin()]
+            })
+            .collect();
         for w in outline.windows(2) {
             sim.cut_move(&cutter, &mut [], [w[0][0], w[0][1], -13.8], [w[1][0], w[1][1], -13.8], 0);
         }
@@ -2343,12 +2448,15 @@ mod tests {
         assert!(sim.remove_waste(1.0, 1.0));
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 100.0, 100.0);
         let distance = |x: f32, y: f32| {
-            outline.windows(2).map(|w| {
-                let (a, b) = ([w[0][0] as f32, w[0][1] as f32], [w[1][0] as f32, w[1][1] as f32]);
-                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                let t = (((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
-                (a[0] + dx * t - x).hypot(a[1] + dy * t - y)
-            }).fold(f32::MAX, f32::min)
+            outline
+                .windows(2)
+                .map(|w| {
+                    let (a, b) = ([w[0][0] as f32, w[0][1] as f32], [w[1][0] as f32, w[1][1] as f32]);
+                    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                    let t = (((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy).max(1e-9)).clamp(0.0, 1.0);
+                    (a[0] + dx * t - x).hypot(a[1] + dy * t - y)
+                })
+                .fold(f32::MAX, f32::min)
         };
         // Everywhere the tool passed and all beyond it is air, however finely it's looked at.
         let mut kept = 0;
@@ -2374,4 +2482,3 @@ mod tests {
         assert!(kept > 1000);
     }
 }
-

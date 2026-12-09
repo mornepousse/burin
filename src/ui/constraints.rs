@@ -4,8 +4,8 @@
 //! until all of them hold. Points being dragged, and points fixed in place, don't move.
 
 use crate::app::*;
-use crate::geom::as_circle;
 use crate::canvas::Drag;
+use crate::geom::as_circle;
 use crate::geom::{self, Path, P};
 use crate::theme;
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke};
@@ -167,7 +167,9 @@ impl Kind {
             (Kind::Coincident, 0 | 1) => Some(Want::Point),
             (Kind::Concentric, 0 | 1) | (Kind::Diameter | Kind::Radius, 0) => Some(Want::Circle),
             (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 0) => Some(Want::PointOrLine),
-            (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. }) => Some(Want::Point),
+            (Kind::Horizontal | Kind::Vertical | Kind::DistanceX | Kind::DistanceY, 1) if !matches!(done[0], Elem::Seg { .. }) => {
+                Some(Want::Point)
+            }
             (Kind::Parallel | Kind::Perpendicular | Kind::Angle | Kind::Collinear, 0 | 1) => Some(Want::Line),
             (Kind::PointOnLine | Kind::LineDistance, 0) | (Kind::PointOnCircle, 0) | (Kind::Symmetric, 0 | 1) => Some(Want::Point),
             (Kind::PointOnLine | Kind::LineDistance, 1) | (Kind::Symmetric, 2) => Some(Want::Line),
@@ -186,7 +188,10 @@ impl Kind {
     }
 
     pub fn has_value(self) -> bool {
-        matches!(self, Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance | Kind::Diameter | Kind::Radius | Kind::Angle)
+        matches!(
+            self,
+            Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance | Kind::Diameter | Kind::Radius | Kind::Angle
+        )
     }
 
     /// The rule's elements in its own order, when `picks` are the right kinds of thing for it.
@@ -279,9 +284,14 @@ pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
         return None;
     }
     let (sa, sb, sc) = (a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]);
-    let centre = [(sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1])) / d, (sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])) / d];
+    let centre = [
+        (sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1])) / d,
+        (sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])) / d,
+    ];
     let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
-    let round = v.paths.iter().all(|p| !p.closed && p.pts.len() >= 2 && p.pts.iter().all(|q| ((q[0] - centre[0]).hypot(q[1] - centre[1]) - r).abs() <= r * 0.004));
+    let round = v.paths.iter().all(|p| {
+        !p.closed && p.pts.len() >= 2 && p.pts.iter().all(|q| ((q[0] - centre[0]).hypot(q[1] - centre[1]) - r).abs() <= r * 0.004)
+    });
     round.then_some((centre, r))
 }
 
@@ -578,7 +588,13 @@ impl Constraint {
                 (Elem::Round { v: a }, Elem::Round { v: b }) => {
                     let ((ra, fa), (rb, fb)) = (x.radius[&a], x.radius[&b]);
                     let target = if fa + fb == 0.0 { return } else { (ra * fa + rb * fb) / (fa + fb) };
-                    let target = if fa == 0.0 { ra } else if fb == 0.0 { rb } else { target };
+                    let target = if fa == 0.0 {
+                        ra
+                    } else if fb == 0.0 {
+                        rb
+                    } else {
+                        target
+                    };
                     x.radius.insert(a, (target, fa));
                     x.radius.insert(b, (target, fb));
                 }
@@ -588,7 +604,13 @@ impl Constraint {
                     let (m1, m2) = (x.free[s1.0] + x.free[s1.1], x.free[s2.0] + x.free[s2.1]);
                     if m1 + m2 > 0.0 {
                         let target = (l1 * m1 + l2 * m2) / (m1 + m2);
-                        let target = if m1 == 0.0 { l1 } else if m2 == 0.0 { l2 } else { target };
+                        let target = if m1 == 0.0 {
+                            l1
+                        } else if m2 == 0.0 {
+                            l2
+                        } else {
+                            target
+                        };
                         set_len(x, s1, target);
                         set_len(x, s2, target);
                     }
@@ -880,7 +902,11 @@ fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool {
             for (pi, path) in v.paths.iter_mut().enumerate() {
                 let n = path.pts.len();
                 let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
-                if (path.pts[0][0] - a[0]).abs() + (path.pts[0][1] - a[1]).abs() + (path.pts[n - 1][0] - b[0]).abs() + (path.pts[n - 1][1] - b[1]).abs() <= eps
+                if (path.pts[0][0] - a[0]).abs()
+                    + (path.pts[0][1] - a[1]).abs()
+                    + (path.pts[n - 1][0] - b[0]).abs()
+                    + (path.pts[n - 1][1] - b[1]).abs()
+                    <= eps
                     && arc_fit_path(path).is_some_and(|(oc, or)| (oc[0] - c[0]).abs() + (oc[1] - c[1]).abs() + (or - r).abs() <= eps)
                 {
                     continue;
@@ -941,7 +967,17 @@ fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool {
 }
 
 fn arc_fit_path(path: &Path) -> Option<(P, f64)> {
-    let probe = Vector { id: 0, paths: vec![path.clone()], layer: 0, prim: Prim::Free, construction: false, members: Vec::new(), piece: None, face: 0, sheet: 0 };
+    let probe = Vector {
+        id: 0,
+        paths: vec![path.clone()],
+        layer: 0,
+        prim: Prim::Free,
+        construction: false,
+        members: Vec::new(),
+        piece: None,
+        face: 0,
+        sheet: 0,
+    };
     arc_fit(&probe)
 }
 
@@ -1117,10 +1153,26 @@ fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
     ids.sort_unstable();
     ids.dedup();
     for id in ids {
-        let is_rect = doc.vectors.iter().any(|v| v.id == id && matches!(v.paths.as_slice(), [only] if crate::geom::is_rectangle(only)) && matches!(v.prim, Prim::Rect { .. } | Prim::Free));
-        if is_rect && !doc.constraints.iter().any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id) {
+        let is_rect = doc.vectors.iter().any(|v| {
+            v.id == id
+                && matches!(v.paths.as_slice(), [only] if crate::geom::is_rectangle(only))
+                && matches!(v.prim, Prim::Rect { .. } | Prim::Free)
+        });
+        if is_rect
+            && !doc
+                .constraints
+                .iter()
+                .any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id)
+        {
             for (seg, k) in [(0, Kind::Horizontal), (1, Kind::Vertical), (2, Kind::Horizontal), (3, Kind::Vertical)] {
-                doc.constraints.push(Constraint { kind: k, items: vec![Elem::Seg { v: id, path: 0, seg }], value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() });
+                doc.constraints.push(Constraint {
+                    kind: k,
+                    items: vec![Elem::Seg { v: id, path: 0, seg }],
+                    value: 0.0,
+                    at: [0.0, 0.0],
+                    place: [0.0, 0.0],
+                    formula: String::new(),
+                });
             }
         }
     }
@@ -1186,7 +1238,10 @@ fn collapses(before: &Doc, after: &Doc) -> bool {
     before.vectors.iter().any(|old| {
         let Some(new) = after.vectors.iter().find(|v| v.id == old.id) else { return false };
         old.paths.iter().zip(&new.paths).any(|(p, q)| {
-            p.pts.len() == q.pts.len() && p.segments().zip(q.segments()).any(|((a, b), (c, d))| (a[0] - b[0]).hypot(a[1] - b[1]) > small * 5.0 && (c[0] - d[0]).hypot(c[1] - d[1]) < small)
+            p.pts.len() == q.pts.len()
+                && p.segments()
+                    .zip(q.segments())
+                    .any(|((a, b), (c, d))| (a[0] - b[0]).hypot(a[1] - b[1]) > small * 5.0 && (c[0] - d[0]).hypot(c[1] - d[1]) < small)
         })
     })
 }
@@ -1399,7 +1454,8 @@ impl App {
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim_edit = Some(i);
             let shown = self.shown_value(c);
-            self.dim_text = if c.formula.is_empty() { crate::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
+            self.dim_text =
+                if c.formula.is_empty() { crate::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim_focus = true;
         }
     }
@@ -1494,9 +1550,17 @@ impl App {
         let mut trial = self.doc.clone();
         let mut changed = 0;
         // Angles typed as seen at their corner.
-        let as_rule: Vec<(usize, f64)> = self.doc.constraints.iter().enumerate().filter(|(_, c)| c.kind == Kind::Angle).filter_map(|(i, c)| self.angle_seen(c).map(|s| (i, s.1))).collect();
+        let as_rule: Vec<(usize, f64)> = self
+            .doc
+            .constraints
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.kind == Kind::Angle)
+            .filter_map(|(i, c)| self.angle_seen(c).map(|s| (i, s.1)))
+            .collect();
         for (i, c) in trial.constraints.iter_mut().enumerate().filter(|(_, c)| !c.formula.is_empty() && c.kind.has_value()) {
-            let v = crate::formula::evaluate(&c.formula, context).map_err(|e| format!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
+            let v =
+                crate::formula::evaluate(&c.formula, context).map_err(|e| format!("{} ({}): {}", c.kind.name(), c.formula, e.text()))?;
             let v = match as_rule.iter().find(|(k, _)| *k == i) {
                 Some((_, sign)) => (sign * v).rem_euclid(180.0),
                 None => v,
@@ -1549,7 +1613,11 @@ impl App {
             v.construction = on;
             n += 1;
         }
-        self.status = if on { tf!("{n} shape(s) are now construction: they guide the drawing but are never cut.") } else { tf!("{n} shape(s) are now normal.") };
+        self.status = if on {
+            tf!("{n} shape(s) are now construction: they guide the drawing but are never cut.")
+        } else {
+            tf!("{n} shape(s) are now normal.")
+        };
     }
 
     /// A dimension's lines and label, in screen positions.
@@ -1708,7 +1776,13 @@ impl App {
         });
         // A click away is one on the drawing, outside the box (not on a panel's buttons).
         let view = self.view_rect;
-        let clicked_away = !fresh && shown.as_ref().is_some_and(|w| ctx.input(|i| i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !w.response.rect.contains(p) && view.contains(p))));
+        let clicked_away = !fresh
+            && shown.as_ref().is_some_and(|w| {
+                ctx.input(|i| {
+                    i.pointer.primary_clicked()
+                        && i.pointer.interact_pos().is_some_and(|p| !w.response.rect.contains(p) && view.contains(p))
+                })
+            });
         if done.is_none() && (escape || clicked_away) {
             if self.dim_new {
                 // Made a moment ago: gone again, as if it never was.
@@ -1732,7 +1806,11 @@ impl App {
                     let current = self.doc.constraints.get(i).map_or(0.0, |c| self.shown_value(c));
                     self.create_missing_variables(&typed, current);
                 }
-                let value = if sum { crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text()) } else { typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string()) };
+                let value = if sum {
+                    crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text())
+                } else {
+                    typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
+                };
                 match value {
                     Ok(v) if self.set_dimension(i, v) => {
                         if let Some(c) = self.doc.constraints.get_mut(i) {
@@ -1793,7 +1871,13 @@ impl App {
                         }
                     }
                     if circles {
-                        let gap = v.paths.iter().flat_map(|p| p.segments()).map(|(a, b)| geom::dist2_seg(at, a, b)).fold(f64::MAX, f64::min).sqrt();
+                        let gap = v
+                            .paths
+                            .iter()
+                            .flat_map(|p| p.segments())
+                            .map(|(a, b)| geom::dist2_seg(at, a, b))
+                            .fold(f64::MAX, f64::min)
+                            .sqrt();
                         consider(gap, Elem::Round { v: v.id });
                     }
                 }
@@ -1889,8 +1973,12 @@ impl App {
                 (Some(q), Some((a, b))) => geom_line_gap(a, b, q),
                 _ => 0.0,
             },
-            (Kind::Radius, [Elem::Round { v }]) => self.doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r),
-            (Kind::Diameter, [Elem::Round { v }]) => self.doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r * 2.0),
+            (Kind::Radius, [Elem::Round { v }]) => {
+                self.doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r)
+            }
+            (Kind::Diameter, [Elem::Round { v }]) => {
+                self.doc.vectors.iter().find(|x| x.id == *v).and_then(round_shape).map_or(0.0, |(_, r)| r * 2.0)
+            }
             (Kind::Angle, [s1, s2]) => match (self.seg_points(*s1), self.seg_points(*s2)) {
                 (Some((a, b)), Some((c, d))) => {
                     let turn = (d[1] - c[1]).atan2(d[0] - c[0]) - (b[1] - a[1]).atan2(b[0] - a[0]);
@@ -1964,8 +2052,13 @@ impl App {
                 dropped += 1;
                 continue;
             }
-            let along_one_line = matches!(rule.kind, Kind::Horizontal | Kind::Vertical | Kind::Distance | Kind::DistanceX | Kind::DistanceY);
-            let targets: Vec<Vec<Elem>> = if along_one_line && pieces_of_single.len() > 1 { pieces_of_single.iter().map(|p| vec![*p]).collect() } else { vec![items] };
+            let along_one_line =
+                matches!(rule.kind, Kind::Horizontal | Kind::Vertical | Kind::Distance | Kind::DistanceX | Kind::DistanceY);
+            let targets: Vec<Vec<Elem>> = if along_one_line && pieces_of_single.len() > 1 {
+                pieces_of_single.iter().map(|p| vec![*p]).collect()
+            } else {
+                vec![items]
+            };
             for items in targets {
                 let mut next = Constraint { items, ..rule.clone() };
                 if shortened && matches!(rule.kind, Kind::Distance | Kind::DistanceX | Kind::DistanceY) {
@@ -1979,7 +2072,14 @@ impl App {
             for other in &pieces[1..] {
                 let pair = vec![pieces[0], *other];
                 if !kept.iter().any(|c| c.kind == Kind::Collinear && c.items == pair) {
-                    kept.push(Constraint { kind: Kind::Collinear, items: pair, value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() });
+                    kept.push(Constraint {
+                        kind: Kind::Collinear,
+                        items: pair,
+                        value: 0.0,
+                        at: [0.0, 0.0],
+                        place: [0.0, 0.0],
+                        formula: String::new(),
+                    });
                 }
             }
         }
@@ -2002,7 +2102,8 @@ impl App {
                 let Some(p) = old.paths.get(path).and_then(|q| q.pts.get(node)).copied() else { return Found::Gone };
                 for v in search.iter().filter(|v| matches!(body_of(v), Body::Nodes | Body::Arc)) {
                     for (pi, q) in v.paths.iter().enumerate() {
-                        let spot = q.pts.iter().enumerate().position(|(ni, x)| node_usable(v, pi, ni) && (x[0] - p[0]).hypot(x[1] - p[1]) <= tol);
+                        let spot =
+                            q.pts.iter().enumerate().position(|(ni, x)| node_usable(v, pi, ni) && (x[0] - p[0]).hypot(x[1] - p[1]) <= tol);
                         if let Some(ni) = spot {
                             return Found::One(Elem::Node { v: v.id, path: pi, node: ni });
                         }
@@ -2049,7 +2150,11 @@ impl App {
                     for v in search.iter().filter(|v| matches!(body_of(v), Body::Round | Body::Arc)) {
                         if let Some((c2, r2)) = round_shape(v) {
                             if (c[0] - c2[0]).hypot(c[1] - c2[1]) <= tol && (r - r2).abs() <= tol {
-                                return Found::One(if matches!(e, Elem::Round { .. }) { Elem::Round { v: v.id } } else { Elem::Centre { v: v.id } });
+                                return Found::One(if matches!(e, Elem::Round { .. }) {
+                                    Elem::Round { v: v.id }
+                                } else {
+                                    Elem::Centre { v: v.id }
+                                });
                             }
                         }
                     }
@@ -2058,7 +2163,13 @@ impl App {
                 // A rigid shape's centre only means the same thing if the shape is unchanged.
                 let Some(now) = self.doc.vectors.iter().find(|v| v.id == old.id) else { return Found::Gone };
                 match (geom::bbox(&old.paths), geom::bbox(&now.paths)) {
-                    (Some(a), Some(b)) if body_of(now) == Body::Rigid && (a.0[0] - b.0[0]).abs() + (a.0[1] - b.0[1]).abs() + (a.1[0] - b.1[0]).abs() + (a.1[1] - b.1[1]).abs() <= tol => Found::One(e),
+                    (Some(a), Some(b))
+                        if body_of(now) == Body::Rigid
+                            && (a.0[0] - b.0[0]).abs() + (a.0[1] - b.0[1]).abs() + (a.1[0] - b.1[0]).abs() + (a.1[1] - b.1[1]).abs()
+                                <= tol =>
+                    {
+                        Found::One(e)
+                    }
                     _ => Found::Gone,
                 }
             }
@@ -2095,11 +2206,14 @@ impl App {
             };
             if let Some((kind, items)) = rule {
                 let exists = self.doc.constraints.iter().any(|c| c.kind == kind && c.items == items);
-                let valid = Constraint { kind, items: items.clone(), value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() };
+                let valid =
+                    Constraint { kind, items: items.clone(), value: 0.0, at: [0.0, 0.0], place: [0.0, 0.0], formula: String::new() };
                 if !exists && valid.valid(&self.doc) {
                     // Two ends now joined don't also need one to stay on the other's line.
                     if let (Kind::Coincident, Some(other)) = (kind, items.get(1).copied()) {
-                        self.doc.constraints.retain(|c| !(c.kind == Kind::PointOnLine && c.items[0] == other && c.items[1].vector() == trimmed));
+                        self.doc
+                            .constraints
+                            .retain(|c| !(c.kind == Kind::PointOnLine && c.items[0] == other && c.items[1].vector() == trimmed));
                     }
                     self.doc.constraints.push(valid);
                 }
@@ -2121,7 +2235,13 @@ impl App {
             let near = |x: P, p: P| (x[0] - p[0]).hypot(x[1] - p[1]) <= tol;
             let si = q.pts.iter().position(|x| near(*x, start))?;
             let ei = q.pts.iter().position(|x| near(*x, end))?;
-            let before = if si > 0 { si - 1 } else if q.closed { n - 1 } else { return None };
+            let before = if si > 0 {
+                si - 1
+            } else if q.closed {
+                n - 1
+            } else {
+                return None;
+            };
             Some((pi, si, ei, before, q.pts[before]))
         });
         let Some((pi, si, ei, before, edge)) = spot else { return };
@@ -2133,7 +2253,14 @@ impl App {
         let (dx, dy) = (end[0] - start[0], end[1] - start[1]);
         let at = [dx * ux + dy * uy, -dx * uy + dy * ux];
         let node = |node| Elem::Node { v: id, path: pi, node };
-        self.doc.constraints.push(Constraint { kind: Kind::Keep, items: vec![node(si), node(ei), node(before)], value: 0.0, at, place: [0.0, 0.0], formula: String::new() });
+        self.doc.constraints.push(Constraint {
+            kind: Kind::Keep,
+            items: vec![node(si), node(ei), node(before)],
+            value: 0.0,
+            at,
+            place: [0.0, 0.0],
+            formula: String::new(),
+        });
     }
 
     /// Adds a rule, measuring its value from the drawing as it stands.
@@ -2244,10 +2371,12 @@ impl App {
     /// Ends a drag; one that changed nothing leaves no step of undo.
     pub fn end_sketch_drag(&mut self) {
         self.drag = Drag::None;
-        let same = self.undo.last().is_some_and(|before| before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths));
+        let same = self.undo.last().is_some_and(|before| {
+            before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths)
+        });
         if same {
             self.undo.pop();
-        } 
+        }
     }
 
     /// Where a rule's badge goes for one of the things it holds, and which way to shift when crowded.
@@ -2455,8 +2584,17 @@ impl App {
                 Elem::Node { node, .. } => tf!("{}, point {}", shape, node + 1),
                 Elem::Seg { seg, .. } => {
                     // A line of one side is just the line.
-                    let sides = self.doc.vectors.iter().find(|v| v.id == e.vector()).map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
-                    if sides <= 1 { shape } else { tf!("{}, side {}", shape, seg + 1) }
+                    let sides = self
+                        .doc
+                        .vectors
+                        .iter()
+                        .find(|v| v.id == e.vector())
+                        .map_or(0, |v| v.paths.first().map_or(0, |p| p.segments().count()));
+                    if sides <= 1 {
+                        shape
+                    } else {
+                        tf!("{}, side {}", shape, seg + 1)
+                    }
                 }
                 Elem::Centre { .. } => tf!("{}, centre", shape),
                 Elem::Round { .. } => shape,
@@ -2475,9 +2613,17 @@ impl App {
         let _ = view;
         let at = self.beside_card(ctx);
         let title = tf!("Rules in this drawing ({})", self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count());
-        egui::Window::new(title).id(egui::Id::unique("rules-window")).open(&mut open).collapsible(true).resizable(true).default_width(300.0).pivot(egui::Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
-            self.rules_list(ui);
-        });
+        egui::Window::new(title)
+            .id(egui::Id::unique("rules-window"))
+            .open(&mut open)
+            .collapsible(true)
+            .resizable(true)
+            .default_width(300.0)
+            .pivot(egui::Align2::RIGHT_TOP)
+            .default_pos(at)
+            .show(ctx, |ui| {
+                self.rules_list(ui);
+            });
         if !open {
             self.rules_open = false;
             self.hover_rule = None;
@@ -2495,7 +2641,11 @@ impl App {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
         if self.doc.constraints.is_empty() {
-            ui.label(egui::RichText::new(crate::i18n::tr("None yet. Pick a rule above, then click on the drawing.")).size(11.5).color(theme::MUTED()));
+            ui.label(
+                egui::RichText::new(crate::i18n::tr("None yet. Pick a rule above, then click on the drawing."))
+                    .size(11.5)
+                    .color(theme::MUTED()),
+            );
         }
         // Dimensions first: those are the numbers worth reaching for.
         let mut order: Vec<usize> = (0..self.doc.constraints.len()).filter(|i| self.doc.constraints[*i].kind != Kind::Keep).collect();
@@ -2515,47 +2665,51 @@ impl App {
                             ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
                         }
                         let on = self.selected_rule == Some(i) || self.hover_rule == Some(i);
-                        let row = egui::Frame::new().fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT }).corner_radius(4).inner_margin(egui::Margin::symmetric(3, 1)).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                let kind = self.doc.constraints[i].kind;
-                                ui.spacing_mut().item_spacing.x = 4.0;
-                                let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
-                                icons::paint(ui.painter(), r, relation_icon(kind), true);
-                                if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-                                    self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
-                                }
-                                if kind.has_value() {
-                                    // Shown as seen (an angle at its corner), kept as the rule counts it.
-                                    let rule = self.doc.constraints[i].clone();
-                                    let mut shown = self.shown_value(&rule);
-                                    let mut formula = rule.formula.clone();
-                                    if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
-                                        let value = self.rule_value(&rule, shown);
-                                        let c = &mut self.doc.constraints[i];
-                                        c.value = value;
-                                        c.formula = formula;
-                                        changed = true;
-                                        self.dim_anchor = self.doc.constraints[i].items.last().copied();
+                        let row = egui::Frame::new()
+                            .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
+                            .corner_radius(4)
+                            .inner_margin(egui::Margin::symmetric(3, 1))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.horizontal(|ui| {
+                                    let kind = self.doc.constraints[i].kind;
+                                    ui.spacing_mut().item_spacing.x = 4.0;
+                                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
+                                    icons::paint(ui.painter(), r, relation_icon(kind), true);
+                                    if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
+                                        self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
                                     }
-                                    ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
-                                }
-                                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
-                                    icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
-                                    crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
-                                    if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
-                                        remove = Some(i);
+                                    if kind.has_value() {
+                                        // Shown as seen (an angle at its corner), kept as the rule counts it.
+                                        let rule = self.doc.constraints[i].clone();
+                                        let mut shown = self.shown_value(&rule);
+                                        let mut formula = rule.formula.clone();
+                                        if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
+                                            let value = self.rule_value(&rule, shown);
+                                            let c = &mut self.doc.constraints[i];
+                                            c.value = value;
+                                            c.formula = formula;
+                                            changed = true;
+                                            self.dim_anchor = self.doc.constraints[i].items.last().copied();
+                                        }
+                                        ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
                                     }
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
+                                        icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
+                                        crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
+                                        if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
+                                            remove = Some(i);
+                                        }
+                                    });
+                                });
+                                // What it ties, under its name.
+                                let targets = self.rule_targets(&self.doc.constraints[i]);
+                                ui.horizontal(|ui| {
+                                    ui.add_space(20.0);
+                                    ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
                                 });
                             });
-                            // What it ties, under its name.
-                            let targets = self.rule_targets(&self.doc.constraints[i]);
-                            ui.horizontal(|ui| {
-                                ui.add_space(20.0);
-                                ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
-                            });
-                        });
                         if ui.rect_contains_pointer(row.response.rect) {
                             list_hover = Some(i);
                         }
@@ -2603,7 +2757,11 @@ impl App {
                 (Color32::from_rgb(220, 70, 60), crate::i18n::tr("red: rules disagree")),
             ] {
                 key.append("— ", 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: colour, ..Default::default() });
-                key.append(words, 0.0, egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: theme::MUTED(), ..Default::default() });
+                key.append(
+                    words,
+                    0.0,
+                    egui::TextFormat { font_id: egui::FontId::proportional(11.0), color: theme::MUTED(), ..Default::default() },
+                );
                 key.append("   ", 0.0, egui::TextFormat::default());
             }
             key.wrap.max_width = ui.available_width();
@@ -2611,10 +2769,15 @@ impl App {
         }
         // What to do next, drawn large where it can't be missed.
         let prompt = match (f.smart, f.constraint) {
-            (true, _) if self.picks.is_empty() => crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string(),
+            (true, _) if self.picks.is_empty() => {
+                crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string()
+            }
             (true, _) => crate::i18n::tr("Click empty sheet for this one, or a second thing.").to_string(),
             (false, Some(kind)) => kind.prompt().to_string(),
-            _ if self.picks.is_empty() => crate::i18n::tr("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.").to_string(),
+            _ if self.picks.is_empty() => {
+                crate::i18n::tr("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.")
+                    .to_string()
+            }
             _ => tf!("{} picked. Choose a rule, or click empty sheet to start over.", self.picks.len()),
         };
         let pic = match (f.smart, f.constraint) {
@@ -2628,10 +2791,13 @@ impl App {
         };
         match self.sketch_note.clone() {
             Some(note) => {
-                egui::Frame::new().fill(Color32::from_rgb(92, 44, 40)).corner_radius(6).inner_margin(egui::Margin::symmetric(7, 5)).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(egui::RichText::new(note).size(12.0));
-                });
+                egui::Frame::new().fill(Color32::from_rgb(92, 44, 40)).corner_radius(6).inner_margin(egui::Margin::symmetric(7, 5)).show(
+                    ui,
+                    |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(egui::RichText::new(note).size(12.0));
+                    },
+                );
             }
             None => explain(ui, pic, &prompt),
         }
@@ -2647,11 +2813,24 @@ impl App {
             } else {
                 theme::BUTTON()
             };
-            ui.painter().rect(r, 6.0, fill, egui::Stroke::new(1.0, if f.smart { theme::ACCENT } else { Color32::TRANSPARENT }), egui::StrokeKind::Inside);
+            ui.painter().rect(
+                r,
+                6.0,
+                fill,
+                egui::Stroke::new(1.0, if f.smart { theme::ACCENT } else { Color32::TRANSPARENT }),
+                egui::StrokeKind::Inside,
+            );
             icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + vec2(7.0, 6.0), vec2(16.0, 16.0)), Icon::Dimension, true);
-            ui.painter().text(egui::pos2(r.min.x + 30.0, r.center().y), egui::Align2::LEFT_CENTER, crate::i18n::tr("Smart Dimension"), egui::FontId::proportional(12.5), theme::TEXT());
+            ui.painter().text(
+                egui::pos2(r.min.x + 30.0, r.center().y),
+                egui::Align2::LEFT_CENTER,
+                crate::i18n::tr("Smart Dimension"),
+                egui::FontId::proportional(12.5),
+                theme::TEXT(),
+            );
             response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, f.smart, crate::i18n::tr("Smart Dimension")));
-            if response.on_hover_text(crate::i18n::tr("Line: length. Circle: diameter. Two points: distance. Two lines: angle.")).clicked() {
+            if response.on_hover_text(crate::i18n::tr("Line: length. Circle: diameter. Two points: distance. Two lines: angle.")).clicked()
+            {
                 f.smart = !f.smart;
                 f.constraint = None;
                 self.picks.clear();
@@ -2663,7 +2842,15 @@ impl App {
                     DimMode::Horizontal => 2,
                     _ => 0,
                 };
-                if let Some(k) = pictured_pills(ui, &[(Some(Pic::DimAlong), crate::i18n::tr("Along")), (Some(Pic::DimVertical), crate::i18n::tr("Up")), (Some(Pic::DimHorizontal), crate::i18n::tr("Across"))], at) {
+                if let Some(k) = pictured_pills(
+                    ui,
+                    &[
+                        (Some(Pic::DimAlong), crate::i18n::tr("Along")),
+                        (Some(Pic::DimVertical), crate::i18n::tr("Up")),
+                        (Some(Pic::DimHorizontal), crate::i18n::tr("Across")),
+                    ],
+                    at,
+                ) {
                     f.dim_mode = [DimMode::Smart, DimMode::Vertical, DimMode::Horizontal][k];
                 }
             }
@@ -2681,7 +2868,8 @@ impl App {
                         let fits = kind.arrange(&self.picks);
                         let usable = self.picks.is_empty() || fits.is_some();
                         let chosen = f.constraint == Some(*kind);
-                        let (r, response) = ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
+                        let (r, response) =
+                            ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
                         let fill = if chosen {
                             theme::ACCENT_SOFT()
                         } else if usable && response.hovered() {
@@ -2689,8 +2877,19 @@ impl App {
                         } else {
                             theme::BUTTON()
                         };
-                        ui.painter().rect(r, 6.0, fill, egui::Stroke::new(1.0, if chosen { theme::ACCENT } else { Color32::TRANSPARENT }), egui::StrokeKind::Inside);
-                        icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(16.0, 16.0)), relation_icon(*kind), usable);
+                        ui.painter().rect(
+                            r,
+                            6.0,
+                            fill,
+                            egui::Stroke::new(1.0, if chosen { theme::ACCENT } else { Color32::TRANSPARENT }),
+                            egui::StrokeKind::Inside,
+                        );
+                        icons::paint(
+                            ui.painter(),
+                            egui::Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(16.0, 16.0)),
+                            relation_icon(*kind),
+                            usable,
+                        );
                         let colour = if usable { theme::TEXT() } else { theme::MUTED() };
                         // A long name gets a smaller letter rather than a second line.
                         let mut size = 12.0;
@@ -2735,7 +2934,10 @@ impl App {
         ui.horizontal(|ui| {
             let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
             let label = tf!("Rules in this drawing ({})...", count);
-            if worded_button(ui, true, Icon::Validate, &label).on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them.")).clicked() {
+            if worded_button(ui, true, Icon::Validate, &label)
+                .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
+                .clicked()
+            {
                 self.rules_open = !self.rules_open;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2759,7 +2961,10 @@ impl App {
                 if pic_button(ui, Pic::LineSolid, crate::i18n::tr("Normal")).clicked() {
                     self.set_construction(false);
                 }
-                if pic_button(ui, Pic::LineDashed, crate::i18n::tr("Construction")).on_hover_text(crate::i18n::tr("Construction lines guide the drawing and are never cut.")).clicked() {
+                if pic_button(ui, Pic::LineDashed, crate::i18n::tr("Construction"))
+                    .on_hover_text(crate::i18n::tr("Construction lines guide the drawing and are never cut."))
+                    .clicked()
+                {
                     self.set_construction(true);
                 }
             });
@@ -3010,7 +3215,9 @@ mod tests {
     #[test]
     fn a_rectangle_stays_square_when_tied_to_something() {
         let mut a = app();
-        let r = a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
+        let r = a
+            .doc
+            .add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
         let d = disc(&mut a, [1.0, 1.0], 0.5);
         assert!(a.add_constraint(Kind::Coincident, vec![Elem::Node { v: r, path: 0, node: 0 }, Elem::Centre { v: d }]));
         let p = pts(&a, r);
@@ -3298,10 +3505,11 @@ mod tests {
         assert_eq!(a.picks, vec![Elem::Centre { v: d }], "a click on the middle means the centre");
     }
 
-
     /// A rectangle with its rules, crossed by a line, as in a real drawing.
     fn ruled_plate(a: &mut App) -> (u64, u64) {
-        let plate = a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+        let plate = a
+            .doc
+            .add_vector(vec![Path::closed(rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
         let cutter = line(a, [5.0, 0.5], [5.0, 9.5]);
         line(a, [0.5, 5.0], [9.5, 5.0]);
         assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
@@ -3404,10 +3612,18 @@ mod tests {
         let before = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap();
         assert!(a.trim_at([5.0, 7.0], 0.1, false));
         a.maintain_constraints();
-        assert_eq!(a.doc.constraints.iter().filter(|c| matches!(c.kind, Kind::Concentric | Kind::Diameter)).count(), 2, "circle rules carry over to the arc: {:?}", a.doc.constraints);
+        assert_eq!(
+            a.doc.constraints.iter().filter(|c| matches!(c.kind, Kind::Concentric | Kind::Diameter)).count(),
+            2,
+            "circle rules carry over to the arc: {:?}",
+            a.doc.constraints
+        );
         assert_eq!(geom::bbox(&a.doc.vectors.iter().find(|v| v.id == e).unwrap().paths).unwrap(), before);
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == d).unwrap().paths).unwrap();
-        assert!((hi[1] - 5.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[0] - lo[0] - 4.0).abs() < 0.01, "half a circle: {lo:?} {hi:?}");
+        assert!(
+            (hi[1] - 5.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[0] - lo[0] - 4.0).abs() < 0.01,
+            "half a circle: {lo:?} {hi:?}"
+        );
         let _ = cutter;
     }
 
@@ -3487,7 +3703,10 @@ mod tests {
         }
         assert!(!a.constraint_conflict, "{}", a.status);
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths).unwrap();
-        assert!((lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3, "{lo:?} {hi:?}");
+        assert!(
+            (lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3,
+            "{lo:?} {hi:?}"
+        );
     }
 
     #[test]
@@ -3524,10 +3743,11 @@ mod tests {
         assert_eq!(all_points(&a, plate), shape);
     }
 
-
     /// Two dimensioned rectangles trimmed into one T-shaped outline, as in a real part.
     fn t_shape(a: &mut App) -> (u64, u64) {
-        let rect_at = |a: &mut App, c: P, w: f64, h: f64| a.doc.add_vector(vec![Path::closed(rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 });
+        let rect_at = |a: &mut App, c: P, w: f64, h: f64| {
+            a.doc.add_vector(vec![Path::closed(rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
+        };
         let base = rect_at(a, [5.0, 3.0], 6.0, 2.0);
         let post = rect_at(a, [5.0, 5.5], 2.0, 5.0);
         assert!(a.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]));
@@ -3547,7 +3767,11 @@ mod tests {
     }
 
     fn dim_on(a: &App, kind: Kind, wanted: f64) -> usize {
-        a.doc.constraints.iter().position(|c| c.kind == kind && (c.value - wanted).abs() < 1e-3).unwrap_or_else(|| panic!("no {kind:?} of {wanted}: {:?}", a.doc.constraints))
+        a.doc
+            .constraints
+            .iter()
+            .position(|c| c.kind == kind && (c.value - wanted).abs() < 1e-3)
+            .unwrap_or_else(|| panic!("no {kind:?} of {wanted}: {:?}", a.doc.constraints))
     }
 
     fn ends(a: &App, id: u64) -> (P, P) {
@@ -3563,7 +3787,14 @@ mod tests {
     }
 
     fn square_corners(a: &App, id: u64) -> bool {
-        a.doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().all(|p| p.segments().all(|(u, v)| (u[0] - v[0]).abs() < 1e-3 || (u[1] - v[1]).abs() < 1e-3))
+        a.doc
+            .vectors
+            .iter()
+            .find(|v| v.id == id)
+            .unwrap()
+            .paths
+            .iter()
+            .all(|p| p.segments().all(|(u, v)| (u[0] - v[0]).abs() < 1e-3 || (u[1] - v[1]).abs() < 1e-3))
     }
 
     #[test]
@@ -3573,7 +3804,12 @@ mod tests {
         assert!(joined(&a, base, post), "starts joined");
         // Make the post wider: the base's cut ends must follow it.
         let i = dim_on(&a, Kind::Distance, 2.0);
-        let post_width = a.doc.constraints.iter().position(|c| c.kind == Kind::Distance && (c.value - 2.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector() == post)).unwrap_or(i);
+        let post_width = a
+            .doc
+            .constraints
+            .iter()
+            .position(|c| c.kind == Kind::Distance && (c.value - 2.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector() == post))
+            .unwrap_or(i);
         assert!(a.set_dimension(post_width, 3.0));
         for _ in 0..3 {
             a.maintain_constraints();
@@ -3693,13 +3929,17 @@ mod tests {
         assert!((pts(&a, l)[1][0] - 7.0).abs() < 1e-3);
     }
 
-
     #[test]
     fn new_rules_and_more_changes_keep_working_after_a_trim() {
         let mut a = app();
         let (base, post) = t_shape(&mut a);
         // Swap the post's right-side height for one on its left side, picked as the mouse would.
-        let right = a.doc.constraints.iter().position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector_id() == post)).unwrap();
+        let right = a
+            .doc
+            .constraints
+            .iter()
+            .position(|c| c.kind == Kind::Distance && (c.value - 4.0).abs() < 1e-3 && c.items.iter().any(|e| e.vector_id() == post))
+            .unwrap();
         a.doc.constraints.remove(right);
         let left = a.pick_element([4.0, 6.0], 0.05, Want::Line).expect("the side can still be picked");
         assert_eq!(left.vector_id(), post);
@@ -3710,7 +3950,12 @@ mod tests {
         for (value, width) in [(6.0, 2.5), (3.0, 1.5), (5.0, 3.0)] {
             assert!(a.set_dimension(i, value));
             a.maintain_constraints();
-            let w = a.doc.constraints.iter().position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post) && c.items != [left]).unwrap();
+            let w = a
+                .doc
+                .constraints
+                .iter()
+                .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post) && c.items != [left])
+                .unwrap();
             assert!(a.set_dimension(w, width));
             for _ in 0..3 {
                 a.maintain_constraints();
@@ -3736,10 +3981,14 @@ mod tests {
         let (base, post) = t_shape(&mut a);
         let coincident = a.doc.constraints.iter().filter(|c| c.kind == Kind::Coincident).count();
         assert_eq!(coincident, 2, "{:?}", a.doc.constraints);
-        let on_line = a.doc.constraints.iter().filter(|c| c.kind == Kind::PointOnLine && c.items[0].vector_id() == base && c.items[1].vector_id() == post).count();
+        let on_line = a
+            .doc
+            .constraints
+            .iter()
+            .filter(|c| c.kind == Kind::PointOnLine && c.items[0].vector_id() == base && c.items[1].vector_id() == post)
+            .count();
         assert_eq!(on_line, 0, "{:?}", a.doc.constraints);
     }
-
 
     #[test]
     fn a_dimension_that_follows_from_the_others_is_refused_and_nothing_changes() {
@@ -3755,5 +4004,4 @@ mod tests {
         assert!(!a.constraint_conflict, "nothing turns red");
         assert_eq!(all_points(&a, post), shape);
     }
-
 }

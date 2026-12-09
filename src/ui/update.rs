@@ -110,7 +110,16 @@ pub fn start(ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 fn fetch(address: &str) -> Option<String> {
     let mut command = std::process::Command::new("curl");
-    command.args(["-fsSL", "--max-time", "10", "-H", "Accept: application/vnd.github+json", "-A", concat!("Burin/", env!("CARGO_PKG_VERSION")), address]);
+    command.args([
+        "-fsSL",
+        "--max-time",
+        "10",
+        "-H",
+        "Accept: application/vnd.github+json",
+        "-A",
+        concat!("Burin/", env!("CARGO_PKG_VERSION")),
+        address,
+    ]);
     command.stdin(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     #[cfg(windows)]
     {
@@ -149,8 +158,13 @@ mod tests {
 
     #[test]
     fn only_a_higher_number_is_a_newer_version() {
-        let json = |tag: &str| format!(r#"{{"tag_name":"{tag}","html_url":"https://github.com/o/b/releases/tag/{tag}","draft":false,"prerelease":false}}"#);
-        assert_eq!(newer_release(&json("v0.13.0"), "0.12.0"), Some(("0.13.0".into(), "https://github.com/o/b/releases/tag/v0.13.0".into())));
+        let json = |tag: &str| {
+            format!(r#"{{"tag_name":"{tag}","html_url":"https://github.com/o/b/releases/tag/{tag}","draft":false,"prerelease":false}}"#)
+        };
+        assert_eq!(
+            newer_release(&json("v0.13.0"), "0.12.0"),
+            Some(("0.13.0".into(), "https://github.com/o/b/releases/tag/v0.13.0".into()))
+        );
         assert_eq!(newer_release(&json("v0.12.10"), "0.12.9").map(|n| n.0), Some("0.12.10".into()));
         assert_eq!(newer_release(&json("v0.12.0"), "0.12.0"), None);
         assert_eq!(newer_release(&json("v0.11.0"), "0.12.0"), None);

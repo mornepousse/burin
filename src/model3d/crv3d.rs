@@ -77,7 +77,11 @@ fn read_snap_grid(d: &[u8]) -> Option<SavedGrid> {
         return None;
     }
     let spacing = f64_at(d, at + 6)?;
-    Some(SavedGrid { visible: *d.get(at + 4)? != 0, snap: *d.get(at + 5)? != 0, spacing: if spacing.is_finite() && spacing > 0.0 { spacing } else { 0.0 } })
+    Some(SavedGrid {
+        visible: *d.get(at + 4)? != 0,
+        snap: *d.get(at + 5)? != 0,
+        spacing: if spacing.is_finite() && spacing > 0.0 { spacing } else { 0.0 },
+    })
 }
 
 /// The look the model is shown with. The model's data (`ModelObjects/ObjectData`) starts with its
@@ -133,7 +137,11 @@ fn read_guides(d: &[u8]) -> (bool, Vec<SavedGuide>) {
         if v > 2 {
             break;
         }
-        let (Some(px), Some(py), Some(dx), Some(dy), Some(angle), Some(kind)) = (f64_at(d, i + 4), f64_at(d, i + 12), f64_at(d, i + 20), f64_at(d, i + 28), f64_at(d, i + 36), u32_at(d, i + 44)) else { break };
+        let (Some(px), Some(py), Some(dx), Some(dy), Some(angle), Some(kind)) =
+            (f64_at(d, i + 4), f64_at(d, i + 12), f64_at(d, i + 20), f64_at(d, i + 28), f64_at(d, i + 36), u32_at(d, i + 44))
+        else {
+            break;
+        };
         i += 48 + if v > 1 { 1 + 16 } else { 0 };
         out.push(SavedGuide { point: [px, py], direction: [dx, dy], angle, kind });
     }
@@ -335,7 +343,13 @@ fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
         zigzag_open: flag("_ppdZigZagOpen"),
         area_clear: flag("_pkpdUseAreaClearTool"),
         sequence: text("_mcsdSequenceOptions").map_or_else(Vec::new, sequence_list),
-        selection_order: flag(if pocket { "_pkpdUseSelectionOrder" } else if drill { "_dpdUseSelectionOrder" } else { "_ppdUseSelectionOrder" }),
+        selection_order: flag(if pocket {
+            "_pkpdUseSelectionOrder"
+        } else if drill {
+            "_dpdUseSelectionOrder"
+        } else {
+            "_ppdUseSelectionOrder"
+        }),
         flat_depth: if kind == "VCarveToolpath" && flag("_vcpdDoFlatBottom") { num("_vcpdFlatDepth") } else { None },
         special: if pocket {
             whole("_pkpdPocketMode").is_some_and(|m| m != 0) || flag("_pkpdDoEngraving") || flag("_pkpdUseNoseCone")
@@ -517,7 +531,8 @@ fn read_tool(d: &[u8]) -> Option<SavedTool> {
         // floats, then the rest. Only end mills were read before: a V-bit's tip height isn't 0.
         let kind = d[i + 4];
         let tip_ok = || {
-            let (r, h) = (f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()), f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()));
+            let (r, h) =
+                (f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()), f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()));
             r.is_finite() && h.is_finite() && (0.0..1000.0).contains(&r) && (0.0..1000.0).contains(&h)
         };
         if d[i..i + 4] == [2, 0, 0, 0] && kind < TOOL_KINDS && d[i + 5..i + 8] == [0, 0, 0] && d[i + 17..i + 20] == [0, 0, 0] && tip_ok() {
@@ -525,7 +540,8 @@ fn read_tool(d: &[u8]) -> Option<SavedTool> {
             // The byte before the diameter gives the tool's units: 1 millimetres, 0 inches (an
             // inch tool keeps its sizes, rates and tip in inches; the person's flat V-Carve test).
             let k = if d[i + 20] == 0 { crate::formula::MM_PER_INCH } else { 1.0 };
-            let (dia, pass, step, feed, plunge) = (f64_at(d, at)? * k, f64_at(d, at + 8)? * k, f64_at(d, at + 16)? * k, f64_at(d, at + 24)? * k, f64_at(d, at + 32)? * k);
+            let (dia, pass, step, feed, plunge) =
+                (f64_at(d, at)? * k, f64_at(d, at + 8)? * k, f64_at(d, at + 16)? * k, f64_at(d, at + 24)? * k, f64_at(d, at + 32)? * k);
             let number = u32_at(d, at + 40)?;
             let rpm = u32_at(d, at + 44)?;
             let len = u32_at(d, at + 52)? as usize;
@@ -534,11 +550,26 @@ fn read_tool(d: &[u8]) -> Option<SavedTool> {
                 if let Some(raw) = d.get(at + 56..at + 56 + len) {
                     // The file's own text ends in a zero, which must not reach a machine file.
                     let name: String = raw.iter().take_while(|b| **b != 0).map(|b| *b as char).collect();
-                    let tip = (f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()) * k as f32, f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()) * k as f32);
+                    let tip = (
+                        f32::from_le_bytes(d[i + 8..i + 12].try_into().unwrap()) * k as f32,
+                        f32::from_le_bytes(d[i + 12..i + 16].try_into().unwrap()) * k as f32,
+                    );
                     // Just after the name, the stepover it clears with between V-carve
                     // passes (every saved tool has one: 0.794 for a 3.175 mm V-bit).
                     let clear_step = f64_at(d, at + 56 + len).filter(|v| v.is_finite() && (0.0..1000.0).contains(v)).unwrap_or(0.0) * k;
-                    found = Some(SavedTool { name, kind: kind as u32, tip, number, dia, pass_depth: pass, stepover: step, feed, plunge, rpm, clear_step });
+                    found = Some(SavedTool {
+                        name,
+                        kind: kind as u32,
+                        tip,
+                        number,
+                        dia,
+                        pass_depth: pass,
+                        stepover: step,
+                        feed,
+                        plunge,
+                        rpm,
+                        clear_step,
+                    });
                     i = at + 56 + len;
                     continue;
                 }
@@ -624,7 +655,8 @@ fn find_groups(d: &[u8]) -> Vec<Group> {
 fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
     let groups = find_groups(d);
     let label: Vec<u8> = "ToolpathType".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-    let heads: Vec<usize> = d.windows(label.len()).enumerate().filter(|(_, w)| *w == label.as_slice()).map(|(i, _)| i.saturating_sub(4)).collect();
+    let heads: Vec<usize> =
+        d.windows(label.len()).enumerate().filter(|(_, w)| *w == label.as_slice()).map(|(i, _)| i.saturating_sub(4)).collect();
     // Which settings go with each group. A group's own settings follow it directly. Settings
     // with a tool between them and the group belong to the toolpath that starts there.
     let mut owner: Vec<Option<usize>> = Vec::with_capacity(groups.len());
@@ -707,15 +739,21 @@ fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
             start_depth: number("StartDepth"),
             cut_depth: number("CutDepth"),
             // The last pass has an allowance of its own, written first.
-            allowance: settings.iter().find_map(|(n, v)| match v {
-                Setting::Number(a) if n.ends_with("Allowance") && !n.starts_with("lpa") && !n.contains("Raster") => Some(*a),
-                _ => None,
-            }).unwrap_or(0.0),
+            allowance: settings
+                .iter()
+                .find_map(|(n, v)| match v {
+                    Setting::Number(a) if n.ends_with("Allowance") && !n.starts_with("lpa") && !n.contains("Raster") => Some(*a),
+                    _ => None,
+                })
+                .unwrap_or(0.0),
             dwell: if uses_dwell { g.stored.dwell } else { 0.0 },
-            passes: settings.iter().find_map(|(_, v)| match v {
-                Setting::Text(t) => pass_list(t, number("CutDepth")),
-                _ => None,
-            }).unwrap_or_default(),
+            passes: settings
+                .iter()
+                .find_map(|(_, v)| match v {
+                    Setting::Text(t) => pass_list(t, number("CutDepth")),
+                    _ => None,
+                })
+                .unwrap_or_default(),
             sources: if g.sources.is_empty() && !follows[k] {
                 let back = if k > 0 { groups[k - 1].end } else { 0 };
                 owner[k].map_or_else(Vec::new, |index| sources_ahead_of(d, back.min(heads[index]), heads[index]))
@@ -979,7 +1017,9 @@ fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
                     && u32_at(d, p + 4).is_some_and(|n| (1..=1000).contains(&n))
                     && tag_len(p + 8, b"txtWord").is_some_and(|w| {
                         let q = p + 8 + w;
-                        u32_at(d, q) == Some(1) && u32_at(d, q + 4).is_some_and(|n| (1..=1000).contains(&n)) && tag_len(q + 8, b"txtChar").is_some_and(|c| u32_at(d, q + 8 + c) == Some(4))
+                        u32_at(d, q) == Some(1)
+                            && u32_at(d, q + 4).is_some_and(|n| (1..=1000).contains(&n))
+                            && tag_len(q + 8, b"txtChar").is_some_and(|c| u32_at(d, q + 8 + c) == Some(4))
                     })
             })
             .collect();
@@ -1014,7 +1054,9 @@ fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
         let mut letters: Vec<(usize, f64)> = Vec::new();
         let mut q = t;
         while q + 12 < base_tag {
-            let header = u32_at(d, q) == Some(4) && d[q + 8..q + 11] == [0xff, 0xfe, 0xff] && u32_at(d, q + 4).is_some_and(|c| (1..0x11_0000).contains(&c));
+            let header = u32_at(d, q) == Some(4)
+                && d[q + 8..q + 11] == [0xff, 0xfe, 0xff]
+                && u32_at(d, q + 4).is_some_and(|c| (1..0x11_0000).contains(&c));
             let tagged = q >= 7 && (&d[q - 7..q] == b"txtChar" || u16_at(d, q - 2).is_some_and(|v| v & 0x8000 != 0));
             let n = d[q + 11] as usize;
             if header && tagged && n < 255 {
@@ -1159,7 +1201,8 @@ fn contour_body(d: &[u8], at: usize) -> Option<usize> {
 pub fn bezier_steps(a: P, c1: P, c2: P, b: P) -> usize {
     let span = (a[0] - c1[0]).hypot(a[1] - c1[1]) + (c1[0] - c2[0]).hypot(c1[1] - c2[1]) + (c2[0] - b[0]).hypot(c2[1] - b[1]);
     let chord = (a[0] - b[0]).hypot(a[1] - b[1]);
-    let second = (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
+    let second =
+        (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
     let by_sag = (0.75 * second / crate::geom::ARC_SAG).sqrt().ceil() as usize;
     ((((span - chord).max(0.0) * 8.0).sqrt().ceil() as usize + 6).min(64)).max(by_sag).min(4096)
 }
@@ -1238,7 +1281,10 @@ fn outline_spans_at(d: &[u8], at: usize) -> Option<OutlineSpans> {
                     let t = i as f64 / steps as f64;
                     let u = 1.0 - t;
                     let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-                    pts.push([w[0] * a[0] + w[1] * c1[0] + w[2] * c2[0] + w[3] * b[0], w[0] * a[1] + w[1] * c1[1] + w[2] * c2[1] + w[3] * b[1]]);
+                    pts.push([
+                        w[0] * a[0] + w[1] * c1[0] + w[2] * c2[0] + w[3] * b[0],
+                        w[0] * a[1] + w[1] * c1[1] + w[2] * c2[1] + w[3] * b[1],
+                    ]);
                 }
             }
             (0, false) | (2, false) => {}
@@ -1289,7 +1335,11 @@ fn tabs_after(d: &[u8], end: usize, pts: &[P], spans: &[(usize, usize)], closed:
         // The place on the outline (version, piece,
         // parameter), then the tab's own version; both
         // refuse a version over 1.
-        let (Some(place_version), Some(span), Some(t), Some(tab_version)) = (u32_at(d, q), u32_at(d, q + 4), f64_at(d, q + 8), u32_at(d, q + 16)) else { return Vec::new() };
+        let (Some(place_version), Some(span), Some(t), Some(tab_version)) =
+            (u32_at(d, q), u32_at(d, q + 4), f64_at(d, q + 8), u32_at(d, q + 16))
+        else {
+            return Vec::new();
+        };
         if place_version > 1 || tab_version > 1 {
             return Vec::new();
         }
@@ -1374,7 +1424,10 @@ fn is_object(d: &[u8], at: usize, layers: &[[u8; 16]]) -> bool {
 /// the usual numbers follow (0x82, 0x2a). The record's class tag comes just before. Taken only
 /// right after a group's count (`find_objects`).
 fn in_group_head(d: &[u8], at: usize) -> bool {
-    at >= 2 && u16_at(d, at - 2).is_some_and(|t| t & 0x8000 != 0 && t != 0xFFFF) && u32_at(d, at + 44) == Some(0x82) && u32_at(d, at + 48) == Some(0x2a)
+    at >= 2
+        && u16_at(d, at - 2).is_some_and(|t| t & 0x8000 != 0 && t != 0xFFFF)
+        && u32_at(d, at + 44) == Some(0x82)
+        && u32_at(d, at + 48) == Some(0x2a)
 }
 
 /// Every drawing object in the stream. A group is told by another object starting right after its head.
@@ -1385,7 +1438,11 @@ fn find_objects(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
     for o in objects_with(d, layers) {
         let Some(after) = group_count_at(d, o.at) else { continue };
         let Some(r) = record_after(d, after.1) else { continue };
-        if !is_object(d, r, layers) && matches!(u32_at(d, r), Some(7 | 8)) && d.get(r + 36..r + 44) == Some(&[0u8; 8][..]) && in_group_head(d, r) {
+        if !is_object(d, r, layers)
+            && matches!(u32_at(d, r), Some(7 | 8))
+            && d.get(r + 36..r + 44) == Some(&[0u8; 8][..])
+            && in_group_head(d, r)
+        {
             if let Some(m) = d.get(r + 20..r + 36).and_then(|m| <[u8; 16]>::try_from(m).ok()) {
                 if !extra.contains(&m) {
                     extra.push(m);
@@ -1486,7 +1543,9 @@ fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>)
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
     let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;
-    let d = file.stream("VectorData", "2dDataV2").ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
+    let d = file
+        .stream("VectorData", "2dDataV2")
+        .ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
     let number = |i: usize| f64_at(&size, 6 + i * 8);
     let (Some(a), Some(b), Some(c), Some(e), Some(f), Some(g)) = (number(0), number(1), number(2), number(3), number(4), number(5)) else {
         return Err(crate::i18n::tr("The material size in this project can't be read.").into());
@@ -1505,10 +1564,13 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let (guides_shown, guides) = read_guides(&document);
     let snap_grid = read_snap_grid(&document);
     let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
-    let notes = read_settings(&document).into_iter().find_map(|(n, v)| match v {
-        Setting::Text(t) if n == "Notes" => Some(t),
-        _ => None,
-    }).unwrap_or_default();
+    let notes = read_settings(&document)
+        .into_iter()
+        .find_map(|(n, v)| match v {
+            Setting::Text(t) if n == "Notes" => Some(t),
+            _ => None,
+        })
+        .unwrap_or_default();
     let found = read_layers(&d);
     let mut shapes: Vec<(usize, Path)> = Vec::new();
     let mut marks: Vec<[u8; 16]> = Vec::new();
@@ -1552,9 +1614,19 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
                 let layer = layer_for(i);
                 // A shape's own mark comes just before the mark of its layer.
                 let window = &d[i.saturating_sub(220)..i];
-                let by_layer = found.get(layer).and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m)).and_then(|p| p.checked_sub(16)).and_then(|p| window.get(p..p + 16)).and_then(|m| m.try_into().ok()).unwrap_or([0; 16]);
+                let by_layer = found
+                    .get(layer)
+                    .and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m))
+                    .and_then(|p| p.checked_sub(16))
+                    .and_then(|p| window.get(p..p + 16))
+                    .and_then(|m| m.try_into().ok())
+                    .unwrap_or([0; 16]);
                 // The object this outline belongs to says so more surely, whatever its kind.
-                let holder = objects.partition_point(|o| o.at < i).checked_sub(1).map(|k| &objects[k]).filter(|o| i - o.at < 220 && o.children.is_none());
+                let holder = objects
+                    .partition_point(|o| o.at < i)
+                    .checked_sub(1)
+                    .map(|k| &objects[k])
+                    .filter(|o| i - o.at < 220 && o.children.is_none());
                 let mark = holder.map_or(by_layer, |o| o.mark);
                 shapes.push((layer, path));
                 marks.push(mark);
@@ -1570,8 +1642,15 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
         // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
         // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
         // One held by nothing found is left out.
-        let holder = || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
-        let Some(layer) = found.iter().position(|(_, m, _)| *m == layer_mark).or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l))) else { continue };
+        let holder =
+            || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
+        let Some(layer) = found
+            .iter()
+            .position(|(_, m, _)| *m == layer_mark)
+            .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
+        else {
+            continue;
+        };
         texts.push(mark);
         for path in paths {
             shapes.push((layer, path));
@@ -1599,7 +1678,12 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     // their mark comes twice, with six bytes between, then the outline; others have the mark once, six
     // bytes, then the outline's class tag directly. Taken only when a toolpath or a group names them, so
     // the toolpath previews kept in the same stream stay out.
-    let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths.iter().flat_map(|t| t.sources.iter().copied()).chain(groups.values().flatten().copied()).filter(|m| *m != [0; 16] && !marks.contains(m)).collect();
+    let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
+        .iter()
+        .flat_map(|t| t.sources.iter().copied())
+        .chain(groups.values().flatten().copied())
+        .filter(|m| *m != [0; 16] && !marks.contains(m))
+        .collect();
     for mark in wanted {
         let mut from = 0;
         while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
@@ -1607,11 +1691,16 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
             let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(&d, p + 38)).flatten();
             let Some(body) = doubled.or_else(|| contour_body(&d, p + 22)) else { continue };
             if let Some((path, _)) = outline_at(&d, body) {
-                let layer = objects.iter().find(|o| o.mark == mark).and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer)).unwrap_or_else(|| layer_for(p));
+                let layer = objects
+                    .iter()
+                    .find(|o| o.mark == mark)
+                    .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
+                    .unwrap_or_else(|| layer_for(p));
                 if map.get(layer).is_none_or(|l| *l == usize::MAX) {
                     if let Some(slot) = map.get_mut(layer) {
                         *slot = layers.len();
-                        layers.push(found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
+                        layers
+                            .push(found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
                     }
                 }
                 shapes.push((map.get(layer).copied().filter(|l| *l != usize::MAX).unwrap_or(0), path));
@@ -1623,7 +1712,25 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     }
     let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| map[p]).filter(|l| *l != usize::MAX);
     let tree = group_tree(&objects, &layer_of);
-    Ok(Project { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip, layers, shapes, marks, tabs, texts, groups: tree, toolpaths, guides, guides_shown, snap_grid, look, notes })
+    Ok(Project {
+        min: [a, b, c],
+        max: [e, f, g],
+        datum,
+        job_type,
+        side_flip,
+        layers,
+        shapes,
+        marks,
+        tabs,
+        texts,
+        groups: tree,
+        toolpaths,
+        guides,
+        guides_shown,
+        snap_grid,
+        look,
+        notes,
+    })
 }
 
 // Always compiled: the program's interface tests build their invented files with these helpers,
@@ -1631,7 +1738,6 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
 #[doc(hidden)]
 pub mod tests {
     use super::*;
-
 
     /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --nocapture
     #[test]
@@ -1643,7 +1749,11 @@ pub mod tests {
         let d = c.stream("VectorData", "2dDataV2").unwrap();
         let layer_marks: Vec<[u8; 16]> = read_layers(&d).iter().map(|(_, m, _)| *m).collect();
         let objects = find_objects(&d, &layer_marks);
-        if std::env::var("BURIN_LAYERS").is_ok() { for (at, m, info) in read_layers(&d) { println!("  layer at {at} {:02x?} {}", &m[..4], info.name); } }
+        if std::env::var("BURIN_LAYERS").is_ok() {
+            for (at, m, info) in read_layers(&d) {
+                println!("  layer at {at} {:02x?} {}", &m[..4], info.name);
+            }
+        }
         if std::env::var("BURIN_NORMAL").is_ok() {
             let marker = b"Vectric__Version";
             if let Some(a) = d.windows(marker.len()).position(|w| w == marker) {
@@ -1657,12 +1767,23 @@ pub mod tests {
         }
         if let Ok(h) = std::env::var("BURIN_MARK") {
             let want: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
-            for (k, m) in p.marks.iter().enumerate() { if m.as_slice() == want.as_slice() { let (lo, hi) = crate::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap(); println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed); } }
-            for (g, members) in group_members(&objects) { if members.iter().any(|m| m.as_slice() == want.as_slice()) { println!("  in group {:02x?}", &g[..4]); } }
+            for (k, m) in p.marks.iter().enumerate() {
+                if m.as_slice() == want.as_slice() {
+                    let (lo, hi) = crate::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap();
+                    println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed);
+                }
+            }
+            for (g, members) in group_members(&objects) {
+                if members.iter().any(|m| m.as_slice() == want.as_slice()) {
+                    println!("  in group {:02x?}", &g[..4]);
+                }
+            }
         }
         for t in &p.toolpaths {
             let missing: Vec<&[u8; 16]> = t.sources.iter().filter(|s| !p.marks.contains(s)).collect();
-            if missing.is_empty() { continue }
+            if missing.is_empty() {
+                continue;
+            }
             println!("{} ({}): {} sources, {} not found", t.name, t.kind, t.sources.len(), missing.len());
             for m in missing.iter().take(4) {
                 println!("   missing {:02x?}", m);
@@ -1670,12 +1791,16 @@ pub mod tests {
                 let obj = objects.iter().find(|o| &o.mark == *m);
                 let context = at.map(|a| {
                     let from = a.saturating_sub(60);
-                    let text: String = d[from..(a + 80).min(d.len())].iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
+                    let text: String =
+                        d[from..(a + 80).min(d.len())].iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
                     text
                 });
                 println!("   mark at {:?}, object {:?}, around: {:?}", at, obj.map(|o| (o.at, o.children)), context);
                 if let (Some(a), true) = (at, std::env::var("BURIN_HEX").is_ok()) {
-                    for row in (a.saturating_sub(std::env::var("BURIN_BACK").ok().and_then(|v| v.parse().ok()).unwrap_or(320))..(a + std::env::var("BURIN_FWD").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(64)).min(d.len())).step_by(32) {
+                    for row in (a.saturating_sub(std::env::var("BURIN_BACK").ok().and_then(|v| v.parse().ok()).unwrap_or(320))
+                        ..(a + std::env::var("BURIN_FWD").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(64)).min(d.len()))
+                        .step_by(32)
+                    {
                         let bytes = &d[row..(row + 32).min(d.len())];
                         let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
                         let txt: String = bytes.iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
@@ -1867,12 +1992,31 @@ pub mod tests {
         v.extend(preview);
         v.extend(layer(&red, "per\u{e7}age", [255, 0, 0]));
         // A rectangle, 100 by 50, and a circle of four arcs around (50, -25), radius 10.
-        v.extend(shape(&red, &[line([10.0, -10.0], [110.0, -10.0]), line([110.0, -10.0], [110.0, -60.0]), line([110.0, -60.0], [10.0, -60.0]), line([10.0, -60.0], [10.0, -10.0])]));
+        v.extend(shape(
+            &red,
+            &[
+                line([10.0, -10.0], [110.0, -10.0]),
+                line([110.0, -10.0], [110.0, -60.0]),
+                line([110.0, -60.0], [10.0, -60.0]),
+                line([10.0, -60.0], [10.0, -10.0]),
+            ],
+        ));
         let k = std::f64::consts::FRAC_PI_8.tan();
-        v.extend(shape(&red, &[arc([60.0, -25.0], [50.0, -15.0], k), arc([50.0, -15.0], [40.0, -25.0], k), arc([40.0, -25.0], [50.0, -35.0], k), arc([50.0, -35.0], [60.0, -25.0], k)]));
+        v.extend(shape(
+            &red,
+            &[
+                arc([60.0, -25.0], [50.0, -15.0], k),
+                arc([50.0, -15.0], [40.0, -25.0], k),
+                arc([40.0, -25.0], [50.0, -35.0], k),
+                arc([50.0, -35.0], [60.0, -25.0], k),
+            ],
+        ));
         v.extend(layer(&blue, "courbes", [0, 0, 255]));
         // An open curve: a line then a Bezier.
-        v.extend(shape(&blue, &[line([120.0, -10.0], [130.0, -10.0]), bezier([130.0, -10.0], [130.0, -30.0], [150.0, -30.0], [150.0, -10.0])]));
+        v.extend(shape(
+            &blue,
+            &[line([120.0, -10.0], [130.0, -10.0]), bezier([130.0, -10.0], [130.0, -30.0], [150.0, -30.0], [150.0, -10.0])],
+        ));
         v
     }
 
@@ -1966,8 +2110,16 @@ pub mod tests {
             out.extend(text(name));
             out.extend(tail);
         };
-        let number = |v: f64| { let mut r = 0u32.to_le_bytes().to_vec(); r.extend_from_slice(&v.to_le_bytes()); r };
-        let words = |t: &str| { let mut r = 3u32.to_le_bytes().to_vec(); r.extend(text(t)); r };
+        let number = |v: f64| {
+            let mut r = 0u32.to_le_bytes().to_vec();
+            r.extend_from_slice(&v.to_le_bytes());
+            r
+        };
+        let words = |t: &str| {
+            let mut r = 3u32.to_le_bytes().to_vec();
+            r.extend(text(t));
+            r
+        };
         setting("ToolpathType", words("Profile Outside"));
         setting("_ppdToolpathName", words("Contour \u{e9}"));
         setting("_ppdStartDepth", number(0.0));
@@ -2036,7 +2188,11 @@ pub mod tests {
         let tree = group_tree(&objects, &|m| (*m == [1; 16]).then_some(4));
         let shape = |n: u8| SavedItem::Shape([n; 16]);
         let inner = SavedGroup { layer: Some(4), items: vec![shape(0xB0), shape(0xB1)] };
-        assert_eq!(tree, [SavedGroup { layer: Some(4), items: vec![SavedItem::Group(inner), shape(0xB2)] }], "the shapes either side are outside it");
+        assert_eq!(
+            tree,
+            [SavedGroup { layer: Some(4), items: vec![SavedItem::Group(inner), shape(0xB2)] }],
+            "the shapes either side are outside it"
+        );
     }
 
     #[test]
@@ -2082,13 +2238,16 @@ pub mod tests {
     #[test]
     fn each_kind_of_ramp_and_special_toolpath_is_told_apart() {
         let list = |items: Vec<(&str, Setting)>| -> Vec<(String, Setting)> { items.into_iter().map(|(n, v)| (n.to_string(), v)).collect() };
-        let o = read_options(&list(vec![
-            ("_mcrdDoRamping", Setting::Flag(true)),
-            ("_mcrdRampingType", Setting::Whole(2)),
-            ("_mcrdRampingConstraint", Setting::Whole(1)),
-            ("_mcrdRampingAngleMaxDistance", Setting::Number(100.0)),
-            ("_mcsdSequenceOptions", Setting::Text("V1|3|0|2|6|".into())),
-        ]), "Profile On");
+        let o = read_options(
+            &list(vec![
+                ("_mcrdDoRamping", Setting::Flag(true)),
+                ("_mcrdRampingType", Setting::Whole(2)),
+                ("_mcrdRampingConstraint", Setting::Whole(1)),
+                ("_mcrdRampingAngleMaxDistance", Setting::Number(100.0)),
+                ("_mcsdSequenceOptions", Setting::Text("V1|3|0|2|6|".into())),
+            ]),
+            "Profile On",
+        );
         assert_eq!((o.ramp_kind, o.ramp_by_angle, o.ramp_angle_limit), (Some(2), true, Some(100.0)));
         assert_eq!(o.sequence, [0, 2, 6]);
         assert!(!o.special);
@@ -2096,7 +2255,13 @@ pub mod tests {
         // Both spellings of keeping start points, the newer one counting where there are both.
         assert!(read_options(&list(vec![("_ppdKeepStatrPoints", Setting::Flag(true))]), "Profile On").keep_starts);
         assert!(read_options(&list(vec![("_ppdKeepStartPoints", Setting::Flag(true))]), "Profile On").keep_starts);
-        assert!(!read_options(&list(vec![("_ppdKeepStatrPoints", Setting::Flag(true)), ("_ppdKeepStartPoints", Setting::Flag(false))]), "Profile On").keep_starts);
+        assert!(
+            !read_options(
+                &list(vec![("_ppdKeepStatrPoints", Setting::Flag(true)), ("_ppdKeepStartPoints", Setting::Flag(false))]),
+                "Profile On"
+            )
+            .keep_starts
+        );
         // A chosen point only counts when it's asked for.
         let chosen = vec![("_ppdUseNearestPoint", Setting::Flag(true)), ("_ppdNearestPointPosition", Setting::Whole(3))];
         assert_eq!(read_options(&list(chosen), "Profile On").nearest_start, Some(3));
@@ -2109,7 +2274,11 @@ pub mod tests {
         assert_eq!(read_options(&list(thick), "Profile On").last_thickness, Some(0.2));
         let unused = vec![("_mctddUseLastPassThickness", Setting::Flag(false)), ("_mctddLastPassThickness", Setting::Number(0.2))];
         assert_eq!(read_options(&list(unused), "Profile On").last_thickness, None);
-        assert_eq!(read_options(&list(vec![("_pkpdProfileType", Setting::Whole(0)), ("_pkpdProfilePassType", Setting::Whole(2))]), "Pocket").profile_pass, Some(2));
+        assert_eq!(
+            read_options(&list(vec![("_pkpdProfileType", Setting::Whole(0)), ("_pkpdProfilePassType", Setting::Whole(2))]), "Pocket")
+                .profile_pass,
+            Some(2)
+        );
         assert!(read_options(&list(vec![("_ppdDoFluting", Setting::Flag(true))]), "Profile Outside").special);
         // Settings of a neighbour are not this toolpath's.
         let v = list(vec![("_vcpdDoFlatBottom", Setting::Flag(true)), ("_vcpdFlatDepth", Setting::Number(2.0))]);
@@ -2120,23 +2289,35 @@ pub mod tests {
     #[test]
     fn options_are_read_by_their_exact_names() {
         let list = |items: Vec<(&str, Setting)>| -> Vec<(String, Setting)> { items.into_iter().map(|(n, v)| (n.to_string(), v)).collect() };
-        let o = read_options(&list(vec![
-            ("_ppdCutDirection", Setting::Whole(1)),
-            ("_ppdUseTabs", Setting::Flag(true)),
-            ("_ppdZigZagOpen", Setting::Flag(true)),
-            ("_ppdTabLength", Setting::Number(12.0)),
-            ("_mcrdDoRamping", Setting::Flag(false)),
-            ("_mcldDoRamping", Setting::Flag(true)),
-            ("_mcldLeadType", Setting::Whole(1)),
-            ("_mcldLeadLength", Setting::Number(25.0)),
-            ("_pkpdCutDirection", Setting::Whole(0)),
-        ]), "Profile Outside");
+        let o = read_options(
+            &list(vec![
+                ("_ppdCutDirection", Setting::Whole(1)),
+                ("_ppdUseTabs", Setting::Flag(true)),
+                ("_ppdZigZagOpen", Setting::Flag(true)),
+                ("_ppdTabLength", Setting::Number(12.0)),
+                ("_mcrdDoRamping", Setting::Flag(false)),
+                ("_mcldDoRamping", Setting::Flag(true)),
+                ("_mcldLeadType", Setting::Whole(1)),
+                ("_mcldLeadLength", Setting::Number(25.0)),
+                ("_pkpdCutDirection", Setting::Whole(0)),
+            ]),
+            "Profile Outside",
+        );
         assert_eq!(o.climb, Some(false), "1 is the conventional way round");
         assert!(o.tabs && o.lead && o.lead_circular && !o.ramp, "{o:?}");
         assert_eq!((o.tab_length, o.lead_length, o.overcut), (Some(12.0), Some(25.0), None));
         assert!(o.zigzag_open);
         // A pocket reads its own names, even with a neighbouring profile's in reach.
-        let climb = read_options(&list(vec![("_ppdCutDirection", Setting::Whole(1)), ("_pkpdCutDirection", Setting::Whole(0)), ("_mcrdDoRamping", Setting::Flag(false)), ("_pkpdDoRamping", Setting::Flag(true)), ("_pkpdRampDistance", Setting::Number(3.0))]), "Pocket");
+        let climb = read_options(
+            &list(vec![
+                ("_ppdCutDirection", Setting::Whole(1)),
+                ("_pkpdCutDirection", Setting::Whole(0)),
+                ("_mcrdDoRamping", Setting::Flag(false)),
+                ("_pkpdDoRamping", Setting::Flag(true)),
+                ("_pkpdRampDistance", Setting::Number(3.0)),
+            ]),
+            "Pocket",
+        );
         assert_eq!((climb.climb, climb.ramp, climb.ramp_distance), (Some(true), true, Some(3.0)));
     }
 
@@ -2288,7 +2469,10 @@ pub mod tests {
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/textes-et-cotes.crv3d");
         let Ok(bytes) = std::fs::read(file) else { return };
         let blocks = text_blocks(&bytes);
-        let sizes: Vec<(usize, [f64; 2])> = blocks.iter().map(|b| (b.2.len(), crate::geom::bbox(&b.2).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]))).collect();
+        let sizes: Vec<(usize, [f64; 2])> = blocks
+            .iter()
+            .map(|b| (b.2.len(), crate::geom::bbox(&b.2).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])))
+            .collect();
         assert_eq!(blocks.len(), 90, "{sizes:?}");
         assert!(sizes.iter().all(|(n, [w, h])| *n >= 3 && *w > 10.0 && *h > 10.0), "each a line of letters: {sizes:?}");
         // The dimensions' numbers have no layer of their own: they go on their dimension's
@@ -2334,7 +2518,13 @@ pub mod tests {
     fn a_long_gentle_curve_is_drawn_close_to_it() {
         let (a, c1, c2, b) = ([0.0, 0.0], [36.0, 2.6], [74.0, 2.6], [110.0, 0.0]);
         let n = bezier_steps(a, c1, c2, b);
-        let at = |t: f64| { let u = 1.0 - t; [u * u * u * a[0] + 3.0 * u * u * t * c1[0] + 3.0 * u * t * t * c2[0] + t * t * t * b[0], u * u * u * a[1] + 3.0 * u * u * t * c1[1] + 3.0 * u * t * t * c2[1] + t * t * t * b[1]] };
+        let at = |t: f64| {
+            let u = 1.0 - t;
+            [
+                u * u * u * a[0] + 3.0 * u * u * t * c1[0] + 3.0 * u * t * t * c2[0] + t * t * t * b[0],
+                u * u * u * a[1] + 3.0 * u * u * t * c1[1] + 3.0 * u * t * t * c2[1] + t * t * t * b[1],
+            ]
+        };
         let mut worst = 0f64;
         for i in 0..n {
             let (p, q) = (at(i as f64 / n as f64), at((i + 1) as f64 / n as f64));
@@ -2373,19 +2563,25 @@ pub mod tests {
         assert_eq!(t.sources, vec![[0x42; 16]]);
         let tool = t.tool.as_ref().expect("a tool");
         assert_eq!(tool.name, "Fraise 3");
-        assert_eq!((tool.dia, tool.pass_depth, tool.stepover, tool.feed, tool.plunge, tool.number, tool.rpm), (3.0, 2.5, 1.2, 800.0, 200.0, 3, 18000));
+        assert_eq!(
+            (tool.dia, tool.pass_depth, tool.stepover, tool.feed, tool.plunge, tool.number, tool.rpm),
+            (3.0, 2.5, 1.2, 800.0, 200.0, 3, 18000)
+        );
         assert_eq!((t.safe_z, t.plunge_gap, t.home), (15.0, 2.0, [0.0, 0.0, 20.0]));
         let m = |x: f64, y: f64, z: f64, fast: bool| ([x, y, z], fast);
-        assert_eq!(t.moves, vec![
-            m(0.0, 0.0, 20.0, true),
-            m(10.0, -10.0, 15.0, true),
-            m(10.0, -10.0, -6.0, false),
-            m(110.0, -10.0, -6.0, false),
-            m(117.0, -13.0, -6.0, false),
-            m(120.0, -20.0, -6.0, false),
-            m(120.0, -20.0, 15.0, true),
-            m(0.0, 0.0, 20.0, true),
-        ]);
+        assert_eq!(
+            t.moves,
+            vec![
+                m(0.0, 0.0, 20.0, true),
+                m(10.0, -10.0, 15.0, true),
+                m(10.0, -10.0, -6.0, false),
+                m(110.0, -10.0, -6.0, false),
+                m(117.0, -13.0, -6.0, false),
+                m(120.0, -20.0, -6.0, false),
+                m(120.0, -20.0, 15.0, true),
+                m(0.0, 0.0, 20.0, true),
+            ]
+        );
         // The curve stays one true arc in the other list.
         let arcs: Vec<_> = t.steps.iter().filter(|s| matches!(s, Step::Arc { .. })).collect();
         assert_eq!(arcs.len(), 1);
@@ -2576,7 +2772,15 @@ pub mod tests {
         let k = -std::f64::consts::FRAC_PI_8.tan();
         let mark = [7u8; 16];
         let mut v = layer(&mark, "a", [0, 0, 0]);
-        v.extend(shape(&mark, &[arc([10.0, 0.0], [0.0, -10.0], k), arc([0.0, -10.0], [-10.0, 0.0], k), arc([-10.0, 0.0], [0.0, 10.0], k), arc([0.0, 10.0], [10.0, 0.0], k)]));
+        v.extend(shape(
+            &mark,
+            &[
+                arc([10.0, 0.0], [0.0, -10.0], k),
+                arc([0.0, -10.0], [-10.0, 0.0], k),
+                arc([-10.0, 0.0], [0.0, 10.0], k),
+                arc([0.0, 10.0], [10.0, 0.0], k),
+            ],
+        ));
         let p = read(&compound(&material([-20.0, -20.0, -1.0], [20.0, 20.0, 0.0], 4), &v)).unwrap();
         let (c, r) = crate::geom::as_circle(&p.shapes[0].1).unwrap();
         assert!(c[0].abs() < 1e-6 && c[1].abs() < 1e-6 && (r - 10.0).abs() < 1e-6);

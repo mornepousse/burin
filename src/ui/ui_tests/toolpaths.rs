@@ -109,7 +109,9 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
     }
     h.run();
     click(&mut h, "Apply");
-    let drilled = |h: &Harness<'static, App>| h.state().doc.toolpaths[0].moves.iter().any(|m| !m.rapid && (m.p[0] - 7.0).abs() < 1e-6 && (m.p[1] - 7.0).abs() < 1e-6);
+    let drilled = |h: &Harness<'static, App>| {
+        h.state().doc.toolpaths[0].moves.iter().any(|m| !m.rapid && (m.p[0] - 7.0).abs() < 1e-6 && (m.p[1] - 7.0).abs() < 1e-6)
+    };
     assert!(!drilled(&h), "nothing is worked out on its own");
     assert_eq!(h.state().behind, [0], "it's noted as out of date");
     h.state_mut().recalculate_all();
@@ -294,7 +296,13 @@ fn every_tab_of_the_profile_form_changes_the_cut() {
     let over = h.get_by_label("Start point").rect().center();
     h.hover_at(over);
     for _ in 0..6 {
-        h.event(egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: egui::vec2(0.0, -120.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() });
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -120.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Default::default(),
+        });
         h.run();
     }
     click(&mut h, "Corners");
@@ -488,7 +496,10 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
     click(&mut h, "Zero to Anchor");
     // Anchored at the middle of the square by default or its corner, it is where the anchor says.
     let (lo, hi) = h.state().selected_bbox().unwrap();
-    let anchor = match &h.state().left { LeftForm::Xform(f) => f.anchor, _ => panic!() };
+    let anchor = match &h.state().left {
+        LeftForm::Xform(f) => f.anchor,
+        _ => panic!(),
+    };
     assert_eq!(h.state().doc.job.origin(), crate::edit::anchor_point(lo, hi, anchor));
     assert!(!h.state().undo.is_empty());
     click(&mut h, "Back to Corner");
@@ -512,7 +523,18 @@ fn the_list_shows_what_kind_each_toolpath_is() {
     h.run();
     click(&mut h, "Profile toolpath");
     click(&mut h, "Calculate");
-    h.state_mut().right = RightMode::Op { op: Box::new(crate::toolpath::blank_op(crate::toolpath::OpKind::Pocket, "P".into(), crate::toolpath::default_tools()[0].clone(), 0.1, Vec::new())), editing: None, tab: 0, error: None };
+    h.state_mut().right = RightMode::Op {
+        op: Box::new(crate::toolpath::blank_op(
+            crate::toolpath::OpKind::Pocket,
+            "P".into(),
+            crate::toolpath::default_tools()[0].clone(),
+            0.1,
+            Vec::new(),
+        )),
+        editing: None,
+        tab: 0,
+        error: None,
+    };
     h.run();
     click(&mut h, "Calculate");
     h.state_mut().view3d = false;
@@ -588,7 +610,10 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     let (mut h, _) = profile_of_square();
     let op = h.state().doc.toolpaths[0].op.clone();
     let x = square_left(&h);
-    let send = hold_recalc(&mut h, Finish::All { unchanged: 0, no_shapes: 0, warn: false, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] });
+    let send = hold_recalc(
+        &mut h,
+        Finish::All { unchanged: 0, no_shapes: 0, warn: false, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] },
+    );
     h.step();
     h.step();
     h.get_by_label_contains("Toolpath 1 of 3: Contour 1");
@@ -629,7 +654,10 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     use crate::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
-    let send = hold_recalc(&mut h, Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] });
+    let send = hold_recalc(
+        &mut h,
+        Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued: vec!["Contour 1".into(), "Poche 2".into(), "Trous".into()] },
+    );
     h.step();
     h.step();
     h.get_by_label("Stop").click();
@@ -795,7 +823,10 @@ fn a_toolpath_deeper_than_its_settings_say_warns_from_its_moves() {
     let thick = h.state().doc.job.thickness;
     h.state_mut().doc.toolpaths[0].op.kind = crate::toolpath::OpKind::VCarve;
     h.state_mut().doc.toolpaths[0].op.flat_depth = 0.0;
-    h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(vec![crate::toolpath::Move { p: [1.0, 1.0, 1.0], rapid: true, join: false }, crate::toolpath::Move { p: [1.0, 1.0, -thick - 0.2], rapid: false, join: false }]);
+    h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(vec![
+        crate::toolpath::Move { p: [1.0, 1.0, 1.0], rapid: true, join: false },
+        crate::toolpath::Move { p: [1.0, 1.0, -thick - 0.2], rapid: false, join: false },
+    ]);
     h.state_mut().warn_if_too_deep(&[0]);
     assert!(h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
 }
@@ -866,7 +897,12 @@ fn going_past_the_board_warns_at_every_step() {
     h.run();
     click(&mut h, "Recalculate all toolpaths");
     let told = h.state().message.clone().expect("a warning");
-    assert!(told.contains("through the sacrificial board") && told.contains("13.0 mm + board: 3.0 mm = 16.0 mm") && told.contains("0.5 mm past the sacrificial board"), "{told}");
+    assert!(
+        told.contains("through the sacrificial board")
+            && told.contains("13.0 mm + board: 3.0 mm = 16.0 mm")
+            && told.contains("0.5 mm past the sacrificial board"),
+        "{told}"
+    );
 }
 
 #[test]
@@ -1143,7 +1179,9 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     h.state_mut().open_merge_form();
     h.run();
     let name = h.state().doc.toolpaths[0].op.tool.name.clone();
-    h.get_by_label(&format!("These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {name}"));
+    h.get_by_label(&format!(
+        "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {name}"
+    ));
     click(&mut h, "Merge");
     let moves = h.state().doc.toolpaths[2].moves.clone();
 
@@ -1204,14 +1242,22 @@ fn raster_rows_by_pocket() {
     while let Some(d) = todo.pop() {
         for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
             let p = e.path();
-            if p.is_dir() { todo.push(p) } else if p.extension().is_some_and(|x| x == "crv3d") { files.push(p) }
+            if p.is_dir() {
+                todo.push(p)
+            } else if p.extension().is_some_and(|x| x == "crv3d") {
+                files.push(p)
+            }
         }
     }
     for file in files {
         let mut app = App::default();
-        if app.open_project(&file).is_err() { continue }
+        if app.open_project(&file).is_err() {
+            continue;
+        }
         for t in &app.doc.toolpaths {
-            if t.op.kind != crate::toolpath::OpKind::Pocket || !t.op.raster || t.op.raster_angle != 0.0 { continue }
+            if t.op.kind != crate::toolpath::OpKind::Pocket || !t.op.raster || t.op.raster_angle != 0.0 {
+                continue;
+            }
             let Some(saved) = &t.kept_moves else { continue };
             let step = if t.op.stepover > 0.0 { t.op.stepover } else { t.op.tool.dia * t.op.tool.stepover };
             let radius = t.op.tool.dia / 2.0 + t.op.allowance;
@@ -1221,16 +1267,29 @@ fn raster_rows_by_pocket() {
             for (k, outer) in t.op.paths.iter().enumerate().filter(|(_, p)| p.closed) {
                 let (lo, hi) = crate::geom::bbox(std::slice::from_ref(outer)).unwrap();
                 // Rows whose middle is in this outline's box and inside it.
-                let mut ys: Vec<f64> = saved.windows(2).filter(|w| !w[1].rapid && (w[1].p[1] - w[0].p[1]).abs() < 1e-6 && (w[1].p[0] - w[0].p[0]).abs() > step * 0.5).filter_map(|w| {
-                    let m = [(w[0].p[0] + w[1].p[0]) / 2.0, w[0].p[1]];
-                    (m[0] > lo[0] && m[0] < hi[0] && m[1] > lo[1] && m[1] < hi[1] && crate::geom::inside_even_odd(std::slice::from_ref(outer), m)).then_some(m[1])
-                }).collect();
+                let mut ys: Vec<f64> = saved
+                    .windows(2)
+                    .filter(|w| !w[1].rapid && (w[1].p[1] - w[0].p[1]).abs() < 1e-6 && (w[1].p[0] - w[0].p[0]).abs() > step * 0.5)
+                    .filter_map(|w| {
+                        let m = [(w[0].p[0] + w[1].p[0]) / 2.0, w[0].p[1]];
+                        (m[0] > lo[0]
+                            && m[0] < hi[0]
+                            && m[1] > lo[1]
+                            && m[1] < hi[1]
+                            && crate::geom::inside_even_odd(std::slice::from_ref(outer), m))
+                        .then_some(m[1])
+                    })
+                    .collect();
                 ys.sort_by(f64::total_cmp);
                 ys.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
-                if ys.len() < 3 { continue }
+                if ys.len() < 3 {
+                    continue;
+                }
                 let ph = |v: f64| v.rem_euclid(step);
                 let mut counts = std::collections::BTreeMap::new();
-                for v in &ys { *counts.entry((ph(*v) * 1000.0).round() as i64).or_insert(0) += 1; }
+                for v in &ys {
+                    *counts.entry((ph(*v) * 1000.0).round() as i64).or_insert(0) += 1;
+                }
                 let best = counts.iter().max_by_key(|(_, n)| **n).map(|(p, _)| *p as f64 / 1000.0).unwrap();
                 let pred = |lo: [f64; 2], hi: [f64; 2], d: f64, f: f64| {
                     let (lo, hi) = ([lo[0] + d, lo[1] + d], [hi[0] - d, hi[1] - d]);
@@ -1244,7 +1303,10 @@ fn raster_rows_by_pocket() {
                 };
                 for t in [0.0, 0.01, 0.0254, 0.05] {
                     if let Some((a, b)) = offset_box(radius + extra - t) {
-                        println!("    off-clear-{t} pred+half {:.4} (saved {best:.4})", (pred(a, b, 0.0, 1.05) + step / 2.0).rem_euclid(step));
+                        println!(
+                            "    off-clear-{t} pred+half {:.4} (saved {best:.4})",
+                            (pred(a, b, 0.0, 1.05) + step / 2.0).rem_euclid(step)
+                        );
                     }
                 }
                 println!("  path {k} box {:.3},{:.3} {:.3},{:.3} rows {} saved phase {best:.4} | own raw {:.4} rad {:.4} clear {:.4} | whole clear {:.4} | lo+rad {:.4} lo+clear {:.4} centre {:.4}",
@@ -1266,16 +1328,36 @@ fn one_toolpath_moves() {
     println!("home on job {:?}", app.doc.machine_on_job().home);
     for (k, path) in t.op.paths.iter().enumerate() {
         let (lo, hi) = crate::geom::bbox(std::slice::from_ref(path)).unwrap();
-        println!("  shape {k}: start {:?} closed {} box {:?} {:?}", path.pts[0].map(|v| v.round()), path.closed, lo.map(|v| v.round()), hi.map(|v| v.round()));
+        println!(
+            "  shape {k}: start {:?} closed {} box {:?} {:?}",
+            path.pts[0].map(|v| v.round()),
+            path.closed,
+            lo.map(|v| v.round()),
+            hi.map(|v| v.round())
+        );
     }
-    println!("shapes {} closed {} side {:?} order {:?} start_at {:?} cut {} pass {}", t.op.paths.len(), t.op.paths.iter().filter(|p| p.closed).count(), t.op.side, t.op.order_choices, t.op.start_at, t.op.cut_depth, t.op.tool.pass_depth);
+    println!(
+        "shapes {} closed {} side {:?} order {:?} start_at {:?} cut {} pass {}",
+        t.op.paths.len(),
+        t.op.paths.iter().filter(|p| p.closed).count(),
+        t.op.side,
+        t.op.order_choices,
+        t.op.start_at,
+        t.op.cut_depth,
+        t.op.tool.pass_depth
+    );
     for (label, m) in [("saved", t.kept_moves.as_ref().unwrap().as_slice()), ("burin", mine.as_slice())] {
         let rapids = m.iter().filter(|x| x.rapid).count();
         let zs: Vec<f64> = m.iter().filter(|x| x.rapid).map(|x| x.p[2]).collect();
         let lowest = zs.iter().copied().fold(f64::MAX, f64::min);
         println!("{label}: {} moves, {rapids} rapid, lowest rapid z {lowest:.3}", m.len());
         for w in m.windows(2).filter(|w| w[0].rapid != w[1].rapid).take(16) {
-            println!("   {:?} -> {:?} ({})", w[0].p.map(|v| (v * 100.0).round() / 100.0), w[1].p.map(|v| (v * 100.0).round() / 100.0), if w[1].rapid { "lift" } else { "down" });
+            println!(
+                "   {:?} -> {:?} ({})",
+                w[0].p.map(|v| (v * 100.0).round() / 100.0),
+                w[1].p.map(|v| (v * 100.0).round() / 100.0),
+                if w[1].rapid { "lift" } else { "down" }
+            );
         }
     }
 }
@@ -1287,14 +1369,22 @@ fn one_toolpath_moves() {
 #[test]
 fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/vcarve-degagement.crv3d");
-    if !file.exists() { return }
+    if !file.exists() {
+        return;
+    }
     let mut app = App::default();
     app.open_project(&file).unwrap();
     let carve = app.doc.toolpaths.iter().find(|t| t.op.kind == crate::toolpath::OpKind::VCarve && t.op.clearance_tool.is_some()).unwrap();
     let t = app.doc.toolpaths.iter().find(|t| t.op.kind == crate::toolpath::OpKind::Pocket && t.op.name == carve.op.name).unwrap();
     assert!((t.op.allowance - 1.0).abs() < 1e-6, "{}", t.op.allowance);
     let saved = t.kept_moves.as_ref().unwrap();
-    let mine = crate::toolpath::generate(&t.op, app.doc.machine_on_job(), &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness }, None).unwrap();
+    let mine = crate::toolpath::generate(
+        &t.op,
+        app.doc.machine_on_job(),
+        &crate::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        None,
+    )
+    .unwrap();
     let kept: Vec<[f64; 2]> = saved.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| [m.p[0], m.p[1]]).collect();
     let mut worst = 0f64;
     for m in mine.iter().filter(|m| !m.rapid && m.p[2] < 0.0) {
@@ -1310,7 +1400,12 @@ fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
 fn the_shapes_to_cut_are_picked_from_the_toolpath_form() {
     let mut h = job_with_square([5.0, 5.0]);
     let square = h.state().selected[0];
-    let holes: Vec<u64> = [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0]].iter().map(|c| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(*c, 0.25))], Prim::Circle { c: *c, r: 0.25 })).collect();
+    let holes: Vec<u64> = [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0]]
+        .iter()
+        .map(|c| {
+            h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(*c, 0.25))], Prim::Circle { c: *c, r: 0.25 })
+        })
+        .collect();
     h.state_mut().selected = vec![holes[0]];
     h.state_mut().start_op(crate::toolpath::OpKind::Pocket);
     h.run();
@@ -1376,8 +1471,8 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
 /// or a drill.
 #[test]
 fn a_vcarve_clearing_tool_is_flat_round_or_engraving() {
-    use crate::relief::ToolKind::*;
     use crate::panels::vcarve_clearing_can_use as ok;
+    use crate::relief::ToolKind::*;
     assert!(ok(EndMill) && ok(BallNose) && ok(Engraving));
     assert!(!ok(VBit) && !ok(Drill));
 }
@@ -1478,7 +1573,9 @@ fn tabs_put_on_a_shape_follow_it_when_it_moves() {
 /// copy or by the gap between them, each toolpath's copies together or each copy finished in turn.
 #[test]
 fn toolpaths_copied_in_a_grid() {
-    let plunges = |m: &[crate::toolpath::Move]| -> Vec<[f64; 2]> { m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect() };
+    let plunges = |m: &[crate::toolpath::Move]| -> Vec<[f64; 2]> {
+        m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect()
+    };
     let cutting = |m: &[crate::toolpath::Move]| m.iter().filter(|m| !m.rapid).count();
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
@@ -1547,7 +1644,8 @@ fn toolpaths_can_be_grouped() {
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Group the visible toolpaths");
-    let names = |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
+    let names =
+        |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
     let g = Some("Group 1".to_string());
     // Kept together, where the first one was.
     assert_eq!(names(&h), [("Holes".into(), g.clone()), ("Outlines".into(), g.clone()), ("Drill".into(), None)]);
@@ -1602,10 +1700,23 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
         let mut op = crate::toolpath::blank_op(kind, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::app::Toolpath { group: Some("Parts".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+        crate::app::Toolpath {
+            group: Some("Parts".into()),
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: moves.clone(),
+            kept_moves: Some(moves),
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
     };
-    h.state_mut().doc.toolpaths = vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])];
-    let entries = |list: &[crate::app::Toolpath]| -> Vec<Vec<f64>> { list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect() };
+    h.state_mut().doc.toolpaths =
+        vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])];
+    let entries = |list: &[crate::app::Toolpath]| -> Vec<Vec<f64>> {
+        list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect()
+    };
     let chosen: Vec<crate::app::Toolpath> = h.state().doc.toolpaths.clone();
     let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
     assert!(h.state().optimized_for_output(&refs).is_none(), "not asked for");
@@ -1620,10 +1731,14 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert_eq!(cutting(&out), cutting(&chosen));
     // The machine file follows that order.
     let text = h.state().gcode_text(None).unwrap();
-    let xs: Vec<f64> = text.lines().filter(|l| l.contains("Z-0.2")).filter_map(|l| {
-        let before = text.lines().take_while(|k| *k != l).filter(|k| k.contains('X')).last()?;
-        before.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok())
-    }).collect();
+    let xs: Vec<f64> = text
+        .lines()
+        .filter(|l| l.contains("Z-0.2"))
+        .filter_map(|l| {
+            let before = text.lines().take_while(|k| *k != l).filter(|k| k.contains('X')).last()?;
+            before.split_whitespace().find_map(|t| t.strip_prefix('X')).and_then(|v| v.parse().ok())
+        })
+        .collect();
     assert_eq!(xs, [1.0, 2.0, 5.0, 8.0, 9.0], "{text}");
     // Renamed, the group stays optimised; ungrouped, it doesn't.
     h.state_mut().rename_toolpath_group("Parts", "Batch");
@@ -1656,12 +1771,27 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     let moves = std::sync::Arc::new(moves);
     let mut op = crate::toolpath::blank_op(OpKind::Pocket, "Pockets".into(), tool, 0.2, Vec::new());
     op.merged = true;
-    h.state_mut().doc.toolpaths = vec![crate::app::Toolpath { group: Some("G".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }];
+    h.state_mut().doc.toolpaths = vec![crate::app::Toolpath {
+        group: Some("G".into()),
+        op,
+        visible: true,
+        color: [0, 0, 0],
+        moves: moves.clone(),
+        kept_moves: Some(moves),
+        kept_steps: None,
+        face: 0,
+        sheet: 0,
+    }];
     h.state_mut().set_group_optimized("G", true);
     let chosen = h.state().doc.toolpaths.clone();
     let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
     let out = h.state().optimized_for_output(&refs).unwrap();
-    let plunges: Vec<[f64; 2]> = out[0].moves.windows(2).filter(|w| w[0].p[2] > w[1].p[2] && !w[1].rapid && w[1].p[2] < 0.0).map(|w| [w[1].p[0], w[1].p[2]]).collect();
+    let plunges: Vec<[f64; 2]> = out[0]
+        .moves
+        .windows(2)
+        .filter(|w| w[0].p[2] > w[1].p[2] && !w[1].rapid && w[1].p[2] < 0.0)
+        .map(|w| [w[1].p[0], w[1].p[2]])
+        .collect();
     // The near square first, its shallow pass then its deep one; then the far square the same way.
     assert_eq!(plunges, [[2.0, -0.1], [2.0, -0.2], [8.0, -0.1], [8.0, -0.2]], "{:?}", out[0].moves);
 }
@@ -1679,7 +1809,8 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
-    let names = |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
+    let names =
+        |h: &Harness<'static, App>| h.state().doc.toolpaths.iter().map(|t| (t.op.name.clone(), t.group.clone())).collect::<Vec<_>>();
     // Drill dragged above Holes.
     let from = h.get_by_label("Drill").rect().center();
     let holes = h.get_by_label("Holes").rect();
@@ -1726,14 +1857,25 @@ fn the_optimised_order_is_carved_and_timed() {
         let mut op = crate::toolpath::blank_op(OpKind::Drill, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::app::Toolpath { group: Some("Parts".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+        crate::app::Toolpath {
+            group: Some("Parts".into()),
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: moves.clone(),
+            kept_moves: Some(moves),
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
     };
     // Holes far enough apart for the travel to count.
     h.state_mut().doc.toolpaths = vec![tp("Drill A", &[100.0, 900.0]), tp("Drill B", &[200.0, 800.0])];
     // Each joined the way Burin joins a toolpath's cuts, as real toolpaths are.
     let machine = h.state().doc.machine_on_job();
     for t in h.state_mut().doc.toolpaths.iter_mut() {
-        let joined = std::sync::Arc::new(crate::toolpath::merged_moves(&[t.moves.as_slice()], Default::default(), true, machine, t.op.tool.metric));
+        let joined =
+            std::sync::Arc::new(crate::toolpath::merged_moves(&[t.moves.as_slice()], Default::default(), true, machine, t.op.tool.metric));
         t.moves = joined.clone();
         t.kept_moves = Some(joined);
     }
@@ -1790,13 +1932,37 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     let xs = [600.0, 100.0, 350.0];
     let pockets = path(xs.iter().flat_map(|x| vec![square(x + 10.0, 30.0, -2.0), square(x + 10.0, 30.0, -4.0)]).collect());
     let outlines = path(xs.iter().map(|x| square(*x, 50.0, -6.0)).collect());
-    let holes = path(xs.iter().map(|x| vec![Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false }, Move { p: [x + 45.0, 145.0, -6.0], rapid: false, join: false }, Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false }]).collect());
+    let holes = path(
+        xs.iter()
+            .map(|x| {
+                vec![
+                    Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false },
+                    Move { p: [x + 45.0, 145.0, -6.0], rapid: false, join: false },
+                    Move { p: [x + 45.0, 145.0, 5.0], rapid: true, join: false },
+                ]
+            })
+            .collect(),
+    );
     let tp = |name: &str, kind: OpKind, tool: &crate::toolpath::Tool, moves: std::sync::Arc<Vec<Move>>| {
         let mut op = crate::toolpath::blank_op(kind, name.into(), tool.clone(), 6.0, Vec::new());
         op.merged = true;
-        crate::app::Toolpath { group: Some("Batch".into()), op, visible: true, color: [0, 0, 0], moves: moves.clone(), kept_moves: Some(moves), kept_steps: None, face: 0, sheet: 0 }
+        crate::app::Toolpath {
+            group: Some("Batch".into()),
+            op,
+            visible: true,
+            color: [0, 0, 0],
+            moves: moves.clone(),
+            kept_moves: Some(moves),
+            kept_steps: None,
+            face: 0,
+            sheet: 0,
+        }
     };
-    h.state_mut().doc.toolpaths = vec![tp("Holes", OpKind::Drill, &drill, holes), tp("Pockets", OpKind::Pocket, &mill, pockets), tp("Outlines", OpKind::Profile, &mill, outlines)];
+    h.state_mut().doc.toolpaths = vec![
+        tp("Holes", OpKind::Drill, &drill, holes),
+        tp("Pockets", OpKind::Pocket, &mill, pockets),
+        tp("Outlines", OpKind::Profile, &mill, outlines),
+    ];
     h.state_mut().set_group_optimized("Batch", true);
     let chosen = h.state().doc.toolpaths.clone();
     let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
@@ -1805,12 +1971,31 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     assert_eq!(out.len(), 2);
     assert_eq!(out[0].op.name, "Holes");
     assert_eq!(out[1].op.name, format!("Batch - {}", mill.name));
-    let plunges = |t: &crate::app::Toolpath| -> Vec<(f64, f64)> { t.moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] && (w[1].p[0] - w[0].p[0]).abs() < 1e-9).map(|w| (w[1].p[0], w[1].p[2])).collect() };
+    let plunges = |t: &crate::app::Toolpath| -> Vec<(f64, f64)> {
+        t.moves
+            .windows(2)
+            .filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] && (w[1].p[0] - w[0].p[0]).abs() < 1e-9)
+            .map(|w| (w[1].p[0], w[1].p[2]))
+            .collect()
+    };
     // The holes nearest first, from home.
     assert_eq!(plunges(&out[0]), [(145.0, -6.0), (395.0, -6.0), (645.0, -6.0)]);
     // The drill ended at the far part: the mill starts there and comes back, part by part,
     // each pocket's two passes then its outline.
-    assert_eq!(plunges(&out[1]), [(610.0, -2.0), (610.0, -4.0), (600.0, -6.0), (360.0, -2.0), (360.0, -4.0), (350.0, -6.0), (110.0, -2.0), (110.0, -4.0), (100.0, -6.0)]);
+    assert_eq!(
+        plunges(&out[1]),
+        [
+            (610.0, -2.0),
+            (610.0, -4.0),
+            (600.0, -6.0),
+            (360.0, -2.0),
+            (360.0, -4.0),
+            (350.0, -6.0),
+            (110.0, -2.0),
+            (110.0, -4.0),
+            (100.0, -6.0)
+        ]
+    );
     // Every cutting move is still there (going from a pass down to the next adds a short one).
     let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert!(cutting(&out) >= cutting(&chosen));
@@ -1820,15 +2005,22 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
 fn the_route_between_parts_is_short() {
     // Places on a ring, given in a muddled order: the route found goes round, not back and forth.
     let n = 24;
-    let spots: Vec<[f64; 2]> = (0..n).map(|k| {
-        let a = (k * 7 % n) as f64 / n as f64 * std::f64::consts::TAU;
-        [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
-    }).collect();
+    let spots: Vec<[f64; 2]> = (0..n)
+        .map(|k| {
+            let a = (k * 7 % n) as f64 / n as f64 * std::f64::consts::TAU;
+            [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
+        })
+        .collect();
     let order = crate::tpgroups::route(&spots, &spots, [150.0, 100.0]);
     let mut seen = order.clone();
     seen.sort_unstable();
     assert_eq!(seen, (0..n).collect::<Vec<_>>());
-    let length: f64 = std::iter::once([150.0, 100.0]).chain(order.iter().map(|k| spots[*k])).collect::<Vec<_>>().windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    let length: f64 = std::iter::once([150.0, 100.0])
+        .chain(order.iter().map(|k| spots[*k]))
+        .collect::<Vec<_>>()
+        .windows(2)
+        .map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]))
+        .sum();
     let ring = 2.0 * std::f64::consts::PI * 50.0;
     assert!(length < ring * 1.02, "{length} vs once round {ring}");
 }
@@ -1889,8 +2081,14 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
 fn allowances_are_spelled_out() {
     use crate::ui::{allowance_says, AllowanceOn};
     assert_eq!(allowance_says(0.0, AllowanceOn::Part, "mm"), "No allowance: cut to the size drawn.");
-    assert_eq!(allowance_says(0.5, AllowanceOn::Part, "mm"), "0.5 mm left on the wall: the part comes out 1.0 mm bigger across, for a finishing pass.");
-    assert_eq!(allowance_says(-0.1, AllowanceOn::Hole, "mm"), "0.1 mm past the line: the hole comes out 0.2 mm bigger across (for an easy fit).");
+    assert_eq!(
+        allowance_says(0.5, AllowanceOn::Part, "mm"),
+        "0.5 mm left on the wall: the part comes out 1.0 mm bigger across, for a finishing pass."
+    );
+    assert_eq!(
+        allowance_says(-0.1, AllowanceOn::Hole, "mm"),
+        "0.1 mm past the line: the hole comes out 0.2 mm bigger across (for an easy fit)."
+    );
     assert!(allowance_says(0.3, AllowanceOn::Pocket, "mm").contains("pocket comes out 0.6 mm smaller"));
     let mut h = job_with_square([1.0, 1.0]);
     two_parts_in_two_toolpaths(&mut h);
@@ -1951,7 +2149,11 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     // A zone over the cut itself: pointed out before cutting.
     h.state_mut().doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect(start[..2].try_into().unwrap(), 0.2, 0.2, 0.0))];
     let found = crate::checks::check_all(h.state(), None);
-    assert!(found.iter().any(|f| f.level == crate::checks::Level::Danger && f.text.contains("no-go zone")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
+    assert!(
+        found.iter().any(|f| f.level == crate::checks::Level::Danger && f.text.contains("no-go zone")),
+        "{:?}",
+        found.iter().map(|f| &f.text).collect::<Vec<_>>()
+    );
     // The window opens from the Toolpaths menu and takes selected closed shapes.
     h.state_mut().no_go_open = true;
     h.state_mut().doc.no_go.clear();
@@ -1982,7 +2184,10 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     // The plug's frame and turned-over square are on the new sheet; the plug cuts round the square.
     let on_new: Vec<&crate::app::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
     assert_eq!(on_new.len(), 2);
-    assert!(plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95), "nothing taken from the plug itself");
+    assert!(
+        plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95),
+        "nothing taken from the plug itself"
+    );
     // Without a selection it says why.
     h.state_mut().selected.clear();
     assert!(h.state_mut().make_inlay(&form).unwrap_err().contains("Select"));

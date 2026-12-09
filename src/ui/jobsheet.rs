@@ -28,11 +28,18 @@ impl App {
         let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
         let calculated = |t: &Toolpath| !t.moves.is_empty();
 
-        let mut out = format!("<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>{STYLE}</style></head><body>\n", escaped(title));
+        let mut out = format!(
+            "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>{STYLE}</style></head><body>\n",
+            escaped(title)
+        );
         out.push_str(&format!("<h1>{}</h1>\n<p>{}</p>\n", escaped(tr("Job Sheet")), escaped(title)));
 
         if !self.doc.notes.trim().is_empty() {
-            out.push_str(&format!("<section><h2>{}</h2><p style=\"white-space:pre-wrap\">{}</p></section>\n", escaped(tr("Notes")), escaped(self.doc.notes.trim())));
+            out.push_str(&format!(
+                "<section><h2>{}</h2><p style=\"white-space:pre-wrap\">{}</p></section>\n",
+                escaped(tr("Notes")),
+                escaped(self.doc.notes.trim())
+            ));
         }
         out.push_str(&format!("<section><h2>{}</h2>\n", escaped(tr("Job layout"))));
         out.push_str(&format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(0 {}) scale(1 -1)\" fill=\"none\" stroke=\"#1b1d21\">\n", job.width, job.height, job.height));
@@ -49,7 +56,11 @@ impl App {
         row(&mut out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width), length(job.height), length(job.thickness)));
         row(&mut out, tr("Z zero"), tr(if job.z_on_bed { "Bottom of the material" } else { "Top of the material" }));
         row(&mut out, tr("XY origin"), job.datum.label());
-        row(&mut out, tr("Home position"), &format!("X {}  Y {}  Z {}", length(machine.home[0]), length(machine.home[1]), length(machine.home[2])));
+        row(
+            &mut out,
+            tr("Home position"),
+            &format!("X {}  Y {}  Z {}", length(machine.home[0]), length(machine.home[1]), length(machine.home[2])),
+        );
         row(&mut out, tr("Clearance height"), &length(machine.safe_z));
         row(&mut out, tr("Plunge height"), &length(machine.plunge_gap));
         // The CNC machine in use, or the post processor chosen straight away.
@@ -61,7 +72,13 @@ impl App {
 
         let list = &self.doc.toolpaths;
         let total: f64 = list.iter().filter(|t| calculated(t)).map(seconds).sum();
-        out.push_str(&format!("<section><h2>{}</h2><table class=\"list\">\n<tr><th>{}</th><th>{}</th><th>{}</th></tr>\n", escaped(tr("Toolpath summary")), escaped(tr("Toolpath")), escaped(tr("Tool")), escaped(tr("Time estimate"))));
+        out.push_str(&format!(
+            "<section><h2>{}</h2><table class=\"list\">\n<tr><th>{}</th><th>{}</th><th>{}</th></tr>\n",
+            escaped(tr("Toolpath summary")),
+            escaped(tr("Toolpath")),
+            escaped(tr("Tool")),
+            escaped(tr("Time estimate"))
+        ));
         for t in list {
             let time = if calculated(t) { duration(seconds(t)) } else { tr("Not calculated").to_string() };
             out.push_str(&format!("<tr><td>{}</td><td>{}</td><td>{time}</td></tr>\n", escaped(&t.op.name), escaped(&t.op.tool.name)));
@@ -79,7 +96,11 @@ impl App {
             let (op, tool) = (&t.op, &t.op.tool);
             let rate = if tool.metric { "mm/min".to_string() } else { format!("{}/min", tr("inch")) };
             out.push_str(&format!("<section><h2>{}</h2>\n<table>\n", escaped(&op.name)));
-            row(&mut out, tr("Toolpath type"), &if op.merged { format!("{} ({})", op.kind.title(), tr("Merged")) } else { op.kind.title().to_string() });
+            row(
+                &mut out,
+                tr("Toolpath type"),
+                &if op.merged { format!("{} ({})", op.kind.title(), tr("Merged")) } else { op.kind.title().to_string() },
+            );
             let time = if calculated(t) { duration(seconds(t)) } else { tr("Not calculated").to_string() };
             row(&mut out, tr("Time estimate"), &time);
             row(&mut out, tr("Cut depth"), &length(op.cut_depth));
@@ -94,7 +115,11 @@ impl App {
             if let Some(on) = crate::ui::allowance_on(op) {
                 let unit = self.doc.job.unit();
                 let says = crate::ui::allowance_says(op.allowance, on, unit);
-                let value = if op.allowance.abs() > 1e-12 { format!("{} ({})", crate::ui::allowance_short(op.allowance, unit), says) } else { says };
+                let value = if op.allowance.abs() > 1e-12 {
+                    format!("{} ({})", crate::ui::allowance_short(op.allowance, unit), says)
+                } else {
+                    says
+                };
                 row(&mut out, tr("Allowance"), &value);
             }
             if !op.notes.trim().is_empty() {
@@ -112,8 +137,11 @@ impl App {
 
     /// Asks where to put the page. With Ctrl held on the menu, it opens straight away.
     pub fn save_job_sheet_dialog(&mut self, ctx: &egui::Context, open_after: bool) {
-        let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
-        let mut dialog = crate::platform::FileDialog::new().add_filter(tr("Job sheet"), &["html"]).set_file_name(format!("{}.html", crate::pieces::file_stem_of(&stem)));
+        let stem =
+            self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
+        let mut dialog = crate::platform::FileDialog::new()
+            .add_filter(tr("Job sheet"), &["html"])
+            .set_file_name(format!("{}.html", crate::pieces::file_stem_of(&stem)));
         if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(folder);
         }

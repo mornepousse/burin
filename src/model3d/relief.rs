@@ -186,11 +186,8 @@ pub fn raster_mask(paths: &[Path], nx: usize, ny: usize, cell: f64) -> Vec<bool>
     let segs: Vec<_> = paths.iter().filter(|p| p.closed).flat_map(|p| p.segments()).collect();
     for iy in 0..ny {
         let y = iy as f64 * cell;
-        let mut xs: Vec<f64> = segs
-            .iter()
-            .filter(|(a, b)| (a[1] > y) != (b[1] > y))
-            .map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-            .collect();
+        let mut xs: Vec<f64> =
+            segs.iter().filter(|(a, b)| (a[1] > y) != (b[1] > y)).map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).collect();
         xs.sort_by(f64::total_cmp);
         for pair in xs.chunks_exact(2) {
             let from = (pair[0] / cell).ceil().max(0.0) as usize;
@@ -424,7 +421,16 @@ impl Cutter {
         let count = (radius / lift_step).ceil() as usize + 2;
         let lifts: Vec<f32> = (0..count).map(|i| tool_lift(kind, dia, angle, (i as f64 * lift_step).min(radius)) as f32).collect();
         let flat = lifts.iter().all(|l| l.abs() < 1e-7);
-        Cutter { cell: cell as f32, inner: inner as f32, band: band as f32, radius: radius as f32, lifts, lift_step: lift_step as f32, made_from: (kind, dia as f32, angle as f32), flat }
+        Cutter {
+            cell: cell as f32,
+            inner: inner as f32,
+            band: band as f32,
+            radius: radius as f32,
+            lifts,
+            lift_step: lift_step as f32,
+            made_from: (kind, dia as f32, angle as f32),
+            flat,
+        }
     }
 
     /// How far from its centre this tool cuts anything, with its tip at `z`: a pointed tool only
@@ -782,8 +788,6 @@ impl Sim {
     }
 }
 
-
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -814,10 +818,7 @@ mod tests {
 
     #[test]
     fn subtract_lowers_and_merge_keeps_the_higher() {
-        let base = Component {
-            paths: vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))],
-            ..comp(Profile::Flat, Combine::Add, 1.0)
-        };
+        let base = Component { paths: vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))], ..comp(Profile::Flat, Combine::Add, 1.0) };
         let cut = Component { height: 0.2, ..comp(Profile::Flat, Combine::Subtract, 1.0) };
         let g = compose(&[base.clone(), cut], 10.0, 10.0, 40_000).unwrap();
         assert!((g.sample(5.0, 5.0) - 0.3).abs() < 1e-3);
@@ -832,13 +833,20 @@ mod tests {
         let dish = Component { height: 0.3, ..comp(Profile::Round, Combine::Subtract, 2.0) };
         let alone = compose(std::slice::from_ref(&dish), 10.0, 10.0, 40_000).unwrap();
         assert_eq!(alone.sample(5.0, 5.0), 0.0, "with nothing under it, nothing is cut");
-        let plane = Component { name: "Zero Plane".into(), paths: vec![Path::closed(rect([5.0, 5.0], 10.0, 10.0, 0.0))], height: 0.0, whole: true, ..comp(Profile::Flat, Combine::Add, 1.0) };
+        let plane = Component {
+            name: "Zero Plane".into(),
+            paths: vec![Path::closed(rect([5.0, 5.0], 10.0, 10.0, 0.0))],
+            height: 0.0,
+            whole: true,
+            ..comp(Profile::Flat, Combine::Add, 1.0)
+        };
         let g = compose(&[plane, dish], 10.0, 10.0, 40_000).unwrap();
         assert!((g.sample(5.0, 5.0) + 0.3).abs() < 1e-2, "the dish's bottom is at -0.3: {}", g.sample(5.0, 5.0));
         assert_eq!(g.sample(1.0, 1.0), 0.0);
         assert_eq!(g.max(), 0.0);
         // Cutting deeper than a raised shape goes on through it too.
-        let base = Component { paths: vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))], height: 0.1, ..comp(Profile::Flat, Combine::Add, 1.0) };
+        let base =
+            Component { paths: vec![Path::closed(rect([5.0, 5.0], 8.0, 8.0, 0.0))], height: 0.1, ..comp(Profile::Flat, Combine::Add, 1.0) };
         let deep = Component { height: 0.4, ..comp(Profile::Flat, Combine::Subtract, 1.0) };
         let g = compose(&[base, deep], 10.0, 10.0, 40_000).unwrap();
         assert!((g.sample(5.0, 5.0) + 0.3).abs() < 1e-3);
@@ -890,10 +898,12 @@ mod tests {
     fn a_round_cut_has_no_stair_steps() {
         let mut sim = Sim::new(10.0, 10.0, 0.5, 1_000_000);
         // A small tool following a many-sided circle: the wall sits at radius 2.125.
-        let pts: Vec<[f64; 2]> = (0..2880).map(|i| {
-            let a = i as f64 / 2880.0 * std::f64::consts::TAU;
-            [5.03 + 2.0 * a.cos(), 5.017 + 2.0 * a.sin()]
-        }).collect();
+        let pts: Vec<[f64; 2]> = (0..2880)
+            .map(|i| {
+                let a = i as f64 / 2880.0 * std::f64::consts::TAU;
+                [5.03 + 2.0 * a.cos(), 5.017 + 2.0 * a.sin()]
+            })
+            .collect();
         cut_loop(&mut sim, 0.25, &pts, -0.5);
         let (radius, spread) = roundness(&sim.grid, [5.03, 5.017], 2.0, 2.3, -0.25);
         assert!((radius - 2.125).abs() < 0.005, "radius {radius}");

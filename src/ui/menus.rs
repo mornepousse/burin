@@ -49,7 +49,11 @@ fn action_row(ui: &mut Ui, keys: &crate::keys::Keys, icon: crate::icons::Icon, a
     }
     crate::icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + egui::vec2(6.0, 4.0), egui::vec2(16.0, 16.0)), icon, enabled);
     ui.painter().galley(egui::pos2(r.min.x + 30.0, r.center().y - words.size().y / 2.0), words, colour);
-    ui.painter().galley(egui::pos2(r.max.x - 8.0 - shortcut.size().x, r.center().y - shortcut.size().y / 2.0), shortcut, crate::theme::MUTED());
+    ui.painter().galley(
+        egui::pos2(r.max.x - 8.0 - shortcut.size().x, r.center().y - shortcut.size().y / 2.0),
+        shortcut,
+        crate::theme::MUTED(),
+    );
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     if resp.clicked() {
         crate::crash::note(label);
@@ -115,7 +119,9 @@ fn same_line(a: &Path, b: &Path, tol: f64) -> bool {
     if !near(*first_a, *first_b, tol) {
         return false;
     }
-    let (Some((lo_a, hi_a)), Some((lo_b, hi_b))) = (geom::bbox(std::slice::from_ref(a)), geom::bbox(std::slice::from_ref(b))) else { return false };
+    let (Some((lo_a, hi_a)), Some((lo_b, hi_b))) = (geom::bbox(std::slice::from_ref(a)), geom::bbox(std::slice::from_ref(b))) else {
+        return false;
+    };
     if !near(lo_a, lo_b, tol) || !near(hi_a, hi_b, tol) {
         return false;
     }
@@ -200,7 +206,13 @@ impl App {
             self.selected.clear();
         }
         let layer = self.doc.active_layer;
-        let found: Vec<u64> = self.doc.vectors.iter().filter(|v| v.layer == layer && self.can_be_selected(v) && !self.selected.contains(&v.id)).map(|v| v.id).collect();
+        let found: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| v.layer == layer && self.can_be_selected(v) && !self.selected.contains(&v.id))
+            .map(|v| v.id)
+            .collect();
         self.selected.extend(found);
         self.handles_on = None;
     }
@@ -218,7 +230,12 @@ impl App {
             .collect();
         let mut found = Vec::new();
         for (i, v) in shapes.iter().enumerate() {
-            let same = shapes[..i].iter().any(|w| !found.contains(&w.id) && v.paths.len() == w.paths.len() && !v.paths.is_empty() && v.paths.iter().zip(&w.paths).all(|(a, b)| same_line(a, b, tol)));
+            let same = shapes[..i].iter().any(|w| {
+                !found.contains(&w.id)
+                    && v.paths.len() == w.paths.len()
+                    && !v.paths.is_empty()
+                    && v.paths.iter().zip(&w.paths).all(|(a, b)| same_line(a, b, tol))
+            });
             if same {
                 found.push(v.id);
             }
@@ -231,7 +248,11 @@ impl App {
     }
 
     fn file_units(&self) -> (&'static str, f64) {
-        if self.doc.job.units == Units::Mm { ("mm", POINTS_PER_MM) } else { ("in", 72.0) }
+        if self.doc.job.units == Units::Mm {
+            ("mm", POINTS_PER_MM)
+        } else {
+            ("in", 72.0)
+        }
     }
 
     /// The selection, or everything that gets cut if nothing is selected.
@@ -282,7 +303,13 @@ impl App {
             self.status = tr("There are no shapes to export.").into();
             return;
         }
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Drawing"), &[extension]).set_file_name(format!("{}.{extension}", tr("Drawing"))).save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(tr("Drawing"), &[extension])
+            .set_file_name(format!("{}.{extension}", tr("Drawing")))
+            .save_file()
+        else {
+            return;
+        };
         let (width, height) = (self.doc.job.width, self.doc.job.height);
         let (unit, points) = self.file_units();
         let bytes = match extension {
@@ -354,7 +381,10 @@ impl App {
 
     fn export_stl(&mut self) {
         let Some(model) = self.model_for_export() else { return };
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &["stl"]).set_file_name("model.stl").save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &["stl"]).set_file_name("model.stl").save_file()
+        else {
+            return;
+        };
         match crate::platform::write(&path, stl_bytes(&model, 1_000_000)) {
             Ok(()) => self.status = tf!("Exported {}", path.display()),
             Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
@@ -373,7 +403,9 @@ impl App {
         use i_overlay::core::overlay_rule::OverlayRule;
         let thickness = self.doc.job.thickness;
         let through = |d: f64| d >= thickness - 1e-6;
-        let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> { paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect() };
+        let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
+            paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
+        };
         let mut parts: crate::solid::Shapes = Vec::new();
         let mut removals: Vec<Removal> = Vec::new();
         for tp in &self.doc.toolpaths {
@@ -384,7 +416,8 @@ impl App {
                 OpKind::Profile if through(depth) && op.side != Side::Inside => parts.extend(overlay(&area, &[], OverlayRule::Subject)),
                 OpKind::Profile if through(depth) => removals.push(Removal { region: area, depth }),
                 OpKind::Profile | OpKind::Engrave => {
-                    let lines: Vec<Vec<[f64; 2]>> = op.paths.iter().filter(|p| p.pts.len() >= 2).flat_map(|p| band(&p.pts, p.closed, op.tool.dia)).collect();
+                    let lines: Vec<Vec<[f64; 2]>> =
+                        op.paths.iter().filter(|p| p.pts.len() >= 2).flat_map(|p| band(&p.pts, p.closed, op.tool.dia)).collect();
                     let region = match (op.kind, op.side) {
                         (OpKind::Profile, Side::Inside) => loops_of(&overlay(&lines, &area, OverlayRule::Intersect)),
                         (OpKind::Profile, Side::Outside) => loops_of(&overlay(&lines, &area, OverlayRule::Difference)),
@@ -413,17 +446,35 @@ impl App {
             let len = dx.hypot(dy).max(1e-12);
             [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3]
         };
-        let contains = |shape: &Vec<Vec<[f64; 2]>>, q: [f64; 2]| crate::geom::inside_even_odd(shape.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter(), q);
+        let contains = |shape: &Vec<Vec<[f64; 2]>>, q: [f64; 2]| {
+            crate::geom::inside_even_odd(shape.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter(), q)
+        };
         let mut out = Vec::new();
         for (i, part) in parts.iter().enumerate() {
-            let inner: Vec<Vec<[f64; 2]>> = parts.iter().enumerate().filter(|(k, other)| *k != i && contains(part, inside_point(other)) && crate::geom::signed_area(&other[0]) < crate::geom::signed_area(&part[0])).flat_map(|(_, o)| o.clone()).collect();
+            let inner: Vec<Vec<[f64; 2]>> = parts
+                .iter()
+                .enumerate()
+                .filter(|(k, other)| {
+                    *k != i
+                        && contains(part, inside_point(other))
+                        && crate::geom::signed_area(&other[0]) < crate::geom::signed_area(&part[0])
+                })
+                .flat_map(|(_, o)| o.clone())
+                .collect();
             let shape = if inner.is_empty() { vec![part.clone()] } else { overlay(&part.clone(), &inner, OverlayRule::Difference) };
-            let Some((lo, hi)) = crate::geom::bbox(part.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter()) else { continue };
+            let Some((lo, hi)) = crate::geom::bbox(part.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter()) else {
+                continue;
+            };
             for s in shape {
                 // Only what reaches into this part's box is cut into it.
                 let mine: Vec<Removal> = removals
                     .iter()
-                    .filter(|r| r.region.iter().flatten().any(|q| q[0] >= lo[0] - 1.0 && q[0] <= hi[0] + 1.0 && q[1] >= lo[1] - 1.0 && q[1] <= hi[1] + 1.0))
+                    .filter(|r| {
+                        r.region
+                            .iter()
+                            .flatten()
+                            .any(|q| q[0] >= lo[0] - 1.0 && q[0] <= hi[0] + 1.0 && q[1] >= lo[1] - 1.0 && q[1] <= hi[1] + 1.0)
+                    })
                     .map(|r| Removal { region: loops_of(&overlay(&r.region, &s, OverlayRule::Intersect)), depth: r.depth })
                     .filter(|r| !r.region.is_empty())
                     .collect();
@@ -457,7 +508,9 @@ impl App {
         let scale = if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
         self.named_parts(stem)
             .into_iter()
-            .filter_map(|(file, _, outline, removals)| crate::solid::part_solid(&outline, &removals, self.doc.job.thickness, scale).map(|solid| (file, solid)))
+            .filter_map(|(file, _, outline, removals)| {
+                crate::solid::part_solid(&outline, &removals, self.doc.job.thickness, scale).map(|solid| (file, solid))
+            })
             .collect()
     }
 
@@ -503,7 +556,11 @@ impl App {
     /// The machined parts as a SolidCraft script, in millimetres.
     pub fn solidcraft_script(&self) -> Option<serde_json::Value> {
         let scale = if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
-        let parts: Vec<crate::solidcraft::Part> = self.named_parts("parts").into_iter().map(|(_, name, outline, removals)| crate::solidcraft::Part { name, outline, removals }).collect();
+        let parts: Vec<crate::solidcraft::Part> = self
+            .named_parts("parts")
+            .into_iter()
+            .map(|(_, name, outline, removals)| crate::solidcraft::Part { name, outline, removals })
+            .collect();
         (!parts.is_empty()).then(|| crate::solidcraft::script(&parts, self.doc.job.thickness, scale))
     }
 
@@ -522,14 +579,24 @@ impl App {
         };
         let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
         if crate::solidcraft::command_line().is_none() {
-            let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft script"), &["json"]).set_file_name(format!("{stem}.json")).save_file() else { return };
+            let Some(path) = crate::platform::FileDialog::new()
+                .add_filter(tr("SolidCraft script"), &["json"])
+                .set_file_name(format!("{stem}.json"))
+                .save_file()
+            else {
+                return;
+            };
             match crate::platform::write(&path, serde_json::to_vec_pretty(&script).unwrap_or_default()) {
                 Ok(()) => self.message = Some(tf!("SolidCraft isn't on this computer: the parts were saved as a SolidCraft script, {}. Once SolidCraft is installed, it turns it into a design with: solidcraft-cli run {} --save parts.sc", path.display(), path.display())),
                 Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
             }
             return;
         }
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("SolidCraft design"), &["sc"]).set_file_name(format!("{stem}.sc")).save_file() else { return };
+        let Some(path) =
+            crate::platform::FileDialog::new().add_filter(tr("SolidCraft design"), &["sc"]).set_file_name(format!("{stem}.sc")).save_file()
+        else {
+            return;
+        };
         let path = if path.extension().is_none() { path.with_extension("sc") } else { path };
         let (send, receive) = std::sync::mpsc::channel();
         self.solidcraft_job = Some(receive);
@@ -547,7 +614,13 @@ impl App {
         self.solidcraft_job = None;
         match done {
             Ok(path) => match crate::solidcraft::program() {
-                Some(program) => match std::process::Command::new(program).arg(&path).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn() {
+                Some(program) => match std::process::Command::new(program)
+                    .arg(&path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                {
                     Ok(_) => self.status = tf!("Opened {} in SolidCraft", path.display()),
                     Err(e) => self.message = Some(tf!("Could not open {}: {e}", path.display())),
                 },
@@ -562,7 +635,12 @@ impl App {
     /// a STEP solid and an STL. A name already taken gets a number (-2, -3...): nothing is written
     /// over. In a browser, where there are no folders, the files are downloaded one by one.
     pub fn export_carved_pieces(&mut self) {
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("STEP solid"), &["step", "stp"]).add_filter(tr("3D model"), &["stl"]).set_file_name("pieces").save_file() else {
+        let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(tr("STEP solid"), &["step", "stp"])
+            .add_filter(tr("3D model"), &["stl"])
+            .set_file_name("pieces")
+            .save_file()
+        else {
             return;
         };
         let stem = path.file_stem().map_or("pieces".to_string(), |s| s.to_string_lossy().to_string());
@@ -601,12 +679,19 @@ impl App {
                 return;
             }
         }
-        self.status = tf!("Exported {} part(s) as STEP and STL, in millimetres, into {}, and all of them as one assembly", steps.len(), folder.display());
+        self.status = tf!(
+            "Exported {} part(s) as STEP and STL, in millimetres, into {}, and all of them as one assembly",
+            steps.len(),
+            folder.display()
+        );
     }
 
     fn export_grey(&mut self) {
         let Some(model) = self.model_for_export() else { return };
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("model.png").save_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("model.png").save_file()
+        else {
+            return;
+        };
         match grey_picture(&model).save(&path) {
             Ok(()) => self.status = tf!("Exported {}", path.display()),
             Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
@@ -755,7 +840,8 @@ impl App {
                 self.selected.clear();
                 self.handles_on = None;
             }
-            ui.add_enabled(false, egui::Button::new(tr("Vector Selector..."))).on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
+            ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
+                .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
         });
         ui.menu_button(tr("Align Selected Objects"), |ui| {
             if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
@@ -784,7 +870,12 @@ impl App {
             if entry(ui, "Center Vertically", some, None) {
                 self.align_to_last_center_as(false, true, together);
             }
-            for (label, edge) in [("Left To Right", Edge::Right), ("Right To Left", Edge::Left), ("Top To Bottom", Edge::Bottom), ("Bottom To Top", Edge::Top)] {
+            for (label, edge) in [
+                ("Left To Right", Edge::Right),
+                ("Right To Left", Edge::Left),
+                ("Top To Bottom", Edge::Bottom),
+                ("Bottom To Top", Edge::Top),
+            ] {
                 if entry(ui, label, some, None) {
                     self.align_to_last_edge_as(edge, false, together);
                 }
@@ -799,7 +890,11 @@ impl App {
             self.group_selected();
         }
         let apart = self.can_ungroup();
-        let ungroup_tip = format!("{}\n{}", keys.text(Action::Ungroup), tf!("Each shape goes back on its own layer. {}: they stay on the group's layer.", keys.text(Action::UngroupStay)));
+        let ungroup_tip = format!(
+            "{}\n{}",
+            keys.text(Action::Ungroup),
+            tf!("Each shape goes back on its own layer. {}: they stay on the group's layer.", keys.text(Action::UngroupStay))
+        );
         if entry(ui, "Ungroup", apart, Some(ungroup_tip)) {
             self.ungroup_selected();
         }
@@ -807,7 +902,12 @@ impl App {
             self.ungroup_with(true, true);
         }
         let has_text = self.doc.vectors.iter().any(|v| self.selected.contains(&v.id) && matches!(v.prim, Prim::Text { .. }));
-        if entry(ui, "Convert Text to Curves", has_text, Some(format!("\n{}", tr("Letters become shapes whose points can be edited; the text can no longer be retyped.")))) {
+        if entry(
+            ui,
+            "Convert Text to Curves",
+            has_text,
+            Some(format!("\n{}", tr("Letters become shapes whose points can be edited; the text can no longer be retyped."))),
+        ) {
             self.text_to_curves();
         }
         ui.menu_button(tr("Pieces"), |ui| {
@@ -888,7 +988,12 @@ impl App {
             if ui.push_id(crate::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
                 self.open_turn_spin();
             }
-            if ui.push_id(crate::modeltools::TEXTURE_AREA_COMMAND, |ui| entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)).inner {
+            if ui
+                .push_id(crate::modeltools::TEXTURE_AREA_COMMAND, |ui| {
+                    entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
+                })
+                .inner
+            {
                 self.open_texture_area();
             }
             if ui.push_id(crate::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
@@ -900,10 +1005,18 @@ impl App {
                 self.bake_component();
             }
             let has_model = !self.doc.components.is_empty();
-            if ui.push_id(crate::modeltools::VISIBLE_MODEL_COMMAND, |ui| entry(ui, "Create Component from Visible Model", has_model, None)).inner {
+            if ui
+                .push_id(crate::modeltools::VISIBLE_MODEL_COMMAND, |ui| entry(ui, "Create Component from Visible Model", has_model, None))
+                .inner
+            {
                 self.component_from_visible_model();
             }
-            if ui.push_id(crate::modeltools::DRAFT_COMMAND, |ui| entry(ui, "Create Component with Draft from Visible Model", has_model, None)).inner {
+            if ui
+                .push_id(crate::modeltools::DRAFT_COMMAND, |ui| {
+                    entry(ui, "Create Component with Draft from Visible Model", has_model, None)
+                })
+                .inner
+            {
                 self.open_draft_model();
             }
             if ui.push_id(crate::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
@@ -912,7 +1025,12 @@ impl App {
             if ui.push_id(crate::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
                 self.open_slice_model();
             }
-            if ui.push_id(crate::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| entry(ui, "Create Component from Toolpath Preview", self.sim.is_some(), None)).inner {
+            if ui
+                .push_id(crate::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
+                    entry(ui, "Create Component from Toolpath Preview", self.sim.is_some(), None)
+                })
+                .inner
+            {
                 self.component_from_preview();
             }
         });
@@ -949,7 +1067,10 @@ impl App {
         if ui.push_id(crate::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
             self.split_component();
         }
-        if ui.push_id(crate::modeltools::BOUNDARY_COMMAND, |ui| entry(ui, "Create Vector Boundary Around Selected Components", comp, None)).inner {
+        if ui
+            .push_id(crate::modeltools::BOUNDARY_COMMAND, |ui| entry(ui, "Create Vector Boundary Around Selected Components", comp, None))
+            .inner
+        {
             self.boundary_around_component();
         }
         ui.separator();
@@ -1099,7 +1220,8 @@ impl App {
         ui.checkbox(&mut self.show_toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.show_constraints, tr("Show the drawing constraints"));
         ui.menu_button(tr("Guide Lines"), |ui| {
-            ui.checkbox(&mut self.show_guides, tr("Show Guides")).on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
+            ui.checkbox(&mut self.show_guides, tr("Show Guides"))
+                .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
             if entry(ui, "Add a Guide...", true, None) {
                 self.add_guide();
             }
@@ -1142,7 +1264,8 @@ impl App {
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
         ui.separator();
         if entry(ui, "Save Shaded Image", self.view3d, None) {
-            self.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+            self.save_preview =
+                crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
         }
         ui.separator();
         let keys = self.keys;
@@ -1216,7 +1339,8 @@ impl App {
         match crate::linuxmenu::install_in(data, &program, include_bytes!("../../release/burin.png")) {
             Ok(()) => {
                 crate::linuxmenu::refresh(data);
-                self.status = tr("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.").into();
+                self.status =
+                    tr("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.").into();
             }
             Err(e) => self.message = Some(e.to_string()),
         }
@@ -1417,7 +1541,12 @@ mod tests {
         // Every edge of a closed surface belongs to two triangles.
         let mut edges = std::collections::HashMap::<[[u32; 3]; 2], i32>::new();
         for t in bytes[84..].chunks(50) {
-            let p: Vec<[u32; 3]> = (0..3).map(|k| { let at = 12 + k * 12; [0, 4, 8].map(|o| u32::from_le_bytes(t[at + o..at + o + 4].try_into().unwrap())) }).collect();
+            let p: Vec<[u32; 3]> = (0..3)
+                .map(|k| {
+                    let at = 12 + k * 12;
+                    [0, 4, 8].map(|o| u32::from_le_bytes(t[at + o..at + o + 4].try_into().unwrap()))
+                })
+                .collect();
             for k in 0..3 {
                 let (a, b) = (p[k], p[(k + 1) % 3]);
                 *edges.entry(if a < b { [a, b] } else { [b, a] }).or_default() += 1;

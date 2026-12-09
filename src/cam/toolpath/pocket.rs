@@ -29,7 +29,9 @@ pub(super) fn pocket_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64
     // Each row runs down the middle of a band one stepover wide, so the first is half a step in.
     let first = -reach + step / 2.0;
     let start = [c[0] + first * normal[0] - reach * dir[0], c[1] + first * normal[1] - reach * dir[1]];
-    (0..=((reach * 2.0 / step) as usize)).map(|i| ([start[0] + normal[0] * step * i as f64, start[1] + normal[1] * step * i as f64], dir, reach * 2.0)).collect()
+    (0..=((reach * 2.0 / step) as usize))
+        .map(|i| ([start[0] + normal[0] * step * i as f64, start[1] + normal[1] * step * i as f64], dir, reach * 2.0))
+        .collect()
 }
 
 /// How much short of the distance from the walls raster rows may go, in cells of the pocket's distance
@@ -96,10 +98,20 @@ pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)>
 /// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
 /// down a slope along its first row and back, instead of straight down.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn cut_rows(e: &mut Emit, rows: Vec<(P, P, f64)>, sample: f64, z: f64, edges: &[Vec<P>], inside: &dyn Fn(f64, f64) -> bool, exact: bool, ramp: Option<(f64, f64)>) {
+pub(super) fn cut_rows(
+    e: &mut Emit,
+    rows: Vec<(P, P, f64)>,
+    sample: f64,
+    z: f64,
+    edges: &[Vec<P>],
+    inside: &dyn Fn(f64, f64) -> bool,
+    exact: bool,
+    ramp: Option<(f64, f64)>,
+) {
     // The stretches of each row, in the row's own direction: where it crosses the edges when
     // these are exact offsets, else sampled.
-    let rows: Vec<Vec<(P, P)>> = rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
+    let rows: Vec<Vec<(P, P)>> =
+        rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
     let edge = Edge::new(edges, rows.iter().flatten().flat_map(|(a, b)| [*a, *b]), 2.0 * sample);
     let mut done: Vec<Vec<bool>> = rows.iter().map(|r| vec![false; r.len()]).collect();
     let mut forward = true;
@@ -137,9 +149,11 @@ pub(super) fn cut_rows(e: &mut Emit, rows: Vec<(P, P, f64)>, sample: f64, z: f64
             forward = !forward;
             // The next row's stretch reached along the edge from here, with no other row end on the way.
             let Some(next) = rows.get(r + 1) else { break };
-            let found = next.iter().enumerate().filter(|(j, _)| !done[r + 1][*j]).find_map(|(j, (a, b))| {
-                [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w)))
-            });
+            let found = next
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| !done[r + 1][*j])
+                .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))));
             let Some((j, s, t, w)) = found else { break };
             r += 1;
             k = j;
@@ -253,7 +267,6 @@ pub const RING_LINK_STEPS: f64 = 1.001;
 /// (it was 25%: those circles went uncut).
 pub const TINY_RING_SHARE: f64 = 0.02;
 
-
 /// A loop just inside an outline drawn onto the shape's middle line: each point climbs straight
 /// in, away from the outline, and stops where its way turns, on the middle line, so the points
 /// near a corner land along the line into that corner instead of sliding on to the deepest part.
@@ -270,7 +283,11 @@ pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec
         let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
         let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
         let len = gx.hypot(gy);
-        if len > 1e-12 { [gx / len, gy / len] } else { [0.0, 0.0] }
+        if len > 1e-12 {
+            [gx / len, gy / len]
+        } else {
+            [0.0, 0.0]
+        }
     };
     let pace = field.cell * 0.25;
     let turned = MIDDLE_TURN_DEGREES.to_radians().cos();
@@ -279,7 +296,10 @@ pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec
     let sharp = |k: usize| {
         let (a, p, b) = (ring[(k + m - 1) % m], ring[k], ring[(k + 1) % m]);
         let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
-        keep_sharp && u[0].hypot(u[1]) > 1e-9 && v[0].hypot(v[1]) > 1e-9 && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
+        keep_sharp
+            && u[0].hypot(u[1]) > 1e-9
+            && v[0].hypot(v[1]) > 1e-9
+            && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
     };
     let mut dense: Vec<(P, bool)> = Vec::with_capacity(ring.len());
     for k in 0..m {
@@ -324,7 +344,6 @@ pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec
 /// How far the way in may turn before a point counts as on the middle line.
 pub(super) const MIDDLE_TURN_DEGREES: f64 = 25.0;
 
-
 /// Whether the field is higher inside this level's loop than on it: a loop round a part of the
 /// pocket, not round a hole in it.
 pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
@@ -334,7 +353,11 @@ pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     let d = field.cell * 0.5;
     let around = [Path::closed(ring.to_vec())];
-    [1.0, -1.0].iter().map(|s| [mid[0] - dy / len * d * s, mid[1] + dx / len * d * s]).find(|q| inside_even_odd(around.iter(), *q)).is_some_and(|q| field.sample(q[0], q[1]) > level)
+    [1.0, -1.0]
+        .iter()
+        .map(|s| [mid[0] - dy / len * d * s, mid[1] + dx / len * d * s])
+        .find(|q| inside_even_odd(around.iter(), *q))
+        .is_some_and(|q| field.sample(q[0], q[1]) > level)
 }
 
 /// How much of the way on, in stepovers, is left out at each end when looking for crossings
@@ -449,7 +472,16 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
             // other CAM programs' rest machining does. Both tools are worked out in one go.
             if let Some(big) = &op.last_clearance() {
                 let big_r = big.dia / 2.0;
-                let rest = spots.get_or_insert_with(|| leftovers_after(&field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..], Some((big_r, big_r + op.allowance))));
+                let rest = spots.get_or_insert_with(|| {
+                    leftovers_after(
+                        &field,
+                        op.tool.dia / 2.0,
+                        radius,
+                        op.allowance,
+                        &e.moves[cut_from..],
+                        Some((big_r, big_r + op.allowance)),
+                    )
+                });
                 e.retract();
                 cut_spots(e, rest, *z, &field, radius);
             }
@@ -592,7 +624,8 @@ impl Rings<'_> {
                 let closest = |ks: &mut dyn Iterator<Item = usize>| ks.min_by(|a, b| far(&pts[*a]).total_cmp(&far(&pts[*b])));
                 // A node only where the tool still goes on to it without lifting.
                 let goes_on = |k: usize| !matches!(link, Link::Near) || far(&pts[k]) <= self.step * RING_LINK_STEPS;
-                let reachable = closest(&mut candidates.iter().copied().filter(|k| node(*k) && goes_on(*k))).or_else(|| closest(&mut candidates.iter().copied()));
+                let reachable = closest(&mut candidates.iter().copied().filter(|k| node(*k) && goes_on(*k)))
+                    .or_else(|| closest(&mut candidates.iter().copied()));
                 pts.rotate_left(reachable.unwrap_or(nearest));
             }
         }
@@ -608,7 +641,8 @@ impl Rings<'_> {
             let steps = ((across / self.field.cell).ceil() as usize).max(1);
             (0..=steps).all(|k| {
                 let t = k as f64 / steps as f64;
-                self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t) >= self.radius - self.field.cell * 0.5
+                self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t)
+                    >= self.radius - self.field.cell * 0.5
             })
         };
         // Starting the next depth down: the depth above has just been cleared, so a way that stays
@@ -618,7 +652,8 @@ impl Rings<'_> {
             (last[2] - at_z).abs() < 1e-9
                 && (0..=steps).all(|k| {
                     let t = k as f64 / steps as f64;
-                    self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t) >= self.radius - self.field.cell * 0.5
+                    self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t)
+                        >= self.radius - self.field.cell * 0.5
                 })
         };
         let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + 1e-9 && clear_way(from);
@@ -657,7 +692,8 @@ impl Rings<'_> {
     /// after one of its own, so the tool goes on from the last child to its parent and lifts only to
     /// start another branch, as rings chain from parent to child.
     fn ring_tree(&self, e: &mut Emit, levels: &[f64], z: f64, from: f64) {
-        let mut rings: Vec<Vec<Vec<P>>> = levels.iter().map(|l| area_contours(self.field, *l, toolpath_tolerance(self.op), self.exact)).collect();
+        let mut rings: Vec<Vec<Vec<P>>> =
+            levels.iter().map(|l| area_contours(self.field, *l, toolpath_tolerance(self.op), self.exact)).collect();
         // Each ring after the first reaches into its sharp corners, out to where the ring before
         // stopped clearing (saved jobs: ears 1.96 mm long at the corners of a slot's second ring
         // with a 94% stepover, their tips 3.18 from the walls, the first ring's level and the
@@ -673,14 +709,23 @@ impl Rings<'_> {
                 }
                 // The middle line's branch into a corner, where it bends (a corner meeting a round
                 // end): the sharp corners of the exact offsets at levels between, outermost last.
-                let between: Vec<Vec<Vec<P>>> = (1..=EAR_LEVELS).map(|j| {
-                    let level = levels[i] - (levels[i] - target) * j as f64 / EAR_LEVELS as f64;
-                    let engine = tolerance * OFFSET_TOLERANCE_SHARE;
-                    crate::solid::shrunk(loops, level, (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5))
-                }).collect();
+                let between: Vec<Vec<Vec<P>>> = (1..=EAR_LEVELS)
+                    .map(|j| {
+                        let level = levels[i] - (levels[i] - target) * j as f64 / EAR_LEVELS as f64;
+                        let engine = tolerance * OFFSET_TOLERANCE_SHARE;
+                        crate::solid::shrunk(loops, level, (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5))
+                    })
+                    .collect();
                 let mut pieces = leftover_pieces(self.field, loops, levels[i - 1], levels[i], self.op.tool.dia / 2.0, tolerance);
                 for r in rings[i].iter_mut() {
-                    *r = with_corner_ears(std::mem::take(r), levels[i] - target, &between, &mut pieces, self.op.tool.dia / 2.0 + self.field.cell, self.field.cell);
+                    *r = with_corner_ears(
+                        std::mem::take(r),
+                        levels[i] - target,
+                        &between,
+                        &mut pieces,
+                        self.op.tool.dia / 2.0 + self.field.cell,
+                        self.field.cell,
+                    );
                 }
                 leftovers[i] = pieces;
             }
@@ -708,7 +753,9 @@ impl Rings<'_> {
                     // No next ring inside it, nor round it (with a stepover under the tool's
                     // radius the next ring lies between this one and the loop, and clears it).
                     rings.get(i + 1).is_none_or(|next| {
-                        !next.iter().any(|n| inside_even_odd(around.iter(), n[0]) || inside_even_odd(std::iter::once(&Path::closed(n.clone())), l[0]))
+                        !next.iter().any(|n| {
+                            inside_even_odd(around.iter(), n[0]) || inside_even_odd(std::iter::once(&Path::closed(n.clone())), l[0])
+                        })
                     })
                 })
                 .collect();
@@ -718,7 +765,13 @@ impl Rings<'_> {
                     // Into the corners too, as the saved jobs' strokes do: the loop's corners lie on the
                     // middle line's branches into the corners, where the ring before stops
                     // clearing (its level and the tool's radius in), and stay there.
-                    without_repeats(crate::geom::simplify_loop(&middle_line_of(self.field, l, self.exact.is_some()), self.field.cell * STROKE_THIN_CELLS), self.field.cell)
+                    without_repeats(
+                        crate::geom::simplify_loop(
+                            &middle_line_of(self.field, l, self.exact.is_some()),
+                            self.field.cell * STROKE_THIN_CELLS,
+                        ),
+                        self.field.cell,
+                    )
                 })
                 .collect();
             // Where there is a next ring: the pieces the ring before leaves and the next ring's
@@ -754,7 +807,11 @@ impl Rings<'_> {
                 let gap = |k: &usize| rings[i - 1][*k].iter().map(|q| (q[0] - p[0]).hypot(q[1] - p[1])).fold(f64::MAX, f64::min);
                 let turn = signed_area(ring) > 0.0;
                 let all = (0..rings[i - 1].len()).filter(|k| !is_stroke(i - 1, *k));
-                let parent = all.clone().filter(|k| turns[*k] == turn).min_by(|a, b| gap(a).total_cmp(&gap(b))).or_else(|| all.min_by(|a, b| gap(a).total_cmp(&gap(b))));
+                let parent = all
+                    .clone()
+                    .filter(|k| turns[*k] == turn)
+                    .min_by(|a, b| gap(a).total_cmp(&gap(b)))
+                    .or_else(|| all.min_by(|a, b| gap(a).total_cmp(&gap(b))));
                 if let Some(k) = parent {
                     if is_stroke(i, j) {
                         after[i - 1][k].push(j);
@@ -780,7 +837,11 @@ impl Rings<'_> {
         let mut starts: Vec<Vec<P>> = rings.iter().map(|r| vec![[0.0, 0.0]; r.len()]).collect();
         for (j, ring) in top.iter().enumerate() {
             let line = Path::closed(ring.clone());
-            let target = shape_starts.iter().copied().min_by(|a, b| distance_to_path(*a, &line).total_cmp(&distance_to_path(*b, &line))).unwrap_or(ring[0]);
+            let target = shape_starts
+                .iter()
+                .copied()
+                .min_by(|a, b| distance_to_path(*a, &line).total_cmp(&distance_to_path(*b, &line)))
+                .unwrap_or(ring[0]);
             starts[0][j] = nearest_point(ring, target);
         }
         for i in 0..rings.len().saturating_sub(1) {
@@ -804,7 +865,10 @@ impl Rings<'_> {
                     // What the way on mustn't cross: this ring and its own inner rings, the last of
                     // which was just cut (the two rings and the outer one's
                     // other inner rings are looked at).
-                    let walls: Vec<&[P]> = std::iter::once(&rings[i][j]).chain(children[i][j].iter().map(|c| &rings[i + 1][*c])).map(|w| w.as_slice()).collect();
+                    let walls: Vec<&[P]> = std::iter::once(&rings[i][j])
+                        .chain(children[i][j].iter().map(|c| &rings[i + 1][*c]))
+                        .map(|w| w.as_slice())
+                        .collect();
                     // Only a parent's last child goes on into it (no next sibling,
                     // the parent not taken yet, both closed and turning the same way). A ring
                     // with a stroke along its middle has that stroke as its last child, so its
@@ -832,7 +896,8 @@ impl Rings<'_> {
                     // 3.6 mm holes with a 3.175 mm tool: a circle of 0.21 mm at each depth).
                     let tiny = i > 0
                         && children[i][j].is_empty()
-                        && crate::geom::bbox(std::iter::once(&Path::closed(rings[i][j].clone()))).is_some_and(|(lo, hi)| (hi[0] - lo[0]).max(hi[1] - lo[1]) < TINY_RING_SHARE * self.op.tool.dia);
+                        && crate::geom::bbox(std::iter::once(&Path::closed(rings[i][j].clone())))
+                            .is_some_and(|(lo, hi)| (hi[0] - lo[0]).max(hi[1] - lo[1]) < TINY_RING_SHARE * self.op.tool.dia);
                     if !tiny {
                         // Only the first ring of a branch starts on the side of the shape's start;
                         // every ring after it starts where the tool is.
@@ -862,7 +927,6 @@ fn nearest_of(e: &Emit, rings: &[&Vec<P>]) -> usize {
     let near = |pts: &Vec<P>| pts.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
     (0..rings.len()).min_by(|a, b| near(rings[*a]).total_cmp(&near(rings[*b]))).unwrap_or(0)
 }
-
 
 /// Where the tool has to go to clear what the given moves left in a pocket: the middle of a bend or
 /// a point, say, too far from any pass. A spot the tool can't reach without cutting into a wall is
@@ -941,10 +1005,12 @@ pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64
     };
     let bite = |material: &Vec<bool>, p: P| -> usize {
         let (fx, fy) = index(p);
-        disc.iter().filter(|(dx, dy)| {
-            let (x, y) = (fx + dx, fy + dy);
-            x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && material[y as usize * nx + x as usize]
-        }).count()
+        disc.iter()
+            .filter(|(dx, dy)| {
+                let (x, y) = (fx + dx, fy + dy);
+                x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && material[y as usize * nx + x as usize]
+            })
+            .count()
     };
     let clear = |material: &mut Vec<bool>, left: &mut usize, p: P| {
         let (fx, fy) = index(p);
@@ -1161,7 +1227,14 @@ pub(super) fn squared_distances(marked: &[bool], nx: usize, ny: usize) -> Vec<f6
 /// The same, after a larger tool has cleared all it could: `cleared` is its radius and how far
 /// from the walls its centre may go. Whatever lies within its radius of a place its centre reaches
 /// is taken as gone; what's left (corners and slots too narrow for it) is what this tool clears.
-pub(super) fn leftovers_after(field: &Field, tool: f64, centre_at: f64, allowance: f64, moves: &[Move], cleared: Option<(f64, f64)>) -> Vec<P> {
+pub(super) fn leftovers_after(
+    field: &Field,
+    tool: f64,
+    centre_at: f64,
+    allowance: f64,
+    moves: &[Move],
+    cleared: Option<(f64, f64)>,
+) -> Vec<P> {
     let cell = field.cell.max(tool / 24.0);
     let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
     let (nx, ny) = ((width / cell) as usize + 1, (height / cell) as usize + 1);
@@ -1169,13 +1242,18 @@ pub(super) fn leftovers_after(field: &Field, tool: f64, centre_at: f64, allowanc
     // A touch of leeway, or the very edge of every pass would count as left behind.
     let reach = tool + cell * 0.15;
     let cells = (reach / cell).ceil() as i64 + 1;
-    let disc: Vec<(i64, i64)> = (-cells..=cells).flat_map(|y| (-cells..=cells).map(move |x| (x, y))).filter(|(x, y)| ((x * x + y * y) as f64).sqrt() * cell <= reach + cell * 1.5).collect();
+    let disc: Vec<(i64, i64)> = (-cells..=cells)
+        .flat_map(|y| (-cells..=cells).map(move |x| (x, y)))
+        .filter(|(x, y)| ((x * x + y * y) as f64).sqrt() * cell <= reach + cell * 1.5)
+        .collect();
     let mut covered = vec![false; nx * ny];
     if let Some((big, big_at)) = cleared {
-        let reached: Vec<bool> = (0..nx * ny).map(|i| {
-            let p = at(i % nx, i / nx);
-            field.sample(p[0], p[1]) >= big_at
-        }).collect();
+        let reached: Vec<bool> = (0..nx * ny)
+            .map(|i| {
+                let p = at(i % nx, i / nx);
+                field.sample(p[0], p[1]) >= big_at
+            })
+            .collect();
         if reached.iter().any(|r| *r) {
             let d = squared_distances(&reached, nx, ny);
             let limit = (big / cell) * (big / cell);
@@ -1300,12 +1378,18 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
     let mut missed = Vec::new();
     for (_, mut row) in rows {
         // From one end: the spot furthest from the first, then on to the nearest each time.
-        let far_from = |p: P, row: &[P]| (0..row.len()).max_by(|a, b| (row[*a][0] - p[0]).hypot(row[*a][1] - p[1]).total_cmp(&(row[*b][0] - p[0]).hypot(row[*b][1] - p[1]))).unwrap_or(0);
+        let far_from = |p: P, row: &[P]| {
+            (0..row.len())
+                .max_by(|a, b| (row[*a][0] - p[0]).hypot(row[*a][1] - p[1]).total_cmp(&(row[*b][0] - p[0]).hypot(row[*b][1] - p[1])))
+                .unwrap_or(0)
+        };
         let first = far_from(row[0], &row);
         let mut order = vec![row.swap_remove(first)];
         while !row.is_empty() {
             let at = order[order.len() - 1];
-            let next = (0..row.len()).min_by(|a, b| (row[*a][0] - at[0]).hypot(row[*a][1] - at[1]).total_cmp(&(row[*b][0] - at[0]).hypot(row[*b][1] - at[1]))).unwrap_or(0);
+            let next = (0..row.len())
+                .min_by(|a, b| (row[*a][0] - at[0]).hypot(row[*a][1] - at[1]).total_cmp(&(row[*b][0] - at[0]).hypot(row[*b][1] - at[1])))
+                .unwrap_or(0);
             order.push(row.swap_remove(next));
         }
         let joined = order.windows(2).all(|w| clear(w[0], w[1]));
@@ -1433,7 +1517,16 @@ pub(super) fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<
             return Some(chain);
         }
         let (x, y) = ((i % nx) as i64, (i / nx) as i64);
-        for (dx, dy, step) in [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, std::f32::consts::SQRT_2), (1, -1, std::f32::consts::SQRT_2), (-1, 1, std::f32::consts::SQRT_2), (-1, -1, std::f32::consts::SQRT_2)] {
+        for (dx, dy, step) in [
+            (1, 0, 1.0),
+            (-1, 0, 1.0),
+            (0, 1, 1.0),
+            (0, -1, 1.0),
+            (1, 1, std::f32::consts::SQRT_2),
+            (1, -1, std::f32::consts::SQRT_2),
+            (-1, 1, std::f32::consts::SQRT_2),
+            (-1, -1, std::f32::consts::SQRT_2),
+        ] {
             let (a, b) = (x + dx, y + dy);
             if a < 0 || b < 0 || a >= nx as i64 || b >= ny as i64 {
                 continue;

@@ -12,7 +12,6 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 use std::collections::HashMap;
 
-
 /// A flat face: its height, its loops (outline then holes, seen from above) and which way it faces.
 pub struct Flat {
     pub z: f64,
@@ -138,7 +137,8 @@ fn drop_spikes(l: Vec<P>) -> Vec<P> {
 
 fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
     let thin = |part: &[P]| {
-        let perimeter: f64 = (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
+        let perimeter: f64 =
+            (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
         part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(1e-12) <= SNAP * 10.0
     };
     let mut out: Vec<P> = Vec::with_capacity(l.len());
@@ -167,7 +167,8 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
     let part = loops_of(outline);
     let bottom = -thickness;
     let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - 1e-6).map(|r| &r.region));
-    let base = if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
+    let base =
+        if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
     if base.is_empty() {
         return None;
     }
@@ -182,8 +183,13 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
     // Each slab: the part less everything cut deeper than its top; each inside the one below.
     let slabs: Vec<Shapes> = (0..levels.len())
         .map(|j| {
-            let deeper: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth > -levels[j] + 1e-6 && r.depth < thickness - 1e-6).map(|r| &r.region));
-            if deeper.is_empty() { base.clone() } else { overlay(&loops_of(&base), &deeper, OverlayRule::Difference) }
+            let deeper: Vec<Vec<P>> =
+                union_all(removals.iter().filter(|r| r.depth > -levels[j] + 1e-6 && r.depth < thickness - 1e-6).map(|r| &r.region));
+            if deeper.is_empty() {
+                base.clone()
+            } else {
+                overlay(&loops_of(&base), &deeper, OverlayRule::Difference)
+            }
         })
         .collect();
     // The faces: each slab's top less the slab above it, and the underside.
@@ -241,7 +247,8 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
                         // A loop narrower on average than a few grid steps is a sliver left
                         // between two edges that are one, not a face.
                         .filter(|l| {
-                            let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
+                            let perimeter: f64 =
+                                (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
                             l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter.max(1e-12) > SNAP * 10.0
                         })
                         .collect();
@@ -260,7 +267,9 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
             corners.push(*p);
         }
     }
-    let (lo, hi) = corners.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
+    let (lo, hi) = corners
+        .iter()
+        .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
     let bucket = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / (corners.len() as f64).sqrt().max(1.0)).max(SNAP * 100.0);
     let cell = |p: P| (((p[0] - lo[0]) / bucket).floor() as i64, ((p[1] - lo[1]) / bucket).floor() as i64);
     let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
@@ -330,7 +339,11 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
                 .filter(|r| r.len() >= 3)
                 .map(|full| {
                     let full: Vec<P> = full.into_iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
-                    if *up { full } else { full.into_iter().rev().collect() }
+                    if *up {
+                        full
+                    } else {
+                        full.into_iter().rev().collect()
+                    }
                 })
                 .collect();
             if !loops.is_empty() {
@@ -408,7 +421,12 @@ pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
         let c = circle_through(at(from), at(from + edges / 2), at(from + edges))?;
         let chord = (at(from + edges)[0] - at(from)[0]).hypot(at(from + edges)[1] - at(from)[1]).min(2.0 * c.r);
         let sagitta = c.r - (c.r * c.r - chord * chord / 4.0).max(0.0).sqrt();
-        (sane(&c) && sagitta > tol * 2.0 && (0..=edges).all(|k| on(&c, at(from + k))) && (0..edges).all(|k| short(&c, from + k)) && one_way(from, edges)).then_some(c)
+        (sane(&c)
+            && sagitta > tol * 2.0
+            && (0..=edges).all(|k| on(&c, at(from + k)))
+            && (0..edges).all(|k| short(&c, from + k))
+            && one_way(from, edges))
+        .then_some(c)
     };
     // From a place no arc runs through, each arc as long as it goes.
     let start = (0..n).find(|i| fits(*i, ARC_LEAST_EDGES).is_none()).unwrap_or(0);
@@ -420,7 +438,11 @@ pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
         };
         let sign = turn(start + i).signum();
         let mut edges = ARC_LEAST_EDGES;
-        while i + edges < n && on(&c, at(start + i + edges + 1)) && short(&c, start + i + edges) && turn(start + i + edges - 1).signum() == sign {
+        while i + edges < n
+            && on(&c, at(start + i + edges + 1))
+            && short(&c, start + i + edges)
+            && turn(start + i + edges - 1).signum() == sign
+        {
             edges += 1;
         }
         let c = fits(start + i, edges).unwrap_or(c);
@@ -447,7 +469,11 @@ fn k3(p: [f64; 3]) -> K3 {
     p.map(|v| (v * 1e6).round() as i64)
 }
 fn edge_key(a: K2, b: K2) -> (K2, K2) {
-    if a < b { (a, b) } else { (b, a) }
+    if a < b {
+        (a, b)
+    } else {
+        (b, a)
+    }
 }
 
 /// Which circle each edge of the part runs along, and where edges end: an arc of the drawing is
@@ -464,7 +490,8 @@ struct Arcs {
 /// The walls with those standing one on the other merged into one, where no face meets them in
 /// between: a hole through a part with a pocket is one wall from top to bottom, as drawn.
 fn stacked(solid: &Solid) -> Vec<Ring> {
-    let at_faces: std::collections::HashSet<(i64, K2)> = solid.flats.iter().flat_map(|f| f.loops.iter().flatten().map(move |p| (kz(f.z), k2(*p)))).collect();
+    let at_faces: std::collections::HashSet<(i64, K2)> =
+        solid.flats.iter().flat_map(|f| f.loops.iter().flatten().map(move |p| (kz(f.z), k2(*p)))).collect();
     let mut rings: Vec<Option<Ring>> = solid.rings.iter().cloned().map(Some).collect();
     let sign = |r: &Ring| {
         let mut keys: Vec<K2> = r.pts.iter().map(|p| k2(*p)).collect();
@@ -498,7 +525,10 @@ impl Arcs {
             let n = ring.pts.len();
             for (k, c) in ring_arcs(&ring.pts, tol).into_iter().enumerate() {
                 let Some(c) = c else { continue };
-                let id = match circles.iter().position(|d| (d.c[0] - c.c[0]).hypot(d.c[1] - c.c[1]) <= tol * 2.0 && (d.r - c.r).abs() <= tol * 2.0) {
+                let id = match circles
+                    .iter()
+                    .position(|d| (d.c[0] - c.c[0]).hypot(d.c[1] - c.c[1]) <= tol * 2.0 && (d.r - c.r).abs() <= tol * 2.0)
+                {
                     Some(id) => id,
                     None => {
                         circles.push(c);
@@ -579,7 +609,8 @@ impl Arcs {
                 if moved.contains_key(&v) {
                     continue;
                 }
-                let circle = on.get(&edge_key(v, k2(ring.pts[(i + 1) % n]))).or_else(|| on.get(&edge_key(k2(ring.pts[(i + n - 1) % n]), v)));
+                let circle =
+                    on.get(&edge_key(v, k2(ring.pts[(i + 1) % n]))).or_else(|| on.get(&edge_key(k2(ring.pts[(i + n - 1) % n]), v)));
                 if let Some(&c) = circle {
                     let c = circles[c];
                     let (dx, dy) = (p[0] - c.c[0], p[1] - c.c[1]);
@@ -681,7 +712,10 @@ impl Writer {
         (e, true)
     }
     fn bound(&mut self, edges: &[(usize, bool)], outer: bool) -> usize {
-        let oriented: Vec<String> = edges.iter().map(|(e, way)| format!("#{}", self.add(format!("ORIENTED_EDGE('',*,*,#{e},{})", if *way { ".T." } else { ".F." })))).collect();
+        let oriented: Vec<String> = edges
+            .iter()
+            .map(|(e, way)| format!("#{}", self.add(format!("ORIENTED_EDGE('',*,*,#{e},{})", if *way { ".T." } else { ".F." }))))
+            .collect();
         let lp = self.add(format!("EDGE_LOOP('',({}))", oriented.join(",")));
         self.add(format!("{}('',#{lp},.T.)", if outer { "FACE_OUTER_BOUND" } else { "FACE_BOUND" }))
     }
@@ -730,12 +764,7 @@ fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
             let top: Vec<[f64; 3]> = pts.iter().rev().map(|p| lift(*p, ring.top)).collect();
             let circle = c.map(|c| (c, arcs.circles[c]));
             let (a, b) = (low[0], low[low.len() - 1]);
-            let edges = [
-                w.edge(&low, circle),
-                w.edge(&[b, top[0]], None),
-                w.edge(&top, circle),
-                w.edge(&[top[top.len() - 1], a], None),
-            ];
+            let edges = [w.edge(&low, circle), w.edge(&[b, top[0]], None), w.edge(&top, circle), w.edge(&[top[top.len() - 1], a], None)];
             let bound = w.bound(&edges, true);
             let (dx, dy) = (low[1][0] - a[0], low[1][1] - a[1]);
             let face = match circle {

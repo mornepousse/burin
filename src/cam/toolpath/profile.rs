@@ -7,9 +7,13 @@ use super::*;
 pub(super) enum Stage {
     Whole,
     /// Stays at depth at the end if the finish follows without a lift.
-    Rough { stay_down: bool },
+    Rough {
+        stay_down: bool,
+    },
     /// Linked: comes straight across from the rough loop at depth.
-    Finish { linked: bool },
+    Finish {
+        linked: bool,
+    },
 }
 
 pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
@@ -43,14 +47,23 @@ pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
     };
     // Square corners are worked out shape by shape, which only suits shapes not inside each other.
     let closed: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();
-    let separate = closed.iter().enumerate().all(|(i, p)| closed.iter().enumerate().all(|(j, q)| i == j || !inside_even_odd(std::slice::from_ref(*q), p.pts[0])));
+    let separate = closed
+        .iter()
+        .enumerate()
+        .all(|(i, p)| closed.iter().enumerate().all(|(j, q)| i == j || !inside_even_odd(std::slice::from_ref(*q), p.pts[0])));
     let sharp = op.sharp_corners && side == Side::Outside && separate;
     let keep_click_order = op.order == Order::AsDrawn || op.order_choices.is_some_and(|c| c.selection);
-    let source = |l: &[P]| (0..op.paths.len()).min_by(|a, b| distance_to_path(l[0], &op.paths[*a]).total_cmp(&distance_to_path(l[0], &op.paths[*b]))).unwrap_or(0);
+    let source = |l: &[P]| {
+        (0..op.paths.len())
+            .min_by(|a, b| distance_to_path(l[0], &op.paths[*a]).total_cmp(&distance_to_path(l[0], &op.paths[*b])))
+            .unwrap_or(0)
+    };
     let loops_at = |off: f64| -> Vec<(Vec<P>, bool)> {
         let mut out = Vec::new();
         // A square corner in a notch narrower than the tool, or by a close neighbour, would cut into the part.
-        let square: Option<Vec<Vec<P>>> = sharp.then(|| closed.iter().map(|p| sharp_offset(p, off)).collect::<Vec<_>>()).filter(|loops| loops.iter().all(|l| stays_clear(l, &op.paths, off)));
+        let square: Option<Vec<Vec<P>>> = sharp
+            .then(|| closed.iter().map(|p| sharp_offset(p, off)).collect::<Vec<_>>())
+            .filter(|loops| loops.iter().all(|l| stays_clear(l, &op.paths, off)));
         match side {
             Side::Outside if square.is_some() => {
                 out.extend(square.unwrap_or_default().into_iter().map(|l| (oriented(l, !op.climb), true)));
@@ -239,10 +252,17 @@ impl Passes<'_> {
                     let signed_turn = |k: usize| -> Option<f64> {
                         let (a, b, c) = (pts.get(k.checked_sub(1)?)?, pts.get(k)?, pts.get(k + 1)?);
                         let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                        (u[0].hypot(u[1]) > 1e-9 && v[0].hypot(v[1]) > 1e-9).then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
+                        (u[0].hypot(u[1]) > 1e-9 && v[0].hypot(v[1]) > 1e-9)
+                            .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
                     };
                     let on_arc = match (signed_turn(1), signed_turn(2)) {
-                        (Some(t1), Some(t2)) if t1.abs() > 0.5f64.to_radians() && t1.abs() < 45f64.to_radians() && (t1 - t2).abs() < 0.2 * t1.abs() + 0.5f64.to_radians() => Some(t1),
+                        (Some(t1), Some(t2))
+                            if t1.abs() > 0.5f64.to_radians()
+                                && t1.abs() < 45f64.to_radians()
+                                && (t1 - t2).abs() < 0.2 * t1.abs() + 0.5f64.to_radians() =>
+                        {
+                            Some(t1)
+                        }
                         _ => None,
                     }
                     // Only on a whole circle: every point turns the same way, by about the same.
@@ -252,11 +272,14 @@ impl Passes<'_> {
                             .filter_map(|k| {
                                 let (a, b, c) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
                                 let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                                (u[0].hypot(u[1]) > 1e-6 && v[0].hypot(v[1]) > 1e-6).then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
+                                (u[0].hypot(u[1]) > 1e-6 && v[0].hypot(v[1]) > 1e-6)
+                                    .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
                             })
                             .collect();
                         let whole: f64 = turns.iter().sum();
-                        n >= 6 && (whole.abs() - std::f64::consts::TAU).abs() < 0.05 && turns.iter().all(|t| t.signum() == t1.signum() && t.abs() < 2.0 * t1.abs() + 1f64.to_radians())
+                        n >= 6
+                            && (whole.abs() - std::f64::consts::TAU).abs() < 0.05
+                            && turns.iter().all(|t| t.signum() == t1.signum() && t.abs() < 2.0 * t1.abs() + 1f64.to_radians())
                     });
                     if ahead[0] * behind[0] + ahead[1] * behind[1] > 20f64.to_radians().cos() {
                         across
@@ -264,7 +287,8 @@ impl Passes<'_> {
                         // On an arc of radius R, chords of lengths l0 and l1 turn (l0 + l1) / 2R
                         // from one to the next, and the first lies l0 / 2R off the tangent.
                         let d = unit_dir(pts[0], pts[1]);
-                        let (l0, l1) = ((pts[1][0] - pts[0][0]).hypot(pts[1][1] - pts[0][1]), (pts[2][0] - pts[1][0]).hypot(pts[2][1] - pts[1][1]));
+                        let (l0, l1) =
+                            ((pts[1][0] - pts[0][0]).hypot(pts[1][1] - pts[0][1]), (pts[2][0] - pts[1][0]).hypot(pts[2][1] - pts[1][1]));
                         let back = t * l0 / (l0 + l1).max(1e-12);
                         let (c, s) = ((-back).cos(), (-back).sin());
                         [d[0] * c - d[1] * s, d[0] * s + d[1] * c]
@@ -290,7 +314,11 @@ impl Passes<'_> {
                 let tab_z = (self.op.tabs && closed && *z < self.tab_top).then_some(self.tab_top);
                 // Moves added at full depth near the start must stop short of the first tab.
                 let before_tab = match tab_z {
-                    Some(_) if tabs_wanted(self.op) => tab_spans(&pts, total, self.op, shift).into_iter().filter(|(_, b)| *b > 0.0).map(|(a, _)| a.max(0.0)).fold(f64::MAX, f64::min),
+                    Some(_) if tabs_wanted(self.op) => tab_spans(&pts, total, self.op, shift)
+                        .into_iter()
+                        .filter(|(_, b)| *b > 0.0)
+                        .map(|(a, _)| a.max(0.0))
+                        .fold(f64::MAX, f64::min),
                     _ => f64::MAX,
                 };
                 let depth = (previous - *z).abs();
@@ -303,7 +331,11 @@ impl Passes<'_> {
                 let lead_z = if ramp_on_lead || (wants_ramp && has_lead) { previous } else { *z };
                 let plunge_z = if zigzag { previous } else { ramp_from.unwrap_or(lead_z) };
                 // A loop that starts on a tab comes down only to the tab's top there.
-                let on_tab = closed && !has_lead && tab_z.is_some() && tabs_wanted(self.op) && tab_spans(&pts, total, self.op, shift).iter().any(|(a, b)| *a < 0.0 && *b > 0.0);
+                let on_tab = closed
+                    && !has_lead
+                    && tab_z.is_some()
+                    && tabs_wanted(self.op)
+                    && tab_spans(&pts, total, self.op, shift).iter().any(|(a, b)| *a < 0.0 && *b > 0.0);
                 let plunge_z = if on_tab { plunge_z.max(self.tab_top) } else { plunge_z };
                 if has_lead {
                     e.go_to(lead_in[0][0], lead_in[0][1], plunge_z);
@@ -320,7 +352,13 @@ impl Passes<'_> {
                     }
                     let count = lead_in.len();
                     for (k, q) in lead_in.iter().enumerate().skip(1) {
-                        let h = if zig_on_lead { *z } else if ramp_on_lead { previous + (*z - previous) * k as f64 / count as f64 } else { plunge_z };
+                        let h = if zig_on_lead {
+                            *z
+                        } else if ramp_on_lead {
+                            previous + (*z - previous) * k as f64 / count as f64
+                        } else {
+                            plunge_z
+                        };
                         e.feed(q[0], q[1], h);
                     }
                     e.feed(pts[0][0], pts[0][1], if ramp_on_lead { *z } else { plunge_z });

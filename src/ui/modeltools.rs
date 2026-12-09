@@ -376,7 +376,9 @@ fn profile_at(table: &[f64], t: f64) -> f64 {
 /// The shape made by turning a vector about the line between its ends, or spinning it about its left end.
 pub fn turned_grid(path: &Path, turn: bool, width: f64, height: f64, points: usize) -> Result<Grid, String> {
     let mut g = Grid::new(width, height, points, 0.0);
-    let (Some(&first), Some(&last)) = (path.pts.first(), path.pts.last()) else { return Err(tr("Select a vector to turn or spin.").into()) };
+    let (Some(&first), Some(&last)) = (path.pts.first(), path.pts.last()) else {
+        return Err(tr("Select a vector to turn or spin.").into());
+    };
     let (mut start, mut end) = (first, last);
     let mut route = path.clone();
     if !turn && start[0] > end[0] {
@@ -400,7 +402,11 @@ pub fn turned_grid(path: &Path, turn: bool, width: f64, height: f64, points: usi
                 }
                 let away = dy * ax - dx * ay;
                 let r = profile_at(&table, along / length).abs();
-                if r * r > away * away { (r * r - away * away).sqrt() } else { continue }
+                if r * r > away * away {
+                    (r * r - away * away).sqrt()
+                } else {
+                    continue;
+                }
             } else {
                 let rho = dx.hypot(dy);
                 if rho > length {
@@ -734,7 +740,10 @@ impl App {
             self.message = Some(tr("The selected vector did not make two components. It must split the component into two separate areas, both holding some of its heights.").into());
             return;
         };
-        let half = |side: bool| Grid { data: grid.data.iter().zip(&parts).map(|(h, p)| if *p == Some(side) { *h } else { 0.0 }).collect(), ..grid.clone() };
+        let half = |side: bool| Grid {
+            data: grid.data.iter().zip(&parts).map(|(h, p)| if *p == Some(side) { *h } else { 0.0 }).collect(),
+            ..grid.clone()
+        };
         let (first, second) = (half(true), half(false));
         self.checkpoint();
         let mut other = self.doc.components[i].clone();
@@ -770,7 +779,17 @@ impl App {
         };
         self.checkpoint();
         let paths = outline_of(&model);
-        self.doc.components.push(Component { name: tr("Copy of Visible Model").into(), paths, profile: Profile::Flat, height: top, base: 0.0, combine: Combine::Add, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name: tr("Copy of Visible Model").into(),
+            paths,
+            profile: Profile::Flat,
+            height: top,
+            base: 0.0,
+            combine: Combine::Add,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
         self.dirty = true;
@@ -796,7 +815,14 @@ impl App {
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
     pub fn reset_component(&mut self, inside: bool) {
-        let shapes: Vec<Path> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
+        let shapes: Vec<Path> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id))
+            .flat_map(|v| v.paths.iter().cloned())
+            .filter(|p| p.closed)
+            .collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && !shapes.is_empty()) else {
             self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
             return;
@@ -866,21 +892,28 @@ impl App {
         let Some(mut form) = self.smooth_form else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Smooth Components")).id(egui::Id::unique("smooth")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(tr("Smoothing:"));
-                let mut percent = form.blend * 100.0;
-                if crate::ui::number(ui, &mut percent, 50.0) {
-                    form.blend = (percent / 100.0).clamp(0.0, 1.0);
-                }
-                ui.label("%");
+        egui::Window::new(tr("Smooth Components"))
+            .id(egui::Id::unique("smooth"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(tr("Smoothing:"));
+                    let mut percent = form.blend * 100.0;
+                    if crate::ui::number(ui, &mut percent, 50.0) {
+                        form.blend = (percent / 100.0).clamp(0.0, 1.0);
+                    }
+                    ui.label("%");
+                });
+                ui.checkbox(&mut form.keep_empty, tr("Keep empty places empty"));
+                ui.horizontal(|ui| {
+                    apply = ui.button(tr("OK")).clicked();
+                    cancel = ui.button(tr("Cancel")).clicked();
+                });
             });
-            ui.checkbox(&mut form.keep_empty, tr("Keep empty places empty"));
-            ui.horizontal(|ui| {
-                apply = ui.button(tr("OK")).clicked();
-                cancel = ui.button(tr("Cancel")).clicked();
-            });
-        });
         self.smooth_form = if apply || cancel || !open { None } else { Some(form) };
         if apply {
             self.smooth_component(form);
@@ -894,7 +927,17 @@ impl App {
         self.checkpoint();
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let paths = vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])];
-        let plane = Component { name: tr("Zero Plane").into(), paths, profile: Profile::Flat, height: 0.0, base: 0.0, combine: Combine::Add, visible: true, surface: None, whole: true };
+        let plane = Component {
+            name: tr("Zero Plane").into(),
+            paths,
+            profile: Profile::Flat,
+            height: 0.0,
+            base: 0.0,
+            combine: Combine::Add,
+            visible: true,
+            surface: None,
+            whole: true,
+        };
         self.doc.components.insert(0, plane);
         self.selected_comp = Some(0);
         self.model_dirty = true;
@@ -906,7 +949,8 @@ impl App {
     /// or else it fills the job.
     pub fn open_texture_area(&mut self) {
         if self.selected_comp.is_none_or(|i| i >= self.doc.components.len()) {
-            self.message = Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
+            self.message =
+                Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
             return;
         }
         self.texture_form = Some(self.last_texture.unwrap_or_default());
@@ -918,7 +962,13 @@ impl App {
         let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
         let j = self.doc.job.clone();
         let tile = self.component_grid(i);
-        let bounds: Vec<Path> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned()).collect();
+        let bounds: Vec<Path> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id))
+            .flat_map(|v| v.paths.iter().filter(|p| p.closed).cloned())
+            .collect();
         let (bounds, lo) = match crate::geom::bbox(&bounds) {
             Some((lo, _)) if !bounds.is_empty() => (bounds, lo),
             _ => (vec![Path::closed(vec![[0.0, 0.0], [j.width, 0.0], [j.width, j.height], [0.0, j.height]])], [0.0, 0.0]),
@@ -937,7 +987,17 @@ impl App {
         self.doc.components[i].visible = false;
         let n = self.doc.components.iter().filter(|c| c.name.starts_with(tr("Texture Area"))).count() + 1;
         let name = tf!("Texture Area {n}");
-        self.doc.components.push(Component { name, paths: bounds, profile: Profile::Flat, height: top, base: 0.0, combine, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name,
+            paths: bounds,
+            profile: Profile::Flat,
+            height: top,
+            base: 0.0,
+            combine,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.last_texture = Some(form.clamped());
         self.model_dirty = true;
@@ -1023,27 +1083,42 @@ impl App {
         let Some(mut form) = self.emboss_form else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Emboss Component")).id(egui::Id::unique("emboss")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.set_max_width(320.0);
-            // The warning is shown in the form rather than before it.
-            ui.label(egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief.")).size(12.0).color(crate::theme::MUTED()));
-            let mut scale = form.scale * 100.0;
-            ui.horizontal(|ui| {
-                ui.label(tr("Scale Height"));
-                ui.add(egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0).suffix(" %").fixed_decimals(0));
+        egui::Window::new(tr("Emboss Component"))
+            .id(egui::Id::unique("emboss"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.set_max_width(320.0);
+                // The warning is shown in the form rather than before it.
+                ui.label(
+                    egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief."))
+                        .size(12.0)
+                        .color(crate::theme::MUTED()),
+                );
+                let mut scale = form.scale * 100.0;
+                ui.horizontal(|ui| {
+                    ui.label(tr("Scale Height"));
+                    ui.add(
+                        egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0)
+                            .suffix(" %")
+                            .fixed_decimals(0),
+                    );
+                });
+                form.scale = scale / 100.0;
+                let mut smooth = form.smoothness * 100.0;
+                ui.horizontal(|ui| {
+                    ui.label(tr("Detail Smoothness"));
+                    ui.add(egui::Slider::new(&mut smooth, 0.0..=100.0).fixed_decimals(0));
+                });
+                form.smoothness = smooth / 100.0;
+                ui.horizontal(|ui| {
+                    apply = ui.button(tr("Apply")).clicked();
+                    cancel = ui.button(tr("Cancel")).clicked();
+                });
             });
-            form.scale = scale / 100.0;
-            let mut smooth = form.smoothness * 100.0;
-            ui.horizontal(|ui| {
-                ui.label(tr("Detail Smoothness"));
-                ui.add(egui::Slider::new(&mut smooth, 0.0..=100.0).fixed_decimals(0));
-            });
-            form.smoothness = smooth / 100.0;
-            ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
-                cancel = ui.button(tr("Cancel")).clicked();
-            });
-        });
         let done = apply && self.emboss_component(form);
         self.emboss_form = if done || cancel || !open { None } else { Some(form) };
     }
@@ -1056,12 +1131,19 @@ impl App {
         self.refresh_model();
         let empty = self.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.doc.components.iter().any(|c| c.whole);
         if self.doc.components.is_empty() || empty {
-            self.message = Some(tr("There are no visible components. There must be shapes in the model to be able to export it as 3D clipart.").into());
+            self.message = Some(
+                tr("There are no visible components. There must be shapes in the model to be able to export it as 3D clipart.").into(),
+            );
             return;
         }
-        let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("model").to_string(), |s| s.to_string_lossy().to_string());
+        let stem =
+            self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("model").to_string(), |s| s.to_string_lossy().to_string());
         let name = format!("{stem}.{CLIP3D_EXTENSION}");
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("3D Clipart"), &[CLIP3D_EXTENSION]).set_file_name(&name).save_file() else { return };
+        let Some(path) =
+            crate::platform::FileDialog::new().add_filter(tr("3D Clipart"), &[CLIP3D_EXTENSION]).set_file_name(&name).save_file()
+        else {
+            return;
+        };
         match crate::platform::write(&path, clip3d_text(&self.doc.components)) {
             Ok(()) => self.status = tf!("Exported {}", path.display()),
             Err(e) => self.message = Some(tr("Failed to write clipart data").to_string() + &format!(" ({}: {e})", path.display())),
@@ -1127,19 +1209,30 @@ impl App {
         let (mut apply, mut cancel) = (false, false);
         let top = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Scale Model Z Height")).id(egui::Id::unique("scale-z")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(tf!("The model's highest point is {} {} now.", crate::toolpath::trim(top), unit));
-            ui.horizontal(|ui| {
-                ui.label(tr("New height:"));
-                crate::ui::number(ui, &mut wanted, 60.0);
-                ui.label(unit);
+        egui::Window::new(tr("Scale Model Z Height"))
+            .id(egui::Id::unique("scale-z"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.label(tf!("The model's highest point is {} {} now.", crate::toolpath::trim(top), unit));
+                ui.horizontal(|ui| {
+                    ui.label(tr("New height:"));
+                    crate::ui::number(ui, &mut wanted, 60.0);
+                    ui.label(unit);
+                });
+                ui.label(
+                    egui::RichText::new(tr("Every visible component is scaled up or down by the same amount."))
+                        .size(12.0)
+                        .color(crate::theme::MUTED()),
+                );
+                ui.horizontal(|ui| {
+                    apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
+                    cancel = ui.button(tr("Cancel")).clicked();
+                });
             });
-            ui.label(egui::RichText::new(tr("Every visible component is scaled up or down by the same amount.")).size(12.0).color(crate::theme::MUTED()));
-            ui.horizontal(|ui| {
-                apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
-                cancel = ui.button(tr("Cancel")).clicked();
-            });
-        });
         self.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
         if apply {
             self.scale_model_height(wanted);
@@ -1162,7 +1255,8 @@ impl App {
 
     /// Makes a component by turning or spinning the first selected vector.
     pub fn turn_spin(&mut self, form: TurnForm) -> bool {
-        let vectors: Vec<&crate::app::Vector> = self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
+        let vectors: Vec<&crate::app::Vector> =
+            self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             self.message = Some(tr("Select a vector to turn or spin.").into());
             return false;
@@ -1185,7 +1279,17 @@ impl App {
             return false;
         };
         self.checkpoint();
-        self.doc.components.push(Component { name: tr("Turned Component").into(), paths: outline_of(&grid), profile: Profile::Flat, height, base: 0.0, combine: Combine::Merge, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name: tr("Turned Component").into(),
+            paths: outline_of(&grid),
+            profile: Profile::Flat,
+            height,
+            base: 0.0,
+            combine: Combine::Merge,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.turn_mode = Some(form.turn);
         self.turn_height = Some(form.height);
@@ -1199,22 +1303,29 @@ impl App {
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Turn and Spin")).id(egui::Id::unique("turn-spin")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
-            ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
-            ui.checkbox(&mut form.scale_to_height, tr("Scale To Exact Height"));
-            ui.add_enabled_ui(form.scale_to_height, |ui| {
+        egui::Window::new(tr("Turn and Spin"))
+            .id(egui::Id::unique("turn-spin"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
+                ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
+                ui.checkbox(&mut form.scale_to_height, tr("Scale To Exact Height"));
+                ui.add_enabled_ui(form.scale_to_height, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Height:"));
+                        crate::ui::number(ui, &mut form.height, 60.0);
+                        ui.label(unit);
+                    });
+                });
                 ui.horizontal(|ui| {
-                    ui.label(tr("Height:"));
-                    crate::ui::number(ui, &mut form.height, 60.0);
-                    ui.label(unit);
+                    apply = ui.button(tr("Apply")).clicked();
+                    close = ui.button(tr("Close")).clicked();
                 });
             });
-            ui.horizontal(|ui| {
-                apply = ui.button(tr("Apply")).clicked();
-                close = ui.button(tr("Close")).clicked();
-            });
-        });
         if apply {
             self.turn_spin(form);
         }
@@ -1224,7 +1335,8 @@ impl App {
     /// Opens the Add Draft form, or says why it can't.
     pub fn open_draft_model(&mut self) {
         if self.model_top().is_none() {
-            self.message = Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
+            self.message =
+                Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return;
         }
         self.draft_angle = Some(self.last_draft_angle.unwrap_or(DRAFT_ANGLE));
@@ -1233,20 +1345,37 @@ impl App {
     /// Adds a component that is the visible model with draft.
     pub fn draft_model(&mut self, angle: f64) -> bool {
         let j = &self.doc.job;
-        let Some(model) = relief::compose(&self.doc.components, j.width, j.height, j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
-            self.message = Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
+        let Some(model) = relief::compose(&self.doc.components, j.width, j.height, j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0))
+        else {
+            self.message =
+                Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return false;
         };
         let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
         // A grid on which the cone spans at most 32 cells, so a steep model doesn't take minutes.
         let reach = angle.clamp(0.0, DRAFT_MOST).to_radians().tan() * (hi - lo) as f64 * DRAFT_REACH;
-        let points = if reach > 0.0 { j.points().min((j.width * j.height / (reach / OFFSET_MOST_CELLS).powi(2)) as usize).max(10_000) } else { j.points() };
-        let model = if points < j.points() { relief::compose(&self.doc.components, j.width, j.height, points).unwrap_or(model) } else { model };
+        let points = if reach > 0.0 {
+            j.points().min((j.width * j.height / (reach / OFFSET_MOST_CELLS).powi(2)) as usize).max(10_000)
+        } else {
+            j.points()
+        };
+        let model =
+            if points < j.points() { relief::compose(&self.doc.components, j.width, j.height, points).unwrap_or(model) } else { model };
         let drafted = draft_grid(&model, angle);
         let Some((surface, top)) = surface_from(&drafted) else { return false };
         self.checkpoint();
         let name = tf!("Model With {}° Draft", format!("{angle:.1}"));
-        self.doc.components.push(Component { name, paths: outline_of(&drafted), profile: Profile::Flat, height: top, base: 0.0, combine: Combine::Merge, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name,
+            paths: outline_of(&drafted),
+            profile: Profile::Flat,
+            height: top,
+            base: 0.0,
+            combine: Combine::Merge,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.last_draft_angle = Some(angle);
         self.model_dirty = true;
@@ -1258,18 +1387,31 @@ impl App {
         let Some(mut angle) = self.draft_angle else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
-        egui::Window::new(tr("Add Draft to Model")).id(egui::Id::unique("draft-model")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.set_max_width(320.0);
-            ui.label(egui::RichText::new(tr("Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.")).size(12.0).color(crate::theme::MUTED()));
-            ui.horizontal(|ui| {
-                ui.label(tr("Draft Angle"));
-                ui.add(egui::Slider::new(&mut angle, 0.0..=DRAFT_SLIDER_MOST).step_by(1.0).suffix("°"));
+        egui::Window::new(tr("Add Draft to Model"))
+            .id(egui::Id::unique("draft-model"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.set_max_width(320.0);
+                ui.label(
+                    egui::RichText::new(tr(
+                        "Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.",
+                    ))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+                );
+                ui.horizontal(|ui| {
+                    ui.label(tr("Draft Angle"));
+                    ui.add(egui::Slider::new(&mut angle, 0.0..=DRAFT_SLIDER_MOST).step_by(1.0).suffix("°"));
+                });
+                ui.horizontal(|ui| {
+                    apply = ui.add_enabled(angle > 0.0, egui::Button::new(tr("Apply"))).clicked();
+                    close = ui.button(tr("Close")).clicked();
+                });
             });
-            ui.horizontal(|ui| {
-                apply = ui.add_enabled(angle > 0.0, egui::Button::new(tr("Apply"))).clicked();
-                close = ui.button(tr("Close")).clicked();
-            });
-        });
         if apply {
             self.draft_model(angle);
         }
@@ -1302,7 +1444,17 @@ impl App {
             return false;
         };
         self.checkpoint();
-        self.doc.components.push(Component { name: tr("Toolpath Preview").into(), paths: outline_of(&out), profile: Profile::Flat, height: top, base: 0.0, combine: Combine::Add, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name: tr("Toolpath Preview").into(),
+            paths: outline_of(&out),
+            profile: Profile::Flat,
+            height: top,
+            base: 0.0,
+            combine: Combine::Add,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
         self.dirty = true;
@@ -1343,10 +1495,23 @@ impl App {
             let slice = slice_of(&model, bottom, top);
             if let Some((surface, height)) = surface_from(&slice) {
                 // Burin has no levels: the slices start hidden, so the model looks as it did.
-                self.doc.components.push(Component { name: name.clone(), paths: outline_of(&slice), profile: Profile::Flat, height, base: 0.0, combine: Combine::Add, visible: false, surface: Some(surface), whole: false });
+                self.doc.components.push(Component {
+                    name: name.clone(),
+                    paths: outline_of(&slice),
+                    profile: Profile::Flat,
+                    height,
+                    base: 0.0,
+                    combine: Combine::Add,
+                    visible: false,
+                    surface: Some(surface),
+                    whole: false,
+                });
             }
             if form.boundaries {
-                let above = |z: f64| Grid { data: model.data.iter().map(|h| if *h > 0.0 && *h as f64 >= z { 1.0 } else { 0.0 }).collect(), ..model.clone() };
+                let above = |z: f64| Grid {
+                    data: model.data.iter().map(|h| if *h > 0.0 && *h as f64 >= z { 1.0 } else { 0.0 }).collect(),
+                    ..model.clone()
+                };
                 let mut paths = outline_of(&above(bottom));
                 if i < last {
                     paths.extend(outline_of(&above(top)));
@@ -1360,7 +1525,17 @@ impl App {
                         }
                     };
                     let id = self.doc.new_id();
-                    self.doc.vectors.push(crate::app::Vector { id, paths, layer, prim: crate::app::Prim::Free, construction: false, members: Vec::new(), piece: None, face: self.doc.active_face, sheet: self.doc.active_sheet });
+                    self.doc.vectors.push(crate::app::Vector {
+                        id,
+                        paths,
+                        layer,
+                        prim: crate::app::Prim::Free,
+                        construction: false,
+                        members: Vec::new(),
+                        piece: None,
+                        face: self.doc.active_face,
+                        sheet: self.doc.active_sheet,
+                    });
                 }
             }
         }
@@ -1378,40 +1553,53 @@ impl App {
         let range = self.model_range().map(|(_, lo, hi)| (lo, hi));
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
         let material = self.doc.job.thickness;
-        egui::Window::new(tr("Slice Model")).id(egui::Id::unique("slice-model")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
-            ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
-            ui.radio_value(&mut form.by_count, false, tr("Slice Thickness"));
-            ui.add_enabled_ui(!form.by_count, |ui| {
+        egui::Window::new(tr("Slice Model"))
+            .id(egui::Id::unique("slice-model"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
+                ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
+                ui.radio_value(&mut form.by_count, false, tr("Slice Thickness"));
+                ui.add_enabled_ui(!form.by_count, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add_space(18.0);
+                        crate::ui::number(ui, &mut form.thickness, 60.0);
+                        ui.label(unit);
+                    });
+                });
+                ui.radio_value(&mut form.by_count, true, tr("Number of Slices"));
+                ui.add_enabled_ui(form.by_count, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.add_space(18.0);
+                        if crate::ui::count_box(ui, &mut form.count, 44.0) {
+                            form.count = form.count.clamp(1, 200);
+                        }
+                    });
+                });
+                let thickness = if form.by_count && form.count > 0 { height / form.count as f64 } else { form.thickness };
+                let bands = range.map(|(lo, hi)| slice_bands(lo, hi, thickness)).unwrap_or_default();
+                if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
+                    let (_, hi) = range.unwrap_or((0.0, 0.0));
+                    ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
+                    ui.label(
+                        egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
+                            .color(crate::theme::MUTED()),
+                    );
+                    ui.label(
+                        egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit))
+                            .color(crate::theme::MUTED()),
+                    );
+                }
+                ui.checkbox(&mut form.boundaries, tr("Create Boundary Vectors"));
                 ui.horizontal(|ui| {
-                    ui.add_space(18.0);
-                    crate::ui::number(ui, &mut form.thickness, 60.0);
-                    ui.label(unit);
+                    apply = ui.add_enabled(!bands.is_empty(), egui::Button::new(tr("Slice Model"))).clicked();
+                    cancel = ui.button(tr("Close")).clicked();
                 });
             });
-            ui.radio_value(&mut form.by_count, true, tr("Number of Slices"));
-            ui.add_enabled_ui(form.by_count, |ui| {
-                ui.horizontal(|ui| {
-                    ui.add_space(18.0);
-                    if crate::ui::count_box(ui, &mut form.count, 44.0) {
-                        form.count = form.count.clamp(1, 200);
-                    }
-                });
-            });
-            let thickness = if form.by_count && form.count > 0 { height / form.count as f64 } else { form.thickness };
-            let bands = range.map(|(lo, hi)| slice_bands(lo, hi, thickness)).unwrap_or_default();
-            if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
-                let (_, hi) = range.unwrap_or((0.0, 0.0));
-                ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
-                ui.label(egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit)).color(crate::theme::MUTED()));
-                ui.label(egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit)).color(crate::theme::MUTED()));
-            }
-            ui.checkbox(&mut form.boundaries, tr("Create Boundary Vectors"));
-            ui.horizontal(|ui| {
-                apply = ui.add_enabled(!bands.is_empty(), egui::Button::new(tr("Slice Model"))).clicked();
-                cancel = ui.button(tr("Close")).clicked();
-            });
-        });
         let done = apply && self.slice_model(form);
         self.slice_form = if done || cancel || !open { None } else { Some(form) };
     }
@@ -1420,7 +1608,8 @@ impl App {
     pub fn open_offset_model(&mut self) {
         let flat = self.model_top().is_none();
         if flat {
-            self.message = Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
+            self.message =
+                Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return;
         }
         let distance = if self.doc.job.units == crate::app::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
@@ -1442,7 +1631,8 @@ impl App {
         let fine = (w * h / (d.abs() / OFFSET_MOST_CELLS).powi(2)) as usize;
         let points = j.points().min(fine).max(10_000);
         let Some(model) = relief::compose(&self.doc.components, w, h, points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
-            self.message = Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
+            self.message =
+                Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return false;
         };
         let moved = offset_grid(&model, d);
@@ -1453,7 +1643,17 @@ impl App {
         self.checkpoint();
         let combine = if d > 0.0 { Combine::Merge } else { Combine::Low };
         let name = tf!("Model With {} Offset", format!("{d:.3}"));
-        self.doc.components.push(Component { name, paths: outline_of(&moved), profile: Profile::Flat, height: top, base: 0.0, combine, visible: true, surface: Some(surface), whole: false });
+        self.doc.components.push(Component {
+            name,
+            paths: outline_of(&moved),
+            profile: Profile::Flat,
+            height: top,
+            base: 0.0,
+            combine,
+            visible: true,
+            surface: Some(surface),
+            whole: false,
+        });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.offset_distance = Some(d);
         self.model_dirty = true;
@@ -1559,7 +1759,12 @@ mod tests {
         assert!(spaced.sample(2.5, 1.0) > 0.0, "the next tile");
         // A 50% X shift moves every other row along by half the tile.
         let shifted = texture_grid(&tile, TextureForm { shift: [50.0, 0.0], ..Default::default() }, [0.0, 0.0], &all).unwrap();
-        assert!((shifted.sample(0.75, 3.0) - plain.sample(0.25, 3.0)).abs() < 0.03, "{} {}", shifted.sample(0.75, 3.0), plain.sample(0.25, 3.0));
+        assert!(
+            (shifted.sample(0.75, 3.0) - plain.sample(0.25, 3.0)).abs() < 0.03,
+            "{} {}",
+            shifted.sample(0.75, 3.0),
+            plain.sample(0.25, 3.0)
+        );
         // The lower right tile of each group mirrored left to right climbs the other way.
         let mirrored = texture_grid(&tile, TextureForm { mirror: [0, 1, 0, 0], ..Default::default() }, [0.0, 0.0], &all).unwrap();
         assert!(mirrored.sample(1.05, 0.5) > mirrored.sample(1.95, 0.5) + 0.5);
@@ -1696,7 +1901,10 @@ mod tests {
         let outline = outline_of(&g);
         assert_eq!(outline.len(), 1);
         let (lo, hi) = crate::geom::bbox(outline.iter()).unwrap();
-        assert!((lo[0] - 2.0).abs() < 0.2 && (hi[0] - 6.0).abs() < 0.2 && (lo[1] - 3.0).abs() < 0.2 && (hi[1] - 7.0).abs() < 0.2, "{lo:?} {hi:?}");
+        assert!(
+            (lo[0] - 2.0).abs() < 0.2 && (hi[0] - 6.0).abs() < 0.2 && (lo[1] - 3.0).abs() < 0.2 && (hi[1] - 7.0).abs() < 0.2,
+            "{lo:?} {hi:?}"
+        );
         assert!(surface_from(&Grid::new(10.0, 10.0, 100, 0.0)).is_none());
     }
 }

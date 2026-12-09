@@ -67,7 +67,24 @@ fn transform_forms_open_from_the_panel_and_apply() {
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 3.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
-    for label in ["Move", "Set size", "Rotate", "Mirror", "Alignment tools", "Offset", "Array copy", "Circular copy", "Copy along vectors", "Nest parts", "Join vectors", "Create fillets", "Trim lines", "Vector validator", "Dimensions", "Text on a curve"] {
+    for label in [
+        "Move",
+        "Set size",
+        "Rotate",
+        "Mirror",
+        "Alignment tools",
+        "Offset",
+        "Array copy",
+        "Circular copy",
+        "Copy along vectors",
+        "Nest parts",
+        "Join vectors",
+        "Create fillets",
+        "Trim lines",
+        "Vector validator",
+        "Dimensions",
+        "Text on a curve",
+    ] {
         click(&mut h, label);
         assert!(matches!(h.state().left, LeftForm::Xform(_)), "{label}");
         h.get_all_by_label("Close").next().unwrap().click();
@@ -269,7 +286,10 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let plate = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
+    let plate = h.state_mut().doc.add_vector(
+        vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
+        Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
+    );
     h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
     let s = h.state_mut();
     assert!(s.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]));
@@ -1152,7 +1172,10 @@ fn edit_objects_has_buttons_to_group_and_ungroup() {
     h.run();
     assert!(!enabled(&h, "Group") && !enabled(&h, "Ungroup") && !enabled(&h, "Ungroup All"), "nothing to do yet");
     let c = [2.0, 2.0];
-    let (first, other) = (h.state().doc.vectors[0].id, h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 }));
+    let (first, other) = (
+        h.state().doc.vectors[0].id,
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.5))], Prim::Circle { c, r: 0.5 }),
+    );
     h.state_mut().selected = vec![first, other];
     h.run();
     assert!(enabled(&h, "Group"));
@@ -1435,12 +1458,23 @@ fn a_turned_square_can_be_resized_by_its_handles() {
         h.run();
         let (w, tall) = size(&h);
         let (at, _) = h.state().handle_rects()[k];
-        let away = if k >= 4 { if k % 2 == 0 { egui::vec2(0.0, 30.0) } else { egui::vec2(30.0, 0.0) } } else { egui::vec2(25.0, 25.0) };
+        let away = if k >= 4 {
+            if k % 2 == 0 {
+                egui::vec2(0.0, 30.0)
+            } else {
+                egui::vec2(30.0, 0.0)
+            }
+        } else {
+            egui::vec2(25.0, 25.0)
+        };
         drag(&mut h, at, at + away);
         let (nw, nh) = size(&h);
         assert!(nw < 20.0 && nh < 20.0, "handle {k}: {nw} x {nh}");
         if k == 4 || k == 6 {
-            assert!((nw - w).abs() < 1e-6 && (nh - tall).abs() > 1e-3, "a top or bottom handle only changes the height: {w} {tall} -> {nw} {nh}");
+            assert!(
+                (nw - w).abs() < 1e-6 && (nh - tall).abs() > 1e-3,
+                "a top or bottom handle only changes the height: {w} {tall} -> {nw} {nh}"
+            );
         }
         if k == 5 || k == 7 {
             assert!((nh - tall).abs() < 1e-6 && (nw - w).abs() > 1e-3, "a side handle only changes the width: {w} {tall} -> {nw} {nh}");
@@ -2000,7 +2034,10 @@ fn the_selection_card_shows_what_is_selected() {
     h.state_mut().persona = crate::app::Persona::Design;
     h.run();
     assert!(h.query_by_label_contains("Selected shape").is_none(), "nothing selected, no card");
-    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 1.0))], Prim::Circle { c: [5.0, 5.0], r: 1.0 });
+    let id = h
+        .state_mut()
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 1.0))], Prim::Circle { c: [5.0, 5.0], r: 1.0 });
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label_contains("Selected shape");
@@ -2362,7 +2399,10 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     assert!(crossed);
     assert!((on[1] - 5.0).abs() < 1e-9, "the reticle sits on the line");
     let xs: Vec<f64> = stretch.iter().map(|p| p[0]).collect();
-    assert!((xs.iter().cloned().fold(f64::MAX, f64::min) - 5.0).abs() < 1e-9 && (xs.iter().cloned().fold(0.0, f64::max) - 9.0).abs() < 1e-9, "from the crossing to the end: {xs:?}");
+    assert!(
+        (xs.iter().cloned().fold(f64::MAX, f64::min) - 5.0).abs() < 1e-9 && (xs.iter().cloned().fold(0.0, f64::max) - 9.0).abs() < 1e-9,
+        "from the crossing to the end: {xs:?}"
+    );
     assert_eq!(right_ends(&h)[1], 9.0, "nothing taken by hovering");
     // A square's corner for the fillet.
     let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
@@ -2397,7 +2437,11 @@ fn a_text_converts_to_curves_letter_by_letter() {
     let mut holes: Vec<usize> = group.members.iter().map(|m| m.paths.len()).collect();
     holes.sort();
     assert_eq!(holes, [2, 3], "O with its hole, B with its two");
-    assert_eq!(group.paths.iter().map(|p| p.pts.len()).sum::<usize>(), outline.iter().map(|p| p.pts.len()).sum::<usize>(), "the same outline");
+    assert_eq!(
+        group.paths.iter().map(|p| p.pts.len()).sum::<usize>(),
+        outline.iter().map(|p| p.pts.len()).sum::<usize>(),
+        "the same outline"
+    );
 }
 
 /// The person's request, after their own drawing program: a pencil. A drag draws a smoothed line;
@@ -2432,10 +2476,12 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     let (lo, hi) = crate::geom::bbox(&line.paths).unwrap();
     assert!((lo[0] - 2.0).abs() < 0.1 && (hi[0] - 8.0).abs() < 0.1, "{lo:?} {hi:?}");
     // A loop ending where it began: closed.
-    let ring: Vec<[f64; 2]> = (0..=48).map(|i| {
-        let t = std::f64::consts::TAU * i as f64 / 48.0;
-        [5.0 + 1.5 * t.cos(), 2.0 + 1.5 * t.sin()]
-    }).collect();
+    let ring: Vec<[f64; 2]> = (0..=48)
+        .map(|i| {
+            let t = std::f64::consts::TAU * i as f64 / 48.0;
+            [5.0 + 1.5 * t.cos(), 2.0 + 1.5 * t.sin()]
+        })
+        .collect();
     stroke(&mut h, &ring);
     assert_eq!(h.state().doc.vectors.len(), 2);
     assert!(h.state().doc.vectors[1].paths[0].closed, "{}", h.state().status);
@@ -2532,12 +2578,18 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     click(&mut h, "Smart point");
     assert_eq!(kinds(&h)[1..3], [Kind::Smart, Kind::Smart]);
     // A smart point follows its neighbour when that one is dragged.
-    let before = match &h.state().doc.vectors[0].prim { Prim::Bezier { anchors, .. } => anchors[2], _ => unreachable!() };
+    let before = match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors[2],
+        _ => unreachable!(),
+    };
     h.state_mut().picked_nodes.clear();
     let end = h.state().to_screen([8.0, 4.0]);
     let up = h.state().to_screen([8.0, 7.0]);
     drag(&mut h, end, up);
-    let after = match &h.state().doc.vectors[0].prim { Prim::Bezier { anchors, .. } => anchors[2], _ => unreachable!() };
+    let after = match &h.state().doc.vectors[0].prim {
+        Prim::Bezier { anchors, .. } => anchors[2],
+        _ => unreachable!(),
+    };
     assert!(after.on[1] > before.on[1] + 0.3, "{before:?} {after:?}");
     // Smooth again from the panel.
     h.state_mut().picked_nodes = vec![(id, 1)];
@@ -2634,8 +2686,18 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     let at = h.state().view_rect.center();
     h.hover_at(at);
     h.run();
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: true, modifiers: egui::Modifiers::NONE });
-    h.event(egui::Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: false, modifiers: egui::Modifiers::NONE });
+    h.event(egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Secondary,
+        pressed: true,
+        modifiers: egui::Modifiers::NONE,
+    });
+    h.event(egui::Event::PointerButton {
+        pos: at,
+        button: egui::PointerButton::Secondary,
+        pressed: false,
+        modifiers: egui::Modifiers::NONE,
+    });
     h.run();
     assert!(matches!(h.state().left, LeftForm::None), "the form is closed");
     // A dimension typed as {len}*2 says so on the drawing.
@@ -2670,7 +2732,8 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     let target = [w * 0.3, ht * 0.5];
     let circle = Prim::Circle { c: target, r: unit };
     h.state_mut().doc.add_vector(circle.paths(), circle);
-    let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([w * 0.7, ht * 0.3], unit, unit, 0.0))], Prim::Free);
+    let sq =
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([w * 0.7, ht * 0.3], unit, unit, 0.0))], Prim::Free);
     h.state_mut().selected = vec![sq];
     h.state_mut().handles_on = Some(vec![sq]);
     h.run();
@@ -2928,7 +2991,10 @@ fn the_rules_list_says_what_each_rule_ties() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let plate = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([200.0, 200.0], 280.0, 200.0, 0.0))], Prim::Rect { c: [200.0, 200.0], w: 280.0, h: 200.0, corner: 0.0 });
+    let plate = h.state_mut().doc.add_vector(
+        vec![crate::geom::Path::closed(crate::geom::rect([200.0, 200.0], 280.0, 200.0, 0.0))],
+        Prim::Rect { c: [200.0, 200.0], w: 280.0, h: 200.0, corner: 0.0 },
+    );
     let c = Prim::Circle { c: [200.0, 200.0], r: 40.0 };
     let hole = h.state_mut().doc.add_vector(c.paths(), c);
     h.state_mut().add_constraint(Kind::Horizontal, vec![Elem::Seg { v: plate, path: 0, seg: 0 }]);
@@ -3006,7 +3072,10 @@ fn an_angle_shows_and_takes_the_angle_seen() {
     let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
     assert!(h.state_mut().add_constraint(Kind::Angle, vec![seg(a), seg(b)]));
     h.run();
-    let seen = |h: &Harness<'static, App>| { let c = h.state().doc.constraints[0].clone(); h.state().shown_value(&c) };
+    let seen = |h: &Harness<'static, App>| {
+        let c = h.state().doc.constraints[0].clone();
+        h.state().shown_value(&c)
+    };
     let angle = |p: [f64; 2], q: [f64; 2]| (q[1] - p[1]).atan2(q[0] - p[0]);
     let between = (angle([100.0, 50.0], [130.0, 100.0]) - angle([100.0, 50.0], [140.0, 55.0])).to_degrees();
     assert!((seen(&h) - between).abs() < 1e-6, "{} vs {between}", seen(&h));

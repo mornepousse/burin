@@ -41,7 +41,8 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     ui.horizontal(|ui| {
         ui.toggle_value(&mut style.bold, crate::i18n::tr("Bold"));
         ui.toggle_value(&mut style.italic, egui::RichText::new(crate::i18n::tr("Italic")).italics());
-        ui.toggle_value(&mut style.vertical, crate::i18n::tr("Upright")).on_hover_text(crate::i18n::tr("Letters one under another, each standing up, as with a font whose name starts with @"));
+        ui.toggle_value(&mut style.vertical, crate::i18n::tr("Upright"))
+            .on_hover_text(crate::i18n::tr("Letters one under another, each standing up, as with a font whose name starts with @"));
     });
     ui.horizontal(|ui| {
         ui.selectable_value(&mut style.align, TextAlign::Left, crate::i18n::tr("Left"));
@@ -64,9 +65,17 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     .response
     .on_hover_text(crate::i18n::tr("How far apart the letters are, as a share of their widths, and the lines, in capital heights."));
     if is_single_line(&style.font) {
-        ui.label(egui::RichText::new(crate::i18n::tr("Each letter is lines, not outlines: engrave along them, with the tool on the line.")).size(12.0).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(crate::i18n::tr("Each letter is lines, not outlines: engrave along them, with the tool on the line."))
+                .size(12.0)
+                .color(crate::theme::MUTED()),
+        );
     } else if !style.font.is_empty() && !families().iter().any(|f| f.name == style.font) {
-        ui.label(egui::RichText::new(crate::i18n::tr("This computer doesn't have this font: Burin's own is used.")).size(12.0).color(crate::theme::WARNING));
+        ui.label(
+            egui::RichText::new(crate::i18n::tr("This computer doesn't have this font: Burin's own is used."))
+                .size(12.0)
+                .color(crate::theme::WARNING),
+        );
     }
     *style != before
 }
@@ -104,7 +113,8 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
         let glyphs = single_glyphs(upright);
         let base = rect.center().y + PREVIEW_SIZE * 0.4;
         for path in single_line(font, f64::from(PREVIEW_SIZE * 0.7), [0.0, 0.0], glyphs, false, &TextStyle::default(), &mut Vec::new()) {
-            let pts: Vec<egui::Pos2> = path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).filter(|p| p.x < rect.right() - 4.0).collect();
+            let pts: Vec<egui::Pos2> =
+                path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).filter(|p| p.x < rect.right() - 4.0).collect();
             ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.2, colour)));
         }
         return;
@@ -115,7 +125,13 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
             let mut left = left;
             if symbol {
                 // The name plainly, then the font's own pictures 5 points after it.
-                let name = ui.painter().text(egui::pos2(left, rect.center().y), egui::Align2::LEFT_CENTER, shown_name(font), egui::FontId::proportional(14.0), colour);
+                let name = ui.painter().text(
+                    egui::pos2(left, rect.center().y),
+                    egui::Align2::LEFT_CENTER,
+                    shown_name(font),
+                    egui::FontId::proportional(14.0),
+                    colour,
+                );
                 left = name.right() + 5.0;
             }
             let size = t.size_vec2() / ui.ctx().pixels_per_point();
@@ -125,7 +141,13 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
             ui.painter().image(t.id(), at, uv, colour);
         }
         None => {
-            ui.painter().text(egui::pos2(left, rect.center().y), egui::Align2::LEFT_CENTER, shown_name(font), egui::FontId::proportional(14.0), colour);
+            ui.painter().text(
+                egui::pos2(left, rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                shown_name(font),
+                egui::FontId::proportional(14.0),
+                colour,
+            );
         }
     }
 }

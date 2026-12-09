@@ -7,15 +7,16 @@ use crate::icons::{self, Icon};
 use crate::keys::{Action, Shortcut};
 use crate::relief::{Combine, Profile};
 use crate::toolpath::{self, Order, Side};
-use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, StrokeKind, TextEdit, Ui};
+use egui::{
+    pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, StrokeKind, TextEdit, Ui,
+};
 
-use crate::theme::{self, ACCENT, CARD, CHROME, INPUT, LINE, MUTED, PANEL, TEXT, WORKSPACE};
 pub use crate::theme::setup_style;
+use crate::theme::{self, ACCENT, CARD, CHROME, INPUT, LINE, MUTED, PANEL, TEXT, WORKSPACE};
 pub const SIDE_W: f32 = 272.0;
 /// The strip of section icons along the left edge.
 pub const RAIL_W: f32 = 44.0;
 pub const RIGHT_W: f32 = 306.0;
-
 
 /// Gives a painted control a name for screen readers and tests.
 pub fn label_widget(resp: &egui::Response, name: &str) {
@@ -88,7 +89,13 @@ fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, wi
     if resp.has_focus() {
         let typed = text.trim();
         if crate::formula::is_formula(typed) {
-            match crate::formula::evaluate(typed, &context).and_then(|v| if v.abs() <= geom::FARTHEST { Ok(v) } else { Err(crate::formula::FormulaError::TooBig) }) {
+            match crate::formula::evaluate(typed, &context).and_then(|v| {
+                if v.abs() <= geom::FARTHEST {
+                    Ok(v)
+                } else {
+                    Err(crate::formula::FormulaError::TooBig)
+                }
+            }) {
                 Ok(v) => {
                     if v != *value {
                         *value = v;
@@ -140,7 +147,11 @@ pub(crate) fn whole_number(text: &str) -> Option<usize> {
 /// A typed number, or a sum worked out ("8*3" is 24).
 pub(crate) fn typed_value(text: &str) -> Option<f64> {
     let typed = text.trim();
-    typed.parse::<f64>().ok().or_else(|| crate::formula::evaluate(typed, &crate::formula::context()).ok()).filter(|v| v.is_finite() && v.abs() <= geom::FARTHEST)
+    typed
+        .parse::<f64>()
+        .ok()
+        .or_else(|| crate::formula::evaluate(typed, &crate::formula::context()).ok())
+        .filter(|v| v.is_finite() && v.abs() <= geom::FARTHEST)
 }
 
 pub(crate) fn count_box(ui: &mut Ui, value: &mut usize, width: f32) -> bool {
@@ -172,7 +183,15 @@ pub(crate) fn labelled_from(ui: &mut Ui, label: &str, label_w: f32, value: &mut 
 }
 
 /// A labelled number box that keeps the sum it was typed as.
-pub(crate) fn labelled_formula(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, formula: &mut String, width: f32, unit: &str) -> bool {
+pub(crate) fn labelled_formula(
+    ui: &mut Ui,
+    label: &str,
+    label_w: f32,
+    value: &mut f64,
+    formula: &mut String,
+    width: f32,
+    unit: &str,
+) -> bool {
     ui.horizontal(|ui| {
         let needs = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), TEXT()).size().x + 2.0;
         let (r, _) = ui.allocate_exact_size(vec2(label_w.max(needs), 18.0), Sense::hover());
@@ -234,7 +253,11 @@ impl App {
         crate::icons::set_tint(hue);
         let colour = if resp.hovered() { TEXT() } else { hue.unwrap_or(theme::MUTED()) };
         let c = rect.left_center() + vec2(9.0, 0.0);
-        let arrow = if open { vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)] } else { vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)] };
+        let arrow = if open {
+            vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)]
+        } else {
+            vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)]
+        };
         ui.painter().add(egui::Shape::convex_polygon(arrow, colour, Stroke::NONE));
         ui.painter().text(rect.left_center() + vec2(19.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), colour);
         label_widget(&resp, title);
@@ -278,7 +301,6 @@ pub(crate) fn title_card(ui: &mut Ui, icon: Icon, title: &str) {
         ui.add(egui::Label::new(RichText::new(title).size(15.0).strong().color(TEXT())).truncate());
     });
 }
-
 
 /// A flat tab: the chosen one is lifted onto a card with an accent underline.
 fn side_tab(ui: &Ui, rect: Rect, label: &str, active: bool) -> egui::Response {
@@ -325,7 +347,8 @@ pub(crate) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str)
     let font = FontId::proportional(12.0);
     let colour = if enabled { TEXT() } else { MUTED() };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, colour);
-    let (r, resp) = ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (r, resp) =
+        ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
     let fill = if enabled && resp.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
     ui.painter().rect_filled(r, 6.0, fill);
     icons::paint(ui.painter(), Rect::from_min_size(r.min + vec2(5.0, 3.0), vec2(16.0, 16.0)), icon, enabled);
@@ -340,7 +363,10 @@ pub(crate) enum Pic {
     Icon(Icon),
     /// What an allowance does where it is left: on a part, a hole, a pocket, beside a line or over
     /// a model; `more` when material is left, otherwise cut past the line.
-    Allowance { on: AllowanceOn, more: bool },
+    Allowance {
+        on: AllowanceOn,
+        more: bool,
+    },
     /// Photo V-carve: a dark to light strip with grooves widest where dark (or light) is deep.
     PhotoDarkDeep,
     PhotoLightDeep,
@@ -573,12 +599,24 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 }
                 AllowanceOn::Model => {
                     // The model's surface, and where the roughing stops above it (or below).
-                    let wave = |y0: f32| -> Vec<(f32, f32)> { (0..=12).map(|k| { let x = k as f32 / 12.0; (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin()) }).collect() };
+                    let wave = |y0: f32| -> Vec<(f32, f32)> {
+                        (0..=12)
+                            .map(|k| {
+                                let x = k as f32 / 12.0;
+                                (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin())
+                            })
+                            .collect()
+                    };
                     let surface = wave(0.62);
                     let mut fill: Vec<egui::Pos2> = surface.iter().map(|(x, y)| at(*x, *y)).collect();
                     fill.push(at(1.0, 0.98));
                     fill.push(at(0.0, 0.98));
-                    p.add(Shape::Path(egui::epaint::PathShape { points: fill, closed: true, fill: wood, stroke: egui::epaint::PathStroke::NONE }));
+                    p.add(Shape::Path(egui::epaint::PathShape {
+                        points: fill,
+                        closed: true,
+                        fill: wood,
+                        stroke: egui::epaint::PathStroke::NONE,
+                    }));
                     drawn_line(&surface);
                     cut_line(&wave(if more { 0.44 } else { 0.78 }));
                 }
@@ -613,12 +651,19 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             for k in 0..steps {
                 let t = k as f32 / steps as f32;
                 let v = (40.0 + 190.0 * t) as u8;
-                p.rect_filled(Rect::from_two_pos(at(0.05 + 0.9 * t, 0.08), at(0.05 + 0.9 * (t + 1.0 / steps as f32) + 0.005, 0.92)), 0.0, Color32::from_rgb(v, v.saturating_sub(8), v.saturating_sub(20)));
+                p.rect_filled(
+                    Rect::from_two_pos(at(0.05 + 0.9 * t, 0.08), at(0.05 + 0.9 * (t + 1.0 / steps as f32) + 0.005, 0.92)),
+                    0.0,
+                    Color32::from_rgb(v, v.saturating_sub(8), v.saturating_sub(20)),
+                );
             }
             for row in [0.25f32, 0.5, 0.75] {
                 let wide_left = pic == Pic::PhotoDarkDeep;
                 let half = |x: f32| 0.02 + 0.09 * if wide_left { 1.0 - x } else { x };
-                let pts: Vec<egui::Pos2> = (0..=10).map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row - half(i as f32 / 10.0))).chain((0..=10).rev().map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row + half(i as f32 / 10.0)))).collect();
+                let pts: Vec<egui::Pos2> = (0..=10)
+                    .map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row - half(i as f32 / 10.0)))
+                    .chain((0..=10).rev().map(|i| at(0.08 + 0.84 * i as f32 / 10.0, row + half(i as f32 / 10.0))))
+                    .collect();
                 p.add(Shape::closed_line(pts, Stroke::new(1.2, c)));
             }
         }
@@ -789,7 +834,10 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             p.rect_filled(Rect::from_two_pos(at(0.1, 0.2), at(0.9, 0.8)), 2.0, Color32::from_rgb(230, 230, 230));
         }
         Pic::CutByToolpath => {
-            for (k, col) in [Color32::from_rgb(240, 110, 90), Color32::from_rgb(110, 170, 250), Color32::from_rgb(130, 210, 110)].into_iter().enumerate() {
+            for (k, col) in [Color32::from_rgb(240, 110, 90), Color32::from_rgb(110, 170, 250), Color32::from_rgb(130, 210, 110)]
+                .into_iter()
+                .enumerate()
+            {
                 let x = 0.1 + k as f32 * 0.27;
                 p.rect_filled(Rect::from_two_pos(at(x, 0.2), at(x + 0.26, 0.8)), 1.0, col);
             }
@@ -946,7 +994,8 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
         }
         Pic::NestAlongX | Pic::NestAlongY => {
             rect(0.02, 0.02, 0.98, 0.98, faint);
-            let cells: [(f32, f32); 3] = if pic == Pic::NestAlongX { [(0.1, 0.62), (0.4, 0.62), (0.7, 0.62)] } else { [(0.1, 0.62), (0.1, 0.32), (0.1, 0.02)] };
+            let cells: [(f32, f32); 3] =
+                if pic == Pic::NestAlongX { [(0.1, 0.62), (0.4, 0.62), (0.7, 0.62)] } else { [(0.1, 0.62), (0.1, 0.32), (0.1, 0.02)] };
             for (x, y) in cells {
                 rect(x + 0.02, y + 0.06, x + 0.24, y + 0.3, s);
             }
@@ -996,7 +1045,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             let wood = Color32::from_rgb(200, 160, 110);
             let bands: Vec<(f32, f32, Color32)> = match pic {
                 Pic::BoardPainted => vec![(0.3, 0.4, Color32::from_rgb(60, 90, 170)), (0.4, 0.9, wood)],
-                Pic::BoardLaminated => (0..6).map(|k| (0.3 + k as f32 * 0.1, 0.4 + k as f32 * 0.1, if k % 2 == 0 { Color32::from_rgb(230, 200, 150) } else { Color32::from_rgb(130, 85, 50) })).collect(),
+                Pic::BoardLaminated => (0..6)
+                    .map(|k| {
+                        (
+                            0.3 + k as f32 * 0.1,
+                            0.4 + k as f32 * 0.1,
+                            if k % 2 == 0 { Color32::from_rgb(230, 200, 150) } else { Color32::from_rgb(130, 85, 50) },
+                        )
+                    })
+                    .collect(),
                 _ => vec![(0.3, 0.9, wood)],
             };
             for (top, bottom, colour) in bands {
@@ -1180,10 +1237,12 @@ pub(crate) fn section_preview(ui: &mut Ui, profile: Profile, height: f64, base: 
         p.rect_filled(Rect::from_min_max(pos2(l, base_top), pos2(r, ground)), 1.0, theme::ACCENT_SOFT());
     }
     let pts: Vec<egui::Pos2> = match profile {
-        Profile::Round => (0..=24).map(|i| {
-            let t = std::f32::consts::PI * i as f32 / 24.0;
-            pos2(l + (r - l) * (1.0 - t.cos()) / 2.0, base_top - (base_top - top) * t.sin())
-        }).collect(),
+        Profile::Round => (0..=24)
+            .map(|i| {
+                let t = std::f32::consts::PI * i as f32 / 24.0;
+                pos2(l + (r - l) * (1.0 - t.cos()) / 2.0, base_top - (base_top - top) * t.sin())
+            })
+            .collect(),
         Profile::Angular => vec![pos2(l, base_top), pos2((l + r) / 2.0, top), pos2(r, base_top)],
         Profile::Flat => vec![pos2(l, base_top), pos2(l, top), pos2(r, top), pos2(r, base_top)],
     };
@@ -1204,7 +1263,12 @@ pub(crate) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
     let (r, resp) = ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 24.0), Sense::click());
     let fill = if resp.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
     ui.painter().rect_filled(r, 6.0, fill);
-    draw_pic(ui.painter(), Rect::from_min_size(r.min + vec2(5.0, 4.0), vec2(16.0, 16.0)), pic, if resp.hovered() { ACCENT } else { TEXT() });
+    draw_pic(
+        ui.painter(),
+        Rect::from_min_size(r.min + vec2(5.0, 4.0), vec2(16.0, 16.0)),
+        pic,
+        if resp.hovered() { ACCENT } else { TEXT() },
+    );
     ui.painter().galley(pos2(r.min.x + 25.0, r.center().y - galley.size().y / 2.0), galley, TEXT());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     resp
@@ -1240,7 +1304,12 @@ pub(crate) fn pills(ui: &mut Ui, options: &[&str], chosen: usize) -> Option<usiz
 /// Pills that each show a small picture of what they do before their words.
 pub(crate) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chosen: usize) -> Option<usize> {
     let font = FontId::proportional(12.0);
-    let widths: Vec<f32> = options.iter().map(|(pic, o)| ui.painter().layout_no_wrap(o.to_string(), font.clone(), TEXT()).size().x + 20.0 + if pic.is_some() { 20.0 } else { 0.0 }).collect();
+    let widths: Vec<f32> = options
+        .iter()
+        .map(|(pic, o)| {
+            ui.painter().layout_no_wrap(o.to_string(), font.clone(), TEXT()).size().x + 20.0 + if pic.is_some() { 20.0 } else { 0.0 }
+        })
+        .collect();
     let tall = if options.iter().any(|(p, _)| p.is_some()) { 26.0 } else { 22.0 };
     let room = ui.available_width().max(60.0);
     let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
@@ -1315,7 +1384,6 @@ pub(crate) fn shape_preview(ui: &mut Ui, f: &DrawForm) {
     }
 }
 
-
 impl App {
     // ----- File dialogs -----
 
@@ -1352,7 +1420,9 @@ impl App {
             ui.add_space(6.0);
             match &self.recalc_note {
                 Some(note) => ui.label(note.as_str()),
-                None => ui.label(crate::i18n::tr("The material's settings have changed, so all the toolpaths have to be worked out again to be right.")),
+                None => ui.label(crate::i18n::tr(
+                    "The material's settings have changed, so all the toolpaths have to be worked out again to be right.",
+                )),
             };
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -1414,7 +1484,12 @@ impl App {
     }
 
     pub fn dialog_open(&mut self) {
-        if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Projects"), &["burin", "crv3d", "crv"]).add_filter(crate::i18n::tr("Burin project"), &["burin"]).add_filter(crate::i18n::tr(".crv3d project"), &["crv3d", "crv"]).pick_file() {
+        if let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(crate::i18n::tr("Projects"), &["burin", "crv3d", "crv"])
+            .add_filter(crate::i18n::tr("Burin project"), &["burin"])
+            .add_filter(crate::i18n::tr(".crv3d project"), &["crv3d", "crv"])
+            .pick_file()
+        {
             if let Err(e) = self.open_path(path) {
                 self.message = Some(e);
             }
@@ -1424,7 +1499,10 @@ impl App {
     pub fn dialog_save(&mut self, save_as: bool) {
         let target = match (&self.path, save_as) {
             (Some(p), false) => Some(p.clone()),
-            _ => crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Burin project"), &["burin"]).set_file_name("project.burin").save_file(),
+            _ => crate::platform::FileDialog::new()
+                .add_filter(crate::i18n::tr("Burin project"), &["burin"])
+                .set_file_name("project.burin")
+                .save_file(),
         };
         if let Some(path) = target {
             if let Err(e) = self.save_to(path) {
@@ -1434,7 +1512,20 @@ impl App {
     }
 
     pub fn dialog_import(&mut self) {
-        let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing or 3D clipart"), &[&["svg", "dxf", "pdf", "ai", "eps", crate::modeltools::CLIP3D_EXTENSION][..], crate::pcbin::DRILL_ENDINGS, crate::pcbin::GERBER_ENDINGS].concat()).pick_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new()
+            .add_filter(
+                crate::i18n::tr("Drawing or 3D clipart"),
+                &[
+                    &["svg", "dxf", "pdf", "ai", "eps", crate::modeltools::CLIP3D_EXTENSION][..],
+                    crate::pcbin::DRILL_ENDINGS,
+                    crate::pcbin::GERBER_ENDINGS,
+                ]
+                .concat(),
+            )
+            .pick_file()
+        else {
+            return;
+        };
         let clip = path.extension().is_some_and(|e| e.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION));
         if let Err(why) = if clip { self.import_3d_clipart(&path) } else { self.import_drawing(&path) } {
             self.message = Some(why);
@@ -1498,12 +1589,21 @@ impl App {
                 }
             })
             .unzip();
-        let dxf_layers: Vec<String> = if dxf_layers.is_empty() { Vec::new() } else { layers.into_iter().map(Option::unwrap_or_default).collect() };
+        let dxf_layers: Vec<String> =
+            if dxf_layers.is_empty() { Vec::new() } else { layers.into_iter().map(Option::unwrap_or_default).collect() };
         if objects.is_empty() {
             return Err(tf!("{} has no lines, curves or shapes this program can read.", path.display()));
         }
         if impossible > 0 {
-            page_note = Some([page_note.unwrap_or_default(), tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible)].join(" ").trim().to_string());
+            page_note = Some(
+                [
+                    page_note.unwrap_or_default(),
+                    tf!("{} shapes with impossible coordinates were left out (the file may be damaged).", impossible),
+                ]
+                .join(" ")
+                .trim()
+                .to_string(),
+            );
         }
         self.checkpoint();
         self.selected.clear();
@@ -1538,7 +1638,9 @@ impl App {
         }
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let picked = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id));
-        if geom::bbox(picked.flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6) {
+        if geom::bbox(picked.flat_map(|v| v.paths.iter()))
+            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6)
+        {
             note += crate::i18n::tr(" Part of it lies outside the job.");
         }
         self.status = note;
@@ -1555,7 +1657,9 @@ impl App {
             self.status = crate::i18n::tr("There are no shapes to export.").into();
             return;
         }
-        if let Some(path) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file() {
+        if let Some(path) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Drawing"), &["dxf"]).set_file_name("shapes.dxf").save_file()
+        {
             match crate::platform::write(&path, geom::dxf_write(&paths)) {
                 Ok(()) => self.status = tf!("Exported {}", path.display()),
                 Err(e) => self.message = Some(tf!("Could not write {}: {e}", path.display())),
@@ -1563,13 +1667,16 @@ impl App {
         }
     }
 
-
     // ----- The whole window -----
 
     pub fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         if self.doc.job.keep_sizes_sane() {
-            self.status = tf!("The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.", crate::app::Job::WIDEST_MM / 1000.0, crate::app::Job::THICKEST_MM / 1000.0);
+            self.status = tf!(
+                "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",
+                crate::app::Job::WIDEST_MM / 1000.0,
+                crate::app::Job::THICKEST_MM / 1000.0
+            );
         }
         crate::icons::set_tint(None);
         crate::formula::set_context(self.formula_context());
@@ -1616,7 +1723,11 @@ impl App {
         self.keep_recovery();
         self.files_dropped(&ctx);
         self.opening_window(&ctx);
-        crate::crash::set_job(self.doc.vectors.len(), self.doc.toolpaths.len(), self.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum());
+        crate::crash::set_job(
+            self.doc.vectors.len(),
+            self.doc.toolpaths.len(),
+            self.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
+        );
         self.recalc_question(&ctx);
         self.poll_recalc();
         // The texture form shows its lines on the sheet as its settings change.
@@ -1633,14 +1744,18 @@ impl App {
             Some(n) => {
                 self.busy_apply = Some(n - 1);
                 // Over the drawing too, where the eye is.
-                egui::Area::new(egui::Id::unique("busy-apply")).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0)).interactable(false).show(&ctx, |ui| {
-                    egui::Frame::popup(ui.style()).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spinner();
-                            ui.label(crate::i18n::tr("Working it out..."));
+                egui::Area::new(egui::Id::unique("busy-apply"))
+                    .order(egui::Order::Foreground)
+                    .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
+                    .interactable(false)
+                    .show(&ctx, |ui| {
+                        egui::Frame::popup(ui.style()).show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui.spinner();
+                                ui.label(crate::i18n::tr("Working it out..."));
+                            });
                         });
                     });
-                });
                 ctx.request_repaint();
             }
             None => {}
@@ -1678,11 +1793,17 @@ impl App {
             ui.ctx().request_repaint();
         }
 
-        egui::Panel::top("menu").exact_size(34.0).frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(8, 3))).show(ui, |ui| self.menu_bar(ui));
+        egui::Panel::top("menu")
+            .exact_size(34.0)
+            .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(8, 3)))
+            .show(ui, |ui| self.menu_bar(ui));
         if self.screen == Screen::Start {
             self.start_screen(ui);
         } else {
-            egui::Panel::bottom("status").exact_size(22.0).frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2))).show(ui, |ui| self.status_bar(ui));
+            egui::Panel::bottom("status")
+                .exact_size(22.0)
+                .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2)))
+                .show(ui, |ui| self.status_bar(ui));
             self.follow_persona();
             self.left_panel(ui);
             self.right_panel(ui);
@@ -1744,7 +1865,15 @@ impl App {
             return;
         }
         let (cmd, shift, alt) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift, i.modifiers.alt));
-        let times = if cmd { 100.0 } else if shift { 10.0 } else if alt { 0.1 } else { 1.0 };
+        let times = if cmd {
+            100.0
+        } else if shift {
+            10.0
+        } else if alt {
+            0.1
+        } else {
+            1.0
+        };
         let metric = self.doc.job.units == Units::Mm;
         let step = match (cmd && shift, metric) {
             (true, true) => 0.1,
@@ -1784,7 +1913,11 @@ impl App {
         self.translate_selected(dx * step, dy * step);
         // A key let go within this same frame wouldn't bring another one, and the move would never end.
         ctx.request_repaint();
-        self.status = tf!("Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.", toolpath::trim(step), self.doc.job.unit());
+        self.status = tf!(
+            "Moved the selection by {} {}. Shift: x10, Ctrl: x100, Alt: x0.1, Ctrl+Shift: fixed.",
+            toolpath::trim(step),
+            self.doc.job.unit()
+        );
     }
 
     fn keyboard(&mut self, ui: &mut Ui) {
@@ -1819,7 +1952,12 @@ impl App {
                 self.group_selected();
             }
             // All the levels or one, and everything back on its own layer or staying on the group's.
-            for (action, deep, own_layers) in [(Action::Ungroup, false, true), (Action::UngroupAll, true, true), (Action::UngroupStay, false, false), (Action::UngroupAllStay, true, false)] {
+            for (action, deep, own_layers) in [
+                (Action::Ungroup, false, true),
+                (Action::UngroupAll, true, true),
+                (Action::UngroupStay, false, false),
+                (Action::UngroupAllStay, true, false),
+            ] {
                 if fired(action) {
                     self.ungroup_with(deep, own_layers);
                 }
@@ -1958,7 +2096,11 @@ impl App {
         }
         // Space opens the last drawing form again; with a line
         // being drawn it finishes the line instead, which is handled by the line tool.
-        if !self.view3d && matches!(self.left, LeftForm::None) && matches!(self.drag, crate::canvas::Drag::None) && ctx.input(|i| i.key_pressed(egui::Key::Space)) {
+        if !self.view3d
+            && matches!(self.left, LeftForm::None)
+            && matches!(self.drag, crate::canvas::Drag::None)
+            && ctx.input(|i| i.key_pressed(egui::Key::Space))
+        {
             if let Some(kind) = self.last_draw {
                 self.start_draw(kind);
             }
@@ -2084,7 +2226,10 @@ impl App {
             ui.add_space(8.0);
             ui.vertical_centered(|ui| {
                 let text = tf!("Burin {} is out: download it", version);
-                let button = egui::Button::new(RichText::new(text).strong().size(13.0).color(Color32::WHITE)).fill(theme::ACCENT).corner_radius(14.0).min_size(vec2(0.0, 28.0));
+                let button = egui::Button::new(RichText::new(text).strong().size(13.0).color(Color32::WHITE))
+                    .fill(theme::ACCENT)
+                    .corner_radius(14.0)
+                    .min_size(vec2(0.0, 28.0));
                 let response = ui.add(button);
                 if response.clicked() {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(page.clone()));
@@ -2292,12 +2437,20 @@ impl App {
         };
         // The job's size stays on the far right, however little room is left.
         let job = self.doc.job.clone();
-        let text = format!("{} \u{d7} {} \u{d7} {} {}", toolpath::trim(job.width), toolpath::trim(job.height), toolpath::trim(job.thickness), job.unit());
+        let text = format!(
+            "{} \u{d7} {} \u{d7} {} {}",
+            toolpath::trim(job.width),
+            toolpath::trim(job.height),
+            toolpath::trim(job.thickness),
+            job.unit()
+        );
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());
         let chip_width = galley.size().x + 44.0;
         // The sheet chip beside it, as wide as the sheet's name; only its number when room is short.
         // Too narrow even for that, it gives way: the tabs under the view still show the sheets.
-        let width_of = |app: &App, ui: &Ui, compact: bool| ui.painter().layout_no_wrap(app.sheet_chip_label(compact), FontId::proportional(12.5), TEXT()).size().x + 52.0;
+        let width_of = |app: &App, ui: &Ui, compact: bool| {
+            ui.painter().layout_no_wrap(app.sheet_chip_label(compact), FontId::proportional(12.5), TEXT()).size().x + 52.0
+        };
         let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
         let (full_width, small_width) = (width_of(self, ui, false), width_of(self, ui, true));
         let (sheet_chip, compact, sheet_width) = if spare >= full_width {
@@ -2310,7 +2463,11 @@ impl App {
         ui.add_space(6.0);
         divider(ui);
         ui.spacing_mut().item_spacing.x = 1.0;
-        let actions: [(Icon, &str, bool); 3] = [(Icon::New, crate::i18n::tr("New"), true), (Icon::Open, crate::i18n::tr("Open"), true), (Icon::Save, crate::i18n::tr("Save"), true)];
+        let actions: [(Icon, &str, bool); 3] = [
+            (Icon::New, crate::i18n::tr("New"), true),
+            (Icon::Open, crate::i18n::tr("Open"), true),
+            (Icon::Save, crate::i18n::tr("Save"), true),
+        ];
         for (icon, tip, on) in actions {
             if icon_button(ui, icon, tip, on, false).clicked() {
                 match icon {
@@ -2361,7 +2518,12 @@ impl App {
             let (rect, resp) = ui.allocate_exact_size(vec2(chip_width, 24.0), Sense::click());
             let lit = resp.hovered();
             ui.painter().rect(rect, 12.0, if lit { theme::BUTTON_HOVER() } else { theme::CARD() }, Stroke::NONE, StrokeKind::Inside);
-            icons::paint(ui.painter(), Rect::from_center_size(rect.left_center() + vec2(15.0, 0.0), vec2(20.0, 20.0)), Icon::JobSetup, true);
+            icons::paint(
+                ui.painter(),
+                Rect::from_center_size(rect.left_center() + vec2(15.0, 0.0), vec2(20.0, 20.0)),
+                Icon::JobSetup,
+                true,
+            );
             ui.painter().galley(pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0), galley.clone(), TEXT());
             label_widget(&resp, crate::i18n::tr("Stock & origin..."));
             let tip = tf!("Stock & origin: change the size, thickness, units and origin.\nOrigin: {}", job.datum.label());
@@ -2388,7 +2550,13 @@ impl App {
         let y = rect.right() - 358.0;
         if self.grid && !self.view3d {
             let unit = self.doc.job.unit();
-            p.text(pos2(y + 186.0, rect.center().y), Align2::LEFT_CENTER, tf!("Grid {} {unit}", toolpath::trim(self.grid_steps().0)), font.clone(), MUTED());
+            p.text(
+                pos2(y + 186.0, rect.center().y),
+                Align2::LEFT_CENTER,
+                tf!("Grid {} {unit}", toolpath::trim(self.grid_steps().0)),
+                font.clone(),
+                MUTED(),
+            );
         }
         if let Some((text, colour)) = self.definition_text() {
             p.text(pos2(x - 12.0, rect.center().y), Align2::RIGHT_CENTER, text, font.clone(), colour);
@@ -2399,12 +2567,30 @@ impl App {
         if !self.view3d {
             if let Some(cursor) = self.cursor {
                 let zero = self.doc.job.origin();
-                p.text(pos2(x, rect.center().y), Align2::LEFT_CENTER, format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]), font.clone(), c);
+                p.text(
+                    pos2(x, rect.center().y),
+                    Align2::LEFT_CENTER,
+                    format!("X: {:.4} Y: {:.4}", cursor[0] - zero[0], cursor[1] - zero[1]),
+                    font.clone(),
+                    c,
+                );
             }
         }
         if let Some((lo, hi)) = self.selected_bbox() {
-            let layer = self.doc.vectors.iter().find(|v| self.selected.contains(&v.id)).and_then(|v| self.doc.layers.get(v.layer)).map_or("", |l| l.name.as_str());
-            p.text(pos2(y, rect.center().y), Align2::LEFT_CENTER, format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]), font, c);
+            let layer = self
+                .doc
+                .vectors
+                .iter()
+                .find(|v| self.selected.contains(&v.id))
+                .and_then(|v| self.doc.layers.get(v.layer))
+                .map_or("", |l| l.name.as_str());
+            p.text(
+                pos2(y, rect.center().y),
+                Align2::LEFT_CENTER,
+                format!("W:{:.4}  H:{:.4}  L:{layer}", hi[0] - lo[0], hi[1] - lo[1]),
+                font,
+                c,
+            );
         }
     }
 
@@ -2431,7 +2617,11 @@ impl App {
                         let shade = (height(fx + 1.0, fy + 1.0) - height(fx - 1.0, fy - 1.0)) * 7.0;
                         let fade = (y as f32 / 90.0).min(1.0);
                         let v = (-shade * fade * 0.35).clamp(-16.0, 34.0) + 3.0 * fade;
-                        pixels.push(Color32::from_rgb((PANEL().r() as f32 + v) as u8, (PANEL().g() as f32 + v) as u8, (PANEL().b() as f32 + v) as u8));
+                        pixels.push(Color32::from_rgb(
+                            (PANEL().r() as f32 + v) as u8,
+                            (PANEL().g() as f32 + v) as u8,
+                            (PANEL().b() as f32 + v) as u8,
+                        ));
                     }
                 }
                 ctx.load_texture("ornament", egui::ColorImage::new([w, h], pixels), egui::TextureOptions::LINEAR)
@@ -2455,7 +2645,8 @@ impl App {
             let recent = self.recent.clone();
             let height = 340.0 + if recent.is_empty() { 0.0 } else { 34.0 + recent.len().div_ceil(3) as f32 * 120.0 };
             let top = (whole.center().y - height / 2.0).max(whole.top() + 16.0);
-            let column = Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
+            let column =
+                Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
             let mut body = ui.new_child(egui::UiBuilder::new().max_rect(column));
             let ui = &mut body;
             let (logo, _) = ui.allocate_exact_size(vec2(width, 92.0), Sense::hover());
@@ -2466,7 +2657,9 @@ impl App {
             let (_, picture) = self.start_logo.get_or_insert_with(|| {
                 // Made small here, as its fine lines would shimmer if the screen did it.
                 let full = if theme::light() {
-                    image::load_from_memory(include_bytes!("../../release/burin-light.png")).expect("the light logo is part of the program").into_rgba8()
+                    image::load_from_memory(include_bytes!("../../release/burin-light.png"))
+                        .expect("the light logo is part of the program")
+                        .into_rgba8()
                 } else {
                     let icon = crate::icon();
                     image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).expect("the icon has its full size")
@@ -2483,7 +2676,13 @@ impl App {
             p.image(picture, square, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
             p.galley(pos2(square.right() + 18.0, logo.center().y - name.size().y / 2.0), name, TEXT());
             let (line, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
-            ui.painter().text(line.center(), Align2::CENTER_CENTER, crate::i18n::tr("Design it, then carve it"), FontId::proportional(14.0), theme::MUTED());
+            ui.painter().text(
+                line.center(),
+                Align2::CENTER_CENTER,
+                crate::i18n::tr("Design it, then carve it"),
+                FontId::proportional(14.0),
+                theme::MUTED(),
+            );
             ui.vertical_centered(|ui| {
                 ui.label(RichText::new(tf!("Version {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(theme::MUTED()));
             });
@@ -2523,9 +2722,15 @@ impl App {
             bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
             let half = (width - 8.0) / 2.0;
             let mut choice: Option<Option<crate::starters::Starter>> = None;
-            let models: Vec<(Option<crate::starters::Starter>, Icon, &str)> = std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
-                .chain(crate::starters::Starter::ALL.into_iter().zip([Icon::Text, Icon::Circle, Icon::Nest]).map(|(s, i)| (Some(s), i, s.name())))
-                .collect();
+            let models: Vec<(Option<crate::starters::Starter>, Icon, &str)> =
+                std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
+                    .chain(
+                        crate::starters::Starter::ALL
+                            .into_iter()
+                            .zip([Icon::Text, Icon::Circle, Icon::Nest])
+                            .map(|(s, i)| (Some(s), i, s.name())),
+                    )
+                    .collect();
             for pair in models.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
@@ -2551,14 +2756,24 @@ impl App {
         let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
-        ui.painter().rect(rect, 8.0, if resp.hovered() { theme::BUTTON() } else { CARD() }, Stroke::new(1.0, if resp.hovered() { theme::HUE_ORANGE() } else { LINE() }), StrokeKind::Inside);
+        ui.painter().rect(
+            rect,
+            8.0,
+            if resp.hovered() { theme::BUTTON() } else { CARD() },
+            Stroke::new(1.0, if resp.hovered() { theme::HUE_ORANGE() } else { LINE() }),
+            StrokeKind::Inside,
+        );
         let room = Rect::from_min_max(rect.min + vec2(8.0, 8.0), pos2(rect.right() - 8.0, rect.bottom() - 26.0));
         // Shapes off the sheet are drawn too, but never past the card.
         let p = ui.painter().with_clip_rect(room);
         match &thumb {
             Some(t) => {
                 // The sheet, as wide as the job, in the room left.
-                let (sw, sh) = if t.aspect >= room.width() / room.height() { (room.width(), room.width() / t.aspect) } else { (room.height() * t.aspect, room.height()) };
+                let (sw, sh) = if t.aspect >= room.width() / room.height() {
+                    (room.width(), room.width() / t.aspect)
+                } else {
+                    (room.height() * t.aspect, room.height())
+                };
                 let sheet = Rect::from_center_size(room.center(), vec2(sw, sh));
                 p.rect_filled(sheet, 3.0, theme::SHEET);
                 let side = sw.max(sh);
@@ -2643,7 +2858,10 @@ impl App {
 
     /// The two workspace buttons, at the far left as in Affinity.
     fn persona_switch(&mut self, ui: &mut Ui) {
-        let both = [(Persona::Design, Icon::Curve, crate::i18n::tr("Design"), crate::i18n::tr("Draw and model: shapes, text, 3D")), (Persona::Machining, Icon::TpPocket, crate::i18n::tr("Machining"), crate::i18n::tr("Toolpaths, preview and machine files"))];
+        let both = [
+            (Persona::Design, Icon::Curve, crate::i18n::tr("Design"), crate::i18n::tr("Draw and model: shapes, text, 3D")),
+            (Persona::Machining, Icon::TpPocket, crate::i18n::tr("Machining"), crate::i18n::tr("Toolpaths, preview and machine files")),
+        ];
         let (outer, _) = ui.allocate_exact_size(vec2(0.0, 26.0), Sense::hover());
         let mut x = outer.left();
         let mut rects = Vec::new();
@@ -2669,7 +2887,13 @@ impl App {
             icons::set_tint(Some(hue));
             icons::paint(ui.painter(), Rect::from_center_size(pos2(r.left() + 15.0, r.center().y), vec2(18.0, 18.0)), icon, true);
             icons::set_tint(None);
-            ui.painter().text(pos2(r.left() + 27.0, r.center().y), Align2::LEFT_CENTER, label, FontId::proportional(12.5), if on && !theme::light() { Color32::WHITE } else { TEXT() });
+            ui.painter().text(
+                pos2(r.left() + 27.0, r.center().y),
+                Align2::LEFT_CENTER,
+                label,
+                FontId::proportional(12.5),
+                if on && !theme::light() { Color32::WHITE } else { TEXT() },
+            );
             label_widget(&resp, label);
             if resp.clicked() {
                 self.set_persona(persona);
@@ -2700,7 +2924,10 @@ impl App {
                 let active = self.left_open && self.left_tab == tab;
                 if active {
                     ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
-                    ui.painter().line_segment([pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)], Stroke::new(3.0, hue));
+                    ui.painter().line_segment(
+                        [pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)],
+                        Stroke::new(3.0, hue),
+                    );
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
@@ -2747,7 +2974,10 @@ impl App {
                 let active = self.right_open && showing == which;
                 if active {
                     ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
-                    ui.painter().line_segment([pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)], Stroke::new(3.0, hue));
+                    ui.painter().line_segment(
+                        [pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)],
+                        Stroke::new(3.0, hue),
+                    );
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
@@ -2809,7 +3039,10 @@ impl App {
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(10.0, 6.0))));
             egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
-                let form_open = matches!(self.left, LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_));
+                let form_open = matches!(
+                    self.left,
+                    LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_)
+                );
                 if form_open {
                     self.left_form(ui);
                 } else if self.tool == Tool2::Measure && !self.view3d && self.left_tab == LeftTab::Drawing {
@@ -2967,16 +3200,31 @@ impl App {
             ui.horizontal(|ui| {
                 icon_caps(ui, Icon::SideTop, crate::i18n::tr("Faces"));
                 ui.add_space(8.0);
-                if let Some(k) = pictured_pills(ui, &[(Some(Pic::OneFace), crate::i18n::tr("One face")), (Some(Pic::TwoFaces), crate::i18n::tr("Two faces"))], usize::from(self.doc.job.two_sided)) {
+                if let Some(k) = pictured_pills(
+                    ui,
+                    &[(Some(Pic::OneFace), crate::i18n::tr("One face")), (Some(Pic::TwoFaces), crate::i18n::tr("Two faces"))],
+                    usize::from(self.doc.job.two_sided),
+                ) {
                     self.doc.job.two_sided = k == 1;
                 }
             });
             if self.doc.job.two_sided {
                 ui.horizontal(|ui| {
-                    icon_caps(ui, if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, crate::i18n::tr("Turned"));
+                    icon_caps(
+                        ui,
+                        if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX },
+                        crate::i18n::tr("Turned"),
+                    );
                     ui.add_space(8.0);
                     let around_y = self.doc.job.flip_around_y;
-                    if let Some(k) = pictured_pills(ui, &[(Some(Pic::FlipLeftRight), crate::i18n::tr("left to right")), (Some(Pic::FlipTopBottom), crate::i18n::tr("top to bottom"))], if around_y { 0 } else { 1 }) {
+                    if let Some(k) = pictured_pills(
+                        ui,
+                        &[
+                            (Some(Pic::FlipLeftRight), crate::i18n::tr("left to right")),
+                            (Some(Pic::FlipTopBottom), crate::i18n::tr("top to bottom")),
+                        ],
+                        if around_y { 0 } else { 1 },
+                    ) {
                         if (k == 0) != around_y {
                             self.change_flip_direction();
                         }
@@ -2984,42 +3232,48 @@ impl App {
                 });
             }
             // The rarer settings, folded away at first.
-            egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("More settings")).size(12.0).color(MUTED())).id_salt("stock-more").default_open(false).show(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 4.0;
-                ui.checkbox(&mut self.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
-                ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
+            egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("More settings")).size(12.0).color(MUTED()))
+                .id_salt("stock-more")
+                .default_open(false)
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
+                    ui.checkbox(&mut self.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
+                    ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
+                        ui.horizontal(|ui| {
+                            labelled(ui, "X", 14.0, &mut self.doc.job.offset[0], 46.0, "");
+                            labelled(ui, "Y", 14.0, &mut self.doc.job.offset[1], 46.0, "");
+                        });
+                    });
                     ui.horizontal(|ui| {
-                        labelled(ui, "X", 14.0, &mut self.doc.job.offset[0], 46.0, "");
-                        labelled(ui, "Y", 14.0, &mut self.doc.job.offset[1], 46.0, "");
-                    });
-                });
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("3D detail"));
-                    let before = self.doc.job.resolution;
-                    egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(ui, |ui| {
-                        for (i, r) in RESOLUTIONS.iter().enumerate() {
-                            ui.selectable_value(&mut self.doc.job.resolution, i, tr(r.0));
+                        ui.label(crate::i18n::tr("3D detail"));
+                        let before = self.doc.job.resolution;
+                        egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(
+                            ui,
+                            |ui| {
+                                for (i, r) in RESOLUTIONS.iter().enumerate() {
+                                    ui.selectable_value(&mut self.doc.job.resolution, i, tr(r.0));
+                                }
+                            },
+                        );
+                        if self.doc.job.resolution != before {
+                            self.model_dirty = true;
                         }
                     });
-                    if self.doc.job.resolution != before {
-                        self.model_dirty = true;
-                    }
-                });
-                ui.label(RichText::new(tr(RESOLUTIONS[self.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Looks like"));
-                    let name = self.doc.job.material.map_or(crate::i18n::tr("Solid Color"), |m| tr(MATERIALS[m.min(4)].0));
-                    egui::ComboBox::from_id_salt("appearance").selected_text(name).width(130.0).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.doc.job.material, None, crate::i18n::tr("Solid Color"));
-                        for (i, m) in MATERIALS.iter().enumerate() {
-                            ui.selectable_value(&mut self.doc.job.material, Some(i), tr(m.0));
+                    ui.label(RichText::new(tr(RESOLUTIONS[self.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::tr("Looks like"));
+                        let name = self.doc.job.material.map_or(crate::i18n::tr("Solid Color"), |m| tr(MATERIALS[m.min(4)].0));
+                        egui::ComboBox::from_id_salt("appearance").selected_text(name).width(130.0).show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.doc.job.material, None, crate::i18n::tr("Solid Color"));
+                            for (i, m) in MATERIALS.iter().enumerate() {
+                                ui.selectable_value(&mut self.doc.job.material, Some(i), tr(m.0));
+                            }
+                        });
+                        if self.doc.job.material.is_none() {
+                            ui.color_edit_button_srgb(&mut self.doc.job.solid);
                         }
                     });
-                    if self.doc.job.material.is_none() {
-                        ui.color_edit_button_srgb(&mut self.doc.job.solid);
-                    }
                 });
-            });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
@@ -3077,7 +3331,10 @@ impl App {
         // front right edge.
         caption(at(a / 2.0, 0.0, 0.0) + vec2(0.0, 3.0), size(job.width), Align2::CENTER_TOP);
         let x_label = area.right() - right + 8.0;
-        for (edge_mid, y, text) in [(at(a, b * 0.5, t), at(a, b * 0.75, t).y - 6.0, size(job.height)), (at(a + b * dx * 0.5, b * 0.5, t * 0.5) - vec2(b * dx * 0.5 * s, 0.0), at(a, b * 0.15, 0.0).y + 6.0, size(job.thickness))] {
+        for (edge_mid, y, text) in [
+            (at(a, b * 0.5, t), at(a, b * 0.75, t).y - 6.0, size(job.height)),
+            (at(a + b * dx * 0.5, b * 0.5, t * 0.5) - vec2(b * dx * 0.5 * s, 0.0), at(a, b * 0.15, 0.0).y + 6.0, size(job.thickness)),
+        ] {
             let label_at = pos2(x_label, y);
             p.line_segment([edge_mid, label_at - vec2(3.0, 0.0)], Stroke::new(1.0, MUTED()));
             caption(label_at, text, Align2::LEFT_CENTER);
@@ -3092,7 +3349,12 @@ impl App {
             p.line_segment([dot, spot], Stroke::new(1.0, MUTED()));
             let resp = ui.interact(Rect::from_center_size(dot, vec2(16.0, 16.0)), ui.scope_id().with(name), Sense::click());
             let chosen = z_on_bed == on_bed;
-            p.circle(dot, if chosen { 5.0 } else { 4.0 }, if chosen { ACCENT } else { INPUT() }, Stroke::new(1.0, if resp.hovered() { TEXT() } else { MUTED() }));
+            p.circle(
+                dot,
+                if chosen { 5.0 } else { 4.0 },
+                if chosen { ACCENT } else { INPUT() },
+                Stroke::new(1.0, if resp.hovered() { TEXT() } else { MUTED() }),
+            );
             label_widget(&resp, crate::i18n::tr(name));
             if resp.on_hover_text(crate::i18n::tr(name)).clicked() {
                 self.doc.job.z_on_bed = on_bed;
@@ -3100,9 +3362,19 @@ impl App {
         }
         // The zero on the sheet: four corners and the middle of the top.
         let datum = self.doc.job.datum;
-        for (u, v, d) in [(0.0, 0.0, Datum::BottomLeft), (1.0, 0.0, Datum::BottomRight), (0.0, 1.0, Datum::TopLeft), (1.0, 1.0, Datum::TopRight), (0.5, 0.5, Datum::Centre)] {
+        for (u, v, d) in [
+            (0.0, 0.0, Datum::BottomLeft),
+            (1.0, 0.0, Datum::BottomRight),
+            (0.0, 1.0, Datum::TopLeft),
+            (1.0, 1.0, Datum::TopRight),
+            (0.5, 0.5, Datum::Centre),
+        ] {
             let spot = at(u * a, v * b, t);
-            let resp = ui.interact(Rect::from_center_size(spot, vec2(18.0, 18.0)), ui.scope_id().with(("datum", format!("{d:?}"))), Sense::click());
+            let resp = ui.interact(
+                Rect::from_center_size(spot, vec2(18.0, 18.0)),
+                ui.scope_id().with(("datum", format!("{d:?}"))),
+                Sense::click(),
+            );
             if datum == d {
                 p.circle_filled(spot, 7.0, theme::ON_ACCENT);
                 p.circle_stroke(spot, 7.0, Stroke::new(2.0, Color32::WHITE));
@@ -3127,7 +3399,13 @@ impl App {
             Datum::Bottom => crate::i18n::tr("middle of the front"),
         };
         let height = if self.doc.job.z_on_bed { crate::i18n::tr("on the bed") } else { crate::i18n::tr("on top") };
-        p.text(area.left_bottom() + vec2(8.0, -6.0), Align2::LEFT_BOTTOM, crate::i18n::tr("Origin: {where}, Z {height}").replace("{where}", where_).replace("{height}", height), FontId::proportional(11.0), MUTED());
+        p.text(
+            area.left_bottom() + vec2(8.0, -6.0),
+            Align2::LEFT_BOTTOM,
+            crate::i18n::tr("Origin: {where}, Z {height}").replace("{where}", where_).replace("{height}", height),
+            FontId::proportional(11.0),
+            MUTED(),
+        );
     }
 
     pub fn confirm_job(&mut self) {
@@ -3145,9 +3423,14 @@ impl App {
             let (old, new) = (&before.job, &self.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
                 let (w, h) = (new.width, new.height);
-                let outside = crate::geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6);
+                let outside = crate::geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter()))
+                    .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6);
 
-                self.status = if outside { crate::i18n::tr("Job changed: some shapes are now outside the job.").into() } else { crate::i18n::tr("Job changed.").into() };
+                self.status = if outside {
+                    crate::i18n::tr("Job changed: some shapes are now outside the job.").into()
+                } else {
+                    crate::i18n::tr("Job changed.").into()
+                };
                 let LeftForm::Job { backup: Some(before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else { unreachable!() };
                 self.material_accepted(&before);
                 self.undo.push(*before);
@@ -3225,14 +3508,6 @@ impl App {
         self.last_draw = Some(kind);
     }
 
-
-
-
-
-
-
-
-
     fn left_form(&mut self, ui: &mut Ui) {
         match self.left.clone() {
             LeftForm::Draw(f) => self.draw_form(ui, f),
@@ -3248,7 +3523,13 @@ impl App {
     /// value typed during a drag is being finished with Enter; in a text of several lines Enter
     /// starts a new line, so there Ctrl+Enter applies.
     pub(crate) fn enter_applies(&self, ui: &Ui) -> bool {
-        if matches!(self.drag, crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. } | crate::canvas::Drag::Node { .. }) {
+        if matches!(
+            self.drag,
+            crate::canvas::Drag::Move { .. }
+                | crate::canvas::Drag::Rotate { .. }
+                | crate::canvas::Drag::Scale { .. }
+                | crate::canvas::Drag::Node { .. }
+        ) {
             return false;
         }
         let multiline = matches!(&self.left, LeftForm::Draw(f) if f.kind == DrawKind::Text) && ui.ctx().text_edit_focused();
@@ -3335,7 +3616,13 @@ impl App {
                     // side, or the middle), counted from the job's zero or from the same point of
                     // the other selected shapes. The shape is still kept by its middle.
                     let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-                    let others = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
+                    let others = geom::bbox(
+                        self.doc
+                            .vectors
+                            .iter()
+                            .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing)
+                            .flat_map(|v| v.paths.iter()),
+                    );
                     let base = others.or(f.reference).map(|(lo, hi)| crate::edit::anchor_point(lo, hi, f.anchor));
                     if base.is_none() {
                         f.relative = false;
@@ -3345,7 +3632,10 @@ impl App {
                         ui.add_space(12.0);
                         crate::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
                     });
-                    let choices = [(Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")), (Some(Pic::MoveBy), crate::i18n::tr("From the selection"))];
+                    let choices = [
+                        (Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")),
+                        (Some(Pic::MoveBy), crate::i18n::tr("From the selection")),
+                    ];
                     if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
                         f.relative = k == 1 && base.is_some();
                         if k == 1 && base.is_none() {
@@ -3390,7 +3680,11 @@ impl App {
                 }
                 match f.kind {
                     DrawKind::Circle => {
-                        if let Some(k) = pictured_pills(ui, &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))], usize::from(f.use_dia)) {
+                        if let Some(k) = pictured_pills(
+                            ui,
+                            &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))],
+                            usize::from(f.use_dia),
+                        ) {
                             f.use_dia = k == 1;
                             self.circle_use_dia = f.use_dia;
                             // A sum typed for the one is no longer what the box shows.
@@ -3413,7 +3707,15 @@ impl App {
                     DrawKind::Rect => {
                         labelled_formula(ui, crate::i18n::tr("Width"), 54.0, &mut f.w, slot(&mut f.formulas, "w"), 54.0, unit);
                         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.h, slot(&mut f.formulas, "h"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Rounded corners"), 54.0, &mut f.corner, slot(&mut f.formulas, "corner"), 54.0, unit);
+                        labelled_formula(
+                            ui,
+                            crate::i18n::tr("Rounded corners"),
+                            54.0,
+                            &mut f.corner,
+                            slot(&mut f.formulas, "corner"),
+                            54.0,
+                            unit,
+                        );
                     }
                     DrawKind::Polygon => {
                         labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
@@ -3442,22 +3744,63 @@ impl App {
                     }
                     DrawKind::Arc => {
                         labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Starts at angle"), 54.0, &mut f.start, slot(&mut f.formulas, "start"), 54.0, crate::i18n::tr("degrees"));
-                        labelled_formula(ui, crate::i18n::tr("Goes round"), 54.0, &mut f.sweep, slot(&mut f.formulas, "sweep"), 54.0, crate::i18n::tr("degrees"));
+                        labelled_formula(
+                            ui,
+                            crate::i18n::tr("Starts at angle"),
+                            54.0,
+                            &mut f.start,
+                            slot(&mut f.formulas, "start"),
+                            54.0,
+                            crate::i18n::tr("degrees"),
+                        );
+                        labelled_formula(
+                            ui,
+                            crate::i18n::tr("Goes round"),
+                            54.0,
+                            &mut f.sweep,
+                            slot(&mut f.formulas, "sweep"),
+                            54.0,
+                            crate::i18n::tr("degrees"),
+                        );
                     }
                     DrawKind::Text => {
                         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
                         crate::fontpick::style_picker(ui, &mut f.text_style);
-                        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
+                        labelled_formula(
+                            ui,
+                            crate::i18n::tr("Height"),
+                            54.0,
+                            &mut f.text_height,
+                            slot(&mut f.formulas, "text_height"),
+                            54.0,
+                            unit,
+                        );
                         // Filling a shape: the selected shapes that aren't this text.
-                        let target = geom::bbox(self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. })).flat_map(|v| v.paths.iter()));
+                        let target = geom::bbox(
+                            self.doc
+                                .vectors
+                                .iter()
+                                .filter(|v| {
+                                    self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. })
+                                })
+                                .flat_map(|v| v.paths.iter()),
+                        );
                         ui.horizontal(|ui| {
-                            let fit = ui.add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape"))).on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));
+                            let fit = ui
+                                .add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape")))
+                                .on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));
                             number(ui, &mut f.fill_percent, 40.0);
                             ui.label("%");
                             if fit.clicked() {
-                                let layout = crate::fonts::BoxLayout { percent: f.fill_percent, margin: f.text_margin, spread_letters: f.spread_letters, centre_across: false };
-                                if let Some((at, height, spacing)) = target.and_then(|(lo, hi)| crate::fonts::lay_out_in_box(&f.text, &f.text_style, lo, hi, &layout)) {
+                                let layout = crate::fonts::BoxLayout {
+                                    percent: f.fill_percent,
+                                    margin: f.text_margin,
+                                    spread_letters: f.spread_letters,
+                                    centre_across: false,
+                                };
+                                if let Some((at, height, spacing)) =
+                                    target.and_then(|(lo, hi)| crate::fonts::lay_out_in_box(&f.text, &f.text_style, lo, hi, &layout))
+                                {
                                     f.c = at;
                                     f.text_height = height;
                                     f.text_style.spacing = spacing;
@@ -3469,7 +3812,15 @@ impl App {
                             use crate::fonts::Margin;
                             let margins = [Margin::None, Margin::Normal, Margin::Wide];
                             let at = margins.iter().position(|m| *m == f.text_margin).unwrap_or(1);
-                            if let Some(k) = pictured_pills(ui, &[(Some(Pic::MarginNone), crate::i18n::tr("None")), (Some(Pic::MarginNormal), crate::i18n::tr("Normal")), (Some(Pic::MarginWide), crate::i18n::tr("Wide"))], at) {
+                            if let Some(k) = pictured_pills(
+                                ui,
+                                &[
+                                    (Some(Pic::MarginNone), crate::i18n::tr("None")),
+                                    (Some(Pic::MarginNormal), crate::i18n::tr("Normal")),
+                                    (Some(Pic::MarginWide), crate::i18n::tr("Wide")),
+                                ],
+                                at,
+                            ) {
                                 f.text_margin = margins[k];
                             }
                         }
@@ -3481,10 +3832,19 @@ impl App {
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                 icons::paint(ui.painter(), r, Icon::Select, true);
-                let hint = if editing { crate::i18n::tr("Changes go to the selected shape. Draw on the sheet for a new one.") } else { crate::i18n::tr("Shift-click a shape to change it here.") };
+                let hint = if editing {
+                    crate::i18n::tr("Changes go to the selected shape. Draw on the sheet for a new one.")
+                } else {
+                    crate::i18n::tr("Shift-click a shape to change it here.")
+                };
                 ui.vertical(|ui| {
                     ui.add(egui::Label::new(RichText::new(hint).size(11.5).color(MUTED())).wrap());
-                    ui.add(egui::Label::new(RichText::new(crate::i18n::tr("A right click on the sheet leaves the form.")).size(11.5).color(MUTED())).wrap());
+                    ui.add(
+                        egui::Label::new(
+                            RichText::new(crate::i18n::tr("A right click on the sheet leaves the form.")).size(11.5).color(MUTED()),
+                        )
+                        .wrap(),
+                    );
                 });
             });
         }
@@ -3504,13 +3864,17 @@ impl App {
         }
     }
 
-
     fn shape_form(&mut self, ui: &mut Ui, mut f: ShapeForm) {
         // Burin's own layout: a cut through the shape, then pictured choices.
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
             icons::paint(ui.painter(), r, Icon::Dome, true);
-            bold_sized(ui, if f.editing.is_some() { crate::i18n::tr("Changing a 3D shape") } else { crate::i18n::tr("3D shape") }, 15.0, TEXT());
+            bold_sized(
+                ui,
+                if f.editing.is_some() { crate::i18n::tr("Changing a 3D shape") } else { crate::i18n::tr("3D shape") },
+                15.0,
+                TEXT(),
+            );
         });
         let unit = self.doc.job.unit();
         section_preview(ui, f.profile, f.height, f.base, unit);
@@ -3519,7 +3883,15 @@ impl App {
             icon_caps(ui, Icon::Dome, crate::i18n::tr("Shape across"));
             let profiles = [Profile::Round, Profile::Angular, Profile::Flat];
             let at = profiles.iter().position(|p| *p == f.profile).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::ProfileRound), crate::i18n::tr("Round")), (Some(Pic::ProfileAngular), crate::i18n::tr("Angular")), (Some(Pic::ProfileFlat), crate::i18n::tr("Flat"))], at) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(Pic::ProfileRound), crate::i18n::tr("Round")),
+                    (Some(Pic::ProfileAngular), crate::i18n::tr("Angular")),
+                    (Some(Pic::ProfileFlat), crate::i18n::tr("Flat")),
+                ],
+                at,
+            ) {
                 f.profile = profiles[k];
             }
             labelled(ui, crate::i18n::tr("Height"), 0.0, &mut f.height, 54.0, unit);
@@ -3530,15 +3902,28 @@ impl App {
             icon_caps(ui, Icon::Layer, crate::i18n::tr("Combine with the model"));
             let ways = [Combine::Add, Combine::Subtract, Combine::Merge, Combine::Low];
             let at = ways.iter().position(|c| *c == f.combine).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::CombineAdd), crate::i18n::tr("Add")), (Some(Pic::CombineSubtract), crate::i18n::tr("Subtract")), (Some(Pic::CombineHighest), crate::i18n::tr("Keep highest")), (Some(Pic::CombineLowest), crate::i18n::tr("Keep lowest"))], at) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(Pic::CombineAdd), crate::i18n::tr("Add")),
+                    (Some(Pic::CombineSubtract), crate::i18n::tr("Subtract")),
+                    (Some(Pic::CombineHighest), crate::i18n::tr("Keep highest")),
+                    (Some(Pic::CombineLowest), crate::i18n::tr("Keep lowest")),
+                ],
+                at,
+            ) {
                 f.combine = ways[k];
             }
-            explain(ui, [Pic::CombineAdd, Pic::CombineSubtract, Pic::CombineHighest, Pic::CombineLowest][at], match f.combine {
-                Combine::Add => crate::i18n::tr("Stacks on top of what's there."),
-                Combine::Subtract => crate::i18n::tr("Digs into what's there."),
-                Combine::Merge => crate::i18n::tr("Keeps whichever is higher at each point."),
-                Combine::Low => crate::i18n::tr("Keeps whichever is lower at each point."),
-            });
+            explain(
+                ui,
+                [Pic::CombineAdd, Pic::CombineSubtract, Pic::CombineHighest, Pic::CombineLowest][at],
+                match f.combine {
+                    Combine::Add => crate::i18n::tr("Stacks on top of what's there."),
+                    Combine::Subtract => crate::i18n::tr("Digs into what's there."),
+                    Combine::Merge => crate::i18n::tr("Keeps whichever is higher at each point."),
+                    Combine::Low => crate::i18n::tr("Keeps whichever is lower at each point."),
+                },
+            );
         });
         if f.editing.is_none() {
             ui.horizontal(|ui| {
@@ -3595,7 +3980,6 @@ impl App {
         });
     }
 
-
     fn toolpath_list(&mut self, ui: &mut Ui) {
         let rect = ui.available_rect_before_wrap();
         ui.painter().line_segment([rect.left_top(), rect.right_top()], Stroke::new(3.0, LINE()));
@@ -3605,7 +3989,8 @@ impl App {
             ui.set_width(width - 14.0);
             ui.horizontal(|ui| {
                 let side = |d: &Doc, t: &Toolpath| d.toolpath_on_side(t);
-                let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t)) && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
+                let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t))
+                    && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
                 let mut toggle = all;
                 if ui.checkbox(&mut toggle, "").on_hover_text(crate::i18n::tr("Show or hide all toolpaths")).changed() {
                     let doc = &mut self.doc;
@@ -3647,7 +4032,13 @@ impl App {
             ui.add_space(4.0);
             if self.doc.sheet_count() < 2 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
                 let rest = ui.available_rect_before_wrap();
-                ui.painter().text(rest.center(), Align2::CENTER_CENTER, crate::i18n::tr("No Toolpaths Created Yet"), FontId::proportional(13.5), MUTED());
+                ui.painter().text(
+                    rest.center(),
+                    Align2::CENTER_CENTER,
+                    crate::i18n::tr("No Toolpaths Created Yet"),
+                    FontId::proportional(13.5),
+                    MUTED(),
+                );
                 return;
             }
             let mut clicked_edit = None;
@@ -3670,7 +4061,8 @@ impl App {
                 let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
                 if rest.dnd_hover_payload::<usize>().is_some() {
                     let y = rest.rect.top() + 1.0;
-                    ui.painter().line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
+                    ui.painter()
+                        .line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
                 }
                 if let Some(src) = rest.dnd_release_payload::<usize>() {
                     self.tp_drop = Some((*src, crate::tpgroups::TpDrop::End));
@@ -3699,7 +4091,9 @@ impl App {
                 }
                 shown_groups.push(g.clone());
                 if self.group_header(ui, &g) {
-                    let members: Vec<usize> = (i..self.doc.toolpaths.len()).filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k])).collect();
+                    let members: Vec<usize> = (i..self.doc.toolpaths.len())
+                        .filter(|k| self.doc.toolpaths[*k].group.as_ref() == Some(&g) && self.doc.toolpath_on_side(&self.doc.toolpaths[*k]))
+                        .collect();
                     for k in members {
                         self.toolpath_row(ui, k, 22.0, clicked_edit);
                     }
@@ -3719,9 +4113,14 @@ impl App {
         let resp = ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(14.0, 20.0), Sense::hover());
             let c = r.center();
-            let pts = if active { vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)] } else { vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)] };
+            let pts = if active {
+                vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)]
+            } else {
+                vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)]
+            };
             ui.painter().add(egui::Shape::convex_polygon(pts, if active { ACCENT } else { MUTED() }, Stroke::NONE));
-            let label = ui.add(egui::Label::new(RichText::new(&name).strong().color(if active { ACCENT } else { TEXT() })).sense(Sense::click()));
+            let label =
+                ui.add(egui::Label::new(RichText::new(&name).strong().color(if active { ACCENT } else { TEXT() })).sense(Sense::click()));
             ui.label(RichText::new(format!("({count})")).size(12.0).color(MUTED()));
             label
         });
@@ -3737,54 +4136,69 @@ impl App {
         if i >= self.doc.toolpaths.len() {
             return;
         }
-        let row = ui.horizontal(|ui| {
-            ui.add_space(indent);
-            ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
-            let kind = self.doc.toolpaths[i].op.kind;
-            let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-            icons::paint(ui.painter(), r, crate::panels::op_icon(kind), true);
-            label_widget(&kind_resp, kind.title());
-            kind_resp.on_hover_text(kind.title());
-            let name = self.doc.toolpaths[i].op.name.clone();
-            let selected = self.selected_tp == Some(i);
-            let behind = self.behind.contains(&i);
-            let colour = if behind { theme::ERROR } else if selected { ACCENT } else { TEXT() };
-            let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
-            // Dragged by its name, it moves in the list (and into or out of a group).
-            let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
-            if resp.drag_started() {
-                egui::DragAndDrop::set_payload(ui.ctx(), i);
-            }
-            if resp.dragged() {
-                ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-            }
-            if selected {
-                ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
-            }
-            ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
-            label_widget(&resp, &name);
-            let resp = if behind { resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready.")) } else { resp };
-            if resp.clicked() {
-                self.selected_tp = Some(i);
-            }
-            if resp.double_clicked() {
-                *clicked_edit = Some(i);
-            }
-            resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
-            // Its allowance, when it leaves some (or cuts past the line), in plain sight.
-            let op = &self.doc.toolpaths[i].op;
-            if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > 1e-12) {
-                let unit = self.doc.job.unit();
-                let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
-                badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
-            }
-        }).response;
+        let row = ui
+            .horizontal(|ui| {
+                ui.add_space(indent);
+                ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
+                let kind = self.doc.toolpaths[i].op.kind;
+                let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
+                icons::paint(ui.painter(), r, crate::panels::op_icon(kind), true);
+                label_widget(&kind_resp, kind.title());
+                kind_resp.on_hover_text(kind.title());
+                let name = self.doc.toolpaths[i].op.name.clone();
+                let selected = self.selected_tp == Some(i);
+                let behind = self.behind.contains(&i);
+                let colour = if behind {
+                    theme::ERROR
+                } else if selected {
+                    ACCENT
+                } else {
+                    TEXT()
+                };
+                let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
+                // Dragged by its name, it moves in the list (and into or out of a group).
+                let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
+                if resp.drag_started() {
+                    egui::DragAndDrop::set_payload(ui.ctx(), i);
+                }
+                if resp.dragged() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                }
+                if selected {
+                    ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
+                }
+                ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
+                label_widget(&resp, &name);
+                let resp = if behind {
+                    resp.on_hover_text(crate::i18n::tr(
+                        "Its shapes have changed since it was calculated. Use Recalculate when you're ready.",
+                    ))
+                } else {
+                    resp
+                };
+                if resp.clicked() {
+                    self.selected_tp = Some(i);
+                }
+                if resp.double_clicked() {
+                    *clicked_edit = Some(i);
+                }
+                resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
+                // Its allowance, when it leaves some (or cuts past the line), in plain sight.
+                let op = &self.doc.toolpaths[i].op;
+                if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > 1e-12) {
+                    let unit = self.doc.job.unit();
+                    let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
+                    badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
+                }
+            })
+            .response;
         // Another toolpath dragged over it: a line where it would go, above or below.
         if let Some(src) = row.dnd_hover_payload::<usize>() {
             if *src != i {
                 let below = ui.input(|inp| inp.pointer.hover_pos()).is_some_and(|p| p.y > row.rect.center().y);
                 let y = if below { row.rect.bottom() } else { row.rect.top() };
-                ui.painter().line_segment([egui::pos2(row.rect.left() + indent, y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
+                ui.painter()
+                    .line_segment([egui::pos2(row.rect.left() + indent, y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
             }
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
@@ -3792,9 +4206,6 @@ impl App {
             self.tp_drop = Some((*src, crate::tpgroups::TpDrop::Row { target: i, after: below }));
         }
     }
-
-
-
 
     /// The board as layers in the carve preview: plain, a painted top, or plies, each layer's
     /// thickness and colour. Burin's own extra.
@@ -3810,7 +4221,16 @@ impl App {
             LayerKind::Backlit => 3,
         };
         ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
-        if let Some(k) = pictured_pills(ui, &[(Some(Pic::BoardPlain), crate::i18n::tr("one material")), (Some(Pic::BoardPainted), crate::i18n::tr("painted")), (Some(Pic::BoardLaminated), crate::i18n::tr("plies")), (Some(Pic::BoardBacklit), crate::i18n::tr("lit from behind"))], chosen) {
+        if let Some(k) = pictured_pills(
+            ui,
+            &[
+                (Some(Pic::BoardPlain), crate::i18n::tr("one material")),
+                (Some(Pic::BoardPainted), crate::i18n::tr("painted")),
+                (Some(Pic::BoardLaminated), crate::i18n::tr("plies")),
+                (Some(Pic::BoardBacklit), crate::i18n::tr("lit from behind")),
+            ],
+            chosen,
+        ) {
             *layers = match k {
                 1 if layers.kind != LayerKind::Painted => BoardLayers::painted(thickness),
                 2 if layers.kind != LayerKind::Laminated => BoardLayers::laminated(thickness),
@@ -3823,7 +4243,13 @@ impl App {
             return;
         }
         if layers.kind == LayerKind::Backlit {
-            explain(ui, Pic::BoardBacklit, crate::i18n::tr("A lamp behind the board, as a lithophane is seen: thin spots glow, thick ones stay dark. Burin's own extra."));
+            explain(
+                ui,
+                Pic::BoardBacklit,
+                crate::i18n::tr(
+                    "A lamp behind the board, as a lithophane is seen: thin spots glow, thick ones stay dark. Burin's own extra.",
+                ),
+            );
             if let Some(lamp) = layers.coats.first_mut() {
                 ui.horizontal(|ui| {
                     ui.label(crate::i18n::tr("Lamp"));
@@ -3838,11 +4264,17 @@ impl App {
             }
             return;
         }
-        explain(ui, if layers.kind == LayerKind::Painted { Pic::BoardPainted } else { Pic::BoardLaminated }, if layers.kind == LayerKind::Painted {
-            crate::i18n::tr("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.")
-        } else {
-            crate::i18n::tr("Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.")
-        });
+        explain(
+            ui,
+            if layers.kind == LayerKind::Painted { Pic::BoardPainted } else { Pic::BoardLaminated },
+            if layers.kind == LayerKind::Painted {
+                crate::i18n::tr("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.")
+            } else {
+                crate::i18n::tr(
+                    "Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.",
+                )
+            },
+        );
         let mut gone = None;
         for (i, coat) in layers.coats.iter_mut().enumerate() {
             ui.horizontal(|ui| {
@@ -3874,16 +4306,32 @@ impl App {
                 Side::Inside => 1,
                 Side::On => 2,
             };
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::SideOutside), crate::i18n::tr("Outside")), (Some(Pic::SideInside), crate::i18n::tr("Inside")), (Some(Pic::SideOn), crate::i18n::tr("On the line"))], side) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[
+                    (Some(Pic::SideOutside), crate::i18n::tr("Outside")),
+                    (Some(Pic::SideInside), crate::i18n::tr("Inside")),
+                    (Some(Pic::SideOn), crate::i18n::tr("On the line")),
+                ],
+                side,
+            ) {
                 op.side = [Side::Outside, Side::Inside, Side::On][k];
             }
-            explain(ui, [Pic::SideOutside, Pic::SideInside, Pic::SideOn][side.min(2)], match op.side {
-                Side::Outside => crate::i18n::tr("The tool runs outside the line: the part keeps its size."),
-                Side::Inside => crate::i18n::tr("The tool runs inside the line: the hole keeps its size."),
-                Side::On => crate::i18n::tr("The middle of the tool follows the line."),
-            });
+            explain(
+                ui,
+                [Pic::SideOutside, Pic::SideInside, Pic::SideOn][side.min(2)],
+                match op.side {
+                    Side::Outside => crate::i18n::tr("The tool runs outside the line: the part keeps its size."),
+                    Side::Inside => crate::i18n::tr("The tool runs inside the line: the hole keeps its size."),
+                    Side::On => crate::i18n::tr("The middle of the tool follows the line."),
+                },
+            );
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-            if let Some(k) = pictured_pills(ui, &[(Some(Pic::Climb), crate::i18n::tr("Climb")), (Some(Pic::Conventional), crate::i18n::tr("Conventional"))], if op.climb { 0 } else { 1 }) {
+            if let Some(k) = pictured_pills(
+                ui,
+                &[(Some(Pic::Climb), crate::i18n::tr("Climb")), (Some(Pic::Conventional), crate::i18n::tr("Conventional"))],
+                if op.climb { 0 } else { 1 },
+            ) {
                 op.climb = k == 0;
             }
             explain_direction(ui, op.climb);
@@ -3915,7 +4363,10 @@ impl App {
                         ui.label(crate::i18n::tr("Tabs per shape"));
                         count_box(ui, &mut op.tab_count, 44.0);
                     });
-                    ui.checkbox(&mut op.tabs_off_corners, crate::i18n::tr("Keep them off corners and curves")).on_hover_text(crate::i18n::tr("Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily."));
+                    ui.checkbox(&mut op.tabs_off_corners, crate::i18n::tr("Keep them off corners and curves"))
+                        .on_hover_text(crate::i18n::tr(
+                        "Each tab moves to the nearest straight side, clear of its corners: it holds better and cleans off more easily.",
+                    ));
                 } else {
                     ui.label(RichText::new(tf!("{} tabs put on the shapes", op.tab_spots.len())).size(11.5).color(MUTED()));
                 }
@@ -3923,40 +4374,77 @@ impl App {
                 // a click on a tab takes it off, and a tab dragged slides along its shape.
                 ui.horizontal_wrapped(|ui| {
                     let label = if self.placing_tabs { crate::i18n::tr("Done placing") } else { crate::i18n::tr("Place by hand") };
-                    if ui.button(label).on_hover_text(crate::i18n::tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along")).clicked() {
+                    if ui
+                        .button(label)
+                        .on_hover_text(crate::i18n::tr(
+                            "Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along",
+                        ))
+                        .clicked()
+                    {
                         self.placing_tabs = !self.placing_tabs;
                         if self.placing_tabs && op.tab_spots.is_empty() {
                             op.tab_spots = crate::toolpath::spread_tabs(&op.paths, op.tab_count);
                         }
                     }
-                    if !op.tab_spots.is_empty() && ui.button(crate::i18n::tr("Spread evenly")).on_hover_text(crate::i18n::tr("Back to the number of tabs per shape, spread evenly")).clicked() {
+                    if !op.tab_spots.is_empty()
+                        && ui
+                            .button(crate::i18n::tr("Spread evenly"))
+                            .on_hover_text(crate::i18n::tr("Back to the number of tabs per shape, spread evenly"))
+                            .clicked()
+                    {
                         op.tab_spots.clear();
                         self.placing_tabs = false;
                     }
                 });
                 if self.placing_tabs {
-                    ui.label(RichText::new(crate::i18n::tr("Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along")).size(11.5).color(MUTED()));
+                    ui.label(
+                        RichText::new(crate::i18n::tr(
+                            "Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along",
+                        ))
+                        .size(11.5)
+                        .color(MUTED()),
+                    );
                 }
             }
         });
         // Open lines: how a line that doesn't close is gone over.
-        let has_open = op.paths.iter().any(|p| !p.closed) || self.selected.iter().any(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
+        let has_open = op.paths.iter().any(|p| !p.closed)
+            || self.selected.iter().any(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| !p.closed)));
         if has_open {
             card(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 3.0;
                 icon_caps(ui, Icon::Lines, crate::i18n::tr("Open lines"));
                 ui.checkbox(&mut op.zigzag_open, crate::i18n::tr("There and back, without lifting"));
                 if op.zigzag_open {
-                    explain(ui, Pic::OpenThereAndBack, crate::i18n::tr("Each pass goes back along the line from where the last one ended, instead of lifting to start again."));
+                    explain(
+                        ui,
+                        Pic::OpenThereAndBack,
+                        crate::i18n::tr(
+                            "Each pass goes back along the line from where the last one ended, instead of lifting to start again.",
+                        ),
+                    );
                 }
                 ui.checkbox(&mut op.open_either_way, crate::i18n::tr("From whichever end is nearer"));
                 if op.open_either_way {
-                    explain(ui, Pic::OpenEitherWay, crate::i18n::tr("A line is started from its end nearer the tool: less travel between lines. Burin's own extra."));
+                    explain(
+                        ui,
+                        Pic::OpenEitherWay,
+                        crate::i18n::tr("A line is started from its end nearer the tool: less travel between lines. Burin's own extra."),
+                    );
                 }
             });
         }
         // The rarer choices, one section open at a time.
-        for (i, name) in [crate::i18n::tr("Ramps"), crate::i18n::tr("Leads"), crate::i18n::tr("Order"), crate::i18n::tr("Start point"), crate::i18n::tr("Corners")].into_iter().enumerate() {
+        for (i, name) in [
+            crate::i18n::tr("Ramps"),
+            crate::i18n::tr("Leads"),
+            crate::i18n::tr("Order"),
+            crate::i18n::tr("Start point"),
+            crate::i18n::tr("Corners"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let shown = egui::CollapsingHeader::new(RichText::new(name).strong()).id_salt(("op-section", i)).open(Some(*tab == i)).show(ui, |ui| match i {
             0 => {
                 ui.spacing_mut().item_spacing.y = 2.0;
@@ -4360,7 +4848,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.selected_tp = None;
         self.sim = None;
         self.sim_floor = None;
-        self.status = if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
+        self.status =
+            if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
     }
 
     /// Change flip direction: the bottom side's shapes are drawn as seen once the block is turned
@@ -4401,7 +4890,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         let layer_at = pos2(three.right() + 42.0, top.top() + 6.0);
         ui.painter().line_segment([layer_at - vec2(5.0, -2.0), layer_at + vec2(-5.0, 22.0)], Stroke::new(1.0, LINE()));
         icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
-        let mut layer_ui = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
+        let mut layer_ui =
+            ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
         let name = self.doc.layers.get(self.doc.active_layer).map_or(String::new(), |l| l.name.clone());
         // One line, however long the name: the whole of it shows when asked for, and in the list.
         let shown = egui::ComboBox::from_id_salt("layer").selected_text(name.clone()).truncate().width(78.0).show_ui(&mut layer_ui, |ui| {
@@ -4445,7 +4935,9 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         for (i, (icon, tip, enabled, active, step)) in items.into_iter().enumerate() {
             let step = (step * squeeze).max(24.5);
             let rect = Rect::from_min_size(pos2(x, tools_y), vec2(24.0, 24.0));
-            let resp = ui.interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() }).on_hover_text(tip);
+            let resp = ui
+                .interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() })
+                .on_hover_text(tip);
             if active {
                 ui.painter().rect_filled(rect, 6.0, theme::ACCENT_SOFT());
             } else if enabled && resp.hovered() {
@@ -4493,7 +4985,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             };
             let flip = if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX };
             let side = if self.doc.active_face == 0 { Icon::SideTop } else { Icon::SideBottom };
-            for (i, (icon, tip)) in [(flip, crate::i18n::tr("Change flip direction")), (side, crate::i18n::tr("Toggle Top / Bottom Side"))].into_iter().enumerate() {
+            for (i, (icon, tip)) in [(flip, crate::i18n::tr("Change flip direction")), (side, crate::i18n::tr("Toggle Top / Bottom Side"))]
+                .into_iter()
+                .enumerate()
+            {
                 let rect = Rect::from_min_size(pos2(x + 7.0, tools_y), vec2(24.0, 24.0));
                 let resp = ui.interact(rect, ui.scope_id().with(("sides", i)), Sense::click()).on_hover_text(tip);
                 if resp.hovered() {
@@ -4568,17 +5063,19 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             self.about_open = open;
         }
         if let Some(text) = self.message.clone() {
-            egui::Window::new("Burin").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(&ctx, |ui| {
-                ui.label(text);
-                ui.vertical_centered(|ui| {
-                    if primary(ui, "OK", 74.0).clicked() {
-                        self.message = None;
-                    }
-                });
-            });
+            egui::Window::new("Burin").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
+                &ctx,
+                |ui| {
+                    ui.label(text);
+                    ui.vertical_centered(|ui| {
+                        if primary(ui, "OK", 74.0).clicked() {
+                            self.message = None;
+                        }
+                    });
+                },
+            );
         }
     }
-
 }
 
 pub(crate) fn duration(seconds: f64) -> String {
@@ -4663,7 +5160,19 @@ fn key_cap(ui: &mut Ui, text: &str, waiting: bool) -> egui::Response {
     } else {
         p.rect_filled(r, 5.0, edge);
         let top = Rect::from_min_max(r.min, r.max - vec2(0.0, 3.0));
-        p.rect(top, 5.0, if waiting { theme::ACCENT_SOFT() } else if resp.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() }, Stroke::new(1.0, edge), StrokeKind::Inside);
+        p.rect(
+            top,
+            5.0,
+            if waiting {
+                theme::ACCENT_SOFT()
+            } else if resp.hovered() {
+                theme::BUTTON_HOVER()
+            } else {
+                theme::BUTTON()
+            },
+            Stroke::new(1.0, edge),
+            StrokeKind::Inside,
+        );
         p.text(top.center(), Align2::CENTER_CENTER, text, FontId::proportional(12.0), TEXT());
     }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
@@ -4676,7 +5185,12 @@ fn look_tile(ui: &mut Ui, light: bool, name: &str, chosen: bool) -> egui::Respon
     let p = ui.painter();
     let shot = Rect::from_min_size(r.min + vec2(4.0, 4.0), vec2(r.width() - 8.0, 48.0));
     let (ground, panel, sheet, text) = if light {
-        (Color32::from_rgb(244, 236, 220), Color32::from_rgb(230, 218, 196), Color32::from_rgb(255, 252, 245), Color32::from_rgb(70, 60, 50))
+        (
+            Color32::from_rgb(244, 236, 220),
+            Color32::from_rgb(230, 218, 196),
+            Color32::from_rgb(255, 252, 245),
+            Color32::from_rgb(70, 60, 50),
+        )
     } else {
         (Color32::from_rgb(30, 36, 44), Color32::from_rgb(40, 47, 57), Color32::from_rgb(250, 248, 244), Color32::from_rgb(220, 224, 230))
     };
@@ -4732,17 +5246,29 @@ pub(crate) fn allowance_says(v: f64, on: AllowanceOn, unit: &str) -> String {
     let (one, two) = (n(v), n(2.0 * v));
     if v > 0.0 {
         match on {
-            AllowanceOn::Part => tf!("{} {} left on the wall: the part comes out {} {} bigger across, for a finishing pass.", one, unit, two, unit),
-            AllowanceOn::Hole => tf!("{} {} left on the wall: the hole comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit),
-            AllowanceOn::Pocket => tf!("{} {} left on the walls: the pocket comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit),
+            AllowanceOn::Part => {
+                tf!("{} {} left on the wall: the part comes out {} {} bigger across, for a finishing pass.", one, unit, two, unit)
+            }
+            AllowanceOn::Hole => {
+                tf!("{} {} left on the wall: the hole comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit)
+            }
+            AllowanceOn::Pocket => {
+                tf!("{} {} left on the walls: the pocket comes out {} {} smaller across, for a finishing pass.", one, unit, two, unit)
+            }
             AllowanceOn::Line => tf!("The tool keeps {} {} away from the line.", one, unit),
             AllowanceOn::Model => tf!("{} {} left over the model, for the finishing pass.", one, unit),
         }
     } else {
         match on {
-            AllowanceOn::Part => tf!("{} {} past the line: the part comes out {} {} smaller across (for a tight fit).", one, unit, two, unit),
-            AllowanceOn::Hole => tf!("{} {} past the line: the hole comes out {} {} bigger across (for an easy fit).", one, unit, two, unit),
-            AllowanceOn::Pocket => tf!("{} {} past the line: the pocket comes out {} {} bigger across (for an easy fit).", one, unit, two, unit),
+            AllowanceOn::Part => {
+                tf!("{} {} past the line: the part comes out {} {} smaller across (for a tight fit).", one, unit, two, unit)
+            }
+            AllowanceOn::Hole => {
+                tf!("{} {} past the line: the hole comes out {} {} bigger across (for an easy fit).", one, unit, two, unit)
+            }
+            AllowanceOn::Pocket => {
+                tf!("{} {} past the line: the pocket comes out {} {} bigger across (for an easy fit).", one, unit, two, unit)
+            }
             AllowanceOn::Line => tf!("The tool goes {} {} past the line.", one, unit),
             AllowanceOn::Model => tf!("{} {} cut into the model.", one, unit),
         }

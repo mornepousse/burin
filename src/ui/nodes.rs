@@ -22,10 +22,11 @@ impl App {
 
     /// The kind the picked points share, or None when they differ or none is picked.
     pub(crate) fn picked_kind(&self) -> Option<Kind> {
-        let mut kinds = self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
-            Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
-            _ => None,
-        });
+        let mut kinds =
+            self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
+                Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
+                _ => None,
+            });
         let first = kinds.next()?;
         kinds.all(|k| k == first).then_some(first)
     }
@@ -58,7 +59,9 @@ impl App {
             crate::icons::paint(ui.painter(), r, Icon::Nodes, true);
             crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::theme::TEXT());
         });
-        ui.label(egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::theme::MUTED()),
+        );
         ui.add_space(6.0);
         let picked = self.live_picked_nodes().len();
         ui.label(egui::RichText::new(tr("Kind of point")).strong());
@@ -86,25 +89,51 @@ impl App {
         };
         ui.label(egui::RichText::new(note).size(12.0).color(crate::theme::MUTED()));
         ui.add_space(4.0);
-        ui.label(egui::RichText::new(tr("Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.")).size(12.0).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(tr(
+                "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
+            ))
+            .size(12.0)
+            .color(crate::theme::MUTED()),
+        );
         ui.add_space(6.0);
         ui.label(egui::RichText::new(tr("Points of the line")).strong());
-        ui.label(egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away.")).size(12.0).color(crate::theme::MUTED()));
-        ui.label(egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points.")).size(12.0).color(crate::theme::MUTED()));
+        ui.label(
+            egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
+                .size(12.0)
+                .color(crate::theme::MUTED()),
+        );
+        ui.label(
+            egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
+                .size(12.0)
+                .color(crate::theme::MUTED()),
+        );
         ui.horizontal_wrapped(|ui| {
             if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
                 self.delete_picked_nodes();
             }
-            if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point")).on_hover_text(tr("A closed line opens at the picked point; an open one becomes two.")).clicked() {
+            if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point"))
+                .on_hover_text(tr("A closed line opens at the picked point; an open one becomes two."))
+                .clicked()
+            {
                 self.break_at_picked_node();
             }
-            let curves = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id)).filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None }).collect::<Vec<_>>();
+            let curves = self
+                .doc
+                .vectors
+                .iter()
+                .filter(|v| self.selected.contains(&v.id))
+                .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
+                .collect::<Vec<_>>();
             let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
             if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {
                 self.toggle_closed_curves();
             }
             let convertible = !self.convertible_to_curves().is_empty();
-            if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points")).on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away.")).clicked() {
+            if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points"))
+                .on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away."))
+                .clicked()
+            {
                 self.convert_to_curves();
             }
         });
@@ -169,7 +198,11 @@ impl App {
             v.paths = v.prim.paths();
         }
         self.picked_nodes.clear();
-        self.status = if kept > 0 { tf!("{} points taken away; {} kept, the line needs them.", gone, kept) } else { tf!("{} points taken away.", gone) };
+        self.status = if kept > 0 {
+            tf!("{} points taken away; {} kept, the line needs them.", gone, kept)
+        } else {
+            tf!("{} points taken away.", gone)
+        };
     }
 
     /// The selected shapes that can become curves with points: one line each, not curves already,
@@ -178,7 +211,13 @@ impl App {
         self.doc
             .vectors
             .iter()
-            .filter(|v| self.selected.contains(&v.id) && v.members.is_empty() && v.paths.len() == 1 && v.paths[0].pts.len() >= 2 && !matches!(v.prim, Prim::Bezier { .. }))
+            .filter(|v| {
+                self.selected.contains(&v.id)
+                    && v.members.is_empty()
+                    && v.paths.len() == 1
+                    && v.paths[0].pts.len() >= 2
+                    && !matches!(v.prim, Prim::Bezier { .. })
+            })
             .filter(|v| !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == v.id)))
             .map(|v| v.id)
             .collect()
@@ -318,7 +357,13 @@ impl App {
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
     /// one between its last point and its first.
     pub(crate) fn toggle_closed_curves(&mut self) {
-        let ids: Vec<u64> = self.doc.vectors.iter().filter(|v| self.selected.contains(&v.id) && matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
+        let ids: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.selected.contains(&v.id) && matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2))
+            .map(|v| v.id)
+            .collect();
         if ids.is_empty() {
             return;
         }

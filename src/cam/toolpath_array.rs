@@ -32,7 +32,9 @@ const MOST: u32 = 100;
 impl App {
     /// The toolpaths that would be copied: those showing, on the side being worked on.
     fn array_sources(&self) -> Vec<usize> {
-        (0..self.doc.toolpaths.len()).filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i])).collect()
+        (0..self.doc.toolpaths.len())
+            .filter(|i| self.doc.toolpaths[*i].visible && self.doc.toolpath_on_side(&self.doc.toolpaths[*i]))
+            .collect()
     }
 
     /// The box round what the visible toolpaths cut, seen from above.
@@ -51,7 +53,10 @@ impl App {
     /// The first free name, stopping at 99.
     fn next_array_name(&self) -> String {
         let named = |n: u32| tf!("Toolpath Array {}", n);
-        (1..100).map(named).find(|name| !self.doc.toolpaths.iter().any(|t| t.op.name.starts_with(name.as_str()))).unwrap_or_else(|| named(99))
+        (1..100)
+            .map(named)
+            .find(|name| !self.doc.toolpaths.iter().any(|t| t.op.name.starts_with(name.as_str())))
+            .unwrap_or_else(|| named(99))
     }
 
     pub fn open_array_form(&mut self) {
@@ -62,7 +67,16 @@ impl App {
             (w + (w / 10.0).max(least), h + (h / 10.0).max(least))
         });
         let round = |v: f64| (v * 10.0).round() / 10.0;
-        self.array_form = Some(ArrayForm { rows: 2, columns: 2, gap: false, x: round(x), y: round(y), fewer_tool_changes: true, name: self.next_array_name(), problem: None });
+        self.array_form = Some(ArrayForm {
+            rows: 2,
+            columns: 2,
+            gap: false,
+            x: round(x),
+            y: round(y),
+            fewer_tool_changes: true,
+            name: self.next_array_name(),
+            problem: None,
+        });
     }
 
     /// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
@@ -72,7 +86,8 @@ impl App {
         let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
         let mut out = Vec::new();
         for r in 0..form.rows.clamp(1, MOST) {
-            let cols: Vec<u32> = if r % 2 == 0 { (0..form.columns.clamp(1, MOST)).collect() } else { (0..form.columns.clamp(1, MOST)).rev().collect() };
+            let cols: Vec<u32> =
+                if r % 2 == 0 { (0..form.columns.clamp(1, MOST)).collect() } else { (0..form.columns.clamp(1, MOST)).rev().collect() };
             for c in cols {
                 out.push([c as f64 * dx, r as f64 * dy]);
             }
@@ -86,9 +101,17 @@ impl App {
         if sources.is_empty() {
             return Err(tr("No visible toolpaths!").into());
         }
-        let empty: Vec<&str> = sources.iter().map(|i| &self.doc.toolpaths[*i]).filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty()).map(|t| t.op.name.as_str()).collect();
+        let empty: Vec<&str> = sources
+            .iter()
+            .map(|i| &self.doc.toolpaths[*i])
+            .filter(|t| toolpath::cuts_of(&t.moves, 0).is_empty())
+            .map(|t| t.op.name.as_str())
+            .collect();
         if !empty.is_empty() {
-            return Err(tf!("These toolpaths have nothing to cut, so they can't be copied:\n\n{}\n\nRecalculate them and try again.", empty.join("\n")));
+            return Err(tf!(
+                "These toolpaths have nothing to cut, so they can't be copied:\n\n{}\n\nRecalculate them and try again.",
+                empty.join("\n")
+            ));
         }
         let offsets = self.array_offsets(form);
         if offsets.len() < 2 {
@@ -99,7 +122,9 @@ impl App {
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
         let name = if form.name.trim().is_empty() { self.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.doc.machine_on_job();
-        let moved = |moves: &[Move], at: P| -> Vec<Move> { moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect() };
+        let moved = |moves: &[Move], at: P| -> Vec<Move> {
+            moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect()
+        };
         // Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
         let mut made: Vec<(usize, String, Vec<Vec<Move>>)> = Vec::new();
         let label = |src: &str| if sources.len() == 1 { name.clone() } else { format!("{name} - {src}") };
@@ -135,13 +160,29 @@ impl App {
             let src = self.doc.toolpaths[from].clone();
             let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
             // In the order given, each copy's cuts kept together.
-            let moves = Arc::new(toolpath::merged_moves(&slices, OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false }, true, machine, src.op.tool.metric));
+            let moves = Arc::new(toolpath::merged_moves(
+                &slices,
+                OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false },
+                true,
+                machine,
+                src.op.tool.metric,
+            ));
             let mut op = src.op.clone();
             op.name = title;
             op.merged = true;
             op.selector = None;
             let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.push(Toolpath { group: src.group.clone(), op, visible: true, color, kept_moves: Some(moves.clone()), kept_steps: None, moves, face: src.face, sheet: src.sheet });
+            self.doc.toolpaths.push(Toolpath {
+                group: src.group.clone(),
+                op,
+                visible: true,
+                color,
+                kept_moves: Some(moves.clone()),
+                kept_steps: None,
+                moves,
+                face: src.face,
+                sheet: src.sheet,
+            });
         }
         for i in &sources {
             self.doc.toolpaths[*i].visible = false;
@@ -149,7 +190,11 @@ impl App {
         let made = self.doc.toolpaths.len() - first_new;
         self.selected_tp = Some(first_new);
         self.reset_preview();
-        let mut status = tf!("{} copies made in {} new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice.", offsets.len(), made);
+        let mut status = tf!(
+            "{} copies made in {} new toolpaths. The toolpaths copied are now hidden, so the file won't cut them twice.",
+            offsets.len(),
+            made
+        );
         if overlap {
             status = tf!("{} Careful: the copies overlap.", status);
         }
@@ -167,8 +212,19 @@ impl App {
             let b = self.to_screen([hi[0] + at[0], hi[1] + at[1]]);
             let r = egui::Rect::from_two_pos(a, b);
             let colour = if k == 0 { accent } else { Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 160) };
-            painter.add(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], Stroke::new(1.2, colour), 6.0, 4.0));
-            painter.text(r.left_top() + egui::vec2(4.0, 3.0), Align2::LEFT_TOP, format!("{}", k + 1), egui::FontId::proportional(11.0), colour);
+            painter.add(egui::Shape::dashed_line(
+                &[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()],
+                Stroke::new(1.2, colour),
+                6.0,
+                4.0,
+            ));
+            painter.text(
+                r.left_top() + egui::vec2(4.0, 3.0),
+                Align2::LEFT_TOP,
+                format!("{}", k + 1),
+                egui::FontId::proportional(11.0),
+                colour,
+            );
         }
     }
 
@@ -179,63 +235,73 @@ impl App {
         let mut close = false;
         let unit = self.doc.job.unit();
         let sources = self.array_sources();
-        egui::Window::new(tr("Copy Toolpaths in a Grid")).id(egui::Id::unique("toolpath-array")).open(&mut open).collapsible(false).resizable(false).default_width(340.0).pivot(Align2::RIGHT_TOP).default_pos(self.beside_card(ctx)).show(ctx, |ui| {
-            ui.spacing_mut().item_spacing.y = 5.0;
-            crate::ui::icon_caps(ui, crate::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
-            if sources.is_empty() {
-                ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
-            } else {
-                for i in &sources {
-                    let t = &self.doc.toolpaths[*i];
-                    ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
+        egui::Window::new(tr("Copy Toolpaths in a Grid"))
+            .id(egui::Id::unique("toolpath-array"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(340.0)
+            .pivot(Align2::RIGHT_TOP)
+            .default_pos(self.beside_card(ctx))
+            .show(ctx, |ui| {
+                ui.spacing_mut().item_spacing.y = 5.0;
+                crate::ui::icon_caps(ui, crate::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
+                if sources.is_empty() {
+                    ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
+                } else {
+                    for i in &sources {
+                        let t = &self.doc.toolpaths[*i];
+                        ui.label(format!("• {}  ({})", t.op.name, t.op.tool.name));
+                    }
                 }
-            }
-            ui.separator();
-            crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("Copies"));
-            let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
-                ui.horizontal(|ui| {
-                    ui.add_sized([110.0, 18.0], egui::Label::new(label));
-                    ui.add(egui::DragValue::new(v).range(1..=MOST).speed(0.1));
+                ui.separator();
+                crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("Copies"));
+                let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
+                    ui.horizontal(|ui| {
+                        ui.add_sized([110.0, 18.0], egui::Label::new(label));
+                        ui.add(egui::DragValue::new(v).range(1..=MOST).speed(0.1));
+                    });
+                };
+                whole(ui, tr("Rows (Y)"), &mut form.rows);
+                whole(ui, tr("Columns (X)"), &mut form.columns);
+                ui.add_space(2.0);
+                if let Some(k) =
+                    crate::ui::pictured_pills(ui, &[(None, tr("From copy to copy")), (None, tr("Gap between"))], form.gap as usize)
+                {
+                    form.gap = k == 1;
+                }
+                crate::ui::labelled(ui, "X", 30.0, &mut form.x, 70.0, unit);
+                crate::ui::labelled(ui, "Y", 30.0, &mut form.y, 70.0, unit);
+                ui.separator();
+                ui.add_enabled_ui(sources.len() > 1, |ui| {
+                    ui.checkbox(&mut form.fewer_tool_changes, tr("Fewer tool changes"));
                 });
-            };
-            whole(ui, tr("Rows (Y)"), &mut form.rows);
-            whole(ui, tr("Columns (X)"), &mut form.columns);
-            ui.add_space(2.0);
-            if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("From copy to copy")), (None, tr("Gap between"))], form.gap as usize) {
-                form.gap = k == 1;
-            }
-            crate::ui::labelled(ui, "X", 30.0, &mut form.x, 70.0, unit);
-            crate::ui::labelled(ui, "Y", 30.0, &mut form.y, 70.0, unit);
-            ui.separator();
-            ui.add_enabled_ui(sources.len() > 1, |ui| {
-                ui.checkbox(&mut form.fewer_tool_changes, tr("Fewer tool changes"));
-            });
-            let says = if sources.len() < 2 {
-                tr("One toolpath: its copies are cut one after the other.")
-            } else if form.fewer_tool_changes {
-                tr("Each toolpath's copies are cut one after the other, in a new toolpath each.")
-            } else {
-                tr("Each copy is finished before the next starts: a new toolpath for each copy and tool.")
-            };
-            ui.label(RichText::new(says).size(12.0).color(theme::MUTED()));
-            ui.horizontal(|ui| {
-                ui.label(tr("Name"));
-                ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(240.0));
-            });
-            if let Some(problem) = &form.problem {
-                ui.label(RichText::new(problem).color(theme::ERROR));
-            }
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
-                    make = true;
+                let says = if sources.len() < 2 {
+                    tr("One toolpath: its copies are cut one after the other.")
+                } else if form.fewer_tool_changes {
+                    tr("Each toolpath's copies are cut one after the other, in a new toolpath each.")
+                } else {
+                    tr("Each copy is finished before the next starts: a new toolpath for each copy and tool.")
+                };
+                ui.label(RichText::new(says).size(12.0).color(theme::MUTED()));
+                ui.horizontal(|ui| {
+                    ui.label(tr("Name"));
+                    ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(240.0));
+                });
+                if let Some(problem) = &form.problem {
+                    ui.label(RichText::new(problem).color(theme::ERROR));
                 }
-                ui.add_space((ui.available_width() - 80.0).max(0.0));
-                if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                    close = true;
-                }
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
+                        make = true;
+                    }
+                    ui.add_space((ui.available_width() - 80.0).max(0.0));
+                    if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                        close = true;
+                    }
+                });
             });
-        });
         if make {
             match self.make_toolpath_array(&form) {
                 Ok(()) => return,

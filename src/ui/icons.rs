@@ -4,25 +4,152 @@ use egui::{vec2, Align2, Color32, FontId, Painter, Rect, Shape, Stroke, StrokeKi
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Icon {
-    New, Open, Save, Import, Export,
-    SelectAll, Cut, Copy, Paste, Undo, Redo,
-    Circle, Ellipse, Rect, Polygon, Star,
-    Lines, Arc, Curve, Spiral, Text, Measure, Pencil, NodeSharp, NodeSmooth, NodeSmart, Variables, TpGroup, RAngle,
-    Move, Scale, Rotate, Mirror, Align,
-    Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete,
-    Offset, BlockCopy, CircularCopy,
-    Dome, Layer, Up, Down,
-    TpProfile, TpPocket, TpDrill, TpEngrave, TpVCarve, TpRough, TpFinish,
-    Tools, Edit, Duplicate, Trash, Clock, Preview, Recalc, SaveTp,
-    Snap, SnapObjects, Grid, Pan, ZoomBox, ZoomFit, ZoomSel, ShowVectors, ShowPaths, ShowModel, TileSide, TileStacked, FlipAroundX, FlipAroundY, SideTop, SideBottom,
-    ViewFit, ViewIso, ViewZ, ViewX, ViewY,
-    Play, Pause, Step, End, Rewind, Pin, Collapse,
-    Doc, Folder, Sample,
-    TextCurve, Dimension, Trim, Fillet, Validate, CopyAlong, Nest,
-    TpPrism, TpTexture, TpMoulding, Eye, EyeOff, Locked, Unlocked,
-    Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes, Machine, TpThread, TpPhoto,
-    RDimension, RCoincident, RHorizontal, RVertical, RParallel, RPerpendicular, REqual, RCollinear,
-    RTangent, RConcentric, RMidpoint, RPointOn, RSymmetric, RFixed, RConstruction,
+    New,
+    Open,
+    Save,
+    Import,
+    Export,
+    SelectAll,
+    Cut,
+    Copy,
+    Paste,
+    Undo,
+    Redo,
+    Circle,
+    Ellipse,
+    Rect,
+    Polygon,
+    Star,
+    Lines,
+    Arc,
+    Curve,
+    Spiral,
+    Text,
+    Measure,
+    Pencil,
+    NodeSharp,
+    NodeSmooth,
+    NodeSmart,
+    Variables,
+    TpGroup,
+    RAngle,
+    Move,
+    Scale,
+    Rotate,
+    Mirror,
+    Align,
+    Select,
+    Nodes,
+    Group,
+    Ungroup,
+    UngroupAll,
+    MakePiece,
+    SelectPiece,
+    AdjustPiece,
+    ReleasePiece,
+    Join,
+    Close,
+    Weld,
+    Subtract,
+    Intersect,
+    Delete,
+    Offset,
+    BlockCopy,
+    CircularCopy,
+    Dome,
+    Layer,
+    Up,
+    Down,
+    TpProfile,
+    TpPocket,
+    TpDrill,
+    TpEngrave,
+    TpVCarve,
+    TpRough,
+    TpFinish,
+    Tools,
+    Edit,
+    Duplicate,
+    Trash,
+    Clock,
+    Preview,
+    Recalc,
+    SaveTp,
+    Snap,
+    SnapObjects,
+    Grid,
+    Pan,
+    ZoomBox,
+    ZoomFit,
+    ZoomSel,
+    ShowVectors,
+    ShowPaths,
+    ShowModel,
+    TileSide,
+    TileStacked,
+    FlipAroundX,
+    FlipAroundY,
+    SideTop,
+    SideBottom,
+    ViewFit,
+    ViewIso,
+    ViewZ,
+    ViewX,
+    ViewY,
+    Play,
+    Pause,
+    Step,
+    End,
+    Rewind,
+    Pin,
+    Collapse,
+    Doc,
+    Folder,
+    Sample,
+    TextCurve,
+    Dimension,
+    Trim,
+    Fillet,
+    Validate,
+    CopyAlong,
+    Nest,
+    TpPrism,
+    TpTexture,
+    TpMoulding,
+    Eye,
+    EyeOff,
+    Locked,
+    Unlocked,
+    Similar,
+    Bulk,
+    Constraint,
+    Trace,
+    Distort,
+    JobSetup,
+    ReliefPicture,
+    ImportModel,
+    ZeroPlane,
+    TpFlute,
+    TpChamfer,
+    SnapShapes,
+    Machine,
+    TpThread,
+    TpPhoto,
+    RDimension,
+    RCoincident,
+    RHorizontal,
+    RVertical,
+    RParallel,
+    RPerpendicular,
+    REqual,
+    RCollinear,
+    RTangent,
+    RConcentric,
+    RMidpoint,
+    RPointOn,
+    RSymmetric,
+    RFixed,
+    RConstruction,
 }
 
 const BLUE: Color32 = Color32::from_rgb(158, 186, 245);
@@ -61,7 +188,13 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
     let tint = TINT.with(|t| t.get());
     let tone = |col: Color32| {
         // The section's colour for the teal, and a pale version of it for the light lines.
-        let pale = |t: Color32| Color32::from_rgb(((t.r() as u16 + 2 * 236) / 3) as u8, ((t.g() as u16 + 2 * 238) / 3) as u8, ((t.b() as u16 + 2 * 241) / 3) as u8);
+        let pale = |t: Color32| {
+            Color32::from_rgb(
+                ((t.r() as u16 + 2 * 236) / 3) as u8,
+                ((t.g() as u16 + 2 * 238) / 3) as u8,
+                ((t.b() as u16 + 2 * 241) / 3) as u8,
+            )
+        };
         // On the light look, the light lines are ink.
         let col = if crate::theme::light() && col == BLACK { Color32::from_rgb(52, 48, 44) } else { col };
         let col = if crate::theme::light() && col == TEAL { Color32::from_rgb(214, 88, 0) } else { col };
@@ -72,10 +205,18 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             Some(t) if col == BLACK => pale(t),
             Some(t) if col == Color32::from_rgb(52, 48, 44) => t,
             // The slate of boxes and outlines, leaning towards it.
-            Some(t) if col == PAPER || col == SLATE_EDGE => Color32::from_rgb(((t.r() as u16 + col.r() as u16) / 2) as u8, ((t.g() as u16 + col.g() as u16) / 2) as u8, ((t.b() as u16 + col.b() as u16) / 2) as u8),
+            Some(t) if col == PAPER || col == SLATE_EDGE => Color32::from_rgb(
+                ((t.r() as u16 + col.r() as u16) / 2) as u8,
+                ((t.g() as u16 + col.g() as u16) / 2) as u8,
+                ((t.b() as u16 + col.b() as u16) / 2) as u8,
+            ),
             _ => col,
         };
-        if enabled { col } else { faded(col) }
+        if enabled {
+            col
+        } else {
+            faded(col)
+        }
     };
     let at = |x: f32, y: f32| c + vec2(x, y) * s;
     let stroke = |col: Color32, w: f32| Stroke::new(w * s.max(0.8), tone(col));
@@ -299,10 +440,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             // Two lines from a point, and the arc of the angle between them.
             line(&[(-9.0, 8.0), (10.0, 8.0)], TEAL, 2.0);
             line(&[(-9.0, 8.0), (6.0, -8.0)], TEAL, 2.0);
-            let arc: Vec<(f32, f32)> = (0..=10).map(|k| {
-                let a = (k as f32 / 10.0) * 46.8_f32.to_radians();
-                (-9.0 + 10.0 * a.cos(), 8.0 - 10.0 * a.sin())
-            }).collect();
+            let arc: Vec<(f32, f32)> = (0..=10)
+                .map(|k| {
+                    let a = (k as f32 / 10.0) * 46.8_f32.to_radians();
+                    (-9.0 + 10.0 * a.cos(), 8.0 - 10.0 * a.sin())
+                })
+                .collect();
             line(&arc, BLACK, 1.3);
         }
         Icon::Variables => {
@@ -348,11 +491,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::Pencil => {
             // A pencil drawing a wavy line.
-            let wave: Vec<(f32, f32)> = (0..=16).map(|i| {
-                let t = i as f32 / 16.0;
-                (-10.0 + 10.0 * t, 8.0 + 2.0 * (std::f32::consts::TAU * t).sin())
-            })
-            .collect();
+            let wave: Vec<(f32, f32)> = (0..=16)
+                .map(|i| {
+                    let t = i as f32 / 16.0;
+                    (-10.0 + 10.0 * t, 8.0 + 2.0 * (std::f32::consts::TAU * t).sin())
+                })
+                .collect();
             line(&wave, TEAL, 1.8);
             let body = [(-1.0, 6.0), (8.5, -3.5), (11.0, -1.0), (1.5, 8.5)];
             closed(&body, WOOD, 1.4);
@@ -409,7 +553,14 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             for (dx, dy) in [(1.0f32, 0.0f32), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
                 let (tx, ty) = (dx * 10.0, dy * 10.0);
                 line(&[(dx * 5.5, dy * 5.5), (tx, ty)], BLACK, 1.2);
-                fill(&[(tx + dx * 0.5, ty + dy * 0.5), (tx - dx * 3.0 - dy * 2.5, ty - dy * 3.0 + dx * 2.5), (tx - dx * 3.0 + dy * 2.5, ty - dy * 3.0 - dx * 2.5)], BLACK);
+                fill(
+                    &[
+                        (tx + dx * 0.5, ty + dy * 0.5),
+                        (tx - dx * 3.0 - dy * 2.5, ty - dy * 3.0 + dx * 2.5),
+                        (tx - dx * 3.0 + dy * 2.5, ty - dy * 3.0 - dx * 2.5),
+                    ],
+                    BLACK,
+                );
             }
         }
         Icon::Scale => {
@@ -619,11 +770,13 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         Icon::TpEngrave => {
             plate();
             // A single line, as an engraving tool follows it.
-            let pts: Vec<(f32, f32)> = (0..=40).map(|i| {
-                let t = i as f32 / 40.0;
-                let a = std::f32::consts::TAU * 1.5 * t;
-                (-8.0 + 16.0 * t + 2.5 * a.sin(), 3.0 - 5.0 * a.cos() * (1.0 - t * 0.4))
-            }).collect();
+            let pts: Vec<(f32, f32)> = (0..=40)
+                .map(|i| {
+                    let t = i as f32 / 40.0;
+                    let a = std::f32::consts::TAU * 1.5 * t;
+                    (-8.0 + 16.0 * t + 2.5 * a.sin(), 3.0 - 5.0 * a.cos() * (1.0 - t * 0.4))
+                })
+                .collect();
             line(&pts, TEAL, 1.4);
         }
         Icon::TpVCarve => {
@@ -635,15 +788,34 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         Icon::TpRough => {
             plate();
             // Terraces, level by level.
-            line(&[(-9.0, 6.5), (-9.0, 3.0), (-5.5, 3.0), (-5.5, -0.5), (-2.0, -0.5), (-2.0, -4.0), (2.0, -4.0), (2.0, -0.5), (5.5, -0.5), (5.5, 3.0), (9.0, 3.0), (9.0, 6.5)], TEAL, 1.6);
+            line(
+                &[
+                    (-9.0, 6.5),
+                    (-9.0, 3.0),
+                    (-5.5, 3.0),
+                    (-5.5, -0.5),
+                    (-2.0, -0.5),
+                    (-2.0, -4.0),
+                    (2.0, -4.0),
+                    (2.0, -0.5),
+                    (5.5, -0.5),
+                    (5.5, 3.0),
+                    (9.0, 3.0),
+                    (9.0, 6.5),
+                ],
+                TEAL,
+                1.6,
+            );
         }
         Icon::TpFinish => {
             plate();
             // A smooth hill, with the fine passes that leave it so.
-            let hill: Vec<(f32, f32)> = (0..=20).map(|i| {
-                let t = i as f32 / 20.0 * 2.0 - 1.0;
-                (t * 9.0, 6.0 - 10.0 * (1.0 - t * t))
-            }).collect();
+            let hill: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let t = i as f32 / 20.0 * 2.0 - 1.0;
+                    (t * 9.0, 6.0 - 10.0 * (1.0 - t * t))
+                })
+                .collect();
             for k in -3..=3 {
                 let x = k as f32 * 2.4;
                 let t = x / 9.0;
@@ -828,10 +1000,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::TextCurve => {
             // Letters riding a wave.
-            let wave: Vec<(f32, f32)> = (0..=20).map(|i| {
-                let t = i as f32 / 20.0;
-                (-10.0 + 20.0 * t, 6.0 + 2.5 * (std::f32::consts::TAU * t).sin())
-            }).collect();
+            let wave: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let t = i as f32 / 20.0;
+                    (-10.0 + 20.0 * t, 6.0 + 2.5 * (std::f32::consts::TAU * t).sin())
+                })
+                .collect();
             line(&wave, TEAL, 1.4);
             for (k, ch) in ["a", "b", "c"].iter().enumerate() {
                 let x = -6.0 + k as f32 * 6.0;
@@ -857,10 +1031,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             line(&[(-10.0, -1.0), (10.0, -1.0)], RED, 1.1);
         }
         Icon::Fillet => {
-            let arc: Vec<(f32, f32)> = (0..=10).map(|i| {
-                let a = std::f32::consts::FRAC_PI_2 * i as f32 / 10.0;
-                (-8.0 + 8.0 * (1.0 - a.sin()), -8.0 + 8.0 * (1.0 - a.cos()))
-            }).collect();
+            let arc: Vec<(f32, f32)> = (0..=10)
+                .map(|i| {
+                    let a = std::f32::consts::FRAC_PI_2 * i as f32 / 10.0;
+                    (-8.0 + 8.0 * (1.0 - a.sin()), -8.0 + 8.0 * (1.0 - a.cos()))
+                })
+                .collect();
             line(&arc, RED, 1.8);
             line(&[(-8.0, 0.0), (-8.0, 9.0)], BLUE, 1.6);
             line(&[(0.0, -8.0), (9.0, -8.0)], BLUE, 1.6);
@@ -870,10 +1046,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             line(&[(-5.0, 0.0), (-1.0, 5.0), (6.0, -6.0)], Color32::from_rgb(110, 210, 130), 2.2);
         }
         Icon::CopyAlong => {
-            let curve: Vec<(f32, f32)> = (0..=14).map(|i| {
-                let t = i as f32 / 14.0;
-                (-9.0 + 18.0 * t, 7.0 - 14.0 * t * t)
-            }).collect();
+            let curve: Vec<(f32, f32)> = (0..=14)
+                .map(|i| {
+                    let t = i as f32 / 14.0;
+                    (-9.0 + 18.0 * t, 7.0 - 14.0 * t * t)
+                })
+                .collect();
             line(&curve, BLUE, 1.2);
             for t in [0.0f32, 0.5, 1.0] {
                 ring(-9.0 + 18.0 * t, 7.0 - 14.0 * t * t, 2.4, YELLOW, 1.3);
@@ -898,10 +1076,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             for (row, y) in [(0, -3.5), (1, 3.5)] {
                 for k in 0..4 {
                     let x0 = -8.0 + k as f32 * 4.5 + if row == 1 { 2.2 } else { 0.0 };
-                    let cup: Vec<(f32, f32)> = (0..=8).map(|i| {
-                        let a = std::f32::consts::PI * i as f32 / 8.0;
-                        (x0 + 1.8 - 1.8 * a.cos(), y + 1.8 * a.sin())
-                    }).collect();
+                    let cup: Vec<(f32, f32)> = (0..=8)
+                        .map(|i| {
+                            let a = std::f32::consts::PI * i as f32 / 8.0;
+                            (x0 + 1.8 - 1.8 * a.cos(), y + 1.8 * a.sin())
+                        })
+                        .collect();
                     line(&cup, TEAL, 1.2);
                 }
             }
@@ -909,10 +1089,15 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         Icon::TpMoulding => {
             plate();
             // A moulding's profile: an S, standing on its back.
-            let ogee: Vec<(f32, f32)> = (0..=20).map(|i| {
-                let t = i as f32 / 20.0;
-                (-7.0 + 14.0 * t, -6.0 + 12.0 * (0.5 - 0.5 * (std::f32::consts::PI * t).cos()) + 2.0 * (std::f32::consts::TAU * t).sin())
-            }).collect();
+            let ogee: Vec<(f32, f32)> = (0..=20)
+                .map(|i| {
+                    let t = i as f32 / 20.0;
+                    (
+                        -7.0 + 14.0 * t,
+                        -6.0 + 12.0 * (0.5 - 0.5 * (std::f32::consts::PI * t).cos()) + 2.0 * (std::f32::consts::TAU * t).sin(),
+                    )
+                })
+                .collect();
             let mut shape = ogee.clone();
             shape.push((7.0, 7.0));
             shape.push((-7.0, 7.0));
@@ -922,10 +1107,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::Eye | Icon::EyeOff => {
             let on = icon == Icon::Eye;
-            let lid: Vec<(f32, f32)> = (0..=16).map(|i| {
-                let t = i as f32 / 16.0 * 2.0 - 1.0;
-                (t * 9.0, -5.0 * (1.0 - t * t))
-            }).collect();
+            let lid: Vec<(f32, f32)> = (0..=16)
+                .map(|i| {
+                    let t = i as f32 / 16.0 * 2.0 - 1.0;
+                    (t * 9.0, -5.0 * (1.0 - t * t))
+                })
+                .collect();
             line(&lid, if on { YELLOW } else { BLACK }, 1.3);
             let under: Vec<(f32, f32)> = lid.iter().map(|q| (q.0, -q.1)).collect();
             line(&under, if on { YELLOW } else { BLACK }, 1.3);
@@ -938,10 +1125,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         Icon::Locked | Icon::Unlocked => {
             filled(-6.0, -1.0, 6.0, 8.0, if icon == Icon::Locked { YELLOW } else { Color32::from_gray(150) });
             let shift = if icon == Icon::Locked { 0.0 } else { 7.0 };
-            let top: Vec<(f32, f32)> = (0..=10).map(|i| {
-                let a = std::f32::consts::PI * i as f32 / 10.0;
-                (shift + 4.0 * a.cos(), -3.0 - 5.0 * a.sin())
-            }).collect();
+            let top: Vec<(f32, f32)> = (0..=10)
+                .map(|i| {
+                    let a = std::f32::consts::PI * i as f32 / 10.0;
+                    (shift + 4.0 * a.cos(), -3.0 - 5.0 * a.sin())
+                })
+                .collect();
             line(&top, Color32::from_gray(190), 1.4);
             line(&[(-4.0 + shift, -3.0), (-4.0 + shift, -1.0)], Color32::from_gray(190), 1.4);
             line(&[(4.0 + shift, -3.0), (4.0 + shift, -1.0)], Color32::from_gray(190), 1.4);
@@ -1015,10 +1204,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::RFixed => {
             filled(-6.0, -1.0, 6.0, 8.0, YELLOW);
-            let top: Vec<(f32, f32)> = (0..=10).map(|i| {
-                let a = std::f32::consts::PI * i as f32 / 10.0;
-                (4.0 * a.cos(), -3.0 - 5.0 * a.sin())
-            }).collect();
+            let top: Vec<(f32, f32)> = (0..=10)
+                .map(|i| {
+                    let a = std::f32::consts::PI * i as f32 / 10.0;
+                    (4.0 * a.cos(), -3.0 - 5.0 * a.sin())
+                })
+                .collect();
             line(&top, BLACK, 1.4);
         }
         Icon::RConstruction => {
@@ -1028,10 +1219,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         }
         Icon::ReliefPicture => {
             filled(-9.0, -8.0, 9.0, 8.0, Color32::from_rgb(70, 92, 110));
-            let hill: Vec<(f32, f32)> = (0..=14).map(|i| {
-                let t = i as f32 / 14.0;
-                (-9.0 + 18.0 * t, 6.0 - 11.0 * (std::f32::consts::PI * t).sin().powi(2))
-            }).collect();
+            let hill: Vec<(f32, f32)> = (0..=14)
+                .map(|i| {
+                    let t = i as f32 / 14.0;
+                    (-9.0 + 18.0 * t, 6.0 - 11.0 * (std::f32::consts::PI * t).sin().powi(2))
+                })
+                .collect();
             line(&hill, YELLOW, 1.6);
             boxed(-9.0, -8.0, 9.0, 8.0, BLUE, 1.2);
         }
@@ -1053,10 +1246,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             plate();
             // Slots that taper in and out, side by side.
             for y in [-5.0, 0.0, 5.0] {
-                let lens: Vec<(f32, f32)> = (0..16).map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / 16.0;
-                    (8.0 * a.cos(), y + 1.6 * a.sin())
-                }).collect();
+                let lens: Vec<(f32, f32)> = (0..16)
+                    .map(|i| {
+                        let a = std::f32::consts::TAU * i as f32 / 16.0;
+                        (8.0 * a.cos(), y + 1.6 * a.sin())
+                    })
+                    .collect();
                 soft(&lens, TEAL);
                 closed(&lens, TEAL, 1.1);
             }
@@ -1075,7 +1270,8 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             for y in [-6.0f32, -3.0, 0.0, 3.0, 6.0] {
                 let half = |x: f32| 0.35 + 1.25 * (-(x * x + y * y * 1.4) / 26.0).exp();
                 let xs: Vec<f32> = (0..=12).map(|i| -8.0 + 16.0 * i as f32 / 12.0).collect();
-                let groove: Vec<(f32, f32)> = xs.iter().map(|&x| (x, y - half(x))).chain(xs.iter().rev().map(|&x| (x, y + half(x)))).collect();
+                let groove: Vec<(f32, f32)> =
+                    xs.iter().map(|&x| (x, y - half(x))).chain(xs.iter().rev().map(|&x| (x, y + half(x)))).collect();
                 soft(&groove, TEAL);
                 closed(&groove, TEAL, 0.9);
             }
@@ -1157,7 +1353,130 @@ mod tests {
         let shown: Vec<Icon> = {
             use Icon::*;
             vec![
-                New, Open, Save, Import, Export, SelectAll, Cut, Copy, Paste, Undo, Redo, Circle, Ellipse, Rect, Polygon, Star, Lines, Arc, Curve, Spiral, Text, Measure, Move, Scale, Rotate, Mirror, Align, Select, Nodes, Group, Ungroup, UngroupAll, MakePiece, SelectPiece, AdjustPiece, ReleasePiece, Join, Close, Weld, Subtract, Intersect, Delete, Offset, BlockCopy, CircularCopy, Dome, Layer, Up, Down, TpProfile, TpPocket, TpDrill, TpEngrave, TpVCarve, TpRough, TpFinish, Tools, Edit, Duplicate, Trash, Clock, Preview, Recalc, SaveTp, Snap, SnapObjects, Grid, Pan, ZoomBox, ZoomFit, ZoomSel, ShowVectors, ShowPaths, ShowModel, TileSide, TileStacked, FlipAroundX, FlipAroundY, SideTop, SideBottom, ViewFit, ViewIso, ViewZ, ViewX, ViewY, Play, Pause, Step, End, Rewind, Pin, Collapse, Doc, Folder, Sample, TextCurve, Dimension, Trim, Fillet, Validate, CopyAlong, Nest, TpPrism, TpTexture, TpMoulding, Eye, EyeOff, Locked, Unlocked, Similar, Bulk, Constraint, Trace, Distort, JobSetup, ReliefPicture, ImportModel, ZeroPlane, TpFlute, TpChamfer, SnapShapes, Machine, TpThread, TpPhoto,
+                New,
+                Open,
+                Save,
+                Import,
+                Export,
+                SelectAll,
+                Cut,
+                Copy,
+                Paste,
+                Undo,
+                Redo,
+                Circle,
+                Ellipse,
+                Rect,
+                Polygon,
+                Star,
+                Lines,
+                Arc,
+                Curve,
+                Spiral,
+                Text,
+                Measure,
+                Move,
+                Scale,
+                Rotate,
+                Mirror,
+                Align,
+                Select,
+                Nodes,
+                Group,
+                Ungroup,
+                UngroupAll,
+                MakePiece,
+                SelectPiece,
+                AdjustPiece,
+                ReleasePiece,
+                Join,
+                Close,
+                Weld,
+                Subtract,
+                Intersect,
+                Delete,
+                Offset,
+                BlockCopy,
+                CircularCopy,
+                Dome,
+                Layer,
+                Up,
+                Down,
+                TpProfile,
+                TpPocket,
+                TpDrill,
+                TpEngrave,
+                TpVCarve,
+                TpRough,
+                TpFinish,
+                Tools,
+                Edit,
+                Duplicate,
+                Trash,
+                Clock,
+                Preview,
+                Recalc,
+                SaveTp,
+                Snap,
+                SnapObjects,
+                Grid,
+                Pan,
+                ZoomBox,
+                ZoomFit,
+                ZoomSel,
+                ShowVectors,
+                ShowPaths,
+                ShowModel,
+                TileSide,
+                TileStacked,
+                FlipAroundX,
+                FlipAroundY,
+                SideTop,
+                SideBottom,
+                ViewFit,
+                ViewIso,
+                ViewZ,
+                ViewX,
+                ViewY,
+                Play,
+                Pause,
+                Step,
+                End,
+                Rewind,
+                Pin,
+                Collapse,
+                Doc,
+                Folder,
+                Sample,
+                TextCurve,
+                Dimension,
+                Trim,
+                Fillet,
+                Validate,
+                CopyAlong,
+                Nest,
+                TpPrism,
+                TpTexture,
+                TpMoulding,
+                Eye,
+                EyeOff,
+                Locked,
+                Unlocked,
+                Similar,
+                Bulk,
+                Constraint,
+                Trace,
+                Distort,
+                JobSetup,
+                ReliefPicture,
+                ImportModel,
+                ZeroPlane,
+                TpFlute,
+                TpChamfer,
+                SnapShapes,
+                Machine,
+                TpThread,
+                TpPhoto,
             ]
         };
         for icon in shown {
@@ -1170,10 +1489,14 @@ mod tests {
             out.textures_delta.clear();
             // The points actually drawn, after the edges are smoothed.
             let reach = square.expand(4.0);
-            let shapes: Vec<_> = out.shapes.into_iter().filter(|c| {
-                let r = c.shape.visual_bounding_rect();
-                !r.is_positive() || r.min.x > 90.0
-            }).collect();
+            let shapes: Vec<_> = out
+                .shapes
+                .into_iter()
+                .filter(|c| {
+                    let r = c.shape.visual_bounding_rect();
+                    !r.is_positive() || r.min.x > 90.0
+                })
+                .collect();
             for prim in ctx.tessellate(shapes, 1.0) {
                 if let egui::epaint::Primitive::Mesh(mesh) = prim.primitive {
                     for v in &mesh.vertices {

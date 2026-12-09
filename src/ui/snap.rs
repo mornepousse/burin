@@ -73,7 +73,11 @@ impl Guide {
 
     /// A point it goes through.
     pub fn point(&self) -> P {
-        if self.vertical { [self.at, self.pivot] } else { [self.pivot, self.at] }
+        if self.vertical {
+            [self.at, self.pivot]
+        } else {
+            [self.pivot, self.at]
+        }
     }
 
     /// Its direction, in degrees from the X axis.
@@ -420,7 +424,17 @@ impl App {
     /// Shows what the pointer is catching on, while drawing or dragging.
     pub(crate) fn paint_snap(&self, painter: &Painter) {
         let drawing = matches!(self.left, LeftForm::Draw(_));
-        let dragging = matches!(self.drag, Drag::Move { .. } | Drag::Scale { .. } | Drag::RotateCentre | Drag::Node { .. } | Drag::Draw { .. } | Drag::Measure { .. } | Drag::Envelope(_) | Drag::Sketch { .. });
+        let dragging = matches!(
+            self.drag,
+            Drag::Move { .. }
+                | Drag::Scale { .. }
+                | Drag::RotateCentre
+                | Drag::Node { .. }
+                | Drag::Draw { .. }
+                | Drag::Measure { .. }
+                | Drag::Envelope(_)
+                | Drag::Sketch { .. }
+        );
         // The measure tool shows it as soon as the pointer moves, so the first point's catch is seen.
         let measuring = self.tool == crate::app::Tool2::Measure && self.measure_mode != crate::measure::MeasureMode::Shape;
         if !(drawing || dragging || measuring) {
@@ -432,7 +446,13 @@ impl App {
         let stroke = Stroke::new(1.6, colour);
         let at = self.to_screen(hit.at);
         for from in hit.along.iter().flatten() {
-            painter.extend(crate::canvas::dashed_within(&[self.to_screen(*from), at], Stroke::new(1.0, colour), 4.0, 3.0, painter.clip_rect()));
+            painter.extend(crate::canvas::dashed_within(
+                &[self.to_screen(*from), at],
+                Stroke::new(1.0, colour),
+                4.0,
+                3.0,
+                painter.clip_rect(),
+            ));
         }
         let r = 5.0;
         match hit.kind {
@@ -524,7 +544,8 @@ impl App {
         let snap = self.snap;
         // It catches on the points of the shapes and of the sheet (corners, middles, centres,
         // crossings) as it goes over them; otherwise on the grid when that is on.
-        let hit = self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
+        let hit =
+            self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
         self.snap_hit.set(hit);
         if let Some(g) = self.doc.guides.get_mut(index) {
             if let Some(h) = hit {

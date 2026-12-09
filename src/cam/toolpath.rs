@@ -84,7 +84,13 @@ impl Tool {
             return None;
         }
         let unit = if self.metric { "mm" } else { crate::i18n::tr("inch") };
-        let own: Vec<(String, String)> = self.name_values.lines().filter_map(|l| l.split_once('=')).map(|(k, v)| (k.trim().to_string(), v.trim().to_string())).filter(|(k, _)| !k.is_empty()).collect();
+        let own: Vec<(String, String)> = self
+            .name_values
+            .lines()
+            .filter_map(|l| l.split_once('='))
+            .map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))
+            .filter(|(k, _)| !k.is_empty())
+            .collect();
         let value = |field: &str| -> Option<String> {
             Some(match field {
                 "kind" => self.kind.name().to_string(),
@@ -102,7 +108,10 @@ impl Tool {
     /// Whether two tools are the same cutter: kind, diameter, angle and units. Every place that
     /// asks whether toolpaths share a tool (groups, merging, copies, tool changes) asks this.
     pub fn same_cutter(&self, other: &Tool) -> bool {
-        self.kind == other.kind && self.metric == other.metric && (self.dia - other.dia).abs() < 1e-6 && (self.angle - other.angle).abs() < 1e-6
+        self.kind == other.kind
+            && self.metric == other.metric
+            && (self.dia - other.dia).abs() < 1e-6
+            && (self.angle - other.angle).abs() < 1e-6
     }
 
     /// The same tool with its numbers in millimetres or in inches.
@@ -301,7 +310,17 @@ pub struct VectorFilter {
 
 impl Default for VectorFilter {
     fn default() -> Self {
-        VectorFilter { open: false, closed: false, only_circles: false, circle_match: 0, diameter: 0.0, tolerance: 0.004, visible_layers: true, layers: Vec::new(), associate: false }
+        VectorFilter {
+            open: false,
+            closed: false,
+            only_circles: false,
+            circle_match: 0,
+            diameter: 0.0,
+            tolerance: 0.004,
+            visible_layers: true,
+            layers: Vec::new(),
+            associate: false,
+        }
     }
 }
 
@@ -695,7 +714,11 @@ pub fn pass_list(op: &Op) -> Vec<f64> {
         return op.passes.clone();
     }
     let total = op.cut_depth - op.start_depth;
-    let passes = if op.last_thickness > 0.0 { passes_with_last(total, op.tool.pass_depth, op.last_thickness) } else { passes_for(total, op.tool.pass_depth, op.keep_exact) };
+    let passes = if op.last_thickness > 0.0 {
+        passes_with_last(total, op.tool.pass_depth, op.last_thickness)
+    } else {
+        passes_for(total, op.tool.pass_depth, op.keep_exact)
+    };
     passes.into_iter().map(|d| op.start_depth + d).collect()
 }
 
@@ -822,7 +845,9 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
                 continue;
             }
             let (a_path, b_path) = (&paths[closed[i]], &paths[closed[j]]);
-            let inside = nested && (inside_even_odd(std::slice::from_ref(a_path), b_path.pts[0]) || inside_even_odd(std::slice::from_ref(b_path), a_path.pts[0]));
+            let inside = nested
+                && (inside_even_odd(std::slice::from_ref(a_path), b_path.pts[0])
+                    || inside_even_odd(std::slice::from_ref(b_path), a_path.pts[0]));
             if inside || curves_within(a_path, b_path, reach) {
                 set[ri] = rj;
             }
@@ -878,8 +903,13 @@ fn along(route: &[P], mut s: f64) -> P {
 /// after, for one across the start).
 fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
     let mids: Vec<f64> = if op.tab_spots.is_empty() {
-        let even: Vec<f64> = (0..op.tab_count).map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(1e-12))).collect();
-        if op.tabs_off_corners { off_corners(pts, total, &even, tab_reach(op), op.tool.dia) } else { even }
+        let even: Vec<f64> =
+            (0..op.tab_count).map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(1e-12))).collect();
+        if op.tabs_off_corners {
+            off_corners(pts, total, &even, tab_reach(op), op.tool.dia)
+        } else {
+            even
+        }
     } else {
         // The drawing's tabs on this loop: those no further from it than the cut is from its
         // shape, at the place on the loop nearest each.
@@ -946,7 +976,10 @@ fn off_corners(pts: &[P], total: f64, even: &[f64], tab: f64, clear: f64) -> Vec
         // The nearest place on a straight stretch, then whether it's free of the tabs already placed.
         let mut options: Vec<f64> = good.iter().flat_map(|&(a, b)| [want.clamp(a, b), a, b]).collect();
         options.sort_by(|x, y| gap(*x, want).total_cmp(&gap(*y, want)));
-        let pick = options.into_iter().find(|s| placed.iter().all(|p| gap(*p, *s) > tab * 1.5)).filter(|s| gap(*s, want) < total / even.len().max(1) as f64 / 2.0);
+        let pick = options
+            .into_iter()
+            .find(|s| placed.iter().all(|p| gap(*p, *s) > tab * 1.5))
+            .filter(|s| gap(*s, want) < total / even.len().max(1) as f64 / 2.0);
         placed.push(pick.unwrap_or(want));
     }
     placed
@@ -1124,7 +1157,10 @@ fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Option<&[Vec<
     if let Some(loops) = exact {
         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
         let arc_step = (8.0 * engine / level.max(field.cell)).sqrt().clamp(0.02, 0.5);
-        return crate::solid::shrunk(loops, level, arc_step).into_iter().map(|r| densify_loop(&r, field.cell * EXACT_RING_SPACING_CELLS)).collect();
+        return crate::solid::shrunk(loops, level, arc_step)
+            .into_iter()
+            .map(|r| densify_loop(&r, field.cell * EXACT_RING_SPACING_CELLS))
+            .collect();
     }
     let engine = tolerance * OFFSET_TOLERANCE_SHARE;
     let tidy = engine * TIDY_SHARE;
@@ -1156,7 +1192,9 @@ fn without_straight_points(pts: Vec<P>) -> Vec<P> {
     }
     let on_line = |a: P, p: P, b: P| {
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-        len > 0.0 && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < 1e-6 && (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0.0
+        len > 0.0
+            && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < 1e-6
+            && (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0.0
     };
     let mut out = vec![pts[0]];
     for k in 1..n {
@@ -1189,7 +1227,14 @@ fn densify_loop(l: &[P], step: f64) -> Vec<P> {
 /// the ear goes straight along the corner's bisector. The ring has the region on its left (outer
 /// loops anticlockwise, holes clockwise), so a corner the region turns round is a left turn.
 /// Corners turning less than `EAR_CORNER_DEGREES` are an offset arc's pieces and get none.
-fn with_corner_ears(ring: Vec<P>, drop: f64, between: &[Vec<Vec<P>>], pieces: &mut Vec<(Vec<P>, Vec<P>)>, reach_piece: f64, cell: f64) -> Vec<P> {
+fn with_corner_ears(
+    ring: Vec<P>,
+    drop: f64,
+    between: &[Vec<Vec<P>>],
+    pieces: &mut Vec<(Vec<P>, Vec<P>)>,
+    reach_piece: f64,
+    cell: f64,
+) -> Vec<P> {
     let n = ring.len();
     if drop <= 0.0 || n < 3 {
         return ring;
@@ -1271,7 +1316,9 @@ fn with_corner_ears(ring: Vec<P>, drop: f64, between: &[Vec<Vec<P>>], pieces: &m
             let found = pieces
                 .iter()
                 .enumerate()
-                .filter_map(|(k, (_, m))| m.iter().enumerate().map(|(j, q)| ((q[0] - p[0]).hypot(q[1] - p[1]), k, j)).min_by(|a, b| a.0.total_cmp(&b.0)))
+                .filter_map(|(k, (_, m))| {
+                    m.iter().enumerate().map(|(j, q)| ((q[0] - p[0]).hypot(q[1] - p[1]), k, j)).min_by(|a, b| a.0.total_cmp(&b.0))
+                })
                 .filter(|(d, _, _)| *d <= reach_piece)
                 .min_by(|a, b| a.0.total_cmp(&b.0));
             if let Some((_, k, _)) = found {
@@ -1281,7 +1328,9 @@ fn with_corner_ears(ring: Vec<P>, drop: f64, between: &[Vec<Vec<P>>], pieces: &m
                 let reached = |q: &P| (0..n).any(|t| crate::geom::dist2_seg(*q, ring[t], ring[(t + 1) % n]) <= reach_piece * reach_piece);
                 let middle: Vec<P> = middle.into_iter().filter(|q| !reached(q)).collect();
                 let m = middle.len();
-                if let Some(j) = (0..m).min_by(|a, b| (middle[*a][0] - p[0]).hypot(middle[*a][1] - p[1]).total_cmp(&(middle[*b][0] - p[0]).hypot(middle[*b][1] - p[1]))) {
+                if let Some(j) = (0..m).min_by(|a, b| {
+                    (middle[*a][0] - p[0]).hypot(middle[*a][1] - p[1]).total_cmp(&(middle[*b][0] - p[0]).hypot(middle[*b][1] - p[1]))
+                }) {
                     out.extend((0..=m).map(|t| middle[(j + t) % m]));
                     out.push(p);
                     continue;
@@ -1327,7 +1376,10 @@ fn leftover_pieces(field: &Field, loops: &[Vec<P>], level: f64, next_level: f64,
         // Climbing the field can leave a small piece on its high side: what is outside the piece
         // (by more than a grid cell) is not its middle.
         let around = [Path::closed(outline.clone())];
-        let inside = |q: &P| inside_even_odd(around.iter(), *q) || (0..n).any(|k| crate::geom::dist2_seg(*q, outline[k], outline[(k + 1) % n]) <= field.cell * field.cell);
+        let inside = |q: &P| {
+            inside_even_odd(around.iter(), *q)
+                || (0..n).any(|k| crate::geom::dist2_seg(*q, outline[k], outline[(k + 1) % n]) <= field.cell * field.cell)
+        };
         let middle: Vec<P> = middle_line_of(field, outline, true).into_iter().filter(inside).collect();
         if middle.len() < 2 {
             continue;
@@ -1344,7 +1396,10 @@ fn leftover_strokes(field: &Field, pieces: &[(Vec<P>, Vec<P>)], radius: f64, nex
     let near_next = |q: P| segments.iter().any(|(a, b)| crate::geom::dist2_seg(q, *a, *b) <= (radius * 1.02 + field.cell).powi(2));
     // A whole loop the stroke along the middle before already cuts is the same piece again: the
     // same size, round the same place.
-    let bounds = |l: &[P]| l.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]));
+    let bounds = |l: &[P]| {
+        l.iter()
+            .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]))
+    };
     let same = |a: &[P], b: &[P]| {
         let ((la, ha), (lb, hb)) = (bounds(a), bounds(b));
         (0..2).all(|k| (la[k] - lb[k]).abs() <= field.cell * 2.0 && (ha[k] - hb[k]).abs() <= field.cell * 2.0)
@@ -1489,18 +1544,17 @@ fn start_loop_near_point(pts: &mut Vec<P>, target: P) {
 /// Starts each worked-out loop level with the start of the shape it came from.
 fn start_from_shapes(items: &mut [(Vec<P>, bool)], paths: &[Path], reach: f64) {
     // Each closed shape's start, with the points before and after it.
-    let starts: Vec<(P, P, P)> = paths
-        .iter()
-        .filter(|p| p.closed && p.pts.len() >= 3)
-        .map(|p| (p.pts[0], p.pts[p.pts.len() - 1], p.pts[1]))
-        .collect();
+    let starts: Vec<(P, P, P)> =
+        paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| (p.pts[0], p.pts[p.pts.len() - 1], p.pts[1])).collect();
     for (pts, closed) in items.iter_mut() {
         if !*closed || pts.len() < 2 {
             continue;
         }
         let Some((lo, hi)) = bbox([&Path::closed(pts.clone())]) else { continue };
         let line = Path::closed(pts.clone());
-        let near = starts.iter().filter(|(s, _, _)| s[0] >= lo[0] - reach && s[0] <= hi[0] + reach && s[1] >= lo[1] - reach && s[1] <= hi[1] + reach);
+        let near = starts
+            .iter()
+            .filter(|(s, _, _)| s[0] >= lo[0] - reach && s[0] <= hi[0] + reach && s[1] >= lo[1] - reach && s[1] <= hi[1] + reach);
         if let Some((start, before, after)) = near.min_by(|a, b| distance_to_path(a.0, &line).total_cmp(&distance_to_path(b.0, &line))) {
             start_loop_near_point(pts, *start);
             start_at_corner_arc(pts, *start, *before, *after);
@@ -1531,11 +1585,18 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     let end_of = |dir: P| {
         let a = [start[0] - dir[1] * d, start[1] + dir[0] * d];
         let b = [start[0] + dir[1] * d, start[1] - dir[0] * d];
-        if distance_to_path(a, &line) <= distance_to_path(b, &line) { a } else { b }
+        if distance_to_path(a, &line) <= distance_to_path(b, &line) {
+            a
+        } else {
+            b
+        }
     };
     let (e1, e2) = (end_of(din), end_of(dout));
     let arc = d * turn.abs();
-    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < 1e-6 || distance_to_path(e1, &line) > d * 0.05 + 1e-3 || distance_to_path(e2, &line) > d * 0.05 + 1e-3 {
+    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < 1e-6
+        || distance_to_path(e1, &line) > d * 0.05 + 1e-3
+        || distance_to_path(e2, &line) > d * 0.05 + 1e-3
+    {
         return;
     }
     // Along the loop from its start to the point nearest `q`.
@@ -1571,7 +1632,10 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
 fn spot_on_box(pts: &[P], place: u8) -> Option<P> {
     let (lo, hi) = bbox([&Path::closed(pts.to_vec())])?;
     let (mx, my) = ((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
-    Some([[lo[0], hi[1]], [mx, hi[1]], [hi[0], hi[1]], [hi[0], my], [hi[0], lo[1]], [mx, lo[1]], [lo[0], lo[1]], [lo[0], my]][place.min(7) as usize])
+    Some(
+        [[lo[0], hi[1]], [mx, hi[1]], [hi[0], hi[1]], [hi[0], my], [hi[0], lo[1]], [mx, lo[1]], [lo[0], lo[1]], [lo[0], my]]
+            [place.min(7) as usize],
+    )
 }
 
 /// An open line starts from whichever end is nearer the chosen point.
@@ -1603,7 +1667,11 @@ fn distance_to_path(q: P, path: &Path) -> f64 {
 const DEFAULT_TOLERANCE_INCH: f64 = 0.00039370078740000005;
 
 fn toolpath_tolerance(op: &Op) -> f64 {
-    if op.tool.metric { DEFAULT_TOLERANCE_INCH * 25.4 } else { DEFAULT_TOLERANCE_INCH }
+    if op.tool.metric {
+        DEFAULT_TOLERANCE_INCH * 25.4
+    } else {
+        DEFAULT_TOLERANCE_INCH
+    }
 }
 
 /// The size of the circle cut where a place is only just as wide as the tool, as a share of the
@@ -1652,11 +1720,14 @@ fn snug_spots(field: &Field, paths: &[Path], radius: f64, tolerance: f64) -> Vec
         let mut d = exact(p);
         let mut stride = cell;
         while stride > cell * 1e-4 {
-            let moved = (0..8).map(|k| {
-                let a = std::f64::consts::TAU * k as f64 / 8.0;
-                let q = [p[0] + stride * a.cos(), p[1] + stride * a.sin()];
-                (q, exact(q))
-            }).filter(|(_, dq)| *dq > d).max_by(|a, b| a.1.total_cmp(&b.1));
+            let moved = (0..8)
+                .map(|k| {
+                    let a = std::f64::consts::TAU * k as f64 / 8.0;
+                    let q = [p[0] + stride * a.cos(), p[1] + stride * a.sin()];
+                    (q, exact(q))
+                })
+                .filter(|(_, dq)| *dq > d)
+                .max_by(|a, b| a.1.total_cmp(&b.1));
             match moved {
                 Some((q, dq)) => (p, d) = (q, dq),
                 None => stride *= 0.5,
@@ -1906,7 +1977,13 @@ fn turn_round(order: &mut [usize], place: &mut [usize], from: usize, to: usize) 
 }
 
 /// Undoes crossings in a loop for as long as that shortens it, and says by how much it did.
-fn uncross(order: &mut [usize], place: &mut [usize], near: &[Vec<usize>], gap: &dyn Fn(usize, usize) -> f64, mut waiting: Vec<usize>) -> f64 {
+fn uncross(
+    order: &mut [usize],
+    place: &mut [usize],
+    near: &[Vec<usize>],
+    gap: &dyn Fn(usize, usize) -> f64,
+    mut waiting: Vec<usize>,
+) -> f64 {
     let m = order.len();
     let mut saved = 0.0;
     while let Some(a) = waiting.pop() {
@@ -1988,7 +2065,14 @@ fn shortest_tour(spots: &[P], from: P) -> Vec<usize> {
                 let most = TOUR_SHAKE.min((m - 2) / 2);
                 let (p, one, two) = (roll(m), 1 + roll(most), 1 + roll(most));
                 let cell = |k: usize| (p + k) % m;
-                let (before, a0, a1, b0, b1, after) = (order[cell(0)], order[cell(1)], order[cell(one)], order[cell(one + 1)], order[cell(one + two)], order[cell(one + two + 1)]);
+                let (before, a0, a1, b0, b1, after) = (
+                    order[cell(0)],
+                    order[cell(1)],
+                    order[cell(one)],
+                    order[cell(one + 1)],
+                    order[cell(one + two)],
+                    order[cell(one + two + 1)],
+                );
                 let added = gap(before, b0) + gap(b1, a0) + gap(a1, after) - gap(before, a0) - gap(a1, b0) - gap(b1, after);
                 let first: Vec<usize> = (1..=one).map(|k| order[cell(k)]).collect();
                 let second: Vec<usize> = (one + 1..=one + two).map(|k| order[cell(k)]).collect();
@@ -2118,7 +2202,10 @@ fn swept(items: &[Placed], level: &[usize], sweep: Sweep, from: P) -> Vec<usize>
         let mut best = usize::MAX;
         for r in row.saturating_sub(1)..=(row + 1).min(ny - 1) {
             for c in col.saturating_sub(1)..=(col + 1).min(nx - 1) {
-                let holds = x0 + c as f64 * cw <= s[0] && s[0] <= x0 + (c + 1) as f64 * cw && y0 + r as f64 * ch <= s[1] && s[1] <= y0 + (r + 1) as f64 * ch;
+                let holds = x0 + c as f64 * cw <= s[0]
+                    && s[0] <= x0 + (c + 1) as f64 * cw
+                    && y0 + r as f64 * ch <= s[1]
+                    && s[1] <= y0 + (r + 1) as f64 * ch;
                 if holds && rank[r * nx + c] < best {
                     best = rank[r * nx + c];
                     cell = r * nx + c;
@@ -2133,7 +2220,9 @@ fn swept(items: &[Placed], level: &[usize], sweep: Sweep, from: P) -> Vec<usize>
     // Within a cell, on to the nearest each time.
     let empty_cell = |cell: &mut Vec<usize>, at: &mut P, out: &mut Vec<usize>| {
         for done in 0..cell.len() {
-            let k = (done..cell.len()).min_by(|a, b| gap(items[cell[*a]].start, *at).total_cmp(&gap(items[cell[*b]].start, *at))).unwrap_or(done);
+            let k = (done..cell.len())
+                .min_by(|a, b| gap(items[cell[*a]].start, *at).total_cmp(&gap(items[cell[*b]].start, *at)))
+                .unwrap_or(done);
             cell.swap(done, k);
             *at = items[cell[done]].end;
             out.push(cell[done]);
@@ -2175,7 +2264,8 @@ fn order_level(items: &[Placed], level: &[usize], choices: OrderChoices, from: P
         tries.push(swept(items, level, Sweep::Grid, from));
     }
     if choices.shortest {
-        let spots: Vec<P> = level.iter().map(|i| [(items[*i].start[0] + items[*i].end[0]) / 2.0, (items[*i].start[1] + items[*i].end[1]) / 2.0]).collect();
+        let spots: Vec<P> =
+            level.iter().map(|i| [(items[*i].start[0] + items[*i].end[0]) / 2.0, (items[*i].start[1] + items[*i].end[1]) / 2.0]).collect();
         tries.push(shortest_tour(&spots, from).into_iter().map(|k| level[k]).collect());
     }
     let cost = |list: &[usize]| {
@@ -2214,7 +2304,11 @@ fn holders(all: &[(Vec<P>, bool)], items: &[Placed]) -> Vec<Option<usize>> {
         let s = items[i].start;
         for j in closed.iter().copied().filter(|j| *j != i) {
             let fits = items[j].lo[0] <= s[0] && s[0] <= items[j].hi[0] && items[j].lo[1] <= s[1] && s[1] <= items[j].hi[1];
-            if fits && area(j) > area(i) && parent[i].is_none_or(|p| area(j) < area(p)) && inside_even_odd(&[Path::closed(all[j].0.clone())], s) {
+            if fits
+                && area(j) > area(i)
+                && parent[i].is_none_or(|p| area(j) < area(p))
+                && inside_even_odd(&[Path::closed(all[j].0.clone())], s)
+            {
                 parent[i] = Some(j);
             }
         }
@@ -2235,7 +2329,15 @@ fn sequence_order(all: &[(Vec<P>, bool)], choices: OrderChoices, from: [f64; 3])
     }
     // Each level is ordered from one fixed point, not from wherever the tool will have got to: from
     // the start of the shape around the level above, or from the tool's position at the top.
-    fn walk_level(level: &[usize], items: &[Placed], held: &[Vec<usize>], choices: OrderChoices, from: P, owner: Option<usize>, out: &mut Vec<usize>) {
+    fn walk_level(
+        level: &[usize],
+        items: &[Placed],
+        held: &[Vec<usize>],
+        choices: OrderChoices,
+        from: P,
+        owner: Option<usize>,
+        out: &mut Vec<usize>,
+    ) {
         let next_from = owner.map_or(from, |o| items[o].start);
         for i in order_level(items, level, choices, from) {
             if !held[i].is_empty() {
@@ -2429,7 +2531,12 @@ fn chamfer(e: &mut Emit, op: &Op) {
             if !(op.chamfer_direction && p.closed) {
                 return p.pts.clone();
             }
-            let around = op.paths.iter().enumerate().filter(|(j, q)| *j != i && q.closed && inside_even_odd(std::slice::from_ref(*q), p.pts[0])).count();
+            let around = op
+                .paths
+                .iter()
+                .enumerate()
+                .filter(|(j, q)| *j != i && q.closed && inside_even_odd(std::slice::from_ref(*q), p.pts[0]))
+                .count();
             let hole = around % 2 == 1;
             oriented(p.pts.clone(), if hole { op.climb } else { !op.climb })
         })
@@ -2445,7 +2552,11 @@ fn chamfer(e: &mut Emit, op: &Op) {
 
 /// The thread's depth across: as given, or the usual 60 degree thread's for its pitch.
 pub fn thread_depth(op: &Op) -> f64 {
-    if op.thread_depth > 0.0 { op.thread_depth } else { 0.6134 * op.thread_pitch }
+    if op.thread_depth > 0.0 {
+        op.thread_depth
+    } else {
+        0.6134 * op.thread_pitch
+    }
 }
 
 /// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
@@ -2486,7 +2597,12 @@ fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
             let at = |a: f64, rad: f64| [c[0] + rad * a.cos(), c[1] + rad * a.sin()];
             // In: down the middle of a hole, or beside a post; then across to the ring at the bottom.
             let start = at(a0, ring);
-            let (enter_x, enter_y) = if op.thread_inside { (c[0], c[1]) } else { let q = at(a0, ring + r_tool + op.tool.dia); (q[0], q[1]) };
+            let (enter_x, enter_y) = if op.thread_inside {
+                (c[0], c[1])
+            } else {
+                let q = at(a0, ring + r_tool + op.tool.dia);
+                (q[0], q[1])
+            };
             e.go_to(enter_x, enter_y, bottom);
             e.feed(start[0], start[1], bottom);
             for s in 1..=steps {
@@ -2644,8 +2760,20 @@ fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
     let n = route.len();
     (0..n)
         .map(|i| {
-            let before = if i > 0 { Some(normal(route[i - 1], route[i])) } else if closed && n > 2 { Some(normal(route[n - 2], route[0])) } else { None };
-            let after = if i + 1 < n { Some(normal(route[i], route[i + 1])) } else if closed && n > 2 { Some(normal(route[0], route[1])) } else { None };
+            let before = if i > 0 {
+                Some(normal(route[i - 1], route[i]))
+            } else if closed && n > 2 {
+                Some(normal(route[n - 2], route[0]))
+            } else {
+                None
+            };
+            let after = if i + 1 < n {
+                Some(normal(route[i], route[i + 1]))
+            } else if closed && n > 2 {
+                Some(normal(route[0], route[1]))
+            } else {
+                None
+            };
             let m = match (before, after) {
                 (Some(a), Some(b)) => {
                     let k = 1.0 / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.125);
@@ -2718,10 +2846,16 @@ fn rest_cells(surface: &Grid, tip: &Grid, tool: &Tool, before: &Tool) -> Vec<boo
 fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize) {
     let tip = tool_surface(surface, op.tool.kind, op.tool.dia, op.tool.angle);
     // Finishing after larger tools: only what they couldn't reach.
-    let rest = (op.kind == OpKind::Finish3D && op.rest_only).then(|| op.last_clearance()).flatten().map(|before| rest_cells(surface, &tip, &op.tool, &before));
+    let rest = (op.kind == OpKind::Finish3D && op.rest_only)
+        .then(|| op.last_clearance())
+        .flatten()
+        .map(|before| rest_cells(surface, &tip, &op.tool, &before));
     let in_rest = |x: f64, y: f64| {
         rest.as_ref().is_none_or(|m| {
-            let (ix, iy) = ((x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize, (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize);
+            let (ix, iy) = (
+                (x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize,
+                (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize,
+            );
             m[iy * tip.nx + ix]
         })
     };
@@ -2764,14 +2898,19 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     }
     let depth_first = op.kind == OpKind::Rough3D && op.z_level && op.depth_first && levels.len() > 1 && !offset_strategy;
     let cell_of = |x: f64, y: f64| {
-        let (ix, iy) = ((x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize, (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize);
+        let (ix, iy) = (
+            (x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize,
+            (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize,
+        );
         iy * tip.nx + ix
     };
     // One level's rows, in a region of the grid when one is given.
     let rows_at = |e: &mut Emit, level: Option<f64>, above: f64, region: Option<&Vec<bool>>| {
         let mut forward = true;
         for row in scan_rows(lo, hi, angle, step) {
-            let needed = |x: f64, y: f64| inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6) && region.is_none_or(|m| m[cell_of(x, y)]);
+            let needed = |x: f64, y: f64| {
+                inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6) && region.is_none_or(|m| m[cell_of(x, y)])
+            };
             let mut spans = row_spans(row, along, &needed);
             if spans.is_empty() {
                 continue;
@@ -2831,7 +2970,11 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     // Takes out the region nearest the tool.
     let nearest_region = |e: &Emit, list: &mut Vec<Vec<usize>>| -> Option<Vec<usize>> {
         let last = e.last();
-        let near = |part: &Vec<usize>| part.iter().map(|c| ((c % tip.nx) as f64 * tip.cell - last[0]).hypot((c / tip.nx) as f64 * tip.cell - last[1])).fold(f64::MAX, f64::min);
+        let near = |part: &Vec<usize>| {
+            part.iter()
+                .map(|c| ((c % tip.nx) as f64 * tip.cell - last[0]).hypot((c / tip.nx) as f64 * tip.cell - last[1]))
+                .fold(f64::MAX, f64::min)
+        };
         let k = (0..list.len()).min_by(|a, b| near(&list[*a]).total_cmp(&near(&list[*b])))?;
         Some(list.swap_remove(k))
     };
@@ -3322,7 +3465,15 @@ pub fn estimate_with(moves: &[Move], tool: &Tool, rapid_rate: f64, dwell: f64, s
 /// feed, the plunge, or the fast rate; never past `max_feed`, 0 for none), speeding up and slowing
 /// down at `accel` (in the job's units a second squared), carrying its speed through gentle bends
 /// and slowing for sharp ones, stopping where it turns back or pauses. Rates are a minute.
-pub fn estimate_moving(moves: &[Move], tool: &Tool, rapid_rate: f64, max_feed: f64, accel: f64, dwell: f64, slow: Option<&SlowMoves>) -> f64 {
+pub fn estimate_moving(
+    moves: &[Move],
+    tool: &Tool,
+    rapid_rate: f64,
+    max_feed: f64,
+    accel: f64,
+    dwell: f64,
+    slow: Option<&SlowMoves>,
+) -> f64 {
     if accel <= 0.0 {
         return estimate_with(moves, tool, rapid_rate, dwell, slow);
     }
@@ -3339,7 +3490,13 @@ pub fn estimate_moving(moves: &[Move], tool: &Tool, rapid_rate: f64, max_feed: f
             continue;
         }
         let flat = d[0].hypot(d[1]);
-        let rate = if w[1].rapid { rapid_rate } else if flat < 1e-9 && d[2] < 0.0 { cap(tool.plunge) } else { cap(tool.feed * SlowMoves::share_at(slow, b)) };
+        let rate = if w[1].rapid {
+            rapid_rate
+        } else if flat < 1e-9 && d[2] < 0.0 {
+            cap(tool.plunge)
+        } else {
+            cap(tool.feed * SlowMoves::share_at(slow, b))
+        };
         let pause = !w[1].rapid && flat < 1e-9 && moves.get(i + 2).is_some_and(|n| n.rapid);
         if pause {
             paused += dwell;
@@ -3357,7 +3514,8 @@ pub fn estimate_moving(moves: &[Move], tool: &Tool, rapid_rate: f64, max_feed: f
         let (u, w) = (legs[i - 1].2, legs[i].2);
         let cos = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
         let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > 1e-9;
-        joint[i] = if stops[i - 1] { 0.0 } else { legs[i - 1].1.min(legs[i].1) * cos.clamp(0.0, 1.0).powi(if changes_kind { 2 } else { 4 }) };
+        joint[i] =
+            if stops[i - 1] { 0.0 } else { legs[i - 1].1.min(legs[i].1) * cos.clamp(0.0, 1.0).powi(if changes_kind { 2 } else { 4 }) };
     }
     // What can be reached speeding up from the start, then slowing down to each stop.
     for i in 0..n {
@@ -3455,7 +3613,9 @@ impl SlowMoves {
 pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Move>, SlowMoves) {
     let mut out: Vec<Move> = Vec::with_capacity(moves.len());
     let mut slow = SlowMoves { share, ends: Default::default() };
-    let level = |a: [f64; 3], b: &Move| !b.rapid && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) >= (b.p[2] - a[2]).abs() * 4.0 && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9;
+    let level = |a: [f64; 3], b: &Move| {
+        !b.rapid && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) >= (b.p[2] - a[2]).abs() * 4.0 && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9
+    };
     let mut i = 0;
     while i < moves.len() {
         // A run of level cuts from moves[i - 1] (its start point) through moves[j - 1].
@@ -3513,7 +3673,15 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
             let orig = moves[i - 1 + k];
             for c in cuts {
                 let t = (c - d0) / (d1 - d0).max(1e-12);
-                let p = if c >= d1 { orig.p } else { [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t, pts[k - 1][2] + (pts[k][2] - pts[k - 1][2]) * t] };
+                let p = if c >= d1 {
+                    orig.p
+                } else {
+                    [
+                        pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t,
+                        pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t,
+                        pts[k - 1][2] + (pts[k][2] - pts[k - 1][2]) * t,
+                    ]
+                };
                 let m = Move { p, ..orig };
                 if inside((from + c) / 2.0) {
                     slow.ends.insert(SlowMoves::key(p));
@@ -3541,7 +3709,14 @@ pub const POSTS: [(&str, &str, bool); 7] = [
 /// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside
 /// another, and a tool's name often has brackets of its own.
 fn in_comment(name: &str) -> String {
-    name.chars().map(|c| match c { '(' => '[', ')' => ']', '\n' | '\r' => ' ', c => c }).collect()
+    name.chars()
+        .map(|c| match c {
+            '(' => '[',
+            ')' => ']',
+            '\n' | '\r' => ' ',
+            c => c,
+        })
+        .collect()
 }
 
 /// Plain G-code for a list of cutting paths.
@@ -3601,7 +3776,8 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
                     s.push_str("G1 ");
                 }
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
-                let wanted = if flat < (m.p[2] - prev[2]).abs() { tool.plunge } else { tool.feed * SlowMoves::share_at(path.slow, m.p) } * k;
+                let wanted =
+                    if flat < (m.p[2] - prev[2]).abs() { tool.plunge } else { tool.feed * SlowMoves::share_at(path.slow, m.p) } * k;
                 let _ = write!(s, "X{x:.4} Y{y:.4} Z{z:.4}");
                 if (wanted - feed).abs() > 1e-9 {
                     let _ = write!(s, " F{wanted:.1}");
@@ -3629,7 +3805,8 @@ impl Op {
     /// it couldn't reach.
     pub fn clearing_chain(&self) -> Vec<Tool> {
         let Some(first) = &self.clearance_tool else { return Vec::new() };
-        let mut more: Vec<&Tool> = self.more_clearance.iter().filter(|t| t.dia < first.dia - 1e-9 && t.dia > self.tool.dia + 1e-9).collect();
+        let mut more: Vec<&Tool> =
+            self.more_clearance.iter().filter(|t| t.dia < first.dia - 1e-9 && t.dia > self.tool.dia + 1e-9).collect();
         more.sort_by(|a, b| b.dia.total_cmp(&a.dia));
         more.dedup_by(|a, b| (a.dia - b.dia).abs() < 1e-9);
         std::iter::once(first).chain(more).cloned().collect()
@@ -3726,7 +3903,11 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
         zigzag_open: false,
         open_either_way: false,
         moulding_auto: kind == OpKind::Moulding,
-        stepover: if matches!(kind, OpKind::Finish3D | OpKind::Texture | OpKind::Engrave) { (tool.dia * tool.stepover).max(0.002 * unit) } else { 0.0 },
+        stepover: if matches!(kind, OpKind::Finish3D | OpKind::Texture | OpKind::Engrave) {
+            (tool.dia * tool.stepover).max(0.002 * unit)
+        } else {
+            0.0
+        },
         retract_gap: 0.0,
         retract_to_start: true,
         dwell: 0.0,
