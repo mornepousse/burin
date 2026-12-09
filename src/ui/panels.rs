@@ -2841,6 +2841,11 @@ impl App {
                         ui.label("°");
                     });
                 }
+                // Every clearing tool, largest to smallest, comes down this way.
+                ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
+                if op.ramp {
+                    labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
+                }
             });
         }
         if flat && op.clearance_tool.is_none() && op.tool.angle < toolpath::FLAT_TOOL_ANGLE {
@@ -2850,7 +2855,6 @@ impl App {
                 ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(crate::i18n::tr("Usually only one ring a radius inside is cut; F-Engrave clears the flat bottom too. Here a ring every stepover, until nothing is left. Burin's own extra."));
             });
         }
-        let _ = unit;
     }
 
     fn op_footer(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {

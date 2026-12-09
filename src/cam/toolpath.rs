@@ -2886,7 +2886,10 @@ fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
 }
 
 /// Cuts every row back and forth at height `z`.
-fn cut_rows(e: &mut Emit, rows: Vec<(P, P, f64)>, sample: f64, z: f64, edges: &[Vec<P>], inside: &dyn Fn(f64, f64) -> bool, exact: bool) {
+/// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
+/// down a slope along its first row and back, instead of straight down.
+#[allow(clippy::too_many_arguments)]
+fn cut_rows(e: &mut Emit, rows: Vec<(P, P, f64)>, sample: f64, z: f64, edges: &[Vec<P>], inside: &dyn Fn(f64, f64) -> bool, exact: bool, ramp: Option<(f64, f64)>) {
     // The stretches of each row, in the row's own direction: where it crosses the edges when
     // these are exact offsets, else sampled.
     let rows: Vec<Vec<(P, P)>> = rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
@@ -2909,7 +2912,17 @@ fn cut_rows(e: &mut Emit, rows: Vec<(P, P, f64)>, sample: f64, z: f64, edges: &[
                     }
                     e.join(from[0], from[1], z);
                 }
-                _ => e.go_to(from[0], from[1], z),
+                _ => match ramp {
+                    Some((top, distance)) if top > z + 1e-9 => {
+                        // Down a slope toward the row's end, then back along it at depth.
+                        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
+                        let share = if length > 1e-12 { distance.min(length) / length } else { 0.0 };
+                        e.go_to(from[0], from[1], top);
+                        e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
+                        e.feed(from[0], from[1], z);
+                    }
+                    _ => e.go_to(from[0], from[1], z),
+                },
             }
             e.feed(to[0], to[1], z);
             done[r][k] = true;
@@ -3580,12 +3593,13 @@ fn pocket_set(e: &mut Emit, op: &Op) {
             // less its tolerance: a row that just touches the edge is still cut, as in saved jobs.
             let reach = clear - field.cell * RASTER_TOLERANCE_CELLS;
             let edges: Vec<Vec<P>> = offset.iter().map(|p| p.pts.clone()).collect();
-            cut_rows(e, rows, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact);
+            let ramp = (op.ramp && op.ramp_distance > 0.0).then_some((previous, op.ramp_distance));
+            cut_rows(e, rows, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
             // A second set of rows across the first, in the same box, added after them (the rows at
             // the angle + 90 degrees join the first set).
             if op.raster_second {
                 let across = pocket_rows(box_lo, box_hi, op.raster_angle + 90.0, step);
-                cut_rows(e, across, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact);
+                cut_rows(e, across, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
             }
             if op.profile_pass == ProfilePass::Last {
                 ring(e, radius, *z, *z);
@@ -4303,7 +4317,7 @@ fn engrave(e: &mut Emit, op: &Op) {
                     angles.push(op.raster_angle + 90.0);
                 }
                 for a in angles {
-                    cut_rows(e, scan_rows(lo, hi, a, step), field.cell, z, &[], &|x, y| field.sample(x, y) >= 0.0, false);
+                    cut_rows(e, scan_rows(lo, hi, a, step), field.cell, z, &[], &|x, y| field.sample(x, y) >= 0.0, false, None);
                 }
             } else {
                 let mut level = step;
@@ -6970,6 +6984,47 @@ mod tests {
 
     /// The second raster (`_pkpdDo2ndRaster`) cuts the rows again across the first, at the angle
     /// + 90 degrees, after them, at every depth.
+    /// Straight-down cutting moves into material no pass has reached yet: plunges. Coming down
+    /// through the depth above, already cleared, doesn't count.
+    fn plunges(moves: &[Move]) -> usize {
+        let mut deepest = 0.0f64;
+        let mut count = 0;
+        for w in moves.windows(2) {
+            let straight_down = !w[1].rapid && w[1].p[2] < w[0].p[2] - 1e-9 && (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) < 1e-9;
+            if straight_down && w[1].p[2] < deepest - 1e-9 {
+                count += 1;
+            }
+            if !w[1].rapid {
+                deepest = deepest.min(w[1].p[2]);
+            }
+        }
+        count
+    }
+
+    #[test]
+    fn raster_rows_ramp_in_when_asked_and_plunge_otherwise() {
+        let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0))]);
+        o.raster = true;
+        o.profile_pass = ProfilePass::None;
+        let plain = generate(&o, M, &J, None).unwrap();
+        assert!(plunges(&plain) > 0);
+        o.ramp = true;
+        o.ramp_distance = 0.5;
+        let ramped = generate(&o, M, &J, None).unwrap();
+        assert_eq!(plunges(&ramped), 0, "every depth comes down a slope");
+        let lowest = |m: &[Move]| m.iter().map(|m| m.p[2]).fold(0.0, f64::min);
+        assert!((lowest(&ramped) - lowest(&plain)).abs() < 1e-9);
+        // The slope is no steeper than its length allows: one pass depth over half an inch.
+        let mut deepest = 0.0f64;
+        for w in ramped.windows(2).filter(|w| !w[1].rapid) {
+            if w[1].p[2] < deepest - 1e-9 {
+                let run = (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]);
+                assert!(run >= 0.5 - 1e-9, "a ramp {run} long");
+            }
+            deepest = deepest.min(w[1].p[2]);
+        }
+    }
+
     #[test]
     fn a_second_raster_crosses_the_first() {
         let shape = Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0));
