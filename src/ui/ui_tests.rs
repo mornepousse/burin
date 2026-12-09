@@ -30,6 +30,14 @@ fn harness() -> Harness<'static, App> {
     h
 }
 
+/// A new job with nothing in it and no form open, for tests that need no window.
+pub(crate) fn new_job() -> App {
+    let mut a = App::default();
+    a.new_file();
+    a.left = LeftForm::None;
+    a
+}
+
 fn click(h: &mut Harness<'static, App>, label: &str) {
     h.get_by_label(label).click();
     h.run();

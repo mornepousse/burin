@@ -572,9 +572,7 @@ mod tests {
     use crate::geom::rect;
 
     fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
+        let mut a = crate::ui_tests::new_job();
         a.view2d.scale = 50.0;
         a.view2d.snap = false;
         a

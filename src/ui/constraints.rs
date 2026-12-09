@@ -3079,13 +3079,7 @@ fn fingerprint(doc: &Doc) -> u64 {
 mod tests {
     use super::*;
     use crate::geom::{circle, rect};
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
-    }
+    use crate::ui_tests::new_job as app;
 
     fn line(a: &mut App, p: P, q: P) -> u64 {
         a.doc.add_vector(vec![Path::open(vec![p, q])], Prim::Free)

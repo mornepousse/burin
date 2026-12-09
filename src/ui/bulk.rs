@@ -238,13 +238,7 @@ mod tests {
     use super::*;
     use crate::geom::P;
     use crate::geom::{circle, rect};
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
-    }
+    use crate::ui_tests::new_job as app;
 
     fn hole(a: &mut App, c: P, d: f64) -> u64 {
         a.doc.add_vector(vec![Path::closed(circle(c, d / 2.0))], Prim::Free)

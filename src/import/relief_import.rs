@@ -356,6 +356,7 @@ pub(crate) fn short_name(file: &Path) -> String {
 mod tests {
     use super::*;
     use crate::relief::compose;
+    use crate::ui_tests::new_job as app;
 
     /// A square pyramid: base 10 by 10 at z = 0, top at z = 5.
     fn pyramid() -> Vec<Triangle> {
@@ -389,13 +390,6 @@ mod tests {
             s += "  endloop\n endfacet\n";
         }
         s + "endsolid demo\n"
-    }
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
     }
 
     #[test]

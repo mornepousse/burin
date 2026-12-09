@@ -336,13 +336,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::geom::{bbox, rect};
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
-    }
+    use crate::ui_tests::new_job as app;
 
     fn square(a: &mut App) -> u64 {
         a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free)

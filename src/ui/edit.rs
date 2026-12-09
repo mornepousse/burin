@@ -1899,13 +1899,7 @@ fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind, t_on_first: bool) -
 mod tests {
     use super::*;
     use crate::geom::{circle, rect};
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
-    }
+    use crate::ui_tests::new_job as app;
 
     fn add(a: &mut App, paths: Vec<Path>) -> u64 {
         let id = a.doc.add_vector(paths, Prim::Free);
@@ -2488,13 +2482,7 @@ fn crossing_with_slack(a: P, b: P, c: P, d: P, slack: f64) -> Option<P> {
 mod shape_tool_tests {
     use crate::app::*;
     use crate::geom;
-
-    fn app() -> App {
-        let mut a = App::default();
-        a.new_file();
-        a.left = LeftForm::None;
-        a
-    }
+    use crate::ui_tests::new_job as app;
 
     #[test]
     fn a_side_length_gives_the_radius_and_back() {
