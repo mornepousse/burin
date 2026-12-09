@@ -132,7 +132,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.measure_mode = measure::MeasureMode::Shape;
                 let path = app.doc.vectors[0].paths[0].clone();
                 // The edge in the middle of the top right rounded corner.
-                let target = [w / 2.0 + w * 0.3 - w * 0.08 + w * 0.08 * 0.7071, h / 2.0 + h * 0.25 - w * 0.08 + w * 0.08 * 0.7071];
+                let target = [w / 2.0 + w * 0.3 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2, h / 2.0 + h * 0.25 - w * 0.08 + w * 0.08 * std::f64::consts::FRAC_1_SQRT_2];
                 let n = path.pts.len();
                 let edge = (0..n).min_by(|&i, &j| geom::dist2_seg(target, path.pts[i], path.pts[(i + 1) % n]).total_cmp(&geom::dist2_seg(target, path.pts[j], path.pts[(j + 1) % n]))).unwrap_or(0);
                 app.inspected = Some(measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });

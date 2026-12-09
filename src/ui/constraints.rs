@@ -1618,7 +1618,7 @@ impl App {
                 let Elem::Round { v } = c.items[0] else { return None };
                 let (centre, r) = round_shape(self.doc.vectors.iter().find(|x| x.id == v)?)?;
                 let s = self.to_screen(centre);
-                let way = vec2(0.7071, -0.7071);
+                let way = vec2(std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2);
                 let edge = s + way * (r as f32 * self.scale);
                 let label = edge + way * 22.0 + place;
                 let text = if c.kind == Kind::Radius { format!("R {unit_value}") } else { format!("\u{00D8} {unit_value}") };

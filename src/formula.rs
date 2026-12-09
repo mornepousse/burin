@@ -364,7 +364,9 @@ mod tests {
         assert_eq!(evaluate("2*{Tab_2}^2", &c), Ok(8.0));
         assert_eq!(evaluate("-(2+3)*2", &c), Ok(-10.0));
         assert!((evaluate("10*i", &c).unwrap() - 0.3937).abs() < 1e-9);
-        assert!((evaluate("p", &c).unwrap() - 3.1415927).abs() < 1e-12);
+        // `p` is this rounded value on purpose, not the exact one.
+        let rounded_pi: f64 = PI_TEXT.parse().unwrap();
+        assert!((evaluate("p", &c).unwrap() - rounded_pi).abs() < 1e-12);
         assert_eq!(evaluate("1,5*2", &c), Ok(3.0), "a comma is a dot");
     }
 
