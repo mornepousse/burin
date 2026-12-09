@@ -1270,6 +1270,44 @@ pub struct DimEdit {
     pub menu: Option<usize>,
 }
 
+/// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
+pub struct RulesState {
+    pub picks: Vec<crate::constraints::Elem>,
+    pub hover_elem: Option<crate::constraints::Elem>,
+    /// The rule under the pointer, on the sheet or in the list.
+    pub hover: Option<usize>,
+    pub selected: Option<usize>,
+    /// Why the last rule wasn't added.
+    pub note: Option<String>,
+    pub shown: bool,
+    pub conflict: bool,
+    pub failed_print: Option<u64>,
+    pub defined: std::collections::HashMap<u64, bool>,
+    pub defined_print: Option<u64>,
+    /// The window listing the drawing's rules is open.
+    pub open: bool,
+    pub new_fillet: Option<(u64, P, P)>,
+}
+
+impl Default for RulesState {
+    fn default() -> Self {
+        RulesState {
+            picks: Vec::new(),
+            hover_elem: None,
+            hover: None,
+            selected: None,
+            note: None,
+            shown: true,
+            conflict: false,
+            failed_print: None,
+            defined: std::collections::HashMap::new(),
+            defined_print: None,
+            open: false,
+            new_fillet: None,
+        }
+    }
+}
+
 impl App {
     fn current_pins(&self) -> Pins {
         if let Some(e) = self.dim.anchor {
@@ -1294,9 +1332,9 @@ impl App {
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
     pub fn maintain_constraints(&mut self) {
         if self.doc.constraints.is_empty() {
-            self.constraint_conflict = false;
-            self.defined.clear();
-            self.defined_print = None;
+            self.rules.conflict = false;
+            self.rules.defined.clear();
+            self.rules.defined_print = None;
             return;
         }
         let before = self.doc.constraints.len();
@@ -1309,33 +1347,33 @@ impl App {
         let dragging = !matches!(self.drag, Drag::None);
         if !dragging {
             let print = fingerprint(&self.doc);
-            if self.defined_print != Some(print) {
-                self.defined_print = Some(print);
-                self.defined = definition(&self.doc);
+            if self.rules.defined_print != Some(print) {
+                self.rules.defined_print = Some(print);
+                self.rules.defined = definition(&self.doc);
             }
         }
         if holds(&self.doc) {
-            self.constraint_conflict = false;
+            self.rules.conflict = false;
         } else {
             let print = fingerprint(&self.doc);
-            if self.failed_print == Some(print) {
+            if self.rules.failed_print == Some(print) {
                 return;
             }
             let pins = self.current_pins();
             self.dim.anchor = None;
             let solved = solve(&mut self.doc, &pins) || solve(&mut self.doc, &Pins::default());
-            self.constraint_conflict = !solved;
+            self.rules.conflict = !solved;
             if solved {
-                self.failed_print = None;
+                self.rules.failed_print = None;
             } else {
-                self.failed_print = Some(print);
+                self.rules.failed_print = Some(print);
                 self.status = crate::i18n::tr("The rules can't all be met. Undo the last change, or remove a rule.").into();
             }
         }
     }
 
     pub fn start_constraint_form(&mut self) {
-        self.picks.clear();
+        self.rules.picks.clear();
         self.start_xform(Xform::Constraints);
     }
 
@@ -1353,17 +1391,17 @@ impl App {
         if f.smart {
             let hit = self.pick_element(at, reach, Want::Any);
             match hit {
-                Some(e) if !self.picks.contains(&e) => {
-                    self.picks.push(e);
-                    if self.picks.len() == 2 {
-                        let picks = std::mem::take(&mut self.picks);
+                Some(e) if !self.rules.picks.contains(&e) => {
+                    self.rules.picks.push(e);
+                    if self.rules.picks.len() == 2 {
+                        let picks = std::mem::take(&mut self.rules.picks);
                         self.make_dimension(&picks, f.dim_mode);
                     }
                 }
                 Some(_) => {}
-                None if self.picks.len() == 1 => {
+                None if self.rules.picks.len() == 1 => {
                     // A click on empty sheet settles for the one thing picked.
-                    let picks = std::mem::take(&mut self.picks);
+                    let picks = std::mem::take(&mut self.rules.picks);
                     self.make_dimension(&picks, f.dim_mode);
                 }
                 None => self.status = crate::i18n::tr("Click a line, a circle, or two points to dimension them.").into(),
@@ -1373,13 +1411,13 @@ impl App {
         } else {
             match self.pick_element(at, reach, Want::Any) {
                 Some(e) => {
-                    if let Some(i) = self.picks.iter().position(|p| *p == e) {
-                        self.picks.remove(i);
+                    if let Some(i) = self.rules.picks.iter().position(|p| *p == e) {
+                        self.rules.picks.remove(i);
                     } else {
-                        self.picks.push(e);
+                        self.rules.picks.push(e);
                     }
                 }
-                None => self.picks.clear(),
+                None => self.rules.picks.clear(),
             }
         }
     }
@@ -1553,7 +1591,7 @@ impl App {
         }
         self.checkpoint();
         self.doc.constraints[i].value = value;
-        self.failed_print = None;
+        self.rules.failed_print = None;
         self.anchor_dimension(i);
         true
     }
@@ -1615,7 +1653,7 @@ impl App {
 
     /// Switches the picked and selected shapes between normal and construction geometry.
     pub fn set_construction(&mut self, on: bool) {
-        let mut ids: Vec<u64> = self.picks.iter().map(|e| e.vector()).collect();
+        let mut ids: Vec<u64> = self.rules.picks.iter().map(|e| e.vector()).collect();
         ids.extend(self.selected.iter().copied());
         if ids.is_empty() {
             self.status = crate::i18n::tr("Pick the shapes to change first.").into();
@@ -1737,7 +1775,7 @@ impl App {
 
     /// The dimension whose label is under a screen position.
     pub fn dim_at(&self, at: egui::Pos2) -> Option<usize> {
-        if !self.show_constraints {
+        if !self.rules.shown {
             return None;
         }
         self.doc.constraints.iter().enumerate().find_map(|(i, c)| {
@@ -1923,17 +1961,17 @@ impl App {
 
     /// Records a click for the rule being made, and adds the rule once it has what it needs.
     pub fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
-        let Some(want) = kind.want(&self.picks) else { return };
+        let Some(want) = kind.want(&self.rules.picks) else { return };
         let Some(e) = self.pick_element(at, reach, want) else {
             self.status = kind.prompt().into();
             return;
         };
-        if self.picks.contains(&e) {
+        if self.rules.picks.contains(&e) {
             return;
         }
-        self.picks.push(e);
-        if kind.want(&self.picks).is_none() {
-            let items = std::mem::take(&mut self.picks);
+        self.rules.picks.push(e);
+        if kind.want(&self.rules.picks).is_none() {
+            let items = std::mem::take(&mut self.rules.picks);
             // An angle is a value: its box opens to type it.
             if self.add_constraint(kind, items) && kind.has_value() {
                 let i = self.doc.constraints.len() - 1;
@@ -2098,7 +2136,7 @@ impl App {
             }
         }
         self.doc.constraints = kept;
-        self.failed_print = None;
+        self.rules.failed_print = None;
         if dropped > 0 {
             self.status = tf!("{dropped} rule(s) on the part that changed were removed.");
         }
@@ -2233,7 +2271,7 @@ impl App {
                 }
             }
         }
-        self.failed_print = None;
+        self.rules.failed_print = None;
     }
 
     /// Keeps a new fillet's size when the shape it is on is under rules.
@@ -2286,7 +2324,7 @@ impl App {
         square_rectangles(&mut trial, &ids);
         let same = |c: &Constraint| c.kind == kind && c.items.len() == items.len() && c.items.iter().all(|e| items.contains(e));
         let refuse = |app: &mut App, why: String| {
-            app.sketch_note = Some(why.clone());
+            app.rules.note = Some(why.clone());
             app.status = why;
             false
         };
@@ -2317,7 +2355,7 @@ impl App {
         }
         self.checkpoint();
         self.doc = trial;
-        self.sketch_note = None;
+        self.rules.note = None;
         self.status = tf!("Added the {} rule.", kind.name().to_lowercase());
         true
     }
@@ -2478,18 +2516,18 @@ impl App {
                 }
             };
         };
-        if let Some(e) = self.hover_elem {
+        if let Some(e) = self.rules.hover_elem {
             highlight(e);
         }
-        for e in &self.picks {
+        for e in &self.rules.picks {
             highlight(*e);
         }
-        if !self.show_constraints {
+        if !self.rules.shown {
             return;
         }
-        let conflict = self.constraint_conflict;
+        let conflict = self.rules.conflict;
         let dim_colour = if conflict { Color32::from_rgb(200, 50, 40) } else { Color32::from_rgb(28, 92, 196) };
-        let lit_rule = self.hover_rule.or(self.selected_rule);
+        let lit_rule = self.rules.hover.or(self.rules.selected);
         for (i, c) in self.doc.constraints.iter().enumerate() {
             if c.kind.has_value() {
                 if let Some(parts) = self.dim_parts(c) {
@@ -2540,7 +2578,7 @@ impl App {
             painter.rect_filled(r, 4.0, fill);
             crate::icons::paint(painter, r.shrink(2.0), relation_icon(rule.kind), true);
         }
-        if let Some(i) = self.hover_rule {
+        if let Some(i) = self.rules.hover {
             let name = self.doc.constraints.get(i).map_or("", |c| c.kind.name());
             if let Some((_, r)) = self.rule_chips().into_iter().find(|(n, _)| *n == i) {
                 let galley = painter.layout_no_wrap(name.to_string(), FontId::proportional(12.0), Color32::WHITE);
@@ -2556,11 +2594,11 @@ impl App {
         if self.doc.constraints.is_empty() {
             return None;
         }
-        if self.constraint_conflict {
+        if self.rules.conflict {
             return Some((crate::i18n::tr("Over defined: the rules disagree").into(), theme::ERROR));
         }
-        let open = self.defined.values().filter(|fully| !**fully).count();
-        Some(if open == 0 && !self.defined.is_empty() {
+        let open = self.rules.defined.values().filter(|fully| !**fully).count();
+        Some(if open == 0 && !self.rules.defined.is_empty() {
             (crate::i18n::tr("Fully defined").into(), Color32::from_rgb(120, 214, 140))
         } else {
             (tf!("Under defined: {open} shape(s) can still move"), Color32::from_rgb(120, 170, 250))
@@ -2619,7 +2657,7 @@ impl App {
 
     /// The rules of the drawing in their own window: what each ties, their values, removing them.
     pub(crate) fn rules_window(&mut self, ctx: &egui::Context) {
-        if !self.rules_open {
+        if !self.rules.open {
             return;
         }
         let mut open = true;
@@ -2639,8 +2677,8 @@ impl App {
                 self.rules_list(ui);
             });
         if !open {
-            self.rules_open = false;
-            self.hover_rule = None;
+            self.rules.open = false;
+            self.rules.hover = None;
         }
     }
 
@@ -2651,7 +2689,7 @@ impl App {
         let mut list_hover = None;
         let mut remove = None;
         let mut changed = false;
-        if self.constraint_conflict {
+        if self.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
         if self.doc.constraints.is_empty() {
@@ -2678,7 +2716,7 @@ impl App {
                             let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
                             ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
                         }
-                        let on = self.selected_rule == Some(i) || self.hover_rule == Some(i);
+                        let on = self.rules.selected == Some(i) || self.rules.hover == Some(i);
                         let row = egui::Frame::new()
                             .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
                             .corner_radius(4)
@@ -2691,7 +2729,7 @@ impl App {
                                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
                                     icons::paint(ui.painter(), r, relation_icon(kind), true);
                                     if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-                                        self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
+                                        self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
                                     }
                                     if kind.has_value() {
                                         // Shown as seen (an angle at its corner), kept as the rule counts it.
@@ -2734,14 +2772,14 @@ impl App {
         if !self.doc.constraints.is_empty() && worded_button(ui, true, Icon::Trash, crate::i18n::tr("Remove All Rules")).clicked() {
             self.checkpoint();
             self.doc.constraints.clear();
-            self.selected_rule = None;
+            self.rules.selected = None;
         }
-        self.hover_rule = list_hover;
+        self.rules.hover = list_hover;
         if let Some(i) = remove {
             self.remove_rule(i);
         }
         if changed {
-            self.failed_print = None;
+            self.rules.failed_print = None;
             for c in &mut self.doc.constraints {
                 if c.kind.has_value() && c.kind != Kind::Angle {
                     c.value = c.value.max(1e-6);
@@ -2783,16 +2821,16 @@ impl App {
         }
         // What to do next, drawn large where it can't be missed.
         let prompt = match (f.smart, f.constraint) {
-            (true, _) if self.picks.is_empty() => {
+            (true, _) if self.rules.picks.is_empty() => {
                 crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string()
             }
             (true, _) => crate::i18n::tr("Click empty sheet for this one, or a second thing.").to_string(),
             (false, Some(kind)) => kind.prompt().to_string(),
-            _ if self.picks.is_empty() => {
+            _ if self.rules.picks.is_empty() => {
                 crate::i18n::tr("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.")
                     .to_string()
             }
-            _ => tf!("{} picked. Choose a rule, or click empty sheet to start over.", self.picks.len()),
+            _ => tf!("{} picked. Choose a rule, or click empty sheet to start over.", self.rules.picks.len()),
         };
         let pic = match (f.smart, f.constraint) {
             (true, _) => match f.dim_mode {
@@ -2803,7 +2841,7 @@ impl App {
             (false, Some(kind)) => Pic::Icon(relation_icon(kind)),
             _ => Pic::Icon(Icon::Select),
         };
-        match self.sketch_note.clone() {
+        match self.rules.note.clone() {
             Some(note) => {
                 egui::Frame::new().fill(Color32::from_rgb(92, 44, 40)).corner_radius(6).inner_margin(egui::Margin::symmetric(7, 5)).show(
                     ui,
@@ -2847,8 +2885,8 @@ impl App {
             {
                 f.smart = !f.smart;
                 f.constraint = None;
-                self.picks.clear();
-                self.sketch_note = None;
+                self.rules.picks.clear();
+                self.rules.note = None;
             }
             if f.smart {
                 let at = match f.dim_mode {
@@ -2879,8 +2917,8 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     for kind in pair {
-                        let fits = kind.arrange(&self.picks);
-                        let usable = self.picks.is_empty() || fits.is_some();
+                        let fits = kind.arrange(&self.rules.picks);
+                        let usable = self.rules.picks.is_empty() || fits.is_some();
                         let chosen = f.constraint == Some(*kind);
                         let (r, response) =
                             ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
@@ -2916,13 +2954,13 @@ impl App {
                         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, usable, chosen, kind.name()));
                         let response = response.on_hover_text(kind.prompt());
                         if response.clicked() {
-                            self.sketch_note = None;
+                            self.rules.note = None;
                             match fits {
-                                Some(items) if !self.picks.is_empty() => apply = Some((*kind, items)),
+                                Some(items) if !self.rules.picks.is_empty() => apply = Some((*kind, items)),
                                 _ => {
                                     f.constraint = Some(*kind);
                                     f.smart = false;
-                                    self.picks.clear();
+                                    self.rules.picks.clear();
                                 }
                             }
                         }
@@ -2931,11 +2969,11 @@ impl App {
             }
             if f.constraint.is_some() && worded_button(ui, true, Icon::Select, crate::i18n::tr("Stop this relation")).clicked() {
                 f.constraint = None;
-                self.picks.clear();
+                self.rules.picks.clear();
             }
         }
         if let Some((kind, items)) = apply {
-            self.picks.clear();
+            self.rules.picks.clear();
             // An angle is a value: its box opens to type it.
             if self.add_constraint(kind, items) && kind.has_value() {
                 let i = self.doc.constraints.len() - 1;
@@ -2952,24 +2990,24 @@ impl App {
                 .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
                 .clicked()
             {
-                self.rules_open = !self.rules_open;
+                self.rules.open = !self.rules.open;
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let icon = if self.show_constraints { Icon::Eye } else { Icon::EyeOff };
+                let icon = if self.rules.shown { Icon::Eye } else { Icon::EyeOff };
                 let (r, response) = ui.allocate_exact_size(vec2(22.0, 20.0), egui::Sense::click());
                 icons::paint(ui.painter(), r.shrink(2.0), icon, true);
                 crate::ui::label_widget(&response, crate::i18n::tr("Show the rules on the sheet"));
                 if response.on_hover_text(crate::i18n::tr("Show the rules on the sheet")).clicked() {
-                    self.show_constraints = !self.show_constraints;
+                    self.rules.shown = !self.rules.shown;
                 }
             });
         });
-        if self.constraint_conflict {
+        if self.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
         ui.separator();
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
-        let some = !self.picks.is_empty() || !self.selected.is_empty();
+        let some = !self.rules.picks.is_empty() || !self.selected.is_empty();
         ui.horizontal(|ui| {
             ui.add_enabled_ui(some, |ui| {
                 if pic_button(ui, Pic::LineSolid, crate::i18n::tr("Normal")).clicked() {
@@ -2991,10 +3029,10 @@ impl App {
         if i < self.doc.constraints.len() {
             self.checkpoint();
             self.doc.constraints.remove(i);
-            self.failed_print = None;
-            self.selected_rule = None;
-            self.hover_rule = None;
-            self.sketch_note = None;
+            self.rules.failed_print = None;
+            self.rules.selected = None;
+            self.rules.hover = None;
+            self.rules.note = None;
         }
     }
 }
@@ -3263,11 +3301,11 @@ mod tests {
         assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d2 }]));
         a.doc.constraints[1].value = 9.0;
         a.maintain_constraints();
-        assert!(a.constraint_conflict);
+        assert!(a.rules.conflict);
         assert!((circle_of(&a, d2).0[0] - 6.0).abs() < 1e-6, "shapes stay as they were");
         a.doc.constraints[1].value = 4.0;
         a.maintain_constraints();
-        assert!(!a.constraint_conflict, "fixing the value clears the warning");
+        assert!(!a.rules.conflict, "fixing the value clears the warning");
     }
 
     #[test]
@@ -3291,11 +3329,11 @@ mod tests {
         let d1 = disc(&mut a, [2.0, 2.0], 0.08);
         let d2 = disc(&mut a, [6.0, 2.0], 0.08);
         a.pick_for_constraint(Kind::Concentric, [2.01, 2.01], 0.05);
-        assert_eq!(a.picks, vec![Elem::Round { v: d1 }]);
+        assert_eq!(a.rules.picks, vec![Elem::Round { v: d1 }]);
         a.pick_for_constraint(Kind::Concentric, [9.0, 9.0], 0.05);
-        assert_eq!(a.picks.len(), 1, "a click on nothing changes nothing");
+        assert_eq!(a.rules.picks.len(), 1, "a click on nothing changes nothing");
         a.pick_for_constraint(Kind::Concentric, [6.0, 2.0], 0.05);
-        assert!(a.picks.is_empty());
+        assert!(a.rules.picks.is_empty());
         assert_eq!(a.doc.constraints.len(), 1);
         assert_eq!(a.doc.constraints[0].items[1], Elem::Round { v: d2 });
     }
@@ -3509,14 +3547,14 @@ mod tests {
         let d = disc(&mut a, [5.0, 5.0], 1.0);
         let f = XformForm::new(Xform::Constraints, &a.doc.job);
         a.sketch_click(&f, [5.5, 5.0], 0.1);
-        assert_eq!(a.picks, vec![Elem::Round { v: d }]);
+        assert_eq!(a.rules.picks, vec![Elem::Round { v: d }]);
         a.sketch_click(&f, [5.5, 5.0], 0.1);
-        assert!(a.picks.is_empty());
+        assert!(a.rules.picks.is_empty());
         a.sketch_click(&f, [5.5, 5.0], 0.1);
         a.sketch_click(&f, [1.0, 1.0], 0.1);
-        assert!(a.picks.is_empty(), "empty sheet starts over");
+        assert!(a.rules.picks.is_empty(), "empty sheet starts over");
         a.sketch_click(&f, [5.0, 5.01], 0.1);
-        assert_eq!(a.picks, vec![Elem::Centre { v: d }], "a click on the middle means the centre");
+        assert_eq!(a.rules.picks, vec![Elem::Centre { v: d }], "a click on the middle means the centre");
     }
 
     /// A rectangle with its rules, crossed by a line, as in a real drawing.
@@ -3553,7 +3591,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         for p in all_points(&a, plate) {
             assert!(on_plate_outline(p), "the drawing moved: {p:?}");
         }
@@ -3568,7 +3606,7 @@ mod tests {
             for _ in 0..3 {
                 a.maintain_constraints();
             }
-            assert!(!a.constraint_conflict, "{at:?}: {}", a.status);
+            assert!(!a.rules.conflict, "{at:?}: {}", a.status);
             for p in all_points(&a, plate) {
                 assert!(on_plate_outline(p), "trim at {at:?} moved a point to {p:?}");
             }
@@ -3700,7 +3738,7 @@ mod tests {
             a.maintain_constraints();
         }
         assert_eq!(a.doc.constraints.len(), rules);
-        assert!(!a.constraint_conflict);
+        assert!(!a.rules.conflict);
         for p in all_points(&a, plate) {
             assert!(on_plate_outline(p), "{p:?}");
         }
@@ -3715,7 +3753,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == plate).unwrap().paths).unwrap();
         assert!(
             (lo[0] - 2.0).abs() < 1e-3 && (hi[0] - 8.0).abs() < 1e-3 && (lo[1] - 3.0).abs() < 1e-3 && (hi[1] - 7.0).abs() < 1e-3,
@@ -3828,7 +3866,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
         assert!(square_corners(&a, base) && square_corners(&a, post));
         // And the base wider too.
@@ -3837,7 +3875,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         assert!(joined(&a, base, post), "the outline opened: {:?} {:?}", ends(&a, base), ends(&a, post));
         assert!(square_corners(&a, base) && square_corners(&a, post));
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == base).unwrap().paths).unwrap();
@@ -3884,7 +3922,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
         let (c, r) = crate::constraints::arc_fit(v).expect("still an arc");
         assert!((r - 3.0).abs() < 1e-2, "{r}");
@@ -3921,7 +3959,7 @@ mod tests {
         for _ in 0..3 {
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
         let pts = all_points(&a, plate);
         // Every point of the rounded corner stays half an inch from one centre.
         let arc: Vec<P> = pts.iter().copied().filter(|p| p[0] > 8.5 && p[1] > 6.5).collect();
@@ -3974,7 +4012,7 @@ mod tests {
             for _ in 0..3 {
                 a.maintain_constraints();
             }
-            assert!(!a.constraint_conflict, "{value} {width}: {}", a.status);
+            assert!(!a.rules.conflict, "{value} {width}: {}", a.status);
             assert!(joined(&a, base, post), "{value} {width}: {:?} {:?}", ends(&a, base), ends(&a, post));
             assert!(square_corners(&a, base) && square_corners(&a, post), "{value} {width}");
             let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == post).unwrap().paths).unwrap();
@@ -3986,7 +4024,7 @@ mod tests {
             a.do_undo();
             a.maintain_constraints();
         }
-        assert!(!a.constraint_conflict, "{}", a.status);
+        assert!(!a.rules.conflict, "{}", a.status);
     }
 
     #[test]
@@ -4015,7 +4053,7 @@ mod tests {
         assert!(a.status.contains("already make this true"), "{}", a.status);
         assert_eq!(a.doc.constraints.len(), rules);
         a.maintain_constraints();
-        assert!(!a.constraint_conflict, "nothing turns red");
+        assert!(!a.rules.conflict, "nothing turns red");
         assert_eq!(all_points(&a, post), shape);
     }
 }

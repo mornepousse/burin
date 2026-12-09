@@ -645,7 +645,7 @@ impl App {
     /// Rounds the sharp corner nearest to `at`, within `reach`.
     pub fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let done = self.keep_rules(|a| a.fillet_inner(at, reach, radius, kind));
-        if let Some((id, start, end)) = self.new_fillet.take() {
+        if let Some((id, start, end)) = self.rules.new_fillet.take() {
             self.hold_fillet(id, start, end);
         }
         done
@@ -661,7 +661,7 @@ impl App {
         };
         self.checkpoint();
         if kind == FilletKind::Normal {
-            self.new_fillet = Some((self.doc.vectors[plan.vi].id, plan.start, plan.end));
+            self.rules.new_fillet = Some((self.doc.vectors[plan.vi].id, plan.start, plan.end));
         }
         // What the corner was, kept so a click on it later can put it back or change the fillet.
         let id = self.doc.vectors[plan.vi].id;
@@ -2093,9 +2093,12 @@ mod tests {
         // 1.155 - 1 = 0.155 from it (a little more, as the sides bulge).
         assert!(nearest > 0.15 && nearest < 0.25, "the sharp point is gone: {nearest}");
         // The arc meets each curve: its ends lie on the two circles.
-        let (start, end) = a.new_fillet.map(|f| (f.1, f.2)).unwrap_or(([0.0; 2], [0.0; 2]));
+        let (start, end) = a.rules.new_fillet.map(|f| (f.1, f.2)).unwrap_or(([0.0; 2], [0.0; 2]));
         let on = |p: P, cy: f64| ((p[0]).hypot(p[1] - cy) - 10.0).abs() < 0.05;
-        assert!(a.new_fillet.is_none() || ((on(start, -5.0) || on(start, 5.0)) && (on(end, -5.0) || on(end, 5.0))), "{start:?} {end:?}");
+        assert!(
+            a.rules.new_fillet.is_none() || ((on(start, -5.0) || on(start, 5.0)) && (on(end, -5.0) || on(end, 5.0))),
+            "{start:?} {end:?}"
+        );
         // The other corner is still sharp.
         assert!(path.pts.iter().any(|p| (p[0] + cusp[0]).abs() < 1e-6 && p[1].abs() < 1e-6));
     }

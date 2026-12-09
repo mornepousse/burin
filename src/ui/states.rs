@@ -1219,8 +1219,8 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.dim.edit = None;
             app.selected.clear();
             app.start_constraint_form();
-            app.rules_open = std::env::var_os("BURIN_RULES").is_some();
-            if app.rules_open {
+            app.rules.open = std::env::var_os("BURIN_RULES").is_some();
+            if app.rules.open {
                 app.selected = vec![plate];
             }
         }

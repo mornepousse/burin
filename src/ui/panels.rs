@@ -329,7 +329,7 @@ impl App {
                     self.start_constraint_form();
                 }
                 // Showing the rules on the drawing, on or off.
-                let shown = self.show_constraints;
+                let shown = self.rules.shown;
                 if icon_button(
                     ui,
                     if shown { Icon::Eye } else { Icon::EyeOff },
@@ -339,7 +339,7 @@ impl App {
                 )
                 .clicked()
                 {
-                    self.show_constraints = !shown;
+                    self.rules.shown = !shown;
                 }
             });
             icon_row(ui, |ui| {
@@ -357,7 +357,7 @@ impl App {
                         .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
                         .clicked()
                     {
-                        self.rules_open = !self.rules_open;
+                        self.rules.open = !self.rules.open;
                     }
                 }
             });
@@ -1186,8 +1186,8 @@ impl App {
                         self.left = LeftForm::None;
                         self.issues.clear();
                         self.bake_envelope();
-                        self.picks.clear();
-                        self.hover_elem = None;
+                        self.rules.picks.clear();
+                        self.rules.hover_elem = None;
                     }
                 });
             }

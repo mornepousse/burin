@@ -815,26 +815,26 @@ impl App {
                 Xform::Constraints => {
                     use crate::constraints::Want;
                     let want = match (f.smart, f.constraint) {
-                        (false, Some(kind)) => kind.want(&self.picks),
+                        (false, Some(kind)) => kind.want(&self.rules.picks),
                         _ => Some(Want::Any),
                     };
-                    self.hover_elem = match (want, hover) {
+                    self.rules.hover_elem = match (want, hover) {
                         (Some(w), Some(p)) => self.pick_element(self.to_world(p), reach, w),
                         _ => None,
                     };
                     // The rules' badges answer to the pointer first.
                     let chip_at = |app: &App, at: Pos2| app.rule_chips().into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
-                    if self.show_constraints {
+                    if self.rules.shown {
                         if let Some(i) = hover.and_then(|p| chip_at(self, p)) {
-                            self.hover_rule = Some(i);
-                            self.hover_elem = None;
+                            self.rules.hover = Some(i);
+                            self.rules.hover_elem = None;
                         }
                     }
                     // Drag anything to see how the rules let it move.
                     if let Some(p) = press {
                         let at = self.to_world(p);
                         if let Some(e) = self.pick_element(at, reach, Want::Any) {
-                            self.selected_rule = None;
+                            self.rules.selected = None;
                             self.begin_sketch_drag(e, self.snapped(at));
                         }
                     }
@@ -851,12 +851,12 @@ impl App {
                     }
                     if response.clicked() {
                         if let Some(p) = pointer.filter(|p| self.dim_at(*p).is_none()) {
-                            if let Some(i) = chip_at(self, p).filter(|_| self.show_constraints) {
-                                self.selected_rule = if self.selected_rule == Some(i) { None } else { Some(i) };
+                            if let Some(i) = chip_at(self, p).filter(|_| self.rules.shown) {
+                                self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
                                 return;
                             }
-                            self.selected_rule = None;
-                            self.sketch_note = None;
+                            self.rules.selected = None;
+                            self.rules.note = None;
                             let at = self.to_world(p);
                             self.sketch_click(&f, at, reach);
                         }
@@ -1451,7 +1451,7 @@ impl App {
                 let piece_mate = !chosen && in_selected_piece.contains(&v.id);
                 let colour = self.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
                 // Lines under rules show how settled they are: blue can still move, red disagrees.
-                let colour = match (self.constraint_conflict, self.defined.get(&v.id)) {
+                let colour = match (self.rules.conflict, self.rules.defined.get(&v.id)) {
                     (true, Some(_)) => [200, 50, 40],
                     (_, Some(false)) => [28, 92, 196],
                     _ => colour,

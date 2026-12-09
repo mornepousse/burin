@@ -1211,7 +1211,7 @@ impl App {
         });
         ui.checkbox(&mut self.show_vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.show_toolpaths, tr("Show Toolpaths"));
-        ui.checkbox(&mut self.show_constraints, tr("Show the drawing constraints"));
+        ui.checkbox(&mut self.rules.shown, tr("Show the drawing constraints"));
         ui.menu_button(tr("Guide Lines"), |ui| {
             ui.checkbox(&mut self.show_guides, tr("Show Guides"))
                 .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));

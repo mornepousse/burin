@@ -2035,7 +2035,7 @@ impl App {
             self.delete_picked_nodes();
         } else if fired(Action::Delete) || fired(Action::DeleteAgain) {
             // A chosen rule goes first, and the shapes stay; with no shape chosen, the component goes.
-            match self.selected_rule.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
+            match self.rules.selected.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.remove_rule(i),
                 None if self.component_list_in_use() => self.delete_component(),
                 None => self.delete_selected(),
@@ -2067,7 +2067,7 @@ impl App {
             if let LeftForm::Draw(f) = &mut self.left {
                 f.points.clear();
             }
-            self.picks.clear();
+            self.rules.picks.clear();
             self.close_left_form();
             self.tool = Tool2::Select;
             self.handles_on = None;

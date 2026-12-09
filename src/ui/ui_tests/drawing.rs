@@ -139,7 +139,7 @@ fn a_rule_is_added_by_clicking_on_the_sheet() {
     click(&mut h, "Concentric");
     let (a, b) = (h.state().to_screen([3.0, 5.0]), h.state().to_screen([7.0, 5.0]));
     click_at(&mut h, a);
-    assert_eq!(h.state().picks.len(), 1);
+    assert_eq!(h.state().rules.picks.len(), 1);
     click_at(&mut h, b);
     assert_eq!(h.state().doc.constraints.len(), 1);
     let centres: Vec<_> = h.state().doc.vectors.iter().map(|v| crate::geom::as_circle(&v.paths[0]).unwrap().0).collect();
@@ -205,7 +205,7 @@ fn smart_dimension_with_clicks_then_type_a_value() {
     click(&mut h, "Smart dimension");
     let (on, off) = (h.state().to_screen([4.0, 5.0]), h.state().to_screen([4.0, 8.0]));
     click_at(&mut h, on);
-    assert_eq!(h.state().picks.len(), 1);
+    assert_eq!(h.state().rules.picks.len(), 1);
     click_at(&mut h, off);
     assert_eq!(h.state().doc.constraints.len(), 1);
     assert!(h.state().dim.edit.is_some());
@@ -252,10 +252,10 @@ fn pick_things_first_then_only_fitting_relations_apply() {
     let (p, q) = (h.state().to_screen([3.0, 2.0]), h.state().to_screen([3.0, 7.0]));
     click_at(&mut h, p);
     click_at(&mut h, q);
-    assert_eq!(h.state().picks.len(), 2);
+    assert_eq!(h.state().rules.picks.len(), 2);
     click(&mut h, "Parallel");
     assert_eq!(h.state().doc.constraints.len(), 1);
-    assert!(h.state().picks.is_empty());
+    assert!(h.state().rules.picks.is_empty());
     let dir = |id| {
         let s = h.state();
         let v = s.doc.vectors.iter().find(|v| v.id == id).unwrap();
@@ -305,7 +305,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     h.run();
     h.run();
     let a = h.state();
-    assert!(!a.constraint_conflict, "{}", a.status);
+    assert!(!a.rules.conflict, "{}", a.status);
     let v = a.doc.vectors.iter().find(|v| v.id == plate).unwrap();
     let pts: Vec<[f64; 2]> = v.paths.iter().flat_map(|p| p.pts.iter().copied()).collect();
     assert!(pts.iter().any(|p| p[0] == 2.0 && p[1] == 7.0), "the far corner stays: {pts:?}");
@@ -336,7 +336,7 @@ fn the_value_box_explains_a_refused_value_and_stays_open() {
     click(&mut h, "Keep As Is");
     assert!(h.state().dim.edit.is_none());
     assert!(h.state().dim.error.is_none());
-    assert!(!h.state().constraint_conflict);
+    assert!(!h.state().rules.conflict);
 }
 
 #[test]
@@ -851,10 +851,10 @@ fn a_rule_already_there_or_already_true_is_refused_with_the_reason() {
     let count = h.state().doc.constraints.len();
     let steps = h.state().undo.len();
     assert!(!h.state_mut().add_constraint(Kind::Horizontal, vec![seg(0)]));
-    assert!(h.state().sketch_note.as_deref().unwrap().contains("already there"));
+    assert!(h.state().rules.note.as_deref().unwrap().contains("already there"));
     // Opposite sides of a rectangle are parallel already.
     assert!(!h.state_mut().add_constraint(Kind::Parallel, vec![seg(0), seg(2)]));
-    assert!(h.state().sketch_note.as_deref().unwrap().contains("already make this true"), "{:?}", h.state().sketch_note);
+    assert!(h.state().rules.note.as_deref().unwrap().contains("already make this true"), "{:?}", h.state().rules.note);
     assert_eq!(h.state().doc.constraints.len(), count);
     assert_eq!(h.state().undo.len(), steps, "a refusal leaves nothing to undo");
     // And its sides meet at right angles without being told.
@@ -881,7 +881,7 @@ fn a_rule_that_would_crush_a_line_is_refused() {
     let seg = Elem::Seg { v: line, path: 0, seg: 0 };
     assert!(h.state_mut().add_constraint(Kind::Horizontal, vec![seg]));
     assert!(!h.state_mut().add_constraint(Kind::Vertical, vec![seg]), "level and upright at once leaves no line");
-    assert!(h.state().sketch_note.as_deref().unwrap().contains("shrink"), "{:?}", h.state().sketch_note);
+    assert!(h.state().rules.note.as_deref().unwrap().contains("shrink"), "{:?}", h.state().rules.note);
     let pts = &h.state().doc.vectors.iter().find(|v| v.id == line).unwrap().paths[0].pts;
     assert!((pts[0][0] - pts[1][0]).abs() > 3.0, "the line is untouched: {pts:?}");
 }
@@ -978,7 +978,7 @@ fn a_click_without_moving_still_only_picks_and_leaves_no_undo_step() {
     let steps = h.state().undo.len();
     let at = h.state().to_screen([7.0, 5.0]);
     click_at(&mut h, at);
-    assert_eq!(h.state().picks.len(), 1);
+    assert_eq!(h.state().rules.picks.len(), 1);
     assert_eq!(h.state().undo.len(), steps);
 }
 
@@ -1002,13 +1002,13 @@ fn badges_stay_clear_of_dimensions_and_each_other_and_can_be_chosen_and_deleted(
     let (rule, r) = chips[0];
     let count = h.state().doc.constraints.len();
     click_at(&mut h, r.center());
-    assert_eq!(h.state().selected_rule, Some(rule));
-    assert!(h.state().picks.is_empty());
+    assert_eq!(h.state().rules.selected, Some(rule));
+    assert!(h.state().rules.picks.is_empty());
     h.key_press(egui::Key::Delete);
     h.run();
     assert_eq!(h.state().doc.constraints.len(), count - 1);
     assert_eq!(h.state().doc.vectors.len(), 1, "the shape stays");
-    assert_eq!(h.state().selected_rule, None);
+    assert_eq!(h.state().rules.selected, None);
     let _ = Kind::Fixed;
 }
 
@@ -1025,7 +1025,7 @@ fn the_form_tells_what_to_do_and_why_a_rule_was_refused() {
     // Moving on clears it.
     let empty = h.state().to_screen([0.5, 9.5]);
     click_at(&mut h, empty);
-    assert!(h.state().sketch_note.is_none());
+    assert!(h.state().rules.note.is_none());
 }
 
 #[test]
@@ -3022,7 +3022,7 @@ fn the_rules_list_says_what_each_rule_ties() {
 fn the_selection_card_stays_beside_the_rules_window() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().persona = crate::app::Persona::Design;
-    h.state_mut().rules_open = true;
+    h.state_mut().rules.open = true;
     h.run();
     h.run();
     let card = h.get_by_label_contains("Selected shape").rect();

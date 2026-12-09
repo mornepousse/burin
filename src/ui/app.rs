@@ -1646,20 +1646,12 @@ pub struct App {
     pub issues: Vec<crate::edit::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
-    pub picks: Vec<crate::constraints::Elem>,
-    pub hover_elem: Option<crate::constraints::Elem>,
+    /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
+    pub rules: crate::constraints::RulesState,
     /// The deepest cut, while the warning about going through the material is up.
     pub through_warning: Option<f64>,
     pub passes_dialog: Option<crate::opdialogs::PassesDialog>,
     pub selector_dialog: Option<crate::toolpath::VectorFilter>,
-    /// The rule under the pointer, on the sheet or in the list.
-    pub hover_rule: Option<usize>,
-    pub selected_rule: Option<usize>,
-    /// Why the last rule wasn't added.
-    pub sketch_note: Option<String>,
-    pub show_constraints: bool,
-    pub constraint_conflict: bool,
-    pub failed_print: Option<u64>,
     /// The toolpaths being worked out, while the progress bar is up.
     pub recalc: Option<crate::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
@@ -1689,15 +1681,10 @@ pub struct App {
     pub handles_on: Option<Vec<u64>>,
     /// Moving a shape of a piece leaves the rest of the piece where it is.
     pub adjust_piece: bool,
-    pub defined: std::collections::HashMap<u64, bool>,
-    pub defined_print: Option<u64>,
     /// The dimension being typed, and the one the right-click menu is about.
     pub dim: crate::constraints::DimEdit,
     /// The Copy with Variables window, while open.
     pub var_copy: Option<crate::varcopy::VarCopyForm>,
-    /// The window listing the drawing's rules is open.
-    pub rules_open: bool,
-    pub new_fillet: Option<(u64, P, P)>,
     /// The ends the last trim made: which shape, where, and what cut them.
     pub trim_ends: Vec<(u64, P, crate::constraints::Elem)>,
     pub trim_stroke: Option<crate::canvas::TrimStroke>,
@@ -2072,17 +2059,10 @@ impl Default for App {
             snap_hit: std::cell::Cell::new(None),
             issues: Vec::new(),
             clipart: Default::default(),
-            picks: Vec::new(),
-            hover_elem: None,
+            rules: Default::default(),
             through_warning: None,
             passes_dialog: None,
             selector_dialog: None,
-            hover_rule: None,
-            selected_rule: None,
-            sketch_note: None,
-            show_constraints: true,
-            constraint_conflict: false,
-            failed_print: None,
             recalc: None,
             web_opening: Vec::new(),
             web_opening_shown: 0,
@@ -2096,12 +2076,8 @@ impl Default for App {
             stale: Default::default(),
             handles_on: None,
             adjust_piece: false,
-            defined: std::collections::HashMap::new(),
-            defined_print: None,
             dim: Default::default(),
             var_copy: None,
-            rules_open: false,
-            new_fillet: None,
             trim_ends: Vec::new(),
             trim_stroke: None,
             pictures: Default::default(),
@@ -2558,9 +2534,9 @@ impl App {
     }
 
     fn after_history(&mut self) {
-        self.selected_rule = None;
-        self.hover_rule = None;
-        self.sketch_note = None;
+        self.rules.selected = None;
+        self.rules.hover = None;
+        self.rules.note = None;
         self.envelope = None;
         self.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.doc.vectors.iter().map(|v| v.id).collect();
