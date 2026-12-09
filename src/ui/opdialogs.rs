@@ -43,7 +43,7 @@ impl App {
         let list = toolpath::pass_list(op);
         let count = list.len();
         let depth = list.first().copied().unwrap_or(op.cut_depth);
-        self.passes_dialog = Some(PassesDialog {
+        self.tp_list.passes_dialog = Some(PassesDialog {
             list,
             selected: 0,
             depth,
@@ -95,7 +95,7 @@ impl App {
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !self.selected.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
         if has_shapes && deepest > self.doc.job.deepest_allowed() + 1e-9 {
-            self.through_warning = Some(deepest);
+            self.tp_list.through_warning = Some(deepest);
         } else {
             self.calculate_from_form();
         }
@@ -189,7 +189,7 @@ impl App {
     }
 
     fn through_window(&mut self, ctx: &egui::Context) {
-        let Some(deepest) = self.through_warning else { return };
+        let Some(deepest) = self.tp_list.through_warning else { return };
         let (unit, thick, board, allowed) =
             (self.doc.job.unit(), self.doc.job.thickness, self.doc.job.spoil_board, self.doc.job.deepest_allowed());
         let mut answer = None;
@@ -227,18 +227,18 @@ impl App {
         });
         match answer {
             Some(true) => {
-                self.through_warning = None;
+                self.tp_list.through_warning = None;
                 self.calculate_from_form();
             }
-            Some(false) => self.through_warning = None,
+            Some(false) => self.tp_list.through_warning = None,
             None => {}
         }
     }
 
     fn passes_window(&mut self, ctx: &egui::Context) {
-        let Some(mut d) = self.passes_dialog.clone() else { return };
+        let Some(mut d) = self.tp_list.passes_dialog.clone() else { return };
         let RightMode::Op { op, .. } = &self.right else {
-            self.passes_dialog = None;
+            self.tp_list.passes_dialog = None;
             return;
         };
         let (start, total, tool_pass) = (op.start_depth, op.cut_depth, op.tool.pass_depth);
@@ -379,9 +379,9 @@ impl App {
                         op.keep_exact = d.exact;
                     }
                 }
-                self.passes_dialog = None;
+                self.tp_list.passes_dialog = None;
             }
-            None => self.passes_dialog = Some(d),
+            None => self.tp_list.passes_dialog = Some(d),
         }
     }
 
@@ -395,13 +395,13 @@ impl App {
         if f.layers.is_empty() {
             f.layers = (0..self.doc.layers.len()).collect();
         }
-        self.selector_dialog = Some(f);
+        self.tp_list.selector_dialog = Some(f);
     }
 
     fn selector_window(&mut self, ctx: &egui::Context) {
-        let Some(mut f) = self.selector_dialog.clone() else { return };
+        let Some(mut f) = self.tp_list.selector_dialog.clone() else { return };
         let RightMode::Op { op, .. } = &self.right else {
-            self.selector_dialog = None;
+            self.tp_list.selector_dialog = None;
             return;
         };
         let tool_dia = op.tool.dia;
@@ -500,9 +500,9 @@ impl App {
             if let RightMode::Op { op, .. } = &mut self.right {
                 op.selector = f.associate.then(|| f.clone());
             }
-            self.selector_dialog = None;
+            self.tp_list.selector_dialog = None;
         } else {
-            self.selector_dialog = Some(f);
+            self.tp_list.selector_dialog = Some(f);
         }
     }
 }

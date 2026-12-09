@@ -158,11 +158,11 @@ fn a_cut_through_the_material_asks_first() {
     let thick = h.state().doc.job.thickness;
     profile_on(&mut h, thick + 0.1);
     click(&mut h, "Calculate");
-    assert!(h.state().through_warning.is_some());
+    assert!(h.state().tp_list.through_warning.is_some());
     assert!(h.state().doc.toolpaths.is_empty(), "nothing calculated yet");
     h.get_by_label_contains("Material thickness");
     click(&mut h, "Cancel");
-    assert!(h.state().through_warning.is_none());
+    assert!(h.state().tp_list.through_warning.is_none());
     assert!(h.state().doc.toolpaths.is_empty(), "cancelled");
     assert!(matches!(h.state().right, RightMode::Op { .. }), "back to the form to change the depth");
     click(&mut h, "Calculate");
@@ -176,7 +176,7 @@ fn a_cut_to_exactly_the_thickness_does_not_ask() {
     let thick = h.state().doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Calculate");
-    assert!(h.state().through_warning.is_none());
+    assert!(h.state().tp_list.through_warning.is_none());
     assert_eq!(h.state().doc.toolpaths.len(), 1);
 }
 
@@ -202,9 +202,9 @@ fn passes_set_in_their_window_are_the_passes_cut() {
     let thick = h.state().doc.job.thickness;
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
-    assert!(h.state().passes_dialog.is_some());
+    assert!(h.state().tp_list.passes_dialog.is_some());
     // Cancel changes nothing.
-    h.state_mut().passes_dialog.as_mut().unwrap().count = 5;
+    h.state_mut().tp_list.passes_dialog.as_mut().unwrap().count = 5;
     h.run();
     click(&mut h, "Use Number");
     h.get_all_by_label("Cancel").last().unwrap().click();
@@ -213,16 +213,16 @@ fn passes_set_in_their_window_are_the_passes_cut() {
     assert!(op.passes.is_empty());
     // OK keeps them, with one taken out.
     click(&mut h, "Change passes...");
-    h.state_mut().passes_dialog.as_mut().unwrap().count = 5;
+    h.state_mut().tp_list.passes_dialog.as_mut().unwrap().count = 5;
     h.run();
     click(&mut h, "Use Number");
-    assert_eq!(h.state().passes_dialog.as_ref().unwrap().list.len(), 5);
+    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list.len(), 5);
     h.get_all_by_label("Delete").last().unwrap().click();
     h.run();
-    assert_eq!(h.state().passes_dialog.as_ref().unwrap().list.len(), 4);
+    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list.len(), 4);
     h.get_all_by_label("OK").last().unwrap().click();
     h.run();
-    assert!(h.state().passes_dialog.is_none());
+    assert!(h.state().tp_list.passes_dialog.is_none());
     let RightMode::Op { op, .. } = &h.state().right else { panic!() };
     assert_eq!(op.passes.len(), 4);
     assert!((op.passes[0] - thick * 2.0 / 5.0).abs() < 1e-9, "the first was taken out: {:?}", op.passes);
@@ -239,10 +239,10 @@ fn the_last_pass_cannot_be_removed_and_clearing_leaves_one() {
     profile_on(&mut h, thick);
     click(&mut h, "Change passes...");
     click(&mut h, "Clear All Passes");
-    assert_eq!(h.state().passes_dialog.as_ref().unwrap().list, [thick]);
+    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list, [thick]);
     h.get_all_by_label("Delete").last().unwrap().click();
     h.run();
-    assert_eq!(h.state().passes_dialog.as_ref().unwrap().list, [thick], "the full depth stays");
+    assert_eq!(h.state().tp_list.passes_dialog.as_ref().unwrap().list, [thick], "the full depth stays");
 }
 
 #[test]
@@ -264,7 +264,7 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
     click(&mut h, "Associate with toolpath");
     h.get_all_by_label("Close").last().unwrap().click();
     h.run();
-    assert!(h.state().selector_dialog.is_none());
+    assert!(h.state().tp_list.selector_dialog.is_none());
     // A circle drawn afterwards is picked up by the next calculation.
     let later = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([7.0, 2.0], 0.2))], Prim::Free);
     h.run();
@@ -552,7 +552,7 @@ fn rates_can_be_shown_per_minute_or_per_second_and_stay_per_minute_inside() {
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
     click(&mut h, "Profile toolpath");
-    h.state_mut().edit_passes = true;
+    h.state_mut().tp_list.edit_passes = true;
     if let RightMode::Op { op, .. } = &mut h.state_mut().right {
         op.tool.feed = 3000.0;
     }
@@ -840,7 +840,7 @@ fn a_new_toolpath_that_only_turns_out_too_deep_warns_once_calculated() {
     let RightMode::Op { op, .. } = &h.state().right else { panic!() };
     assert!(crate::toolpath::deepest_cut(op) <= thick, "its settings see no danger");
     h.state_mut().confirm_depth_then_calculate();
-    assert!(h.state().through_warning.is_none());
+    assert!(h.state().tp_list.through_warning.is_none());
     let deep = crate::toolpath::deepest_move(&h.state().doc.toolpaths[0].moves);
     assert!(deep > thick, "2 wide with this bit goes deeper than {thick}: {deep}");
     assert!(h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
@@ -865,7 +865,7 @@ fn a_saved_ramp_keeps_its_own_kind_and_limit_when_followed() {
 fn cutting_into_the_sacrificial_board_brings_no_warning() {
     let mut h = job_on_board(3.0, 13.8);
     click(&mut h, "Calculate");
-    assert!(h.state().through_warning.is_none());
+    assert!(h.state().tp_list.through_warning.is_none());
     assert_eq!(h.state().doc.toolpaths.len(), 1, "calculated without asking");
     h.state_mut().view3d = false;
     h.state_mut().right = RightMode::List;
@@ -880,7 +880,7 @@ fn cutting_into_the_sacrificial_board_brings_no_warning() {
 fn right_down_to_the_bottom_of_the_board_is_still_fine() {
     let mut h = job_on_board(3.0, 16.0);
     click(&mut h, "Calculate");
-    assert!(h.state().through_warning.is_none());
+    assert!(h.state().tp_list.through_warning.is_none());
     assert_eq!(h.state().doc.toolpaths.len(), 1);
 }
 
@@ -888,7 +888,7 @@ fn right_down_to_the_bottom_of_the_board_is_still_fine() {
 fn going_past_the_board_warns_at_every_step() {
     let mut h = job_on_board(3.0, 16.5);
     click(&mut h, "Calculate");
-    assert_eq!(h.state().through_warning, Some(16.5), "asks first");
+    assert_eq!(h.state().tp_list.through_warning, Some(16.5), "asks first");
     h.get_by_label_contains("Sacrificial board: 3.0 mm, 16.0 mm in all");
     click(&mut h, "Calculate Anyway");
     assert_eq!(h.state().doc.toolpaths.len(), 1);
@@ -909,7 +909,7 @@ fn going_past_the_board_warns_at_every_step() {
 fn with_no_board_the_warning_starts_at_the_material_and_says_where_to_enter_one() {
     let mut h = job_on_board(0.0, 13.8);
     click(&mut h, "Calculate");
-    assert_eq!(h.state().through_warning, Some(13.8));
+    assert_eq!(h.state().tp_list.through_warning, Some(13.8));
     click(&mut h, "Calculate Anyway");
     h.state_mut().view3d = false;
     h.state_mut().right = RightMode::List;

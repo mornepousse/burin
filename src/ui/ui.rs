@@ -4098,10 +4098,10 @@ impl App {
                         .line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
                 }
                 if let Some(src) = rest.dnd_release_payload::<usize>() {
-                    self.tp_drop = Some((*src, crate::tpgroups::TpDrop::End));
+                    self.tp_list.drop = Some((*src, crate::tpgroups::TpDrop::End));
                 }
             });
-            if let Some((src, drop)) = self.tp_drop.take() {
+            if let Some((src, drop)) = self.tp_list.drop.take() {
                 self.drop_toolpath(src, drop);
             }
             if let Some(i) = clicked_edit {
@@ -4236,7 +4236,7 @@ impl App {
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
             let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-            self.tp_drop = Some((*src, crate::tpgroups::TpDrop::Row { target: i, after: below }));
+            self.tp_list.drop = Some((*src, crate::tpgroups::TpDrop::Row { target: i, after: below }));
         }
     }
 
@@ -4406,7 +4406,7 @@ impl App {
                 // Edit Tabs: on the drawing, a click on a shape puts a tab there,
                 // a click on a tab takes it off, and a tab dragged slides along its shape.
                 ui.horizontal_wrapped(|ui| {
-                    let label = if self.placing_tabs { crate::i18n::tr("Done placing") } else { crate::i18n::tr("Place by hand") };
+                    let label = if self.tp_list.placing_tabs { crate::i18n::tr("Done placing") } else { crate::i18n::tr("Place by hand") };
                     if ui
                         .button(label)
                         .on_hover_text(crate::i18n::tr(
@@ -4414,8 +4414,8 @@ impl App {
                         ))
                         .clicked()
                     {
-                        self.placing_tabs = !self.placing_tabs;
-                        if self.placing_tabs && op.tab_spots.is_empty() {
+                        self.tp_list.placing_tabs = !self.tp_list.placing_tabs;
+                        if self.tp_list.placing_tabs && op.tab_spots.is_empty() {
                             op.tab_spots = crate::toolpath::spread_tabs(&op.paths, op.tab_count);
                         }
                     }
@@ -4426,10 +4426,10 @@ impl App {
                             .clicked()
                     {
                         op.tab_spots.clear();
-                        self.placing_tabs = false;
+                        self.tp_list.placing_tabs = false;
                     }
                 });
-                if self.placing_tabs {
+                if self.tp_list.placing_tabs {
                     ui.label(
                         RichText::new(crate::i18n::tr(
                             "Click a shape to put a tab there, click a tab to take it off, drag a tab to slide it along",

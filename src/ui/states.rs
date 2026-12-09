@@ -1112,7 +1112,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             circle(app);
             app.right_open = true;
             app.start_op(toolpath::OpKind::Profile);
-            app.edit_passes = true;
+            app.tp_list.edit_passes = true;
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.tool.per_second = true;
             }

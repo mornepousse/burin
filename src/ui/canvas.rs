@@ -669,7 +669,7 @@ impl App {
         if matches!(self.drag, Drag::Guide(_)) {
             return;
         }
-        if self.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
+        if self.tp_list.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
             self.place_tabs(response, press, pointer);
             return;
         }
@@ -1939,7 +1939,7 @@ impl App {
         }
         // The tabs of the toolpath being set up, while they are put by hand.
         if let crate::app::RightMode::Op { op, .. } = &self.right {
-            if op.tabs && self.placing_tabs {
+            if op.tabs && self.tp_list.placing_tabs {
                 self.paint_tabs(painter, op, view);
             }
             // A moulding being set up: the strip each rail carves, and its profile picked out.

@@ -248,7 +248,7 @@ impl App {
         for i in self.group_members(old) {
             self.doc.toolpaths[i].group = Some(new.to_string());
         }
-        if let Some(f) = self.tp_folded.iter_mut().find(|f| *f == old) {
+        if let Some(f) = self.tp_list.folded.iter_mut().find(|f| *f == old) {
             *f = new.to_string();
         }
         if self.group_optimized(old) {
@@ -279,7 +279,7 @@ impl App {
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
     pub(crate) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
         let members = self.group_members(name);
-        let folded = self.tp_folded.iter().any(|f| f == name);
+        let folded = self.tp_list.folded.iter().any(|f| f == name);
         let mut open = !folded;
         let row = ui.horizontal(|ui| {
             ui.add_space(4.0);
@@ -296,17 +296,17 @@ impl App {
             crate::ui::label_widget(&arrow, tr("Fold the group"));
             let (r, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
             crate::icons::paint(ui.painter(), r, Icon::TpGroup, true);
-            let renaming = self.tp_group_rename.as_ref().is_some_and(|(old, _)| old == name);
+            let renaming = self.tp_list.group_rename.as_ref().is_some_and(|(old, _)| old == name);
             let mut toggle = arrow.clicked();
             if renaming {
-                let mut text = self.tp_group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+                let mut text = self.tp_list.group_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
                 let edit = ui.add(egui::TextEdit::singleline(&mut text).desired_width(150.0));
                 edit.request_focus();
-                if let Some((_, t)) = &mut self.tp_group_rename {
+                if let Some((_, t)) = &mut self.tp_list.group_rename {
                     *t = text.clone();
                 }
                 if edit.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    self.tp_group_rename = None;
+                    self.tp_list.group_rename = None;
                     self.rename_toolpath_group(name, &text);
                 }
             } else {
@@ -316,7 +316,7 @@ impl App {
                 ui.label(RichText::new(format!("({})", members.len())).size(12.0).color(theme::MUTED()));
                 crate::ui::label_widget(&resp, name);
                 if resp.double_clicked() {
-                    self.tp_group_rename = Some((name.to_string(), name.to_string()));
+                    self.tp_list.group_rename = Some((name.to_string(), name.to_string()));
                 } else if resp.clicked() {
                     toggle = true;
                 }
@@ -336,7 +336,7 @@ impl App {
                     }
                     ui.separator();
                     if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename group")).clicked() {
-                        self.tp_group_rename = Some((name.to_string(), name.to_string()));
+                        self.tp_list.group_rename = Some((name.to_string(), name.to_string()));
                         ui.close();
                     }
                     if crate::ui::worded_button(ui, true, Icon::Ungroup, tr("Ungroup")).clicked() {
@@ -351,9 +351,9 @@ impl App {
             }
             if toggle {
                 if folded {
-                    self.tp_folded.retain(|f| f != name);
+                    self.tp_list.folded.retain(|f| f != name);
                 } else {
-                    self.tp_folded.push(name.to_string());
+                    self.tp_list.folded.push(name.to_string());
                 }
                 open = folded;
             }
@@ -363,7 +363,7 @@ impl App {
             ui.painter().rect_stroke(row.rect.expand(1.0), 4.0, Stroke::new(1.5, theme::ACCENT), egui::StrokeKind::Inside);
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
-            self.tp_drop = Some((*src, TpDrop::Group(name.to_string())));
+            self.tp_list.drop = Some((*src, TpDrop::Group(name.to_string())));
         }
         open
     }
@@ -463,13 +463,13 @@ impl App {
             v.to_bits().hash(&mut h);
         }
         let key = h.finish();
-        if let Some((k, list)) = self.optimized_cache.borrow().as_ref() {
+        if let Some((k, list)) = self.tp_list.optimized.borrow().as_ref() {
             if *k == key {
                 return Some(list.clone());
             }
         }
         let list = self.optimized_uncached(chosen);
-        *self.optimized_cache.borrow_mut() = Some((key, list.clone()));
+        *self.tp_list.optimized.borrow_mut() = Some((key, list.clone()));
         Some(list)
     }
 

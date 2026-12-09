@@ -1581,6 +1581,29 @@ pub struct ToolListState {
     pub open: bool,
 }
 
+/// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
+#[derive(Default)]
+pub struct ToolpathListState {
+    /// Clicks on the toolpath form's shapes put tabs on them or take them off, and tabs can be
+    /// slid along.
+    pub placing_tabs: bool,
+    /// The deepest cut, while the warning about going through the material is up.
+    pub through_warning: Option<f64>,
+    pub passes_dialog: Option<crate::opdialogs::PassesDialog>,
+    pub selector_dialog: Option<crate::toolpath::VectorFilter>,
+    pub edit_passes: bool,
+    /// Toolpath groups folded away in the list.
+    pub folded: Vec<String>,
+    /// A toolpath group being renamed: its name, and the name being typed.
+    pub group_rename: Option<(String, String)>,
+    /// A sheet being renamed from its tab: which, and the name being typed.
+    pub sheet_rename: Option<(usize, String)>,
+    /// A toolpath dropped in the list this frame, moved once the list is drawn.
+    pub drop: Option<(usize, crate::tpgroups::TpDrop)>,
+    /// The optimised groups' order last worked out, by what it was worked out from.
+    pub optimized: std::cell::RefCell<Option<OptimizedOrder>>,
+}
+
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
 pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
@@ -1636,9 +1659,8 @@ pub struct App {
     pub output: OutputState,
     /// The pointer catches on what is drawn.
     pub snap_shapes: bool,
-    /// Clicks on the toolpath form's shapes put tabs on them or take them off, and tabs can be
-    /// slid along.
-    pub placing_tabs: bool,
+    /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
+    pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::viewprefs::ShownState,
     /// Alt is held: nothing catches for now.
@@ -1649,10 +1671,6 @@ pub struct App {
     pub clipart: ClipartState,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
     pub rules: crate::constraints::RulesState,
-    /// The deepest cut, while the warning about going through the material is up.
-    pub through_warning: Option<f64>,
-    pub passes_dialog: Option<crate::opdialogs::PassesDialog>,
-    pub selector_dialog: Option<crate::toolpath::VectorFilter>,
     /// The toolpaths being worked out, while the progress bar is up.
     pub recalc: Option<crate::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
@@ -1698,7 +1716,6 @@ pub struct App {
     pub no_go_open: bool,
     /// The V-carve inlay's window, while open.
     pub inlay_form: Option<crate::inlay::InlayForm>,
-    pub edit_passes: bool,
     pub show_advanced: bool,
     pub message: Option<String>,
     /// Waiting for an answer about unsaved work before doing this.
@@ -1765,16 +1782,6 @@ pub struct App {
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
     pub menu_guide: Option<usize>,
-    /// Toolpath groups folded away in the list.
-    pub tp_folded: Vec<String>,
-    /// A toolpath group being renamed: its name, and the name being typed.
-    pub tp_group_rename: Option<(String, String)>,
-    /// A sheet being renamed from its tab: which, and the name being typed.
-    pub sheet_rename: Option<(usize, String)>,
-    /// A toolpath dropped in the list this frame, moved once the list is drawn.
-    pub tp_drop: Option<(usize, crate::tpgroups::TpDrop)>,
-    /// The optimised groups' order last worked out, by what it was worked out from.
-    pub optimized_cache: std::cell::RefCell<Option<OptimizedOrder>>,
     pub merge_choices: crate::merge::MergeChoices,
     /// Where the selection turns about, once moved away from its middle.
     /// Where each selection turns about, once moved away from its middle: by the shapes chosen
@@ -2035,16 +2042,13 @@ impl Default for App {
             machines: Default::default(),
             output: Default::default(),
             snap_shapes: true,
-            placing_tabs: false,
+            tp_list: Default::default(),
             shown: Default::default(),
             snap_held_off: false,
             snap_hit: std::cell::Cell::new(None),
             issues: Vec::new(),
             clipart: Default::default(),
             rules: Default::default(),
-            through_warning: None,
-            passes_dialog: None,
-            selector_dialog: None,
             recalc: None,
             web_opening: Vec::new(),
             web_opening_shown: 0,
@@ -2068,7 +2072,6 @@ impl Default for App {
             time_open: false,
             no_go_open: false,
             inlay_form: None,
-            edit_passes: false,
             show_advanced: true,
             message: None,
             scale: 80.0,
@@ -2109,11 +2112,6 @@ impl Default for App {
             array_form: None,
             guide_form: None,
             menu_guide: None,
-            tp_folded: Vec::new(),
-            tp_group_rename: None,
-            sheet_rename: None,
-            tp_drop: None,
-            optimized_cache: Default::default(),
             merge_choices: Default::default(),
             rotate_centres: Default::default(),
             keep_rotate_centre: false,
@@ -3608,7 +3606,7 @@ impl App {
                 op.photo = Some(self.photo_of_model());
             }
         }
-        self.placing_tabs = false;
+        self.tp_list.placing_tabs = false;
         self.right = RightMode::Op { op: Box::new(op), editing: None, tab: 0, error: None };
         self.right_open = true;
     }
@@ -3644,7 +3642,7 @@ impl App {
             }
             self.selected = chosen;
         }
-        self.placing_tabs = false;
+        self.tp_list.placing_tabs = false;
         self.right = RightMode::Op { op: Box::new(op), editing: Some(i), tab: 0, error: None };
         self.right_open = true;
     }

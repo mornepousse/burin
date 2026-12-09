@@ -3186,7 +3186,7 @@ impl App {
                 self.open_tool_list(Some(0));
             }
             if edit {
-                self.edit_passes = !self.edit_passes;
+                self.tp_list.edit_passes = !self.tp_list.edit_passes;
             }
             if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {
                 let passes = toolpath::pass_list(op).len();
@@ -3204,7 +3204,7 @@ impl App {
                     }
                 });
             }
-            if self.edit_passes {
+            if self.tp_list.edit_passes {
                 ui.separator();
                 labelled(ui, crate::i18n::tr("Pass depth"), 66.0, &mut op.tool.pass_depth, 50.0, unit);
                 labelled(ui, crate::i18n::tr("Diameter"), 66.0, &mut op.tool.dia, 50.0, unit);

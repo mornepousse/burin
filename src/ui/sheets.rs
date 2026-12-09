@@ -214,7 +214,7 @@ impl App {
         let mut show = None;
         for k in 0..count {
             let name = self.doc.sheet_name(k);
-            let renaming = self.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
+            let renaming = self.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
             let galley = ui.painter().layout_no_wrap(name.clone(), font.clone(), crate::theme::TEXT());
             let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
             let r = Rect::from_min_size(pos2(x, y), vec2(w, 22.0));
@@ -227,14 +227,14 @@ impl App {
             }
             if renaming {
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(2.0)));
-                let mut text = self.sheet_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
+                let mut text = self.tp_list.sheet_rename.as_ref().map(|(_, t)| t.clone()).unwrap_or_default();
                 let edit = child.add(egui::TextEdit::singleline(&mut text).desired_width(w - 8.0));
                 edit.request_focus();
-                if let Some((_, t)) = &mut self.sheet_rename {
+                if let Some((_, t)) = &mut self.tp_list.sheet_rename {
                     *t = text.clone();
                 }
                 if edit.lost_focus() || child.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    self.sheet_rename = None;
+                    self.tp_list.sheet_rename = None;
                     self.rename_sheet(k, &text);
                 }
                 continue;
@@ -244,14 +244,14 @@ impl App {
             ui.painter().galley(pos2(r.left() + 9.0, r.center().y - galley.size().y / 2.0), galley, colour);
             crate::ui::label_widget(&resp, &name);
             if resp.double_clicked() {
-                self.sheet_rename = Some((k, name.clone()));
+                self.tp_list.sheet_rename = Some((k, name.clone()));
             } else if resp.clicked() {
                 show = Some(k);
             }
             resp.context_menu(|ui| {
                 ui.set_min_width(220.0);
                 if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-                    self.sheet_rename = Some((k, name.clone()));
+                    self.tp_list.sheet_rename = Some((k, name.clone()));
                     ui.close();
                 }
                 if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
@@ -431,7 +431,7 @@ impl App {
                 ui.close();
             }
             if crate::ui::worded_button(ui, true, Icon::Edit, tr("Rename sheet")).clicked() {
-                self.sheet_rename = Some((active, self.doc.sheet_name(active)));
+                self.tp_list.sheet_rename = Some((active, self.doc.sheet_name(active)));
                 ui.close();
             }
             if crate::ui::worded_button(ui, true, Icon::JobSetup, tr("Material and origin...")).clicked() {
