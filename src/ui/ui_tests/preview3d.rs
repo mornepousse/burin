@@ -319,7 +319,8 @@ fn a_vector_is_spun_into_a_component() {
     let arc = app.doc.add_vector(vec![crate::geom::Path { pts: vec![[2.0, 2.0], [3.0, 2.4], [4.0, 2.0]], closed: false }], Prim::Free);
     app.selected = vec![arc];
     app.open_turn_spin();
-    let form = crate::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3, ..app.turn_form.unwrap() };
+    assert!(app.turn_form.is_some());
+    let form = crate::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
     let comps = app.doc.components.len();
     assert!(app.turn_spin(form));
     assert_eq!(app.doc.components.len(), comps + 1);
