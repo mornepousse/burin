@@ -2619,7 +2619,7 @@ impl App {
             }
             ui.add_space(6.0);
             // Nothing is written for a machine nobody chose.
-            let for_a_machine = by_machine || !self.post_never_chosen;
+            let for_a_machine = self.machine_in_use().is_some() || !self.post_never_chosen;
             let can = !rows.is_empty() && for_a_machine;
             if ui.add_enabled(can, egui::Button::new(RichText::new(crate::i18n::tr("Save the file...")).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(ui.available_width(), 30.0))).clicked() {
                 self.save_gcode_dialog();
@@ -2676,6 +2676,7 @@ impl App {
         // Chosen at once, unless a CNC machine is in use: it keeps writing with its own.
         if added > 0 && self.machine_in_use().is_none() {
             self.post_index = first_new;
+            self.post_never_chosen = false;
             self.remember_posts();
         }
         self.status = tf!("Loaded {added} post processor(s).");
@@ -2715,6 +2716,9 @@ impl App {
     /// A file for each run of visible toolpaths with the same tool, named after the file chosen,
     /// its number and the run's first toolpath.
     pub(crate) fn save_per_tool_dialog(&mut self) {
+        if self.format_missing() {
+            return;
+        }
         self.output_choices().save();
         if let Some(problem) = self.output_problem(None) {
             self.message = Some(problem);
@@ -2761,12 +2765,21 @@ impl App {
         (written, problems)
     }
 
-    pub fn save_gcode_dialog(&mut self) {
-        // Never a file for a machine nobody chose: the form, where the format is picked, instead.
-        if self.post_never_chosen && self.machine_in_use().is_none() {
+    /// No format chosen yet on this computer, and no machine that brings one: says so and opens
+    /// the form where it is picked.
+    pub(crate) fn format_missing(&mut self) -> bool {
+        let missing = self.post_never_chosen && self.machine_in_use().is_none();
+        if missing {
             self.right = RightMode::Save;
             self.right_open = true;
             self.message = Some(crate::i18n::tr("Choose your machine's format first, in the Machine file panel.").into());
+        }
+        missing
+    }
+
+    pub fn save_gcode_dialog(&mut self) {
+        // Never a file for a machine nobody chose: the form, where the format is picked, instead.
+        if self.format_missing() {
             return;
         }
         // The choices are kept when a save is asked for, not as they're ticked.

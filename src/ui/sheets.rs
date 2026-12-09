@@ -323,6 +323,9 @@ impl App {
     /// Saves every sheet's machine file at once, beside each other: the name chosen, then the
     /// sheet's name.
     pub(crate) fn save_all_sheets_dialog(&mut self) {
+        if self.format_missing() {
+            return;
+        }
         crate::pieces::save_one_file(self.one_file);
         self.output_choices().save();
         let ext = self.post_extension(self.post_index);
