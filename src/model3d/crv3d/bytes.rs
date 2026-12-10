@@ -14,7 +14,7 @@ pub(super) fn text_at(d: &[u8], at: usize) -> Option<(String, usize)> {
         n => (n as usize, at + 4),
     };
     let raw = d.get(from..from.checked_add(len.checked_mul(2)?)?)?;
-    let units: Vec<u16> = raw.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let units: Vec<u16> = raw.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
     Some((String::from_utf16_lossy(&units), from + len * 2))
 }
 

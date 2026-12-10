@@ -22,7 +22,7 @@ impl Flags {
             FlagKind::Letter => text.chars().map(|c| c as Flag).collect(),
             FlagKind::Two => {
                 let c: Vec<char> = text.chars().collect();
-                c.chunks_exact(2).map(|p| ((p[0] as Flag) << 11) ^ p[1] as Flag).collect()
+                c.as_chunks::<2>().0.iter().map(|p| ((p[0] as Flag) << 11) ^ p[1] as Flag).collect()
             }
             FlagKind::Number => text.split(',').filter_map(|n| n.trim().parse().ok()).collect(),
         }

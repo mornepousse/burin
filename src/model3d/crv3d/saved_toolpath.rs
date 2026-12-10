@@ -167,7 +167,7 @@ pub(super) fn sources_ahead_of(d: &[u8], from: usize, head: usize) -> Vec<[u8; 1
         let Some(n) = u32_at(d, start + 5).map(|n| n as usize).filter(|n| *n >= 1) else { continue };
         let end = start + 9 + n.saturating_mul(16);
         if end <= head {
-            return d[start + 9..end].chunks_exact(16).map(|c| c.try_into().unwrap_or([0; 16])).collect();
+            return d[start + 9..end].as_chunks::<16>().0.to_vec();
         }
     }
     Vec::new()
@@ -178,7 +178,7 @@ fn group_sources(d: &[u8], size_at: usize) -> (usize, Vec<[u8; 16]>) {
     for n in 0..20_000usize {
         let Some(start) = size_at.checked_sub(9 + n * 16) else { break };
         if d[start..start + 5] == [2, 0, 0, 0, 0] && u32_at(d, start + 5) == Some(n as u32) {
-            let marks = d[start + 9..size_at].chunks_exact(16).map(|c| c.try_into().unwrap_or([0; 16])).collect();
+            let marks = d[start + 9..size_at].as_chunks::<16>().0.to_vec();
             return (start, marks);
         }
     }

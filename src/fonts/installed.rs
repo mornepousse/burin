@@ -153,7 +153,7 @@ fn family_name(table: &[u8]) -> Option<String> {
         let bytes = table.get(strings + off..strings + off + len)?;
         let text = match (platform, encoding) {
             (3, 1) | (3, 10) | (0, _) => {
-                String::from_utf16_lossy(&bytes.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>())
+                String::from_utf16_lossy(&bytes.as_chunks::<2>().0.iter().map(|c| u16::from_be_bytes(*c)).collect::<Vec<_>>())
             }
             (1, 0) => bytes.iter().map(|&b| b as char).collect(),
             _ => continue,

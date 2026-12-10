@@ -189,7 +189,7 @@ impl App {
                     })
                     .collect();
                 ts.sort_by(f32::total_cmp);
-                for pair in ts.chunks_exact(2) {
+                for pair in ts.as_chunks::<2>().0 {
                     painter.line_segment([a + (b - a) * pair[0], a + (b - a) * pair[1]], egui::Stroke::new(1.0, red.gamma_multiply(0.6)));
                 }
                 x += 8.0;

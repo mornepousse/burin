@@ -9,7 +9,9 @@ pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
         let count = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
         if count > 0 && count.checked_mul(50) == Some(bytes.len() - 84) {
             let tris = bytes[84..]
-                .chunks_exact(50)
+                .as_chunks::<50>()
+                .0
+                .iter()
                 .map(|t| {
                     let at = |i: usize| f32::from_le_bytes([t[i], t[i + 1], t[i + 2], t[i + 3]]);
                     [[at(12), at(16), at(20)], [at(24), at(28), at(32)], [at(36), at(40), at(44)]]
@@ -29,7 +31,7 @@ pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
             }
         }
     }
-    let tris: Vec<Triangle> = corners.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
+    let tris: Vec<Triangle> = corners.as_chunks::<3>().0.to_vec();
     if tris.is_empty() {
         return Err(tr("This file has no 3D surface this program can read.").into());
     }

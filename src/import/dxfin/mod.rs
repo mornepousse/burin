@@ -22,7 +22,8 @@ pub struct Shape {
 /// as the drawing's numbers are taken in that unit.
 pub fn read(text: &str, sag: f64) -> Vec<Shape> {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
-    let pairs: Vec<(i32, &str)> = lines.chunks_exact(2).filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1]))).collect();
+    let pairs: Vec<(i32, &str)> =
+        lines.as_chunks::<2>().0.iter().filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1]))).collect();
     let mut blocks: HashMap<String, Block> = HashMap::new();
     let mut top: Vec<Entity> = Vec::new();
     let mut section = "";

@@ -238,7 +238,7 @@ fn parse_substitutions(text: &str) -> Vec<(char, char)> {
             rest = &rest[c.len_utf8()..];
         }
     }
-    chars.chunks_exact(2).map(|p| (p[0], p[1])).collect()
+    chars.as_chunks::<2>().0.iter().map(|p| (p[0], p[1])).collect()
 }
 
 fn parse_line_ending(text: &str) -> String {

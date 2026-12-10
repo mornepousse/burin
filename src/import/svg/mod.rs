@@ -126,7 +126,7 @@ fn element_outlines(name: &str, child: roxmltree::Node, here: Matrix, tolerance:
         }
         "polyline" | "polygon" => {
             let v = numbers(child.attribute("points").unwrap_or(""));
-            shape.current.extend(v.chunks_exact(2).map(|c| [c[0], c[1]]));
+            shape.current.extend_from_slice(v.as_chunks::<2>().0);
             shape.finish(name == "polygon");
         }
         _ => {}

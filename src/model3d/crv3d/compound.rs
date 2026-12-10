@@ -53,12 +53,12 @@ impl<'a> Compound<'a> {
         let mut fat_sectors: Vec<u32> = (0..109).filter_map(|i| u32_at(bytes, 76 + i * 4)).collect();
         for _ in 0..difat_count {
             let s = Self::sector_data(bytes, sector, difat_at)?;
-            let words: Vec<u32> = s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let words: Vec<u32> = s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
             let (next, rest) = words.split_last()?;
             fat_sectors.extend_from_slice(rest);
             difat_at = *next;
         }
-        let words = |s: &[u8]| s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<u32>>();
+        let words = |s: &[u8]| s.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect::<Vec<u32>>();
         let mut fat = Vec::new();
         for s in fat_sectors.into_iter().filter(|s| *s < FIRST_SECTOR_MARK) {
             fat.extend(words(Self::sector_data(bytes, sector, s)?));
@@ -68,13 +68,13 @@ impl<'a> Compound<'a> {
             directory.extend_from_slice(Self::sector_data(bytes, sector, s)?);
         }
         let mut entries = Vec::new();
-        for e in directory.chunks_exact(128) {
+        for e in directory.as_chunks::<128>().0 {
             let len = u16_at(e, 64)? as usize;
             if !(2..=64).contains(&len) {
                 entries.push(None);
                 continue;
             }
-            let name: Vec<u16> = e[..len - 2].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            let name: Vec<u16> = e[..len - 2].as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
             entries.push(Some(Entry {
                 name: String::from_utf16_lossy(&name),
                 kind: e[66],
