@@ -3,7 +3,7 @@
 use crate::geom::P;
 
 /// A flat face: its height, its loops (outline then holes, seen from above) and which way it faces.
-pub struct Flat {
+pub(super) struct Flat {
     pub(super) z: f64,
     pub(super) loops: Vec<Vec<P>>,
     pub(super) up: bool,
@@ -11,7 +11,7 @@ pub struct Flat {
 
 /// A wall all round one slab: its outline, turning with the part on its left, from `low` up to `top`.
 #[derive(Clone)]
-pub struct Ring {
+pub(super) struct Ring {
     pub(super) pts: Vec<P>,
     pub(super) low: f64,
     pub(super) top: f64,

@@ -23,7 +23,8 @@ impl JobSize {
     }
 
     /// The same material with another thickness.
-    pub const fn with_thickness(&self, thickness: f64) -> JobSize {
+    #[cfg(test)]
+    pub(super) const fn with_thickness(&self, thickness: f64) -> JobSize {
         JobSize { width: self.width, height: self.height, thickness }
     }
 

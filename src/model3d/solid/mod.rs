@@ -26,7 +26,8 @@ pub(crate) use regions::shrunk;
 pub use regions::{band, grown, loops_of, overlay, union_all};
 pub use step::{step_assembly, step_text};
 pub use stl::stl_bytes;
-pub use types::{Flat, Removal, Ring, Shapes, Solid};
+use types::{Flat, Ring};
+pub use types::{Removal, Shapes, Solid};
 
 /// Coordinates are kept on a grid this fine (in the job's unit), so that the same edge met by two
 /// boolean operations comes out at the very same points.

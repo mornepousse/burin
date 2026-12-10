@@ -3,7 +3,7 @@
 //! Words of the trade: toolpath = parcours, layer = calque, shape = forme, vector = tracé,
 //! tab = attache, stepover = pas latéral, allowance = surépaisseur, stock = matériau, pass = passe, job = projet.
 
-pub const FR: &[(&str, &str)] = &[
+pub(crate) const FR: &[(&str, &str)] = &[
     ("Travel at", "Déplacements rapides à"),
     // The web version, while it works.
     ("Opening {}...", "Ouverture de {}..."),
