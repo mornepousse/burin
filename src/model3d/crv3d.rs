@@ -1873,101 +1873,14 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     })
 }
 
-// Always compiled: the program's interface tests build their invented files with these helpers,
-// and they live in another crate. The #[test] functions themselves exist only in test builds.
+/// Invented project files, built in memory. Always compiled: the program's interface tests and
+/// the whole-core tests build their files with these and live in other crates, where this
+/// crate's `#[cfg(test)]` code doesn't exist. Nothing here reads a file.
 #[doc(hidden)]
-pub mod tests {
-    use super::*;
+pub mod samples {
+    use super::P;
 
-    /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
-    /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that
-    /// a test which then checks nothing isn't taken for one that checked.
-    #[cfg(test)]
-    pub fn local_job(name: &str) -> Option<std::path::PathBuf> {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
-        if file.exists() {
-            return Some(file);
-        }
-        // Written straight to stderr: what a passing test says with eprintln! is hidden.
-        use std::io::Write;
-        let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
-        None
-    }
-
-    /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --ignored --nocapture
-    #[test]
-    #[ignore = "probe: set BURIN_JOB=<job file> and run with --ignored"]
-    fn unfound_sources() {
-        let Ok(file) = std::env::var("BURIN_JOB") else { return };
-        let bytes = std::fs::read(&file).unwrap();
-        let p = read(&bytes).unwrap();
-        let c = Compound::open(&bytes).unwrap();
-        let d = c.stream("VectorData", "2dDataV2").unwrap();
-        let layer_marks: Vec<[u8; 16]> = read_layers(&d).iter().map(|(_, m, _)| *m).collect();
-        let objects = find_objects(&d, &layer_marks);
-        if std::env::var("BURIN_LAYERS").is_ok() {
-            for (at, m, info) in read_layers(&d) {
-                println!("  layer at {at} {:02x?} {}", &m[..4], info.name);
-            }
-        }
-        if std::env::var("BURIN_NORMAL").is_ok() {
-            let marker = b"Vectric__Version";
-            if let Some(a) = d.windows(marker.len()).position(|w| w == marker) {
-                for row in (a..a + 200).step_by(32) {
-                    let bytes = &d[row..(row + 32).min(d.len())];
-                    let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
-                    let txt: String = bytes.iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
-                    println!("  normal {row:6} {} {}", hex.join(""), txt);
-                }
-            }
-        }
-        if let Ok(h) = std::env::var("BURIN_MARK") {
-            let want: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
-            for (k, m) in p.marks.iter().enumerate() {
-                if m.as_slice() == want.as_slice() {
-                    let (lo, hi) = crate::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap();
-                    println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed);
-                }
-            }
-            for (g, members) in group_members(&objects) {
-                if members.iter().any(|m| m.as_slice() == want.as_slice()) {
-                    println!("  in group {:02x?}", &g[..4]);
-                }
-            }
-        }
-        for t in &p.toolpaths {
-            let missing: Vec<&[u8; 16]> = t.sources.iter().filter(|s| !p.marks.contains(s)).collect();
-            if missing.is_empty() {
-                continue;
-            }
-            println!("{} ({}): {} sources, {} not found", t.name, t.kind, t.sources.len(), missing.len());
-            for m in missing.iter().take(4) {
-                println!("   missing {:02x?}", m);
-                let at = d.windows(16).position(|w| w == m.as_slice());
-                let obj = objects.iter().find(|o| &o.mark == *m);
-                let context = at.map(|a| {
-                    let from = a.saturating_sub(60);
-                    let text: String =
-                        d[from..(a + 80).min(d.len())].iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
-                    text
-                });
-                println!("   mark at {:?}, object {:?}, around: {:?}", at, obj.map(|o| (o.at, o.children)), context);
-                if let (Some(a), true) = (at, std::env::var("BURIN_HEX").is_ok()) {
-                    for row in (a.saturating_sub(std::env::var("BURIN_BACK").ok().and_then(|v| v.parse().ok()).unwrap_or(320))
-                        ..(a + std::env::var("BURIN_FWD").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(64)).min(d.len()))
-                        .step_by(32)
-                    {
-                        let bytes = &d[row..(row + 32).min(d.len())];
-                        let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
-                        let txt: String = bytes.iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
-                        println!("     {row:6} {} {}", hex.join(""), txt);
-                    }
-                }
-            }
-        }
-    }
-
-    fn dir_entry(name: &str, kind: u8, left: u32, right: u32, child: u32, start: u32, size: u32) -> Vec<u8> {
+    pub(super) fn dir_entry(name: &str, kind: u8, left: u32, right: u32, child: u32, start: u32, size: u32) -> Vec<u8> {
         let mut e = vec![0u8; 128];
         let units: Vec<u16> = name.encode_utf16().collect();
         for (i, u) in units.iter().enumerate() {
@@ -1984,7 +1897,7 @@ pub mod tests {
     }
 
     /// A compound file with its streams in two folders, written the plain way: no small-stream area.
-    fn compound_with(material: &[u8], vectors: &[u8], toolpaths: &[u8]) -> Vec<u8> {
+    pub(super) fn compound_with(material: &[u8], vectors: &[u8], toolpaths: &[u8]) -> Vec<u8> {
         const NONE: u32 = 0xFFFF_FFFF;
         let sectors = |n: usize| n.div_ceil(512).max(1);
         let (dir, mat, vec_, tps) = (2usize, sectors(material.len()), sectors(vectors.len()), sectors(toolpaths.len()));
@@ -2032,30 +1945,12 @@ pub mod tests {
         out
     }
 
-    fn compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
+    pub(super) fn compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
         compound_with(material, vectors, &[])
     }
 
     pub fn sample_with_toolpath(material: &[u8]) -> Vec<u8> {
         compound_with(material, &sample(), &toolpath_stream(&SHAPE_MARK))
-    }
-
-    /// A version 8 material with its Z zero on top, its job type and its flip.
-    pub fn material_with_sides(min: [f64; 3], max: [f64; 3], datum: u32, job_type: u32, flip: u32) -> Vec<u8> {
-        let mut m = material(min, max, datum);
-        for v in [0u32, job_type, flip, 0] {
-            m.extend_from_slice(&v.to_le_bytes());
-        }
-        m
-    }
-
-    #[test]
-    fn the_sides_and_the_flip_are_read() {
-        let p = read(&compound(&material_with_sides([0.0, 0.0, -3.0], [10.0, 10.0, 0.0], 0, 1, 1), &sample())).unwrap();
-        assert_eq!((p.job_type, p.side_flip), (1, 1));
-        // Older layouts have neither: one side.
-        let p = read(&compound(&material([0.0, 0.0, -3.0], [10.0, 10.0, 0.0], 0), &sample())).unwrap();
-        assert_eq!((p.job_type, p.side_flip), (0, 0));
     }
 
     pub fn material(min: [f64; 3], max: [f64; 3], datum: u32) -> Vec<u8> {
@@ -2067,7 +1962,7 @@ pub mod tests {
         m
     }
 
-    fn line(a: P, b: P) -> Vec<u8> {
+    pub(super) fn line(a: P, b: P) -> Vec<u8> {
         let mut s = vec![0u8];
         s.extend_from_slice(&2u32.to_le_bytes());
         s.extend_from_slice(&1u32.to_le_bytes());
@@ -2078,7 +1973,7 @@ pub mod tests {
         s
     }
 
-    fn arc(a: P, b: P, bulge: f64) -> Vec<u8> {
+    pub(super) fn arc(a: P, b: P, bulge: f64) -> Vec<u8> {
         let mut s = line(a, b);
         s[0] = 1;
         s[5..9].copy_from_slice(&0u32.to_le_bytes());
@@ -2086,7 +1981,7 @@ pub mod tests {
         s
     }
 
-    fn bezier(a: P, c1: P, c2: P, b: P) -> Vec<u8> {
+    pub(super) fn bezier(a: P, c1: P, c2: P, b: P) -> Vec<u8> {
         let mut s = line(a, b);
         s[0] = 2;
         for v in [c1[0], c1[1], c2[0], c2[1]] {
@@ -2096,7 +1991,7 @@ pub mod tests {
     }
 
     /// A shape as the newer files keep it, with `mark` saying which layer it is on.
-    fn shape(mark: &[u8; 16], spans: &[Vec<u8>]) -> Vec<u8> {
+    pub(super) fn shape(mark: &[u8; 16], spans: &[Vec<u8>]) -> Vec<u8> {
         let mut r = vec![0u8; 4];
         r.extend_from_slice(&SHAPE_MARK);
         r.extend_from_slice(mark);
@@ -2122,7 +2017,7 @@ pub mod tests {
         r
     }
 
-    fn layer(mark: &[u8; 16], name: &str, color: [u8; 3]) -> Vec<u8> {
+    pub(super) fn layer(mark: &[u8; 16], name: &str, color: [u8; 3]) -> Vec<u8> {
         let mut r = 4u32.to_le_bytes().to_vec();
         r.extend_from_slice(mark);
         r.extend_from_slice(&[0xFF, 0xFE, 0xFF, name.encode_utf16().count() as u8]);
@@ -2135,7 +2030,7 @@ pub mod tests {
     }
 
     /// The mark of the first shape in `sample`, for a toolpath to refer to.
-    pub const SHAPE_MARK: [u8; 16] = [0x5A; 16];
+    pub(super) const SHAPE_MARK: [u8; 16] = [0x5A; 16];
 
     pub fn sample() -> Vec<u8> {
         let (red, blue) = ([7u8; 16], [9u8; 16]);
@@ -2177,7 +2072,7 @@ pub mod tests {
     }
 
     /// The records of a toolpath: start at home, go over, down, cut, a curve, up, home again.
-    pub fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
+    pub(super) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
         let rec = |kind: u32, a: [f32; 3], b: [f32; 3]| -> Vec<u8> {
             let mut r = 0x20u32.to_le_bytes().to_vec();
             r.extend_from_slice(&kind.to_le_bytes());
@@ -2286,7 +2181,129 @@ pub mod tests {
         out
     }
 
+    pub fn sample_compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
+        compound(material, vectors)
+    }
+}
+
+/// The name the program's tests know the sample files by.
+#[doc(hidden)]
+pub mod tests {
     #[cfg(test)]
+    pub use super::file_tests::local_job;
+    pub use super::samples::{material, sample, sample_compound, sample_with_toolpath};
+}
+
+#[cfg(test)]
+mod file_tests {
+    use super::samples::*;
+    use super::*;
+
+    /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
+    /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that
+    /// a test which then checks nothing isn't taken for one that checked.
+    pub fn local_job(name: &str) -> Option<std::path::PathBuf> {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
+        if file.exists() {
+            return Some(file);
+        }
+        // Written straight to stderr: what a passing test says with eprintln! is hidden.
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
+        None
+    }
+
+    /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --ignored --nocapture
+    #[test]
+    #[ignore = "probe: set BURIN_JOB=<job file> and run with --ignored"]
+    fn unfound_sources() {
+        let Ok(file) = std::env::var("BURIN_JOB") else { return };
+        let bytes = std::fs::read(&file).unwrap();
+        let p = read(&bytes).unwrap();
+        let c = Compound::open(&bytes).unwrap();
+        let d = c.stream("VectorData", "2dDataV2").unwrap();
+        let layer_marks: Vec<[u8; 16]> = read_layers(&d).iter().map(|(_, m, _)| *m).collect();
+        let objects = find_objects(&d, &layer_marks);
+        if std::env::var("BURIN_LAYERS").is_ok() {
+            for (at, m, info) in read_layers(&d) {
+                println!("  layer at {at} {:02x?} {}", &m[..4], info.name);
+            }
+        }
+        if std::env::var("BURIN_NORMAL").is_ok() {
+            let marker = b"Vectric__Version";
+            if let Some(a) = d.windows(marker.len()).position(|w| w == marker) {
+                for row in (a..a + 200).step_by(32) {
+                    let bytes = &d[row..(row + 32).min(d.len())];
+                    let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
+                    let txt: String = bytes.iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
+                    println!("  normal {row:6} {} {}", hex.join(""), txt);
+                }
+            }
+        }
+        if let Ok(h) = std::env::var("BURIN_MARK") {
+            let want: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect();
+            for (k, m) in p.marks.iter().enumerate() {
+                if m.as_slice() == want.as_slice() {
+                    let (lo, hi) = crate::geom::bbox(std::slice::from_ref(&p.shapes[k].1)).unwrap();
+                    println!("  mark is shape {k}: n {} closed {} box {lo:?} {hi:?}", p.shapes[k].1.pts.len(), p.shapes[k].1.closed);
+                }
+            }
+            for (g, members) in group_members(&objects) {
+                if members.iter().any(|m| m.as_slice() == want.as_slice()) {
+                    println!("  in group {:02x?}", &g[..4]);
+                }
+            }
+        }
+        for t in &p.toolpaths {
+            let missing: Vec<&[u8; 16]> = t.sources.iter().filter(|s| !p.marks.contains(s)).collect();
+            if missing.is_empty() {
+                continue;
+            }
+            println!("{} ({}): {} sources, {} not found", t.name, t.kind, t.sources.len(), missing.len());
+            for m in missing.iter().take(4) {
+                println!("   missing {:02x?}", m);
+                let at = d.windows(16).position(|w| w == m.as_slice());
+                let obj = objects.iter().find(|o| &o.mark == *m);
+                let context = at.map(|a| {
+                    let from = a.saturating_sub(60);
+                    let text: String =
+                        d[from..(a + 80).min(d.len())].iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
+                    text
+                });
+                println!("   mark at {:?}, object {:?}, around: {:?}", at, obj.map(|o| (o.at, o.children)), context);
+                if let (Some(a), true) = (at, std::env::var("BURIN_HEX").is_ok()) {
+                    for row in (a.saturating_sub(std::env::var("BURIN_BACK").ok().and_then(|v| v.parse().ok()).unwrap_or(320))
+                        ..(a + std::env::var("BURIN_FWD").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(64)).min(d.len()))
+                        .step_by(32)
+                    {
+                        let bytes = &d[row..(row + 32).min(d.len())];
+                        let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
+                        let txt: String = bytes.iter().map(|b| if b.is_ascii_graphic() { *b as char } else { '.' }).collect();
+                        println!("     {row:6} {} {}", hex.join(""), txt);
+                    }
+                }
+            }
+        }
+    }
+
+    /// A version 8 material with its Z zero on top, its job type and its flip.
+    fn material_with_sides(min: [f64; 3], max: [f64; 3], datum: u32, job_type: u32, flip: u32) -> Vec<u8> {
+        let mut m = material(min, max, datum);
+        for v in [0u32, job_type, flip, 0] {
+            m.extend_from_slice(&v.to_le_bytes());
+        }
+        m
+    }
+
+    #[test]
+    fn the_sides_and_the_flip_are_read() {
+        let p = read(&compound(&material_with_sides([0.0, 0.0, -3.0], [10.0, 10.0, 0.0], 0, 1, 1), &sample())).unwrap();
+        assert_eq!((p.job_type, p.side_flip), (1, 1));
+        // Older layouts have neither: one side.
+        let p = read(&compound(&material([0.0, 0.0, -3.0], [10.0, 10.0, 0.0], 0), &sample())).unwrap();
+        assert_eq!((p.job_type, p.side_flip), (0, 0));
+    }
+
     fn object(version: u32, mark: u8, layer: u8, count: Option<u32>, next_is_object: bool) -> Vec<u8> {
         let mut r = vec![0x34, 0x80];
         r.extend_from_slice(&version.to_le_bytes());
@@ -2817,11 +2834,6 @@ pub mod tests {
         assert!(read_toolpaths(b"nothing here at all").is_empty());
     }
 
-    pub fn sample_compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
-        compound(material, vectors)
-    }
-
-    #[cfg(test)]
     fn sample_file() -> Vec<u8> {
         compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())
     }
@@ -2942,7 +2954,6 @@ pub mod tests {
         assert!(c[0].abs() < crate::geom::NEAR && c[1].abs() < crate::geom::NEAR && (r - 10.0).abs() < crate::geom::NEAR);
     }
 
-    #[cfg(test)]
     fn text_bytes(t: &str) -> Vec<u8> {
         let units: Vec<u16> = t.encode_utf16().collect();
         let mut b = vec![0xFF, 0xFE, 0xFF];
