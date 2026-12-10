@@ -169,9 +169,6 @@ fn refuse_bad_selection(op: &Op, model: Option<&Grid>) -> Result<(), String> {
 
 /// Says why not when the settings of its own kind of cut make no sense: a chamfer's, a flute's, a drilling's.
 fn refuse_bad_kind_settings(op: &Op) -> Result<(), String> {
-    if op.tool.dia <= 0.0 {
-        return Err(crate::i18n::tr("The tool needs a diameter above zero.").into());
-    }
     if op.kind == OpKind::Chamfer {
         if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
             return Err(crate::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());

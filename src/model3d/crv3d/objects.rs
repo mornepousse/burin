@@ -2,7 +2,6 @@
 
 use super::bytes::{u16_at, u32_at};
 
-/// Reads what it can from a project file. An error says why nothing could be read.
 /// A drawing object as the file records it: its own mark, then its layer's, then eight zeros.
 pub(super) struct Object {
     pub(super) at: usize,

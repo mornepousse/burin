@@ -60,7 +60,6 @@ impl App {
         });
     }
 
-    /// How many copies the form makes.
     /// How many copies the form makes: the grid of columns and lines holds the shapes copied in its
     /// first place, so the copies fill the rest; with data, one copy per line of it.
     fn var_copy_count(f: &VarCopyForm) -> usize {

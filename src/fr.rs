@@ -1495,7 +1495,6 @@ pub const FR: &[(&str, &str)] = &[
     ("Select the shapes to cut in the 2D view first.", "Sélectionnez d'abord les formes à usiner dans la vue 2D."),
     ("This cut needs closed shapes. The selection only has open lines.", "Cette coupe demande des formes fermées. La sélection ne contient que des lignes ouvertes."),
     ("Select the drive rail first, then the profile shape last.", "Sélectionnez d'abord le rail de guidage, et le profil en dernier."),
-    ("The tool needs a diameter above zero.", "L'outil doit avoir un diamètre supérieur à zéro."),
     ("A chamfer is cut with a V-bit. Select one for this toolpath.", "Un chanfrein se coupe avec une fraise en V. Choisissez-en une pour ce parcours."),
     ("The chamfer needs a width above zero.", "Le chanfrein doit avoir une largeur supérieure à zéro."),
     ("This V-bit can cut a chamfer {} wide at most.", "Cette fraise en V coupe un chanfrein de {} de large au maximum."),

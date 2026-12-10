@@ -48,6 +48,7 @@ pub use saved_options::SavedOptions;
 pub use saved_tool::SavedTool;
 pub use saved_toolpath::SavedToolpath;
 
+/// Reads what it can from a project file. An error says why nothing could be read.
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
     let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;

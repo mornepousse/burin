@@ -16,8 +16,6 @@ impl App {
         let data_names = self.data_names();
         // Left of the selection's card, at the top right of the drawing (before the drawing has a
         // place, at the top right of the window).
-        let view = self.view_rect;
-        let _ = view;
         let at = self.beside_card(ctx);
         dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at).default_width(360.0).show(
             ctx,

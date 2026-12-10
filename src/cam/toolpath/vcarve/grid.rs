@@ -51,8 +51,6 @@ pub(super) fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
     out
 }
 
-/// Straight cutting lines across the model, back and forth.
-/// Machines the 3D model: raster rows or rings, in levels when roughing.
 /// Marks cells within `reach` cells of a marked one (a square around each), row then column.
 pub(in crate::cam::toolpath) fn grow_marks(mark: &[bool], nx: usize, ny: usize, reach: usize) -> Vec<bool> {
     let spread = |line: &[bool]| -> Vec<bool> {

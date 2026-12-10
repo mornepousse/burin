@@ -85,14 +85,7 @@ impl<'a> ModelCut<'a> {
 
     /// Whether larger tools left something at a place, at level `li`: everywhere when none went before.
     fn in_rest(&self, li: usize, x: f64, y: f64) -> bool {
-        let tip = &self.tip;
-        self.rests[li].as_ref().is_none_or(|m| {
-            let (ix, iy) = (
-                (x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize,
-                (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize,
-            );
-            m[iy * tip.nx + ix]
-        })
+        self.rests[li].as_ref().is_none_or(|m| m[self.cell_of(x, y)])
     }
 
     /// Once round the limits, on the model's surface.

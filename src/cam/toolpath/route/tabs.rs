@@ -30,7 +30,6 @@ pub(in crate::cam::toolpath) fn tab_spans(pts: &[P], total: f64, op: &Op, shift:
     out
 }
 
-/// Cuts along a loop at depth `z`, optionally ramping in and leaving tabs.
 /// How far along its path the tool stays up to leave a tab of the length asked for: its width takes
 /// half of itself out of the material at each end.
 fn tab_reach(op: &Op) -> f64 {

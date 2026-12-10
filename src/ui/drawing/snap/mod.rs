@@ -99,14 +99,13 @@ impl App {
         if self.shown.guides {
             // The guide being dragged doesn't catch on itself.
             let dragged = if let Drag::Guide(i) = self.view2d.drag { Some(i) } else { None };
-            for (i, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
+            for (_, g) in self.doc.guides.iter().enumerate().filter(|(i, _)| Some(*i) != dragged) {
                 if !g.is_straight() {
                     if g.distance(w) < tight && slant.is_none_or(|s| (s[0] - w[0]).hypot(s[1] - w[1]) > g.distance(w)) {
                         slant = Some(g.nearest(w));
                     }
                     continue;
                 }
-                let _ = i;
                 let (axis, value) = if g.vertical { (0, w[0]) } else { (1, w[1]) };
                 if (value - g.at).abs() < tight && guide[axis].is_none_or(|old| (value - g.at).abs() < (value - old).abs()) {
                     guide[axis] = Some(g.at);
