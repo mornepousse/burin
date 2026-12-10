@@ -204,6 +204,8 @@ pub(super) struct App {
     pub curve_fit: crate::ui::drawing::curvefit::CurveFitState,
     /// What there is to say of the files just imported.
     pub import_notice: crate::ui::files::import_notice::ImportNotice,
+    /// The codes: their list, their pictures.
+    pub codes: crate::ui::drawing::codes::CodesState,
     /// The Plates from Data window, when open.
     pub plates: Option<crate::ui::drawing::plates::PlatesForm>,
     /// The pencil: the line being drawn and how it is kept.
@@ -338,6 +340,7 @@ impl Default for App {
             curve_fit: Default::default(),
             import_notice: Default::default(),
             plates: None,
+            codes: Default::default(),
             pencil: Default::default(),
             spelling: Default::default(),
             picked_nodes: Vec::new(),

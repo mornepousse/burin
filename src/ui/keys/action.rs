@@ -5,7 +5,7 @@ use crate::i18n::tr;
 use egui::Key;
 
 /// How many actions there are (a count): each has a line in `ACTIONS` and a key in `Keys`.
-pub(super) const ACTION_COUNT: usize = 73;
+pub(super) const ACTION_COUNT: usize = 74;
 
 /// Each action: its name in the file, what it's called, and its key to begin with.
 pub(super) const ACTIONS: [(Action, &str, &str, Option<Shortcut>); ACTION_COUNT] = [
@@ -78,6 +78,7 @@ pub(super) const ACTIONS: [(Action, &str, &str, Option<Shortcut>); ACTION_COUNT]
     (Action::DrawCurve, "draw_curve", "Draw curve", Some(plain(Key::B))),
     (Action::DrawSpiral, "draw_spiral", "Draw spiral", Some(plain(Key::S))),
     (Action::DrawText, "draw_text", "Draw text", Some(plain(Key::X))),
+    (Action::DrawCode, "draw_code", "Draw a QR code or a bar code", None),
     (Action::MakePiece, "make_piece", "Make Piece", Some(ctrl(Key::G))),
     (Action::SelectPiece, "select_piece", "Select Piece", Some(ctrl_shift(Key::G))),
     (Action::AdjustPiece, "adjust_piece", "Adjust Alone", Some(plain(Key::D))),
@@ -104,6 +105,7 @@ pub(in crate::ui) const SECTIONS: [(&str, &[Action]); 8] = [
             Action::DrawCurve,
             Action::DrawSpiral,
             Action::DrawText,
+            Action::DrawCode,
             Action::EditShape,
         ],
     ),
@@ -245,6 +247,7 @@ pub(in crate::ui) enum Action {
     DrawCurve,
     DrawSpiral,
     DrawText,
+    DrawCode,
     MakePiece,
     SelectPiece,
     AdjustPiece,

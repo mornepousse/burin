@@ -1,7 +1,7 @@
 //! Tests of the codes: what is drawn is read back.
 
 use super::*;
-use picture::Picture;
+use picture::of_outlines;
 
 mod bars;
 mod cutting;

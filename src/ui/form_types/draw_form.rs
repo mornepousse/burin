@@ -51,6 +51,8 @@ pub(in crate::ui) struct DrawForm {
     pub text_height: f64,
     pub text_style: crate::fonts::TextStyle,
     pub code: Code,
+    /// How wide the tool that is to cut the code is, once chosen.
+    pub code_tool: Option<f64>,
     /// How much of a shape the text fills when fitted to it, in percent.
     pub fill_percent: f64,
     /// Auto layout in the selected shape: the margin, and whether the letters spread to the width.
@@ -98,6 +100,7 @@ impl DrawForm {
             text: crate::i18n::tr("Text").into(),
             text_height: size * 0.1,
             text_style: crate::fonts::TextStyle { kerning: true, ..Default::default() },
+            code_tool: None,
             code: Code::new(CodeKind::Qr, CodeKind::Qr.sample(), size * 0.25),
             fill_percent: crate::fonts::FILL_PERCENT,
             text_margin: crate::fonts::Margin::None,
@@ -127,6 +130,7 @@ impl DrawForm {
         (self.sides, self.inner, self.start, self.sweep, self.turns) = (last.sides, last.inner, last.start, last.sweep, last.turns);
         (self.text_height, self.text_style, self.fill_percent, self.text_margin, self.spread_letters) =
             (last.text_height, last.text_style.clone(), last.fill_percent, last.text_margin, last.spread_letters);
+        self.code_tool = last.code_tool;
         // What the code of one series needed isn't what the next one does.
         let options = CodeOptions { smallest_columns: 0, ..last.code.options };
         self.code = Code { options, ..last.code.with_text(last.code.kind.sample().into()) };

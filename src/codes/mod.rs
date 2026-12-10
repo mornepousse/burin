@@ -11,6 +11,7 @@ pub use code_kind::{CodeKind, CodeShape};
 pub use code_look::{CodeLook, CodeSize};
 pub use code_options::{CodeOptions, Correction};
 pub use code_shapes::CodeShapes;
+pub use picture::Picture;
 pub use symbol::Symbol;
 
 pub mod contents;
@@ -31,6 +32,7 @@ mod encoder;
 mod health;
 mod hexagons;
 mod outline;
+mod picture;
 mod post;
 mod rows;
 mod samples;

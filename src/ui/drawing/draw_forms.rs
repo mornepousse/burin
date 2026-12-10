@@ -84,7 +84,8 @@ impl App {
         ) {
             return false;
         }
-        let multiline = matches!(&self.left, LeftForm::Draw(f) if f.kind == DrawKind::Text) && ui.ctx().text_edit_focused();
+        let multiline =
+            matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Text | DrawKind::Code)) && ui.ctx().text_edit_focused();
         ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift && !i.modifiers.alt && (i.modifiers.command || !multiline))
     }
 
@@ -113,7 +114,12 @@ impl App {
         }
         draw_form_head(ui, f.kind, editing);
         let unit = self.doc.job.unit();
-        shape_preview(ui, &f);
+        if f.kind == DrawKind::Code {
+            self.code_preview(ui, &f.code);
+            card(ui, |ui| self.code_text_fields(ui, &mut f.code));
+        } else {
+            shape_preview(ui, &f);
+        }
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             self.draw_form_place(ui, &mut f);
@@ -129,7 +135,7 @@ impl App {
             }
         });
         let mut to_points = false;
-        if editing && f.kind != DrawKind::Text {
+        if editing && !matches!(f.kind, DrawKind::Text | DrawKind::Code) {
             to_points = worded_button(ui, true, Icon::Nodes, crate::i18n::tr("Edit its points"))
                 .on_hover_text(crate::i18n::tr("Closes this form and shows the shape's points, to move, add or take away (N)."))
                 .clicked();
@@ -194,6 +200,7 @@ impl App {
             DrawKind::Spiral => spiral_size_fields(ui, f, unit),
             DrawKind::Arc => arc_size_fields(ui, f, unit),
             DrawKind::Text => self.text_fields(ui, f, unit),
+            DrawKind::Code => self.code_size_fields(ui, f, unit),
             _ => {}
         }
     }

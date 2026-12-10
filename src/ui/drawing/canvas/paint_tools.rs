@@ -163,8 +163,11 @@ impl App {
     /// The shape the Draw form is making: its outline, the points of a line so far, the cursor's place.
     pub(super) fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::ui::app::DrawForm) {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
-        // A text shows as it will be while its form is open: its font, size and place change it.
-        if matches!(self.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
+        // A text or a code shows as it will be while its form is open: its font, size and place change it.
+        if matches!(self.view2d.drag, Drag::Draw { .. })
+            || (f.kind == DrawKind::Text && !f.text.trim().is_empty())
+            || f.kind == DrawKind::Code
+        {
             if let Some(prim) = f.prim() {
                 for p in prim.paths() {
                     let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();

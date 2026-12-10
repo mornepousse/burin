@@ -208,7 +208,7 @@ impl App {
 }
 
 /// Letters without their accents and in small case, so "decaler" finds "Décaler".
-fn plain(text: &str) -> String {
+pub(super) fn plain(text: &str) -> String {
     text.chars()
         .flat_map(|c| c.to_lowercase())
         .map(|c| match c {

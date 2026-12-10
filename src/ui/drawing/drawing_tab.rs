@@ -56,6 +56,9 @@ impl App {
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
                     self.start_draw(DrawKind::Text);
                 }
+                if icon_button(ui, Icon::Code, crate::i18n::tr("Draw a QR code or a bar code"), true, false).clicked() {
+                    self.start_draw(DrawKind::Code);
+                }
                 if icon_button(ui, Icon::TextCurve, crate::i18n::tr("Text on a curve"), true, false).clicked() {
                     self.start_xform(Xform::TextOnCurve);
                 }

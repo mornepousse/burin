@@ -15,7 +15,8 @@ impl App {
         let Some(prim) = form.prim() else { return };
         let paths = prim.paths();
         if paths.is_empty() {
-            self.status = crate::i18n::tr("Type some text first.").into();
+            let why = if form.kind == DrawKind::Code { form.code.shapes().err().map(|e| e.text()) } else { None };
+            self.status = why.unwrap_or_else(|| crate::i18n::tr("Type some text first.").into());
             return;
         }
         self.checkpoint();
@@ -37,6 +38,9 @@ impl App {
             self.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
         }
         self.selected = vec![id];
+        if form.kind == DrawKind::Code {
+            self.codes.note_used(form.code.kind);
+        }
         if let (LeftForm::Draw(f), Some(v)) = (&mut self.left, self.doc.vectors.iter().find(|v| v.id == id)) {
             (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
         }

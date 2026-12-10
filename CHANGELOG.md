@@ -48,6 +48,12 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   calculation that never ends.
 - A shape too small to have a direction is cut from straight above, with no lead.
 
+**QR codes and bar codes.** A new button in the Draw tab draws codes to cut: QR codes, Data Matrix, the bar codes of
+shops, industry, health and the post, 67 kinds in all, in a list with their pictures that can be searched.
+- A code stays a code: its form opens again, and it is resized, turned, copied and saved as one. A project that holds
+  one needs this version or a later one to be opened.
+- The form says what is wrong with a text, and makes the code as large as your tool needs.
+
 **Texts filled in.**
 - Copy with variables: `A-{a:4}` writes the variable in four digits (A-0007), and `##column:4##` does
   the same with a column of data.

@@ -144,7 +144,9 @@ fn forms_stay_inside_panels_of_any_width() {
     let _french = InFrench::start();
     let mut out = Vec::new();
     for widths in [(0.0, 0.0), (520.0, 520.0)] {
-        for state in ["drawing", "circle", "sketch", "modeling", "clipart", "layers", "job", "pocket", "save", "machines", "material"] {
+        for state in
+            ["drawing", "circle", "code", "sketch", "modeling", "clipart", "layers", "job", "pocket", "save", "machines", "material"]
+        {
             out.extend(out_of_place_at(state, Some(widths)));
         }
     }

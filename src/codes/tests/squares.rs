@@ -4,7 +4,7 @@ use super::*;
 
 fn read_back(text: &str, options: &CodeOptions, look: &CodeLook) -> Option<String> {
     let shapes = Symbol::new(CodeKind::Qr, text, options).unwrap().shapes(look).unwrap();
-    let picture = Picture::of_outlines(&shapes);
+    let picture = of_outlines(&shapes);
     // Cut dark material shows light where it is cut.
     if look.inverted { picture.inverted() } else { picture }.read_qr()
 }
@@ -72,7 +72,7 @@ fn a_data_matrix_reads_back() {
     for text in ["A-0007", "0123456789", "https://example.org/a?b=c", &"long text, ".repeat(40)] {
         let shapes = symbol(CodeKind::DataMatrix, text).shapes(&PLAIN).unwrap();
         assert_eq!(shapes.width, shapes.height, "square");
-        let rows = Picture::of_outlines(&shapes).squares(shapes.module);
+        let rows = of_outlines(&shapes).squares(shapes.module);
         let dots: Vec<bool> = rows.concat();
         let read = datamatrix::DataMatrix::decode(&dots, rows[0].len()).unwrap();
         assert_eq!(String::from_utf8(read).unwrap(), text);

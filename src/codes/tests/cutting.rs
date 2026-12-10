@@ -20,7 +20,7 @@ fn code(kind: CodeKind, text: &str, look: CodeLook) -> CodeShapes {
 }
 
 fn assert_like(kind: CodeKind, cut: &Picture, shapes: &CodeShapes, corners: f64) {
-    let wanted = Picture::of_outlines(shapes);
+    let wanted = of_outlines(shapes);
     assert!(cut.differs(&wanted) < corners, "{kind:?}: {} of it is wrong", cut.differs(&wanted));
     assert_eq!(cut.squares(shapes.module), wanted.squares(shapes.module), "{kind:?}: each square is cut or left whole");
 }
@@ -61,7 +61,7 @@ fn every_kind_of_code_pockets_and_v_carves() {
             let shapes = code(kind, text, look);
             let pocket = cut(OpKind::Pocket, ToolKind::EndMill, 1.5, &shapes);
             let moves = generate(&pocket, MACHINE, &JOB, None).unwrap();
-            let wanted = Picture::of_outlines(&shapes);
+            let wanted = of_outlines(&shapes);
             assert!(Picture::of_cuts(&shapes, &moves, |_| 0.75).differs(&wanted) < 0.04, "{kind:?}");
             let carve = cut(OpKind::VCarve, ToolKind::VBit, 6.0, &shapes);
             let moves = generate(&carve, MACHINE, &JOB, None).unwrap();
@@ -77,7 +77,7 @@ fn a_tool_wider_than_the_squares_leaves_some_out() {
     assert!(shapes.lets_through(1.5) && !shapes.lets_through(3.0));
     let moves = generate(&cut(OpKind::Pocket, ToolKind::EndMill, 3.0, &shapes), MACHINE, &JOB, None).unwrap();
     let picture = Picture::of_cuts(&shapes, &moves, |_| 1.5);
-    assert_ne!(picture.squares(2.0), Picture::of_outlines(&shapes).squares(2.0));
+    assert_ne!(picture.squares(2.0), of_outlines(&shapes).squares(2.0));
 }
 
 /// With the widest tool that is said to go through, or nearly.
@@ -89,7 +89,7 @@ fn dots_hexagons_and_rows_pocket() {
             let diameter = shapes.narrowest * 0.9;
             assert!(shapes.lets_through(diameter));
             let moves = generate(&cut(OpKind::Pocket, ToolKind::EndMill, diameter, &shapes), MACHINE, &JOB, None).unwrap();
-            let wrong = Picture::of_cuts(&shapes, &moves, |_| diameter / 2.0).differs(&Picture::of_outlines(&shapes));
+            let wrong = Picture::of_cuts(&shapes, &moves, |_| diameter / 2.0).differs(&of_outlines(&shapes));
             assert!(wrong < 0.04, "{kind:?}: {wrong}");
         }
     }

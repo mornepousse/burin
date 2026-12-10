@@ -85,8 +85,8 @@ impl App {
                 return true;
             }
         }
-        // On a text, it opens its form.
-        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_text())) {
+        // On a text or a code, it opens its form.
+        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_words())) {
             self.selected = vec![id];
             return self.edit_selected_shape();
         }

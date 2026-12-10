@@ -151,6 +151,7 @@ impl App {
             (Action::DrawCurve, DrawKind::Curve),
             (Action::DrawSpiral, DrawKind::Spiral),
             (Action::DrawText, DrawKind::Text),
+            (Action::DrawCode, DrawKind::Code),
         ] {
             if k.fired(action) {
                 self.start_draw(kind);

@@ -91,6 +91,7 @@ impl App {
                         DrawKind::Rect => f.w > 0.0 && f.h > 0.0,
                         DrawKind::Ellipse => f.rx > 0.0 && f.ry > 0.0,
                         DrawKind::Text => false,
+                        DrawKind::Code => f.prim().is_some_and(|p| !p.paths().is_empty()),
                         _ => f.r > 0.0,
                     },
                     _ => false,
@@ -169,6 +170,11 @@ impl App {
                     f.start = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
                 }
                 DrawKind::Text => {}
+                DrawKind::Code => {
+                    f.c = [start[0].min(now[0]), start[1].min(now[1])];
+                    let (w, h) = ((now[0] - start[0]).abs(), (now[1] - start[1]).abs());
+                    crate::ui::drawing::codes::dragged(&mut f.code, w, h);
+                }
                 _ => {
                     f.c = start;
                     f.r = radius;

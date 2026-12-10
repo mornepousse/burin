@@ -87,3 +87,72 @@ fn a_resized_code_keeps_what_it_says() {
     assert_eq!(code.look.size, CodeSize::Width(8.0));
     assert!((code.look.bar_height - 1.6).abs() < 1e-9);
 }
+
+/// From the button of the Draw panel: the kind from its list, the text, the code on the sheet.
+#[test]
+fn a_kind_is_found_in_the_list_and_its_code_drawn() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw a QR code or a bar code");
+    click(&mut h, "Kind of code: QR code");
+    h.state_mut().codes.open_list("marking parts");
+    h.run();
+    assert!(h.query_by_label("EAN-13").is_none(), "only what was searched for");
+    click(&mut h, "Data Matrix");
+    assert!(h.query_by_label("Kind of code: Data Matrix").is_some());
+    click(&mut h, "Apply");
+    let code = h.state().doc.vectors[0].prim.code().expect("a code").clone();
+    assert_eq!((code.kind, code.text.as_str()), (CodeKind::DataMatrix, CodeKind::DataMatrix.sample()));
+    // Its own text stays when the kind changes.
+    if let LeftForm::Draw(f) = &mut h.state_mut().left {
+        f.code.text = "4006381333931".into();
+    }
+    h.state_mut().codes.open_list("EAN-13");
+    h.run();
+    click(&mut h, "EAN-13");
+    click(&mut h, "Apply");
+    let code = h.state().doc.vectors[0].prim.code().expect("a code").clone();
+    assert_eq!((code.kind, code.text.as_str()), (CodeKind::Ean13, "4006381333931"));
+    assert!(code.look.bar_height > 0.5, "bars of the usual height: {:?}", code.look);
+}
+
+#[test]
+fn a_text_that_is_no_code_is_refused_with_the_reason() {
+    let mut a = new_job();
+    a.start_draw(DrawKind::Code);
+    if let LeftForm::Draw(f) = &mut a.left {
+        f.code = Code::new(CodeKind::Ean13, "12AB", 4.0);
+    }
+    a.apply_draw();
+    assert!(a.doc.vectors.is_empty());
+    assert!(a.status.contains("EAN-13"), "{}", a.status);
+}
+
+#[test]
+fn a_code_is_made_to_fit_the_tool() {
+    let mut h = harness();
+    crate::ui::states::open_state(h.state_mut(), "code");
+    h.run();
+    click(&mut h, "Make it fit the tool");
+    click(&mut h, "Apply");
+    let code = h.state().doc.vectors[0].prim.code().unwrap().clone();
+    let shapes = code.shapes().unwrap();
+    assert!(shapes.lets_through(3.175) && !shapes.lets_through(3.5), "{}", shapes.narrowest);
+}
+
+#[test]
+fn a_code_is_drawn_as_wide_as_dragged() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw a QR code or a bar code");
+    let (from, to) = {
+        let a = h.state();
+        (a.to_screen([2.0, 2.0]), a.to_screen([5.0, 5.0]))
+    };
+    drag(&mut h, from, to);
+    let Prim::Code { at, code } = &h.state().doc.vectors[0].prim else { panic!("a code") };
+    let CodeSize::Width(wide) = code.look.size else { panic!("{:?}", code.look) };
+    assert!((wide - 3.0).abs() < 0.1 && (at[0] - 2.0).abs() < 0.05 && (at[1] - 2.0).abs() < 0.05, "{at:?} {wide}");
+}

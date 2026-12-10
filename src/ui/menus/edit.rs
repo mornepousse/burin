@@ -243,7 +243,7 @@ impl App {
             .doc
             .vectors
             .iter()
-            .filter(|v| self.can_be_selected(v) && !v.is_group() && !v.prim.is_text())
+            .filter(|v| self.can_be_selected(v) && !v.is_group() && !v.prim.is_words())
             .filter(|v| v.paths.iter().any(is_open))
             .map(|v| v.id)
             .collect();
@@ -275,7 +275,7 @@ impl App {
     pub(super) fn select_duplicates(&mut self) {
         let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
         let shapes: Vec<&Vector> =
-            self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_text()).collect();
+            self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_words()).collect();
         let mut found = Vec::new();
         for (i, v) in shapes.iter().enumerate() {
             let same = shapes[..i].iter().any(|w| {
