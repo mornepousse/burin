@@ -80,40 +80,7 @@ impl App {
             .default_width(260.0)
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
-                let kind = if !g.is_straight() {
-                    2
-                } else if g.vertical {
-                    0
-                } else {
-                    1
-                };
-                if let Some(k) =
-                    crate::ui::pictured_pills(ui, &[(None, tr("Vertical")), (None, tr("Horizontal")), (None, tr("At an angle"))], kind)
-                {
-                    g.set_angle([90.0, 0.0, 45.0][k]);
-                }
-                // Positions are measured from the job's zero, as on the rulers.
-                if g.is_straight() {
-                    let axis = if g.vertical { 0 } else { 1 };
-                    let mut v = g.at - zero[axis];
-                    if crate::ui::labelled(ui, if g.vertical { "X" } else { "Y" }, 70.0, &mut v, 80.0, unit) {
-                        g.at = v + zero[axis];
-                    }
-                } else {
-                    ui.label(RichText::new(tr("Through the point")).size(12.0).color(crate::ui::theme::MUTED()));
-                    let p = g.point();
-                    let (mut x, mut y) = (p[0] - zero[0], p[1] - zero[1]);
-                    let a = crate::ui::labelled(ui, "X", 70.0, &mut x, 80.0, unit);
-                    let b = crate::ui::labelled(ui, "Y", 70.0, &mut y, 80.0, unit);
-                    if a || b {
-                        g.through([x + zero[0], y + zero[1]]);
-                    }
-                }
-                let mut angle = g.angle();
-                if crate::ui::labelled(ui, tr("Angle"), 70.0, &mut angle, 80.0, "°") {
-                    g.set_angle(angle);
-                }
-                ui.checkbox(&mut g.locked, tr("Locked (it can't be dragged)"));
+                guide_fields(ui, &mut g, zero, unit);
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     if ui.button(tr("Delete guide")).clicked() {
@@ -136,4 +103,40 @@ impl App {
             self.guide_form = None;
         }
     }
+}
+
+/// The settings of a guide: which way it runs, where it is from the job's zero, its angle, and whether it's locked.
+fn guide_fields(ui: &mut egui::Ui, g: &mut Guide, zero: [f64; 2], unit: &str) {
+    let kind = if !g.is_straight() {
+        2
+    } else if g.vertical {
+        0
+    } else {
+        1
+    };
+    if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("Vertical")), (None, tr("Horizontal")), (None, tr("At an angle"))], kind) {
+        g.set_angle([90.0, 0.0, 45.0][k]);
+    }
+    // Positions are measured from the job's zero, as on the rulers.
+    if g.is_straight() {
+        let axis = if g.vertical { 0 } else { 1 };
+        let mut v = g.at - zero[axis];
+        if crate::ui::labelled(ui, if g.vertical { "X" } else { "Y" }, 70.0, &mut v, 80.0, unit) {
+            g.at = v + zero[axis];
+        }
+    } else {
+        ui.label(RichText::new(tr("Through the point")).size(12.0).color(crate::ui::theme::MUTED()));
+        let p = g.point();
+        let (mut x, mut y) = (p[0] - zero[0], p[1] - zero[1]);
+        let a = crate::ui::labelled(ui, "X", 70.0, &mut x, 80.0, unit);
+        let b = crate::ui::labelled(ui, "Y", 70.0, &mut y, 80.0, unit);
+        if a || b {
+            g.through([x + zero[0], y + zero[1]]);
+        }
+    }
+    let mut angle = g.angle();
+    if crate::ui::labelled(ui, tr("Angle"), 70.0, &mut angle, 80.0, "°") {
+        g.set_angle(angle);
+    }
+    ui.checkbox(&mut g.locked, tr("Locked (it can't be dragged)"));
 }

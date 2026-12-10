@@ -53,30 +53,7 @@ impl App {
         let mut apply = false;
         let unit = self.doc.job.unit();
         dialog::tool_window(ctx, tr("Curve Fit Vectors"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
-            ui.label(RichText::new(tr("Fits the selected shapes with arcs, smooth curves or straight lines, kept within the tolerance. The result shows on the sheet before you apply it.")).color(crate::ui::theme::MUTED()));
-            ui.add_space(4.0);
-            ui.label(RichText::new(tr("Fit with")).strong());
-            for (kind, label) in [(FitKind::Arcs, tr("Circular arcs")), (FitKind::Bezier, tr("Smooth curves")), (FitKind::Lines, tr("Straight lines"))] {
-                ui.radio_value(&mut self.curve_fit.kind, kind, label);
-            }
-            ui.horizontal(|ui| {
-                ui.label(tr("Tolerance"));
-                if crate::ui::number(ui, &mut self.curve_fit.tolerance, 60.0) {
-                    self.curve_fit.tolerance = self.curve_fit.tolerance.clamp(0.0001, 100.0);
-                }
-                ui.label(unit);
-            });
-            ui.checkbox(&mut self.curve_fit.corners, tr("Keep sharp corners"));
-            ui.add_enabled_ui(self.curve_fit.corners, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Turning more than"));
-                    if crate::ui::number(ui, &mut self.curve_fit.corner_angle, 46.0) {
-                        self.curve_fit.corner_angle = self.curve_fit.corner_angle.clamp(1.0, 179.0);
-                    }
-                    ui.label(tr("degrees"));
-                });
-            });
-            ui.checkbox(&mut self.curve_fit.replace, tr("Replace the selected shapes"));
+            self.curve_fit_settings(ui, unit);
             if ui.add_enabled(!self.selected.is_empty(), egui::Button::new(tr("Apply"))).clicked() {
                 apply = true;
             }
@@ -91,33 +68,68 @@ impl App {
             self.curve_fit.preview = Some((key, shown));
         }
         if apply {
-            self.checkpoint();
-            let results = self.curve_fit_results();
-            let before: usize = self.chosen_vectors().map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>()).sum();
-            let after: usize = results.iter().map(|(_, p)| p.iter().map(|q| q.pts.len()).sum::<usize>()).sum();
-            if self.curve_fit.replace {
-                for (id, paths) in results {
-                    if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                        v.paths = paths;
-                        v.prim = Prim::Free;
-                    }
-                }
-            } else {
-                let mut made = Vec::new();
-                for (id, paths) in results {
-                    let layer = self.doc.vectors.iter().find(|v| v.id == id).map_or(self.doc.active_layer, |v| v.layer);
-                    let new = self.doc.add_vector(paths, Prim::Free);
-                    if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == new) {
-                        v.layer = layer;
-                    }
-                    made.push(new);
-                }
-                self.selected = made;
-            }
-            self.curve_fit.preview = None;
-            self.status = tf!("Fitted: {} points before, {} now.", before, after);
-            self.note_changed_shapes();
+            self.apply_curve_fit();
         }
         self.curve_fit.open = open;
+    }
+
+    /// The settings of the curve fit: what to fit with, the tolerance, the corners kept, and whether the shapes are replaced.
+    fn curve_fit_settings(&mut self, ui: &mut egui::Ui, unit: &str) {
+        ui.label(RichText::new(tr("Fits the selected shapes with arcs, smooth curves or straight lines, kept within the tolerance. The result shows on the sheet before you apply it.")).color(crate::ui::theme::MUTED()));
+        ui.add_space(4.0);
+        ui.label(RichText::new(tr("Fit with")).strong());
+        for (kind, label) in
+            [(FitKind::Arcs, tr("Circular arcs")), (FitKind::Bezier, tr("Smooth curves")), (FitKind::Lines, tr("Straight lines"))]
+        {
+            ui.radio_value(&mut self.curve_fit.kind, kind, label);
+        }
+        ui.horizontal(|ui| {
+            ui.label(tr("Tolerance"));
+            if crate::ui::number(ui, &mut self.curve_fit.tolerance, 60.0) {
+                self.curve_fit.tolerance = self.curve_fit.tolerance.clamp(0.0001, 100.0);
+            }
+            ui.label(unit);
+        });
+        ui.checkbox(&mut self.curve_fit.corners, tr("Keep sharp corners"));
+        ui.add_enabled_ui(self.curve_fit.corners, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Turning more than"));
+                if crate::ui::number(ui, &mut self.curve_fit.corner_angle, 46.0) {
+                    self.curve_fit.corner_angle = self.curve_fit.corner_angle.clamp(1.0, 179.0);
+                }
+                ui.label(tr("degrees"));
+            });
+        });
+        ui.checkbox(&mut self.curve_fit.replace, tr("Replace the selected shapes"));
+    }
+
+    /// Fits the selected shapes, in their place or as new shapes beside them.
+    fn apply_curve_fit(&mut self) {
+        self.checkpoint();
+        let results = self.curve_fit_results();
+        let before: usize = self.chosen_vectors().map(|v| v.paths.iter().map(|p| p.pts.len()).sum::<usize>()).sum();
+        let after: usize = results.iter().map(|(_, p)| p.iter().map(|q| q.pts.len()).sum::<usize>()).sum();
+        if self.curve_fit.replace {
+            for (id, paths) in results {
+                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                    v.paths = paths;
+                    v.prim = Prim::Free;
+                }
+            }
+        } else {
+            let mut made = Vec::new();
+            for (id, paths) in results {
+                let layer = self.doc.vectors.iter().find(|v| v.id == id).map_or(self.doc.active_layer, |v| v.layer);
+                let new = self.doc.add_vector(paths, Prim::Free);
+                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == new) {
+                    v.layer = layer;
+                }
+                made.push(new);
+            }
+            self.selected = made;
+        }
+        self.curve_fit.preview = None;
+        self.status = tf!("Fitted: {} points before, {} now.", before, after);
+        self.note_changed_shapes();
     }
 }
