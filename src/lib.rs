@@ -8,6 +8,7 @@ pub mod arcs;
 pub mod base64;
 pub mod bezier;
 pub mod cam;
+pub mod codes;
 pub mod corners;
 pub mod curvetext;
 pub mod export;

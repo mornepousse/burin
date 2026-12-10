@@ -21,6 +21,9 @@ spade = "2"
 web-time = "1"
 # Unpacking the compressed pages of PDF and Illustrator files, for importing their drawings.
 miniz_oxide = "0.8"
+# The squares of QR codes and of Data Matrix codes.
+qrcodegen = "1.8"
+datamatrix = "0.3"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }
@@ -35,6 +38,8 @@ web-sys = { version = "0.3", features = ["Window", "Document", "Element", "DomTo
 
 [dev-dependencies]
 egui_kittest = "0.37"
+# Reads back the QR codes Burin draws.
+rqrr = { version = "0.11", default-features = false }
 
 [build-dependencies]
 winresource = "0.1"
