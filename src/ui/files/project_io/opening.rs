@@ -11,6 +11,7 @@ use super::saved_toolpaths::FOLLOW_SLACK;
 use crate::arcs::Step;
 use crate::cam::toolpath::{self, Move, Op, OpKind};
 use crate::geom::{self, Path, P};
+use crate::i18n::tr;
 use crate::model3d::crv3d::{Project, SavedToolpath};
 use crate::ui::app::*;
 use std::collections::{HashMap, HashSet};
@@ -67,6 +68,9 @@ impl App {
         }
         saved_look(&mut doc.job, &p);
         self.show_opened(doc, &p, shapes.impossible);
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        self.import_notice.clear();
+        self.import_notice.add(name, not_read(&p), None, Vec::new(), Vec::new());
         self.remember(path.to_path_buf());
         Ok(())
     }
@@ -103,6 +107,21 @@ impl App {
             self.right = RightMode::List;
         }
     }
+}
+
+/// What the file holds that didn't come in, in sentences.
+fn not_read(p: &Project) -> Vec<String> {
+    let mut said = Vec::new();
+    if p.inches {
+        said.push(tr("This project counts in inches, and its sizes came in as millimetres: check them before cutting anything."));
+    }
+    if p.has_model {
+        said.push(tr("Its 3D model isn't read: only its drawing and its toolpaths came in."));
+    }
+    if p.job_type == 2 {
+        said.push(tr("It is a rotary job, which Burin doesn't have: it opens as a flat one."));
+    }
+    said.into_iter().map(str::to_string).collect()
 }
 
 /// The material's size, which side is up, and where the machine's zero is.

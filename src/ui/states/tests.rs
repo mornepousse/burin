@@ -183,6 +183,7 @@ const NAMES: &[&str] = &[
     "machinesetup2",
     "postlib",
     "unsaved",
+    "import",
     "preferences",
     "backups",
     "feedback",

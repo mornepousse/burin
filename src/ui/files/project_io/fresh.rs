@@ -37,6 +37,7 @@ impl App {
         self.stale.ask = false;
         self.stale.all = false;
         self.recalc = None;
+        self.import_notice.clear();
         self.surface.job = None;
         self.undo.clear();
         self.redo.clear();

@@ -213,6 +213,7 @@ const SCREENS: &[Screen] = &[
     ("postlib", machines::postlib),
     // Files, preferences, help and the other dialogs.
     ("unsaved", dialogs::unsaved),
+    ("import", dialogs::import),
     ("preferences", dialogs::preferences),
     ("backups", dialogs::backups),
     ("feedback", dialogs::feedback),

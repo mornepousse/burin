@@ -9,6 +9,10 @@ use crate::geom::{Path, P};
 /// What could be read from a project file.
 #[derive(Clone, Debug)]
 pub struct Project {
+    /// The file counts in inches.
+    pub inches: bool,
+    /// The file holds a 3D model, which isn't read.
+    pub has_model: bool,
     /// The material's lowest and highest corners, in the file's coordinates.
     pub min: [f64; 3],
     pub max: [f64; 3],

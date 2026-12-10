@@ -30,7 +30,14 @@ impl ImportNotice {
     }
 
     /// Another file imported: kept when there is something to say of it.
-    pub(super) fn add(&mut self, name: String, said: Vec<String>, doubt: Option<SizeDoubt>, shapes: Vec<u64>, pictures: Vec<String>) {
+    pub(in crate::ui) fn add(
+        &mut self,
+        name: String,
+        said: Vec<String>,
+        doubt: Option<SizeDoubt>,
+        shapes: Vec<u64>,
+        pictures: Vec<String>,
+    ) {
         if !said.is_empty() || doubt.is_some() {
             self.files.push(FileNotice { name, said, doubt, shapes, pictures });
         }

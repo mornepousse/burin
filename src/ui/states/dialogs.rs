@@ -9,6 +9,20 @@ pub(super) fn unsaved(app: &mut App) {
     app.leave_for(form_types::Leave::New);
 }
 
+/// A drawing imported from a file in inches, with words and hatchings in it.
+pub(super) fn import(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    let dir = std::env::temp_dir().join("burin-sample-import");
+    let _ = std::fs::create_dir_all(&dir);
+    let header = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+    let circle = "0\nCIRCLE\n8\n0\n10\n2\n20\n2\n40\n1.5\n";
+    let left_out = "0\nTEXT\n8\n0\n1\na\n0\nTEXT\n8\n0\n1\nb\n0\nHATCH\n8\n0\n";
+    let file = dir.join("plate.dxf");
+    std::fs::write(&file, format!("{header}{circle}{left_out}0\nENDSEC\n0\nEOF\n")).unwrap();
+    app.import_files(&[file]);
+}
+
 /// The sample's shapes in a group, selected.
 pub(super) fn preferences(app: &mut App) {
     app.load_sample();

@@ -4,6 +4,8 @@ use super::bytes::{f64_at, u32_at};
 
 /// The material as the `MaterialSize` stream gives it: its box, where the origin is, its sides.
 pub(super) struct Material {
+    /// The file counts in inches.
+    pub(super) inches: bool,
     pub(super) min: [f64; 3],
     pub(super) max: [f64; 3],
     pub(super) datum: u32,
@@ -25,5 +27,6 @@ pub(super) fn read_material(size: &[u8]) -> Result<Material, String> {
     if !(e > a && f > b && g > c) {
         return Err(crate::i18n::tr("The material size in this project can't be read.").into());
     }
-    Ok(Material { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip })
+    let inches = size.get(4) == Some(&0);
+    Ok(Material { inches, min: [a, b, c], max: [e, f, g], datum, job_type, side_flip })
 }

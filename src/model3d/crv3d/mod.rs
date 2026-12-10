@@ -48,6 +48,10 @@ pub use saved_options::SavedOptions;
 pub use saved_tool::SavedTool;
 pub use saved_toolpath::SavedToolpath;
 
+/// The most bytes a project's 3D model takes when there is nothing in it (about 4,600 in the
+/// user's files).
+const EMPTY_MODEL: usize = 20_000;
+
 /// Reads what it can from a project file. An error says why nothing could be read.
 pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
@@ -60,7 +64,8 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
     let (guides_shown, guides) = read_guides(&document);
     let snap_grid = read_snap_grid(&document);
-    let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
+    let model = file.stream("ModelObjects", "ObjectData").unwrap_or_default();
+    let look = read_look(&model);
     let notes = read_notes(&document);
     let found = read_layers(&d);
     let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
@@ -85,6 +90,8 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| used.map[p]).filter(|l| *l != usize::MAX);
     let tree = group_tree(&objects, &layer_of);
     Ok(Project {
+        inches: material.inches,
+        has_model: model.len() > EMPTY_MODEL,
         min: material.min,
         max: material.max,
         datum: material.datum,

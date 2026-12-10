@@ -79,6 +79,30 @@ fn cancel_on_a_new_file_returns_to_the_start_screen() {
 }
 
 #[test]
+fn a_crv3d_project_says_what_did_not_come_in() {
+    let dir = scratch_folder("crv3d-said");
+    let file = dir.join("odd.crv3d");
+    // In inches, and cut on a rotary axis.
+    let mut size = material([0.0, 0.0, -1.0], [12.0, 8.0, 0.0], 0);
+    size[4] = 0;
+    for number in [0u32, 2, 0] {
+        size.extend(number.to_le_bytes());
+    }
+    std::fs::write(&file, crate::model3d::crv3d::tests::sample_compound(&size, &sample())).unwrap();
+    let mut h = harness();
+    h.state_mut().open_path(file).unwrap();
+    h.run();
+    for said in ["counts in inches", "rotary job"] {
+        assert_eq!(h.query_all_by_label_contains(said).count(), 1, "{said}");
+    }
+    // Another job has nothing to say.
+    h.state_mut().load_sample();
+    h.run();
+    assert_eq!(h.query_all_by_label("About the import").count(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_crv3d_project_opens_as_a_new_job() {
     let dir = std::env::temp_dir().join(format!("burin-crv3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
