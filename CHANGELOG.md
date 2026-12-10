@@ -57,6 +57,8 @@ On a two-sided job, shapes and 3D shapes are copied to the other face from their
 the 3D view, and a 3D shape can be on one face only.
 An imported 3D model (STL, and now OBJ) can be laid with any side up and turned, its separate pieces brought in one by
 one, and its file read again later with the same settings.
+One import button takes any file Burin reads, several at once, and files dropped on a job are imported too. WebP
+pictures can be used.
 
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.

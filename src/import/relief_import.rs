@@ -363,7 +363,8 @@ impl App {
     }
 
     pub fn dialog_import_model(&mut self) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &["stl", "obj"]).pick_file() else {
+        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::importing::MODELS).pick_file()
+        else {
             return;
         };
         if let Err(why) = self.open_model_file(&file) {
@@ -377,8 +378,7 @@ impl App {
     }
 
     pub fn dialog_relief_picture(&mut self) {
-        let Some(file) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
+        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
         else {
             return;
         };

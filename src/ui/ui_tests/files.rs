@@ -1085,6 +1085,31 @@ fn a_project_dropped_on_the_window_opens() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The import button takes any file Burin reads, several at once, and says which it can't.
+#[test]
+fn any_files_are_imported_at_once() {
+    let dir = scratch_folder("import-any");
+    let mut h = job_with_square([3.0, 3.0]);
+    let drawing = dir.join("a.svg");
+    std::fs::write(&drawing, r#"<svg width="1in" height="1in" viewBox="0 0 96 96"><rect width="48" height="48"/></svg>"#).unwrap();
+    let picture = dir.join("photo.webp");
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(20, 10, image::Rgba([200, 40, 10, 255])).write_to(&mut bytes, image::ImageFormat::WebP).unwrap();
+    std::fs::write(&picture, bytes.into_inner()).unwrap();
+    let odd = dir.join("notes.odt");
+    std::fs::write(&odd, "x").unwrap();
+    h.state_mut().import_files(&[drawing, picture.clone(), odd]);
+    assert_eq!(h.state().doc.vectors.len(), 2);
+    assert_eq!((h.state().doc.bitmaps.len(), h.state().doc.bitmaps[0].name.as_str()), (1, "photo.webp"));
+    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")));
+    // Dropped on the window, the same.
+    h.state_mut().message = None;
+    h.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(picture)));
+    h.run();
+    assert_eq!(h.state().doc.bitmaps.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn notes_stay_with_the_job_and_go_on_its_sheet() {
     let mut h = job_with_square([3.0, 3.0]);

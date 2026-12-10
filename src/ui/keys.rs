@@ -228,7 +228,7 @@ const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
     (Action::MirrorYJobCopy, "mirror_y_job_copy", "Mirrored copy, top to bottom, about the job's centre", Some(ctrl_shift(Key::V))),
     (Action::TurnLeft, "turn_left", "Turn 45 degrees anticlockwise", Some(plain(Key::Num9))),
     (Action::TurnRight, "turn_right", "Turn 45 degrees clockwise", Some(plain(Key::Num0))),
-    (Action::Import, "import", "Import shapes", Some(ctrl(Key::I))),
+    (Action::Import, "import", "Import a file", Some(ctrl(Key::I))),
     (Action::ZoomFit, "zoom_fit", "Zoom to job", Some(plain(Key::F))),
     (Action::ZoomFitAgain, "zoom_fit_again", "Zoom to job (second key)", Some(plain(Key::F6))),
     (Action::ZoomBox, "zoom_box", "Zoom to box", Some(plain(Key::Z))),

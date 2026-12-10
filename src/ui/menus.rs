@@ -764,7 +764,7 @@ impl App {
         ui.separator();
         ui.add_enabled_ui(work, |ui| {
             ui.menu_button(tr("Import"), |ui| {
-                if entry(ui, "Import Shapes (SVG, DXF)...", true, Some(keys.text(Action::Import))) {
+                if entry(ui, "Import any file...", true, Some(keys.text(Action::Import))) {
                     self.dialog_import();
                 }
                 if entry(ui, "Import Bitmap / Trace...", true, None) {

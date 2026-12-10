@@ -122,6 +122,8 @@ mod help;
 mod history;
 #[path = "ui/icons.rs"]
 mod icons;
+#[path = "ui/importing.rs"]
+mod importing;
 #[path = "ui/inlay.rs"]
 mod inlay;
 #[path = "ui/inspector.rs"]

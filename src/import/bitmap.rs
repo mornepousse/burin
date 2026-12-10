@@ -306,6 +306,8 @@ pub struct PicturesState {
     pub pixels: std::collections::HashMap<String, crate::bitmap::Image>,
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     pub missing: std::collections::HashSet<String>,
+    /// A picture being chosen in the web version goes on the drawing.
+    pub placing: bool,
     pub active: usize,
     pub trace_preview: Arc<Vec<Path>>,
 }
@@ -316,6 +318,7 @@ impl Default for PicturesState {
             pixels: std::collections::HashMap::new(),
             textures: std::collections::HashMap::new(),
             missing: std::collections::HashSet::new(),
+            placing: false,
             active: 0,
             trace_preview: Arc::new(Vec::new()),
         }
@@ -472,9 +475,8 @@ impl App {
             }
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new()
-                        .add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"])
-                        .pick_file()
+                    if let Some(path) =
+                        crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
                     {
                         if let Err(e) = self.import_bitmap(&path) {
                             self.message = Some(e);

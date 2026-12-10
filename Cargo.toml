@@ -10,7 +10,7 @@ egui = "0.37"
 ab_glyph = "0.2"
 epaint_default_fonts = "0.37"
 png = "0.18"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 roxmltree = "0.21"

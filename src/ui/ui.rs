@@ -1556,27 +1556,6 @@ impl App {
         }
     }
 
-    pub fn dialog_import(&mut self) {
-        let Some(path) = crate::platform::FileDialog::new()
-            .add_filter(
-                crate::i18n::tr("Drawing or 3D clipart"),
-                &[
-                    &["svg", "dxf", "pdf", "ai", "eps", crate::modeltools::CLIP3D_EXTENSION][..],
-                    crate::pcbin::DRILL_ENDINGS,
-                    crate::pcbin::GERBER_ENDINGS,
-                ]
-                .concat(),
-            )
-            .pick_file()
-        else {
-            return;
-        };
-        let clip = path.extension().is_some_and(|e| e.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION));
-        if let Err(why) = if clip { self.import_3d_clipart(&path) } else { self.import_drawing(&path) } {
-            self.message = Some(why);
-        }
-    }
-
     /// Adds the shapes of a drawing (DXF, SVG, PDF, AI, EPS) or a circuit board's drill or Gerber
     /// file to the job, selected.
     pub fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
@@ -2567,7 +2546,7 @@ impl App {
         }
         if room >= 6.0 * ICON + 2.0 * DIVIDER {
             divider(ui);
-            if icon_button(ui, Icon::Import, crate::i18n::tr("Import shapes"), true, false).clicked() {
+            if icon_button(ui, Icon::Import, crate::i18n::tr("Import a file: drawing, picture or 3D model"), true, false).clicked() {
                 self.dialog_import();
             }
             if icon_button(ui, Icon::Export, crate::i18n::tr("Export shapes"), true, false).clicked() {

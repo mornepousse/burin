@@ -1,0 +1,110 @@
+//! Bringing files into the job: whatever they are, from one button or dropped on the window.
+
+use crate::app::{App, LeftForm};
+use crate::i18n::tr;
+use std::path::{Path, PathBuf};
+
+/// The pictures Burin reads, by the ends of their names.
+pub const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
+/// The drawings, circuit boards apart.
+pub const DRAWINGS: [&str; 5] = ["svg", "dxf", "pdf", "ai", "eps"];
+/// The 3D models.
+pub const MODELS: [&str; 2] = ["stl", "obj"];
+/// Toolpaths made by other programs.
+const TOOLPATHS: [&str; 6] = ["nc", "gcode", "ngc", "tap", "txt", "cnc"];
+
+/// The end of a file's name, in small letters.
+pub fn ending(path: &Path) -> String {
+    path.extension().map_or(String::new(), |e| e.to_string_lossy().to_ascii_lowercase())
+}
+
+impl App {
+    /// The one import button: any file Burin reads, several at once.
+    pub fn dialog_import(&mut self) {
+        let boards = [crate::pcbin::DRILL_ENDINGS, crate::pcbin::GERBER_ENDINGS].concat();
+        let clip = [crate::modeltools::CLIP3D_EXTENSION];
+        let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
+        let drawings = [&DRAWINGS[..], &boards].concat();
+        let models = [&MODELS[..], &clip].concat();
+        // In the web version the file comes back through `open_picked`, a moment later.
+        self.pictures.placing = true;
+        let Some(files) = crate::platform::FileDialog::new()
+            .add_filter(tr("All that can be imported"), &all)
+            .add_filter(tr("Drawings"), &drawings)
+            .add_filter(tr("Pictures"), &PICTURES)
+            .add_filter(tr("3D models"), &models)
+            .pick_files()
+        else {
+            return;
+        };
+        self.pictures.placing = false;
+        self.import_files(&files);
+    }
+
+    /// Brings files into the job, one after the other. What's wrong with any of them is said.
+    pub fn import_files(&mut self, files: &[PathBuf]) {
+        let mut wrong: Vec<String> = Vec::new();
+        for path in files {
+            if let Err(why) = self.import_file(path) {
+                if !wrong.contains(&why) {
+                    wrong.push(why);
+                }
+            }
+        }
+        if !wrong.is_empty() {
+            self.message = Some(wrong.join("\n\n"));
+        }
+    }
+
+    /// Brings one file into the job: shapes, a picture on the drawing, a 3D model, 3D clipart, or the
+    /// toolpaths of another program.
+    pub fn import_file(&mut self, path: &Path) -> Result<(), String> {
+        let end = ending(path);
+        let end = end.as_str();
+        let name = || path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
+        if DRAWINGS.contains(&end) || crate::pcbin::is_board_file(&format!("x.{end}")) {
+            self.import_drawing(path)
+        } else if PICTURES.contains(&end) {
+            self.import_bitmap(path).map_err(|why| format!("{} : {why}", name()))
+        } else if MODELS.contains(&end) {
+            self.open_model_file(path)
+        } else if end == crate::modeltools::CLIP3D_EXTENSION {
+            self.import_3d_clipart(path)
+        } else if TOOLPATHS.contains(&end) {
+            let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
+            self.import_toolpath(&name(), &String::from_utf8_lossy(&bytes))
+        } else {
+            Err(tf!("Burin can't import {}.", name()))
+        }
+    }
+
+    /// A file chosen in the web version's picker, or dropped on its page: opened by what kind it is,
+    /// as the menu that asked for it would have.
+    pub(crate) fn open_picked(&mut self, path: PathBuf) {
+        let end = ending(&path);
+        let placing = std::mem::take(&mut self.pictures.placing);
+        let result = match end.as_str() {
+            "burin" | "crv3d" | "crv" => {
+                self.recent_wanted = Some(path);
+                self.leave_for(crate::app::Leave::Recent);
+                Ok(())
+            }
+            // Unless it was asked for on the drawing, a picture becomes a relief.
+            e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => match crate::bitmap::Image::load(&path) {
+                Ok(img) => {
+                    self.open_relief_picture(crate::relief_import::short_name(&path), &img);
+                    Ok(())
+                }
+                Err(why) => Err(why),
+            },
+            "pp" => {
+                self.report_loaded_posts(vec![path]);
+                Ok(())
+            }
+            _ => self.import_file(&path),
+        };
+        if let Err(why) = result {
+            self.message = Some(why);
+        }
+    }
+}

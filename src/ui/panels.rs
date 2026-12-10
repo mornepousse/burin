@@ -3943,7 +3943,7 @@ impl App {
         );
         if place.clicked() {
             if let Some(path) =
-                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png", "jpg", "jpeg", "bmp"]).pick_file()
+                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
             {
                 match self.import_bitmap(&path) {
                     Ok(()) => {
