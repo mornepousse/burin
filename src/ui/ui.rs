@@ -4845,6 +4845,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             return;
         }
         self.doc.active_face = face;
+        if self.doc.components.iter().any(|c| c.face.is_some()) {
+            self.model_dirty = true;
+            self.selected_comp = self.selected_comp.filter(|i| self.doc.components.get(*i).is_some_and(|c| self.doc.component_on_side(c)));
+        }
         self.selected.clear();
         self.handles_on = None;
         self.selected_tp = None;
@@ -4870,6 +4874,10 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         for t in self.doc.toolpaths.iter_mut().filter(|t| swaps(t.sheet)) {
             t.face = 1 - t.face.min(1);
         }
+        for c in &mut self.doc.components {
+            c.face = c.face.map(|f| 1 - f.min(1));
+        }
+        self.model_dirty = true;
         self.selected.clear();
         self.handles_on = None;
         self.selected_tp = None;

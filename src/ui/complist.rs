@@ -21,6 +21,10 @@ enum Wanted {
     Edit(usize),
     Copy(usize),
     Below(usize),
+    /// Copied to the other face of a two-sided job.
+    OtherFace(usize),
+    /// On the face worked on only, or on both.
+    Face(usize, bool),
     Bake(usize),
     Outline(usize),
     Delete(usize),
@@ -44,12 +48,12 @@ enum LevelWish {
 impl Doc {
     /// The model's heights, as everything in it makes them; none without anything shown.
     pub fn model_heights(&self, points: usize) -> Option<Grid> {
-        levels::compose(&self.components, &self.levels, self.job.width, self.job.height, points)
+        self.model_heights_on(self.active_face, points)
     }
 
     /// Whether a component is part of the model: shown, on a level that's shown.
     pub fn is_in_model(&self, c: &crate::relief::Component) -> bool {
-        levels::is_shown(c, &self.levels)
+        levels::is_shown(c, &self.levels) && self.component_on_side(c)
     }
 
     /// Components just made go on the level in use.
@@ -129,6 +133,8 @@ impl App {
                 self.open_shape_form(Some(i));
             }
             Some(Wanted::Copy(i)) => self.copy_component(i),
+            Some(Wanted::OtherFace(i)) => self.copy_component_to_other_face(i),
+            Some(Wanted::Face(i, only)) => self.put_component_on_face(i, only),
             Some(Wanted::Below(i)) => {
                 self.selected_comp = Some(i);
                 self.open_replace_below();
@@ -152,7 +158,12 @@ impl App {
 
     /// One component's line in the list, on level `k`.
     fn component_row(&mut self, ui: &mut Ui, i: usize, k: usize, wanted: &mut Option<Wanted>) {
+        // What's on the other face only is listed there.
+        if !self.doc.component_on_side(&self.doc.components[i]) {
+            return;
+        }
         let chosen = self.selected_comp == Some(i);
+        let (two, here) = (self.doc.job.two_sided, self.doc.components[i].face.is_some());
         let row = ui
             .horizontal(|ui| {
                 if !self.doc.levels.is_empty() {
@@ -179,6 +190,16 @@ impl App {
                     ] {
                         if pictured_row(ui, icon, label, String::new(), true) {
                             *wanted = Some(wish);
+                        }
+                    }
+                    if two {
+                        ui.separator();
+                        if pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), true) {
+                            *wanted = Some(Wanted::OtherFace(i));
+                        }
+                        let label = if here { tr("Put on both faces") } else { tr("Keep on this face only") };
+                        if pictured_row(ui, Icon::SideTop, label, String::new(), true) {
+                            *wanted = Some(Wanted::Face(i, !here));
                         }
                     }
                 });

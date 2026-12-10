@@ -651,6 +651,46 @@ fn a_two_sided_job_keeps_each_side_apart() {
     assert!(h.state().doc.vectors.iter().all(|v| h.state().doc.shows(v)));
 }
 
+/// Copied to the other face, shapes and 3D shapes lie right through the material from where they
+/// were, and 3D shapes on one face only make that face's model.
+#[test]
+fn what_is_copied_to_the_other_face_lies_behind() {
+    let mut h = two_components();
+    h.state_mut().doc.job.two_sided = true;
+    h.state_mut().doc.job.flip_around_y = true;
+    let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([2.0, 3.0], 1.0))], Prim::Free);
+    h.state_mut().selected = vec![id];
+    h.state_mut().copy_to_other_face();
+    let copy = h.state().doc.vectors.last().unwrap();
+    let (lo, hi) = crate::geom::bbox(&copy.paths).unwrap();
+    assert_eq!((copy.face, copy.id == id), (1, false));
+    assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-6 && ((lo[1] + hi[1]) / 2.0 - 3.0).abs() < 1e-6);
+    let at = |h: &mut Harness<'static, App>, x: f64| {
+        h.state_mut().refresh_model();
+        h.state().model.as_ref().unwrap().sample(x, 5.0)
+    };
+    // Block 1 stands at 7: its copy at 3 underneath, where block 0 is too, being on both.
+    h.state_mut().copy_component_to_other_face(1);
+    assert!((at(&mut h, 3.0) - 0.2).abs() < 1e-3 && (at(&mut h, 7.0) - 0.3).abs() < 1e-3);
+    h.state_mut().set_active_face(1);
+    assert!((at(&mut h, 3.0) - 0.5).abs() < 1e-3 && at(&mut h, 7.0) == 0.0);
+    h.state_mut().put_component_on_face(0, true);
+    h.state_mut().set_active_face(0);
+    assert!(at(&mut h, 3.0) == 0.0 && (at(&mut h, 7.0) - 0.3).abs() < 1e-3);
+    // A 3D shape with heights of its own is turned over the same way.
+    let a = h.state_mut();
+    a.selected_comp = Some(1);
+    a.bake_component();
+    a.copy_component_to_other_face(1);
+    a.doc.components[2].visible = false;
+    a.set_active_face(1);
+    assert!((at(&mut h, 3.0) - 0.5).abs() < 1e-3 && at(&mut h, 7.0) == 0.0);
+    // A one-sided job has them all.
+    h.state_mut().doc.job.two_sided = false;
+    h.state_mut().model_dirty = true;
+    assert!((at(&mut h, 7.0) - 0.3).abs() < 1e-3);
+}
+
 /// Preview All Sides: the bottom side's toolpaths cut their side of the same block, turned over
 /// the way the job flips, and where the two sides' cuts meet the material is gone.
 #[test]

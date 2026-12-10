@@ -53,6 +53,8 @@ inside them, fade or tilt to one side, and are pulled by handles in the 3D view.
 different thicknesses, and what lies under a height in a component replaced.
 Sculpting has ready-made brushes and your own, brushes in the shape of a component, pictures shown over the model to
 follow, and can work on the whole model at once.
+On a two-sided job, shapes and 3D shapes are copied to the other face from their right-click menus, in the drawing as in
+the 3D view, and a 3D shape can be on one face only.
 
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.

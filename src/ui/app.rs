@@ -679,7 +679,7 @@ impl Doc {
 
     /// The oldest format that reads this project right.
     fn format(&self) -> u32 {
-        1 + u32::from(!self.levels.is_empty() || self.components.iter().any(|c| c.shaping.is_some()))
+        1 + u32::from(!self.levels.is_empty() || self.components.iter().any(|c| c.shaping.is_some() || c.face.is_some()))
     }
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.

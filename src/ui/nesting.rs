@@ -239,15 +239,6 @@ impl App {
         out
     }
 
-    /// Where a place on one face of the job is on its other face.
-    fn through(&self, p: P) -> P {
-        if self.doc.job.flip_around_y {
-            [self.doc.job.width - p[0], p[1]]
-        } else {
-            [p[0], self.doc.job.height - p[1]]
-        }
-    }
-
     /// Moves a part, and what goes along with it.
     fn shift_part(&mut self, ids: &[u64], company: &Company, dx: f64, dy: f64) {
         self.translate_ids(ids, dx, dy);

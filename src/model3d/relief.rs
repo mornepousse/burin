@@ -80,6 +80,9 @@ pub struct Component {
     /// The level of the model it's on (levels.rs): none yet when it has just been made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u64>,
+    /// The face of a two-sided job it's on; none, it's on both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face: Option<u8>,
     /// What's done to its shape beyond its profile (shaping.rs).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shaping: Option<Box<crate::shaping::Shaping>>,
@@ -98,6 +101,7 @@ impl Default for Component {
             surface: None,
             whole: false,
             level: None,
+            face: None,
             shaping: None,
         }
     }

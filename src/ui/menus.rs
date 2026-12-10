@@ -376,10 +376,17 @@ impl App {
         row(ui, Icon::FlipAroundX, Action::MirrorY, some);
         row(ui, Icon::Rotate, Action::TurnLeft, some);
         row(ui, Icon::Rotate, Action::TurnRight, some);
+        let mut to_other = false;
+        if self.doc.job.two_sided {
+            to_other = pictured_row(ui, Icon::SideBottom, tr("Copy to the other face"), String::new(), some);
+        }
         let mut convert = false;
         if self.chosen_vectors().any(|v| matches!(v.prim, Prim::Text { .. })) {
             ui.separator();
             convert = entry(ui, "Convert Text to Curves", true, None);
+        }
+        if to_other {
+            self.copy_to_other_face();
         }
         if convert {
             self.text_to_curves();
@@ -966,6 +973,9 @@ impl App {
             Some(format!("\n{}", tr("What is on the top goes to the bottom, and the other way round."))),
         ) {
             self.swap_faces();
+        }
+        if entry(ui, "Copy to the other face", self.doc.job.two_sided && some, None) {
+            self.copy_to_other_face();
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
             self.start_xform(Xform::Move);

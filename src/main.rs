@@ -104,6 +104,8 @@ mod distort;
 mod draw3d;
 #[path = "ui/edit.rs"]
 mod edit;
+#[path = "ui/faces.rs"]
+mod faces;
 #[path = "ui/feedback.rs"]
 mod feedback;
 #[path = "ui/filletmarks.rs"]

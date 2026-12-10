@@ -77,10 +77,11 @@ impl App {
             JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness },
         );
         let needs_model = tasks.iter().any(|(_, op)| op.kind.uses_model() || op.project || op.photo.as_ref().is_some_and(|p| p.from_model));
+        let mut model = self.face_models(&tasks, &finish);
         if !background || tasks.is_empty() {
             let mut results = Vec::with_capacity(tasks.len());
             for (at, op) in tasks {
-                let made = toolpath::generate(&op, machine, &job, self.model.as_ref());
+                let made = toolpath::generate(&op, machine, &job, model.of(at));
                 results.push((at, op, made));
             }
             return self.finish_tasks(results, finish, false);
@@ -88,7 +89,9 @@ impl App {
         let (send, messages) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let total = tasks.len();
-        let model = if needs_model { self.model.clone() } else { None };
+        if !needs_model {
+            model = Default::default();
+        }
         let stopped = stop.clone();
         let names = tasks.first().map_or(String::new(), |(_, op)| op.name.clone());
         if self.one_thread {
@@ -100,7 +103,7 @@ impl App {
                 if stopped.load(Ordering::Relaxed) {
                     return false;
                 }
-                let made = toolpath::generate(&op, machine, &job, model.as_ref());
+                let made = toolpath::generate(&op, machine, &job, model.of(at));
                 if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
                     return false;
                 }
@@ -135,7 +138,7 @@ impl App {
                             if stopped.load(Ordering::Relaxed) || send.send(Message::Starting(op.name.clone())).is_err() {
                                 return;
                             }
-                            let made = toolpath::generate(&op, machine, &job, model.as_ref());
+                            let made = toolpath::generate(&op, machine, &job, model.of(at));
                             if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
                                 return;
                             }
