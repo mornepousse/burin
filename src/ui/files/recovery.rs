@@ -20,6 +20,17 @@ pub struct Found {
     pub saved_at: String,
 }
 
+/// The copy of unsaved work, kept in case Burin stops by itself.
+#[derive(Default)]
+pub struct RecoveryState {
+    pub found: Option<crate::ui::files::recovery::Found>,
+    pub at: Option<crate::platform::Instant>,
+    pub every: Option<u64>,
+    pub written: bool,
+    /// The person put off deciding about the last copy: it stays as it is for next time.
+    pub left: bool,
+}
+
 pub fn find(data: &Path) -> Option<Found> {
     let file = data.join(COPY);
     let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
@@ -43,17 +54,6 @@ pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), Strin
     std::fs::rename(&beside, data.join(COPY)).map_err(|e| e.to_string())?;
     crate::platform::write(data.join(WHERE_IT_WAS), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
         .map_err(|e| e.to_string())
-}
-
-/// The copy of unsaved work, kept in case Burin stops by itself.
-#[derive(Default)]
-pub struct RecoveryState {
-    pub found: Option<crate::ui::files::recovery::Found>,
-    pub at: Option<crate::platform::Instant>,
-    pub every: Option<u64>,
-    pub written: bool,
-    /// The person put off deciding about the last copy: it stays as it is for next time.
-    pub left: bool,
 }
 
 impl App {

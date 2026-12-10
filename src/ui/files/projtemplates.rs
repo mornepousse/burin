@@ -36,35 +36,6 @@ pub struct TemplateState {
     sizes: Option<Vec<SheetSize>>,
 }
 
-/// Sizes boards are often sold or cut in, across then up.
-fn common_sizes(units: Units) -> &'static [(f64, f64)] {
-    match units {
-        Units::Mm => &[
-            (300.0, 200.0),
-            (400.0, 300.0),
-            (600.0, 400.0),
-            (610.0, 610.0),
-            (800.0, 600.0),
-            (1220.0, 610.0),
-            (1220.0, 1220.0),
-            (2440.0, 1220.0),
-            (2500.0, 1250.0),
-            (3000.0, 1500.0),
-        ],
-        Units::Inches => {
-            &[(12.0, 8.0), (12.0, 12.0), (24.0, 12.0), (24.0, 24.0), (36.0, 24.0), (48.0, 24.0), (48.0, 48.0), (96.0, 48.0), (120.0, 60.0)]
-        }
-    }
-}
-
-/// Where the templates are kept: none in a browser, which has no folders.
-fn folder() -> Option<PathBuf> {
-    if crate::platform::WEB {
-        return None;
-    }
-    crate::ui::settings::folder().map(|f| f.join("templates"))
-}
-
 /// The templates kept, by name.
 pub(crate) fn templates() -> Vec<PathBuf> {
     let Some(entries) = folder().and_then(|f| std::fs::read_dir(f).ok()) else { return Vec::new() };
@@ -72,17 +43,6 @@ pub(crate) fn templates() -> Vec<PathBuf> {
         entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("burin"))).collect();
     found.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
     found
-}
-
-/// The file a template of this name is kept in: letters no file name can hold are left out.
-fn place(name: &str) -> Option<PathBuf> {
-    let clean: String = name.chars().filter(|c| !c.is_control() && !r#"/\:*?"<>|"#.contains(*c)).collect();
-    let clean = clean.trim().trim_matches('.').trim();
-    (!clean.is_empty()).then(|| folder().map(|f| f.join(format!("{clean}.burin"))))?
-}
-
-fn title(path: &Path) -> String {
-    path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
 }
 
 impl App {
@@ -265,6 +225,46 @@ impl App {
         job.thickness = t.unwrap_or(job.thickness);
         true
     }
+}
+
+/// Sizes boards are often sold or cut in, across then up.
+fn common_sizes(units: Units) -> &'static [(f64, f64)] {
+    match units {
+        Units::Mm => &[
+            (300.0, 200.0),
+            (400.0, 300.0),
+            (600.0, 400.0),
+            (610.0, 610.0),
+            (800.0, 600.0),
+            (1220.0, 610.0),
+            (1220.0, 1220.0),
+            (2440.0, 1220.0),
+            (2500.0, 1250.0),
+            (3000.0, 1500.0),
+        ],
+        Units::Inches => {
+            &[(12.0, 8.0), (12.0, 12.0), (24.0, 12.0), (24.0, 24.0), (36.0, 24.0), (48.0, 24.0), (48.0, 48.0), (96.0, 48.0), (120.0, 60.0)]
+        }
+    }
+}
+
+/// Where the templates are kept: none in a browser, which has no folders.
+fn folder() -> Option<PathBuf> {
+    if crate::platform::WEB {
+        return None;
+    }
+    crate::ui::settings::folder().map(|f| f.join("templates"))
+}
+
+/// The file a template of this name is kept in: letters no file name can hold are left out.
+fn place(name: &str) -> Option<PathBuf> {
+    let clean: String = name.chars().filter(|c| !c.is_control() && !r#"/\:*?"<>|"#.contains(*c)).collect();
+    let clean = clean.trim().trim_matches('.').trim();
+    (!clean.is_empty()).then(|| folder().map(|f| f.join(format!("{clean}.burin"))))?
+}
+
+fn title(path: &Path) -> String {
+    path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
 }
 
 /// A size in the menu: a board drawn to scale (its sides in millimetres), then what it measures.

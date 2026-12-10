@@ -57,21 +57,6 @@ pub struct PrintSetup {
     pub fit: bool,
 }
 
-impl Default for PrintSetup {
-    fn default() -> Self {
-        PrintSetup { paper: Paper::JobSize, landscape: false, fit: false }
-    }
-}
-
-/// How the drawing goes on the paper: the page size, its scale, and how many pages across and up.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Layout {
-    pub page: [f64; 2],
-    pub scale: f64,
-    pub across: usize,
-    pub up: usize,
-}
-
 impl PrintSetup {
     /// For a job of `size` points.
     pub fn layout(&self, size: [f64; 2]) -> Layout {
@@ -90,9 +75,19 @@ impl PrintSetup {
     }
 }
 
-fn num(v: f64) -> String {
-    let text = format!("{v:.4}");
-    text.trim_end_matches('0').trim_end_matches('.').to_string()
+impl Default for PrintSetup {
+    fn default() -> Self {
+        PrintSetup { paper: Paper::JobSize, landscape: false, fit: false }
+    }
+}
+
+/// How the drawing goes on the paper: the page size, its scale, and how many pages across and up.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layout {
+    pub page: [f64; 2],
+    pub scale: f64,
+    pub across: usize,
+    pub up: usize,
 }
 
 /// The drawing as a PDF on the paper chosen. `size` is the job's width and height in its units, and
@@ -179,17 +174,6 @@ pub fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSe
     out.into_bytes()
 }
 
-/// Text for a PDF string: plain letters only, as the standard font has no others.
-fn pdf_text(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            '(' | ')' | '\\' => format!("\\{c}"),
-            c if c.is_ascii() && !c.is_control() => c.to_string(),
-            _ => "?".into(),
-        })
-        .collect()
-}
-
 impl App {
     pub(crate) fn print_setup_window(&mut self, ctx: &egui::Context) {
         if !self.print_setup_open {
@@ -251,6 +235,22 @@ impl App {
             self.print_setup_open = false;
         }
     }
+}
+
+fn num(v: f64) -> String {
+    let text = format!("{v:.4}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// Text for a PDF string: plain letters only, as the standard font has no others.
+fn pdf_text(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            '(' | ')' | '\\' => format!("\\{c}"),
+            c if c.is_ascii() && !c.is_control() => c.to_string(),
+            _ => "?".into(),
+        })
+        .collect()
 }
 
 #[cfg(test)]

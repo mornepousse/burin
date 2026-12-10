@@ -30,6 +30,14 @@ impl Default for Settings {
     }
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct Version {
+    pub file: PathBuf,
+    /// Seconds since 1970, universal time, from its name.
+    pub time: u64,
+    pub size: u64,
+}
+
 pub fn load_settings() -> Settings {
     let text = crate::ui::settings::read("backups.txt").unwrap_or_default();
     let mut s = Settings::default();
@@ -47,41 +55,9 @@ pub fn save_settings(s: Settings) {
     crate::ui::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Version {
-    pub file: PathBuf,
-    /// Seconds since 1970, universal time, from its name.
-    pub time: u64,
-    pub size: u64,
-}
-
 pub fn folder_for(project: &Path) -> PathBuf {
     let stem = project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string());
     project.with_file_name(format!("{stem}-backups"))
-}
-
-fn stem_of(project: &Path) -> String {
-    project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string())
-}
-
-/// `2026-11-07 090512` back to seconds, from the end of a version's name.
-fn time_in_name(name: &str) -> Option<u64> {
-    let tail = name.get(name.len().checked_sub(17)?..)?;
-    let (date, clock) = tail.split_once(' ')?;
-    let mut d = date.split('-').map(|p| p.parse::<i64>());
-    let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
-    if clock.len() != 6 || !(1..=12).contains(&m) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let (h, min, s) = (clock[0..2].parse::<u64>().ok()?, clock[2..4].parse::<u64>().ok()?, clock[4..6].parse::<u64>().ok()?);
-    // Days from a date, the other way round from `crash::stamp`.
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let year_of_era = y - era * 400;
-    let day_of_year = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    let days = era * 146097 + day_of_era - 719468;
-    Some(u64::try_from(days).ok()? * DAY + h * 3600 + min * 60 + s)
 }
 
 pub fn name_at(stem: &str, time: u64) -> String {
@@ -277,6 +253,30 @@ impl App {
             }
         }
     }
+}
+
+fn stem_of(project: &Path) -> String {
+    project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string())
+}
+
+/// `2026-11-07 090512` back to seconds, from the end of a version's name.
+fn time_in_name(name: &str) -> Option<u64> {
+    let tail = name.get(name.len().checked_sub(17)?..)?;
+    let (date, clock) = tail.split_once(' ')?;
+    let mut d = date.split('-').map(|p| p.parse::<i64>());
+    let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
+    if clock.len() != 6 || !(1..=12).contains(&m) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let (h, min, s) = (clock[0..2].parse::<u64>().ok()?, clock[2..4].parse::<u64>().ok()?, clock[4..6].parse::<u64>().ok()?);
+    // Days from a date, the other way round from `crash::stamp`.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let year_of_era = y - era * 400;
+    let day_of_year = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146097 + day_of_era - 719468;
+    Some(u64::try_from(days).ok()? * DAY + h * 3600 + min * 60 + s)
 }
 
 #[cfg(test)]

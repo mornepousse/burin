@@ -1,11 +1,23 @@
 //! Undo and redo, new, open and save a project (including reading a saved project file back into a document), the sample project, and the helpers that turn saved toolpaths back into this program's types.
 
+use crate::arcs::Step;
 use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path, P};
 use crate::model3d::relief::{self, Combine, Profile};
 use crate::ui::app::*;
 use std::path::PathBuf;
 use std::sync::Arc;
+
+/// For a start corner counted along the rows of the box, top to bottom, its place going round
+/// the box from the top left (place numbers, no unit).
+const ROUND_THE_BOX: [u8; 8] = [0, 1, 2, 7, 3, 6, 5, 4];
+
+/// How much further than the tool's radius, allowance and lead a saved contour may run from its
+/// shapes and still count as made from them. The contours seen made from other shapes ran 60 mm
+/// and more from theirs.
+const FOLLOW_SLACK: f64 = 2.0;
+
+type Sides = Vec<([f64; 2], [f64; 2])>;
 
 impl App {
     pub fn checkpoint(&mut self) {
@@ -550,6 +562,58 @@ impl App {
     }
 }
 
+/// Whether every cutting move stays within `reach` of these shapes: false for moves made from
+/// other shapes than these (a drawing changed after it was calculated).
+pub(crate) fn kept_moves_follow(paths: &[Path], moves: &[Move], reach: f64) -> bool {
+    // Only a cut that closes on itself, as a contour round a shape does, says which shapes it was
+    // made from; an open stretch of cut can't be told apart from part of one.
+    let mut closes = false;
+    let mut start: Option<[f64; 3]> = None;
+    for w in moves.windows(2) {
+        if w[1].rapid {
+            start = None;
+            continue;
+        }
+        let s = *start.get_or_insert(w[0].p);
+        if (w[1].p[0] - s[0]).hypot(w[1].p[1] - s[1]) < 0.01 && (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) > 0.0 {
+            closes = true;
+            break;
+        }
+    }
+    if !closes {
+        return true;
+    }
+    let cell = reach.max(1.0) * 2.0;
+    let key = |q: [f64; 2]| ((q[0] / cell).floor() as i64, (q[1] / cell).floor() as i64);
+    // The shapes' sides, by the squares of a grid they come near.
+    let mut grid: std::collections::HashMap<(i64, i64), Sides> = std::collections::HashMap::new();
+    for (a, b) in paths.iter().flat_map(|p| p.segments()) {
+        let (ka, kb) = (key([a[0].min(b[0]) - reach, a[1].min(b[1]) - reach]), key([a[0].max(b[0]) + reach, a[1].max(b[1]) + reach]));
+        if (kb.0 - ka.0 + 1) * (kb.1 - ka.1 + 1) > 1 << 16 {
+            // Too long a side to file this way: the cut is taken as following it.
+            return true;
+        }
+        for x in ka.0..=kb.0 {
+            for y in ka.1..=kb.1 {
+                grid.entry((x, y)).or_default().push((a, b));
+            }
+        }
+    }
+    let reach2 = reach * reach;
+    let near = |q: [f64; 2]| grid.get(&key(q)).is_some_and(|sides| sides.iter().any(|(a, b)| crate::geom::dist2_seg(q, *a, *b) <= reach2));
+    // Every cutting move, all along it: a contour made from these shapes never strays further
+    // than the tool's radius, its allowance and its lead. Places too narrow for the tool aren't
+    // cut at all, so they don't count against it.
+    moves.windows(2).filter(|w| !w[1].rapid).all(|w| {
+        let (a, b) = ([w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]);
+        let steps = ((b[0] - a[0]).hypot(b[1] - a[1]) / reach).ceil().clamp(1.0, 10_000.0) as usize;
+        (0..=steps).all(|k| {
+            let t = k as f64 / steps as f64;
+            near([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+        })
+    })
+}
+
 /// The tool a saved toolpath used, in a form this program knows.
 fn saved_tool(saved: &crate::model3d::crv3d::SavedToolpath) -> Tool {
     let mut tool =
@@ -607,67 +671,8 @@ fn saved_tool(saved: &crate::model3d::crv3d::SavedToolpath) -> Tool {
     tool
 }
 
-/// How much further than the tool's radius, allowance and lead a saved contour may run from its
-/// shapes and still count as made from them. The contours seen made from other shapes ran 60 mm
-/// and more from theirs.
-const FOLLOW_SLACK: f64 = 2.0;
-
-/// Whether every cutting move stays within `reach` of these shapes: false for moves made from
-/// other shapes than these (a drawing changed after it was calculated).
-pub(crate) fn kept_moves_follow(paths: &[Path], moves: &[Move], reach: f64) -> bool {
-    // Only a cut that closes on itself, as a contour round a shape does, says which shapes it was
-    // made from; an open stretch of cut can't be told apart from part of one.
-    let mut closes = false;
-    let mut start: Option<[f64; 3]> = None;
-    for w in moves.windows(2) {
-        if w[1].rapid {
-            start = None;
-            continue;
-        }
-        let s = *start.get_or_insert(w[0].p);
-        if (w[1].p[0] - s[0]).hypot(w[1].p[1] - s[1]) < 0.01 && (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) > 0.0 {
-            closes = true;
-            break;
-        }
-    }
-    if !closes {
-        return true;
-    }
-    let cell = reach.max(1.0) * 2.0;
-    let key = |q: [f64; 2]| ((q[0] / cell).floor() as i64, (q[1] / cell).floor() as i64);
-    // The shapes' sides, by the squares of a grid they come near.
-    type Sides = Vec<([f64; 2], [f64; 2])>;
-    let mut grid: std::collections::HashMap<(i64, i64), Sides> = std::collections::HashMap::new();
-    for (a, b) in paths.iter().flat_map(|p| p.segments()) {
-        let (ka, kb) = (key([a[0].min(b[0]) - reach, a[1].min(b[1]) - reach]), key([a[0].max(b[0]) + reach, a[1].max(b[1]) + reach]));
-        if (kb.0 - ka.0 + 1) * (kb.1 - ka.1 + 1) > 1 << 16 {
-            // Too long a side to file this way: the cut is taken as following it.
-            return true;
-        }
-        for x in ka.0..=kb.0 {
-            for y in ka.1..=kb.1 {
-                grid.entry((x, y)).or_default().push((a, b));
-            }
-        }
-    }
-    let reach2 = reach * reach;
-    let near = |q: [f64; 2]| grid.get(&key(q)).is_some_and(|sides| sides.iter().any(|(a, b)| crate::geom::dist2_seg(q, *a, *b) <= reach2));
-    // Every cutting move, all along it: a contour made from these shapes never strays further
-    // than the tool's radius, its allowance and its lead. Places too narrow for the tool aren't
-    // cut at all, so they don't count against it.
-    moves.windows(2).filter(|w| !w[1].rapid).all(|w| {
-        let (a, b) = ([w[0].p[0], w[0].p[1]], [w[1].p[0], w[1].p[1]]);
-        let steps = ((b[0] - a[0]).hypot(b[1] - a[1]) / reach).ceil().clamp(1.0, 10_000.0) as usize;
-        (0..=steps).all(|k| {
-            let t = k as f64 / steps as f64;
-            near([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
-        })
-    })
-}
-
 /// The same as `fast_descents`, for the list with true arcs.
 fn fast_descent_steps(steps: &[crate::arcs::Step], gap: f64) -> Vec<crate::arcs::Step> {
-    use crate::arcs::Step;
     let mut out = Vec::with_capacity(steps.len() + 8);
     let mut at: Option<[f64; 3]> = None;
     for s in steps {
@@ -766,7 +771,6 @@ fn saved_options(op: &mut Op, o: &crate::model3d::crv3d::SavedOptions) {
         op.start_at = toolpath::StartAt::Keep;
     } else if let Some(place) = o.nearest_start {
         // The file counts along the rows, top to bottom; the form goes round the box from the top left.
-        const ROUND_THE_BOX: [u8; 8] = [0, 1, 2, 7, 3, 6, 5, 4];
         if let Some(spot) = ROUND_THE_BOX.get(place as usize) {
             op.start_at = toolpath::StartAt::Near(*spot);
         }
