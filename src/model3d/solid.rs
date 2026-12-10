@@ -193,42 +193,103 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
     if base.is_empty() {
         return None;
     }
-    // The levels: the top, then each depth something is cut to, deepest last.
+    let levels = cut_levels(removals, thickness);
+    let slabs = slabs_at(&base, removals, &levels, thickness);
+    let faces = welded_faces(slab_faces(&slabs, &levels, bottom), &slabs);
+    let corners = Corners::of(&faces, &slabs);
+    let s = |p: [f64; 3]| [p[0] * scale, p[1] * scale, p[2] * scale];
+    let mut walls: Vec<Vec<[f64; 3]>> = Vec::new();
+    let mut rings: Vec<Ring> = Vec::new();
+    for (j, slab) in slabs.iter().enumerate() {
+        let (top, low) = (levels[j], levels.get(j + 1).copied().unwrap_or(bottom));
+        for ring in slab.iter().flatten().map(|r| corners.refine(r)).filter(|r| r.len() >= 3) {
+            rings.push(Ring { pts: ring.iter().map(|p| [p[0] * scale, p[1] * scale]).collect(), low: low * scale, top: top * scale });
+            for k in 0..ring.len() {
+                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                walls.push(vec![s([a[0], a[1], low]), s([b[0], b[1], low]), s([b[0], b[1], top]), s([a[0], a[1], top])]);
+            }
+        }
+    }
+    let mut flats: Vec<Flat> = Vec::new();
+    for (z, shapes, up) in &faces {
+        for shape in shapes {
+            let loops: Vec<Vec<P>> = shape
+                .iter()
+                .map(|r| corners.refine(r))
+                .filter(|r| r.len() >= 3)
+                .map(|full| {
+                    let full: Vec<P> = full.into_iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
+                    if *up {
+                        full
+                    } else {
+                        full.into_iter().rev().collect()
+                    }
+                })
+                .collect();
+            if !loops.is_empty() {
+                flats.push(Flat { z: z * scale, loops, up: *up });
+            }
+        }
+    }
+    Some(Solid { flats, rings, walls })
+}
+
+/// The levels of a part: the top, then each depth something is cut to, deepest last.
+fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
     let mut levels: Vec<f64> = vec![0.0];
     for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
         levels.push(-r.depth);
     }
     levels.sort_by(|a, b| b.total_cmp(a));
     levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
-    let below = |j: usize| levels.get(j + 1).copied().unwrap_or(bottom);
-    // Each slab: the part less everything cut deeper than its top; each inside the one below.
-    let slabs: Vec<Shapes> = (0..levels.len())
-        .map(|j| {
+    levels
+}
+
+/// One slab per level: the part less everything cut deeper than its top; each inside the one below.
+fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64) -> Vec<Shapes> {
+    levels
+        .iter()
+        .map(|level| {
             let deeper: Vec<Vec<P>> = union_all(
                 removals
                     .iter()
-                    .filter(|r| r.depth > -levels[j] + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
+                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
                     .map(|r| &r.region),
             );
             if deeper.is_empty() {
                 base.clone()
             } else {
-                overlay(&loops_of(&base), &deeper, OverlayRule::Difference)
+                overlay(&loops_of(base), &deeper, OverlayRule::Difference)
             }
         })
-        .collect();
-    // The faces: each slab's top less the slab above it, and the underside.
-    let mut flats: Vec<(f64, Shapes, bool)> = Vec::new();
+        .collect()
+}
+
+/// A flat face before it is cut into loops: its height, its shapes, and whether it faces up.
+type Face = (f64, Shapes, bool);
+
+/// The faces: each slab's top less the slab above it, and the underside.
+fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
+    let mut faces: Vec<Face> = Vec::new();
     for j in 0..slabs.len() {
         let top = if j == 0 { slabs[0].clone() } else { overlay(&loops_of(&slabs[j]), &loops_of(&slabs[j - 1]), OverlayRule::Difference) };
         if !top.is_empty() {
-            flats.push((levels[j], top, true));
+            faces.push((levels[j], top, true));
         }
     }
-    flats.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
-    // Each face's points welded onto the slabs' outline points they stand for: a boolean
-    // operation can round a point one step of the grid the other way, which would leave an edge
-    // matching no wall.
+    faces.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
+    faces
+}
+
+/// A loop's perimeter.
+fn perimeter(l: &[P]) -> f64 {
+    (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum()
+}
+
+/// Each face's points welded onto the slabs' outline points they stand for: a boolean operation
+/// can round a point one step of the grid the other way, which would leave an edge matching no
+/// wall.
+fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
     let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
     let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
     for p in slabs.iter().flatten().flatten().flatten() {
@@ -249,7 +310,19 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
         }
         best.map_or(p, |(_, q)| q)
     };
-    let flats: Vec<(f64, Shapes, bool)> = flats
+    let welded_loop = |l: Vec<P>| -> Vec<P> {
+        let mut out: Vec<P> = Vec::with_capacity(l.len());
+        for p in l.into_iter().map(weld) {
+            if out.last() != Some(&p) {
+                out.push(p);
+            }
+        }
+        while out.len() > 1 && out.first() == out.last() {
+            out.pop();
+        }
+        drop_spikes(out)
+    };
+    faces
         .into_iter()
         .map(|(z, shapes, up)| {
             let shapes: Shapes = shapes
@@ -257,57 +330,66 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
                 .filter_map(|shape| {
                     let loops: Vec<Vec<P>> = shape
                         .into_iter()
-                        .map(|l| {
-                            let mut out: Vec<P> = Vec::with_capacity(l.len());
-                            for p in l.into_iter().map(weld) {
-                                if out.last() != Some(&p) {
-                                    out.push(p);
-                                }
-                            }
-                            while out.len() > 1 && out.first() == out.last() {
-                                out.pop();
-                            }
-                            drop_spikes(out)
-                        })
+                        .map(welded_loop)
                         // A loop narrower on average than a few grid steps is a sliver left
                         // between two edges that are one, not a face.
-                        .filter(|l| {
-                            let perimeter: f64 =
-                                (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-                            l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter.max(crate::geom::NIL) > SNAP * 10.0
-                        })
+                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
                         .collect();
                     (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
                 })
                 .collect();
             (z, shapes, up)
         })
-        .collect();
-    // Every corner of every face and slab, to put the same points on every edge through them.
-    let key = |p: P| ((p[0] / SNAP).round() as i64, (p[1] / SNAP).round() as i64);
-    let mut corners: Vec<P> = Vec::new();
-    let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
-    for p in flats.iter().flat_map(|(_, s, _)| s.iter().flatten().flatten()).chain(slabs.iter().flatten().flatten().flatten()) {
-        if seen.insert(key(*p)) {
-            corners.push(*p);
+        .collect()
+}
+
+/// The place of a point on the grid coordinates are kept on.
+fn snap_key(p: P) -> (i64, i64) {
+    ((p[0] / SNAP).round() as i64, (p[1] / SNAP).round() as i64)
+}
+
+/// Every corner of every face and slab, sorted into square cells, to put the same points on
+/// every edge through them.
+struct Corners {
+    corners: Vec<P>,
+    lo: P,
+    bucket: f64,
+    grid: HashMap<(i64, i64), Vec<usize>>,
+}
+
+impl Corners {
+    fn of(faces: &[Face], slabs: &[Shapes]) -> Corners {
+        let mut corners: Vec<P> = Vec::new();
+        let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
+        for p in faces.iter().flat_map(|(_, s, _)| s.iter().flatten().flatten()).chain(slabs.iter().flatten().flatten().flatten()) {
+            if seen.insert(snap_key(*p)) {
+                corners.push(*p);
+            }
         }
+        let (lo, hi) = corners
+            .iter()
+            .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
+        let bucket = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / (corners.len() as f64).sqrt().max(1.0)).max(SNAP * 100.0);
+        let mut found = Corners { corners, lo, bucket, grid: HashMap::new() };
+        for i in 0..found.corners.len() {
+            let cell = found.cell(found.corners[i]);
+            found.grid.entry(cell).or_default().push(i);
+        }
+        found
     }
-    let (lo, hi) = corners
-        .iter()
-        .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
-    let bucket = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / (corners.len() as f64).sqrt().max(1.0)).max(SNAP * 100.0);
-    let cell = |p: P| (((p[0] - lo[0]) / bucket).floor() as i64, ((p[1] - lo[1]) / bucket).floor() as i64);
-    let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
-    for (i, p) in corners.iter().enumerate() {
-        grid.entry(cell(*p)).or_default().push(i);
+
+    fn cell(&self, p: P) -> (i64, i64) {
+        (((p[0] - self.lo[0]) / self.bucket).floor() as i64, ((p[1] - self.lo[1]) / self.bucket).floor() as i64)
     }
-    let on_edge = |a: P, b: P| -> Vec<P> {
+
+    /// The corners lying on the edge from `a` to `b`, between its ends, in order along it.
+    fn on_edge(&self, a: P, b: P) -> Vec<P> {
         let len2 = (b[0] - a[0]).powi(2) + (b[1] - a[1]).powi(2);
-        let steps = (len2.sqrt() / bucket).ceil() as usize + 1;
+        let steps = (len2.sqrt() / self.bucket).ceil() as usize + 1;
         let mut cells: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
         for k in 0..=steps {
             let t = k as f64 / steps as f64;
-            let c = cell([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+            let c = self.cell([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
             for dx in -1..=1 {
                 for dy in -1..=1 {
                     cells.insert((c.0 + dx, c.1 + dy));
@@ -316,9 +398,9 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
         }
         let mut found: Vec<(f64, P)> = Vec::new();
         for c in cells {
-            for &i in grid.get(&c).into_iter().flatten() {
-                let q = corners[i];
-                if key(q) == key(a) || key(q) == key(b) || dist2_seg(q, a, b) > (SNAP * 3.0).powi(2) {
+            for &i in self.grid.get(&c).into_iter().flatten() {
+                let q = self.corners[i];
+                if snap_key(q) == snap_key(a) || snap_key(q) == snap_key(b) || dist2_seg(q, a, b) > (SNAP * 3.0).powi(2) {
                     continue;
                 }
                 let t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / len2.max(1e-30);
@@ -328,55 +410,21 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
             }
         }
         found.sort_by(|x, y| x.0.total_cmp(&y.0));
-        found.dedup_by(|x, y| key(x.1) == key(y.1));
+        found.dedup_by(|x, y| snap_key(x.1) == snap_key(y.1));
         found.into_iter().map(|(_, q)| q).collect()
-    };
-    // Every outline with the shared points put on its edges, then cleared of the slivers that
-    // can show up only then (a line run out to a point and back past where it started).
-    let refine = |ring: &Vec<P>| -> Vec<P> {
+    }
+
+    /// An outline with the shared points put on its edges, then cleared of the slivers that can
+    /// show up only then (a line run out to a point and back past where it started).
+    fn refine(&self, ring: &[P]) -> Vec<P> {
         let mut full: Vec<P> = Vec::new();
         for k in 0..ring.len() {
             let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
             full.push(a);
-            full.extend(on_edge(a, b));
+            full.extend(self.on_edge(a, b));
         }
         drop_spikes(full)
-    };
-    let s = |p: [f64; 3]| [p[0] * scale, p[1] * scale, p[2] * scale];
-    let mut walls: Vec<Vec<[f64; 3]>> = Vec::new();
-    let mut rings: Vec<Ring> = Vec::new();
-    for (j, slab) in slabs.iter().enumerate() {
-        let (top, low) = (levels[j], below(j));
-        for ring in slab.iter().flatten().map(refine).filter(|r| r.len() >= 3) {
-            rings.push(Ring { pts: ring.iter().map(|p| [p[0] * scale, p[1] * scale]).collect(), low: low * scale, top: top * scale });
-            for k in 0..ring.len() {
-                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                walls.push(vec![s([a[0], a[1], low]), s([b[0], b[1], low]), s([b[0], b[1], top]), s([a[0], a[1], top])]);
-            }
-        }
     }
-    let mut out: Vec<Flat> = Vec::new();
-    for (z, shapes, up) in &flats {
-        for shape in shapes {
-            let loops: Vec<Vec<P>> = shape
-                .iter()
-                .map(refine)
-                .filter(|r| r.len() >= 3)
-                .map(|full| {
-                    let full: Vec<P> = full.into_iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
-                    if *up {
-                        full
-                    } else {
-                        full.into_iter().rev().collect()
-                    }
-                })
-                .collect();
-            if !loops.is_empty() {
-                out.push(Flat { z: z * scale, loops, up: *up });
-            }
-        }
-    }
-    Some(Solid { flats: out, rings, walls })
 }
 
 /// A circle the drawing's points lie on, in millimetres.
