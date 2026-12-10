@@ -101,7 +101,7 @@ pub(super) fn missing_in(doc: &Doc) -> Vec<(String, usize)> {
 
 /// Whether a text is in a font this computer doesn't have, and isn't as Burin's own would draw it.
 pub(super) fn keeps_a_missing_font(v: &Vector) -> bool {
-    if !v.font().is_some_and(|f| !fonts::has_font(f)) {
+    if v.font().is_none_or(fonts::has_font) {
         return false;
     }
     let now = v.on_curve.as_ref().map_or_else(|| v.prim.paths(), |on| on.paths());

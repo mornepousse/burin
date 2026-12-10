@@ -25,7 +25,7 @@ type Loaded = HashMap<(PathBuf, u32, Option<u16>), Arc<FontVec>>;
 /// The fonts this computer has, by family, found once: those installed and those added to Burin.
 pub fn families() -> &'static [Family] {
     let mut kept = FAMILIES.lock().unwrap_or_else(PoisonError::into_inner);
-    *kept.get_or_insert_with(|| {
+    kept.get_or_insert_with(|| {
         let mut folders = if crate::platform::WEB || cfg!(test) { Vec::new() } else { font_folders() };
         folders.extend(ADDED.get().cloned());
         Vec::leak(find_families(&folders))

@@ -11,15 +11,16 @@
 //! come from is in `assets/fonts/single-line/LICENCES.txt`.
 
 use crate::geom::{self, Path, P};
-use ab_glyph::{Font, FontRef};
+use ab_glyph::{Font, FontRef, FontVec};
 pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
 pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
 pub use installed::{add_font, face_of_weight, families, keep_added_fonts_in, Face, Family, BOLD, NORMAL};
 use installed::{loaded, pick_face};
 use kerning::Kerning;
-use outline::outlines;
+use outline::{outlines, FaceToDraw};
 use single_line::single_line;
 pub use single_line::{is_single_line, single_line_font, SingleLineFont, SingleLineKind, SINGLE_LINE};
+use std::sync::Arc;
 pub use text_style::{TextAlign, TextStyle};
 
 mod box_layout;
@@ -86,25 +87,51 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
     if let Some(font) = single_line_font(&style.font) {
         return single_line(text, height, origin, font, style, carets);
     }
-    if let Some(family) = families().iter().find(|f| f.name == style.font) {
-        let weight = Some(style.weight).filter(|w| *w > 0);
-        let picked = match weight {
-            Some(weight) => face_of_weight(family, weight, style.italic),
-            None => pick_face(family, style.bold, style.italic),
-        };
-        if let Some((face, lean)) = picked {
-            if let Some(font) = loaded(&face, weight) {
-                let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, face.index));
-                return outlines(text, height, origin, font.as_ref(), kerning.as_ref(), lean, style, carets);
+    if let Some((font, index, lean)) = computers_font(style) {
+        let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, index));
+        return outlines(text, height, origin, &FaceToDraw { font: font.as_ref(), kerning, lean }, style, carets);
+    }
+    let Some(font) = burins_font() else { return Vec::new() };
+    let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, 0));
+    outlines(text, height, origin, &FaceToDraw { font: &font, kerning, lean: style.italic }, style, carets)
+}
+
+/// The computer's font a style asks for, the number of its face in its file, and whether it is to be
+/// leaned. None when it asks for another kind, or for one the computer doesn't have.
+fn computers_font(style: &TextStyle) -> Option<(Arc<FontVec>, u32, bool)> {
+    let name = style.font.trim_start_matches('@');
+    let family = families().iter().find(|f| f.name == name)?;
+    let weight = Some(style.weight).filter(|w| *w > 0);
+    let (face, lean) = match weight {
+        Some(weight) => face_of_weight(family, weight, style.italic)?,
+        None => pick_face(family, style.bold, style.italic)?,
+    };
+    Some((loaded(&face, weight)?, face.index, lean))
+}
+
+fn burins_font() -> Option<FontRef<'static>> {
+    FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT).ok()
+}
+
+/// The letters of `text` the font it is written in doesn't have, each once: they come out as boxes.
+pub fn letters_missing(text: &str, style: &TextStyle) -> String {
+    // The single-line fonts borrow the letters they lack from each other.
+    if is_single_line(style.font.trim_start_matches('@')) {
+        return String::new();
+    }
+    let lacking = |font: &dyn Fn(char) -> bool| {
+        let mut out = String::new();
+        for ch in text.chars().filter(|c| !c.is_whitespace() && !font(*c)) {
+            if !out.contains(ch) {
+                out.push(ch);
             }
         }
-    }
-    match FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT) {
-        Ok(font) => {
-            let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, 0));
-            outlines(text, height, origin, &font, kerning.as_ref(), style.italic, style, carets)
-        }
-        Err(_) => Vec::new(),
+        out
+    };
+    match (computers_font(style), burins_font()) {
+        (Some((font, ..)), _) => lacking(&|c| font.glyph_id(c).0 != 0),
+        (None, Some(font)) => lacking(&|c| font.glyph_id(c).0 != 0),
+        (None, None) => String::new(),
     }
 }
 

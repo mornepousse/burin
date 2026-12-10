@@ -60,11 +60,7 @@ included.
   stay as they are, with a box to turn it on.
 - Letters that overlap, as in a script, can be joined in one outline while the text can still be
   changed: "Join letters that touch" in its form.
-
-**Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
-scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,
-each name drawn in its font. French accents, œ, « », € and ° work in all of them, the two old ones
-included.
+- A text's form says which of its letters the font doesn't have.
 
 **The window.**
 - The drawing's constraints and dimensions are shown or hidden from the bar above the drawing, beside the shapes and

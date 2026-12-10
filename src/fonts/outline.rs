@@ -14,18 +14,26 @@ struct LineLayout {
     width: f64,
 }
 
+/// A font's face as a text asks for it: with its kerning if it wants it, and leaned when its italic
+/// has to be made.
+pub(super) struct FaceToDraw<'a, F> {
+    pub(super) font: &'a F,
+    pub(super) kerning: Option<Kerning<'a>>,
+    pub(super) lean: bool,
+}
+
 pub(super) fn outlines(
     text: &str,
     height: f64,
     origin: P,
-    font: &impl Font,
-    kerning: Option<&Kerning>,
-    lean: bool,
+    face: &FaceToDraw<impl Font>,
     style: &TextStyle,
     carets: &mut Vec<Caret>,
 ) -> Vec<Path> {
+    let FaceToDraw { font, kerning, lean } = face;
+    let (font, kerning) = (*font, kerning.as_ref());
     let k = height / cap_height(font);
-    let slant = if lean { SLANT } else { 0.0 };
+    let slant = if *lean { SLANT } else { 0.0 };
     let mut paths = Vec::new();
     let mut first = 0;
     for (row, line) in text.split('\n').enumerate() {

@@ -6,6 +6,7 @@ use crate::ui::icons::Icon;
 use crate::ui::illustrations::Pic;
 use ab_glyph::{Font, FontVec, ScaleFont};
 use std::collections::HashMap;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// How many recently chosen fonts head the list.
 const MOST_RECENT: usize = 5;
@@ -30,8 +31,8 @@ const PREVIEW_WIDTH: f32 = 230.0;
 /// The second part says it is a font of symbols: its name is then written plainly, with the picture after it.
 type Preview = Option<(egui::TextureHandle, bool)>;
 
-/// The font, bold, italic and alignment of a text. True if any changed.
-pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
+/// The font, bold, italic and alignment of `text`. True if any changed.
+pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle, text: &str) -> bool {
     let before = style.clone();
     let weights = family(&style.font).filter(|f| f.has_weights()).map_or_else(Vec::new, Family::weights);
     ui.horizontal(|ui| {
@@ -59,7 +60,7 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     });
     text_spacing_row(ui, style);
     ui.horizontal_wrapped(|ui| letter_choices(ui, style));
-    font_notes(ui, style);
+    font_notes(ui, style, text);
     *style != before
 }
 
@@ -246,7 +247,17 @@ fn letter_choices(ui: &mut egui::Ui, style: &mut TextStyle) {
 }
 
 /// What to know about the chosen font: its letters are lines, or this computer doesn't have it.
-fn font_notes(ui: &mut egui::Ui, style: &TextStyle) {
+fn font_notes(ui: &mut egui::Ui, style: &TextStyle, text: &str) {
+    let missing = letters_missing(text, style);
+    if !missing.is_empty() {
+        // How many too: Burin may not have them to show either.
+        let said = tf!(
+            "Letters this font doesn't have: {} ({})",
+            missing.chars().count(),
+            missing.chars().take(12).map(String::from).collect::<Vec<_>>().join(" ")
+        );
+        ui.label(egui::RichText::new(said).size(12.0).color(crate::ui::theme::WARNING));
+    }
     if is_single_line(&style.font) {
         ui.label(
             egui::RichText::new(crate::i18n::tr("Each letter is lines, not outlines: engrave along them, with the tool on the line."))
@@ -409,9 +420,10 @@ fn paint_font_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, colou
 
 fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
     let id = egui::Id::unique("font-previews");
-    let cached: Option<Preview> = ctx.data_mut(|d| d.get_temp::<HashMap<String, Preview>>(id).and_then(|m| m.get(font).cloned()));
-    if let Some(t) = cached {
-        return t;
+    // Shared, not copied each time a line of the list asks.
+    let kept: Arc<Mutex<HashMap<String, Preview>>> = ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<_>>>(id).clone());
+    if let Some(made) = kept.lock().unwrap_or_else(PoisonError::into_inner).get(font) {
+        return made.clone();
     }
     let loaded = face_of_weight(family(font)?, NORMAL, false).and_then(|(face, _)| {
         // Read for the picture only, not kept: going down the whole list mustn't keep every font in memory.
@@ -427,11 +439,7 @@ fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
         }
     });
     let made = made.map(|(image, symbol)| (ctx.load_texture(format!("font-preview-{font}"), image, egui::TextureOptions::LINEAR), symbol));
-    ctx.data_mut(|d| {
-        let mut map: HashMap<String, Preview> = d.get_temp(id).unwrap_or_default();
-        map.insert(font.to_string(), made.clone());
-        d.insert_temp(id, map);
-    });
+    kept.lock().unwrap_or_else(PoisonError::into_inner).insert(font.to_string(), made.clone());
     made
 }
 

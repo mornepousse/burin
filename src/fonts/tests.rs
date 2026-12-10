@@ -239,6 +239,14 @@ fn letters_that_touch_can_be_one_outline() {
 }
 
 #[test]
+fn the_letters_a_font_lacks_are_said() {
+    let missing = |text: &str, font: &str| letters_missing(text, &TextStyle { font: font.into(), ..Default::default() });
+    assert_eq!(missing("Cœur à 25 €", ""), "");
+    assert_eq!(missing("漢 a 漢字", ""), "漢字", "each once");
+    assert_eq!(missing("漢", "Single Line Sans"), "", "written with a question mark or another's");
+}
+
+#[test]
 fn a_font_added_from_its_file_can_be_written_with() {
     let dir = std::env::temp_dir().join(format!("burin-added-fonts-{}", std::process::id()));
     keep_added_fonts_in(dir.clone());

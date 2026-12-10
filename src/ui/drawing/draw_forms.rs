@@ -224,7 +224,7 @@ impl App {
     fn text_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
         self.check_spelling(ui, &mut f.text);
-        crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style);
+        crate::ui::drawing::fontpick::style_picker(ui, &mut f.text_style, &f.text);
         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
         // Filling a shape: the selected shapes that aren't this text.
         let target = geom::bbox(

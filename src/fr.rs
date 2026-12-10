@@ -2287,6 +2287,7 @@ pub(crate) const FR: &[(&str, &str)] = &[
     ("{} isn't a font Burin can read.", "{} n'est pas une police que Burin sait lire."),
     ("{} is a font packed for web pages (WOFF2), which Burin can't read: take its TTF or OTF file.", "{} est une police compressée pour les pages web (WOFF2), que Burin ne sait pas lire : prenez son fichier TTF ou OTF."),
     ("The font {} could not be kept: {}", "La police {} n'a pas pu être gardée : {}"),
+    ("Letters this font doesn't have: {} ({})", "Lettres absentes de cette police : {} ({})"),
     ("Kerning", "Crénage"),
     ("Join letters that touch", "Souder les lettres"),
     ("Where letters overlap, as in a joined script, they make one outline: the tool doesn't cut between them.", "Là où les lettres se chevauchent, comme dans une écriture liée, elles ne font qu'un contour : l'outil ne coupe pas entre elles."),
