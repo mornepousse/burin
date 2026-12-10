@@ -91,54 +91,6 @@ pub fn incremented(path: &FilePath) -> Option<PathBuf> {
     None
 }
 
-/// The middle of a line's area, or of its box if it has none.
-fn centroid(path: &Path) -> Option<geom::P> {
-    let (lo, hi) = geom::bbox(std::slice::from_ref(path))?;
-    let n = path.pts.len();
-    let (mut area, mut x, mut y) = (0.0, 0.0, 0.0);
-    for i in 0..n {
-        let (a, b) = (path.pts[i], path.pts[(i + 1) % n]);
-        let cross = a[0] * b[1] - b[0] * a[1];
-        area += cross;
-        x += (a[0] + b[0]) * cross;
-        y += (a[1] + b[1]) * cross;
-    }
-    if area.abs() < crate::geom::NIL {
-        return Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
-    }
-    Some([x / (3.0 * area), y / (3.0 * area)])
-}
-
-fn area_of(path: &Path) -> f64 {
-    let n = path.pts.len();
-    (0..n).map(|i| path.pts[i][0] * path.pts[(i + 1) % n][1] - path.pts[(i + 1) % n][0] * path.pts[i][1]).sum::<f64>().abs() / 2.0
-}
-
-/// Whether two lines lie on each other: their starts and boxes within `tol`, and their middles within twice that.
-fn same_line(a: &Path, b: &Path, tol: f64) -> bool {
-    let near = |p: geom::P, q: geom::P, within: f64| (p[0] - q[0]).hypot(p[1] - q[1]) < within;
-    let (Some(first_a), Some(first_b)) = (a.pts.first(), b.pts.first()) else { return false };
-    if !near(*first_a, *first_b, tol) {
-        return false;
-    }
-    let (Some((lo_a, hi_a)), Some((lo_b, hi_b))) = (geom::bbox(std::slice::from_ref(a)), geom::bbox(std::slice::from_ref(b))) else {
-        return false;
-    };
-    if !near(lo_a, lo_b, tol) || !near(hi_a, hi_b, tol) {
-        return false;
-    }
-    let (Some(middle_a), Some(middle_b)) = (centroid(a), centroid(b)) else { return false };
-    if !near(middle_a, middle_b, 2.0 * tol) {
-        return false;
-    }
-    // One straight span against something with more of them is only the same if neither encloses anything.
-    let spans = |p: &Path| p.pts.len() - usize::from(!p.closed);
-    if (spans(a) == 1) != (spans(b) == 1) {
-        return area_of(a) < 1e-4 && area_of(b) < 1e-4;
-    }
-    true
-}
-
 use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text, POINTS_PER_MM};
 
 impl App {
@@ -187,7 +139,7 @@ impl App {
     /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
     /// and text don't count, nor layers that are hidden or locked.
     pub fn select_open(&mut self) {
-        let is_open = |p: &Path| !p.closed || area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
+        let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
         self.selected = self
             .doc
             .vectors
@@ -236,7 +188,7 @@ impl App {
                 !found.contains(&w.id)
                     && v.paths.len() == w.paths.len()
                     && !v.paths.is_empty()
-                    && v.paths.iter().zip(&w.paths).all(|(a, b)| same_line(a, b, tol))
+                    && v.paths.iter().zip(&w.paths).all(|(a, b)| geom::same_line(a, b, tol))
             });
             if same {
                 found.push(v.id);

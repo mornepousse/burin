@@ -222,6 +222,55 @@ pub fn signed_area(pts: &[P]) -> f64 {
         * 0.5
 }
 
+/// The middle of a line's area, or of its box if it has none.
+pub fn centroid(path: &Path) -> Option<P> {
+    let (lo, hi) = bbox(std::slice::from_ref(path))?;
+    let n = path.pts.len();
+    let (mut area, mut x, mut y) = (0.0, 0.0, 0.0);
+    for i in 0..n {
+        let (a, b) = (path.pts[i], path.pts[(i + 1) % n]);
+        let cross = a[0] * b[1] - b[0] * a[1];
+        area += cross;
+        x += (a[0] + b[0]) * cross;
+        y += (a[1] + b[1]) * cross;
+    }
+    if area.abs() < NIL {
+        return Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
+    }
+    Some([x / (3.0 * area), y / (3.0 * area)])
+}
+
+/// The area a line encloses, whichever way round it goes.
+pub fn area_of(path: &Path) -> f64 {
+    let n = path.pts.len();
+    (0..n).map(|i| path.pts[i][0] * path.pts[(i + 1) % n][1] - path.pts[(i + 1) % n][0] * path.pts[i][1]).sum::<f64>().abs() / 2.0
+}
+
+/// Whether two lines lie on each other: their starts and boxes within `tol`, and their middles within twice that.
+pub fn same_line(a: &Path, b: &Path, tol: f64) -> bool {
+    let near = |p: P, q: P, within: f64| (p[0] - q[0]).hypot(p[1] - q[1]) < within;
+    let (Some(first_a), Some(first_b)) = (a.pts.first(), b.pts.first()) else { return false };
+    if !near(*first_a, *first_b, tol) {
+        return false;
+    }
+    let (Some((lo_a, hi_a)), Some((lo_b, hi_b))) = (bbox(std::slice::from_ref(a)), bbox(std::slice::from_ref(b))) else {
+        return false;
+    };
+    if !near(lo_a, lo_b, tol) || !near(hi_a, hi_b, tol) {
+        return false;
+    }
+    let (Some(middle_a), Some(middle_b)) = (centroid(a), centroid(b)) else { return false };
+    if !near(middle_a, middle_b, 2.0 * tol) {
+        return false;
+    }
+    // One straight span against something with more of them is only the same if neither encloses anything.
+    let spans = |p: &Path| p.pts.len() - usize::from(!p.closed);
+    if (spans(a) == 1) != (spans(b) == 1) {
+        return area_of(a) < 1e-4 && area_of(b) < 1e-4;
+    }
+    true
+}
+
 /// A regular grid of signed distances: positive inside the shape, negative outside.
 #[derive(Clone, Debug)]
 pub struct Field {
