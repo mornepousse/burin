@@ -5,6 +5,8 @@ use crate::geom::P;
 use crate::ui::app::*;
 
 type MovesWithArcs = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>);
+/// A toolpath's moves as they go in a machine file, and its exact arcs when it keeps them.
+type MovesAndArcs = (Vec<Move>, Option<Vec<crate::arcs::Step>>);
 
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
@@ -217,12 +219,27 @@ impl App {
         };
         let chosen = refs.as_slice();
         let machine = self.doc.machine_on_job();
+        let routes = self.routes_in_file(chosen, machine);
+        let routes = self.routes_round_no_go(chosen, routes);
+        let routes = self.routes_slowed_at_corners(chosen, routes);
+        let items = post_paths(chosen, &routes);
+        if let Some(def) = self.post_def(self.posts.index) {
+            return Some(self.post_processor_text(def, &items, machine, file_name));
+        }
+        if self.is_planetcnc() {
+            return Some(self.planetcnc_text(chosen, file_name));
+        }
+        Some(self.own_gcode_text(&items, machine))
+    }
+
+    /// Each toolpath's moves as they go in the file, with the trips to and from the home position.
+    fn routes_in_file(&self, chosen: &[&Toolpath], machine: toolpath::Machine) -> Vec<MovesAndArcs> {
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
         let own_format = self.posts.index < toolpath::POSTS.len();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
         let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
-        let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>)> = chosen
+        chosen
             .iter()
             .enumerate()
             .map(|(k, t)| {
@@ -234,9 +251,12 @@ impl App {
                     own_format && (k + 1 == chosen.len() || tool_changes_after(k)),
                 )
             })
-            .collect();
-        // Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
-        // next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
+            .collect()
+    }
+
+    /// Fast moves go round the no-go zones: within each toolpath, and from one toolpath to the
+    /// next, clear of the larger of the two tools. Paths kept as exact arcs stay as they are.
+    fn routes_round_no_go(&self, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesAndArcs> {
         let mut routes = routes;
         if !self.doc.no_go.is_empty() {
             for k in 0..routes.len() {
@@ -260,9 +280,13 @@ impl App {
                 routes[k].0 = moves;
             }
         }
-        // Slower near tight corners, when asked: the moves there are split off first. Paths that
-        // keep exact arcs from another program's file stay as they are.
-        let routes: Vec<MovesWithArcs> = chosen
+        routes
+    }
+
+    /// Slower near tight corners, when asked: the moves there are split off first. Paths that
+    /// keep exact arcs from another program's file stay as they are.
+    fn routes_slowed_at_corners(&self, chosen: &[&Toolpath], routes: Vec<MovesAndArcs>) -> Vec<MovesWithArcs> {
+        chosen
             .iter()
             .zip(routes)
             .map(|(t, (moves, steps))| match (self.output.corner_slow, &steps) {
@@ -272,99 +296,101 @@ impl App {
                 }
                 _ => (moves, steps, None),
             })
+            .collect()
+    }
+
+    /// The file as a post processor's own file writes it.
+    fn post_processor_text(
+        &self,
+        def: &crate::cam::postp::PostDef,
+        items: &[toolpath::PostPath],
+        machine: toolpath::Machine,
+        file_name: &str,
+    ) -> String {
+        let j = &self.doc.job;
+        let job_metric = j.units == Units::Mm;
+        let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
+            (true, false) => 1.0 / 25.4,
+            (false, true) => 25.4,
+            _ => 1.0,
+        };
+        let (date, time) = crate::cam::postp::now_strings();
+        let info = crate::cam::postp::PostJob {
+            origin: j.origin(),
+            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+            scale,
+            metric: def.metric.unwrap_or(job_metric),
+            job_metric,
+            blend: (self.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
+                self.output.blend_mm
+            } else {
+                self.output.blend_mm / 25.4
+            }),
+            size: [j.width, j.height, j.thickness],
+            home: machine.home(),
+            safe_z: machine.safe_z(),
+            file_name,
+            notes: &self.doc.notes,
+            date,
+            time,
+        };
+        let tol = if job_metric { 0.012 } else { 0.0005 };
+        crate::cam::postp::render(def, items, &info, self.output.arcs.then_some(tol))
+    }
+
+    /// The file as PlanetCNC reads it.
+    fn planetcnc_text(&self, chosen: &[&Toolpath], file_name: &str) -> String {
+        let j = &self.doc.job;
+        let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
+        let (date, time) = crate::cam::postp::now_strings();
+        // This file never visits the home position, not even at its start and end.
+        let planet: Vec<(Vec<Move>, Option<toolpath::SlowMoves>)> = chosen
+            .iter()
+            .map(|t| match (self.output.corner_slow, &t.kept_steps) {
+                (true, None) => {
+                    let (moves, slow) = toolpath::slow_corners(&t.moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
+                    (moves, Some(slow))
+                }
+                _ => (t.moves.to_vec(), None),
+            })
             .collect();
         let items: Vec<toolpath::PostPath> = chosen
             .iter()
-            .zip(&routes)
-            .map(|(t, (moves, steps, slow))| toolpath::PostPath {
+            .zip(&planet)
+            .map(|(t, (moves, slow))| toolpath::PostPath {
                 name: t.op.name.as_str(),
                 tool: &t.op.tool,
                 moves: moves.as_slice(),
                 dwell: t.op.dwell,
-                steps: steps.as_deref(),
+                steps: t.kept_steps.as_ref().map(|s| s.as_slice()),
                 notes: t.op.notes.as_str(),
                 slow: slow.as_ref(),
             })
             .collect();
+        let info = crate::cam::planetcnc::PlanetJob {
+            name: file_name,
+            created: format!("{date} {time}"),
+            material: [j.width * scale, j.height * scale, j.thickness * scale],
+            origin: j.origin(),
+            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
+            scale,
+            job_metric: j.units == Units::Mm,
+            arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
+        };
+        crate::cam::planetcnc::gcode(&items, &info)
+    }
+
+    /// The file in one of Burin's own G-code formats.
+    fn own_gcode_text(&self, items: &[toolpath::PostPath], machine: toolpath::Machine) -> String {
         let j = &self.doc.job;
-        if let Some(def) = self.post_def(self.posts.index) {
-            let job_metric = j.units == Units::Mm;
-            let scale = match (job_metric, def.metric.unwrap_or(job_metric)) {
-                (true, false) => 1.0 / 25.4,
-                (false, true) => 25.4,
-                _ => 1.0,
-            };
-            let (date, time) = crate::cam::postp::now_strings();
-            let info = crate::cam::postp::PostJob {
-                origin: j.origin(),
-                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
-                scale,
-                metric: def.metric.unwrap_or(job_metric),
-                job_metric,
-                blend: (self.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
-                    self.output.blend_mm
-                } else {
-                    self.output.blend_mm / 25.4
-                }),
-                size: [j.width, j.height, j.thickness],
-                home: machine.home(),
-                safe_z: machine.safe_z(),
-                file_name,
-                notes: &self.doc.notes,
-                date,
-                time,
-            };
-            let tol = if job_metric { 0.012 } else { 0.0005 };
-            return Some(crate::cam::postp::render(def, &items, &info, self.output.arcs.then_some(tol)));
-        }
-        if self.is_planetcnc() {
-            let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
-            let (date, time) = crate::cam::postp::now_strings();
-            // This file never visits the home position, not even at its start and end.
-            let planet: Vec<(Vec<Move>, Option<toolpath::SlowMoves>)> = chosen
-                .iter()
-                .map(|t| match (self.output.corner_slow, &t.kept_steps) {
-                    (true, None) => {
-                        let (moves, slow) =
-                            toolpath::slow_corners(&t.moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
-                        (moves, Some(slow))
-                    }
-                    _ => (t.moves.to_vec(), None),
-                })
-                .collect();
-            let items: Vec<toolpath::PostPath> = chosen
-                .iter()
-                .zip(&planet)
-                .map(|(t, (moves, slow))| toolpath::PostPath {
-                    name: t.op.name.as_str(),
-                    tool: &t.op.tool,
-                    moves: moves.as_slice(),
-                    dwell: t.op.dwell,
-                    steps: t.kept_steps.as_ref().map(|s| s.as_slice()),
-                    notes: t.op.notes.as_str(),
-                    slow: slow.as_ref(),
-                })
-                .collect();
-            let info = crate::cam::planetcnc::PlanetJob {
-                name: file_name,
-                created: format!("{date} {time}"),
-                material: [j.width * scale, j.height * scale, j.thickness * scale],
-                origin: j.origin(),
-                z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
-                scale,
-                job_metric: j.units == Units::Mm,
-                arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-            };
-            return Some(crate::cam::planetcnc::gcode(&items, &info));
-        }
         let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
         let scale = match (j.units == Units::Mm, metric) {
             (true, false) => 1.0 / 25.4,
             (false, true) => 25.4,
             _ => 1.0,
         };
-        Some(toolpath::gcode(
-            &items,
+        toolpath::gcode(
+            items,
             &toolpath::PostSettings {
                 inches: !metric,
                 job_metric: j.units == Units::Mm,
@@ -380,6 +406,23 @@ impl App {
                 home: machine.home(),
                 spin_up: toolpath::SPIN_UP_SECONDS,
             },
-        ))
+        )
     }
+}
+
+/// The toolpaths with their routes, as the writers of machine files take them.
+fn post_paths<'a>(chosen: &'a [&'a Toolpath], routes: &'a [MovesWithArcs]) -> Vec<toolpath::PostPath<'a>> {
+    chosen
+        .iter()
+        .zip(routes)
+        .map(|(t, (moves, steps, slow))| toolpath::PostPath {
+            name: t.op.name.as_str(),
+            tool: &t.op.tool,
+            moves: moves.as_slice(),
+            dwell: t.op.dwell,
+            steps: steps.as_deref(),
+            notes: t.op.notes.as_str(),
+            slow: slow.as_ref(),
+        })
+        .collect()
 }
