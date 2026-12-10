@@ -704,13 +704,20 @@ impl App {
 
     /// Shows the folder where the program keeps its settings.
     fn open_settings_folder(&mut self) {
+        if let Some(folder) = crate::settings::folder() {
+            self.show_folder(&folder);
+        }
+    }
+
+    /// Opens a folder in the computer's own file window.
+    pub(crate) fn show_folder(&mut self, folder: &std::path::Path) {
         if cfg!(test) {
             return;
         }
-        let Some(folder) = crate::settings::folder() else { return };
-        let _ = std::fs::create_dir_all(&folder);
+        // One that can't be made is said just below, when it can't be shown.
+        let _ = crate::platform::create_folder(folder);
         let shower = if cfg!(windows) { "explorer" } else { "xdg-open" };
-        if let Err(e) = std::process::Command::new(shower).arg(&folder).spawn() {
+        if let Err(e) = std::process::Command::new(shower).arg(folder).spawn() {
             self.message = Some(tf!("Could not open {}: {e}", folder.display()));
         }
     }
@@ -723,6 +730,7 @@ impl App {
         if entry(ui, "Open...", true, Some(keys.text(Action::Open))) {
             self.leave_for(Leave::Open);
         }
+        self.template_menu(ui, work);
         if entry(ui, "Close", work, None) {
             self.leave_for(Leave::ToStart);
         }
@@ -950,6 +958,14 @@ impl App {
         ui.separator();
         if entry(ui, "Stock & origin...", true, None) {
             self.open_job_setup();
+        }
+        if entry(
+            ui,
+            "Swap the two faces",
+            self.doc.job.two_sided,
+            Some(format!("\n{}", tr("What is on the top goes to the bottom, and the other way round."))),
+        ) {
+            self.swap_faces();
         }
         if entry(ui, "Move X/Y Zero...", true, None) {
             self.start_xform(Xform::Move);

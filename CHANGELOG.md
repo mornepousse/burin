@@ -16,12 +16,16 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - The Offset tool draws its outlines exactly, with round or sharp corners.
 - Changing several shapes at once can keep each one's proportions.
 - Welding a text makes its letters one and keeps their insides.
+- Two-sided jobs: swap the two faces, from the Edit menu.
 - Nesting: fill the room left with copies of a part, nest on any sheet or a new one, keep clear of what is
   on it already, and take along the 3D shapes over a part and what is drawn on its other face. The
   parts and their holes are outlined before nesting.
 - Layers: drag one by its dots to move it in the list; a right click duplicates it with its shapes or
   deletes it; empty, hidden or shown layers can be deleted at once, and empty ones left out of the list.
 - Text: Alt spaces a whole line, and the last fonts chosen head the list.
+
+**Projects.** Keep a project as a template and start others from it (File menu and start screen). The
+material's form has common sheet sizes, and keeps yours.
 
 **Toolpaths.**
 - Photo V-carve: a picture carved as grooves, deeper where it is darker, or as a pencil drawing,

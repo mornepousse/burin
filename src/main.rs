@@ -163,6 +163,8 @@ mod pieces;
 mod plates;
 #[path = "ui/printing.rs"]
 mod printing;
+#[path = "ui/projtemplates.rs"]
+mod projtemplates;
 #[path = "ui/recalc.rs"]
 mod recalc;
 #[path = "ui/recovery.rs"]

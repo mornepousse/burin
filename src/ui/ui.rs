@@ -1455,6 +1455,7 @@ impl App {
                 Leave::Open => self.dialog_open(),
                 Leave::ToStart => self.close_project(),
                 Leave::Recent => self.open_recent_wanted(),
+                Leave::Template => self.open_template_wanted(),
                 // Closing is only asked about once the window has been told to close.
                 Leave::Close => {}
             }
@@ -1527,6 +1528,7 @@ impl App {
                 Leave::Open => self.dialog_open(),
                 Leave::ToStart => self.close_project(),
                 Leave::Recent => self.open_recent_wanted(),
+                Leave::Template => self.open_template_wanted(),
                 Leave::Close => {
                     self.dirty = false;
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -2707,7 +2709,8 @@ impl App {
             let whole = ui.max_rect();
             let width = 460.0_f32.min(whole.width() - 32.0);
             let recent = self.recent.clone();
-            let height = 340.0 + if recent.is_empty() { 0.0 } else { 34.0 + recent.len().div_ceil(3) as f32 * 120.0 };
+            let cards = |n: usize| if n == 0 { 0.0 } else { 34.0 + n.div_ceil(3) as f32 * 120.0 };
+            let height = 340.0 + cards(recent.len()) + cards(crate::projtemplates::templates().len().min(6));
             let top = (whole.center().y - height / 2.0).max(whole.top() + 16.0);
             let column =
                 Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
@@ -2782,6 +2785,9 @@ impl App {
                 }
                 ui.add_space(10.0);
             }
+            if let Some(template) = self.template_cards(ui, width) {
+                self.start_from(template);
+            }
             // The sample, or one of the models to start from, drawn and with their toolpaths, two to a line.
             bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
             let half = (width - 8.0) / 2.0;
@@ -2816,7 +2822,7 @@ impl App {
     }
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
-    fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
+    pub(crate) fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
         let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
@@ -3240,6 +3246,7 @@ impl App {
                     }
                 }
             });
+            size_changed |= self.sheet_sizes(ui);
             // What the board lies on stays in sight: it decides when a cut too deep is warned about.
             if labelled(ui, crate::i18n::tr("Sacrificial board"), 0.0, &mut self.doc.job.spoil_board, 44.0, unit) {
                 self.doc.job.spoil_board = self.doc.job.spoil_board.max(0.0);
@@ -3368,7 +3375,7 @@ impl App {
         let big = job.width.max(job.height).max(1e-9);
         let (a, b) = ((job.width / big) as f32, (job.height / big) as f32);
         let (dx, dy) = (0.7 * 40f32.to_radians().cos(), -0.7 * 40f32.to_radians().sin());
-        let (left, right, top, bottom) = (30.0, 64.0, 16.0, 38.0);
+        let (left, right, top, bottom) = (30.0, 74.0, 16.0, 38.0);
         let s = (w - left - right) / (a + b * dx);
         // A picture too narrow for its margins would ask for more than 0.3: it gets 0.3.
         let t = ((job.thickness / big) as f32).clamp((12.0 / s.max(1e-3)).min(0.3), 0.3);
@@ -4920,6 +4927,31 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             if face == 0 { crate::i18n::tr("Working on the top side.") } else { crate::i18n::tr("Working on the bottom side.") }.into();
     }
 
+    /// Swaps the two faces of a two-sided job: what's drawn and cut on the top goes to the bottom,
+    /// and the other way round, on every two-sided sheet. Each face is drawn as seen from its own
+    /// side, so nothing moves on the screen but the side it's on.
+    pub(crate) fn swap_faces(&mut self) {
+        if !self.doc.job.two_sided {
+            return;
+        }
+        self.checkpoint();
+        let sheets: Vec<bool> = (0..self.doc.sheet_count()).map(|k| self.doc.sheet_job(k).two_sided).collect();
+        let swaps = |sheet: u8| sheets.get(sheet as usize).copied().unwrap_or(false);
+        for v in self.doc.vectors.iter_mut().filter(|v| swaps(v.sheet)) {
+            v.each_mut(&mut |v| v.face = 1 - v.face.min(1));
+        }
+        for t in self.doc.toolpaths.iter_mut().filter(|t| swaps(t.sheet)) {
+            t.face = 1 - t.face.min(1);
+        }
+        self.selected.clear();
+        self.handles_on = None;
+        self.selected_tp = None;
+        self.carve.sim = None;
+        self.carve.floor = None;
+        self.dirty = true;
+        self.status = crate::i18n::tr("The two faces have been swapped.").into();
+    }
+
     /// Change flip direction: the bottom side's shapes are drawn as seen once the block is turned
     /// over, so turning it the other way puts each of them half a turn round the job's middle,
     /// keeping it over the same spot of the material.
@@ -5081,6 +5113,7 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
     fn windows(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.dim_editor(&ctx);
+        self.keep_template_window(&ctx);
         self.op_windows(&ctx);
         self.recalc_window(&ctx);
         self.no_go_window(&ctx);

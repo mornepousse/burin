@@ -1720,6 +1720,7 @@ pub struct App {
     pub persona_seen: (u8, u8),
     /// The command search (Ctrl+K).
     pub palette: crate::palette::PaletteState,
+    pub project_templates: crate::projtemplates::TemplateState,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -2024,6 +2025,8 @@ pub enum Leave {
     ToStart,
     /// To the project in `recent_wanted`.
     Recent,
+    /// To a new project from the template in `project_templates`.
+    Template,
 }
 
 impl Default for App {
@@ -2047,6 +2050,7 @@ impl Default for App {
             persona: if cfg!(test) { Persona::Both } else { Persona::Design },
             persona_seen: (0, 0),
             palette: Default::default(),
+            project_templates: Default::default(),
             inspector_editing: false,
             inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),
@@ -3706,7 +3710,7 @@ impl App {
     }
 
     /// `warn` tells of toolpaths that go through the material; opening a file doesn't need that yet.
-    fn recalculate(&mut self, warn: bool) {
+    pub(crate) fn recalculate(&mut self, warn: bool) {
         if self.recalc.is_some() {
             return;
         }

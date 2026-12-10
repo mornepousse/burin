@@ -976,3 +976,16 @@ fn a_vector_texture_fills_the_material_or_the_chosen_shape() {
     let (lo, hi) = crate::geom::bbox(&made.paths).unwrap();
     assert!(lo[0] >= -1e-6 && lo[1] >= -1e-6 && hi[0] <= a.doc.job.width + 1e-6 && hi[1] <= a.doc.job.height + 1e-6);
 }
+
+#[test]
+fn swapping_the_faces_puts_each_sides_shapes_and_toolpaths_on_the_other() {
+    let mut h = square_with_profile();
+    h.state_mut().doc.job.two_sided = true;
+    h.run();
+    assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (0, 0));
+    click(&mut h, "Edit");
+    click(&mut h, "Swap the two faces");
+    assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (1, 1));
+    click(&mut h, "Undo");
+    assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (0, 0));
+}
