@@ -12,9 +12,9 @@ fn damaged_dxf_files() {
     let block = "0\nBLOCK\n8\n0\n2\nPLATE\n10\n0\n20\n0\n0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n10\n0\n20\n0\n42\n0.5\n10\n10\n20\n0\n10\n10\n20\n5\n10\n0\n20\n5\n0\nENDBLK\n";
     let entities = "0\nINSERT\n8\nCUT\n2\nPLATE\n10\n100\n20\n50\n70\n3\n71\n2\n44\n20\n45\n20\n0\nINSERT\n8\nENGRAVE\n2\nPLATE\n10\n0\n20\n0\n41\n2\n42\n2\n50\n90\n0\nELLIPSE\n8\nA\n10\n50\n20\n50\n11\n10\n21\n0\n40\n0.5\n41\n0\n42\n6.28\n0\nCIRCLE\n8\nB\n10\n30\n20\n0\n40\n5\n230\n-1\n0\nARC\n8\nB\n10\n0\n20\n0\n40\n3\n50\n10\n51\n200\n0\nSPLINE\n8\nS\n70\n8\n71\n3\n72\n8\n73\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n0\n20\n0\n10\n1\n20\n2\n10\n3\n20\n2\n10\n4\n20\n0\n0\nPOLYLINE\n8\nP\n70\n1\n0\nVERTEX\n10\n0\n20\n0\n42\n1\n0\nVERTEX\n10\n5\n20\n5\n0\nSEQEND\n0\nLINE\n8\nL\n10\n0\n20\n0\n11\n9\n21\n9\n0\nTEXT\n8\nT\n10\n0\n20\n0\n40\n2\n1\nhello\n";
     let dxf = format!("0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n{block}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n{entities}0\nENDSEC\n0\nEOF\n");
-    assert!(burin::dxfin::read(&dxf, burin::geom::ARC_SAG_MM).len() >= 6, "whole, it reads");
+    assert!(burin::import::dxfin::read(&dxf, burin::geom::ARC_SAG_MM).len() >= 6, "whole, it reads");
     survives("DXF", dxf.as_bytes(), true, |b| {
-        burin::dxfin::read(&as_text(b), burin::geom::ARC_SAG_MM);
+        burin::import::dxfin::read(&as_text(b), burin::geom::ARC_SAG_MM);
     });
 }
 
@@ -34,9 +34,9 @@ fn damaged_pdf_files() {
     let content = "q 1 0 0 1 72 72 cm 0 0 72 36 re S Q\n0.5 w 300 100 m 372 100 l 372 172 l h f 0 0 m 0 72 72 72 72 0 c S /F Do (text (nested) \\051) Tj";
     for compressed in [false, true] {
         let file = pdf(content, compressed);
-        assert!(burin::pdfin::read(&file, 1.0).unwrap().objects.len() >= 3, "whole, it reads");
+        assert!(burin::import::pdfin::read(&file, 1.0).unwrap().objects.len() >= 3, "whole, it reads");
         survives(if compressed { "compressed PDF" } else { "PDF" }, &file, !compressed, |b| {
-            let _ = burin::pdfin::read(b, 1.0);
+            let _ = burin::import::pdfin::read(b, 1.0);
         });
     }
 }
@@ -49,9 +49,9 @@ fn damaged_svg_files() {
 <path d="M10 10 h5 v-5 l3,3 C1 2 3 4 5 6 s7 8 9 10 Q1 2 3 4 t5 6 A5 3 20 1 0 30 30 z m1 1 l2 2"/>
 <circle cx="5" cy="5" r="3"/><ellipse cx="9" cy="9" rx="4" ry="2" transform="matrix(1 2 3 4 5 6)"/>
 <polygon points="0,0 10,0 10,10"/><polyline points="1 1 2 2 3 1"/><line x1="0" y1="0" x2="9" y2="9"/></svg>"##;
-    assert!(burin::svg::read(svg, 25.4).unwrap().objects.len() >= 6, "whole, it reads");
+    assert!(burin::import::svg::read(svg, 25.4).unwrap().objects.len() >= 6, "whole, it reads");
     survives("SVG", svg.as_bytes(), true, |b| {
-        let _ = burin::svg::read(&as_text(b), 25.4);
+        let _ = burin::import::svg::read(&as_text(b), 25.4);
     });
 }
 
@@ -59,14 +59,14 @@ fn damaged_svg_files() {
 fn damaged_circuit_board_files() {
     let drill =
         "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nR3X010000\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nG00X1Y1\nM15\nG01X5Y5\nG02X9Y9A3\nM16\nM30\n";
-    assert!(burin::pcbin::read("plate.drl", drill, 1.0).objects.len() >= 4, "whole, it reads");
+    assert!(burin::import::pcbin::read("plate.drl", drill, 1.0).objects.len() >= 4, "whole, it reads");
     survives("drill file", drill.as_bytes(), true, |b| {
-        burin::pcbin::read("plate.drl", &as_text(b), 1.0);
+        burin::import::pcbin::read("plate.drl", &as_text(b), 1.0);
     });
     let gerber = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.5*%\n%ADD11R,2.0X1.0X0.3*%\n%ADD12O,2X1*%\n%ADD13P,2X6X30*%\n%AMMINE*1,1,1.5,0,0*21,1,$1,1,0,0,45*4,1,3,0,0,1,0,1,1,0,0,0*%\n%ADD14MINE,2.0*%\n%LPD*%\nD10*\nX0Y0D02*\nG01X10000000Y0D01*\nG75*\nG03X20000000Y10000000I0J10000000D01*\nD11*\nX5000000Y5000000D03*\nD12*\nX7000000Y5000000D03*\nD13*\nX9000000Y5000000D03*\nD14*\nX1000000Y9000000D03*\n%SRX2Y2I30J30*%\nG36*\nX0Y0D02*\nG01X4000000D01*\nY4000000D01*\nX0Y0D01*\nG37*\n%SR*%\n%LPC*%\nD11*\nX2000000Y2000000D03*\nM02*\n";
-    assert!(!burin::pcbin::read("plate.gbr", gerber, 1.0).objects.is_empty(), "whole, it reads");
+    assert!(!burin::import::pcbin::read("plate.gbr", gerber, 1.0).objects.is_empty(), "whole, it reads");
     survives("Gerber file", gerber.as_bytes(), true, |b| {
-        burin::pcbin::read("plate.gbr", &as_text(b), 1.0);
+        burin::import::pcbin::read("plate.gbr", &as_text(b), 1.0);
     });
 }
 

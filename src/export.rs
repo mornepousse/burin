@@ -300,7 +300,7 @@ mod tests {
         assert!(text.contains("width=\"10in\"") && text.contains("viewBox=\"0 0 10 8\""));
         // Y is measured from the top in the file: 8 - 2 = 6 for the lowest corner.
         assert!(text.contains(" 6 "), "{text}");
-        assert!(crate::svg::read(&text, 1.0).is_ok());
+        assert!(crate::import::svg::read(&text, 1.0).is_ok());
     }
 
     #[test]

@@ -384,7 +384,7 @@ impl App {
 
     /// Puts a picture that comes inside another file on the job, in the project itself: its middle,
     /// its width, and how it's turned.
-    fn add_own_picture(&mut self, name: &str, bytes: Vec<u8>, p: &crate::svg::SvgPicture) -> bool {
+    fn add_own_picture(&mut self, name: &str, bytes: Vec<u8>, p: &crate::import::svg::SvgPicture) -> bool {
         let Ok(img) = Image::decode(&bytes) else { return false };
         // As large as fits in its place, keeping its proportions.
         let ratio = img.h as f64 / img.w as f64;
@@ -411,13 +411,13 @@ impl App {
 
     /// Puts the pictures of an SVG file on the job: those inside it, and those in files beside it.
     /// Returns how many couldn't be.
-    pub(crate) fn add_svg_pictures(&mut self, pictures: &[crate::svg::SvgPicture], svg: &FilePath) -> usize {
+    pub(crate) fn add_svg_pictures(&mut self, pictures: &[crate::import::svg::SvgPicture], svg: &FilePath) -> usize {
         let name = svg.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         let mut left = 0;
         for (k, p) in pictures.iter().enumerate() {
             let bytes = match &p.source {
-                crate::svg::Source::Inside(bytes) => Some(bytes.clone()),
-                crate::svg::Source::File(file) => {
+                crate::import::svg::Source::Inside(bytes) => Some(bytes.clone()),
+                crate::import::svg::Source::File(file) => {
                     // Beside the drawing or in a folder there, nowhere else.
                     let file = FilePath::new(file);
                     let beside = file.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))

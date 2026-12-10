@@ -14,8 +14,6 @@ pub mod corners;
 #[path = "model3d/crv3d.rs"]
 pub mod crv3d;
 pub mod curvetext;
-#[path = "import/dxfin.rs"]
-pub mod dxfin;
 pub mod export;
 pub mod fit;
 pub mod fonts;
@@ -24,16 +22,11 @@ pub mod fr;
 pub mod geom;
 #[path = "model3d/gridtools.rs"]
 pub mod gridtools;
+pub mod import;
 #[path = "model3d/layers.rs"]
 pub mod layers;
 #[path = "model3d/levels.rs"]
 pub mod levels;
-#[path = "import/mesh.rs"]
-pub mod mesh;
-#[path = "import/pcbin.rs"]
-pub mod pcbin;
-#[path = "import/pdfin.rs"]
-pub mod pdfin;
 pub mod places;
 pub mod platform;
 #[path = "model3d/relief.rs"]
@@ -46,7 +39,5 @@ pub mod shaping;
 #[path = "model3d/solid.rs"]
 pub mod solid;
 pub mod spelling;
-#[path = "import/svg.rs"]
-pub mod svg;
 #[path = "model3d/sweep.rs"]
 pub mod sweep;

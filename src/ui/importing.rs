@@ -21,7 +21,7 @@ pub fn ending(path: &Path) -> String {
 impl App {
     /// The one import button: any file Burin reads, several at once.
     pub fn dialog_import(&mut self) {
-        let boards = [crate::pcbin::DRILL_ENDINGS, crate::pcbin::GERBER_ENDINGS].concat();
+        let boards = [crate::import::pcbin::DRILL_ENDINGS, crate::import::pcbin::GERBER_ENDINGS].concat();
         let clip = [crate::modeltools::CLIP3D_EXTENSION];
         let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
         let drawings = [&DRAWINGS[..], &boards].concat();
@@ -62,7 +62,7 @@ impl App {
         let end = ending(path);
         let end = end.as_str();
         let name = || path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
-        if DRAWINGS.contains(&end) || crate::pcbin::is_board_file(&format!("x.{end}")) {
+        if DRAWINGS.contains(&end) || crate::import::pcbin::is_board_file(&format!("x.{end}")) {
             self.import_drawing(path)
         } else if PICTURES.contains(&end) {
             self.import_bitmap(path).map_err(|why| format!("{} : {why}", name()))

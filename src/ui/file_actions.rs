@@ -145,30 +145,30 @@ impl App {
         let mut dxf_layers: Vec<String> = Vec::new();
         let mut pictures = Vec::new();
         let name_text = path.to_string_lossy();
-        let board = crate::pcbin::is_board_file(&name_text);
+        let board = crate::import::pcbin::is_board_file(&name_text);
         let (objects, skipped) = if board {
             // A board's files each go on layers of their own (by drill size for holes), so they
             // can be cut with different tools and stay lined up with each other.
             let per_mm = if self.doc.job.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
-            let b = crate::pcbin::read(&name_text, &text, per_mm);
+            let b = crate::import::pcbin::read(&name_text, &text, per_mm);
             page_note = (!b.notes.is_empty()).then(|| b.notes.join(" "));
             dxf_layers = b.objects.iter().map(|o| o.0.clone()).collect();
             (b.objects.into_iter().map(|o| o.1).collect::<Vec<_>>(), 0)
         } else if printed {
             let per_inch = if self.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
-            let d = crate::pdfin::read(&bytes, per_inch)?;
+            let d = crate::import::pdfin::read(&bytes, per_inch)?;
             page_note = d.left_out.first().cloned();
             (d.objects, 0)
         } else if is_svg {
             let per_inch = if self.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
-            let d = crate::svg::read(&text, per_inch)?;
+            let d = crate::import::svg::read(&text, per_inch)?;
             masked = d.masked;
             pictures = d.pictures;
             (d.objects, d.skipped)
         } else {
             // A DXF's layers come in as layers of their own (one of the same name is used); a
             // drawing on one layer only goes on the active one, as before.
-            let shapes = crate::dxfin::read(&text, crate::geom::arc_sag(self.doc.job.units == Units::Mm));
+            let shapes = crate::import::dxfin::read(&text, crate::geom::arc_sag(self.doc.job.units == Units::Mm));
             let mut names: Vec<String> = shapes.iter().map(|s| s.layer.clone()).collect();
             names.sort();
             names.dedup();

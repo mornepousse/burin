@@ -137,7 +137,7 @@ impl App {
             return;
         };
         let per_inch = if self.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
-        match crate::svg::read(&svg, per_inch) {
+        match crate::import::svg::read(&svg, per_inch) {
             Ok(d) if !d.objects.is_empty() => {
                 self.checkpoint();
                 self.selected.clear();
