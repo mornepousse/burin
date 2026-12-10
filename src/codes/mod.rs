@@ -27,6 +27,7 @@ mod encoder;
 mod health;
 mod hexagons;
 mod outline;
+mod post;
 mod rows;
 mod shops;
 mod squares;

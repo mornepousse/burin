@@ -35,6 +35,11 @@ impl Cells {
         Cells::new(self.columns, self.rows().div_ceil(step), |c, r| self.is_dark(c, r * step))
     }
 
+    /// Only the rows at the top.
+    pub(super) fn first_rows(&self, rows: usize) -> Cells {
+        Cells::new(self.columns, rows.min(self.rows()), |c, r| self.is_dark(c, r))
+    }
+
     /// With light squares added on the left, right, below and above.
     pub(super) fn padded(&self, [left, right, below, above]: [usize; 4]) -> Cells {
         let inside = |c: usize, r: usize| (left..left + self.columns).contains(&c) && (above..above + self.rows()).contains(&r);

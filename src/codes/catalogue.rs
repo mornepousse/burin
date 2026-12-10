@@ -443,5 +443,64 @@ pub(super) fn kind_info(kind: CodeKind) -> KindInfo {
             "Hospital supplies, as a QR code.",
             "Capitals without accents, digits, spaces and - . $ / + %, starting with the maker's letters.",
         ),
+        CodeKind::Postnet => {
+            info("POSTNET", Post, Bars, [5, 5, 2, 2], 6.0, "Older American post.", "The 5, 9 or 11 digits of an American address.")
+        }
+        CodeKind::Planet => info("PLANET", Post, Bars, [5, 5, 2, 2], 6.0, "Older American post, to follow a letter.", "11 or 13 digits."),
+        CodeKind::IntelligentMail => info(
+            "Intelligent Mail",
+            Post,
+            Bars,
+            [5, 5, 2, 2],
+            6.0,
+            "American post.",
+            "20 digits, then a hyphen and the 5, 9 or 11 digits of the address, or nothing.",
+        ),
+        CodeKind::RoyalMail => {
+            info("Royal Mail (RM4SCC)", Post, Bars, [4, 4, 4, 4], 8.0, "British post.", "Capitals without accents and digits.")
+        }
+        CodeKind::Kix => info("KIX", Post, Bars, [4, 4, 4, 4], 8.0, "Dutch post.", "Capitals without accents and digits."),
+        CodeKind::Mailmark => info(
+            "Royal Mail Mailmark",
+            Post,
+            Bars,
+            [4, 4, 4, 4],
+            8.0,
+            "British post, for letters sent in bulk.",
+            "The 22 or 26 characters given by Royal Mail.",
+        ),
+        CodeKind::AustraliaPost => info(
+            "Australia Post",
+            Post,
+            Bars,
+            [10, 10, 4, 4],
+            8.0,
+            "Australian post.",
+            "The 8 digits of the address, then a hyphen and the customer's own data, or nothing.",
+        ),
+        CodeKind::JapanPost => info(
+            "Japan Post",
+            Post,
+            Bars,
+            [4, 4, 4, 4],
+            8.0,
+            "Japanese post.",
+            "The 7 digits of the postcode and those of the address, with hyphens: 263-0023-1-2.",
+        ),
+        CodeKind::Leitcode => {
+            info("Leitcode", Post, Bars, [10, 10, 0, 0], 72.0, "German parcels: where they go.", "13 digits, or 14 with the check digit.")
+        }
+        CodeKind::Identcode => {
+            info("Identcode", Post, Bars, [10, 10, 0, 0], 72.0, "German parcels: their number.", "11 digits, or 12 with the check digit.")
+        }
+        CodeKind::ParcelNumber => info(
+            "Parcel number (S10)",
+            Post,
+            Bars,
+            [10, 10, 0, 0],
+            50.0,
+            "Registered letters and parcels between countries: RA123456785FR.",
+            "2 letters, 8 digits, or 9 with the check digit, and the country's 2 letters.",
+        ),
     }
 }

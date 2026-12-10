@@ -8,8 +8,12 @@
 
 use super::*;
 
-const FIXTURES: [&str; 3] =
-    [include_str!("fixtures/squares.txt"), include_str!("fixtures/shops.txt"), include_str!("fixtures/industry.txt")];
+const FIXTURES: [&str; 4] = [
+    include_str!("fixtures/squares.txt"),
+    include_str!("fixtures/shops.txt"),
+    include_str!("fixtures/industry.txt"),
+    include_str!("fixtures/post.txt"),
+];
 
 pub(super) struct Published {
     pub(super) kind: CodeKind,

@@ -63,6 +63,17 @@ pub enum CodeKind {
     Hibc128,
     HibcDataMatrix,
     HibcQr,
+    Postnet,
+    Planet,
+    IntelligentMail,
+    RoyalMail,
+    Kix,
+    Mailmark,
+    AustraliaPost,
+    JapanPost,
+    Leitcode,
+    Identcode,
+    ParcelNumber,
 }
 
 /// What a kind of code is drawn with.
@@ -80,7 +91,7 @@ pub enum CodeShape {
 
 impl CodeKind {
     /// Every kind, those of a family together.
-    pub const ALL: [CodeKind; 56] = [
+    pub const ALL: [CodeKind; 67] = [
         CodeKind::Qr,
         CodeKind::MicroQr,
         CodeKind::RectQr,
@@ -137,6 +148,17 @@ impl CodeKind {
         CodeKind::Hibc128,
         CodeKind::HibcDataMatrix,
         CodeKind::HibcQr,
+        CodeKind::Postnet,
+        CodeKind::Planet,
+        CodeKind::IntelligentMail,
+        CodeKind::RoyalMail,
+        CodeKind::Kix,
+        CodeKind::Mailmark,
+        CodeKind::AustraliaPost,
+        CodeKind::JapanPost,
+        CodeKind::Leitcode,
+        CodeKind::Identcode,
+        CodeKind::ParcelNumber,
     ];
 
     pub fn name(self) -> &'static str {
