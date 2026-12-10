@@ -7,7 +7,7 @@ use crate::menus::pictured_row;
 use crate::panels::note;
 use crate::theme;
 use crate::ui::{bold, icon_button, wide};
-use egui::{vec2, Sense, Stroke, TextEdit, Ui};
+use egui::{Stroke, TextEdit, Ui};
 
 /// A layer of the list being dragged: which one.
 struct LayerDrag(usize);
@@ -102,15 +102,8 @@ impl App {
         let count = self.doc.layers.len();
         let row = ui
             .horizontal(|ui| {
-                // Six dots to drag it by.
-                let (r, grip) = ui.allocate_exact_size(vec2(12.0, 24.0), Sense::click_and_drag());
-                let colour = if grip.hovered() || grip.dragged() { theme::TEXT() } else { theme::MUTED() };
-                for (x, y) in [(-2.5, -5.0), (2.5, -5.0), (-2.5, 0.0), (2.5, 0.0), (-2.5, 5.0), (2.5, 5.0)] {
-                    ui.painter().circle_filled(r.center() + vec2(x, y), 1.3, colour);
-                }
+                let grip = crate::complist::dots(ui, &tf!("Move layer {}", i + 1));
                 grip.dnd_set_drag_payload(LayerDrag(i));
-                let grip_tip = tf!("Move layer {}", i + 1);
-                grip.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &grip_tip));
                 let mut whole = grip.on_hover_cursor(egui::CursorIcon::Grab);
                 let on = self.doc.layers[i].visible;
                 let tip = tf!("Show or hide {}", self.doc.layers[i].name);

@@ -501,13 +501,7 @@ impl App {
                 }
                 if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
                     if let Some(i) = self.selected_comp {
-                        self.checkpoint();
-                        let mut c = self.doc.components[i].clone();
-                        c.name += crate::i18n::tr(" copy");
-                        self.doc.components.insert(i + 1, c);
-                        self.selected_comp = Some(i + 1);
-                        self.model_dirty = true;
-                        self.carve.sim = None;
+                        self.copy_component(i);
                     }
                 }
                 if icon_button(ui, Icon::ReliefPicture, crate::i18n::tr("3D relief from picture"), true, false).clicked() {
@@ -536,42 +530,7 @@ impl App {
         }
         ui.add_space(8.0);
         ui.separator();
-        ui.horizontal(|ui| {
-            let mut all = !self.doc.components.is_empty() && self.doc.components.iter().all(|c| c.visible);
-            if ui.checkbox(&mut all, "").on_hover_text(crate::i18n::tr("Show or hide all components")).changed() {
-                for c in &mut self.doc.components {
-                    c.visible = all;
-                }
-                self.model_dirty = true;
-                self.carve.sim = None;
-            }
-            bold(ui, crate::i18n::tr("Components"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icon_button(ui, Icon::Down, crate::i18n::tr("Move component down"), comp, false).clicked() {
-                    self.move_component(1);
-                }
-                if icon_button(ui, Icon::Up, crate::i18n::tr("Move component up"), comp, false).clicked() {
-                    self.move_component(-1);
-                }
-            });
-        });
-        ui.separator();
-        if self.doc.components.is_empty() {
-            note(ui, crate::i18n::tr("Draw a closed shape, select it, then use the first tool above to make it 3D."));
-        }
-        let mut toggled = false;
-        for (i, c) in self.doc.components.iter_mut().enumerate() {
-            ui.horizontal(|ui| {
-                toggled |= ui.checkbox(&mut c.visible, "").changed();
-                if ui.selectable_label(self.selected_comp == Some(i), c.name.as_str()).clicked() {
-                    self.selected_comp = Some(i);
-                }
-            });
-        }
-        if toggled {
-            self.model_dirty = true;
-            self.carve.sim = None;
-        }
+        self.component_list(ui);
     }
 
     /// Takes the chosen component away, the Delete key's job in the component list.
@@ -583,19 +542,6 @@ impl App {
             self.model_dirty = true;
             self.carve.sim = None;
         }
-    }
-
-    pub fn move_component(&mut self, by: i32) {
-        let Some(i) = self.selected_comp else { return };
-        let j = i as i32 + by;
-        if j < 0 || j as usize >= self.doc.components.len() {
-            return;
-        }
-        self.checkpoint();
-        self.doc.components.swap(i, j as usize);
-        self.selected_comp = Some(j as usize);
-        self.model_dirty = true;
-        self.carve.sim = None;
     }
 
     fn insert_paths_centred(&mut self, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {

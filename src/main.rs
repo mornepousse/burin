@@ -10,8 +10,8 @@
 #[macro_use]
 extern crate burin;
 use burin::{
-    arcs, bezier, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, machinelist, pcbin, pdfin, photo,
-    planetcnc, postlib, postp, rates, relief, sketch, solid, svg, sweep, toolpath,
+    arcs, bezier, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, levels, machinelist, pcbin, pdfin,
+    photo, planetcnc, postlib, postp, rates, relief, sketch, solid, svg, sweep, toolpath,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
@@ -81,6 +81,8 @@ mod bulk;
 mod canvas;
 #[path = "ui/checks.rs"]
 mod checks;
+#[path = "ui/complist.rs"]
+mod complist;
 #[path = "ui/constraints.rs"]
 mod constraints;
 #[path = "ui/cornerhandle.rs"]

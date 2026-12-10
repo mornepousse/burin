@@ -264,6 +264,7 @@ impl App {
             visible: true,
             surface: Some(HeightMap { w: f.w, h: f.h, data: Arc::new(heights), at: f.at, width: f.width }),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
@@ -539,6 +540,7 @@ mod tests {
             visible: true,
             surface: None,
             whole: false,
+            ..Default::default()
         });
         let text = serde_json::to_string(&a.doc).unwrap();
         assert!(!text.contains("surface"), "nothing extra is written for ordinary shapes");

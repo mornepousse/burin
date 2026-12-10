@@ -214,6 +214,30 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = true;
             app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO };
         }
+        // The 3D model on two levels, the second clipped to a ring.
+        "model-levels" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            app.left_tab = app::LeftTab::Modeling;
+            app.view3d = true;
+            let block = |name: &str, x: f64, w: f64, profile| relief::Component {
+                name: name.into(),
+                paths: vec![geom::Path::closed(geom::rect([x, 5.0], w, 6.0, 0.0))],
+                profile,
+                height: 0.2,
+                ..Default::default()
+            };
+            app.doc.components = vec![block("Plaque", 5.0, 8.0, relief::Profile::Flat)];
+            app.add_level();
+            app.doc.components.push(block("Tuile", 3.0, 3.0, relief::Profile::Round));
+            app.doc.components.push(block("Tuile 2", 7.0, 3.0, relief::Profile::Round));
+            app.doc.put_on_levels();
+            let ring = vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.8)), geom::Path::closed(geom::circle([5.0, 5.0], 1.0))];
+            app.doc.levels[1].clip = Some(levels::Clip { shapes: vec![], paths: ring });
+            app.selected_comp = Some(1);
+            app.model_dirty = true;
+        }
         "extrudecomp" => {
             app.new_file();
             app.left = LeftForm::None;
@@ -228,6 +252,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 visible: false,
                 surface: None,
                 whole: false,
+                ..Default::default()
             });
             let wave = app.doc.add_vector(
                 vec![geom::Path::open(

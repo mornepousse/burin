@@ -77,6 +77,26 @@ pub struct Component {
     /// (every cell of its grid is set at 0, as holding something).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub whole: bool,
+    /// The level of the model it's on (levels.rs): none yet when it has just been made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<u64>,
+}
+
+impl Default for Component {
+    fn default() -> Component {
+        Component {
+            name: String::new(),
+            paths: Vec::new(),
+            profile: Profile::Flat,
+            height: 0.0,
+            base: 0.0,
+            combine: Combine::Add,
+            visible: true,
+            surface: None,
+            whole: false,
+            level: None,
+        }
+    }
 }
 
 /// `data` is laid out by rows from y = 0 upward; `cell` is the spacing in job units.
@@ -293,28 +313,44 @@ pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -
 /// subtracted from; where nothing is yet it stops at 0. That is what the zero plane is for: it
 /// covers the whole job at 0, so dishes cut into it go below.
 pub fn compose(components: &[Component], width: f64, height: f64, points: usize) -> Option<Grid> {
-    let mut out = Grid::new(width, height, points, 0.0);
-    let mut holds = vec![false; out.data.len()];
-    let mut any = false;
-    for c in components.iter().filter(|c| c.visible) {
-        let g = component_height(c, width, height, points);
-        any = true;
-        for ((o, v), held) in out.data.iter_mut().zip(&g.data).zip(holds.iter_mut()) {
-            if *v == 0.0 && !c.whole {
-                continue;
-            }
-            *o = match (c.combine, *held) {
+    Combined::of(components.iter(), width, height, points).map(|c| c.grid)
+}
+
+/// Heights put together, and which cells hold something.
+pub struct Combined {
+    pub grid: Grid,
+    pub holds: Vec<bool>,
+}
+
+impl Combined {
+    /// The visible ones of these components, in order.
+    pub fn of<'a>(components: impl Iterator<Item = &'a Component>, width: f64, height: f64, points: usize) -> Option<Combined> {
+        let grid = Grid::new(width, height, points, 0.0);
+        let mut out = Combined { holds: vec![false; grid.data.len()], grid };
+        let mut any = false;
+        for c in components.filter(|c| c.visible) {
+            let g = component_height(c, width, height, points);
+            any = true;
+            out.put(c.combine, g.data.iter().map(|v| (*v != 0.0 || c.whole).then_some(*v)));
+        }
+        any.then_some(out)
+    }
+
+    /// Puts one more layer of heights over these; none where it has nothing.
+    pub fn put(&mut self, how: Combine, heights: impl Iterator<Item = Option<f32>>) {
+        for ((o, v), held) in self.grid.data.iter_mut().zip(heights).zip(self.holds.iter_mut()) {
+            let Some(v) = v else { continue };
+            *o = match (how, *held) {
                 (Combine::Add, _) => *o + v,
                 (Combine::Subtract, true) => *o - v,
                 (Combine::Subtract, false) => (*o - v).max(0.0),
-                (Combine::Merge, true) => o.max(*v),
-                (Combine::Low, true) => o.min(*v),
-                (Combine::Merge | Combine::Low, false) => *v,
+                (Combine::Merge, true) => o.max(v),
+                (Combine::Low, true) => o.min(v),
+                (Combine::Merge | Combine::Low, false) => v,
             };
-            *held |= c.combine != Combine::Subtract;
+            *held |= how != Combine::Subtract;
         }
     }
-    any.then_some(out)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -804,6 +840,7 @@ mod tests {
             combine,
             visible: true,
             whole: false,
+            ..Default::default()
         }
     }
 
@@ -996,6 +1033,7 @@ mod tests {
             visible: true,
             surface: None,
             whole: false,
+            ..Default::default()
         };
         let g = component_height(&comp, 10.0, 10.0, 1_000_000);
         // Turned upside down, so going outward climbs through the level as with a hole.

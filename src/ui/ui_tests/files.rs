@@ -3142,6 +3142,7 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
         visible: true,
         surface: None,
         whole: false,
+        ..Default::default()
     };
     let clip = crate::modeltools::clip3d_text(&[shape]);
     assert!(crate::modeltools::read_clip3d(&clip).is_ok());

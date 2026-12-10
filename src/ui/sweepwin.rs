@@ -95,6 +95,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
@@ -250,6 +251,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         // With a component as the cross section it stays chosen, so Apply can be clicked again.
         if piece.is_none() {

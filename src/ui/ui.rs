@@ -1889,9 +1889,12 @@ impl App {
         }
         let step = ctx.input(|i| i.key_pressed(egui::Key::ArrowDown) as i32 - i.key_pressed(egui::Key::ArrowUp) as i32);
         if let Some(i) = self.selected_comp.filter(|_| step != 0) {
-            let j = i as i32 + step;
-            if j >= 0 && (j as usize) < self.doc.components.len() {
-                self.selected_comp = Some(j as usize);
+            // In the order of the list: level after level.
+            let mut order: Vec<usize> = (0..self.doc.components.len()).collect();
+            order.sort_by_key(|i| crate::levels::level_of(&self.doc.components[*i], &self.doc.levels));
+            let to = order.iter().position(|o| *o == i).and_then(|at| at.checked_add_signed(step as isize));
+            if let Some(j) = to.and_then(|at| order.get(at)) {
+                self.selected_comp = Some(*j);
             }
         }
     }
@@ -4981,6 +4984,19 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         self.view2d.auto_fit = true;
     }
 
+    /// The layer drawn on and the others, in the view's bar.
+    fn layer_menu(&mut self, ui: &mut Ui) {
+        let name = self.doc.layers.get(self.doc.active_layer).map_or(String::new(), |l| l.name.clone());
+        // One line, however long the name: the whole of it shows when asked for, and in the list.
+        let shown = egui::ComboBox::from_id_salt("layer").selected_text(name.clone()).truncate().width(78.0).show_ui(ui, |ui| {
+            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+            for (i, l) in self.doc.layers.iter().enumerate() {
+                ui.selectable_value(&mut self.doc.active_layer, i, l.name.as_str());
+            }
+        });
+        shown.response.on_hover_text(name);
+    }
+
     fn top_row(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool) {
         ui.painter().rect_filled(top, 0.0, CHROME());
         let tab_y = top.top() + 8.0;
@@ -4997,15 +5013,11 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         icons::paint(ui.painter(), Rect::from_min_size(layer_at, vec2(22.0, 22.0)), Icon::Layer, true);
         let mut layer_ui =
             ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(layer_at + vec2(22.0, 1.0), vec2(120.0, 24.0))));
-        let name = self.doc.layers.get(self.doc.active_layer).map_or(String::new(), |l| l.name.clone());
-        // One line, however long the name: the whole of it shows when asked for, and in the list.
-        let shown = egui::ComboBox::from_id_salt("layer").selected_text(name.clone()).truncate().width(78.0).show_ui(&mut layer_ui, |ui| {
-            ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
-            for (i, l) in self.doc.layers.iter().enumerate() {
-                ui.selectable_value(&mut self.doc.active_layer, i, l.name.as_str());
-            }
-        });
-        shown.response.on_hover_text(name);
+        if self.view3d && !self.doc.levels.is_empty() {
+            self.level_menu(&mut layer_ui);
+        } else {
+            self.layer_menu(&mut layer_ui);
+        }
         // View tools, placed as in the pictures.
         let (start, tools_y) = if two_rows {
             (top.left() + 12.0, top.top() + 33.0)

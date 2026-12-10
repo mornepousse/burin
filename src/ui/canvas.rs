@@ -2181,7 +2181,7 @@ impl App {
 
     fn paint_model_outline(&self, painter: &egui::Painter, _model: &crate::relief::Grid) {
         let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
-        for c in self.doc.components.iter().filter(|c| c.visible) {
+        for c in self.doc.components.iter().filter(|c| self.doc.is_in_model(c)) {
             for p in &c.paths {
                 let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
                 if p.closed && !pts.is_empty() {

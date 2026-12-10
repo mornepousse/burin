@@ -24,6 +24,8 @@ pub mod gcodein;
 pub mod geom;
 #[path = "model3d/layers.rs"]
 pub mod layers;
+#[path = "model3d/levels.rs"]
+pub mod levels;
 #[path = "cam/machinelist.rs"]
 pub mod machinelist;
 #[path = "import/pcbin.rs"]

@@ -46,6 +46,9 @@ material's form has common sheet sizes, and keeps yours.
 - A tool keeps its own rates for each material and for each CNC machine, and can be named from a
   pattern. Ctrl+drag copies a tool. The tool list opens with no job, and filters by material.
 
+**3D modelling.** The model's components can be put on levels, each made on its own before it goes over the
+others, and clipped to a shape. Drag components in their list (Ctrl copies), and right-click them.
+
 **3D preview.** Painted and layered boards, backlit lithophanes and lit boards.
 
 **Sturdier.** Damaged files of every kind no longer close Burin. A project from a newer Burin is

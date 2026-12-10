@@ -814,6 +814,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
@@ -879,7 +880,7 @@ impl App {
     /// Smooths the selected component (refused with no component visible
     /// or none selected).
     pub fn smooth_component(&mut self, form: SmoothForm) -> bool {
-        if !self.doc.components.iter().any(|c| c.visible) {
+        if !self.doc.components.iter().any(|c| self.doc.is_in_model(c)) {
             self.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
             return false;
         }
@@ -955,6 +956,7 @@ impl App {
             visible: true,
             surface: None,
             whole: true,
+            ..Default::default()
         };
         self.doc.components.insert(0, plane);
         self.selected_comp = Some(0);
@@ -1009,6 +1011,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_tools.last_texture = Some(form.clamped());
@@ -1175,6 +1178,7 @@ impl App {
                 shift_component(c, d);
             }
         }
+        cs.iter_mut().for_each(|c| c.level = None);
         self.checkpoint();
         self.doc.components.extend(cs);
         self.selected_comp = Some(self.doc.components.len() - 1);
@@ -1206,7 +1210,8 @@ impl App {
         }
         let k = wanted / top;
         self.checkpoint();
-        for c in self.doc.components.iter_mut().filter(|c| c.visible) {
+        let crate::app::Doc { components, levels, .. } = &mut self.doc;
+        for c in components.iter_mut().filter(|c| crate::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
         }
@@ -1254,7 +1259,7 @@ impl App {
     /// The visible model's lowest and highest points, as a grid at the job's resolution.
     fn model_range(&self) -> Option<(Grid, f64, f64)> {
         let j = &self.doc.job;
-        let model = relief::compose(&self.doc.components, j.width, j.height, j.points())?;
+        let model = self.doc.model_heights(j.points())?;
         let (lo, hi) = model.data.iter().filter(|h| **h > 0.0).fold((f32::MAX, 0.0f32), |(l, h), v| (l.min(*v), h.max(*v)));
         (hi > 0.0).then_some((model, lo as f64, hi as f64))
     }
@@ -1301,6 +1306,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_tools.turn_mode = Some(form.turn);
@@ -1357,8 +1363,7 @@ impl App {
     /// Adds a component that is the visible model with draft.
     pub fn draft_model(&mut self, angle: f64) -> bool {
         let j = &self.doc.job;
-        let Some(model) = relief::compose(&self.doc.components, j.width, j.height, j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0))
-        else {
+        let Some(model) = self.doc.model_heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
             return false;
@@ -1371,8 +1376,7 @@ impl App {
         } else {
             j.points()
         };
-        let model =
-            if points < j.points() { relief::compose(&self.doc.components, j.width, j.height, points).unwrap_or(model) } else { model };
+        let model = if points < j.points() { self.doc.model_heights(points).unwrap_or(model) } else { model };
         let drafted = draft_grid(&model, angle);
         let Some((surface, top)) = surface_from(&drafted) else { return false };
         self.checkpoint();
@@ -1387,6 +1391,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_tools.last_draft = Some(angle);
@@ -1437,7 +1442,7 @@ impl App {
             return false;
         };
         let j = &self.doc.job;
-        let model = relief::compose(&self.doc.components, j.width, j.height, j.points());
+        let model = self.doc.model_heights(j.points());
         let highest = model.as_ref().map_or(0.0, |m| m.max() as f64);
         // The model's height 0, as a depth below the material's top.
         let zero = self.doc.machine.model_top(j.thickness, highest) as f32;
@@ -1466,6 +1471,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_dirty = true;
@@ -1517,6 +1523,7 @@ impl App {
                     visible: false,
                     surface: Some(surface),
                     whole: false,
+                    ..Default::default()
                 });
             }
             if form.boundaries {
@@ -1644,7 +1651,7 @@ impl App {
         }
         let fine = (w * h / (d.abs() / OFFSET_MOST_CELLS).powi(2)) as usize;
         let points = j.points().min(fine).max(10_000);
-        let Some(model) = relief::compose(&self.doc.components, w, h, points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
+        let Some(model) = self.doc.model_heights(points).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return false;
@@ -1667,6 +1674,7 @@ impl App {
             visible: true,
             surface: Some(surface),
             whole: false,
+            ..Default::default()
         });
         self.selected_comp = Some(self.doc.components.len() - 1);
         self.model_tools.last_offset = Some(d);

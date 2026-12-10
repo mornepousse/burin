@@ -953,6 +953,7 @@ fn nesting_takes_along_the_other_face_and_the_3d_shapes() {
         visible: true,
         surface: None,
         whole: false,
+        ..Default::default()
     });
     let f = nest_form(&mut h);
     (f.nest_turn, f.border) = (false, 0.5);

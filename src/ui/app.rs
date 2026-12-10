@@ -507,6 +507,12 @@ pub struct Doc {
     pub layers: Vec<Layer>,
     pub active_layer: usize,
     pub components: Vec<Component>,
+    /// The levels of the 3D model; none while it's all on one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub levels: Vec<crate::levels::ModelLevel>,
+    /// The one new components go on.
+    #[serde(default)]
+    pub active_level: u64,
     pub tools: Vec<Tool>,
     /// The tool list's groups, kept even while empty: the tool database holds them as start and end
     /// markers in the list (types 11 and 12), made by New Group with tools dragged in after.
@@ -592,6 +598,8 @@ impl Default for Doc {
             layers: vec![Layer::named(crate::i18n::tr("Layer 1"))],
             active_layer: 0,
             components: Vec::new(),
+            levels: Vec::new(),
+            active_level: 0,
             tools: default_tools(),
             tool_groups: Vec::new(),
             toolpaths: Vec::new(),
@@ -619,8 +627,9 @@ impl Default for Doc {
 }
 
 /// The format of project files. Raised when a project this Burin saves can't be read right by an
-/// older one; 1 is the first that says it (files from before count as 0).
-pub const FORMAT: u32 = 1;
+/// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
+/// in the 3D model. A project is marked with the oldest that can read it right.
+pub const FORMAT: u32 = 2;
 
 /// Why a project's text couldn't be opened.
 #[derive(Debug, PartialEq)]
@@ -664,7 +673,13 @@ impl Doc {
             #[serde(flatten)]
             doc: &'a Doc,
         }
-        serde_json::to_string(&Written { format: FORMAT, written_by: env!("CARGO_PKG_VERSION"), doc: self }).map_err(|e| e.to_string())
+        serde_json::to_string(&Written { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
+            .map_err(|e| e.to_string())
+    }
+
+    /// The oldest format that reads this project right.
+    fn format(&self) -> u32 {
+        1 + u32::from(!self.levels.is_empty())
     }
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
@@ -750,6 +765,9 @@ impl Doc {
                 map.at = [map.at[0] * k, map.at[1] * k];
                 map.width *= k;
             }
+        }
+        for clip in self.levels.iter_mut().filter_map(|l| l.clip.as_mut()) {
+            scale_paths(&mut clip.paths);
         }
         let metric = units == Units::Mm;
         for tp in &mut self.toolpaths {
@@ -3460,6 +3478,7 @@ impl App {
                 visible: true,
                 surface: None,
                 whole: false,
+                ..Default::default()
             });
             self.selected_comp = Some(n - 1);
         }
@@ -3473,8 +3492,8 @@ impl App {
             return;
         }
         self.model_dirty = false;
-        let j = &self.doc.job;
-        self.model = relief::compose(&self.doc.components, j.width, j.height, j.points());
+        self.doc.put_on_levels();
+        self.model = self.doc.model_heights(self.doc.job.points());
         self.bump_surface();
     }
 
@@ -3585,7 +3604,7 @@ impl App {
         match op.kind {
             OpKind::Rough3D | OpKind::Finish3D => match op.boundary {
                 toolpath::Boundary::Model => {
-                    self.doc.components.iter().filter(|c| c.visible).flat_map(|c| c.paths.iter().cloned()).collect()
+                    self.doc.components.iter().filter(|c| self.doc.is_in_model(c)).flat_map(|c| c.paths.iter().cloned()).collect()
                 }
                 toolpath::Boundary::Selected => by_click(),
                 toolpath::Boundary::Material => Vec::new(),
@@ -5534,19 +5553,18 @@ mod file_format_tests {
     #[test]
     fn a_saved_project_says_its_format_and_who_wrote_it_first() {
         let text = sample().doc.to_text().unwrap();
-        assert!(text.starts_with(&format!("{{\"format\":{FORMAT},\"written_by\":\"{}\",", env!("CARGO_PKG_VERSION"))), "{}", &text[..80]);
+        assert!(text.starts_with(&format!("{{\"format\":1,\"written_by\":\"{}\",", env!("CARGO_PKG_VERSION"))), "{}", &text[..80]);
         let back = Doc::from_text(&text).unwrap();
         assert_eq!(back.vectors.len(), 3);
     }
 
     #[test]
     fn a_project_from_a_newer_burin_is_refused_with_a_reason() {
-        let text = sample()
-            .doc
-            .to_text()
-            .unwrap()
-            .replacen(&format!("\"format\":{FORMAT}"), &format!("\"format\":{}", FORMAT + 1), 1)
-            .replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1);
+        let text = sample().doc.to_text().unwrap().replacen("\"format\":1", &format!("\"format\":{}", FORMAT + 1), 1).replacen(
+            env!("CARGO_PKG_VERSION"),
+            "99.0.0",
+            1,
+        );
         let why = Doc::from_text(&text).unwrap_err();
         assert_eq!(why, Unreadable::Newer { format: FORMAT + 1, written_by: "99.0.0".into() });
         let said = why.say(Path::new("job.burin"));

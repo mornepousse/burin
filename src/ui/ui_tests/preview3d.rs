@@ -895,6 +895,7 @@ fn the_chosen_component_is_extruded_along_a_rail() {
         visible: false,
         surface: None,
         whole: false,
+        ..Default::default()
     });
     let rail = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]])], Prim::Free);
     h.state_mut().selected = vec![rail];
@@ -988,4 +989,79 @@ fn swapping_the_faces_puts_each_sides_shapes_and_toolpaths_on_the_other() {
     assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (1, 1));
     click(&mut h, "Undo");
     assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (0, 0));
+}
+
+/// A job with two flat 3D shapes side by side, the modelling tab open.
+fn two_components() -> Harness<'static, App> {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let a = h.state_mut();
+    for (k, x) in [3.0, 7.0].into_iter().enumerate() {
+        a.doc.components.push(crate::relief::Component {
+            name: format!("Block {k}"),
+            paths: vec![crate::geom::Path::closed(crate::geom::rect([x, 5.0], 3.0, 3.0, 0.0))],
+            height: 0.2 + 0.1 * k as f64,
+            ..Default::default()
+        });
+    }
+    a.model_dirty = true;
+    a.left_tab = crate::app::LeftTab::Modeling;
+    h.run();
+    h
+}
+
+#[test]
+fn components_go_from_level_to_level_and_a_level_goes_with_its_own() {
+    let mut h = two_components();
+    h.state_mut().view3d = true;
+    click(&mut h, "Add a level");
+    assert_eq!(h.state().doc.levels.len(), 2, "what was there makes the first");
+    // Dragged onto the second level's line, then a copy back onto the first one's.
+    let centre = |h: &Harness<'static, App>, label: &str| h.get_by_label(label).rect().center();
+    let level = |h: &Harness<'static, App>, n: &str| {
+        h.get_all_by_label(n).min_by(|a, b| a.rect().min.x.total_cmp(&b.rect().min.x)).unwrap().rect().center()
+    };
+    let (from, to) = (centre(&h, "Move Block 0"), level(&h, "Level 2"));
+    drag(&mut h, from, to);
+    h.run();
+    let on = |h: &Harness<'static, App>| -> Vec<(String, u64)> {
+        h.state().doc.components.iter().map(|c| (c.name.clone(), c.level.unwrap())).collect()
+    };
+    assert_eq!(on(&h), vec![("Block 1".to_string(), 0), ("Block 0".to_string(), 1)]);
+    assert!(h.state().model.as_ref().unwrap().sample(3.0, 5.0) > 0.1);
+    // Taken away with what's on it, then undone.
+    let at = level(&h, "Level 2");
+    right_click_at(&mut h, at);
+    click(&mut h, "Delete the level and its components");
+    h.run();
+    assert_eq!(on(&h), vec![("Block 1".to_string(), 0)]);
+    assert!(h.state().model.as_ref().unwrap().sample(3.0, 5.0) < 1e-6);
+    click(&mut h, "Undo");
+    assert_eq!((h.state().doc.components.len(), h.state().doc.levels.len()), (2, 2));
+    let saved = h.state().doc.to_text().unwrap();
+    assert!(saved.starts_with("{\"format\":2,"), "an older Burin would put it together wrong");
+}
+
+#[test]
+fn a_level_is_clipped_to_a_shape() {
+    let mut h = two_components();
+    click(&mut h, "Add a level");
+    let a = h.state_mut();
+    let prim = Prim::Rect { c: [3.0, 5.0], w: 1.0, h: 1.0, corner: 0.0 };
+    let id = a.doc.add_vector(prim.paths(), prim);
+    a.selected = vec![id];
+    a.view3d = true;
+    h.run();
+    let at = h.get_by_label("Level 1").rect().center();
+    right_click_at(&mut h, at);
+    click(&mut h, "Clip it to the selected shapes");
+    h.run();
+    let height = |h: &Harness<'static, App>, x: f64| h.state().model.as_ref().unwrap().sample(x, 5.0);
+    assert!(height(&h, 3.0) > 0.1 && height(&h, 4.0) < 1e-6 && height(&h, 7.0) < 1e-6);
+    let at = h.get_by_label("Level 1").rect().center();
+    right_click_at(&mut h, at);
+    click(&mut h, "Stop clipping it");
+    h.run();
+    assert!(height(&h, 7.0) > 0.1);
 }
