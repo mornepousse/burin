@@ -1,0 +1,94 @@
+//! Keyboard shortcuts: the keys checked every frame and what each one does.
+
+use crate::ui::app::*;
+use crate::ui::keys::Action;
+use egui::Ui;
+
+mod arrows;
+mod editing_keys;
+mod view_keys;
+
+/// What a shortcut check needs: the context, the keys as the person set them, and an action
+/// chosen in the command search (which counts as its key pressed).
+struct KeyPress {
+    ctx: egui::Context,
+    keys: crate::ui::keys::Keys,
+    forced: Option<Action>,
+}
+
+impl KeyPress {
+    fn fired(&self, action: Action) -> bool {
+        self.forced == Some(action) || self.ctx.input(|i| self.keys.fired(action, i))
+    }
+
+    fn pressed(&self, key: egui::Key) -> bool {
+        self.ctx.input(|i| i.key_pressed(key))
+    }
+}
+
+impl App {
+    pub(super) fn keyboard(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        // Keys pressed while choosing them don't do anything else.
+        if self.prefs.open {
+            return;
+        }
+        self.nudge(&ctx);
+        self.component_keys(&ctx);
+        if self.sculpt.is_some() {
+            // While sculpting, the numbers choose the tool.
+            self.sculpt_keys(&ctx);
+            return;
+        }
+        if self.recalc.is_some() {
+            return;
+        }
+        if ctx.egui_wants_keyboard_input() || self.screen != Screen::Work {
+            return;
+        }
+        // Keys typed while dragging are a value, not shortcuts.
+        if self.dragging_a_value() {
+            return;
+        }
+        if self.drawing_here() && self.line_tool_keys(&ctx) {
+            return;
+        }
+        // An action chosen in the command search counts as its key pressed.
+        let forced = self.palette.action.take();
+        let k = KeyPress { keys: self.keys, forced, ctx };
+        // The order below is the order the keys are tried in: an earlier one can use up a key.
+        if self.drawing_here() {
+            self.group_keys(&k);
+            self.piece_keys(&k);
+            self.mirror_and_turn_keys(&k);
+        }
+        self.delete_keys(&k);
+        if self.escape_and_enter_keys(&k) {
+            return;
+        }
+        self.history_and_selection_keys(&k);
+        self.file_keys(&k);
+        self.clipboard_keys(&k);
+        self.import_keys(&k);
+        self.view_keys(&k);
+        self.repeat_draw_key(&k);
+        self.side_and_zoom_keys(&k);
+        self.tab_keys(&k);
+        self.panel_keys(&k);
+        if self.drawing_here() {
+            self.tool_switch_keys(&k);
+            self.form_keys(&k);
+            self.draw_shape_keys(&k);
+        }
+    }
+
+    /// Whether a move, turn or scale is being dragged: the keys typed then are a value.
+    fn dragging_a_value(&self) -> bool {
+        matches!(
+            self.view2d.drag,
+            crate::ui::drawing::types::Drag::Move { .. }
+                | crate::ui::drawing::types::Drag::Rotate { .. }
+                | crate::ui::drawing::types::Drag::Scale { .. }
+        )
+    }
+}
