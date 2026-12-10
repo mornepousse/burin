@@ -1,0 +1,287 @@
+//! Files brought in: drawings, boards, pictures, machine files, data, the clipboard.
+
+use super::*;
+
+#[test]
+fn an_svg_file_comes_in_selected_and_at_its_real_size() {
+    let dir = std::env::temp_dir().join(format!("burin-svg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("plate.svg");
+    std::fs::write(
+        &file,
+        r#"<svg width="2in" height="2in" viewBox="0 0 2 2"><rect x="0.5" y="0.5" width="1" height="1"/><text>hi</text></svg>"#,
+    )
+    .unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let steps = h.state().undo.len();
+    h.state_mut().import_drawing(&file).unwrap();
+    h.run();
+    assert_eq!(h.state().doc.vectors.len(), 1);
+    assert_eq!(h.state().selected.len(), 1);
+    assert_eq!(h.state().undo.len(), steps + 1);
+    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
+    assert!((hi[0] - lo[0] - 1.0).abs() < 1e-6 && (lo[1] - 0.5).abs() < 1e-6, "{lo:?} {hi:?}");
+    assert!(h.state().status.contains("1 objects were left out"), "{}", h.state().status);
+    let bad = dir.join("empty.svg");
+    std::fs::write(&bad, r#"<svg width="2in" height="2in" viewBox="0 0 2 2"/>"#).unwrap();
+    assert!(h.state_mut().import_drawing(&bad).unwrap_err().contains("no lines"));
+    assert!(h.state_mut().import_drawing(&dir.join("gone.svg")).unwrap_err().contains("Could not read"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_drawing_file_in_an_older_character_set_still_comes_in() {
+    let dir = std::env::temp_dir().join(format!("burin-latin-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("plan.dxf");
+    let mut bytes = b"999\nd\xE9coupe\n0\nSECTION\n2\nENTITIES\n0\nLINE\n10\n0\n20\n0\n11\n2\n21\n0\n0\nENDSEC\n0\nEOF\n".to_vec();
+    bytes.extend_from_slice(b"\n");
+    std::fs::write(&file, bytes).unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().import_drawing(&file).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(h.state().doc.vectors.len(), 1);
+}
+
+#[test]
+fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
+    let dir = std::env::temp_dir().join(format!("burin-board-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let drill = dir.join("plate.drl");
+    std::fs::write(&drill, "M48\nMETRIC\nT1C0.8\nT2C3.0\n%\nT1\nX10.0Y10.0\nX20.0Y10.0\nT2\nX40.0Y20.0\nM30\n").unwrap();
+    let edge = dir.join("plate.gko");
+    std::fs::write(
+        &edge,
+        "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.1*%\nD10*\nX0Y0D02*\nX50000000Y0D01*\nX50000000Y30000000D01*\nX0Y30000000D01*\nX0Y0D01*\nM02*\n",
+    )
+    .unwrap();
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().doc.job.units = crate::ui::app::Units::Mm;
+    h.state_mut().import_drawing(&drill).unwrap();
+    h.state_mut().import_drawing(&edge).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    let a = h.state();
+    let names: Vec<&str> = a.doc.layers.iter().map(|l| l.name.as_str()).collect();
+    assert!(names.contains(&"plate Ø0.80 mm") && names.contains(&"plate Ø3.00 mm") && names.contains(&"plate"), "{names:?}");
+    assert_eq!(a.doc.vectors.len(), 4);
+    // The outline is one closed shape, lined up with the holes.
+    let outline = a.doc.vectors.last().unwrap();
+    assert!(outline.paths[0].closed);
+    assert_eq!(crate::geom::bbox(&outline.paths), Some(([0.0, 0.0], [50.0, 30.0])));
+}
+
+/// The import button takes any file Burin reads, several at once, and says which it can't.
+#[test]
+fn any_files_are_imported_at_once() {
+    let dir = scratch_folder("import-any");
+    let mut h = job_with_square([3.0, 3.0]);
+    let drawing = dir.join("a.svg");
+    std::fs::write(&drawing, r#"<svg width="1in" height="1in" viewBox="0 0 96 96"><rect width="48" height="48"/></svg>"#).unwrap();
+    let picture = dir.join("photo.webp");
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_pixel(20, 10, image::Rgba([200, 40, 10, 255])).write_to(&mut bytes, image::ImageFormat::WebP).unwrap();
+    std::fs::write(&picture, bytes.into_inner()).unwrap();
+    let odd = dir.join("notes.odt");
+    std::fs::write(&odd, "x").unwrap();
+    h.state_mut().import_files(&[drawing, picture.clone(), odd]);
+    assert_eq!(h.state().doc.vectors.len(), 2);
+    assert_eq!((h.state().doc.bitmaps.len(), h.state().doc.bitmaps[0].name.as_str()), (1, "photo.webp"));
+    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("notes.odt")));
+    // Dropped on the window, the same.
+    h.state_mut().message = None;
+    h.input_mut().dropped_files.push(std::sync::Arc::new(DroppedForTest(picture)));
+    h.run();
+    assert_eq!(h.state().doc.bitmaps.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The pictures inside an SVG come in with it, stay in the project, and can be carved.
+#[test]
+fn an_svgs_pictures_come_in_with_it() {
+    let dir = scratch_folder("svg-pictures");
+    let png = |c: u8| {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(20, 10, image::Rgba([c, c, c, 255])).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        bytes.into_inner()
+    };
+    std::fs::write(dir.join("beside.png"), png(200)).unwrap();
+    let drawing = dir.join("badge.svg");
+    let inside = crate::base64::encode(&png(0));
+    let image = |x: u32, link: &str| format!(r#"<image x="{x}" y="0" width="96" height="96" href="{link}"/>"#);
+    let all = [image(0, &format!("data:image/png;base64,{inside}")), image(200, "beside.png"), image(400, "../beside.png")].concat();
+    std::fs::write(&drawing, format!(r#"<svg width="10in" height="10in" viewBox="0 0 960 960">{all}</svg>"#)).unwrap();
+    let mut h = job_with_square([3.0, 3.0]);
+    h.state_mut().import_files(&[drawing]);
+    assert_eq!(h.state().message, None);
+    let b = &h.state().doc.bitmaps;
+    assert_eq!(b.len(), 2, "one inside, one beside; not the one elsewhere");
+    // An inch wide, half as tall, in the middle of its place.
+    assert!((b[0].width - 1.0).abs() < 1e-9 && (b[0].at[1] - 9.25).abs() < 1e-9, "{:?}", b[0].at);
+    let text = h.state().doc.to_text().unwrap();
+    let back = crate::ui::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
+    assert_eq!(back.bitmaps[0].data, b[0].data);
+    // Its pixels come from the project itself.
+    let mut other = App { doc: back, ..App::default() };
+    assert_eq!(other.bitmap_image(0).map(|i| (i.w, i.h)), Some((20, 10)));
+    // Carved turned on its side, it's taller than wide.
+    (other.doc.bitmaps[0].width, other.doc.bitmaps[0].at, other.doc.bitmaps[0].angle) = (4.0, [3.0, 4.0], 90.0);
+    other.start_op(toolpath::OpKind::Photo);
+    other.calculate_op();
+    let moves = &other.doc.toolpaths[0].moves;
+    let (lo, hi) = moves.iter().filter(|m| m.p[2] < 0.0).fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), m| {
+        ([lo[0].min(m.p[0]), lo[1].min(m.p[1])], [hi[0].max(m.p[0]), hi[1].max(m.p[1])])
+    });
+    assert!(lo[0] > 3.9 && hi[0] < 6.1 && lo[1] < 3.2 && hi[1] > 6.8, "{lo:?} {hi:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
+    let mut h = job_with_square([3.0, 3.0]);
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().import_toolpath("other.nc", "G20\nG0 X1 Y1 Z0.2\nG1 Z-0.1\nG1 X2\nG0 Z0.2\n").unwrap();
+    h.run();
+    let tp = h.state().doc.toolpaths.last().unwrap().clone();
+    assert_eq!(tp.op.name, "other.nc");
+    assert!(tp.op.imported);
+    let cut: Vec<[f64; 3]> = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
+    let zero = h.state().doc.job.origin();
+    assert!((cut[1][0] - (50.8 + zero[0])).abs() < 1e-9, "inches turned to millimetres: {cut:?}");
+    assert!(h.state().status.contains("Check its tool"));
+    h.state_mut().selected_tp = Some(h.state().doc.toolpaths.len() - 1);
+    h.state_mut().edit_toolpath();
+    assert!(h.state().message.as_ref().unwrap().contains("another program"));
+    h.state_mut().message = None;
+    h.state_mut().recalculate_all();
+    h.run();
+    assert_eq!(*h.state().doc.toolpaths.last().unwrap().moves, *tp.moves, "recalculating leaves it alone");
+    assert!(h.state_mut().import_toolpath("x.nc", "G0 X1\nM30").is_err());
+}
+
+/// The test drawing made for the person to run through their CAM program reads back whole: 15 holes
+/// from 4.8 to 7.6 mm across, and 5 closed shapes for the V-Carve test. (The folder stays out of
+/// the repository; without it the test says it was skipped.)
+#[test]
+fn the_test_drawing_reads_back() {
+    let Some(file) = local_job("01-entrees-et-vcarve.dxf") else { return };
+    let text = std::fs::read_to_string(&file).unwrap();
+    let paths = crate::geom::dxf_read(&text);
+    assert_eq!(paths.len(), 20);
+    assert!(paths.iter().all(|p| p.closed));
+    let mut holes: Vec<f64> = paths
+        .iter()
+        .filter_map(|p| {
+            let (lo, hi) = crate::geom::bbox(std::slice::from_ref(p)).unwrap();
+            (hi[1] > 95.0).then_some(hi[0] - lo[0])
+        })
+        .collect();
+    holes.sort_by(f64::total_cmp);
+    assert_eq!(holes.len(), 15);
+    assert!((holes[0] - 4.8).abs() < 0.02 && (holes[14] - 7.6).abs() < 0.02, "{holes:?}");
+    // The rest of the series reads back too, every shape closed, as many as were drawn.
+    let dir = file.parent().unwrap();
+    for (name, count) in [("02-rampes.dxf", 6), ("03-attaches.dxf", 3), ("04-poche-balayage.dxf", 3), ("05-poche-ilots.dxf", 4)] {
+        let text = std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let paths = crate::geom::dxf_read(&text);
+        assert_eq!(paths.len(), count, "{name}");
+        assert!(paths.iter().all(|p| p.closed), "{name}");
+    }
+}
+
+/// Ctrl+C and Ctrl+V as the window library sends them on a computer: a copy event, then a paste
+/// event carrying the computer's clipboard text (it sends nothing for Ctrl+V when that clipboard
+/// has no text, so Burin puts the shapes there as an SVG drawing when it copies). The copy goes
+/// out to the computer's clipboard, the paste makes a second shape, and an SVG drawing from
+/// another program comes in as shapes where it was drawn.
+#[test]
+fn copy_and_paste_work_through_the_computers_clipboard() {
+    let mut h = job_with_square([5.0, 5.0]);
+    h.event(egui::Event::Copy);
+    h.run();
+    assert_eq!(h.state().clipboard.len(), 1, "copied");
+    let sent = h.state().clipboard_sent.clone().expect("put on the computer's clipboard");
+    assert!(sent.contains("<svg") && h.state().clipboard_out.is_none(), "handed over at the end of the frame");
+    assert!(crate::import::svg::read(&sent, 1.0).is_ok_and(|d| d.objects.len() == 1));
+    h.event(egui::Event::Paste(sent));
+    h.run();
+    assert_eq!(h.state().doc.vectors.len(), 2, "pasted Burin's own copy");
+    let other = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20in" height="20in" viewBox="0 0 20 20"><rect x="1" y="1" width="3" height="2"/></svg>"#;
+    h.event(egui::Event::Paste(other.into()));
+    h.run();
+    assert_eq!(h.state().doc.vectors.len(), 3, "another program's drawing");
+    let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[2].paths).unwrap();
+    assert!((hi[0] - lo[0] - 3.0).abs() < 1e-6 && (hi[1] - lo[1] - 2.0).abs() < 1e-6, "{lo:?} {hi:?}");
+    // A picture on the clipboard is still Ctrl+V: Burin's copy is pasted.
+    h.event(egui::Event::PasteImage(std::sync::Arc::new(egui::ColorImage::new([1, 1], vec![egui::Color32::WHITE]))));
+    h.run();
+    assert_eq!(h.state().doc.vectors.len(), 4);
+}
+
+/// The person's request: copies of an object made with variables, a variable stepped at each
+/// copy, texts filled from the lines of a CSV with column names.
+#[test]
+fn copies_with_variables_step_and_fill_from_data() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().set_variables(vec![crate::formula::Variable { name: "a".into(), value: 10.0 }]).unwrap();
+    // A rectangle {a} wide, and a text holding ##nom## (a column) and {a} (a variable).
+    let mut f = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
+    (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
+    f.formulas.insert("w".into(), "{a}".into());
+    h.state_mut().left = LeftForm::Draw(f);
+    h.state_mut().apply_draw();
+    let rect = h.state().doc.vectors[0].id;
+    let label = Prim::Text { at: [15.0, 10.0], height: 3.0, text: "##nom## {a}".into(), style: Default::default() };
+    let text = h.state_mut().doc.add_vector(label.paths(), label);
+    h.state_mut().left = LeftForm::None;
+    h.state_mut().selected = vec![rect, text];
+    h.state_mut().open_var_copy();
+    {
+        let f = h.state_mut().var_copy.as_mut().unwrap();
+        f.steps = vec![("a".into(), 10.0)];
+        f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\n".into();
+        f.titles = true;
+        // Three columns, 40 from one to the next.
+        (f.cols, f.dx, f.dy, f.use_offset) = (3, 40.0, 30.0, true);
+    }
+    h.run();
+    assert!(h.get_all_by_label("Copy with Variables").count() >= 1);
+    click(&mut h, "Make the copies");
+    let doc = &h.state().doc;
+    // Two lines of data: two copies, each a rectangle and a text.
+    assert_eq!(doc.vectors.len(), 6);
+    let texts: Vec<String> =
+        doc.vectors.iter().filter_map(|v| if let Prim::Text { text, .. } = &v.prim { Some(text.clone()) } else { None }).collect();
+    assert_eq!(texts, ["##nom## {a}", "Martin 20", "Durand 30"]);
+    // The copies' rectangles are a = 20 and 30 wide, placed one step on each.
+    let widths: Vec<f64> = doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .map(|v| {
+            let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
+            hi[0] - lo[0]
+        })
+        .collect();
+    assert_eq!(widths, [10.0, 20.0, 30.0]);
+    let middles: Vec<f64> = doc
+        .vectors
+        .iter()
+        .filter(|v| matches!(v.prim, Prim::Rect { .. }))
+        .map(|v| {
+            let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();
+            (lo[0] + hi[0]) / 2.0
+        })
+        .collect();
+    assert_eq!(middles, [20.0, 60.0, 100.0]);
+    // Without column names, the columns go to the {name}s in order.
+    let (names, lines) = crate::formula::read_data("Martin;Anne", false);
+    assert!(names.is_empty() && lines[0][0] == "Martin");
+}
