@@ -21,6 +21,7 @@ pub(super) use adaptive::{adaptive_paths, ADAPTIVE_WALL_SHARE};
 pub(super) use rows::pocket_rows;
 
 mod adaptive;
+mod covered;
 mod edge;
 mod grid;
 mod helix;
