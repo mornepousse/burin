@@ -574,6 +574,27 @@ pub fn split_parts(grid: &Grid, vector: &[Path]) -> Option<Vec<Option<bool>>> {
     (has(true) && has(false)).then_some(parts)
 }
 
+/// The model's height along the line from `a` to `b`, as an open line drawn on it: each height
+/// stands off the line to its left, so the section reads upright when the line goes left to
+/// right. Burin's choice of where to draw it.
+pub fn section_path(grid: &crate::relief::Grid, a: P, b: P) -> Option<Path> {
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+    if len < crate::geom::SAME {
+        return None;
+    }
+    let (ux, uy) = ((b[0] - a[0]) / len, (b[1] - a[1]) / len);
+    let steps = ((len / grid.cell).ceil() as usize).clamp(2, 4000);
+    let pts: Vec<P> = (0..=steps)
+        .map(|k| {
+            let s = len * k as f64 / steps as f64;
+            let (x, y) = (a[0] + ux * s, a[1] + uy * s);
+            let h = grid.sample(x, y) as f64;
+            [x - uy * h, y + ux * h]
+        })
+        .collect();
+    Some(Path::open(pts))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -791,5 +812,23 @@ mod tests {
             "{lo:?} {hi:?}"
         );
         assert!(surface_from(&Grid::new(10.0, 10.0, 100, 0.0)).is_none());
+    }
+
+    /// The section of a model: a bump in the middle of the line stands off it by its height.
+    #[test]
+    fn a_section_stands_the_heights_off_the_line() {
+        let mut grid = Grid::new(100.0, 100.0, 10_000, 0.0);
+        for y in 0..grid.ny {
+            for x in 0..grid.nx {
+                let (px, py) = (x as f64 * grid.cell, y as f64 * grid.cell);
+                if (px - 50.0).hypot(py - 50.0) < 10.0 {
+                    grid.data[y * grid.nx + x] = 5.0;
+                }
+            }
+        }
+        let path = section_path(&grid, [10.0, 50.0], [90.0, 50.0]).unwrap();
+        let top = path.pts.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
+        assert!((top - 55.0).abs() < 1e-6, "the bump 5 high above the line: {top}");
+        assert!((path.pts[0][1] - 50.0).abs() < 1e-9 && (path.pts[path.pts.len() - 1][0] - 90.0).abs() < 1e-9);
     }
 }

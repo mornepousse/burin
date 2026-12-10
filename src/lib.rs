@@ -54,6 +54,7 @@ pub mod rates;
 pub mod relief;
 #[path = "model3d/render3d.rs"]
 pub mod render3d;
+pub mod shapepiece;
 #[path = "model3d/shaping.rs"]
 pub mod shaping;
 #[path = "cam/sketch.rs"]
