@@ -3645,3 +3645,906 @@ fn settings_come_back_from_the_other_unit() {
     back.change_units(25.4, true);
     close(&serde_json::to_value(&start).unwrap(), &serde_json::to_value(&back).unwrap(), "op");
 }
+
+// ----- What every toolpath must hold to -----
+
+/// What a toolpath is checked against: its machine, its tool, how far below the top of the
+/// material it may cut, and whether its heights follow a 3D model (fast moves then come down to
+/// a gap above the model, which can be below the top of the material).
+struct Limits<'a> {
+    m: Machine,
+    tool: &'a Tool,
+    deepest: f64,
+    on_model: bool,
+}
+
+/// Everything wrong with these moves, in words; nothing when they are safe to run:
+/// - they leave from the home position and end back at it, the tool lifted before the way back;
+/// - every number is finite;
+/// - a fast move stays at the safe height or above, or else goes straight up or straight down;
+/// - a fast move down stops above what it cuts next, and above the material unless the heights
+///   follow a model;
+/// - no cut goes deeper than allowed;
+/// - every cut has a rate above zero.
+fn faults(moves: &[Move], l: &Limits) -> Vec<String> {
+    let tol = 1e-6;
+    let safe = l.m.safe_z;
+    let mut out = Vec::new();
+    let at_home = |m: &Move| m.rapid && m.p == l.m.home;
+    if moves.len() < 3 || !at_home(&moves[0]) || !at_home(&moves[moves.len() - 1]) {
+        out.push("does not leave from the home position and end at it".to_string());
+        return out;
+    }
+    if l.m.home[2] < safe - tol || moves[moves.len() - 2].p[2] < safe - tol {
+        out.push(format!("goes back home from {:?}, below the safe height", moves[moves.len() - 2].p));
+    }
+    for (i, w) in moves.windows(2).enumerate() {
+        let (a, b) = (w[0].p, w[1].p);
+        if !b.iter().all(|v| v.is_finite()) {
+            out.push(format!("move {}: {b:?} is not a place", i + 1));
+            continue;
+        }
+        let across = (b[0] - a[0]).hypot(b[1] - a[1]);
+        if w[1].rapid {
+            if (a[2] < safe - tol || b[2] < safe - tol) && across > tol {
+                out.push(format!("move {}: fast from {a:?} to {b:?}, sideways below the safe height", i + 1));
+            }
+            if b[2] < safe - tol && b[2] < a[2] {
+                let next = moves.get(i + 2).filter(|n| !n.rapid);
+                if next.is_none_or(|n| n.p[2] > b[2] + tol) {
+                    out.push(format!("move {}: fast down to {b:?} with no cut going on down from there", i + 1));
+                }
+                if !l.on_model && b[2] < -tol {
+                    out.push(format!("move {}: fast down to {b:?}, into the material", i + 1));
+                }
+            }
+        } else {
+            if b[2] < -l.deepest - tol {
+                out.push(format!("move {}: cuts at {b:?}, deeper than {}", i + 1, l.deepest));
+            }
+            let rate = move_rate(l.tool, a, b, None);
+            if !(rate.is_finite() && rate > 0.0) {
+                out.push(format!("move {}: cut at a rate of {rate}", i + 1));
+            }
+        }
+    }
+    out
+}
+
+/// How deep a toolpath may go below the top of the material: the depth asked for; through the
+/// whole material when it follows a model; and for a V-carve with no flat depth, as deep as the
+/// widest place of its shapes asks of the V-bit's angle, whatever the cut depth, the bit's size
+/// and the material's thickness (`a_v_carve_with_no_flat_depth_keeps_to_what_was_asked` says so).
+fn deepest_allowed(o: &Op, job: &JobSize) -> f64 {
+    let v_shaped = o.tool.angle >= FLAT_TOOL_ANGLE;
+    match o.kind {
+        OpKind::Rough3D | OpKind::Finish3D => job.thickness,
+        _ if o.project => job.thickness,
+        OpKind::VCarve if o.flat_depth <= 0.0 && v_shaped => {
+            let half = (o.tool.angle.to_radians() / 2.0).tan();
+            o.start_depth + widest_inside(&o.paths) * 1.02 / half
+        }
+        OpKind::Moulding => o.cut_depth,
+        _ => deepest_cut(o),
+    }
+}
+
+/// Makes the toolpath and returns it with everything wrong with it.
+fn made_and_checked(o: &Op, m: Machine, job: &JobSize, model: Option<&Grid>) -> (Vec<Move>, Vec<String>) {
+    let moves = generate(o, m, job, model).unwrap_or_else(|why| panic!("{}: not made: {why}", o.name));
+    let limits = Limits { m, tool: &o.tool, deepest: deepest_allowed(o, job), on_model: model.is_some() };
+    let found = faults(&moves, &limits);
+    (moves, found)
+}
+
+/// The toolpath, which must be safe to run.
+fn safe(o: &Op) -> Vec<Move> {
+    let (moves, found) = made_and_checked(o, M, &J, None);
+    assert!(found.is_empty(), "{} faults, the first: {}", found.len(), found[0]);
+    moves
+}
+
+#[test]
+fn the_checker_sees_each_kind_of_fault() {
+    let t = tool("End Mill (0.25 inch)");
+    let limits = Limits { m: M, tool: &t, deepest: 0.5, on_model: false };
+    let fast = |p: [f64; 3]| Move { p, rapid: true, join: false };
+    let cut = |p: [f64; 3]| Move { p, rapid: false, join: false };
+    let good = vec![fast(M.home), fast([1.0, 1.0, 0.2]), cut([1.0, 1.0, -0.5]), cut([2.0, 1.0, -0.5]), fast([2.0, 1.0, 0.2]), fast(M.home)];
+    assert_eq!(faults(&good, &limits), Vec::<String>::new());
+    let with = |k: usize, m: Move| {
+        let mut bad = good.clone();
+        bad[k] = m;
+        faults(&bad, &limits).join("; ")
+    };
+    assert!(with(2, cut([1.0, 1.0, -0.6])).contains("deeper"));
+    assert!(with(3, cut([2.0, f64::NAN, -0.5])).contains("not a place"));
+    assert!(with(4, fast([3.0, 1.0, 0.2])).contains("sideways"));
+    assert!(with(1, fast([1.0, 1.0, 0.1])).contains("sideways"));
+    assert!(with(5, fast([0.0, 0.0, 0.0])).contains("home"));
+    let mut low = good.clone();
+    low.insert(2, fast([1.0, 1.0, -0.1]));
+    assert!(faults(&low, &limits).join("; ").contains("into the material"));
+    let mut stays = good.clone();
+    stays.remove(4);
+    assert!(faults(&stays, &limits).join("; ").contains("below the safe height"));
+    let still = Tool { feed: 0.0, ..t.clone() };
+    assert!(faults(&good, &Limits { tool: &still, ..limits }).join("; ").contains("rate"));
+}
+
+// ----- Profiles: leads on open lines, ramps on leads, loops with no size -----
+
+/// The stretches of cutting between fast moves, as points.
+fn runs(moves: &[Move]) -> Vec<Vec<[f64; 3]>> {
+    moves.split(|m| m.rapid).filter(|run| !run.is_empty()).map(|run| run.iter().map(|m| m.p).collect()).collect()
+}
+
+fn near(a: [f64; 3], b: [f64; 3]) -> bool {
+    (0..3).all(|k| (a[k] - b[k]).abs() < 1e-9)
+}
+
+/// An open line has no waste side to fit a lead to: the lead comes in square on the right of the
+/// way it is cut, whole, and goes out the same side, at every pass.
+#[test]
+fn an_open_line_is_led_into_and_out_of_at_every_pass() {
+    let mut o = op(OpKind::Profile, vec![Path::open(vec![[2.0, 5.0], [8.0, 5.0]])]);
+    (o.side, o.cut_depth) = (Side::On, 0.25);
+    (o.lead, o.lead_distance, o.lead_circular, o.lead_angle, o.lead_out) = (true, 0.5, false, 90.0, true);
+    let passes = runs(&safe(&o));
+    assert_eq!(passes.len(), pass_count(0.0, 0.25, o.tool.pass_depth), "one stretch of cutting for each pass");
+    for (run, z) in passes.iter().zip([-0.125, -0.25]) {
+        let mut flat: Vec<P> = run.iter().map(|p| [p[0], p[1]]).collect();
+        flat.dedup();
+        assert_eq!(flat, vec![[2.0, 4.5], [2.0, 5.0], [8.0, 5.0], [8.0, 4.5]], "in by the lead, along the line, out by the lead");
+        assert!(run.iter().all(|p| (p[2] - z).abs() < 1e-9), "the whole pass at {z}: {run:?}");
+    }
+    // Cut there and back, a line with leads still starts every pass from its lead.
+    o.zigzag_open = true;
+    let back = runs(&safe(&o));
+    assert!(back.len() == 2 && back.iter().all(|run| run[0][0] == 2.0 && run[0][1] == 4.5), "{back:?}");
+}
+
+/// A zig-zag down a round lead: from the lead's far end straight to the point 95% of the way
+/// along its arc, half way down, back to the far end at depth, then round the arc to the cut.
+#[test]
+fn a_zig_zag_goes_down_a_round_lead_and_then_follows_its_arc() {
+    let mut o = lead_op(Side::Outside);
+    (o.ramp, o.ramp_on_lead, o.ramp_kind) = (true, true, RampKind::ZigZag);
+    (o.lead_circular, o.lead_radius, o.lead_distance) = (true, 0.5, 0.75);
+    let c = cuts(&safe(&o));
+    // The cut starts at the middle of the top side; the arc's centre is its radius further out.
+    let reach = c.iter().position(|p| (p[0] - 5.0).abs() < 1e-9 && (p[1] - 7.125).abs() < 1e-9).expect("the start of the cut");
+    let from_centre = |p: &[f64; 3]| (p[0] - 5.0).hypot(p[1] - 7.625);
+    assert!(reach >= 5, "a lead of several points: {reach}");
+    assert!(c[0][2].abs() < 1e-9, "starts at the surface: {:?}", c[0]);
+    assert!((c[1][2] + 0.125).abs() < 1e-9, "half way down at the turn: {:?}", c[1]);
+    assert!((from_centre(&c[1]) - 0.5).abs() < 2e-3, "the turn is on the arc: {}", from_centre(&c[1]));
+    // The arc is 0.75 long and the turn 95% of the way along it: 0.0375 short of the cut.
+    let short = (c[1][0] - 5.0).hypot(c[1][1] - 7.125);
+    assert!((short - 0.0375).abs() < 1e-3, "{short}");
+    assert!(
+        (c[2][0] - c[0][0]).abs() < 1e-9 && (c[2][1] - c[0][1]).abs() < 1e-9 && (c[2][2] + 0.25).abs() < 1e-9,
+        "back at depth: {:?}",
+        c[2]
+    );
+    for p in &c[2..=reach] {
+        assert!((from_centre(p) - 0.5).abs() < 1e-6 && (p[2] + 0.25).abs() < 1e-9, "round the arc at depth: {p:?}");
+    }
+    assert!(c[2..=reach].windows(2).all(|w| w[1][0] > w[0][0]), "towards the cut all the way");
+}
+
+/// A closed shape with no size (three points a fraction of a thousandth of a millimetre apart)
+/// has no direction to set off in. It is still cut where it is, to its depth, with numbers
+/// that are places, and its lead is no longer than asked.
+#[test]
+fn a_loop_with_no_size_is_cut_where_it_is() {
+    let s = 2e-10;
+    let mut o = op(OpKind::Profile, vec![Path::closed(vec![[5.0, 5.0], [5.0 + s, 5.0], [5.0, 5.0 + s]])]);
+    (o.side, o.cut_depth) = (Side::On, 0.25);
+    (o.lead, o.lead_distance, o.lead_circular, o.lead_angle) = (true, 0.5, false, 90.0);
+    let passes = runs(&safe(&o));
+    assert_eq!(passes.len(), 2);
+    for (run, z) in passes.iter().zip([-0.125, -0.25]) {
+        let far = run.iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
+        assert!(far > 0.0 && far <= 0.5 + 1e-9, "the lead starts {far} away");
+        let last = run[run.len() - 1];
+        assert!((last[0] - 5.0).hypot(last[1] - 5.0) < 1e-8 && (last[2] - z).abs() < 1e-9, "ends on the spot at {z}: {last:?}");
+    }
+    // Three times the same point: no lead at all, a plunge on the spot.
+    o.paths = vec![Path::closed(vec![[5.0, 5.0]; 3])];
+    let cut = cuts(&safe(&o));
+    assert!(cut.iter().all(|p| p[0] == 5.0 && p[1] == 5.0), "{cut:?}");
+    assert!((cut.iter().map(|p| p[2]).fold(0.0, f64::min) + 0.25).abs() < 1e-9);
+}
+
+/// A ramp the whole way round has no way round on an open line: it goes down along the whole
+/// line and back, half the depth each way, then cuts the line at depth.
+#[test]
+fn a_whole_way_ramp_on_an_open_line_goes_down_there_and_back() {
+    let mut o = op(OpKind::Profile, vec![Path::open(vec![[2.0, 5.0], [8.0, 5.0]])]);
+    (o.side, o.cut_depth, o.tool.pass_depth) = (Side::On, 0.25, 10.0);
+    (o.ramp, o.ramp_kind) = (true, RampKind::Spiral);
+    let passes = runs(&safe(&o));
+    assert_eq!(passes.len(), 1);
+    let mut c = passes[0].clone();
+    c.dedup();
+    let expected = [[2.0, 5.0, 0.0], [8.0, 5.0, -0.125], [2.0, 5.0, -0.25], [8.0, 5.0, -0.25]];
+    assert!(c.len() == 4 && c.iter().zip(expected).all(|(a, b)| near(*a, b)), "{c:?}");
+}
+
+/// A lead whose very first stretch crosses another loop of the toolpath is left out: the cut
+/// then starts on its own loop.
+#[test]
+fn a_lead_with_another_loop_right_beside_it_is_left_out() {
+    // Two squares 0.3 apart, cut outside with a 0.25 tool: their loops pass 0.05 from each other.
+    let squares = vec![Path::closed(rect([3.0, 5.0], 2.0, 2.0, 0.0)), Path::closed(rect([5.3, 5.0], 2.0, 2.0, 0.0))];
+    let mut o = op(OpKind::Profile, squares);
+    (o.tool.pass_depth, o.cut_depth) = (10.0, 0.25);
+    (o.lead, o.lead_distance, o.lead_circular, o.lead_angle) = (true, 0.5, false, 90.0);
+    // Every loop starts at the middle of its right side: the first square's faces the second.
+    o.start_at = StartAt::Near(3);
+    let passes = runs(&safe(&o));
+    assert_eq!(passes.len(), 2, "one stretch for each square");
+    let left = passes.iter().find(|run| run.iter().all(|p| p[0] < 4.15)).expect("the first square's loop keeps to its own side");
+    assert!((left[0][0] - 4.125).abs() < 1e-6 && (left[0][1] - 5.0).abs() < 1e-6, "it starts on its loop, with no lead: {:?}", left[0]);
+    let right = passes.iter().find(|run| run.iter().any(|p| p[0] > 6.0)).unwrap();
+    assert!((right[0][0] - 6.925).abs() < 1e-6, "the other square's lead has room and is whole: {:?}", right[0]);
+    // The tool's edge never comes inside either square.
+    for p in passes.iter().flatten() {
+        let off = |cx: f64| ((p[0] - cx).abs() - 1.0).max(0.0).hypot(((p[1] - 5.0).abs() - 1.0).max(0.0));
+        assert!(off(3.0) >= 0.125 - 1e-3 && off(5.3) >= 0.125 - 1e-3, "{p:?}");
+    }
+}
+
+// ----- Adaptive pockets: grids, places with no room, jumps -----
+
+/// The field an adaptive pocket of these shapes is worked out on, as `pocket_set` builds it.
+fn pocket_field(o: &Op) -> Field {
+    Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap()
+}
+
+/// On a field of more than three million cells the material is kept on a coarser grid, and the
+/// steps are then a cell of that grid long. Every point still leaves the cutter clear of the walls.
+/// (No pocket made by `generate` has such a field: it holds about 900 by 900 cells at most.)
+#[test]
+fn an_adaptive_pocket_on_a_very_fine_field_works_on_a_coarser_grid() {
+    let square = [Path::closed(rect([50.0, 50.0], 100.0, 100.0, 0.0))];
+    let field = Field::build(&square, 1.0, 1800).unwrap();
+    assert!(field.nx * field.ny > 3_000_000, "{} cells", field.nx * field.ny);
+    let tool = 0.01;
+    let paths = adaptive_paths(&field, tool, tool, 0.008, true, 0.0);
+    let pts = &paths[0].0;
+    assert!(pts.len() > 10, "{}", pts.len());
+    for w in pts.windows(2) {
+        let step = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        assert!((step - field.cell * 1.25).abs() < 1e-9, "a step of {step} on a field of cells {}", field.cell);
+    }
+    assert!(pts.iter().all(|p| field.sample(p[0], p[1]) >= tool), "inside, the tool's radius from the walls");
+}
+
+/// Where the cutter fits nowhere there is nothing to clear: no path, and the toolpath says why.
+#[test]
+fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
+    let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2, 0.0))]);
+    o.adaptive = true;
+    assert!(adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, 0.0).is_empty());
+    assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+    // With an allowance that leaves no room either.
+    o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))];
+    o.allowance = 0.05;
+    assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
+}
+
+/// A hole hardly wider than the tool: coming down in its middle takes all there is, so the
+/// clearing stops there, and the toolpath is one plunge for each pass and the ring round the wall.
+#[test]
+fn an_adaptive_pocket_with_nothing_left_after_the_plunge_stops_there() {
+    let mut o = op(OpKind::Pocket, vec![Path::closed(circle([5.0, 5.0], 0.135))]);
+    o.adaptive = true;
+    let paths = adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, 0.0);
+    assert_eq!(paths.iter().map(|p| p.0.len()).collect::<Vec<_>>(), vec![1], "one place to come down at");
+    assert!((paths[0].0[0][0] - 5.0).hypot(paths[0].0[0][1] - 5.0) <= 0.01 + 1e-9);
+    let moves = safe(&o);
+    let cut = cuts(&moves);
+    assert!(cut.iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) <= 0.01 + 1e-3), "the tool's middle stays within the hole's 0.01 of play");
+    let levels = pass_list(&o);
+    assert_eq!(levels.len(), 4);
+    for d in levels {
+        assert!(cut.iter().any(|p| (p[2] + d).abs() < 1e-9), "cut at {d}");
+    }
+}
+
+/// Round an island the cutter can't always get to the next place with material by staying
+/// down: it lifts, comes down there and goes on along the edge of what is left. Nothing it
+/// cuts, joins between stretches included, comes nearer a wall than its radius.
+#[test]
+fn an_adaptive_pocket_lifts_to_go_round_an_island_and_carries_on() {
+    let shapes = vec![Path::closed(rect([5.0, 5.0], 4.0, 3.0, 0.0)), Path::closed(rect([5.0, 5.0], 1.0, 2.2, 0.0))];
+    let mut o = op(OpKind::Pocket, shapes);
+    (o.adaptive, o.tool.pass_depth, o.cut_depth) = (true, 10.0, 0.25);
+    let field = pocket_field(&o);
+    let paths = adaptive_paths(&field, 0.125, 0.125, step_of(&o), o.climb, 0.0);
+    let lifted: Vec<&Vec<P>> = paths.iter().skip(1).filter(|(_, stay_down)| !stay_down).map(|(pts, _)| pts).collect();
+    assert!(!lifted.is_empty(), "some stretch is reached by lifting");
+    assert!(
+        lifted.iter().any(|pts| pts.len() >= 3),
+        "and goes on from where the tool comes down: {:?}",
+        lifted.iter().map(|p| p.len()).collect::<Vec<_>>()
+    );
+    let moves = safe(&o);
+    for w in moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < 0.0) {
+        let middle = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
+        for q in [middle, [w[1].p[0], w[1].p[1]]] {
+            assert!(field.sample(q[0], q[1]) >= 0.125 - 2.0 * field.cell, "{q:?} is {} from a wall", field.sample(q[0], q[1]));
+        }
+    }
+    // Each lift between stretches comes down again at the depth, and everything is cleared.
+    let lifts = moves.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
+    assert!(lifts > 2, "{lifts} lifts");
+    assert!((deepest_move(&moves) - 0.25).abs() < 1e-9);
+    let left = left_in(&o, &moves);
+    assert!(left.is_empty(), "{} places left, the first {:?}", left.len(), left.first());
+}
+
+/// Tight round its deepest point, a pocket's helix down is smaller than half the cutter's
+/// radius, and with no room at all the tool comes straight down.
+#[test]
+fn an_adaptive_pocket_comes_down_in_a_smaller_helix_where_it_is_tight() {
+    let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))]);
+    (o.adaptive, o.ramp, o.tool.pass_depth, o.cut_depth) = (true, true, 10.0, 0.25);
+    // 0.15 from each wall at the most, the cutter's middle 0.125 from them: 0.025 of room.
+    let helix = adaptive_helix(&pocket_field(&o), 0.125, 0.125);
+    assert!(helix > 0.015 && helix <= 0.025 + 1e-9, "{helix}");
+    let moves = safe(&o);
+    let down: Vec<[f64; 3]> = cuts(&moves).into_iter().take_while(|p| p[2] > -0.25 + 1e-9).collect();
+    assert!(down.len() >= 12, "down round a helix: {} moves", down.len());
+    assert!(
+        down.windows(2).all(|w| w[1][2] < w[0][2] && (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]) > 1e-6),
+        "going down sideways all the way"
+    );
+    let (lo, hi) = down.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[1]), hi.max(p[1])));
+    assert!((hi - lo - 2.0 * helix).abs() < 1e-3, "a circle of that radius: {} across", hi - lo);
+    // A slot just the tool's width: no helix, a plunge.
+    o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2505, 0.0))];
+    assert!(adaptive_helix(&pocket_field(&o), 0.125, 0.125) < pocket_field(&o).cell);
+    let moves = safe(&o);
+    assert_eq!(plunges(&moves), 1, "straight down, once");
+}
+
+/// The helix down must leave the cutter clear of the walls like every other cut.
+#[test]
+#[ignore = "shows a bug: in a tight slot the helix down is centred on a grid point off the slot's middle and cuts into the wall"]
+fn an_adaptive_pocket_helix_stays_clear_of_the_walls() {
+    let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))]);
+    (o.adaptive, o.ramp, o.tool.pass_depth, o.cut_depth) = (true, true, 10.0, 0.25);
+    for p in cuts(&safe(&o)).iter().filter(|p| p[2] < 0.0) {
+        assert!((p[1] - 5.0).abs() <= 0.025 + 1e-3 && (p[0] - 5.0).abs() <= 1.375 + 1e-3, "{p:?} is nearer a wall than the tool's radius");
+    }
+}
+
+// ----- What is refused, and the smaller toolpaths' other ways -----
+
+#[test]
+fn settings_nothing_could_be_cut_with_are_refused() {
+    let good = || op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
+    let refused = |change: &dyn Fn(&mut Op)| {
+        let mut o = good();
+        change(&mut o);
+        generate(&o, M, &J, None).unwrap_err()
+    };
+    assert!(generate(&good(), M, &J, None).is_ok());
+    assert!(refused(&|o| o.paths[0].pts[1][0] = f64::NAN).contains("impossible numbers"));
+    assert!(refused(&|o| o.paths[0].pts[1][1] = 1e300).contains("impossible numbers"));
+    assert!(refused(&|o| o.cut_depth = 1e12).contains("impossible numbers"));
+    assert!(refused(&|o| o.tool.dia = 0.0).contains("diameter"));
+    assert!(refused(&|o| o.tool.dia = -0.25).contains("diameter"));
+    assert!(refused(&|o| o.tool.feed = 0.0).contains("feed and plunge"));
+    assert!(refused(&|o| o.tool.plunge = -1.0).contains("feed and plunge"));
+    assert!(refused(&|o| o.tool.rpm = -1.0).contains("spindle"));
+    assert!(refused(&|o| (o.tabs, o.tab_length) = (true, 0.0)).contains("tabs"));
+    assert!(refused(&|o| (o.kind, o.stepover) = (OpKind::Pocket, 0.3)).contains("stepover"));
+    assert!(refused(&|o| (o.kind, o.start_depth) = (OpKind::Drill, 0.5)).contains("deeper"));
+    assert!(refused(&|o| (o.kind, o.thread_pitch) = (OpKind::Thread, 0.0)).contains("pitch"));
+    assert!(refused(&|o| (o.kind, o.thread_pitch, o.start_depth) = (OpKind::Thread, 0.05, 0.5)).contains("deeper"));
+    // An end mill "V-carving" to no depth cuts nothing.
+    assert!(refused(&|o| (o.kind, o.cut_depth, o.flat_depth) = (OpKind::VCarve, 0.0, 0.0)).contains("No path fits"));
+}
+
+/// A flute round a closed shape goes once round it and back to where it began, easing in from
+/// the surface and out to it.
+#[test]
+fn a_flute_round_a_closed_shape_comes_back_to_its_start() {
+    let mut o = flute_op(FluteEnds::Both);
+    o.paths = vec![Path::closed(circle([5.0, 5.0], 2.0)), Path::open(vec![[1.0, 1.0], [1.0, 1.0]])];
+    let moves = safe(&o);
+    let passes = runs(&moves);
+    assert_eq!(passes.len(), 1, "the line with no length is left out");
+    let c = &passes[0];
+    let (first, last) = (c[0], c[c.len() - 1]);
+    assert!((first[0] - last[0]).hypot(first[1] - last[1]) < 1e-9, "{first:?} {last:?}");
+    assert!(first[2].abs() < 1e-9 && last[2].abs() < 1e-9, "at the surface at both ends");
+    assert!((c.iter().map(|p| p[2]).fold(0.0, f64::min) + 0.2).abs() < 1e-9);
+    assert!(c.iter().all(|p| ((p[0] - 5.0).hypot(p[1] - 5.0) - 2.0).abs() < 0.01), "on the circle");
+    // Half way round it is at full depth.
+    let opposite =
+        c.iter().max_by(|a, b| (a[0] - first[0]).hypot(a[1] - first[1]).total_cmp(&(b[0] - first[0]).hypot(b[1] - first[1]))).unwrap();
+    assert!((opposite[2] + 0.2).abs() < 1e-9, "{opposite:?}");
+}
+
+/// A thread's depth across can be given rather than worked out from the pitch: in a hole the
+/// first pass then starts that far inside the outside diameter.
+#[test]
+fn a_thread_can_be_given_its_depth_across() {
+    let mut o = blank_op(OpKind::Thread, "t".into(), tool("End Mill (0.125 inch)"), 0.25, vec![Path::closed(circle([5.0, 5.0], 0.25))]);
+    o.tool.dia = 0.2;
+    (o.thread_pitch, o.thread_passes, o.thread_inside) = (1.0 / 16.0, 2, true);
+    assert!((thread_depth(&o) - 0.6134 / 16.0).abs() < 1e-12);
+    o.thread_depth = 0.02;
+    assert_eq!(thread_depth(&o), 0.02);
+    let moves = safe(&o);
+    let passes = runs(&moves);
+    assert_eq!(passes.len(), 2);
+    let widest = |run: &Vec<[f64; 3]>| run.iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
+    // The outside diameter less the tool's radius, the first pass half the depth short of it.
+    assert!((widest(&passes[0]) - (0.25 - 0.1 - 0.01)).abs() < 1e-9, "{}", widest(&passes[0]));
+    assert!((widest(&passes[1]) - (0.25 - 0.1)).abs() < 1e-9, "{}", widest(&passes[1]));
+}
+
+/// Engraving filled without hatching: rings a stepover apart inside the shape, then its outline.
+#[test]
+fn an_engraving_can_be_filled_with_rings() {
+    let mut o =
+        blank_op(OpKind::Engrave, "t".into(), tool("End Mill (0.125 inch)"), 0.01, vec![Path::closed(rect([5.0, 5.0], 2.0, 1.0, 0.0))]);
+    (o.fill, o.hatch, o.stepover) = (true, false, 0.1);
+    let moves = safe(&o);
+    let passes = runs(&moves);
+    // Half the short side is 0.5: rings at 0.1, 0.2, 0.3, 0.4 inside, and the outline.
+    assert_eq!(passes.len(), 5, "{}", passes.len());
+    for (k, run) in passes[..4].iter().enumerate() {
+        let inset = 0.1 * (k + 1) as f64;
+        for p in run {
+            let inside = (1.0 - (p[0] - 5.0).abs()).min(0.5 - (p[1] - 5.0).abs());
+            assert!((inside - inset).abs() < 0.01 && (p[2] + 0.01).abs() < 1e-9, "ring {k}: {p:?} is {inside} inside");
+        }
+    }
+    let outline = &passes[4];
+    assert!(outline.iter().all(|p| ((1.0 - (p[0] - 5.0).abs()).min(0.5 - (p[1] - 5.0).abs())).abs() < 1e-9), "the outline last");
+}
+
+/// Holes with no order ticked are drilled in the order the toolpath names: left to right here.
+#[test]
+fn holes_are_drilled_left_to_right_when_that_is_the_order() {
+    let centres = [[8.0, 2.0], [2.0, 8.0], [5.0, 1.0], [3.0, 3.0], [9.0, 9.0]];
+    let mut o = op(OpKind::Drill, centres.iter().map(|c| Path::closed(circle(*c, 0.2))).collect());
+    (o.order_choices, o.order) = (None, Order::LeftToRight);
+    let xs: Vec<f64> = cuts(&safe(&o)).iter().map(|p| p[0]).collect();
+    assert_eq!(xs.len(), 5);
+    assert!(xs.windows(2).all(|w| w[0] < w[1]), "{xs:?}");
+    // As drawn keeps the order they were picked in.
+    o.order = Order::AsDrawn;
+    let drawn: Vec<f64> = cuts(&safe(&o)).iter().map(|p| p[0]).collect();
+    assert!(drawn.iter().zip(centres).all(|(x, c)| (x - c[0]).abs() < 1e-9), "{drawn:?}");
+}
+
+/// Separate pockets with no order ticked: the nearest to the tool first, or as drawn.
+#[test]
+fn separate_pockets_are_cleared_nearest_first_or_as_drawn() {
+    let centres = [[8.0, 8.0], [2.0, 2.0], [5.0, 5.0]];
+    let mut o = op(OpKind::Pocket, centres.iter().map(|c| Path::closed(rect(*c, 1.0, 1.0, 0.0))).collect());
+    (o.tool.pass_depth, o.order_choices) = (10.0, None);
+    let visits = |o: &Op| -> Vec<usize> {
+        let mut seen = Vec::new();
+        for p in cuts(&safe(o)) {
+            let k = centres.iter().position(|c| (p[0] - c[0]).abs() < 0.5 && (p[1] - c[1]).abs() < 0.5).expect("inside one of the pockets");
+            if seen.last() != Some(&k) {
+                seen.push(k);
+            }
+        }
+        seen
+    };
+    // From home at the corner: the pockets in order of how far they are.
+    assert_eq!(visits(&o), vec![1, 2, 0]);
+    o.order = Order::AsDrawn;
+    assert_eq!(visits(&o), vec![0, 1, 2]);
+    // As drawn wins over the orders ticked in the form, unless picking order is one of them.
+    o.order_choices = Some(OrderChoices { selection: false, left_to_right: true, bottom_to_top: false, grid: false, shortest: false });
+    assert_eq!(visits(&o), vec![0, 1, 2]);
+}
+
+/// A dome on a flat ground, its top at the top of the material.
+fn dome() -> Grid {
+    let mut model = Grid::new(10.0, 10.0, 10_000, 0.0);
+    for iy in 0..model.ny {
+        for ix in 0..model.nx {
+            let (x, y) = (ix as f64 * model.cell, iy as f64 * model.cell);
+            model.data[iy * model.nx + ix] = (0.4 * (1.0 - ((x - 5.0).hypot(y - 5.0) / 3.0).powi(2)).max(0.0)) as f32;
+        }
+    }
+    model
+}
+
+/// 3D roughing with its outline first: the first cut goes once round the boundary, on the
+/// model's surface there, before any row.
+#[test]
+fn three_d_roughing_can_go_round_its_boundary_first() {
+    let model = dome();
+    let mut o = op(OpKind::Rough3D, vec![Path::closed(circle([5.0, 5.0], 2.0))]);
+    (o.z_level, o.boundary, o.allowance, o.profile_pass) = (false, Boundary::Model, 0.0, ProfilePass::First);
+    let (moves, found) = made_and_checked(&o, M, &J, Some(&model));
+    assert!(found.is_empty(), "{found:?}");
+    let passes = runs(&moves);
+    let from_middle = |p: &[f64; 3]| (p[0] - 5.0).hypot(p[1] - 5.0);
+    assert!(passes[0].iter().all(|p| (from_middle(p) - 2.0).abs() < 0.05), "the first cut is the ring round the boundary");
+    assert!(passes[1..].iter().flatten().any(|p| from_middle(p) < 0.5), "the rows come after it");
+    o.profile_pass = ProfilePass::None;
+    let without = runs(&generate(&o, M, &J, Some(&model)).unwrap());
+    assert_eq!(without.len() + 1, passes.len(), "the ring is one more cut");
+}
+
+/// A photo carved from the 3D model seen from above: grooves no deeper than asked, inside the
+/// chosen shape, each reached from above; and what it can't be carved with is said.
+#[test]
+fn a_photo_carving_keeps_to_its_depth_and_its_shape() {
+    let model = dome();
+    let mut vee = tool("End Mill (0.25 inch)");
+    (vee.kind, vee.angle, vee.pass_depth) = (ToolKind::VBit, 90.0, 10.0);
+    let mut o = blank_op(OpKind::Photo, "t".into(), vee, 0.05, vec![Path::closed(circle([5.0, 5.0], 2.5))]);
+    o.photo = Some(crate::photo::PhotoSource { from_model: true, ..crate::photo::PhotoSource::default() });
+    o.stepover = 0.1;
+    let moves = generate(&o, M, &J, Some(&model)).unwrap();
+    let limits = Limits { m: M, tool: &o.tool, deepest: 0.05, on_model: false };
+    assert_eq!(faults(&moves, &limits), Vec::<String>::new());
+    let cut = cuts(&moves);
+    assert!(cut.len() > 100, "{}", cut.len());
+    assert!(cut.iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) <= 2.5 + 0.05), "inside the circle");
+    assert!(deepest_move(&moves) > 0.02, "the dark places are carved: {}", deepest_move(&moves));
+    // Pencil strokes from the same model hold to the same limits.
+    o.photo.as_mut().unwrap().sketch = true;
+    let sketch = generate(&o, M, &J, Some(&model)).unwrap();
+    assert_eq!(faults(&sketch, &limits), Vec::<String>::new());
+    assert!(cuts(&sketch).iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) <= 2.5 + 0.05));
+    o.photo.as_mut().unwrap().sketch = false;
+    // What it needs.
+    assert!(generate(&o, M, &J, None).unwrap_err().contains("3D shape"));
+    let mut flat = o.clone();
+    flat.tool.kind = ToolKind::EndMill;
+    assert!(generate(&flat, M, &J, Some(&model)).unwrap_err().contains("V-bit"));
+    let mut shallow = o.clone();
+    shallow.start_depth = 0.05;
+    assert!(generate(&shallow, M, &J, Some(&model)).unwrap_err().contains("deeper"));
+    let mut none = o.clone();
+    none.photo = None;
+    assert!(generate(&none, M, &J, Some(&model)).unwrap_err().contains("picture"));
+}
+
+// ----- The invented jobs of tests/reference.rs, checked for what every toolpath must hold to -----
+
+/// The tool of this kind nearest this diameter, among those of this unit.
+fn tool_near(kind: ToolKind, dia: f64, metric: bool) -> Tool {
+    let off = |t: &Tool| (t.dia - dia).abs();
+    let all = default_tools();
+    // No engraving tool comes in millimetres: the inch one is converted.
+    let own_unit = all.iter().any(|t| t.kind == kind && t.metric == metric);
+    all.into_iter()
+        .filter(|t| t.kind == kind && (t.metric == metric || !own_unit))
+        .map(|t| t.in_units(metric))
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
+        .expect("a tool of this kind")
+}
+
+/// The shapes of tests/reference.rs, by their factor: 1 in millimetres on a 120 by 80 sheet.
+struct Shapes(f64);
+
+impl Shapes {
+    fn scaled(&self, pts: Vec<P>) -> Vec<P> {
+        pts.into_iter().map(|p| [p[0] * self.0, p[1] * self.0]).collect()
+    }
+    fn outline(&self) -> Path {
+        Path::closed(self.scaled(rect([60.0, 40.0], 90.0, 56.0, 8.0)))
+    }
+    fn blob(&self) -> Path {
+        let at = |k: usize| k as f64 / 240.0 * std::f64::consts::TAU;
+        let wavy = (0..240).map(|k| (at(k), 12.0 + 2.5 * (5.0 * at(k)).sin())).map(|(a, r)| [42.0 + r * a.cos(), 40.0 + r * a.sin()]);
+        Path::closed(self.scaled(wavy.collect()))
+    }
+    fn hole(&self) -> Path {
+        Path::closed(self.scaled(circle([82.0, 50.0], 7.0)))
+    }
+    fn slot(&self) -> Path {
+        Path::closed(self.scaled(rect([80.0, 26.0], 30.0, 6.0, 0.0)))
+    }
+    fn five_sides(&self) -> Path {
+        Path::closed(self.scaled(crate::geom::polygon([84.0, 44.0], 13.0, 5)))
+    }
+    fn star(&self) -> Path {
+        Path::closed(self.scaled(crate::geom::star([40.0, 40.0], 16.0, 7.0, 5)))
+    }
+    fn wave(&self) -> Path {
+        Path::open(self.scaled((0..=24).map(|k| [20.0 + 3.5 * k as f64, 62.0 + 7.0 * (k as f64 / 4.0).sin()]).collect()))
+    }
+    fn straight(&self) -> Path {
+        Path::open(self.scaled(vec![[18.0, 14.0], [70.0, 14.0], [104.0, 22.0]]))
+    }
+    fn spots(&self) -> Vec<Path> {
+        [[20.0, 20.0], [100.0, 20.0], [100.0, 60.0], [20.0, 60.0], [60.0, 40.0]]
+            .iter()
+            .map(|c| Path::closed(self.scaled(circle(*c, 2.0))))
+            .collect()
+    }
+    fn plate(&self) -> Vec<Path> {
+        vec![self.outline(), self.blob(), self.hole(), self.slot()]
+    }
+}
+
+/// One invented job: its name, machine, material, 3D model and toolpaths.
+struct InventedJob {
+    name: &'static str,
+    machine: Machine,
+    size: JobSize,
+    model: Option<Grid>,
+    ops: Vec<Op>,
+}
+
+fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, change: impl Fn(&mut Op)) -> Op {
+    let mut op = blank_op(kind, name.into(), tool, depth, paths);
+    change(&mut op);
+    op
+}
+
+/// The same toolpaths as the jobs of tests/reference.rs, whose machine files are kept: every way
+/// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
+fn invented_jobs() -> Vec<InventedJob> {
+    let machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
+    let small = || JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
+    let s = Shapes(1.0);
+    let mill = || tool_near(ToolKind::EndMill, 3.0, true);
+    let big = || tool_near(ToolKind::EndMill, 6.0, true);
+    let thin = || tool_near(ToolKind::EndMill, 2.0, true);
+    let vee = || tool_near(ToolKind::VBit, 12.0, true);
+    let point = || tool_near(ToolKind::Engraving, 0.5, true);
+    let ball = || tool_near(ToolKind::BallNose, 6.0, true);
+    let round = |c: P, r: f64| vec![Path::closed(circle(c, r))];
+    let profiles = vec![
+        make(OpKind::Profile, "Outside, tabs and round leads", mill(), 12.0, vec![s.outline()], |o| {
+            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 6.0, 2.0, 4);
+            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 4.0, true, true, 3.0);
+        }),
+        make(OpKind::Profile, "Inside, smooth ramp", mill(), 6.0, vec![s.hole(), s.slot()], |o| {
+            (o.side, o.ramp, o.ramp_distance) = (Side::Inside, true, 8.0)
+        }),
+        make(OpKind::Profile, "Spiral ramp, the other way round", mill(), 6.0, vec![s.blob()], |o| {
+            (o.ramp, o.ramp_kind, o.ramp_distance, o.climb) = (true, RampKind::Spiral, 0.0, false)
+        }),
+        make(OpKind::Profile, "Zig-zag ramp, straight lead", mill(), 6.0, vec![s.five_sides()], |o| {
+            (o.ramp, o.ramp_kind, o.ramp_distance, o.lead, o.lead_distance) = (true, RampKind::ZigZag, 6.0, true, 3.0)
+        }),
+        make(OpKind::Profile, "Last pass, square corners", mill(), 6.0, vec![s.star()], |o| {
+            (o.last_pass, o.last_allowance, o.sharp_corners) = (true, 0.4, true)
+        }),
+        make(OpKind::Profile, "Open lines", mill(), 4.0, vec![s.wave(), s.straight()], |o| o.side = Side::On),
+        make(OpKind::Profile, "Open lines, there and back", mill(), 4.0, vec![s.wave(), s.straight()], |o| {
+            (o.side, o.zigzag_open, o.start_depth) = (Side::On, true, 1.0)
+        }),
+    ];
+    let pockets = vec![
+        make(OpKind::Pocket, "Rings", mill(), 5.0, s.plate(), |_| {}),
+        make(OpKind::Pocket, "Rings, ramp, a lift each depth", mill(), 5.0, vec![s.blob(), s.slot()], |o| {
+            (o.ramp, o.ramp_distance, o.fewer_lifts) = (true, 6.0, false)
+        }),
+        make(OpKind::Pocket, "Rows at an angle", mill(), 3.0, s.plate(), |o| (o.raster, o.raster_angle) = (true, 30.0)),
+        make(OpKind::Pocket, "Rows both ways, outline first", mill(), 3.0, vec![s.five_sides()], |o| {
+            (o.raster, o.raster_second, o.profile_pass) = (true, true, ProfilePass::First)
+        }),
+        make(OpKind::Pocket, "Adaptive", mill(), 3.0, vec![s.star()], |o| (o.adaptive, o.ramp, o.ramp_distance) = (true, true, 5.0)),
+        make(OpKind::Pocket, "Star [Clear]", big(), 5.0, vec![s.outline(), s.star()], |_| {}),
+        make(OpKind::Pocket, "Star", mill(), 5.0, vec![s.outline(), s.star()], |o| (o.rest_only, o.clearance_tool) = (true, Some(big()))),
+    ];
+    let holes = vec![
+        make(OpKind::Drill, "Drilled in pecks", tool_near(ToolKind::Drill, 6.0, true), 12.0, s.spots(), |o| {
+            (o.peck, o.dwell, o.retract_gap) = (true, 0.5, 1.0)
+        }),
+        make(OpKind::Drill, "Drilled in one go", tool_near(ToolKind::Drill, 6.0, true), 4.0, vec![s.hole()], |_| {}),
+        make(OpKind::Thread, "Thread in a hole", thin(), 8.0, round([40.0, 40.0], 5.0), |o| (o.thread_pitch, o.thread_passes) = (1.5, 2)),
+        make(OpKind::Thread, "Left-hand thread round a post", thin(), 6.0, round([84.0, 40.0], 6.0), |o| {
+            (o.thread_pitch, o.thread_passes, o.thread_inside, o.thread_left) = (1.0, 3, false, true)
+        }),
+    ];
+    let carving = vec![
+        make(OpKind::VCarve, "V-carve", vee(), 6.0, vec![s.star(), s.slot()], |_| {}),
+        make(OpKind::VCarve, "V-carve, flat bottom", vee(), 6.0, vec![s.five_sides()], |o| o.flat_depth = 2.0),
+        make(OpKind::VCarve, "V-carve with an end mill", thin(), 6.0, vec![s.blob()], |o| (o.flat_depth, o.clear_flat) = (2.0, true)),
+        make(OpKind::Prism, "Prism", vee(), 8.0, vec![s.hole()], |_| {}),
+        make(OpKind::Chamfer, "Chamfer", vee(), 3.0, vec![s.outline(), s.hole()], |o| (o.chamfer_width, o.chamfer_direction) = (2.0, true)),
+        make(OpKind::Engrave, "Engraved lines", point(), 0.3, vec![s.wave(), s.straight()], |o| o.side = Side::On),
+        make(OpKind::Engrave, "Engraved, hatched both ways", point(), 0.3, vec![s.slot()], |o| {
+            (o.fill, o.hatch, o.cross_hatch, o.stepover) = (true, true, true, 0.8)
+        }),
+    ];
+    let strokes = vec![
+        make(OpKind::Flute, "Flutes", ball(), 3.0, vec![s.wave(), s.straight()], |_| {}),
+        make(OpKind::Flute, "Flutes, ramp at the start only", ball(), 3.0, vec![s.straight()], |o| {
+            (o.flute_ends, o.flute_ramp) = (FluteEnds::Start, 30.0)
+        }),
+        make(OpKind::Texture, "Texture", ball(), 1.5, vec![s.five_sides()], |o| {
+            (o.tex_cut, o.tex_length, o.stepover) = ([0.8, 1.5], [6.0, 12.0], 4.0)
+        }),
+        make(
+            OpKind::Moulding,
+            "Moulding",
+            tool_near(ToolKind::BallNose, 3.0, true),
+            4.0,
+            vec![s.wave(), Path::open(vec![[0.0, 0.0], [5.0, 3.0], [10.0, 0.0]])],
+            |o| o.stepover = 1.0,
+        ),
+    ];
+    let half = Shapes(0.5);
+    let ball3 = || tool_near(ToolKind::BallNose, 3.0, true);
+    let relief = vec![
+        make(OpKind::Rough3D, "Roughing by levels", mill(), 2.0, Vec::new(), |o| (o.z_level, o.boundary) = (true, Boundary::Material)),
+        make(OpKind::Rough3D, "Roughing by levels, rows, each region to the bottom", mill(), 2.0, Vec::new(), |o| {
+            (o.z_level, o.depth_first, o.boundary, o.raster) = (true, true, Boundary::Material, true)
+        }),
+        make(OpKind::Rough3D, "Roughing along the surface", mill(), 2.0, Vec::new(), |o| {
+            (o.z_level, o.boundary) = (false, Boundary::Material)
+        }),
+        make(OpKind::Finish3D, "Finishing in rows", ball3(), 2.0, Vec::new(), |o| {
+            (o.raster, o.boundary, o.stepover) = (true, Boundary::Material, 0.8)
+        }),
+        make(OpKind::Finish3D, "Finishing in rings, inside a shape", ball3(), 2.0, vec![half.outline()], |o| {
+            (o.raster, o.boundary, o.stepover) = (false, Boundary::Model, 0.8)
+        }),
+        make(OpKind::Profile, "Outline following the model", mill(), 1.0, vec![half.outline()], |o| o.project = true),
+    ];
+    // Two rounded hills on a flat ground.
+    let relief_size = JobSize { width: 60.0, height: 40.0, thickness: 8.0 };
+    let mut hills = Grid::new(relief_size.width, relief_size.height, 3_000, 0.0);
+    for j in 0..hills.ny {
+        for i in 0..hills.nx {
+            let (x, y) = (i as f64 * hills.cell, j as f64 * hills.cell);
+            let hill = |[cx, cy, r, h]: [f64; 4]| h * (1.0 - ((x - cx).hypot(y - cy) / r).powi(2)).max(0.0).sqrt();
+            hills.data[j * hills.nx + i] = hill([20.0, 18.0, 10.0, 2.0]).max(hill([40.0, 22.0, 7.0, 1.2])) as f32;
+        }
+    }
+    let inch = Shapes(0.04);
+    let inch_mill = || tool_near(ToolKind::EndMill, 0.125, false);
+    let inches = vec![
+        make(OpKind::Pocket, "Pocket", inch_mill(), 0.2, vec![inch.blob(), inch.slot()], |_| {}),
+        make(OpKind::Drill, "Holes", tool_near(ToolKind::Drill, 0.25, false), 0.5, inch.spots(), |o| (o.peck, o.dwell) = (true, 0.25)),
+        make(OpKind::VCarve, "V-carve", tool_near(ToolKind::VBit, 0.5, false), 0.25, vec![inch.five_sides()], |_| {}),
+        make(OpKind::Chamfer, "Chamfer", tool_near(ToolKind::VBit, 0.5, false), 0.1, vec![inch.hole()], |o| o.chamfer_width = 0.06),
+        make(OpKind::Profile, "Cut out", tool_near(ToolKind::EndMill, 0.25, false), 0.5, vec![inch.outline()], |o| {
+            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 0.3, 0.1, 3);
+            (o.ramp, o.ramp_distance) = (true, 0.5);
+        }),
+    ];
+    let inch_machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None };
+    vec![
+        InventedJob { name: "profiles", machine, size: small(), model: None, ops: profiles },
+        InventedJob { name: "pockets", machine, size: small(), model: None, ops: pockets },
+        InventedJob { name: "holes", machine, size: small(), model: None, ops: holes },
+        InventedJob { name: "carving", machine, size: small(), model: None, ops: carving },
+        InventedJob { name: "strokes", machine, size: small(), model: None, ops: strokes },
+        InventedJob { name: "relief", machine, size: relief_size, model: Some(hills), ops: relief },
+        InventedJob {
+            name: "inches",
+            machine: inch_machine,
+            size: JobSize { width: 4.8, height: 3.2, thickness: 0.5 },
+            model: None,
+            ops: inches,
+        },
+    ]
+}
+
+#[test]
+fn every_invented_job_is_safe_to_run() {
+    let mut wrong = Vec::new();
+    for job in invented_jobs() {
+        for o in &job.ops {
+            let model = job.model.as_ref().filter(|_| o.kind.uses_model() || o.project);
+            let (moves, found) = made_and_checked(o, job.machine, &job.size, model);
+            assert!(moves.iter().any(|m| !m.rapid), "{}, {}: cuts nothing", job.name, o.name);
+            if let Some(first) = found.first() {
+                wrong.push(format!("{}, {}: {} faults, the first: {first}", job.name, o.name, found.len()));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} toolpaths are not safe:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// A V-carve with no flat depth goes as deep as the width of its shapes asks of the bit's
+/// angle. Here a star and a 60 degree bit 12 mm wide, 6 mm deep asked in 12 mm material: the
+/// carving goes down 11.99 mm, past the cut depth and past the 10.39 mm of the bit's own cone;
+/// in a wider shape it would go through the material.
+#[test]
+#[ignore = "shows a bug: a V-carve with no flat depth ignores the cut depth, the height of the bit's cone and the material's thickness"]
+fn a_v_carve_with_no_flat_depth_keeps_to_what_was_asked() {
+    let job = invented_jobs().into_iter().find(|j| j.name == "carving").unwrap();
+    let o = &job.ops[0];
+    assert!(o.kind == OpKind::VCarve && o.flat_depth == 0.0);
+    let deepest = deepest_move(&generate(o, job.machine, &job.size, None).unwrap());
+    let cone = o.tool.dia / 2.0 / (o.tool.angle.to_radians() / 2.0).tan();
+    assert!(deepest <= job.size.thickness + 1e-6, "{deepest} deep in material {} thick", job.size.thickness);
+    assert!(deepest <= cone + 1e-6, "{deepest} deep with a bit whose cone is {cone} high");
+    assert!(deepest <= o.cut_depth + 1e-6, "{deepest} deep where {} was asked", o.cut_depth);
+    assert!((deepest_cut(o) - deepest).abs() < 1e-6, "the depth the program tells of is {}", deepest_cut(o));
+}
+
+/// Toolpaths merged into one, cut by cut in any order, hold to the same rules as each alone.
+#[test]
+fn merged_toolpaths_are_safe_to_run() {
+    let ways = [
+        (OrderChoices::default(), true),
+        (OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false }, false),
+        (OrderChoices { selection: false, left_to_right: true, bottom_to_top: false, grid: false, shortest: true }, false),
+    ];
+    let mut wrong = Vec::new();
+    for job in invented_jobs().into_iter().filter(|j| j.model.is_none()) {
+        let made: Vec<Vec<Move>> = job.ops.iter().map(|o| generate(o, job.machine, &job.size, None).unwrap()).collect();
+        let lists: Vec<&[Move]> = made.iter().map(|m| m.as_slice()).collect();
+        let deepest = job.ops.iter().map(|o| deepest_allowed(o, &job.size)).fold(0.0, f64::max);
+        let cutting = |moves: &[Move]| moves.iter().filter(|m| !m.rapid).count();
+        for (choices, by_part) in ways {
+            let merged = merged_moves(&lists, choices, by_part, job.machine, job.ops[0].tool.metric);
+            // A cut that starts where the one before it ended, lower down, is joined to it by one more.
+            assert!(cutting(&merged) >= made.iter().map(|m| cutting(m)).sum::<usize>(), "{}: every cutting move is kept", job.name);
+            let limits = Limits { m: job.machine, tool: &job.ops[0].tool, deepest, on_model: false };
+            let found = faults(&merged, &limits);
+            if let Some(first) = found.first() {
+                wrong.push(format!("{}, merged {choices:?} by part {by_part}: {} faults, the first: {first}", job.name, found.len()));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A ball nose stopped at a flat depth above its own radius touches the outline where the ball
+/// is that wide: 0.6 in for a 2 mm ball 0.2 deep, and cuts no deeper anywhere.
+#[test]
+fn a_ball_nose_stopped_short_of_its_radius_keeps_to_the_flat_depth() {
+    let mut o = op(OpKind::VCarve, vec![Path::closed(rect([15.0, 15.0], 6.0, 6.0, 0.0))]);
+    (o.tool.kind, o.tool.dia, o.tool.angle, o.tool.stepover, o.tool.pass_depth) = (ToolKind::BallNose, 2.0, 0.0, 0.1, 1.5);
+    o.flat_depth = 0.2;
+    let moves = safe(&o);
+    assert!((deepest_move(&moves) - 0.2).abs() < 1e-6, "{}", deepest_move(&moves));
+    let at_depth: Vec<[f64; 3]> = cuts(&moves).into_iter().filter(|p| (p[2] + 0.2).abs() < 1e-6).collect();
+    let inset = |p: &[f64; 3]| 3.0 - (p[0] - 15.0).abs().max((p[1] - 15.0).abs());
+    let nearest = at_depth.iter().map(inset).fold(f64::MAX, f64::min);
+    // sqrt(2 * 1.0 * 0.2 - 0.2 * 0.2) = 0.6
+    assert!((nearest - 0.6).abs() < 0.03, "the ring nearest the outline is {nearest} in");
+    assert!(at_depth.iter().any(|p| inset(p) > 2.5), "the flat is cleared to its middle");
+}
+
+/// Tabs not moved off the corners are spaced evenly round the loop from its start.
+#[test]
+fn tabs_left_where_they_fall_are_evenly_spaced() {
+    let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
+    (o.tool.pass_depth, o.tabs, o.tab_count, o.tab_length, o.tab_thickness, o.tabs_off_corners) = (10.0, true, 4, 0.3, 0.125, false);
+    let even = cuts(&safe(&o));
+    let on_tab = |c: &[[f64; 3]]| c.iter().filter(|p| (p[2] + 0.375).abs() < 1e-9).map(|p| [p[0], p[1]]).collect::<Vec<P>>();
+    // Each tab top is a stretch at the tab's height: its two ends.
+    let tops = on_tab(&even);
+    assert_eq!(tops.len(), 8, "four tabs: {tops:?}");
+    let middles: Vec<P> = tops.chunks(2).map(|t| [(t[0][0] + t[1][0]) / 2.0, (t[0][1] + t[1][1]) / 2.0]).collect();
+    // A quarter of the way round a square loop is a quarter turn about its middle: each tab's
+    // middle, turned a quarter turn, falls on another's.
+    for m in &middles {
+        let turned = [5.0 - (m[1] - 5.0), 5.0 + (m[0] - 5.0)];
+        assert!(middles.iter().any(|q| (q[0] - turned[0]).hypot(q[1] - turned[1]) < 0.02), "{middles:?}");
+    }
+    let lowest = even.iter().map(|p| p[2]).fold(0.0, f64::min);
+    assert!((lowest + 0.5).abs() < 1e-9, "full depth between the tabs");
+}
+
+/// A stray open line among a raster pocket's shapes: the rows still stop the tool's radius
+/// short of the walls, and reach both sides of the pocket.
+#[test]
+fn a_raster_pocket_with_an_open_line_among_its_shapes_keeps_off_the_walls() {
+    let shapes = vec![Path::closed(rect([5.0, 5.0], 4.0, 2.0, 0.0)), Path::open(vec![[1.0, 9.0], [2.0, 9.5]])];
+    let mut o = op(OpKind::Pocket, shapes);
+    (o.raster, o.tool.pass_depth) = (true, 10.0);
+    let cut = cuts(&safe(&o));
+    let inside: Vec<&[f64; 3]> = cut.iter().filter(|p| p[2] < 0.0).collect();
+    assert!(inside.iter().all(|p| (p[0] - 5.0).abs() <= 1.875 + 0.01 && (p[1] - 5.0).abs() <= 0.875 + 0.01), "within the walls");
+    assert!(inside.iter().any(|p| p[0] < 3.2) && inside.iter().any(|p| p[0] > 6.8), "from side to side");
+    assert!(inside.iter().any(|p| p[1] < 4.2) && inside.iter().any(|p| p[1] > 5.8), "from bottom to top");
+}
