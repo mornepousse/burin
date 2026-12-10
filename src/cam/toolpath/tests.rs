@@ -2,11 +2,105 @@
 
 use super::*;
 use crate::geom::{circle, rect};
+use serde_json::Value;
 
 const M: Machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None };
 const J: JobSize = JobSize { width: 10.0, height: 10.0, thickness: 0.5 };
 /// Material thick enough for a carving never to reach its bottom.
 const THICK: JobSize = JobSize { width: 10.0, height: 10.0, thickness: 50.0 };
+
+/// The fields of a toolpath's settings that are lengths or places on the job, and nothing else.
+const LENGTHS: [&str; 26] = [
+    "passes",
+    "ramp_angle_limit",
+    "lead_radius",
+    "overcut",
+    "chamfer_width",
+    "start_depth",
+    "cut_depth",
+    "allowance",
+    "last_allowance",
+    "tab_length",
+    "tab_thickness",
+    "thread_pitch",
+    "thread_depth",
+    "tab_spots",
+    "ramp_distance",
+    "lead_distance",
+    "flat_depth",
+    "last_thickness",
+    "raster_allowance",
+    "stepover",
+    "retract_gap",
+    "boundary_offset",
+    "tex_cut",
+    "tex_length",
+    "gap",
+    "paths",
+];
+
+/// What a toolpath is checked against: its machine, its tool, how far below the top of the
+/// material it may cut, and whether its heights follow a 3D model (fast moves then come down to
+/// a gap above the model, which can be below the top of the material).
+struct Limits<'a> {
+    m: Machine,
+    tool: &'a Tool,
+    deepest: f64,
+    on_model: bool,
+}
+
+/// The shapes of tests/reference.rs, by their factor: 1 in millimetres on a 120 by 80 sheet.
+struct Shapes(f64);
+
+impl Shapes {
+    fn scaled(&self, pts: Vec<P>) -> Vec<P> {
+        pts.into_iter().map(|p| [p[0] * self.0, p[1] * self.0]).collect()
+    }
+    fn outline(&self) -> Path {
+        Path::closed(self.scaled(rect([60.0, 40.0], 90.0, 56.0, 8.0)))
+    }
+    fn blob(&self) -> Path {
+        let at = |k: usize| k as f64 / 240.0 * std::f64::consts::TAU;
+        let wavy = (0..240).map(|k| (at(k), 12.0 + 2.5 * (5.0 * at(k)).sin())).map(|(a, r)| [42.0 + r * a.cos(), 40.0 + r * a.sin()]);
+        Path::closed(self.scaled(wavy.collect()))
+    }
+    fn hole(&self) -> Path {
+        Path::closed(self.scaled(circle([82.0, 50.0], 7.0)))
+    }
+    fn slot(&self) -> Path {
+        Path::closed(self.scaled(rect([80.0, 26.0], 30.0, 6.0, 0.0)))
+    }
+    fn five_sides(&self) -> Path {
+        Path::closed(self.scaled(crate::geom::polygon([84.0, 44.0], 13.0, 5)))
+    }
+    fn star(&self) -> Path {
+        Path::closed(self.scaled(crate::geom::star([40.0, 40.0], 16.0, 7.0, 5)))
+    }
+    fn wave(&self) -> Path {
+        Path::open(self.scaled((0..=24).map(|k| [20.0 + 3.5 * k as f64, 62.0 + 7.0 * (k as f64 / 4.0).sin()]).collect()))
+    }
+    fn straight(&self) -> Path {
+        Path::open(self.scaled(vec![[18.0, 14.0], [70.0, 14.0], [104.0, 22.0]]))
+    }
+    fn spots(&self) -> Vec<Path> {
+        [[20.0, 20.0], [100.0, 20.0], [100.0, 60.0], [20.0, 60.0], [60.0, 40.0]]
+            .iter()
+            .map(|c| Path::closed(self.scaled(circle(*c, 2.0))))
+            .collect()
+    }
+    fn plate(&self) -> Vec<Path> {
+        vec![self.outline(), self.blob(), self.hole(), self.slot()]
+    }
+}
+
+/// One invented job: its name, machine, material, 3D model and toolpaths.
+struct InventedJob {
+    name: &'static str,
+    machine: Machine,
+    size: JobSize,
+    model: Option<Grid>,
+    ops: Vec<Op>,
+}
 
 fn op(kind: OpKind, paths: Vec<Path>) -> Op {
     blank_op(kind, "t".into(), tool("End Mill (0.25 inch)"), 0.5, paths)
@@ -18,6 +112,742 @@ fn tool(label: &str) -> Tool {
 
 fn cuts(moves: &[Move]) -> Vec<[f64; 3]> {
     moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect()
+}
+
+fn flute_op(ends: FluteEnds) -> Op {
+    let mut o = blank_op(OpKind::Flute, "t".into(), tool("Ball Nose (0.25 inch)"), 0.2, vec![Path::open(vec![[1.0, 5.0], [9.0, 5.0]])]);
+    o.tool.pass_depth = 1.0;
+    o.flute_ends = ends;
+    o.flute_ramp = 50.0;
+    o
+}
+
+fn chamfer_op() -> Op {
+    let mut t = tool("End Mill (0.25 inch)");
+    t.kind = ToolKind::VBit;
+    t.angle = 90.0;
+    t.dia = 1.0;
+    t.pass_depth = 10.0;
+    let mut o = blank_op(OpKind::Chamfer, "t".into(), t, 0.5, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
+    o.chamfer_width = 0.2;
+    o
+}
+
+/// A V-bit set to carve, at a wide place and with no flat depth.
+fn wide_carving(paths: Vec<Path>, dia: f64, angle: f64) -> Op {
+    let mut o = op(OpKind::VCarve, paths);
+    (o.tool.kind, o.tool.dia, o.tool.angle, o.tool.pass_depth, o.tool.clear_step) = (ToolKind::VBit, dia, angle, 2.0, 0.794);
+    o.flat_depth = 0.0;
+    o
+}
+
+/// The same carving with this flat depth asked for, in material it can't reach the bottom of.
+fn with_flat_depth(o: &Op, flat: f64) -> Vec<Move> {
+    let mut asked = o.clone();
+    asked.flat_depth = flat;
+    let moves = generate(&asked, M, &JobSize { thickness: 1e6, ..THICK }, None).unwrap();
+    assert_eq!(carve_held(&asked, &moves, 1e6), None, "a depth the person asked for is nothing to tell them");
+    assert_eq!(
+        carve_below_point(&asked, &moves).is_some(),
+        flat > asked.tool.dia / 2.0 / (asked.tool.angle.to_radians() / 2.0).tan() + 1e-6
+    );
+    moves
+}
+
+/// Straight-down cutting moves into material no pass has reached yet: plunges. Coming down
+/// through the depth above, already cleared, doesn't count.
+fn plunges(moves: &[Move]) -> usize {
+    let mut deepest = 0.0f64;
+    let mut count = 0;
+    for w in moves.windows(2) {
+        let straight_down = !w[1].rapid && w[1].p[2] < w[0].p[2] - 1e-9 && (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) < 1e-9;
+        if straight_down && w[1].p[2] < deepest - 1e-9 {
+            count += 1;
+        }
+        if !w[1].rapid {
+            deepest = deepest.min(w[1].p[2]);
+        }
+    }
+    count
+}
+
+fn run_gcode(text: &str) -> Vec<[f64; 3]> {
+    let mut at = [0.0f64; 3];
+    let mut mode = 0;
+    let mut out = Vec::new();
+    for line in text.lines().filter(|l| !l.starts_with('(') && !l.starts_with('M')) {
+        let mut end = at;
+        let (mut i, mut j) = (None, None);
+        for word in line.split_whitespace() {
+            let (letter, value) = word.split_at(1);
+            let Ok(v) = value.parse::<f64>() else { continue };
+            match letter {
+                "G" if (0..=3).contains(&(v as i32)) => mode = v as i32,
+                "X" => end[0] = v,
+                "Y" => end[1] = v,
+                "Z" => end[2] = v,
+                "I" => i = Some(v),
+                "J" => j = Some(v),
+                _ => {}
+            }
+        }
+        if mode >= 2 {
+            let (ci, cj) = (i.expect("every arc names its centre"), j.expect("every arc names its centre"));
+            let c = [at[0] + ci, at[1] + cj];
+            let r = ci.hypot(cj);
+            assert!(((end[0] - c[0]).hypot(end[1] - c[1]) - r).abs() < 0.002, "{line}: the arc ends on its circle");
+            let (a0, a1) = ((at[1] - c[1]).atan2(at[0] - c[0]), (end[1] - c[1]).atan2(end[0] - c[0]));
+            let mut sweep = a1 - a0;
+            if mode == 3 && sweep < 0.0 {
+                sweep += std::f64::consts::TAU;
+            }
+            if mode == 2 && sweep > 0.0 {
+                sweep -= std::f64::consts::TAU;
+            }
+            for s in 1..=32 {
+                let t = a0 + sweep * s as f64 / 32.0;
+                out.push([c[0] + r * t.cos(), c[1] + r * t.sin(), end[2]]);
+            }
+        } else {
+            out.push(end);
+        }
+        at = end;
+    }
+    out
+}
+
+fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op) {
+    let o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 1.2)), Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))]);
+    let moves = generate(&o, M, &J, None).unwrap();
+    let text = gcode(
+        &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
+        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None, home: M.home, spin_up: 0.0 },
+    );
+    (text, moves, o)
+}
+
+fn ring_op() -> Op {
+    let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
+    o.tool.pass_depth = 10.0;
+    o.side = Side::On;
+    o
+}
+
+fn first_cut(moves: &[Move]) -> Vec<[f64; 3]> {
+    cuts(moves)
+}
+
+fn lead_op(side: Side) -> Op {
+    let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
+    o.tool.pass_depth = 10.0;
+    o.cut_depth = 0.25;
+    o.side = side;
+    o.lead = true;
+    o.lead_distance = 0.5;
+    o.start_at = StartAt::Near(1);
+    o
+}
+
+fn squares(centres: &[[f64; 2]]) -> Vec<Path> {
+    centres.iter().map(|c| Path::closed(rect(*c, 0.5, 0.5, 0.0))).collect()
+}
+
+fn in_a_tab(p: &[f64; 3], o: &Op) -> bool {
+    // Below the tab's top at a place that is meant to stay standing.
+    p[2] < -(o.cut_depth - o.tab_thickness) - 1e-9
+}
+
+fn circle_at(c: P, r: f64) -> Path {
+    Path::closed(circle(c, r))
+}
+
+/// The spots a pocket's cut leaves behind, that a tool of this size could have reached.
+fn left_in(o: &Op, moves: &[Move]) -> Vec<P> {
+    let field = Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap();
+    let (lo, hi) = bbox(&o.paths).unwrap();
+    let r = o.tool.dia / 2.0;
+    let cuts: Vec<P> = {
+        let mut out = Vec::new();
+        for w in moves.windows(2).filter(|w| !w[1].rapid) {
+            let (a, b) = (w[0].p, w[1].p);
+            let n = (((b[0] - a[0]).hypot(b[1] - a[1]) / (r / 8.0)).ceil() as usize).max(1);
+            out.extend((0..=n).map(|k| {
+                let t = k as f64 / n as f64;
+                [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+            }));
+        }
+        out
+    };
+    let mut left = Vec::new();
+    let step = r / 5.0;
+    let mut y = lo[1];
+    while y <= hi[1] {
+        let mut x = lo[0];
+        while x <= hi[0] {
+            let inside = field.sample(x, y);
+            // Reachable: a place the tool fits is within its radius.
+            let fits = inside >= r
+                || (0..24).any(|k| {
+                    let a = k as f64 / 24.0 * std::f64::consts::TAU;
+                    [0.5, 0.9].iter().any(|f: &f64| field.sample(x + a.cos() * r * f, y + a.sin() * r * f) >= r)
+                });
+            if inside > step && fits && !cuts.iter().any(|c| (c[0] - x).hypot(c[1] - y) <= r + step) {
+                left.push([x, y]);
+            }
+            x += step;
+        }
+        y += step;
+    }
+    left
+}
+
+fn pocket_of(paths: Vec<Path>, dia: f64, stepover: f64) -> Op {
+    let mut o = op(OpKind::Pocket, paths);
+    o.tool.dia = dia;
+    o.tool.stepover = stepover;
+    o.tool.pass_depth = 100.0;
+    o.cut_depth = 1.0;
+    o
+}
+
+/// A band bent round a corner, as a slot for a strip of lights is, wider at the bend.
+fn bent_band(width: f64) -> Path {
+    let w = width;
+    Path::closed(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 30.0], [40.0 - w, 30.0], [40.0 - w, w], [0.0, w]])
+}
+
+/// Small shapes scattered as drilled parts are: a block of them, then another far away.
+fn scattered() -> Vec<Path> {
+    let mut paths = Vec::new();
+    for (cx, cy) in [(20.0, 20.0), (300.0, 40.0), (40.0, 300.0), (320.0, 310.0)] {
+        for row in 0..4 {
+            for col in 0..4 {
+                paths.push(Path::closed(rect([cx + col as f64 * 12.0, cy + row as f64 * 12.0 + col as f64], 6.0, 6.0, 0.0)));
+            }
+        }
+    }
+    paths
+}
+
+fn rapid_travel(moves: &[Move]) -> f64 {
+    moves.windows(2).filter(|w| w[1].rapid).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum()
+}
+
+fn cut(p: [f64; 3]) -> Move {
+    Move { p, rapid: false, join: false }
+}
+
+/// Settings with something in every field: no length at zero, no list empty, nothing left out
+/// of the saved form.
+fn op_with_every_field_set() -> Op {
+    let mm = |label: &str| tool(label).in_units(true);
+    let mut cutter = mm("End Mill (0.25 inch)");
+    (cutter.flute_length, cutter.clear_step) = (22.0, 0.8);
+    cutter.for_materials = vec![crate::cam::rates::MaterialRates {
+        material: "oak".into(),
+        machine: String::new(),
+        feed: 900.0,
+        plunge: 300.0,
+        rpm: 16000.0,
+        pass_depth: 2.5,
+        stepover: 0.4,
+    }];
+    let mut o = blank_op(
+        OpKind::Thread,
+        "t".into(),
+        cutter,
+        7.0,
+        vec![Path::closed(rect([10.0, 20.0], 30.0, 40.0, 0.0)), Path::open(vec![[1.5, 2.5], [3.5, 4.5]])],
+    );
+    o.passes = vec![1.25, 2.5, 7.0];
+    (o.ramp_angle, o.ramp_angle_limit, o.lead_angle, o.lead_radius, o.lead_sweep, o.overcut) = (17.0, 31.0, 45.0, 3.25, 60.0, 0.75);
+    (o.flute_ramp, o.chamfer_width, o.start_depth, o.allowance, o.last_allowance) = (30.0, 1.75, 0.5, 0.2, 0.1);
+    (o.tab_length, o.tab_thickness, o.thread_pitch, o.thread_depth) = (6.0, 1.5, 1.5, 0.92);
+    o.tab_spots = vec![[10.0, 35.0], [25.0, 20.0]];
+    (o.ramp_distance, o.lead_distance, o.flat_depth, o.raster_angle, o.last_thickness, o.raster_allowance) =
+        (12.0, 4.0, 3.0, 33.0, 0.4, 0.3);
+    (o.stepover, o.retract_gap, o.dwell, o.boundary_offset, o.gap) = (2.2, 1.1, 0.5, 0.6, 0.05);
+    (o.tex_cut, o.tex_length, o.tex_variation) = ([2.0, 4.0], [5.0, 10.0], 0.45);
+    o.clearance_tool = Some(mm("End Mill (0.5 inch)"));
+    o.more_clearance = vec![mm("End Mill (0.125 inch)"), tool("End Mill (0.25 inch)")];
+    o.order_choices = Some(OrderChoices::default());
+    o.selector = Some(VectorFilter { diameter: 8.0, tolerance: 0.1, layers: vec![2], ..VectorFilter::default() });
+    o.photo = Some(crate::cam::photo::PhotoSource {
+        file: "p".into(),
+        at: [12.0, 24.0],
+        size: [96.0, 72.0],
+        angle: 15.0,
+        contrast: 1.3,
+        detail: 0.7,
+        ..crate::cam::photo::PhotoSource::default()
+    });
+    o.source = vec![3, 4];
+    o.notes = "n".into();
+    o.formulas.cut_depth = "{thick}/2".into();
+    (o.open_either_way, o.moulding_auto, o.merged, o.imported) = (true, true, true, true);
+    o
+}
+
+/// The saved form of some settings, field by field.
+fn fields(o: &Op) -> serde_json::Map<String, serde_json::Value> {
+    match serde_json::to_value(o).unwrap() {
+        serde_json::Value::Object(m) => m,
+        _ => unreachable!("settings are saved as named fields"),
+    }
+}
+
+/// `v` with every number in it multiplied by `k`.
+fn every_number_times(v: &serde_json::Value, k: f64) -> serde_json::Value {
+    match v {
+        Value::Number(n) => Value::from(n.as_f64().unwrap() * k),
+        Value::Array(a) => Value::Array(a.iter().map(|x| every_number_times(x, k)).collect()),
+        Value::Object(m) => Value::Object(m.iter().map(|(name, x)| (name.clone(), every_number_times(x, k))).collect()),
+        other => other.clone(),
+    }
+}
+
+fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
+    match (a, b) {
+        (Value::Number(x), Value::Number(y)) => {
+            let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
+            assert!((x - y).abs() <= 1e-9 * x.abs().max(1.0), "{at}: {x} became {y}");
+        }
+        (Value::Array(x), Value::Array(y)) => {
+            assert_eq!(x.len(), y.len(), "{at}");
+            x.iter().zip(y).for_each(|(x, y)| close(x, y, at));
+        }
+        (Value::Object(x), Value::Object(y)) => {
+            assert_eq!(x.len(), y.len(), "{at}");
+            x.iter().for_each(|(name, v)| close(v, &y[name], &format!("{at}.{name}")));
+        }
+        _ => assert_eq!(a, b, "{at}"),
+    }
+}
+
+/// Everything wrong with these moves, in words; nothing when they are safe to run:
+/// - they leave from the home position and end back at it, the tool lifted before the way back;
+/// - every number is finite;
+/// - a fast move stays at the safe height or above, or else goes straight up or straight down;
+/// - a fast move down stops above what it cuts next, and above the material unless the heights
+///   follow a model;
+/// - no cut goes deeper than allowed;
+/// - every cut has a rate above zero.
+fn faults(moves: &[Move], l: &Limits) -> Vec<String> {
+    let tol = 1e-6;
+    let safe = l.m.safe_z;
+    let mut out = Vec::new();
+    let at_home = |m: &Move| m.rapid && m.p == l.m.home;
+    if moves.len() < 3 || !at_home(&moves[0]) || !at_home(&moves[moves.len() - 1]) {
+        out.push("does not leave from the home position and end at it".to_string());
+        return out;
+    }
+    if l.m.home[2] < safe - tol || moves[moves.len() - 2].p[2] < safe - tol {
+        out.push(format!("goes back home from {:?}, below the safe height", moves[moves.len() - 2].p));
+    }
+    for (i, w) in moves.windows(2).enumerate() {
+        let (a, b) = (w[0].p, w[1].p);
+        if !b.iter().all(|v| v.is_finite()) {
+            out.push(format!("move {}: {b:?} is not a place", i + 1));
+            continue;
+        }
+        let across = (b[0] - a[0]).hypot(b[1] - a[1]);
+        if w[1].rapid {
+            if (a[2] < safe - tol || b[2] < safe - tol) && across > tol {
+                out.push(format!("move {}: fast from {a:?} to {b:?}, sideways below the safe height", i + 1));
+            }
+            if b[2] < safe - tol && b[2] < a[2] {
+                let next = moves.get(i + 2).filter(|n| !n.rapid);
+                if next.is_none_or(|n| n.p[2] > b[2] + tol) {
+                    out.push(format!("move {}: fast down to {b:?} with no cut going on down from there", i + 1));
+                }
+                if !l.on_model && b[2] < -tol {
+                    out.push(format!("move {}: fast down to {b:?}, into the material", i + 1));
+                }
+            }
+        } else {
+            if b[2] < -l.deepest - tol {
+                out.push(format!("move {}: cuts at {b:?}, deeper than {}", i + 1, l.deepest));
+            }
+            let rate = move_rate(l.tool, a, b, None);
+            if !(rate.is_finite() && rate > 0.0) {
+                out.push(format!("move {}: cut at a rate of {rate}", i + 1));
+            }
+        }
+    }
+    out
+}
+
+/// How deep a toolpath may go below the top of the material: the depth asked for; through the
+/// whole material when it follows a model; and for a V-carve, as deep as the widest place of its
+/// shapes asks of the bit, held by the flat depth, a ball's radius and the material.
+fn deepest_allowed(o: &Op, job: &JobSize) -> f64 {
+    match o.kind {
+        OpKind::Rough3D | OpKind::Finish3D => job.thickness,
+        _ if o.project => job.thickness,
+        OpKind::VCarve => carve_depth(o, job.thickness),
+        OpKind::Moulding => o.cut_depth,
+        _ => deepest_cut(o),
+    }
+}
+
+/// Makes the toolpath and returns it with everything wrong with it.
+fn made_and_checked(o: &Op, m: Machine, job: &JobSize, model: Option<&Grid>) -> (Vec<Move>, Vec<String>) {
+    let moves = generate(o, m, job, model).unwrap_or_else(|why| panic!("{}: not made: {why}", o.name));
+    let limits = Limits { m, tool: &o.tool, deepest: deepest_allowed(o, job), on_model: model.is_some() };
+    let found = faults(&moves, &limits);
+    (moves, found)
+}
+
+/// The toolpath, which must be safe to run.
+fn safe(o: &Op) -> Vec<Move> {
+    let (moves, found) = made_and_checked(o, M, &J, None);
+    assert!(found.is_empty(), "{} faults, the first: {}", found.len(), found[0]);
+    moves
+}
+
+/// The stretches of cutting between fast moves, as points.
+fn runs(moves: &[Move]) -> Vec<Vec<[f64; 3]>> {
+    moves.split(|m| m.rapid).filter(|run| !run.is_empty()).map(|run| run.iter().map(|m| m.p).collect()).collect()
+}
+
+fn near(a: [f64; 3], b: [f64; 3]) -> bool {
+    (0..3).all(|k| (a[k] - b[k]).abs() < 1e-9)
+}
+
+/// The field an adaptive pocket of these shapes is worked out on, as `pocket_set` builds it.
+fn pocket_field(o: &Op) -> Field {
+    Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap()
+}
+
+/// The walls an adaptive pocket keeps off and how much nearer them a cut may come, as `pocket_set`
+/// gives them.
+fn walls_of(o: &Op) -> (&[Path], f64) {
+    (&o.paths, toolpath_tolerance(o) * ADAPTIVE_WALL_SHARE)
+}
+
+/// How far a cut in the material comes short of keeping the tool's middle `clear` from every wall
+/// and island of `shapes`, at its worst place: measured on the shapes themselves, all along the
+/// move. Nothing for a fast move and for a cut above the material.
+fn wall_shortfall(a: [f64; 3], b: &Move, shapes: &[Path], clear: f64) -> f64 {
+    if b.rapid || a[2].min(b.p[2]) > -1e-9 {
+        return 0.0;
+    }
+    let room = |q: P| {
+        let d = shapes.iter().filter(|s| s.closed).map(|s| distance_to_path(q, s)).fold(f64::MAX, f64::min);
+        if crate::geom::inside_even_odd(shapes, q) {
+            d
+        } else {
+            -d
+        }
+    };
+    let n = (((b.p[0] - a[0]).hypot(b.p[1] - a[1]) / (clear / 64.0)).ceil() as usize).clamp(1, 4000);
+    (0..=n)
+        .map(|k| {
+            let t = k as f64 / n as f64;
+            clear - room([a[0] + (b.p[0] - a[0]) * t, a[1] + (b.p[1] - a[1]) * t])
+        })
+        .fold(0.0, f64::max)
+}
+
+/// What an adaptive pocket coming down in a helix does wrong, in words; nothing when it is safe
+/// to run and keeps off its walls and islands:
+/// - everything `faults` looks for;
+/// - the helix is the widest that fits where it is, measured on the shapes themselves, and the
+///   toolpath comes down in it at every depth, or straight down when none fits (and in a slot so
+///   tight that no point of the adaptive grid is in reach, which only the pass round the wall cuts);
+/// - every cut of the helix leaves the tool's middle its radius and the allowance from every wall;
+/// - every other cut does, within the toolpath's tolerance.
+fn helix_faults(o: &Op) -> Vec<String> {
+    let (d, clear) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance);
+    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let field = pocket_field(o);
+    let (middle, r) = adaptive_helix(&field, &o.paths, d / 2.0, clear);
+    let room = o.paths.iter().map(|s| distance_to_path(middle, s)).fold(f64::MAX, f64::min) - clear;
+    if !crate::geom::inside_even_odd(&o.paths, middle) || r > room.max(0.0) + 1e-12 || r < room.min(d / 4.0) - 1e-12 {
+        out.push(format!("a helix of {r} round {middle:?}, where there is room for one of {room}"));
+    }
+    let in_helix = |p: [f64; 3]| (p[0] - middle[0]).hypot(p[1] - middle[1]) <= r + 1e-9;
+    let mut round = 0;
+    for (i, w) in moves.windows(2).enumerate() {
+        let (a, b) = (w[0].p, &w[1]);
+        let down = b.p[2] < a[2] - 1e-9;
+        let (limit, what) = if in_helix(a) && in_helix(b.p) { (1e-9, "in the helix") } else { (toolpath_tolerance(o), "elsewhere") };
+        round += usize::from(!b.rapid && down && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9);
+        let short = wall_shortfall(a, b, &o.paths, clear);
+        if short > limit {
+            out.push(format!("move {}: the cut {what} from {a:?} to {:?} is {short} nearer a wall than it may be", i + 1, b.p));
+        }
+    }
+    let depths = depths(o).len();
+    let helix = r > field.cell && !adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, Some((middle, r))).is_empty();
+    if helix && round < 12 * depths {
+        out.push(format!("{round} moves down round a helix of {r}, at {depths} depths"));
+    }
+    if !helix && (round > 0 || plunges(&moves) < depths) {
+        out.push(format!("no helix, yet {round} moves go down sideways and {} straight", plunges(&moves)));
+    }
+    out
+}
+
+/// An adaptive pocket of these shapes coming down in a helix, in inches or in millimetres. The
+/// shapes are given for a tool 1 across; `leave` is the allowance, as a share of the tool's size.
+fn helix_pocket(metric: bool, leave: f64, shapes: &[Vec<P>]) -> Op {
+    let t = tool_near(ToolKind::EndMill, if metric { 6.0 } else { 0.25 }, metric);
+    let d = t.dia;
+    let sized = shapes.iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
+    let mut o = blank_op(OpKind::Pocket, "t".into(), t, d, sized);
+    (o.adaptive, o.ramp, o.tool.pass_depth, o.allowance) = (true, true, d / 2.0, leave * d);
+    o
+}
+
+/// A slot 12 long and `wide` across, level, with a nick `nick` deep under one end that the tool
+/// can't enter. The grid of a pocket starts from the lowest point of its shapes, so the nick
+/// moves the slot against the grid: a twelfth of the tool's size is one cell of the adaptive grid.
+fn nicked_slot(wide: f64, nick: f64) -> Vec<P> {
+    let (x0, x1, y0, y1) = (14.0, 26.0, 20.0 - wide / 2.0, 20.0 + wide / 2.0);
+    if nick <= 0.0 {
+        return vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    }
+    vec![[x0, y0], [x0 + 1.0, y0], [x0 + 1.0, y0 - nick], [x0 + 1.3, y0 - nick], [x0 + 1.3, y0], [x1, y0], [x1, y1], [x0, y1]]
+}
+
+/// The same slot with no nick, turned about its middle.
+fn turned_slot(wide: f64, angle: f64) -> Vec<P> {
+    let (s, c) = angle.sin_cos();
+    nicked_slot(wide, 0.0)
+        .iter()
+        .map(|p| [20.0 + (p[0] - 20.0) * c - (p[1] - 20.0) * s, 20.0 + (p[0] - 20.0) * s + (p[1] - 20.0) * c])
+        .collect()
+}
+
+/// What an adaptive pocket does wrong, in words:
+/// - everything `faults` looks for;
+/// - a step of the adaptive pass, or a way from one stretch of it to the next without lifting,
+///   that comes nearer a wall or an island than the tool's radius and the allowance by more than
+///   the toolpath's tolerance, measured on the shapes themselves all along it;
+/// - any other cut that does by more than that and a tenth of a cell of the grid of distances,
+///   which the strokes through places the passes missed allow themselves (see
+///   `strokes_through_missed_places_keep_off_a_round_island`).
+fn adaptive_faults(o: &Op) -> Vec<String> {
+    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let (d, clear, limit) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance, toolpath_tolerance(o));
+    let field = pocket_field(o);
+    let entry = o.ramp.then(|| adaptive_helix(&field, &o.paths, d / 2.0, clear));
+    let paths = adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, entry);
+    let cut = |p: P| Move { p: [p[0], p[1], -1.0], rapid: false, join: false };
+    let mut last: Option<P> = None;
+    for (pts, stay_down) in &paths {
+        let from = last.filter(|_| *stay_down).into_iter();
+        let way: Vec<P> = from.chain(pts.iter().copied()).collect();
+        for w in way.windows(2) {
+            let short = wall_shortfall(cut(w[0]).p, &cut(w[1]), &o.paths, clear);
+            if short > limit {
+                out.push(format!("the adaptive step from {:?} to {:?} is {short} nearer a wall than it may be", w[0], w[1]));
+            }
+        }
+        last = pts.last().copied();
+    }
+    for (i, w) in moves.windows(2).enumerate() {
+        let short = wall_shortfall(w[0].p, &w[1], &o.paths, clear);
+        if short > limit + field.cell * 0.1 {
+            out.push(format!("move {}: the cut from {:?} to {:?} is {short} nearer a wall than it may be", i + 1, w[0].p, w[1].p));
+        }
+    }
+    out
+}
+
+/// A pocket 12 by 10 tools across round an island turned a little, so that no corner of it
+/// lies along the grid.
+fn round_an_island(island: Vec<P>) -> [Vec<P>; 2] {
+    let (s, c) = 0.3f64.sin_cos();
+    [rect([20.0, 20.0], 12.0, 10.0, 0.0), island.iter().map(|p| [20.0 + p[0] * c - p[1] * s, 20.0 + p[0] * s + p[1] * c]).collect()]
+}
+
+/// A dome on a flat ground, its top at the top of the material.
+fn dome() -> Grid {
+    let mut model = Grid::new(10.0, 10.0, 10_000, 0.0);
+    for iy in 0..model.ny {
+        for ix in 0..model.nx {
+            let (x, y) = (ix as f64 * model.cell, iy as f64 * model.cell);
+            model.data[iy * model.nx + ix] = (0.4 * (1.0 - ((x - 5.0).hypot(y - 5.0) / 3.0).powi(2)).max(0.0)) as f32;
+        }
+    }
+    model
+}
+
+/// The tool of this kind nearest this diameter, among those of this unit.
+fn tool_near(kind: ToolKind, dia: f64, metric: bool) -> Tool {
+    let off = |t: &Tool| (t.dia - dia).abs();
+    let all = default_tools();
+    // No engraving tool comes in millimetres: the inch one is converted.
+    let own_unit = all.iter().any(|t| t.kind == kind && t.metric == metric);
+    all.into_iter()
+        .filter(|t| t.kind == kind && (t.metric == metric || !own_unit))
+        .map(|t| t.in_units(metric))
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
+        .expect("a tool of this kind")
+}
+
+fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, change: impl Fn(&mut Op)) -> Op {
+    let mut op = blank_op(kind, name.into(), tool, depth, paths);
+    change(&mut op);
+    op
+}
+
+/// The same toolpaths as the jobs of tests/reference.rs, whose machine files are kept: every way
+/// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
+fn invented_jobs() -> Vec<InventedJob> {
+    let machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
+    let small = || JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
+    let s = Shapes(1.0);
+    let mill = || tool_near(ToolKind::EndMill, 3.0, true);
+    let big = || tool_near(ToolKind::EndMill, 6.0, true);
+    let thin = || tool_near(ToolKind::EndMill, 2.0, true);
+    let vee = || tool_near(ToolKind::VBit, 12.0, true);
+    let point = || tool_near(ToolKind::Engraving, 0.5, true);
+    let ball = || tool_near(ToolKind::BallNose, 6.0, true);
+    let round = |c: P, r: f64| vec![Path::closed(circle(c, r))];
+    let profiles = vec![
+        make(OpKind::Profile, "Outside, tabs and round leads", mill(), 12.0, vec![s.outline()], |o| {
+            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 6.0, 2.0, 4);
+            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 4.0, true, true, 3.0);
+        }),
+        make(OpKind::Profile, "Inside, smooth ramp", mill(), 6.0, vec![s.hole(), s.slot()], |o| {
+            (o.side, o.ramp, o.ramp_distance) = (Side::Inside, true, 8.0)
+        }),
+        make(OpKind::Profile, "Spiral ramp, the other way round", mill(), 6.0, vec![s.blob()], |o| {
+            (o.ramp, o.ramp_kind, o.ramp_distance, o.climb) = (true, RampKind::Spiral, 0.0, false)
+        }),
+        make(OpKind::Profile, "Zig-zag ramp, straight lead", mill(), 6.0, vec![s.five_sides()], |o| {
+            (o.ramp, o.ramp_kind, o.ramp_distance, o.lead, o.lead_distance) = (true, RampKind::ZigZag, 6.0, true, 3.0)
+        }),
+        make(OpKind::Profile, "Last pass, square corners", mill(), 6.0, vec![s.star()], |o| {
+            (o.last_pass, o.last_allowance, o.sharp_corners) = (true, 0.4, true)
+        }),
+        make(OpKind::Profile, "Open lines", mill(), 4.0, vec![s.wave(), s.straight()], |o| o.side = Side::On),
+        make(OpKind::Profile, "Open lines, there and back", mill(), 4.0, vec![s.wave(), s.straight()], |o| {
+            (o.side, o.zigzag_open, o.start_depth) = (Side::On, true, 1.0)
+        }),
+    ];
+    let pockets = vec![
+        make(OpKind::Pocket, "Rings", mill(), 5.0, s.plate(), |_| {}),
+        make(OpKind::Pocket, "Rings, ramp, a lift each depth", mill(), 5.0, vec![s.blob(), s.slot()], |o| {
+            (o.ramp, o.ramp_distance, o.fewer_lifts) = (true, 6.0, false)
+        }),
+        make(OpKind::Pocket, "Rows at an angle", mill(), 3.0, s.plate(), |o| (o.raster, o.raster_angle) = (true, 30.0)),
+        make(OpKind::Pocket, "Rows both ways, outline first", mill(), 3.0, vec![s.five_sides()], |o| {
+            (o.raster, o.raster_second, o.profile_pass) = (true, true, ProfilePass::First)
+        }),
+        make(OpKind::Pocket, "Adaptive", mill(), 3.0, vec![s.star()], |o| (o.adaptive, o.ramp, o.ramp_distance) = (true, true, 5.0)),
+        make(OpKind::Pocket, "Star [Clear]", big(), 5.0, vec![s.outline(), s.star()], |_| {}),
+        make(OpKind::Pocket, "Star", mill(), 5.0, vec![s.outline(), s.star()], |o| (o.rest_only, o.clearance_tool) = (true, Some(big()))),
+    ];
+    let holes = vec![
+        make(OpKind::Drill, "Drilled in pecks", tool_near(ToolKind::Drill, 6.0, true), 12.0, s.spots(), |o| {
+            (o.peck, o.dwell, o.retract_gap) = (true, 0.5, 1.0)
+        }),
+        make(OpKind::Drill, "Drilled in one go", tool_near(ToolKind::Drill, 6.0, true), 4.0, vec![s.hole()], |_| {}),
+        make(OpKind::Thread, "Thread in a hole", thin(), 8.0, round([40.0, 40.0], 5.0), |o| (o.thread_pitch, o.thread_passes) = (1.5, 2)),
+        make(OpKind::Thread, "Left-hand thread round a post", thin(), 6.0, round([84.0, 40.0], 6.0), |o| {
+            (o.thread_pitch, o.thread_passes, o.thread_inside, o.thread_left) = (1.0, 3, false, true)
+        }),
+    ];
+    let carving = vec![
+        make(OpKind::VCarve, "V-carve", vee(), 6.0, vec![s.star(), s.slot()], |_| {}),
+        make(OpKind::VCarve, "V-carve, flat bottom", vee(), 6.0, vec![s.five_sides()], |o| o.flat_depth = 2.0),
+        make(OpKind::VCarve, "V-carve with an end mill", thin(), 6.0, vec![s.blob()], |o| (o.flat_depth, o.clear_flat) = (2.0, true)),
+        make(OpKind::Prism, "Prism", vee(), 8.0, vec![s.hole()], |_| {}),
+        make(OpKind::Chamfer, "Chamfer", vee(), 3.0, vec![s.outline(), s.hole()], |o| (o.chamfer_width, o.chamfer_direction) = (2.0, true)),
+        make(OpKind::Engrave, "Engraved lines", point(), 0.3, vec![s.wave(), s.straight()], |o| o.side = Side::On),
+        make(OpKind::Engrave, "Engraved, hatched both ways", point(), 0.3, vec![s.slot()], |o| {
+            (o.fill, o.hatch, o.cross_hatch, o.stepover) = (true, true, true, 0.8)
+        }),
+    ];
+    let strokes = vec![
+        make(OpKind::Flute, "Flutes", ball(), 3.0, vec![s.wave(), s.straight()], |_| {}),
+        make(OpKind::Flute, "Flutes, ramp at the start only", ball(), 3.0, vec![s.straight()], |o| {
+            (o.flute_ends, o.flute_ramp) = (FluteEnds::Start, 30.0)
+        }),
+        make(OpKind::Texture, "Texture", ball(), 1.5, vec![s.five_sides()], |o| {
+            (o.tex_cut, o.tex_length, o.stepover) = ([0.8, 1.5], [6.0, 12.0], 4.0)
+        }),
+        make(
+            OpKind::Moulding,
+            "Moulding",
+            tool_near(ToolKind::BallNose, 3.0, true),
+            4.0,
+            vec![s.wave(), Path::open(vec![[0.0, 0.0], [5.0, 3.0], [10.0, 0.0]])],
+            |o| o.stepover = 1.0,
+        ),
+    ];
+    let half = Shapes(0.5);
+    let ball3 = || tool_near(ToolKind::BallNose, 3.0, true);
+    let relief = vec![
+        make(OpKind::Rough3D, "Roughing by levels", mill(), 2.0, Vec::new(), |o| (o.z_level, o.boundary) = (true, Boundary::Material)),
+        make(OpKind::Rough3D, "Roughing by levels, rows, each region to the bottom", mill(), 2.0, Vec::new(), |o| {
+            (o.z_level, o.depth_first, o.boundary, o.raster) = (true, true, Boundary::Material, true)
+        }),
+        make(OpKind::Rough3D, "Roughing along the surface", mill(), 2.0, Vec::new(), |o| {
+            (o.z_level, o.boundary) = (false, Boundary::Material)
+        }),
+        make(OpKind::Finish3D, "Finishing in rows", ball3(), 2.0, Vec::new(), |o| {
+            (o.raster, o.boundary, o.stepover) = (true, Boundary::Material, 0.8)
+        }),
+        make(OpKind::Finish3D, "Finishing in rings, inside a shape", ball3(), 2.0, vec![half.outline()], |o| {
+            (o.raster, o.boundary, o.stepover) = (false, Boundary::Model, 0.8)
+        }),
+        make(OpKind::Profile, "Outline following the model", mill(), 1.0, vec![half.outline()], |o| o.project = true),
+    ];
+    // Two rounded hills on a flat ground.
+    let relief_size = JobSize { width: 60.0, height: 40.0, thickness: 8.0 };
+    let mut hills = Grid::new(relief_size.width, relief_size.height, 3_000, 0.0);
+    for j in 0..hills.ny {
+        for i in 0..hills.nx {
+            let (x, y) = (i as f64 * hills.cell, j as f64 * hills.cell);
+            let hill = |[cx, cy, r, h]: [f64; 4]| h * (1.0 - ((x - cx).hypot(y - cy) / r).powi(2)).max(0.0).sqrt();
+            hills.data[j * hills.nx + i] = hill([20.0, 18.0, 10.0, 2.0]).max(hill([40.0, 22.0, 7.0, 1.2])) as f32;
+        }
+    }
+    let inch = Shapes(0.04);
+    let inch_mill = || tool_near(ToolKind::EndMill, 0.125, false);
+    let inches = vec![
+        make(OpKind::Pocket, "Pocket", inch_mill(), 0.2, vec![inch.blob(), inch.slot()], |_| {}),
+        make(OpKind::Drill, "Holes", tool_near(ToolKind::Drill, 0.25, false), 0.5, inch.spots(), |o| (o.peck, o.dwell) = (true, 0.25)),
+        make(OpKind::VCarve, "V-carve", tool_near(ToolKind::VBit, 0.5, false), 0.25, vec![inch.five_sides()], |_| {}),
+        make(OpKind::Chamfer, "Chamfer", tool_near(ToolKind::VBit, 0.5, false), 0.1, vec![inch.hole()], |o| o.chamfer_width = 0.06),
+        make(OpKind::Profile, "Cut out", tool_near(ToolKind::EndMill, 0.25, false), 0.5, vec![inch.outline()], |o| {
+            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 0.3, 0.1, 3);
+            (o.ramp, o.ramp_distance) = (true, 0.5);
+        }),
+        make(OpKind::Profile, "Round leads", inch_mill(), 0.1, vec![inch.outline()], |o| {
+            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 0.5, true, true, 0.5)
+        }),
+    ];
+    let inch_machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None };
+    vec![
+        InventedJob { name: "profiles", machine, size: small(), model: None, ops: profiles },
+        InventedJob { name: "pockets", machine, size: small(), model: None, ops: pockets },
+        InventedJob { name: "holes", machine, size: small(), model: None, ops: holes },
+        InventedJob { name: "carving", machine, size: small(), model: None, ops: carving },
+        InventedJob { name: "strokes", machine, size: small(), model: None, ops: strokes },
+        InventedJob { name: "relief", machine, size: relief_size, model: Some(hills), ops: relief },
+        InventedJob {
+            name: "inches",
+            machine: inch_machine,
+            size: JobSize { width: 4.8, height: 3.2, thickness: 0.5 },
+            model: None,
+            ops: inches,
+        },
+    ]
+}
+
+/// How many moves of each kind (cut, fast, plunge, lift, join) a toolpath has.
+fn kinds_of(moves: &[Move]) -> [usize; 5] {
+    let mut count = [0; 5];
+    for w in moves.windows(2) {
+        count[move_kind(w[0].p, &w[1]) as usize] += 1;
+    }
+    count
 }
 
 #[test]
@@ -89,14 +919,6 @@ fn pocket_covers_the_middle_and_keeps_off_the_wall() {
     }
 }
 
-fn flute_op(ends: FluteEnds) -> Op {
-    let mut o = blank_op(OpKind::Flute, "t".into(), tool("Ball Nose (0.25 inch)"), 0.2, vec![Path::open(vec![[1.0, 5.0], [9.0, 5.0]])]);
-    o.tool.pass_depth = 1.0;
-    o.flute_ends = ends;
-    o.flute_ramp = 50.0;
-    o
-}
-
 #[test]
 fn a_flute_eases_in_and_out_and_reaches_depth_in_the_middle() {
     let cut = cuts(&generate(&flute_op(FluteEnds::Both), M, &J, None).unwrap());
@@ -135,17 +957,6 @@ fn flute_depth_must_go_down() {
     let mut o = flute_op(FluteEnds::Both);
     o.cut_depth = 0.0;
     assert!(generate(&o, M, &J, None).unwrap_err().contains("deeper"));
-}
-
-fn chamfer_op() -> Op {
-    let mut t = tool("End Mill (0.25 inch)");
-    t.kind = ToolKind::VBit;
-    t.angle = 90.0;
-    t.dia = 1.0;
-    t.pass_depth = 10.0;
-    let mut o = blank_op(OpKind::Chamfer, "t".into(), t, 0.5, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
-    o.chamfer_width = 0.2;
-    o
 }
 
 #[test]
@@ -411,27 +1222,6 @@ fn a_vbit_carves_a_wide_hole_in_passes_then_plunges_in_its_middle() {
     assert!((depth + deepest).abs() < 1e-9 && (cone - 3.175 / 2.0 / half).abs() < 1e-9, "{depth} deep, a cone {cone} high");
     assert_eq!(carve_held(&o, &moves, THICK.thickness), None, "the material didn't hold it back");
     assert!((deepest_cut(&o) + deepest).abs() < 0.05, "{} told, {deepest} cut", deepest_cut(&o));
-}
-
-/// A V-bit set to carve, at a wide place and with no flat depth.
-fn wide_carving(paths: Vec<Path>, dia: f64, angle: f64) -> Op {
-    let mut o = op(OpKind::VCarve, paths);
-    (o.tool.kind, o.tool.dia, o.tool.angle, o.tool.pass_depth, o.tool.clear_step) = (ToolKind::VBit, dia, angle, 2.0, 0.794);
-    o.flat_depth = 0.0;
-    o
-}
-
-/// The same carving with this flat depth asked for, in material it can't reach the bottom of.
-fn with_flat_depth(o: &Op, flat: f64) -> Vec<Move> {
-    let mut asked = o.clone();
-    asked.flat_depth = flat;
-    let moves = generate(&asked, M, &JobSize { thickness: 1e6, ..THICK }, None).unwrap();
-    assert_eq!(carve_held(&asked, &moves, 1e6), None, "a depth the person asked for is nothing to tell them");
-    assert_eq!(
-        carve_below_point(&asked, &moves).is_some(),
-        flat > asked.tool.dia / 2.0 / (asked.tool.angle.to_radians() / 2.0).tan() + 1e-6
-    );
-    moves
 }
 
 /// In thin material the carving stops at its bottom, the wide parts cut flat there as with a
@@ -998,23 +1788,6 @@ fn a_curved_strip_pocket_keeps_off_the_walls_and_lifts_once_per_depth() {
     assert!(lifts <= depths.len(), "{lifts} lifts over {} depths", depths.len());
 }
 
-/// Straight-down cutting moves into material no pass has reached yet: plunges. Coming down
-/// through the depth above, already cleared, doesn't count.
-fn plunges(moves: &[Move]) -> usize {
-    let mut deepest = 0.0f64;
-    let mut count = 0;
-    for w in moves.windows(2) {
-        let straight_down = !w[1].rapid && w[1].p[2] < w[0].p[2] - 1e-9 && (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1]) < 1e-9;
-        if straight_down && w[1].p[2] < deepest - 1e-9 {
-            count += 1;
-        }
-        if !w[1].rapid {
-            deepest = deepest.min(w[1].p[2]);
-        }
-    }
-    count
-}
-
 #[test]
 fn raster_rows_ramp_in_when_asked_and_plunge_otherwise() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 2.0, 0.0))]);
@@ -1400,61 +2173,6 @@ fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
     assert!(close(rates(&written(&metric, true, false, 1.0)), metric.plunge, metric.feed));
 }
 
-fn run_gcode(text: &str) -> Vec<[f64; 3]> {
-    let mut at = [0.0f64; 3];
-    let mut mode = 0;
-    let mut out = Vec::new();
-    for line in text.lines().filter(|l| !l.starts_with('(') && !l.starts_with('M')) {
-        let mut end = at;
-        let (mut i, mut j) = (None, None);
-        for word in line.split_whitespace() {
-            let (letter, value) = word.split_at(1);
-            let Ok(v) = value.parse::<f64>() else { continue };
-            match letter {
-                "G" if (0..=3).contains(&(v as i32)) => mode = v as i32,
-                "X" => end[0] = v,
-                "Y" => end[1] = v,
-                "Z" => end[2] = v,
-                "I" => i = Some(v),
-                "J" => j = Some(v),
-                _ => {}
-            }
-        }
-        if mode >= 2 {
-            let (ci, cj) = (i.expect("every arc names its centre"), j.expect("every arc names its centre"));
-            let c = [at[0] + ci, at[1] + cj];
-            let r = ci.hypot(cj);
-            assert!(((end[0] - c[0]).hypot(end[1] - c[1]) - r).abs() < 0.002, "{line}: the arc ends on its circle");
-            let (a0, a1) = ((at[1] - c[1]).atan2(at[0] - c[0]), (end[1] - c[1]).atan2(end[0] - c[0]));
-            let mut sweep = a1 - a0;
-            if mode == 3 && sweep < 0.0 {
-                sweep += std::f64::consts::TAU;
-            }
-            if mode == 2 && sweep > 0.0 {
-                sweep -= std::f64::consts::TAU;
-            }
-            for s in 1..=32 {
-                let t = a0 + sweep * s as f64 / 32.0;
-                out.push([c[0] + r * t.cos(), c[1] + r * t.sin(), end[2]]);
-            }
-        } else {
-            out.push(end);
-        }
-        at = end;
-    }
-    out
-}
-
-fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op) {
-    let o = op(OpKind::Profile, vec![Path::closed(circle([5.0, 5.0], 1.2)), Path::closed(rect([2.0, 2.0], 1.0, 1.0, 0.0))]);
-    let moves = generate(&o, M, &J, None).unwrap();
-    let text = gcode(
-        &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None, home: M.home, spin_up: 0.0 },
-    );
-    (text, moves, o)
-}
-
 #[test]
 fn a_file_with_arcs_follows_the_same_path_as_one_without() {
     let (text, moves, _) = profile_output(Some(0.0005), [0.0, 0.0]);
@@ -1499,17 +2217,6 @@ fn after_an_arc_the_next_straight_move_names_its_kind() {
             panic!("a bare line after an arc would be read as another arc: {} / {}", w[0], w[1]);
         }
     }
-}
-
-fn ring_op() -> Op {
-    let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
-    o.tool.pass_depth = 10.0;
-    o.side = Side::On;
-    o
-}
-
-fn first_cut(moves: &[Move]) -> Vec<[f64; 3]> {
-    cuts(moves)
 }
 
 #[test]
@@ -1579,17 +2286,6 @@ fn a_zig_zag_goes_down_forward_and_back_before_cutting() {
     assert!(((c[turn][0] - start[0]).hypot(c[turn][1] - start[1]) - 1.0).abs() < 1e-9, "{:?}", c[turn]);
     let back = c[turn + 1];
     assert!((back[0] - start[0]).abs() < 1e-9 && (back[1] - start[1]).abs() < 1e-9 && (back[2] + 0.5).abs() < 1e-9, "{back:?}");
-}
-
-fn lead_op(side: Side) -> Op {
-    let mut o = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))]);
-    o.tool.pass_depth = 10.0;
-    o.cut_depth = 0.25;
-    o.side = side;
-    o.lead = true;
-    o.lead_distance = 0.5;
-    o.start_at = StartAt::Near(1);
-    o
 }
 
 /// In a hole hardly wider than the tool, a lead is shortened until the tool stays inside
@@ -1720,10 +2416,6 @@ fn a_zig_zag_on_the_lead_goes_most_of_the_way_along_it_and_back() {
         "back at the start, at depth: {:?}",
         c[2]
     );
-}
-
-fn squares(centres: &[[f64; 2]]) -> Vec<Path> {
-    centres.iter().map(|c| Path::closed(rect(*c, 0.5, 0.5, 0.0))).collect()
 }
 
 #[test]
@@ -1876,11 +2568,6 @@ fn sharp_corners_reach_the_true_corner_of_the_offset() {
     // Shapes inside each other keep the safe rounded way.
     o.paths.push(Path::closed(rect([5.0, 5.0], 1.0, 1.0, 0.0)));
     assert!(far(&o) < corner - 0.02);
-}
-
-fn in_a_tab(p: &[f64; 3], o: &Op) -> bool {
-    // Below the tab's top at a place that is meant to stay standing.
-    p[2] < -(o.cut_depth - o.tab_thickness) - 1e-9
 }
 
 #[test]
@@ -2097,10 +2784,6 @@ fn worked_out_outlines_follow_the_order_shapes_were_clicked() {
     assert_eq!(seq, [3, 1, 2]);
 }
 
-fn circle_at(c: P, r: f64) -> Path {
-    Path::closed(circle(c, r))
-}
-
 #[test]
 fn the_time_follows_acceleration() {
     let mut tool = default_tools().remove(0);
@@ -2230,55 +2913,6 @@ fn on_a_closed_line_turns_with_the_cut_direction() {
         o.climb = false;
         assert!(turning(&o));
     }
-}
-
-/// The spots a pocket's cut leaves behind, that a tool of this size could have reached.
-fn left_in(o: &Op, moves: &[Move]) -> Vec<P> {
-    let field = Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap();
-    let (lo, hi) = bbox(&o.paths).unwrap();
-    let r = o.tool.dia / 2.0;
-    let cuts: Vec<P> = {
-        let mut out = Vec::new();
-        for w in moves.windows(2).filter(|w| !w[1].rapid) {
-            let (a, b) = (w[0].p, w[1].p);
-            let n = (((b[0] - a[0]).hypot(b[1] - a[1]) / (r / 8.0)).ceil() as usize).max(1);
-            out.extend((0..=n).map(|k| {
-                let t = k as f64 / n as f64;
-                [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-            }));
-        }
-        out
-    };
-    let mut left = Vec::new();
-    let step = r / 5.0;
-    let mut y = lo[1];
-    while y <= hi[1] {
-        let mut x = lo[0];
-        while x <= hi[0] {
-            let inside = field.sample(x, y);
-            // Reachable: a place the tool fits is within its radius.
-            let fits = inside >= r
-                || (0..24).any(|k| {
-                    let a = k as f64 / 24.0 * std::f64::consts::TAU;
-                    [0.5, 0.9].iter().any(|f: &f64| field.sample(x + a.cos() * r * f, y + a.sin() * r * f) >= r)
-                });
-            if inside > step && fits && !cuts.iter().any(|c| (c[0] - x).hypot(c[1] - y) <= r + step) {
-                left.push([x, y]);
-            }
-            x += step;
-        }
-        y += step;
-    }
-    left
-}
-
-fn pocket_of(paths: Vec<Path>, dia: f64, stepover: f64) -> Op {
-    let mut o = op(OpKind::Pocket, paths);
-    o.tool.dia = dia;
-    o.tool.stepover = stepover;
-    o.tool.pass_depth = 100.0;
-    o.cut_depth = 1.0;
-    o
 }
 
 /// A round pocket's last ring, a few tenths across at its middle, is still cut:
@@ -2663,12 +3297,6 @@ fn a_ring_pocket_starts_on_the_side_of_the_shape_start() {
     assert!(b[0] < 20.0 && b[1] >= 10.0 - 1e-6, "{b:?}");
 }
 
-/// A band bent round a corner, as a slot for a strip of lights is, wider at the bend.
-fn bent_band(width: f64) -> Path {
-    let w = width;
-    Path::closed(vec![[0.0, 0.0], [40.0, 0.0], [40.0, 30.0], [40.0 - w, 30.0], [40.0 - w, w], [0.0, w]])
-}
-
 #[test]
 fn a_pocket_leaves_nothing_a_tool_could_reach() {
     let star: Vec<P> = (0..10)
@@ -2863,23 +3491,6 @@ fn the_real_depth_is_measured_from_the_cutting_moves() {
     let m = |z: f64, rapid: bool| Move { p: [0.0, 0.0, z], rapid, join: false };
     assert_eq!(deepest_move(&[m(5.0, true), m(-3.0, false), m(-1.0, false), m(-9.0, true)]), 3.0, "a rapid is no cut");
     assert_eq!(deepest_move(&[m(5.0, true)]), 0.0);
-}
-
-/// Small shapes scattered as drilled parts are: a block of them, then another far away.
-fn scattered() -> Vec<Path> {
-    let mut paths = Vec::new();
-    for (cx, cy) in [(20.0, 20.0), (300.0, 40.0), (40.0, 300.0), (320.0, 310.0)] {
-        for row in 0..4 {
-            for col in 0..4 {
-                paths.push(Path::closed(rect([cx + col as f64 * 12.0, cy + row as f64 * 12.0 + col as f64], 6.0, 6.0, 0.0)));
-            }
-        }
-    }
-    paths
-}
-
-fn rapid_travel(moves: &[Move]) -> f64 {
-    moves.windows(2).filter(|w| w[1].rapid).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum()
 }
 
 #[test]
@@ -3494,10 +4105,6 @@ fn a_kept_start_point_stays_kept() {
     assert!(path.iter().any(|p| (p[0] - first[0]).abs() < 1e-9 && (p[1] - first[1]).abs() < 1e-9), "{first:?}");
 }
 
-fn cut(p: [f64; 3]) -> Move {
-    Move { p, rapid: false, join: false }
-}
-
 #[test]
 fn tight_corners_are_cut_slower_and_long_sides_are_not() {
     // A 10 × 10 square at one depth, cut with a 0.25 tool.
@@ -3797,106 +4404,6 @@ fn time_many_shapes() {
     }
 }
 
-/// Settings with something in every field: no length at zero, no list empty, nothing left out
-/// of the saved form.
-fn op_with_every_field_set() -> Op {
-    let mm = |label: &str| tool(label).in_units(true);
-    let mut cutter = mm("End Mill (0.25 inch)");
-    (cutter.flute_length, cutter.clear_step) = (22.0, 0.8);
-    cutter.for_materials = vec![crate::cam::rates::MaterialRates {
-        material: "oak".into(),
-        machine: String::new(),
-        feed: 900.0,
-        plunge: 300.0,
-        rpm: 16000.0,
-        pass_depth: 2.5,
-        stepover: 0.4,
-    }];
-    let mut o = blank_op(
-        OpKind::Thread,
-        "t".into(),
-        cutter,
-        7.0,
-        vec![Path::closed(rect([10.0, 20.0], 30.0, 40.0, 0.0)), Path::open(vec![[1.5, 2.5], [3.5, 4.5]])],
-    );
-    o.passes = vec![1.25, 2.5, 7.0];
-    (o.ramp_angle, o.ramp_angle_limit, o.lead_angle, o.lead_radius, o.lead_sweep, o.overcut) = (17.0, 31.0, 45.0, 3.25, 60.0, 0.75);
-    (o.flute_ramp, o.chamfer_width, o.start_depth, o.allowance, o.last_allowance) = (30.0, 1.75, 0.5, 0.2, 0.1);
-    (o.tab_length, o.tab_thickness, o.thread_pitch, o.thread_depth) = (6.0, 1.5, 1.5, 0.92);
-    o.tab_spots = vec![[10.0, 35.0], [25.0, 20.0]];
-    (o.ramp_distance, o.lead_distance, o.flat_depth, o.raster_angle, o.last_thickness, o.raster_allowance) =
-        (12.0, 4.0, 3.0, 33.0, 0.4, 0.3);
-    (o.stepover, o.retract_gap, o.dwell, o.boundary_offset, o.gap) = (2.2, 1.1, 0.5, 0.6, 0.05);
-    (o.tex_cut, o.tex_length, o.tex_variation) = ([2.0, 4.0], [5.0, 10.0], 0.45);
-    o.clearance_tool = Some(mm("End Mill (0.5 inch)"));
-    o.more_clearance = vec![mm("End Mill (0.125 inch)"), tool("End Mill (0.25 inch)")];
-    o.order_choices = Some(OrderChoices::default());
-    o.selector = Some(VectorFilter { diameter: 8.0, tolerance: 0.1, layers: vec![2], ..VectorFilter::default() });
-    o.photo = Some(crate::cam::photo::PhotoSource {
-        file: "p".into(),
-        at: [12.0, 24.0],
-        size: [96.0, 72.0],
-        angle: 15.0,
-        contrast: 1.3,
-        detail: 0.7,
-        ..crate::cam::photo::PhotoSource::default()
-    });
-    o.source = vec![3, 4];
-    o.notes = "n".into();
-    o.formulas.cut_depth = "{thick}/2".into();
-    (o.open_either_way, o.moulding_auto, o.merged, o.imported) = (true, true, true, true);
-    o
-}
-
-/// The saved form of some settings, field by field.
-fn fields(o: &Op) -> serde_json::Map<String, serde_json::Value> {
-    match serde_json::to_value(o).unwrap() {
-        serde_json::Value::Object(m) => m,
-        _ => unreachable!("settings are saved as named fields"),
-    }
-}
-
-/// `v` with every number in it multiplied by `k`.
-fn every_number_times(v: &serde_json::Value, k: f64) -> serde_json::Value {
-    use serde_json::Value;
-    match v {
-        Value::Number(n) => Value::from(n.as_f64().unwrap() * k),
-        Value::Array(a) => Value::Array(a.iter().map(|x| every_number_times(x, k)).collect()),
-        Value::Object(m) => Value::Object(m.iter().map(|(name, x)| (name.clone(), every_number_times(x, k))).collect()),
-        other => other.clone(),
-    }
-}
-
-/// The fields of a toolpath's settings that are lengths or places on the job, and nothing else.
-const LENGTHS: [&str; 26] = [
-    "passes",
-    "ramp_angle_limit",
-    "lead_radius",
-    "overcut",
-    "chamfer_width",
-    "start_depth",
-    "cut_depth",
-    "allowance",
-    "last_allowance",
-    "tab_length",
-    "tab_thickness",
-    "thread_pitch",
-    "thread_depth",
-    "tab_spots",
-    "ramp_distance",
-    "lead_distance",
-    "flat_depth",
-    "last_thickness",
-    "raster_allowance",
-    "stepover",
-    "retract_gap",
-    "boundary_offset",
-    "tex_cut",
-    "tex_length",
-    "gap",
-    "paths",
-];
-
 #[test]
 fn settings_change_unit_length_by_length() {
     let before = op_with_every_field_set();
@@ -3941,24 +4448,6 @@ fn settings_change_unit_length_by_length() {
 
 #[test]
 fn settings_come_back_from_the_other_unit() {
-    fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
-        use serde_json::Value;
-        match (a, b) {
-            (Value::Number(x), Value::Number(y)) => {
-                let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
-                assert!((x - y).abs() <= 1e-9 * x.abs().max(1.0), "{at}: {x} became {y}");
-            }
-            (Value::Array(x), Value::Array(y)) => {
-                assert_eq!(x.len(), y.len(), "{at}");
-                x.iter().zip(y).for_each(|(x, y)| close(x, y, at));
-            }
-            (Value::Object(x), Value::Object(y)) => {
-                assert_eq!(x.len(), y.len(), "{at}");
-                x.iter().for_each(|(name, v)| close(v, &y[name], &format!("{at}.{name}")));
-            }
-            _ => assert_eq!(a, b, "{at}"),
-        }
-    }
     let mut start = op_with_every_field_set();
     // Tools in the job's unit, as they are in a job: one in another unit would rightly stay converted.
     start.more_clearance[1] = start.more_clearance[1].in_units(true);
@@ -3970,97 +4459,6 @@ fn settings_come_back_from_the_other_unit() {
 }
 
 // ----- What every toolpath must hold to -----
-
-/// What a toolpath is checked against: its machine, its tool, how far below the top of the
-/// material it may cut, and whether its heights follow a 3D model (fast moves then come down to
-/// a gap above the model, which can be below the top of the material).
-struct Limits<'a> {
-    m: Machine,
-    tool: &'a Tool,
-    deepest: f64,
-    on_model: bool,
-}
-
-/// Everything wrong with these moves, in words; nothing when they are safe to run:
-/// - they leave from the home position and end back at it, the tool lifted before the way back;
-/// - every number is finite;
-/// - a fast move stays at the safe height or above, or else goes straight up or straight down;
-/// - a fast move down stops above what it cuts next, and above the material unless the heights
-///   follow a model;
-/// - no cut goes deeper than allowed;
-/// - every cut has a rate above zero.
-fn faults(moves: &[Move], l: &Limits) -> Vec<String> {
-    let tol = 1e-6;
-    let safe = l.m.safe_z;
-    let mut out = Vec::new();
-    let at_home = |m: &Move| m.rapid && m.p == l.m.home;
-    if moves.len() < 3 || !at_home(&moves[0]) || !at_home(&moves[moves.len() - 1]) {
-        out.push("does not leave from the home position and end at it".to_string());
-        return out;
-    }
-    if l.m.home[2] < safe - tol || moves[moves.len() - 2].p[2] < safe - tol {
-        out.push(format!("goes back home from {:?}, below the safe height", moves[moves.len() - 2].p));
-    }
-    for (i, w) in moves.windows(2).enumerate() {
-        let (a, b) = (w[0].p, w[1].p);
-        if !b.iter().all(|v| v.is_finite()) {
-            out.push(format!("move {}: {b:?} is not a place", i + 1));
-            continue;
-        }
-        let across = (b[0] - a[0]).hypot(b[1] - a[1]);
-        if w[1].rapid {
-            if (a[2] < safe - tol || b[2] < safe - tol) && across > tol {
-                out.push(format!("move {}: fast from {a:?} to {b:?}, sideways below the safe height", i + 1));
-            }
-            if b[2] < safe - tol && b[2] < a[2] {
-                let next = moves.get(i + 2).filter(|n| !n.rapid);
-                if next.is_none_or(|n| n.p[2] > b[2] + tol) {
-                    out.push(format!("move {}: fast down to {b:?} with no cut going on down from there", i + 1));
-                }
-                if !l.on_model && b[2] < -tol {
-                    out.push(format!("move {}: fast down to {b:?}, into the material", i + 1));
-                }
-            }
-        } else {
-            if b[2] < -l.deepest - tol {
-                out.push(format!("move {}: cuts at {b:?}, deeper than {}", i + 1, l.deepest));
-            }
-            let rate = move_rate(l.tool, a, b, None);
-            if !(rate.is_finite() && rate > 0.0) {
-                out.push(format!("move {}: cut at a rate of {rate}", i + 1));
-            }
-        }
-    }
-    out
-}
-
-/// How deep a toolpath may go below the top of the material: the depth asked for; through the
-/// whole material when it follows a model; and for a V-carve, as deep as the widest place of its
-/// shapes asks of the bit, held by the flat depth, a ball's radius and the material.
-fn deepest_allowed(o: &Op, job: &JobSize) -> f64 {
-    match o.kind {
-        OpKind::Rough3D | OpKind::Finish3D => job.thickness,
-        _ if o.project => job.thickness,
-        OpKind::VCarve => carve_depth(o, job.thickness),
-        OpKind::Moulding => o.cut_depth,
-        _ => deepest_cut(o),
-    }
-}
-
-/// Makes the toolpath and returns it with everything wrong with it.
-fn made_and_checked(o: &Op, m: Machine, job: &JobSize, model: Option<&Grid>) -> (Vec<Move>, Vec<String>) {
-    let moves = generate(o, m, job, model).unwrap_or_else(|why| panic!("{}: not made: {why}", o.name));
-    let limits = Limits { m, tool: &o.tool, deepest: deepest_allowed(o, job), on_model: model.is_some() };
-    let found = faults(&moves, &limits);
-    (moves, found)
-}
-
-/// The toolpath, which must be safe to run.
-fn safe(o: &Op) -> Vec<Move> {
-    let (moves, found) = made_and_checked(o, M, &J, None);
-    assert!(found.is_empty(), "{} faults, the first: {}", found.len(), found[0]);
-    moves
-}
 
 #[test]
 fn the_checker_sees_each_kind_of_fault() {
@@ -4091,15 +4489,6 @@ fn the_checker_sees_each_kind_of_fault() {
 }
 
 // ----- Profiles: leads on open lines, ramps on leads, loops with no size -----
-
-/// The stretches of cutting between fast moves, as points.
-fn runs(moves: &[Move]) -> Vec<Vec<[f64; 3]>> {
-    moves.split(|m| m.rapid).filter(|run| !run.is_empty()).map(|run| run.iter().map(|m| m.p).collect()).collect()
-}
-
-fn near(a: [f64; 3], b: [f64; 3]) -> bool {
-    (0..3).all(|k| (a[k] - b[k]).abs() < 1e-9)
-}
 
 /// An open line has no waste side to fit a lead to: the lead comes in square on the right of the
 /// way it is cut, whole, and goes out the same side, at every pass.
@@ -4210,17 +4599,6 @@ fn a_lead_with_another_loop_right_beside_it_is_left_out() {
 }
 
 // ----- Adaptive pockets: grids, places with no room, jumps -----
-
-/// The field an adaptive pocket of these shapes is worked out on, as `pocket_set` builds it.
-fn pocket_field(o: &Op) -> Field {
-    Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap()
-}
-
-/// The walls an adaptive pocket keeps off and how much nearer them a cut may come, as `pocket_set`
-/// gives them.
-fn walls_of(o: &Op) -> (&[Path], f64) {
-    (&o.paths, toolpath_tolerance(o) * ADAPTIVE_WALL_SHARE)
-}
 
 /// On a field of more than three million cells the material is kept on a coarser grid, and the
 /// steps are then a cell of that grid long. Every point still leaves the cutter clear of the walls.
@@ -4344,101 +4722,6 @@ fn an_adaptive_pocket_helix_stays_clear_of_the_walls() {
     }
 }
 
-/// How far a cut in the material comes short of keeping the tool's middle `clear` from every wall
-/// and island of `shapes`, at its worst place: measured on the shapes themselves, all along the
-/// move. Nothing for a fast move and for a cut above the material.
-fn wall_shortfall(a: [f64; 3], b: &Move, shapes: &[Path], clear: f64) -> f64 {
-    if b.rapid || a[2].min(b.p[2]) > -1e-9 {
-        return 0.0;
-    }
-    let room = |q: P| {
-        let d = shapes.iter().filter(|s| s.closed).map(|s| distance_to_path(q, s)).fold(f64::MAX, f64::min);
-        if crate::geom::inside_even_odd(shapes, q) {
-            d
-        } else {
-            -d
-        }
-    };
-    let n = (((b.p[0] - a[0]).hypot(b.p[1] - a[1]) / (clear / 64.0)).ceil() as usize).clamp(1, 4000);
-    (0..=n)
-        .map(|k| {
-            let t = k as f64 / n as f64;
-            clear - room([a[0] + (b.p[0] - a[0]) * t, a[1] + (b.p[1] - a[1]) * t])
-        })
-        .fold(0.0, f64::max)
-}
-
-/// What an adaptive pocket coming down in a helix does wrong, in words; nothing when it is safe
-/// to run and keeps off its walls and islands:
-/// - everything `faults` looks for;
-/// - the helix is the widest that fits where it is, measured on the shapes themselves, and the
-///   toolpath comes down in it at every depth, or straight down when none fits (and in a slot so
-///   tight that no point of the adaptive grid is in reach, which only the pass round the wall cuts);
-/// - every cut of the helix leaves the tool's middle its radius and the allowance from every wall;
-/// - every other cut does, within the toolpath's tolerance.
-fn helix_faults(o: &Op) -> Vec<String> {
-    let (d, clear) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance);
-    let (moves, mut out) = made_and_checked(o, M, &J, None);
-    let field = pocket_field(o);
-    let (middle, r) = adaptive_helix(&field, &o.paths, d / 2.0, clear);
-    let room = o.paths.iter().map(|s| distance_to_path(middle, s)).fold(f64::MAX, f64::min) - clear;
-    if !crate::geom::inside_even_odd(&o.paths, middle) || r > room.max(0.0) + 1e-12 || r < room.min(d / 4.0) - 1e-12 {
-        out.push(format!("a helix of {r} round {middle:?}, where there is room for one of {room}"));
-    }
-    let in_helix = |p: [f64; 3]| (p[0] - middle[0]).hypot(p[1] - middle[1]) <= r + 1e-9;
-    let mut round = 0;
-    for (i, w) in moves.windows(2).enumerate() {
-        let (a, b) = (w[0].p, &w[1]);
-        let down = b.p[2] < a[2] - 1e-9;
-        let (limit, what) = if in_helix(a) && in_helix(b.p) { (1e-9, "in the helix") } else { (toolpath_tolerance(o), "elsewhere") };
-        round += usize::from(!b.rapid && down && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9);
-        let short = wall_shortfall(a, b, &o.paths, clear);
-        if short > limit {
-            out.push(format!("move {}: the cut {what} from {a:?} to {:?} is {short} nearer a wall than it may be", i + 1, b.p));
-        }
-    }
-    let depths = depths(o).len();
-    let helix = r > field.cell && !adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, Some((middle, r))).is_empty();
-    if helix && round < 12 * depths {
-        out.push(format!("{round} moves down round a helix of {r}, at {depths} depths"));
-    }
-    if !helix && (round > 0 || plunges(&moves) < depths) {
-        out.push(format!("no helix, yet {round} moves go down sideways and {} straight", plunges(&moves)));
-    }
-    out
-}
-
-/// An adaptive pocket of these shapes coming down in a helix, in inches or in millimetres. The
-/// shapes are given for a tool 1 across; `leave` is the allowance, as a share of the tool's size.
-fn helix_pocket(metric: bool, leave: f64, shapes: &[Vec<P>]) -> Op {
-    let t = tool_near(ToolKind::EndMill, if metric { 6.0 } else { 0.25 }, metric);
-    let d = t.dia;
-    let sized = shapes.iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
-    let mut o = blank_op(OpKind::Pocket, "t".into(), t, d, sized);
-    (o.adaptive, o.ramp, o.tool.pass_depth, o.allowance) = (true, true, d / 2.0, leave * d);
-    o
-}
-
-/// A slot 12 long and `wide` across, level, with a nick `nick` deep under one end that the tool
-/// can't enter. The grid of a pocket starts from the lowest point of its shapes, so the nick
-/// moves the slot against the grid: a twelfth of the tool's size is one cell of the adaptive grid.
-fn nicked_slot(wide: f64, nick: f64) -> Vec<P> {
-    let (x0, x1, y0, y1) = (14.0, 26.0, 20.0 - wide / 2.0, 20.0 + wide / 2.0);
-    if nick <= 0.0 {
-        return vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    }
-    vec![[x0, y0], [x0 + 1.0, y0], [x0 + 1.0, y0 - nick], [x0 + 1.3, y0 - nick], [x0 + 1.3, y0], [x1, y0], [x1, y1], [x0, y1]]
-}
-
-/// The same slot with no nick, turned about its middle.
-fn turned_slot(wide: f64, angle: f64) -> Vec<P> {
-    let (s, c) = angle.sin_cos();
-    nicked_slot(wide, 0.0)
-        .iter()
-        .map(|p| [20.0 + (p[0] - 20.0) * c - (p[1] - 20.0) * s, 20.0 + (p[0] - 20.0) * s + (p[1] - 20.0) * c])
-        .collect()
-}
-
 /// Slots from just wider than the tool to wide enough for the whole helix, level and turned,
 /// wherever they lie on the grid, in inches and in millimetres, with and without an allowance:
 /// the helix down is on the slot's middle line and as wide as the slot leaves room for, and no
@@ -4509,42 +4792,6 @@ fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
     assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius and the allowance");
 }
 
-/// What an adaptive pocket does wrong, in words:
-/// - everything `faults` looks for;
-/// - a step of the adaptive pass, or a way from one stretch of it to the next without lifting,
-///   that comes nearer a wall or an island than the tool's radius and the allowance by more than
-///   the toolpath's tolerance, measured on the shapes themselves all along it;
-/// - any other cut that does by more than that and a tenth of a cell of the grid of distances,
-///   which the strokes through places the passes missed allow themselves (see
-///   `strokes_through_missed_places_keep_off_a_round_island`).
-fn adaptive_faults(o: &Op) -> Vec<String> {
-    let (moves, mut out) = made_and_checked(o, M, &J, None);
-    let (d, clear, limit) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance, toolpath_tolerance(o));
-    let field = pocket_field(o);
-    let entry = o.ramp.then(|| adaptive_helix(&field, &o.paths, d / 2.0, clear));
-    let paths = adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, entry);
-    let cut = |p: P| Move { p: [p[0], p[1], -1.0], rapid: false, join: false };
-    let mut last: Option<P> = None;
-    for (pts, stay_down) in &paths {
-        let from = last.filter(|_| *stay_down).into_iter();
-        let way: Vec<P> = from.chain(pts.iter().copied()).collect();
-        for w in way.windows(2) {
-            let short = wall_shortfall(cut(w[0]).p, &cut(w[1]), &o.paths, clear);
-            if short > limit {
-                out.push(format!("the adaptive step from {:?} to {:?} is {short} nearer a wall than it may be", w[0], w[1]));
-            }
-        }
-        last = pts.last().copied();
-    }
-    for (i, w) in moves.windows(2).enumerate() {
-        let short = wall_shortfall(w[0].p, &w[1], &o.paths, clear);
-        if short > limit + field.cell * 0.1 {
-            out.push(format!("move {}: the cut from {:?} to {:?} is {short} nearer a wall than it may be", i + 1, w[0].p, w[1].p));
-        }
-    }
-    out
-}
-
 /// The strokes through places the passes of a pocket missed keep the tool's radius from the
 /// walls like every other cut.
 #[test]
@@ -4559,13 +4806,6 @@ fn strokes_through_missed_places_keep_off_a_round_island() {
     let (moves, _) = made_and_checked(&o, M, &J, None);
     let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, d / 2.0)).fold(0.0, f64::max);
     assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius");
-}
-
-/// A pocket 12 by 10 tools across round an island turned a little, so that no corner of it
-/// lies along the grid.
-fn round_an_island(island: Vec<P>) -> [Vec<P>; 2] {
-    let (s, c) = 0.3f64.sin_cos();
-    [rect([20.0, 20.0], 12.0, 10.0, 0.0), island.iter().map(|p| [20.0 + p[0] * c - p[1] * s, 20.0 + p[0] * s + p[1] * c]).collect()]
 }
 
 /// Round islands with sharp corners, square ones, blunt ones and none, and in a pocket whose own
@@ -4857,18 +5097,6 @@ fn separate_pockets_are_cleared_nearest_first_or_as_drawn() {
     assert_eq!(visits(&o), vec![0, 1, 2]);
 }
 
-/// A dome on a flat ground, its top at the top of the material.
-fn dome() -> Grid {
-    let mut model = Grid::new(10.0, 10.0, 10_000, 0.0);
-    for iy in 0..model.ny {
-        for ix in 0..model.nx {
-            let (x, y) = (ix as f64 * model.cell, iy as f64 * model.cell);
-            model.data[iy * model.nx + ix] = (0.4 * (1.0 - ((x - 5.0).hypot(y - 5.0) / 3.0).powi(2)).max(0.0)) as f32;
-        }
-    }
-    model
-}
-
 /// 3D roughing with its outline first: the first cut goes once round the boundary, on the
 /// model's surface there, before any row.
 #[test]
@@ -4924,225 +5152,6 @@ fn a_photo_carving_keeps_to_its_depth_and_its_shape() {
 }
 
 // ----- The invented jobs of tests/reference.rs, checked for what every toolpath must hold to -----
-
-/// The tool of this kind nearest this diameter, among those of this unit.
-fn tool_near(kind: ToolKind, dia: f64, metric: bool) -> Tool {
-    let off = |t: &Tool| (t.dia - dia).abs();
-    let all = default_tools();
-    // No engraving tool comes in millimetres: the inch one is converted.
-    let own_unit = all.iter().any(|t| t.kind == kind && t.metric == metric);
-    all.into_iter()
-        .filter(|t| t.kind == kind && (t.metric == metric || !own_unit))
-        .map(|t| t.in_units(metric))
-        .min_by(|a, b| off(a).total_cmp(&off(b)))
-        .expect("a tool of this kind")
-}
-
-/// The shapes of tests/reference.rs, by their factor: 1 in millimetres on a 120 by 80 sheet.
-struct Shapes(f64);
-
-impl Shapes {
-    fn scaled(&self, pts: Vec<P>) -> Vec<P> {
-        pts.into_iter().map(|p| [p[0] * self.0, p[1] * self.0]).collect()
-    }
-    fn outline(&self) -> Path {
-        Path::closed(self.scaled(rect([60.0, 40.0], 90.0, 56.0, 8.0)))
-    }
-    fn blob(&self) -> Path {
-        let at = |k: usize| k as f64 / 240.0 * std::f64::consts::TAU;
-        let wavy = (0..240).map(|k| (at(k), 12.0 + 2.5 * (5.0 * at(k)).sin())).map(|(a, r)| [42.0 + r * a.cos(), 40.0 + r * a.sin()]);
-        Path::closed(self.scaled(wavy.collect()))
-    }
-    fn hole(&self) -> Path {
-        Path::closed(self.scaled(circle([82.0, 50.0], 7.0)))
-    }
-    fn slot(&self) -> Path {
-        Path::closed(self.scaled(rect([80.0, 26.0], 30.0, 6.0, 0.0)))
-    }
-    fn five_sides(&self) -> Path {
-        Path::closed(self.scaled(crate::geom::polygon([84.0, 44.0], 13.0, 5)))
-    }
-    fn star(&self) -> Path {
-        Path::closed(self.scaled(crate::geom::star([40.0, 40.0], 16.0, 7.0, 5)))
-    }
-    fn wave(&self) -> Path {
-        Path::open(self.scaled((0..=24).map(|k| [20.0 + 3.5 * k as f64, 62.0 + 7.0 * (k as f64 / 4.0).sin()]).collect()))
-    }
-    fn straight(&self) -> Path {
-        Path::open(self.scaled(vec![[18.0, 14.0], [70.0, 14.0], [104.0, 22.0]]))
-    }
-    fn spots(&self) -> Vec<Path> {
-        [[20.0, 20.0], [100.0, 20.0], [100.0, 60.0], [20.0, 60.0], [60.0, 40.0]]
-            .iter()
-            .map(|c| Path::closed(self.scaled(circle(*c, 2.0))))
-            .collect()
-    }
-    fn plate(&self) -> Vec<Path> {
-        vec![self.outline(), self.blob(), self.hole(), self.slot()]
-    }
-}
-
-/// One invented job: its name, machine, material, 3D model and toolpaths.
-struct InventedJob {
-    name: &'static str,
-    machine: Machine,
-    size: JobSize,
-    model: Option<Grid>,
-    ops: Vec<Op>,
-}
-
-fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, change: impl Fn(&mut Op)) -> Op {
-    let mut op = blank_op(kind, name.into(), tool, depth, paths);
-    change(&mut op);
-    op
-}
-
-/// The same toolpaths as the jobs of tests/reference.rs, whose machine files are kept: every way
-/// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
-fn invented_jobs() -> Vec<InventedJob> {
-    let machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
-    let small = || JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
-    let s = Shapes(1.0);
-    let mill = || tool_near(ToolKind::EndMill, 3.0, true);
-    let big = || tool_near(ToolKind::EndMill, 6.0, true);
-    let thin = || tool_near(ToolKind::EndMill, 2.0, true);
-    let vee = || tool_near(ToolKind::VBit, 12.0, true);
-    let point = || tool_near(ToolKind::Engraving, 0.5, true);
-    let ball = || tool_near(ToolKind::BallNose, 6.0, true);
-    let round = |c: P, r: f64| vec![Path::closed(circle(c, r))];
-    let profiles = vec![
-        make(OpKind::Profile, "Outside, tabs and round leads", mill(), 12.0, vec![s.outline()], |o| {
-            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 6.0, 2.0, 4);
-            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 4.0, true, true, 3.0);
-        }),
-        make(OpKind::Profile, "Inside, smooth ramp", mill(), 6.0, vec![s.hole(), s.slot()], |o| {
-            (o.side, o.ramp, o.ramp_distance) = (Side::Inside, true, 8.0)
-        }),
-        make(OpKind::Profile, "Spiral ramp, the other way round", mill(), 6.0, vec![s.blob()], |o| {
-            (o.ramp, o.ramp_kind, o.ramp_distance, o.climb) = (true, RampKind::Spiral, 0.0, false)
-        }),
-        make(OpKind::Profile, "Zig-zag ramp, straight lead", mill(), 6.0, vec![s.five_sides()], |o| {
-            (o.ramp, o.ramp_kind, o.ramp_distance, o.lead, o.lead_distance) = (true, RampKind::ZigZag, 6.0, true, 3.0)
-        }),
-        make(OpKind::Profile, "Last pass, square corners", mill(), 6.0, vec![s.star()], |o| {
-            (o.last_pass, o.last_allowance, o.sharp_corners) = (true, 0.4, true)
-        }),
-        make(OpKind::Profile, "Open lines", mill(), 4.0, vec![s.wave(), s.straight()], |o| o.side = Side::On),
-        make(OpKind::Profile, "Open lines, there and back", mill(), 4.0, vec![s.wave(), s.straight()], |o| {
-            (o.side, o.zigzag_open, o.start_depth) = (Side::On, true, 1.0)
-        }),
-    ];
-    let pockets = vec![
-        make(OpKind::Pocket, "Rings", mill(), 5.0, s.plate(), |_| {}),
-        make(OpKind::Pocket, "Rings, ramp, a lift each depth", mill(), 5.0, vec![s.blob(), s.slot()], |o| {
-            (o.ramp, o.ramp_distance, o.fewer_lifts) = (true, 6.0, false)
-        }),
-        make(OpKind::Pocket, "Rows at an angle", mill(), 3.0, s.plate(), |o| (o.raster, o.raster_angle) = (true, 30.0)),
-        make(OpKind::Pocket, "Rows both ways, outline first", mill(), 3.0, vec![s.five_sides()], |o| {
-            (o.raster, o.raster_second, o.profile_pass) = (true, true, ProfilePass::First)
-        }),
-        make(OpKind::Pocket, "Adaptive", mill(), 3.0, vec![s.star()], |o| (o.adaptive, o.ramp, o.ramp_distance) = (true, true, 5.0)),
-        make(OpKind::Pocket, "Star [Clear]", big(), 5.0, vec![s.outline(), s.star()], |_| {}),
-        make(OpKind::Pocket, "Star", mill(), 5.0, vec![s.outline(), s.star()], |o| (o.rest_only, o.clearance_tool) = (true, Some(big()))),
-    ];
-    let holes = vec![
-        make(OpKind::Drill, "Drilled in pecks", tool_near(ToolKind::Drill, 6.0, true), 12.0, s.spots(), |o| {
-            (o.peck, o.dwell, o.retract_gap) = (true, 0.5, 1.0)
-        }),
-        make(OpKind::Drill, "Drilled in one go", tool_near(ToolKind::Drill, 6.0, true), 4.0, vec![s.hole()], |_| {}),
-        make(OpKind::Thread, "Thread in a hole", thin(), 8.0, round([40.0, 40.0], 5.0), |o| (o.thread_pitch, o.thread_passes) = (1.5, 2)),
-        make(OpKind::Thread, "Left-hand thread round a post", thin(), 6.0, round([84.0, 40.0], 6.0), |o| {
-            (o.thread_pitch, o.thread_passes, o.thread_inside, o.thread_left) = (1.0, 3, false, true)
-        }),
-    ];
-    let carving = vec![
-        make(OpKind::VCarve, "V-carve", vee(), 6.0, vec![s.star(), s.slot()], |_| {}),
-        make(OpKind::VCarve, "V-carve, flat bottom", vee(), 6.0, vec![s.five_sides()], |o| o.flat_depth = 2.0),
-        make(OpKind::VCarve, "V-carve with an end mill", thin(), 6.0, vec![s.blob()], |o| (o.flat_depth, o.clear_flat) = (2.0, true)),
-        make(OpKind::Prism, "Prism", vee(), 8.0, vec![s.hole()], |_| {}),
-        make(OpKind::Chamfer, "Chamfer", vee(), 3.0, vec![s.outline(), s.hole()], |o| (o.chamfer_width, o.chamfer_direction) = (2.0, true)),
-        make(OpKind::Engrave, "Engraved lines", point(), 0.3, vec![s.wave(), s.straight()], |o| o.side = Side::On),
-        make(OpKind::Engrave, "Engraved, hatched both ways", point(), 0.3, vec![s.slot()], |o| {
-            (o.fill, o.hatch, o.cross_hatch, o.stepover) = (true, true, true, 0.8)
-        }),
-    ];
-    let strokes = vec![
-        make(OpKind::Flute, "Flutes", ball(), 3.0, vec![s.wave(), s.straight()], |_| {}),
-        make(OpKind::Flute, "Flutes, ramp at the start only", ball(), 3.0, vec![s.straight()], |o| {
-            (o.flute_ends, o.flute_ramp) = (FluteEnds::Start, 30.0)
-        }),
-        make(OpKind::Texture, "Texture", ball(), 1.5, vec![s.five_sides()], |o| {
-            (o.tex_cut, o.tex_length, o.stepover) = ([0.8, 1.5], [6.0, 12.0], 4.0)
-        }),
-        make(
-            OpKind::Moulding,
-            "Moulding",
-            tool_near(ToolKind::BallNose, 3.0, true),
-            4.0,
-            vec![s.wave(), Path::open(vec![[0.0, 0.0], [5.0, 3.0], [10.0, 0.0]])],
-            |o| o.stepover = 1.0,
-        ),
-    ];
-    let half = Shapes(0.5);
-    let ball3 = || tool_near(ToolKind::BallNose, 3.0, true);
-    let relief = vec![
-        make(OpKind::Rough3D, "Roughing by levels", mill(), 2.0, Vec::new(), |o| (o.z_level, o.boundary) = (true, Boundary::Material)),
-        make(OpKind::Rough3D, "Roughing by levels, rows, each region to the bottom", mill(), 2.0, Vec::new(), |o| {
-            (o.z_level, o.depth_first, o.boundary, o.raster) = (true, true, Boundary::Material, true)
-        }),
-        make(OpKind::Rough3D, "Roughing along the surface", mill(), 2.0, Vec::new(), |o| {
-            (o.z_level, o.boundary) = (false, Boundary::Material)
-        }),
-        make(OpKind::Finish3D, "Finishing in rows", ball3(), 2.0, Vec::new(), |o| {
-            (o.raster, o.boundary, o.stepover) = (true, Boundary::Material, 0.8)
-        }),
-        make(OpKind::Finish3D, "Finishing in rings, inside a shape", ball3(), 2.0, vec![half.outline()], |o| {
-            (o.raster, o.boundary, o.stepover) = (false, Boundary::Model, 0.8)
-        }),
-        make(OpKind::Profile, "Outline following the model", mill(), 1.0, vec![half.outline()], |o| o.project = true),
-    ];
-    // Two rounded hills on a flat ground.
-    let relief_size = JobSize { width: 60.0, height: 40.0, thickness: 8.0 };
-    let mut hills = Grid::new(relief_size.width, relief_size.height, 3_000, 0.0);
-    for j in 0..hills.ny {
-        for i in 0..hills.nx {
-            let (x, y) = (i as f64 * hills.cell, j as f64 * hills.cell);
-            let hill = |[cx, cy, r, h]: [f64; 4]| h * (1.0 - ((x - cx).hypot(y - cy) / r).powi(2)).max(0.0).sqrt();
-            hills.data[j * hills.nx + i] = hill([20.0, 18.0, 10.0, 2.0]).max(hill([40.0, 22.0, 7.0, 1.2])) as f32;
-        }
-    }
-    let inch = Shapes(0.04);
-    let inch_mill = || tool_near(ToolKind::EndMill, 0.125, false);
-    let inches = vec![
-        make(OpKind::Pocket, "Pocket", inch_mill(), 0.2, vec![inch.blob(), inch.slot()], |_| {}),
-        make(OpKind::Drill, "Holes", tool_near(ToolKind::Drill, 0.25, false), 0.5, inch.spots(), |o| (o.peck, o.dwell) = (true, 0.25)),
-        make(OpKind::VCarve, "V-carve", tool_near(ToolKind::VBit, 0.5, false), 0.25, vec![inch.five_sides()], |_| {}),
-        make(OpKind::Chamfer, "Chamfer", tool_near(ToolKind::VBit, 0.5, false), 0.1, vec![inch.hole()], |o| o.chamfer_width = 0.06),
-        make(OpKind::Profile, "Cut out", tool_near(ToolKind::EndMill, 0.25, false), 0.5, vec![inch.outline()], |o| {
-            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 0.3, 0.1, 3);
-            (o.ramp, o.ramp_distance) = (true, 0.5);
-        }),
-        make(OpKind::Profile, "Round leads", inch_mill(), 0.1, vec![inch.outline()], |o| {
-            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 0.5, true, true, 0.5)
-        }),
-    ];
-    let inch_machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None };
-    vec![
-        InventedJob { name: "profiles", machine, size: small(), model: None, ops: profiles },
-        InventedJob { name: "pockets", machine, size: small(), model: None, ops: pockets },
-        InventedJob { name: "holes", machine, size: small(), model: None, ops: holes },
-        InventedJob { name: "carving", machine, size: small(), model: None, ops: carving },
-        InventedJob { name: "strokes", machine, size: small(), model: None, ops: strokes },
-        InventedJob { name: "relief", machine, size: relief_size, model: Some(hills), ops: relief },
-        InventedJob {
-            name: "inches",
-            machine: inch_machine,
-            size: JobSize { width: 4.8, height: 3.2, thickness: 0.5 },
-            model: None,
-            ops: inches,
-        },
-    ]
-}
 
 #[test]
 fn every_invented_job_is_safe_to_run() {
@@ -5213,15 +5222,6 @@ fn merged_toolpaths_are_safe_to_run() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-}
-
-/// How many moves of each kind (cut, fast, plunge, lift, join) a toolpath has.
-fn kinds_of(moves: &[Move]) -> [usize; 5] {
-    let mut count = [0; 5];
-    for w in moves.windows(2) {
-        count[move_kind(w[0].p, &w[1]) as usize] += 1;
-    }
-    count
 }
 
 /// Merged into one, a peck drill still lifts fast between its pecks, whether it lifts by a gap,
