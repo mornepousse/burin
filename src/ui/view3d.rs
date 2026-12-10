@@ -1501,6 +1501,8 @@ impl App {
                     }
                 }
             }
+        } else if self.drag_shape_handles(ui, &response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+            // The drag is a shape's.
         } else if self.draw_in_3d(ui, &response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
@@ -1708,6 +1710,7 @@ impl App {
         }
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
+        self.paint_shape_handles(&painter, &proj);
         self.view_controls(ui, rect);
     }
 }

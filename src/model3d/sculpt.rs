@@ -219,6 +219,7 @@ impl App {
                 c.surface = Some(surface);
                 c.height = top;
                 c.profile = Profile::Flat;
+                c.shaping = None;
                 c.base = 0.0;
                 if !s.preserve {
                     c.paths = crate::modeltools::outline_of(&s.grid);

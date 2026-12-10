@@ -80,6 +80,9 @@ pub struct Component {
     /// The level of the model it's on (levels.rs): none yet when it has just been made.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<u64>,
+    /// What's done to its shape beyond its profile (shaping.rs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shaping: Option<Box<crate::shaping::Shaping>>,
 }
 
 impl Default for Component {
@@ -95,6 +98,7 @@ impl Default for Component {
             surface: None,
             whole: false,
             level: None,
+            shaping: None,
         }
     }
 }
@@ -264,6 +268,15 @@ fn soften(values: &[f32], nx: usize, ny: usize) -> Vec<f32> {
 
 /// The height the component adds at each cell (0 outside its shape).
 pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
+    let mut grid = upright_height(c, width, height, points);
+    if let Some(s) = &c.shaping {
+        s.lean(c, &mut grid);
+    }
+    grid
+}
+
+/// The same before it's faded or tilted.
+fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
     let mut grid = Grid::new(width, height, points, 0.0);
     if let Some(map) = &c.surface {
         for iy in 0..grid.ny {
@@ -276,12 +289,23 @@ pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -
         return grid;
     }
     let cell = grid.cell as f32;
-    let mask = raster_mask(&c.paths, grid.nx, grid.ny, grid.cell);
+    let (nx, ny) = (grid.nx, grid.ny);
+    let shaping = c.shaping.as_deref();
+    // With outlines inside as its tops, how far up to them each place is.
+    let inner = shaping.filter(|s| s.to_inner).map(|_| crate::shaping::outer_and_inner(&c.paths)).filter(|(_, inner)| !inner.is_empty());
+    let up: Option<Vec<f32>> = inner.as_ref().map(|(outer, inner)| {
+        let to_edge = inside_distance(&raster_mask(outer, nx, ny, grid.cell), nx, ny, grid.cell);
+        let beyond: Vec<bool> = raster_mask(inner, nx, ny, grid.cell).iter().map(|m| !m).collect();
+        let to_top = inside_distance(&beyond, nx, ny, grid.cell);
+        to_edge.iter().zip(&to_top).map(|(e, t)| e / (e + t).max(1e-6)).collect()
+    });
+    let paths = inner.as_ref().map_or(&c.paths, |(outer, _)| outer);
+    let mask = raster_mask(paths, grid.nx, grid.ny, grid.cell);
     let raw = inside_distance(&mask, grid.nx, grid.ny, grid.cell);
     let middle: Vec<f32> = raw.iter().map(|d| (d - cell * 0.5).max(0.0)).collect();
     let middle = soften(&middle, grid.nx, grid.ny);
     // Near the outline the true distance is known, so the edge falls between cells where it should.
-    let edge = edge_distance(&c.paths, grid.nx, grid.ny, grid.cell, grid.cell * 3.0);
+    let edge = edge_distance(paths, grid.nx, grid.ny, grid.cell, grid.cell * 3.0);
     let widest = middle.iter().copied().fold(0.0f32, f32::max).max(1e-6);
     for (i, h) in grid.data.iter_mut().enumerate() {
         let signed = match (edge[i] < f32::MAX, mask[i]) {
@@ -295,13 +319,18 @@ pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -
         if cover <= 0.0 {
             continue;
         }
-        let t = (signed / widest).clamp(0.0, 1.0);
-        let shape = match c.profile {
-            Profile::Round => (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt(),
-            Profile::Angular => t,
-            Profile::Flat => 1.0,
+        let t = up.as_ref().map_or(signed / widest, |up| up[i]).clamp(0.0, 1.0);
+        let shape = match (shaping.and_then(|s| s.curve.as_ref()), c.profile) {
+            (Some(curve), _) => curve.share(t),
+            (None, Profile::Round) => (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt(),
+            (None, Profile::Angular) => t,
+            (None, Profile::Flat) => 1.0,
         };
-        *h = (c.base as f32 + c.height as f32 * shape) * cover;
+        let mut over = c.height as f32 * shape;
+        if let Some(most) = shaping.and_then(|s| s.limit) {
+            over = over.min(most as f32);
+        }
+        *h = (c.base as f32 + over) * cover;
     }
     grid
 }

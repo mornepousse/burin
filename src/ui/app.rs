@@ -628,7 +628,7 @@ impl Default for Doc {
 
 /// The format of project files. Raised when a project this Burin saves can't be read right by an
 /// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
-/// in the 3D model. A project is marked with the oldest that can read it right.
+/// in the 3D model, and shapes with curves of their own, fades and tilts. A project is marked with the oldest that can read it right.
 pub const FORMAT: u32 = 2;
 
 /// Why a project's text couldn't be opened.
@@ -679,7 +679,7 @@ impl Doc {
 
     /// The oldest format that reads this project right.
     fn format(&self) -> u32 {
-        1 + u32::from(!self.levels.is_empty())
+        1 + u32::from(!self.levels.is_empty() || self.components.iter().any(|c| c.shaping.is_some()))
     }
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
@@ -761,6 +761,9 @@ impl Doc {
             scale_paths(&mut c.paths);
             c.height *= k;
             c.base *= k;
+            if let Some(limit) = c.shaping.as_mut().and_then(|s| s.limit.as_mut()) {
+                *limit *= k;
+            }
             if let Some(map) = &mut c.surface {
                 map.at = [map.at[0] * k, map.at[1] * k];
                 map.width *= k;
@@ -1499,6 +1502,7 @@ pub struct ShapeForm {
     pub height: f64,
     pub base: f64,
     pub combine: Combine,
+    pub shaping: crate::shaping::Shaping,
     pub editing: Option<usize>,
 }
 
@@ -1748,6 +1752,7 @@ pub struct App {
     pub project_templates: crate::projtemplates::TemplateState,
     /// The text on a curve whose change, still going on, is already a step of undo.
     pub curve_text_kept: Option<u64>,
+    pub shape_handles: crate::shapeform::ShapeHandles,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -2078,6 +2083,7 @@ impl Default for App {
             palette: Default::default(),
             project_templates: Default::default(),
             curve_text_kept: None,
+            shape_handles: Default::default(),
             inspector_editing: false,
             inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),
@@ -2872,11 +2878,19 @@ impl App {
         let disc = self.doc.add_vector(vec![Path::closed(geom::circle([5.0, 6.0], 2.2))], Prim::Circle { c: [5.0, 6.0], r: 2.2 });
         let text = Prim::Text { at: [2.2, 1.6], height: 1.1, text: "Burin".into(), style: Default::default() };
         let word = self.doc.add_vector(text.paths(), text);
-        let flat = ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, editing: None };
+        let flat =
+            ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
         self.selected = vec![border];
         self.add_component(flat);
         self.selected = vec![disc];
-        self.add_component(ShapeForm { profile: Profile::Round, height: 0.28, base: 0.0, combine: Combine::Add, editing: None });
+        self.add_component(ShapeForm {
+            profile: Profile::Round,
+            height: 0.28,
+            base: 0.0,
+            combine: Combine::Add,
+            shaping: Default::default(),
+            editing: None,
+        });
         self.refresh_model();
         self.start_op(OpKind::Finish3D);
         if let RightMode::Op { op, .. } = &mut self.right {
@@ -3450,10 +3464,7 @@ impl App {
         if let Some(i) = form.editing.filter(|i| *i < self.doc.components.len()) {
             self.checkpoint();
             let c = &mut self.doc.components[i];
-            c.profile = form.profile;
-            c.height = form.height;
-            c.base = form.base;
-            c.combine = form.combine;
+            form.give(c);
         } else {
             let cut = self.cut_ids();
             let paths: Vec<Path> = self
@@ -3480,6 +3491,7 @@ impl App {
                 visible: true,
                 surface: None,
                 whole: false,
+                shaping: form.shaping.boxed(),
                 ..Default::default()
             });
             self.selected_comp = Some(n - 1);
@@ -3495,7 +3507,9 @@ impl App {
         }
         self.model_dirty = false;
         self.doc.put_on_levels();
-        self.model = self.doc.model_heights(self.doc.job.points());
+        // Coarser while one of its handles is dragged, to keep up with it.
+        let points = self.doc.job.points();
+        self.model = self.doc.model_heights(if self.shape_handles.held.is_some() { points.min(80_000) } else { points });
         self.bump_surface();
     }
 
@@ -5329,7 +5343,14 @@ mod tests {
     fn model_shapes_feed_3d_cuts() {
         let mut a = working();
         add_circle(&mut a, [5.0, 5.0], 3.0);
-        let form = ShapeForm { profile: Profile::Round, height: 0.4, base: 0.0, combine: Combine::Add, editing: None };
+        let form = ShapeForm {
+            profile: Profile::Round,
+            height: 0.4,
+            base: 0.0,
+            combine: Combine::Add,
+            shaping: Default::default(),
+            editing: None,
+        };
         a.add_component(form);
         a.refresh_model();
         assert!((a.model.as_ref().unwrap().max() - 0.4).abs() < 0.01);

@@ -929,6 +929,7 @@ mod tests {
                 height: 0.3,
                 base: 0.0,
                 combine: crate::relief::Combine::Add,
+                shaping: Default::default(),
                 editing: None,
             });
             a.selected.clear();

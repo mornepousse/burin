@@ -45,6 +45,8 @@ pub mod postp;
 pub mod rates;
 #[path = "model3d/relief.rs"]
 pub mod relief;
+#[path = "model3d/shaping.rs"]
+pub mod shaping;
 #[path = "cam/sketch.rs"]
 pub mod sketch;
 #[path = "model3d/solid.rs"]

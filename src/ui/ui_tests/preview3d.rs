@@ -1130,3 +1130,49 @@ fn the_view_cube_turns_the_view_to_a_side() {
     drag(&mut h, cube.center(), cube.center() + vec2(0.0, 12.0));
     assert!(h.state().cam.tilt.to_degrees() < 89.0, "dragged, it turns the view");
 }
+
+#[test]
+fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
+    let (mut h, _) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
+    click(&mut h, "3D Model");
+    click(&mut h, "Smooth shape");
+    h.state_mut().cam = crate::view3d::Camera::look(-20.0, 60.0);
+    h.run_steps(4);
+    assert_eq!(h.state().doc.components.len(), 1);
+    assert!(h.state().doc.components[0].shaping.is_some() && h.state().view3d);
+    let tall = h.state().doc.components[0].height;
+    let steps = h.state().undo.len();
+    // Its round handle stands over its middle, on top of it: pulled up, it's higher.
+    let a = h.state();
+    let proj = crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
+    let sunk = a.doc.machine.model_top(a.doc.job.thickness, a.model.as_ref().unwrap().max() as f64);
+    let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::shapeform::HEIGHT_OFF);
+    drag(&mut h, at, at - vec2(0.0, 40.0));
+    h.run_steps(3);
+    let c = &h.state().doc.components[0];
+    assert!(c.height > tall + 0.2, "{} then {}", tall, c.height);
+    assert_eq!(h.state().undo.len(), steps + 1, "one step of undo");
+    assert!((h.state().model.as_ref().unwrap().max() as f64 - c.height).abs() < 0.02, "the model follows");
+    // The form says the same, and what's chosen there shows at once.
+    click(&mut h, "Angular");
+    h.run_steps(2);
+    let c = &h.state().doc.components[0];
+    assert!(c.profile == crate::relief::Profile::Angular && c.shaping.is_none());
+    click(&mut h, "Undo");
+    h.run_steps(2);
+    assert!(h.state().doc.components[0].shaping.is_some(), "the form doesn't do it again");
+}
+
+#[test]
+fn a_drawn_line_gives_a_3d_shape_its_section() {
+    let (mut h, id) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
+    let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[8.0, 1.0], [8.5, 2.0], [9.0, 1.5]])], Prim::Free);
+    h.state_mut().selected = vec![id, line];
+    h.run();
+    click(&mut h, "3D Model");
+    click(&mut h, "Own shape");
+    let c = &h.state().doc.components[0];
+    assert!(matches!(c.shaping.as_ref().unwrap().curve, Some(crate::shaping::Curve::Own(_))));
+    assert_eq!(c.paths.len(), 1, "the line isn't part of the shape");
+    assert!(h.state().doc.to_text().unwrap().starts_with("{\"format\":2,"));
+}

@@ -11,7 +11,7 @@
 extern crate burin;
 use burin::{
     arcs, bezier, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, levels, machinelist, pcbin, pdfin,
-    photo, planetcnc, postlib, postp, rates, relief, sketch, solid, svg, sweep, toolpath,
+    photo, planetcnc, postlib, postp, rates, relief, shaping, sketch, solid, svg, sweep, toolpath,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
@@ -181,6 +181,8 @@ mod relief_import;
 mod sculpt;
 #[path = "ui/settings.rs"]
 mod settings;
+#[path = "ui/shapeform.rs"]
+mod shapeform;
 #[path = "ui/sheets.rs"]
 mod sheets;
 #[path = "ui/snap.rs"]

@@ -479,12 +479,19 @@ impl App {
     }
 
     pub fn open_shape_form(&mut self, editing: Option<usize>) {
-        let (profile, height, base, combine) = match editing.and_then(|i| self.doc.components.get(i)) {
-            Some(c) => (c.profile, c.height, c.base, c.combine),
-            None => (crate::relief::Profile::Round, self.doc.job.thickness * 0.5, 0.0, crate::relief::Combine::Add),
+        let form = match editing.and_then(|i| Some((self.doc.components.get(i)?, i))) {
+            Some((c, i)) => ShapeForm::of(c, i),
+            None => ShapeForm {
+                profile: crate::relief::Profile::Round,
+                height: self.doc.job.thickness * 0.5,
+                base: 0.0,
+                combine: crate::relief::Combine::Add,
+                shaping: Default::default(),
+                editing: None,
+            },
         };
         self.left_tab = LeftTab::Modeling;
-        self.left = LeftForm::Shape(ShapeForm { profile, height, base, combine, editing });
+        self.left = LeftForm::Shape(form);
     }
 
     pub fn modeling_tab(&mut self, ui: &mut Ui) {
@@ -517,6 +524,7 @@ impl App {
                     self.delete_component();
                 }
             });
+            self.shape_tools(ui);
         }
         ui.add_space(6.0);
         self.transform_section(ui, some);

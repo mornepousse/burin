@@ -1646,6 +1646,20 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.left = LeftForm::Shape(f);
             }
         }
+        // A smooth 3D shape that fades to one side, its handles in the 3D view.
+        "shape-handles" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            let oval = app.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
+            app.selected = vec![oval];
+            app.make_shape(relief::Profile::Round, Some(shaping::Curve::Smooth));
+            let fade = Some(shaping::Fade { dir: 20.0, left: 0.35 });
+            app.doc.components[0].height = 0.4;
+            app.doc.components[0].shaping = shaping::Shaping { curve: Some(shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
+            app.model_dirty = true;
+            app.cam = view3d::Camera { zoom: 1.0, ..view3d::Camera::look(-30.0, 60.0) };
+        }
         "texture" => {
             app.new_file();
             app.left = LeftForm::None;

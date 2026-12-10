@@ -269,6 +269,7 @@ fn french_wordings_stay_inside_their_panels() {
         "grouped",
         "handles",
         "dimension-handles",
+        "shape-handles",
         "draw-in-3d",
         "model-levels",
         "text-on-curve",

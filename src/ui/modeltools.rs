@@ -780,6 +780,7 @@ impl App {
             other.height = top;
             other.base = 0.0;
             other.profile = Profile::Flat;
+            other.shaping = None;
             self.doc.components.insert(i + 1, other);
         }
         self.selected_comp = Some(i);
@@ -866,6 +867,7 @@ impl App {
                 c.height = top;
                 c.base = 0.0;
                 c.profile = Profile::Flat;
+                c.shaping = None;
                 c.paths = outline_of(grid);
             }
             None => {
@@ -1087,6 +1089,7 @@ impl App {
         c.surface = Some(surface);
         c.height = top;
         c.profile = Profile::Flat;
+        c.shaping = None;
         c.base = 0.0;
         self.model_dirty = true;
         self.carve.sim = None;
@@ -1214,6 +1217,9 @@ impl App {
         for c in components.iter_mut().filter(|c| crate::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
+            if let Some(limit) = c.shaping.as_mut().and_then(|s| s.limit.as_mut()) {
+                *limit *= k;
+            }
         }
         self.model_dirty = true;
         self.dirty = true;
