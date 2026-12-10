@@ -14,7 +14,7 @@ use egui::RichText;
 pub(crate) struct CurveFitState {
     pub open: bool,
     pub tolerance: f64,
-    pub kind: crate::fit::FitKind,
+    pub kind: FitKind,
     pub corners: bool,
     pub corner_angle: f64,
     pub replace: bool,
@@ -26,7 +26,7 @@ impl Default for CurveFitState {
         CurveFitState {
             open: false,
             tolerance: 0.01,
-            kind: crate::fit::FitKind::Arcs,
+            kind: FitKind::Arcs,
             corners: true,
             corner_angle: 60.0,
             replace: false,

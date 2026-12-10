@@ -10,7 +10,7 @@ use crate::ui::drawing::types::{DimKind, Edge, Issue, IssueKind};
 pub(crate) use crate::corners::FilletKind;
 
 /// The most problems the vector validator lists before it stops looking, as a count.
-const LIMIT: usize = 200;
+const MOST_ISSUES: usize = 200;
 
 /// Shapes that move as one, with the box around them.
 pub(super) struct Block {
@@ -398,12 +398,12 @@ impl App {
         if f.reverse {
             route.reverse();
         }
-        let total = crate::geom::polyline_length(&route);
-        let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(crate::geom::NEAR)).floor() as usize).max(1) };
+        let total = geom::polyline_length(&route);
+        let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(geom::NEAR)).floor() as usize).max(1) };
         let spacing = if f.by_number || f.even {
             total / if rail.closed { count as f64 } else { (count.max(2) - 1) as f64 }
         } else {
-            f.distance.max(crate::geom::NEAR)
+            f.distance.max(geom::NEAR)
         };
         self.checkpoint();
         let layer = if f.new_layer {
@@ -814,11 +814,11 @@ impl App {
         }
         crossings.sort_by(|x, y| x.0.total_cmp(&y.0));
         let mut cuts: Vec<f64> = crossings.iter().map(|c| c.0).collect();
-        cuts.dedup_by(|x, y| (*x - *y).abs() < crate::geom::SAME);
+        cuts.dedup_by(|x, y| (*x - *y).abs() < geom::SAME);
         let (sa, sb) = segs[si];
         let along_seg = {
             let (dx, dy) = (sb[0] - sa[0], sb[1] - sa[1]);
-            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(crate::geom::NIL)
+            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(geom::NIL)
         };
         let click = si as f64 + along_seg.clamp(0.0, 1.0);
         Some(TrimTarget { vi, pi, closed: path.closed, segs, crossings, cuts, click })
@@ -900,7 +900,7 @@ impl App {
             let (from, to) = (after, before + total);
             ends_made.push(before.rem_euclid(total));
             ends_made.push(after.rem_euclid(total));
-            if to - from > crate::geom::SAME {
+            if to - from > geom::SAME {
                 let mut pts = vec![point_at(from.rem_euclid(total))];
                 let mut k = from.floor() + 1.0;
                 while k < to {
@@ -928,8 +928,8 @@ impl App {
             .filter_map(|pos| {
                 let hit = crossings
                     .iter()
-                    .find(|c| (c.0 - pos).abs() < crate::geom::SAME)
-                    .or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < crate::geom::SAME))?;
+                    .find(|c| (c.0 - pos).abs() < geom::SAME)
+                    .or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < geom::SAME))?;
                 (hit.1.vector_id() != trimmed_id).then(|| (trimmed_id, point_at(*pos), hit.1))
             })
             .collect();
@@ -982,7 +982,7 @@ impl App {
                     let _ = (oa, ob);
                     issues.push(Issue { kind: IssueKind::Intersection, at: lerp(a, b, t) });
                 }
-                if issues.len() >= LIMIT {
+                if issues.len() >= MOST_ISSUES {
                     break 'outer;
                 }
             }
@@ -1020,7 +1020,7 @@ impl App {
             DimKind::Horizontal => d[0].abs(),
             DimKind::Vertical => d[1].abs(),
         };
-        if len < crate::geom::NEAR {
+        if len < geom::NEAR {
             return;
         }
         let dir = match kind {
@@ -1070,7 +1070,7 @@ fn along(pts: &[P], s: f64) -> (P, P) {
         let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
         if left <= d || std::ptr::eq(w.as_ptr(), pts[pts.len() - 2..].as_ptr()) {
             let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(crate::geom::NIL);
+            let k = d.max(geom::NIL);
             return (lerp(w[0], w[1], t), [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
         }
         left -= d;

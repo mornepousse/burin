@@ -9,17 +9,17 @@ use crate::ui::theme;
 use egui::{pos2, RichText};
 
 /// The card's width, in points.
-const CARD_W: f32 = 214.0;
+const CARD_WIDTH: f32 = 214.0;
 
 impl App {
     /// Where the windows that open at the top right of the drawing go: just left of this card, so
     /// it stays in sight beside them (their right edge, top).
     pub(crate) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
         let view = self.view_rect;
-        if view.is_positive() && view.is_finite() && view.width() > 2.0 * CARD_W {
-            pos2(view.right() - CARD_W - 20.0, view.top() + 10.0)
+        if view.is_positive() && view.is_finite() && view.width() > 2.0 * CARD_WIDTH {
+            pos2(view.right() - CARD_WIDTH - 20.0, view.top() + 10.0)
         } else {
-            ctx.content_rect().right_top() + egui::vec2(-CARD_W - 40.0, 90.0)
+            ctx.content_rect().right_top() + egui::vec2(-CARD_WIDTH - 40.0, 90.0)
         }
     }
 
@@ -28,14 +28,14 @@ impl App {
             || !self.drawing_here()
             || self.persona == Persona::Machining
             || self.selected.is_empty()
-            || self.view_rect.width() < 2.0 * CARD_W
+            || self.view_rect.width() < 2.0 * CARD_WIDTH
         {
             self.inspector_editing = false;
             return;
         }
         let Some((lo, hi)) = self.moving_bbox() else { return };
         let unit = self.doc.job.unit();
-        let at = pos2(self.view_rect.right() - CARD_W - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
+        let at = pos2(self.view_rect.right() - CARD_WIDTH - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
         // Places counted from the job's zero, as on the rulers.
         let zero = self.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
@@ -61,8 +61,8 @@ impl App {
         let mut keep_centre = self.keep_rotate_centre;
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
             egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0).inner_margin(egui::Margin::same(10)).show(ui, |ui| {
-                ui.set_width(CARD_W - 20.0);
-                ui.set_max_width(CARD_W - 20.0);
+                ui.set_width(CARD_WIDTH - 20.0);
+                ui.set_max_width(CARD_WIDTH - 20.0);
                 let count = self.selected.len();
                 let title = if count == 1 { tr("Selected shape").to_string() } else { tf!("{} shapes selected", count) };
                 ui.label(RichText::new(title).strong().color(theme::HUE_BLUE()));
@@ -108,7 +108,7 @@ impl App {
                 }
                 if layers.len() > 1 {
                     let shown = layer.and_then(|l| layers.get(l).cloned()).unwrap_or_else(|| tr("Several layers").to_string());
-                    egui::ComboBox::from_id_salt("inspector-layer").selected_text(shown).width(CARD_W - 40.0).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("inspector-layer").selected_text(shown).width(CARD_WIDTH - 40.0).show_ui(ui, |ui| {
                         for (i, name) in layers.iter().enumerate() {
                             ui.selectable_value(&mut layer, Some(i), name);
                         }

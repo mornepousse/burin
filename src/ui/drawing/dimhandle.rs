@@ -9,7 +9,7 @@ use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use serde::{Deserialize, Serialize};
 
 /// How long an arrow head is, for text of height 1.
-const HEAD: f64 = 0.6;
+const ARROW_HEAD: f64 = 0.6;
 
 /// What a dimension's lines don't say by themselves.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -53,7 +53,7 @@ impl Span {
 
     /// The way its text is read, never upside down.
     fn reading(&self) -> P {
-        if self.dir[0] < -1e-9 || (self.dir[0].abs() <= crate::geom::SAME && self.dir[1] < 0.0) {
+        if self.dir[0] < -1e-9 || (self.dir[0].abs() <= geom::SAME && self.dir[1] < 0.0) {
             [-self.dir[0], -self.dir[1]]
         } else {
             self.dir
@@ -63,7 +63,7 @@ impl Span {
     /// Its lines: one from each end, the line between with an arrow at each end, then its text.
     pub(super) fn paths(&self, mark: &Mark) -> Vec<Path> {
         let (p, q) = self.line();
-        let head = self.size * HEAD;
+        let head = self.size * ARROW_HEAD;
         let arrow = |at: P, d: P| {
             let n = left_of(d);
             let wing = |s: f64| [at[0] + (d[0] + n[0] * 0.35 * s) * head, at[1] + (d[1] + n[1] * 0.35 * s) * head];
@@ -98,28 +98,28 @@ impl Span {
     fn of(paths: &[Path]) -> Option<Span> {
         let [a, b, line, head, tail, ..] = paths else { return None };
         let (&[a, p], &[b, q], &[p2, q2]) = (a.pts.as_slice(), b.pts.as_slice(), line.pts.as_slice()) else { return None };
-        let close = |x: P, y: P| (x[0] - y[0]).hypot(x[1] - y[1]) < crate::geom::NEAR;
+        let close = |x: P, y: P| (x[0] - y[0]).hypot(x[1] - y[1]) < geom::NEAR;
         if !close(p, p2) || !close(q, q2) || head.pts.len() != 3 || tail.pts.len() != 3 || !close(head.pts[1], p) {
             return None;
         }
         let len = (q[0] - p[0]).hypot(q[1] - p[1]);
-        if len < crate::geom::NEAR {
+        if len < geom::NEAR {
             return None;
         }
         let dir = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
         let off = dot([p[0] - a[0], p[1] - a[1]], left_of(dir));
-        let size = dot([head.pts[0][0] - p[0], head.pts[0][1] - p[1]], dir).abs() / HEAD;
+        let size = dot([head.pts[0][0] - p[0], head.pts[0][1] - p[1]], dir).abs() / ARROW_HEAD;
         // Stretched out of square, its ends are no longer straight across from its line.
         let span = Span { a, b, dir, off, size };
         let (x, y) = span.line();
-        (close(x, p) && close(y, q) && size > crate::geom::SAME).then_some(span)
+        (close(x, p) && close(y, q) && size > geom::SAME).then_some(span)
     }
 
     /// The same with its ends at `a` and `b`, its line where it was. None when they're too close.
     fn between(&self, a: P, b: P, mark: &Mark) -> Option<Span> {
         let d = [b[0] - a[0], b[1] - a[1]];
         let len = if mark.along { d[0].hypot(d[1]) } else { dot(d, self.dir).abs() };
-        if len < crate::geom::NEAR {
+        if len < geom::NEAR {
             return None;
         }
         let mut new = Span { a, b, ..*self };

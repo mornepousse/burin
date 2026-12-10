@@ -5,9 +5,11 @@
 
 use crate::geom::{inside_even_odd, Path, P};
 
-/// The most lines made, and points per line: past these the gap or the wave is too small for the
-/// area, and the result would only be slow.
+/// The most lines made: past this the gap is too small for the area, and the result would only
+/// be slow.
 const MOST_LINES: usize = 4000;
+
+/// The most points on a line: more than this and the line is drawn in longer steps.
 const MOST_POINTS: usize = 4000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

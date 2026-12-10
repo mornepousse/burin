@@ -27,11 +27,16 @@ pub(crate) mod own_bytes {
     }
 }
 
+/// How closely a trace follows the picture's corners to begin with, from 0 (loose) to 1 (tight).
 const DEFAULT_CORNER: f32 = 0.82;
+
+/// The patches a trace ignores to begin with: those smaller than this many pixels across.
 const DEFAULT_NOISE: f32 = 2.0;
+
+/// How faded a picture is shown to begin with, from 0 (shown fully) to 1 (hidden).
 const DEFAULT_FADE: f32 = 0.52;
 
-/// The largest side a picture is shown at; graphics cards refuse very large ones.
+/// The largest side a picture is shown at, in pixels; graphics cards refuse very large ones.
 const SHOWN_SIDE: usize = 4096;
 
 /// A picture placed on the job. The pixels stay in the file it came from.
@@ -173,7 +178,7 @@ fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
     let mut labels = Vec::with_capacity(w * h);
     for y in 0..h {
         for x in 0..w {
-            labels.push(u8::from(light(img.pixel(x * stride, y * stride)) >= threshold * 255.0));
+            labels.push(u8::from(lightness(img.pixel(x * stride, y * stride)) >= threshold * 255.0));
         }
     }
     Sorted { w, h, labels: Arc::new(labels), palette: vec![[0, 0, 0], [255, 255, 255]] }
@@ -191,7 +196,7 @@ pub(crate) fn sort_colors(img: &Image, count: usize) -> Sorted {
     // Start from the darkest colour, then keep adding whichever colour is least like
     // those chosen: a small patch still gets its own colour when one colour fills most of the picture.
     let far = |a: &[f32; 3], b: &[f32; 3]| (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2);
-    let darkest = samples.iter().copied().min_by(|a, b| light(*a).total_cmp(&light(*b))).unwrap_or([0.0; 3]);
+    let darkest = samples.iter().copied().min_by(|a, b| lightness(*a).total_cmp(&lightness(*b))).unwrap_or([0.0; 3]);
     let mut centres = vec![darkest];
     while centres.len() < count {
         let gap = |s: &[f32; 3]| centres.iter().map(|c| far(s, c)).fold(f32::MAX, f32::min);
@@ -224,7 +229,7 @@ pub(crate) fn sort_colors(img: &Image, count: usize) -> Sorted {
             unique.push(c);
         }
     }
-    unique.sort_by(|a, b| light(*a).total_cmp(&light(*b)));
+    unique.sort_by(|a, b| lightness(*a).total_cmp(&lightness(*b)));
     let mut labels = Vec::with_capacity(w * h);
     for y in 0..h {
         for x in 0..w {
@@ -274,6 +279,48 @@ fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let tol = cell * (1.6 - 1.5 * fit.corner.clamp(0.0, 1.0));
     let smallest = (fit.noise.max(1.0) * cell).powi(2);
     field.contours(0.5).into_iter().filter(|l| signed_area(l).abs() >= smallest).map(|l| Path::closed(thin_loop(&l, tol))).collect()
+}
+
+/// Fewer points on a loop: drops those within `tol` of the line through their neighbours.
+fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
+    if pts.len() < 4 || tol <= 0.0 {
+        return pts.to_vec();
+    }
+    // Cut the loop at its two farthest points, then simplify each half.
+    let far = (1..pts.len())
+        .max_by(|a, b| {
+            let d = |i: usize| (pts[i][0] - pts[0][0]).hypot(pts[i][1] - pts[0][1]);
+            d(*a).total_cmp(&d(*b))
+        })
+        .unwrap_or(1);
+    let mut keep = vec![false; pts.len()];
+    keep[0] = true;
+    keep[far] = true;
+    let mut stack = vec![(0, far), (far, pts.len())];
+    while let Some((a, b)) = stack.pop() {
+        if b - a < 2 {
+            continue;
+        }
+        let (pa, pb) = (pts[a], pts[b % pts.len()]);
+        let mut worst = (0.0, a);
+        for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
+            let d = crate::geom::dist2_seg(*p, pa, pb);
+            if d > worst.0 {
+                worst = (d, i);
+            }
+        }
+        if worst.0 > tol * tol {
+            keep[worst.1] = true;
+            stack.push((a, worst.1));
+            stack.push((worst.1, b));
+        }
+    }
+    let out: Vec<P> = pts.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect();
+    if out.len() >= 3 {
+        out
+    } else {
+        pts.to_vec()
+    }
 }
 
 impl App {
@@ -705,7 +752,8 @@ impl App {
     }
 }
 
-fn light(c: [f32; 3]) -> f32 {
+/// How light a colour is, from 0 (black) to 255 (white).
+fn lightness(c: [f32; 3]) -> f32 {
     0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
 }
 
@@ -713,48 +761,6 @@ fn light(c: [f32; 3]) -> f32 {
 fn work_size(img: &Image) -> (usize, usize, usize) {
     let stride = img.w.max(img.h).div_ceil(1000).max(1);
     (stride, (img.w / stride).max(1), (img.h / stride).max(1))
-}
-
-/// Fewer points on a loop: drops those within `tol` of the line through their neighbours.
-fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
-    if pts.len() < 4 || tol <= 0.0 {
-        return pts.to_vec();
-    }
-    // Cut the loop at its two farthest points, then simplify each half.
-    let far = (1..pts.len())
-        .max_by(|a, b| {
-            let d = |i: usize| (pts[i][0] - pts[0][0]).hypot(pts[i][1] - pts[0][1]);
-            d(*a).total_cmp(&d(*b))
-        })
-        .unwrap_or(1);
-    let mut keep = vec![false; pts.len()];
-    keep[0] = true;
-    keep[far] = true;
-    let mut stack = vec![(0, far), (far, pts.len())];
-    while let Some((a, b)) = stack.pop() {
-        if b - a < 2 {
-            continue;
-        }
-        let (pa, pb) = (pts[a], pts[b % pts.len()]);
-        let mut worst = (0.0, a);
-        for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
-            let d = crate::geom::dist2_seg(*p, pa, pb);
-            if d > worst.0 {
-                worst = (d, i);
-            }
-        }
-        if worst.0 > tol * tol {
-            keep[worst.1] = true;
-            stack.push((a, worst.1));
-            stack.push((worst.1, b));
-        }
-    }
-    let out: Vec<P> = pts.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect();
-    if out.len() >= 3 {
-        out
-    } else {
-        pts.to_vec()
-    }
 }
 
 /// The small words at each end of a slider.
@@ -1031,8 +1037,7 @@ mod tests {
         a.confirm_job();
         let (w, h) = (a.doc.job.width, a.doc.job.height);
         let dome = |a: &mut App, at: f64| {
-            let id =
-                a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::ui::app::Prim::Free);
+            let id = a.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::ui::app::Prim::Free);
             a.selected = vec![id];
             a.add_component(crate::ui::app::ShapeForm {
                 profile: crate::model3d::relief::Profile::Round,

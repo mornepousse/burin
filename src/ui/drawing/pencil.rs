@@ -13,7 +13,7 @@ use egui::{vec2, Color32, Sense, Stroke, Ui};
 /// Turns sharper than this (degrees) stay corners of the drawn line.
 const PENCIL_CORNER: f64 = 70.0;
 
-/// The longest string.
+/// The longest the string the pen is pulled by can be set, in pixels on screen.
 const LONGEST_STRING: f64 = 80.0;
 
 /// The pencil: the line being drawn and how it is kept.

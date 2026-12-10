@@ -227,7 +227,7 @@ impl App {
             return (p, None);
         }
         let (dx, dy) = (p[0] - last[0], p[1] - last[1]);
-        if dx.hypot(dy) < crate::geom::SAME {
+        if dx.hypot(dy) < geom::SAME {
             return (p, None);
         }
         let angle = dy.atan2(dx).to_degrees();
@@ -407,7 +407,7 @@ fn quarters(c: P, rx: f64, ry: f64) -> [P; 4] {
 }
 
 fn path_points(path: &Path, long_enough: f64, out: &mut Vec<(P, SnapKind)>) {
-    if let Some((c, r)) = crate::geom::as_circle(path) {
+    if let Some((c, r)) = geom::as_circle(path) {
         out.push((c, SnapKind::Center));
         out.extend(quarters(c, r, r).map(|q| (q, SnapKind::Point)));
         return;
@@ -464,7 +464,7 @@ fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
 fn crossing(a: (P, P), b: (P, P)) -> Option<P> {
     let (r, s) = ([a.1[0] - a.0[0], a.1[1] - a.0[1]], [b.1[0] - b.0[0], b.1[1] - b.0[1]]);
     let under = r[0] * s[1] - r[1] * s[0];
-    if under.abs() < crate::geom::NIL {
+    if under.abs() < geom::NIL {
         return None;
     }
     let (qx, qy) = (b.0[0] - a.0[0], b.0[1] - a.0[1]);

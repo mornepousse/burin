@@ -1,5 +1,6 @@
 //! The pictures on the drawing: choosing one with a click, moving, sizing and turning it by its handles.
 
+use crate::cam::photo::turned;
 use crate::geom::{inside_even_odd, Path, P};
 use crate::i18n::tr;
 use crate::ui::app::{App, LeftForm, Tool2};
@@ -9,10 +10,10 @@ use egui::{vec2, Color32, Pos2, Shape, Stroke, Vec2};
 use std::sync::Arc;
 
 /// How near a handle a press must be, in points.
-const NEAR: f32 = 9.0;
+const HANDLE_REACH: f32 = 9.0;
 
 /// How far above a picture its turning handle is, in points.
-const TURN_OFF: f32 = 26.0;
+const TURN_HANDLE_RISE: f32 = 26.0;
 
 /// What part of a picture is held.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -69,7 +70,7 @@ impl App {
         let corners = b.corners(tall).map(|p| self.to_screen(p));
         let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
         let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
-        out.push((Part::Turn, top + (top - low).normalized() * TURN_OFF));
+        out.push((Part::Turn, top + (top - low).normalized() * TURN_HANDLE_RISE));
         out.push((Part::Whole, self.to_screen(b.middle(tall))));
         out
     }
@@ -90,7 +91,7 @@ impl App {
     /// A picture chosen or dragged: whether the pointer is taken up by that.
     pub(super) fn drag_picture(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
         let handles = self.picture_handles();
-        let near = |p: Pos2| handles.iter().find(|(_, at)| (*at - p).length() < NEAR).map(|h| h.0);
+        let near = |p: Pos2| handles.iter().find(|(_, at)| (*at - p).length() < HANDLE_REACH).map(|h| h.0);
         if response.hover_pos().and_then(near).is_some() {
             response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
@@ -208,9 +209,4 @@ impl App {
             }
         }
     }
-}
-
-/// `p` turned about `c`, anticlockwise.
-fn turned(p: P, c: P, degrees: f64) -> P {
-    crate::cam::photo::turned(p, c, degrees)
 }

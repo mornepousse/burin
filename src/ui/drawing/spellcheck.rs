@@ -9,10 +9,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-const SETTING: &str = "spelling.json";
+/// The settings file that keeps the spelling choices.
+const SPELLING_FILE: &str = "spelling.json";
 
 /// How many wrong words are listed.
-const SHOWN: usize = 4;
+const WRONG_WORDS_SHOWN: usize = 4;
 
 /// What is kept about the spelling.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -43,7 +44,7 @@ impl Spelling {
     /// The dictionaries there are, looked for the first time they're asked for. None in tests.
     fn dictionaries(&mut self) -> &[(String, PathBuf)] {
         if self.found.is_none() {
-            if let Some(kept) = crate::ui::settings::read_json(SETTING) {
+            if let Some(kept) = crate::ui::settings::read_json(SPELLING_FILE) {
                 self.kept = kept;
             }
         }
@@ -62,7 +63,7 @@ impl Spelling {
     }
 
     fn keep(&self) {
-        crate::ui::settings::write_json(SETTING, &self.kept);
+        crate::ui::settings::write_json(SPELLING_FILE, &self.kept);
     }
 
     /// The wrong words of a text, where each is, and what may have been meant.
@@ -70,7 +71,7 @@ impl Spelling {
         let Some((_, Ok(book))) = &self.book else { return Vec::new() };
         let mut out: Vec<(usize, String, Vec<String>)> = Vec::new();
         for (at, word) in spelling::words(text) {
-            if out.len() >= SHOWN {
+            if out.len() >= WRONG_WORDS_SHOWN {
                 break;
             }
             let own = self.kept.own.iter().any(|o| o.to_lowercase() == word.to_lowercase());

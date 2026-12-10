@@ -230,7 +230,7 @@ impl App {
             }
             _ => None,
         };
-        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::NEAR) / 48.0;
+        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
         let orig: Vec<(u64, Vec<Path>)> = self
             .doc
             .vectors

@@ -8,10 +8,10 @@ use egui::{Color32, Painter, Pos2, Stroke};
 
 /// How far inside its corner a handle is drawn at least, in points, so it keeps clear of the
 /// handles for resizing.
-const INSET: f32 = 18.0;
+const HANDLE_INSET: f32 = 18.0;
 
 /// A rectangle drawn narrower than this, in points, shows no handles: they would lie on top of one another.
-const NARROWEST: f32 = 64.0;
+const NARROWEST_WITH_HANDLES: f32 = 64.0;
 
 /// Which way is inwards from each corner, in the drawing's units (Y up).
 const INWARDS: [[f64; 2]; 4] = [[1.0, 1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]];
@@ -48,10 +48,10 @@ impl App {
         };
         let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
         let scale = self.view2d.scale as f64;
-        if 2.0 * hw.min(hh) * scale < NARROWEST as f64 {
+        if 2.0 * hw.min(hh) * scale < NARROWEST_WITH_HANDLES as f64 {
             return Vec::new();
         }
-        let inset = corner.clamp(INSET as f64 / scale, hw.min(hh));
+        let inset = corner.clamp(HANDLE_INSET as f64 / scale, hw.min(hh));
         INWARDS.iter().map(|[x, y]| self.to_screen([c[0] - x * (hw - inset), c[1] - y * (hh - inset)])).collect()
     }
 

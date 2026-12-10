@@ -8,6 +8,8 @@ use std::sync::{Mutex, OnceLock};
 
 /// How many recently chosen fonts head the list.
 const MOST_RECENT: usize = 5;
+
+/// The settings file that keeps the recently chosen fonts, one name a line.
 const RECENT_FILE: &str = "recent-fonts.txt";
 
 /// Set in the context's data to open the font list at the next frame.

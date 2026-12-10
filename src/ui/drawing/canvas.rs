@@ -12,22 +12,23 @@ use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense,
 #[cfg(test)]
 pub(crate) use crate::geom::{keep_proportions, turned_degrees};
 
-const MAGENTA: Color32 = crate::ui::theme::PICK;
+/// How wide the rulers along the top and the left of the drawing are, in points.
+const RULER_WIDTH: f32 = 24.0;
 
-const RULER: f32 = 24.0;
-const SCROLL: f32 = 16.0;
+/// How thick the scroll bars along the bottom and the right of the drawing are, in points.
+const SCROLL_BAR_WIDTH: f32 = 16.0;
 
 /// How far apart the direction arrows are drawn along a toolpath, in pixels on screen.
-const SPACING: f32 = 72.0;
+const ARROW_SPACING: f32 = 72.0;
 
-/// Moves shorter than this on the screen don't show: they are joined to the next.
+/// Moves shorter than this on the screen, in pixels, don't show: they are joined to the next.
 pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
 
-/// How far each resizing handle sits out from the selection's box on screen, in the order of
-/// `handle_points` (the sheet's Y goes up, the screen's down): they are drawn
-/// `HANDLE_GAP` pixels out from the box.
+/// How far out from the selection's box its resizing handles are drawn, in pixels on screen.
 const HANDLE_GAP: f32 = 8.0;
 
+/// How far each resizing handle sits out from the selection's box on screen, in the order of
+/// `handle_points` (the sheet's Y goes up, the screen's down).
 const HANDLE_OUT: [Vec2; 8] = [
     Vec2::new(-HANDLE_GAP, HANDLE_GAP),
     Vec2::new(HANDLE_GAP, HANDLE_GAP),
@@ -164,6 +165,32 @@ pub(crate) fn dashed_within(points: &[Pos2], stroke: Stroke, dash: f32, gap: f32
     }
     flush(&mut run, &mut out);
     out
+}
+
+/// The part of a segment inside a rectangle (Liang-Barsky), if any. Worked out in double precision, as a
+/// segment can run a long way off screen.
+fn clip_segment(a: Pos2, b: Pos2, r: Rect) -> Option<(Pos2, Pos2)> {
+    let (ax, ay, dx, dy) = (a.x as f64, a.y as f64, b.x as f64 - a.x as f64, b.y as f64 - a.y as f64);
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for (p, q) in [(-dx, ax - r.min.x as f64), (dx, r.max.x as f64 - ax), (-dy, ay - r.min.y as f64), (dy, r.max.y as f64 - ay)] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+            if t0 > t1 {
+                return None;
+            }
+        }
+    }
+    let at = |t: f64| pos2((ax + dx * t) as f32, (ay + dy * t) as f32);
+    Some((at(t0), if t1 >= 1.0 { b } else { at(t1) }))
 }
 
 impl App {
@@ -406,7 +433,7 @@ impl App {
     /// Whether a shape `near` away beats the one found so far. Shapes lying on each other (a copy
     /// pasted in place) are equally near: then the selected one wins, else the one drawn last (on top).
     fn picks_over(&self, near: f64, id: u64, old_near: f64, old_id: u64) -> bool {
-        let tie = (near - old_near).abs() <= crate::geom::NIL + 1e-9 * old_near.abs();
+        let tie = (near - old_near).abs() <= geom::NIL + 1e-9 * old_near.abs();
         if !tie {
             return near < old_near;
         }
@@ -553,8 +580,8 @@ impl App {
 
     pub(crate) fn view_2d(&mut self, ui: &mut egui::Ui, full: Rect) {
         let sheet_rect = Rect::from_min_max(
-            pos2(full.left() + RULER + 1.0, full.top() + RULER + 1.0),
-            pos2(full.right() - SCROLL, full.bottom() - SCROLL),
+            pos2(full.left() + RULER_WIDTH + 1.0, full.top() + RULER_WIDTH + 1.0),
+            pos2(full.right() - SCROLL_BAR_WIDTH, full.bottom() - SCROLL_BAR_WIDTH),
         );
         if self.view2d.auto_fit && sheet_rect != self.view2d.rect {
             self.fit_view(sheet_rect);
@@ -1549,14 +1576,14 @@ impl App {
         // orange of its other zero marks.
         let origin = self.doc.job.origin();
         let datum = self.to_screen(origin);
-        let ink = Stroke::new(1.8, crate::ui::theme::ACCENT);
+        let ink = Stroke::new(1.8, theme::ACCENT);
         let halo = Stroke::new(4.0, Color32::from_white_alpha(200));
         for stroke in [halo, ink] {
             painter.line_segment([datum, datum + vec2(14.0, 0.0)], stroke);
             painter.line_segment([datum, datum - vec2(0.0, 14.0)], stroke);
             painter.circle_stroke(datum, 4.5, stroke);
         }
-        painter.circle_filled(datum, 1.6, crate::ui::theme::ACCENT);
+        painter.circle_filled(datum, 1.6, theme::ACCENT);
 
         if self.shown.toolpaths {
             self.paint_toolpaths_2d(&painter);
@@ -1639,7 +1666,7 @@ impl App {
         let mut pts = self.on_screen(p);
         match look {
             PathLook::Chosen => {
-                let dash = Stroke::new(1.2, MAGENTA);
+                let dash = Stroke::new(1.2, theme::PICK);
                 if p.closed && !pts.is_empty() {
                     pts.push(pts[0]);
                 }
@@ -1999,9 +2026,9 @@ impl App {
                 if let Some((corner, arc)) = self.fillet_preview(w, reach, f.distance, f.fillet) {
                     if let Some(arc) = arc {
                         let pts: Vec<Pos2> = arc.iter().map(|q| self.to_screen(*q)).collect();
-                        painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT)));
+                        painter.add(egui::Shape::line(pts, Stroke::new(2.5, theme::ACCENT)));
                     }
-                    reticle(self.to_screen(corner), crate::ui::theme::ACCENT);
+                    reticle(self.to_screen(corner), theme::ACCENT);
                 }
             }
             _ => {}
@@ -2160,7 +2187,7 @@ impl App {
             if op.kind == crate::cam::toolpath::OpKind::Moulding {
                 let mut shaped = (**op).clone();
                 shaped.paths = self.op_paths(op);
-                let edge = egui::Stroke::new(1.2, crate::ui::theme::HUE_AMBER());
+                let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
                 for band in crate::cam::toolpath::moulding_band(&shaped) {
                     for side in band {
                         let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
@@ -2172,7 +2199,7 @@ impl App {
                     if profile.closed {
                         pts.extend(pts.first().copied());
                     }
-                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, crate::ui::theme::HUE_AMBER())));
+                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, theme::HUE_AMBER())));
                 }
             }
         }
@@ -2180,7 +2207,7 @@ impl App {
             let mut drawn = std::collections::HashSet::new();
             let mut line_points: Vec<Pos2> = Vec::new();
             let mut at_screen: Option<Pos2> = None;
-            let mut run = SPACING / 2.0;
+            let mut run = ARROW_SPACING / 2.0;
             let flush = |points: &mut Vec<Pos2>| {
                 if points.len() >= 2 {
                     painter.add(egui::Shape::line(std::mem::take(points), line));
@@ -2192,7 +2219,7 @@ impl App {
                 let q = self.to_screen([m.p[0], m.p[1]]);
                 if m.rapid {
                     flush(&mut line_points);
-                    run = SPACING / 2.0;
+                    run = ARROW_SPACING / 2.0;
                     at_screen = Some(q);
                     continue;
                 }
@@ -2221,11 +2248,11 @@ impl App {
                 while along <= len {
                     let at = p + dir * along;
                     // Passes stacked at the same place share their arrows.
-                    if drawn.insert(((at.x / (SPACING * 0.6)) as i32, (at.y / (SPACING * 0.6)) as i32)) {
+                    if drawn.insert(((at.x / (ARROW_SPACING * 0.6)) as i32, (at.y / (ARROW_SPACING * 0.6)) as i32)) {
                         painter.line_segment([at - dir * 5.0 + side * 3.5, at], arrow);
                         painter.line_segment([at - dir * 5.0 - side * 3.5, at], arrow);
                     }
-                    along += SPACING;
+                    along += ARROW_SPACING;
                 }
                 run = along - len;
             }
@@ -2331,12 +2358,12 @@ impl App {
     fn scrollbars(&mut self, ui: &mut egui::Ui, sheet: Rect) {
         let (w, h) = (self.doc.job.width as f32 * self.view2d.scale, self.doc.job.height as f32 * self.view2d.scale);
         // The scrollable range: the sheet plus one view on each side.
-        let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL));
+        let bar_h = Rect::from_min_max(pos2(sheet.left(), sheet.bottom()), pos2(sheet.right(), sheet.bottom() + SCROLL_BAR_WIDTH));
         let total_x = w + 2.0 * sheet.width();
         // A view not yet given its size (the first frame) may have none: the thumbs then stay 30 long.
         let thumb_w = (sheet.width() / total_x * bar_h.width() * 1.6).clamp(30.0, bar_h.width().max(30.0));
         let pos_x = (sheet.left() - self.view2d.origin.x + sheet.width()) / total_x;
-        let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL, sheet.bottom()));
+        let bar_v = Rect::from_min_max(pos2(sheet.right(), sheet.top()), pos2(sheet.right() + SCROLL_BAR_WIDTH, sheet.bottom()));
         let total_y = h + 2.0 * sheet.height();
         let thumb_h = (sheet.height() / total_y * bar_v.height() * 1.6).clamp(30.0, bar_v.height().max(30.0));
         let pos_y = (self.view2d.origin.y - h - sheet.top() + sheet.height()) / total_y;
@@ -2350,11 +2377,11 @@ impl App {
         }
         let h_thumb = Rect::from_min_size(
             pos2(bar_h.left() + 16.0 + (bar_h.width() - 32.0 - thumb_w) * pos_x.clamp(0.0, 1.0), bar_h.top() + 1.0),
-            vec2(thumb_w, SCROLL - 2.0),
+            vec2(thumb_w, SCROLL_BAR_WIDTH - 2.0),
         );
         let v_thumb = Rect::from_min_size(
             pos2(bar_v.left() + 1.0, bar_v.top() + 16.0 + (bar_v.height() - 32.0 - thumb_h) * (1.0 - pos_y.clamp(0.0, 1.0))),
-            vec2(SCROLL - 2.0, thumb_h),
+            vec2(SCROLL_BAR_WIDTH - 2.0, thumb_h),
         );
         for t in [h_thumb, v_thumb] {
             painter.rect(t, 4.0, thumb_fill, thumb_line, StrokeKind::Inside);
@@ -2365,10 +2392,10 @@ impl App {
             Shape::convex_polygon(vec![c + dir * 3.0, c - dir * 2.0 + side * 3.0, c - dir * 2.0 - side * 3.0], arrow, Stroke::NONE)
         };
         let arrows = [
-            (Rect::from_min_size(bar_h.left_top(), vec2(16.0, SCROLL)), vec2(-1.0, 0.0)),
-            (Rect::from_min_size(bar_h.right_top() - vec2(16.0, 0.0), vec2(16.0, SCROLL)), vec2(1.0, 0.0)),
-            (Rect::from_min_size(bar_v.left_top(), vec2(SCROLL, 16.0)), vec2(0.0, -1.0)),
-            (Rect::from_min_size(bar_v.left_bottom() - vec2(0.0, 16.0), vec2(SCROLL, 16.0)), vec2(0.0, 1.0)),
+            (Rect::from_min_size(bar_h.left_top(), vec2(16.0, SCROLL_BAR_WIDTH)), vec2(-1.0, 0.0)),
+            (Rect::from_min_size(bar_h.right_top() - vec2(16.0, 0.0), vec2(16.0, SCROLL_BAR_WIDTH)), vec2(1.0, 0.0)),
+            (Rect::from_min_size(bar_v.left_top(), vec2(SCROLL_BAR_WIDTH, 16.0)), vec2(0.0, -1.0)),
+            (Rect::from_min_size(bar_v.left_bottom() - vec2(0.0, 16.0), vec2(SCROLL_BAR_WIDTH, 16.0)), vec2(0.0, 1.0)),
         ];
         let mut shift = egui::Vec2::ZERO;
         for (i, (r, dir)) in arrows.iter().enumerate() {
@@ -2476,7 +2503,7 @@ impl App {
                     [x, y] => [*x, *y],
                     [d] => {
                         let len = so_far[0].hypot(so_far[1]);
-                        if len > crate::geom::NIL {
+                        if len > geom::NIL {
                             [so_far[0] / len * d, so_far[1] / len * d]
                         } else {
                             [*d, 0.0]
@@ -2499,7 +2526,7 @@ impl App {
                     [d] => {
                         let (dx, dy) = (now[0] - start[0], now[1] - start[1]);
                         let len = dx.hypot(dy);
-                        if len > crate::geom::NIL {
+                        if len > geom::NIL {
                             [start[0] + dx / len * d, start[1] + dy / len * d]
                         } else {
                             [start[0] + d, start[1]]
@@ -2545,32 +2572,6 @@ fn readable_on(colour: Color32, ground: Color32) -> Color32 {
         .map(|t| Color32::from_rgb(mix(colour.r(), t), mix(colour.g(), t), mix(colour.b(), t)))
         .find(|c| contrast(*c, ground) >= 3.0)
         .unwrap_or(if toward > 0.0 { Color32::WHITE } else { Color32::BLACK })
-}
-
-/// The part of a segment inside a rectangle (Liang-Barsky), if any. Worked out in double precision, as a
-/// segment can run a long way off screen.
-fn clip_segment(a: Pos2, b: Pos2, r: Rect) -> Option<(Pos2, Pos2)> {
-    let (ax, ay, dx, dy) = (a.x as f64, a.y as f64, b.x as f64 - a.x as f64, b.y as f64 - a.y as f64);
-    let (mut t0, mut t1) = (0.0f64, 1.0f64);
-    for (p, q) in [(-dx, ax - r.min.x as f64), (dx, r.max.x as f64 - ax), (-dy, ay - r.min.y as f64), (dy, r.max.y as f64 - ay)] {
-        if p == 0.0 {
-            if q < 0.0 {
-                return None;
-            }
-        } else {
-            let t = q / p;
-            if p < 0.0 {
-                t0 = t0.max(t);
-            } else {
-                t1 = t1.min(t);
-            }
-            if t0 > t1 {
-                return None;
-            }
-        }
-    }
-    let at = |t: f64| pos2((ax + dx * t) as f32, (ay + dy * t) as f32);
-    Some((at(t0), if t1 >= 1.0 { b } else { at(t1) }))
 }
 
 /// A selection box drawn from right to left also takes what it touches.

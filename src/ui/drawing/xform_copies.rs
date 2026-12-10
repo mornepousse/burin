@@ -1,6 +1,6 @@
 //! The transform forms that make copies (block, circular, along a path) and the nesting form.
 
-use crate::cam::toolpath::{self};
+use crate::cam::toolpath;
 use crate::ui::app::*;
 use crate::ui::drawing::types::OnSheet;
 use crate::ui::icons::Icon;

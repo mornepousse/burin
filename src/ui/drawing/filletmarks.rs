@@ -8,8 +8,8 @@ use crate::ui::app::*;
 use crate::ui::drawing::edit::FilletKind;
 use serde::{Deserialize, Serialize};
 
-/// Points this close count as the same.
-const SAME: f64 = 1e-6;
+/// Points this close, in job units, count as the same.
+const SAME_POINT: f64 = 1e-6;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct FilletMark {
@@ -25,7 +25,7 @@ pub(crate) struct FilletMark {
 impl FilletMark {
     /// The mark for a line that went from `old` to `new` points: the stretch that changed.
     pub(super) fn between(vector: u64, path: usize, old: &[P], new: &[P], kind: FilletKind, radius: f64) -> Option<Self> {
-        let same = |a: P, b: P| (a[0] - b[0]).abs() < SAME && (a[1] - b[1]).abs() < SAME;
+        let same = |a: P, b: P| (a[0] - b[0]).abs() < SAME_POINT && (a[1] - b[1]).abs() < SAME_POINT;
         let before = old.iter().zip(new).take_while(|(a, b)| same(**a, **b)).count();
         let most = old.len().min(new.len()) - before;
         let after = old.iter().rev().zip(new.iter().rev()).take(most).take_while(|(a, b)| same(**a, **b)).count();
@@ -52,7 +52,7 @@ impl App {
                     continue 'start;
                 }
                 let p = pts[at % n];
-                if (p[0] - q[0] - d[0]).abs() > SAME || (p[1] - q[1] - d[1]).abs() > SAME {
+                if (p[0] - q[0] - d[0]).abs() > SAME_POINT || (p[1] - q[1] - d[1]).abs() > SAME_POINT {
                     continue 'start;
                 }
             }
