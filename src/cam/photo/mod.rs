@@ -17,6 +17,34 @@ pub use shades::Shades;
 /// One groove's cutting run: points along a line with their depth below the top, deepest > 0.
 pub(super) type Run = Vec<(P, f64)>;
 
+/// How the grooves lie over a picture: the way they run and the way across them, how far the
+/// picture reaches each way from its corner, and the distance between points along a groove.
+struct Lay {
+    along: [f64; 2],
+    across: [f64; 2],
+    along_span: (f64, f64),
+    across_span: (f64, f64),
+    step: f64,
+}
+
+impl Lay {
+    /// For grooves `spacing` apart at `angle` degrees, over a picture `w` by `h` on the job.
+    fn over([w, h]: [f64; 2], shades: &Shades, spacing: f64, angle: f64) -> Lay {
+        let (s, c) = angle.to_radians().sin_cos();
+        let (along, across) = ([c, s], [-s, c]);
+        let corners = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
+        let span = |d: [f64; 2]| {
+            let dots = corners.map(|q| q[0] * d[0] + q[1] * d[1]);
+            (dots.iter().copied().fold(f64::MAX, f64::min), dots.iter().copied().fold(f64::MIN, f64::max))
+        };
+        let ((a0, a1), (b0, b1)) = (span(along), span(across));
+        // Points along a groove: close enough to follow the picture, a few to each pixel at most.
+        let pixel = (w / shades.w as f64).min(h / shades.h as f64);
+        let step = (spacing / 3.0).max(pixel * 0.5).max((a1 - a0) / 4000.0);
+        Lay { along, across, along_span: (a0, a1), across_span: (b0, b1), step }
+    }
+}
+
 /// `p` turned about `c`, anticlockwise.
 pub fn turned(p: P, c: P, degrees: f64) -> P {
     let (s, k) = degrees.to_radians().sin_cos();
@@ -74,49 +102,13 @@ pub(super) fn grooves(
     if w <= 0.0 || h <= 0.0 || depth <= 0.0 || spacing <= 0.0 {
         return Vec::new();
     }
-    let (s, c) = angle.to_radians().sin_cos();
-    let (along, across) = ([c, s], [-s, c]);
-    let corners = [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
-    let span = |d: [f64; 2]| {
-        let dots = corners.map(|q| q[0] * d[0] + q[1] * d[1]);
-        (dots.iter().copied().fold(f64::MAX, f64::min), dots.iter().copied().fold(f64::MIN, f64::max))
-    };
-    let ((a0, a1), (b0, b1)) = (span(along), span(across));
-    // Points along a groove: close enough to follow the picture, a few to each pixel at most.
-    let pixel = (w / shades.w as f64).min(h / shades.h as f64);
-    let step = (spacing / 3.0).max(pixel * 0.5).max((a1 - a0) / 4000.0);
-    // Shallower than this, the groove is too faint to see: the tool goes over without cutting.
-    let faint = depth * 0.03;
+    let lay = Lay::over(src.size, shades, spacing, angle);
+    let (b0, b1) = lay.across_span;
     let lines = ((b1 - b0) / spacing).floor() as usize;
     let mut out = Vec::new();
     for k in 0..lines {
         let b = b0 + spacing * (k as f64 + 0.5);
-        let count = ((a1 - a0) / step).ceil() as usize;
-        let mut runs: Vec<Run> = Vec::new();
-        let mut run: Run = Vec::new();
-        for i in 0..=count {
-            let a = a0 + (a1 - a0) * i as f64 / count as f64;
-            let local = [a * along[0] + b * across[0], a * along[1] + b * across[1]];
-            let on_job = [src.at[0] + local[0], src.at[1] + local[1]];
-            let within = (-1e-9..=w + crate::geom::SAME).contains(&local[0])
-                && (-1e-9..=h + crate::geom::SAME).contains(&local[1])
-                && inside(on_job);
-            let d = if within {
-                let dark = shades.at(local[0] / w, local[1] / h);
-                let t = if src.light_deep { 1.0 - dark } else { dark };
-                t.clamp(0.0, 1.0).powf(src.contrast.max(0.05)) * depth
-            } else {
-                0.0
-            };
-            if d > faint {
-                run.push((on_job, d));
-            } else if !run.is_empty() {
-                runs.push(std::mem::take(&mut run));
-            }
-        }
-        if !run.is_empty() {
-            runs.push(run);
-        }
+        let mut runs = runs_of_line(src, shades, depth, &lay, b, inside);
         // Every other line the other way, so the tool doesn't cross back over the picture.
         if k % 2 == 1 {
             runs.reverse();
@@ -130,6 +122,41 @@ pub(super) fn grooves(
         }
     }
     out
+}
+
+/// The runs of one line of grooves, `b` across from the picture's corner: the stretches where the
+/// groove is deep enough to see.
+fn runs_of_line(src: &PhotoSource, shades: &Shades, depth: f64, lay: &Lay, b: f64, inside: &dyn Fn(P) -> bool) -> Vec<Run> {
+    let [w, h] = src.size;
+    let (along, across, (a0, a1)) = (lay.along, lay.across, lay.along_span);
+    // Shallower than this, the groove is too faint to see: the tool goes over without cutting.
+    let faint = depth * 0.03;
+    let count = ((a1 - a0) / lay.step).ceil() as usize;
+    let mut runs: Vec<Run> = Vec::new();
+    let mut run: Run = Vec::new();
+    for i in 0..=count {
+        let a = a0 + (a1 - a0) * i as f64 / count as f64;
+        let local = [a * along[0] + b * across[0], a * along[1] + b * across[1]];
+        let on_job = [src.at[0] + local[0], src.at[1] + local[1]];
+        let within =
+            (-1e-9..=w + crate::geom::SAME).contains(&local[0]) && (-1e-9..=h + crate::geom::SAME).contains(&local[1]) && inside(on_job);
+        let d = if within {
+            let dark = shades.at(local[0] / w, local[1] / h);
+            let t = if src.light_deep { 1.0 - dark } else { dark };
+            t.clamp(0.0, 1.0).powf(src.contrast.max(0.05)) * depth
+        } else {
+            0.0
+        };
+        if d > faint {
+            run.push((on_job, d));
+        } else if !run.is_empty() {
+            runs.push(std::mem::take(&mut run));
+        }
+    }
+    if !run.is_empty() {
+        runs.push(run);
+    }
+    runs
 }
 
 /// The distance between lines when none is given: the deepest grooves just meet their neighbours.
