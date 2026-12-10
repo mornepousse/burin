@@ -2,7 +2,7 @@
 
 use crate::app::*;
 use crate::icons::Icon;
-use crate::panels::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
+use crate::op_cards::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
 use crate::relief::ToolKind;
 use crate::theme;
 use crate::toolpath::{self, OpKind, Tool};

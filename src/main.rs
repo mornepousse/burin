@@ -175,6 +175,10 @@ mod nesting;
 mod nodes;
 #[path = "ui/nogo.rs"]
 mod nogo;
+#[path = "ui/op_cards.rs"]
+mod op_cards;
+#[path = "ui/op_forms.rs"]
+mod op_forms;
 #[path = "ui/opdialogs.rs"]
 mod opdialogs;
 #[path = "ui/palette.rs"]
