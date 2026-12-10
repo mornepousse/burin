@@ -72,6 +72,26 @@ fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
     e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "a panic".into())
 }
 
+thread_local! {
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// From now on a panic on this thread prints nothing: the monkey catches it and reports it itself.
+/// Only this thread goes quiet. The other tests run beside it in the same program, and one that
+/// fails must still say why.
+fn panic_quietly_here() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let said = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if !QUIET.with(|q| q.get()) {
+                said(info);
+            }
+        }));
+    });
+    QUIET.with(|q| q.set(true));
+}
+
 // ---------------------------------------------------------------------------------------------
 // The file monkey
 
@@ -238,6 +258,8 @@ fn open_damaged(ending: &str, bytes: Vec<u8>, dir: &std::path::Path, n: usize) -
     let ending = ending.to_string();
     let (send, receive) = std::sync::mpsc::channel();
     let thread = std::thread::spawn(move || {
+        // The panic is caught and reported below; its message would only clutter the output.
+        panic_quietly_here();
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             let mut app = App::default();
             match ending.as_str() {
@@ -271,9 +293,6 @@ fn monkey_damaged_files_never_crash_burin() {
     let seed = setting("BURIN_MONKEY_SEED", 1);
     let dir = std::env::temp_dir().join(format!("burin-monkey-files-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    // The panics are caught and reported below; their messages would only clutter the output.
-    let quiet = std::panic::take_hook();
-    std::panic::set_hook(Box::new(|_| {}));
     let mut failures = Vec::new();
     let mut n = 0;
     for (k, (ending, good)) in good_files().into_iter().enumerate() {
@@ -292,7 +311,6 @@ fn monkey_damaged_files_never_crash_burin() {
             }
         }
     }
-    std::panic::set_hook(quiet);
     if failures.is_empty() {
         let _ = std::fs::remove_dir_all(&dir);
     }
