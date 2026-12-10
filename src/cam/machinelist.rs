@@ -2,39 +2,6 @@
 //! the post processor its controller reads. The numbers are round ones from what the makers say of
 //! their machines; each person checks them against their own.
 
-/// One model. Sizes in millimetres, rates in millimetres a minute.
-#[derive(Clone, Copy, Debug)]
-pub struct MachineModel {
-    /// Who makes it; empty for a kind of machine many sell.
-    pub maker: &'static str,
-    pub model: &'static str,
-    /// The post processor, by its name in the list of machine files.
-    pub post: &'static str,
-    pub travel: [f64; 3],
-    pub rapid: f64,
-    pub max_feed: f64,
-    pub accel: f64,
-    /// The slowest and fastest the spindle or router it usually has turns.
-    pub spindle: [f64; 2],
-    pub tool_changer: bool,
-}
-
-impl MachineModel {
-    pub fn name(&self) -> String {
-        if self.maker.is_empty() {
-            crate::i18n::tr(self.model).to_string()
-        } else {
-            format!("{} {}", self.maker, self.model)
-        }
-    }
-
-    /// Whether every word typed is in its name or its post processor's.
-    pub fn matches(&self, typed: &str) -> bool {
-        let name = format!("{} {}", self.name(), self.post).to_lowercase();
-        typed.to_lowercase().split_whitespace().all(|w| name.contains(w))
-    }
-}
-
 const CARBIDE: &str = "Carbide Motion (*.nc)";
 const ONEFINITY: &str = "Onefinity / Buildbotics (*.nc)";
 const SIENCI: &str = "Sienci LongMill / gSender (*.nc)";
@@ -51,20 +18,6 @@ const JACKPOT: &str = "V1 Engineering Jackpot (*.gcode)";
 const ROUTER: [f64; 2] = [10000.0, 30000.0];
 const SPINDLE: [f64; 2] = [6000.0, 24000.0];
 const SMALL: [f64; 2] = [0.0, 10000.0];
-
-#[allow(clippy::too_many_arguments)] // One line of the table below.
-const fn m(
-    maker: &'static str,
-    model: &'static str,
-    post: &'static str,
-    travel: [f64; 3],
-    rapid: f64,
-    max_feed: f64,
-    accel: f64,
-    spindle: [f64; 2],
-) -> MachineModel {
-    MachineModel { maker, model, post, travel, rapid, max_feed, accel, spindle, tool_changer: false }
-}
 
 /// The models, the kinds many sell first, then by maker.
 pub const MODELS: &[MachineModel] = &[
@@ -110,6 +63,53 @@ pub const MODELS: &[MachineModel] = &[
     m("V1 Engineering", "MPCNC", JACKPOT, [600.0, 600.0, 80.0], 4000.0, 1500.0, 180.0, ROUTER),
     m("V1 Engineering", "LowRider", JACKPOT, [1220.0, 2440.0, 80.0], 4000.0, 2000.0, 180.0, ROUTER),
 ];
+
+/// One model. Sizes in millimetres, rates in millimetres a minute.
+#[derive(Clone, Copy, Debug)]
+pub struct MachineModel {
+    /// Who makes it; empty for a kind of machine many sell.
+    pub maker: &'static str,
+    pub model: &'static str,
+    /// The post processor, by its name in the list of machine files.
+    pub post: &'static str,
+    pub travel: [f64; 3],
+    pub rapid: f64,
+    pub max_feed: f64,
+    pub accel: f64,
+    /// The slowest and fastest the spindle or router it usually has turns.
+    pub spindle: [f64; 2],
+    pub tool_changer: bool,
+}
+
+impl MachineModel {
+    pub fn name(&self) -> String {
+        if self.maker.is_empty() {
+            crate::i18n::tr(self.model).to_string()
+        } else {
+            format!("{} {}", self.maker, self.model)
+        }
+    }
+
+    /// Whether every word typed is in its name or its post processor's.
+    pub fn matches(&self, typed: &str) -> bool {
+        let name = format!("{} {}", self.name(), self.post).to_lowercase();
+        typed.to_lowercase().split_whitespace().all(|w| name.contains(w))
+    }
+}
+
+#[allow(clippy::too_many_arguments)] // One line of the table below.
+const fn m(
+    maker: &'static str,
+    model: &'static str,
+    post: &'static str,
+    travel: [f64; 3],
+    rapid: f64,
+    max_feed: f64,
+    accel: f64,
+    spindle: [f64; 2],
+) -> MachineModel {
+    MachineModel { maker, model, post, travel, rapid, max_feed, accel, spindle, tool_changer: false }
+}
 
 #[cfg(test)]
 mod tests {

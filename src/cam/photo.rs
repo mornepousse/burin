@@ -39,6 +39,14 @@ pub struct PhotoSource {
     pub hatching: bool,
 }
 
+impl PhotoSource {
+    /// Takes how another picture was carved, for this one.
+    pub fn keep_look_of(&mut self, other: &PhotoSource) {
+        let (file, at, size, angle, from_model) = (std::mem::take(&mut self.file), self.at, self.size, self.angle, self.from_model);
+        *self = PhotoSource { file, at, size, angle, from_model, ..other.clone() };
+    }
+}
+
 impl Default for PhotoSource {
     fn default() -> Self {
         PhotoSource {
@@ -54,26 +62,6 @@ impl Default for PhotoSource {
             hatching: true,
         }
     }
-}
-
-impl PhotoSource {
-    /// Takes how another picture was carved, for this one.
-    pub fn keep_look_of(&mut self, other: &PhotoSource) {
-        let (file, at, size, angle, from_model) = (std::mem::take(&mut self.file), self.at, self.size, self.angle, self.from_model);
-        *self = PhotoSource { file, at, size, angle, from_model, ..other.clone() };
-    }
-}
-
-fn half() -> f64 {
-    0.5
-}
-
-fn yes() -> bool {
-    true
-}
-
-fn one() -> f64 {
-    1.0
 }
 
 /// How dark a picture is, from 0 (white) to 1 (black), rows from the top.
@@ -124,17 +112,14 @@ impl Shades {
     }
 }
 
+/// One groove's cutting run: points along a line with their depth below the top, deepest > 0.
+pub type Run = Vec<(P, f64)>;
+
 /// `p` turned about `c`, anticlockwise.
 pub fn turned(p: P, c: P, degrees: f64) -> P {
     let (s, k) = degrees.to_radians().sin_cos();
     let (x, y) = (p[0] - c[0], p[1] - c[1]);
     [c[0] + x * k - y * s, c[1] + x * s + y * k]
-}
-
-/// The pictures that are in a project rather than in files of their own.
-fn held() -> &'static Mutex<HashMap<String, Arc<Vec<u8>>>> {
-    static HELD: OnceLock<Mutex<HashMap<String, Arc<Vec<u8>>>>> = OnceLock::new();
-    HELD.get_or_init(Default::default)
 }
 
 /// Keeps a project's own picture, to be read as the file it goes by.
@@ -170,9 +155,6 @@ pub fn shades(file: &str) -> Result<Arc<Shades>, String> {
     }
     Ok(made)
 }
-
-/// One groove's cutting run: points along a line with their depth below the top, deepest > 0.
-pub type Run = Vec<(P, f64)>;
 
 /// The grooves, line by line in cutting order, each line's runs in the way it is cut.
 ///
@@ -241,6 +223,29 @@ pub fn grooves(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f64, ang
     out
 }
 
+/// The distance between lines when none is given: the deepest grooves just meet their neighbours.
+pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
+    2.0 * depth * (tool_angle.to_radians() / 2.0).tan()
+}
+
+fn half() -> f64 {
+    0.5
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+/// The pictures that are in a project rather than in files of their own.
+fn held() -> &'static Mutex<HashMap<String, Arc<Vec<u8>>>> {
+    static HELD: OnceLock<Mutex<HashMap<String, Arc<Vec<u8>>>>> = OnceLock::new();
+    HELD.get_or_init(Default::default)
+}
+
 /// Leaves out points whose depth the straight line between their neighbours gives within `tol`.
 fn thinned(run: Run, tol: f64) -> Run {
     if run.len() < 3 {
@@ -263,11 +268,6 @@ fn thinned(run: Run, tol: f64) -> Run {
     }
     kept.push(run[run.len() - 1]);
     kept
-}
-
-/// The distance between lines when none is given: the deepest grooves just meet their neighbours.
-pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
-    2.0 * depth * (tool_angle.to_radians() / 2.0).tan()
 }
 
 #[cfg(test)]

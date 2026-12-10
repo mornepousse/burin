@@ -5,6 +5,9 @@
 use crate::cam::toolpath::Tool;
 use crate::model3d::relief::ToolKind;
 
+pub const MATERIALS: [Material; 6] =
+    [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {
     Softwood,
@@ -14,9 +17,6 @@ pub enum Material {
     Plastic,
     Aluminium,
 }
-
-pub const MATERIALS: [Material; 6] =
-    [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
 
 impl Material {
     /// How it is kept in files: the same in every language.

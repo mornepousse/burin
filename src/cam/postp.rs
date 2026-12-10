@@ -8,6 +8,8 @@ use crate::cam::toolpath::{Move, PostPath, Tool};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+const SETTINGS_WITHOUT_EFFECT: [&str; 5] = ["DIRECT_OUTPUT", "ROTARY_WRAP_X", "ROTARY_WRAP_Y", "LASER_MODE", "SPINDLE_CONTROL"];
+
 /// How one number is written.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NumberFormat {
@@ -57,86 +59,6 @@ pub struct PostDef {
     /// Comes down fast to just above the material. If not, the whole way down is at the plunge rate.
     pub rapid_plunge: bool,
 }
-
-/// Bytes to text; older files aren't always UTF-8.
-fn decode(bytes: &[u8]) -> String {
-    let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    match std::str::from_utf8(bytes) {
-        Ok(s) => s.to_string(),
-        Err(_) => bytes.iter().map(|b| *b as char).collect(),
-    }
-}
-
-fn parse_format(body: &str) -> Option<(String, NumberFormat)> {
-    let inner = body.trim().strip_prefix('[')?.strip_suffix(']')?;
-    let parts: Vec<&str> = inner.split('|').collect();
-    let token = parts.first()?.trim().to_uppercase();
-    if token.is_empty() {
-        return None;
-    }
-    let always = parts.get(1).is_none_or(|m| m.trim().eq_ignore_ascii_case("A"));
-    let prefix = parts.get(2).copied().unwrap_or("").to_string();
-    let spec = parts.get(3).copied().unwrap_or("1.3").trim();
-    let plus = spec.starts_with('+');
-    let spec = spec.trim_start_matches('+');
-    let (whole, fraction) = spec.split_once('.').unwrap_or((spec, "0"));
-    let zero_padded = whole.len() > 1 && whole.starts_with('0');
-    let digits = if zero_padded { whole.parse().unwrap_or(0) } else { 0 };
-    let decimals = fraction.parse().unwrap_or(3);
-    let scale = parts.get(4).and_then(|s| s.trim().parse::<f64>().ok()).filter(|s| *s != 0.0).unwrap_or(1.0);
-    Some((token, NumberFormat { always, prefix, digits, decimals, plus, scale }))
-}
-
-/// `SUBSTITUTE`'s pairs: each character, then what it becomes. A number in brackets is a character code.
-fn parse_substitutions(text: &str) -> Vec<(char, char)> {
-    let text = unquote(text);
-    let mut chars: Vec<char> = Vec::new();
-    let mut rest = text.as_str();
-    while let Some(c) = rest.chars().next() {
-        let code =
-            rest.strip_prefix('[').and_then(|r| r.split_once(']')).and_then(|(n, after)| n.trim().parse::<u8>().ok().map(|n| (n, after)));
-        if let Some((n, after)) = code {
-            chars.push(n as char);
-            rest = after;
-        } else {
-            chars.push(c);
-            rest = &rest[c.len_utf8()..];
-        }
-    }
-    chars.chunks_exact(2).map(|p| (p[0], p[1])).collect()
-}
-
-/// The lines of a multi-line variable: blank ones go, and a line stops at a carriage return. With
-/// nothing in it there is still one line, empty.
-fn note_lines(text: &str) -> Vec<&str> {
-    let lines: Vec<&str> = text.split('\n').map(|l| l.split('\r').next().unwrap_or("")).filter(|l| !l.is_empty()).collect();
-    if lines.is_empty() {
-        vec![""]
-    } else {
-        lines
-    }
-}
-
-fn parse_line_ending(text: &str) -> String {
-    let mut out = String::new();
-    for piece in text.split('[').skip(1) {
-        if let Some(code) = piece.split(']').next().and_then(|c| c.trim().parse::<u8>().ok()) {
-            out.push(code as char);
-        }
-    }
-    if out.is_empty() {
-        "\n".to_string()
-    } else {
-        out
-    }
-}
-
-fn unquote(text: &str) -> String {
-    let t = text.trim();
-    t.strip_prefix('"').and_then(|s| s.strip_suffix('"')).unwrap_or(t).to_string()
-}
-
-const SETTINGS_WITHOUT_EFFECT: [&str; 5] = ["DIRECT_OUTPUT", "ROTARY_WRAP_X", "ROTARY_WRAP_Y", "LASER_MODE", "SPINDLE_CONTROL"];
 
 impl PostDef {
     /// Without this section, a second tool in the same file would never be asked for.
@@ -296,69 +218,6 @@ impl PostDef {
     }
 }
 
-fn tokens_in(line: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = line;
-    while let Some(start) = rest.find('[') {
-        let after = &rest[start + 1..];
-        let Some(end) = after.find(']') else { break };
-        out.push(after[..end].trim().to_uppercase());
-        rest = &after[end + 1..];
-    }
-    out
-}
-
-fn is_known_field(token: &str) -> bool {
-    matches!(
-        token,
-        "I" | "J"
-            | "IA"
-            | "JA"
-            | "R"
-            | "X"
-            | "Y"
-            | "Z"
-            | "XH"
-            | "YH"
-            | "ZH"
-            | "F"
-            | "FC"
-            | "FP"
-            | "S"
-            | "N"
-            | "T"
-            | "SAFEZ"
-            | "DWELL"
-            | "XMIN"
-            | "XMAX"
-            | "YMIN"
-            | "YMAX"
-            | "ZMIN"
-            | "ZMAX"
-            | "XLENGTH"
-            | "YLENGTH"
-            | "ZLENGTH"
-            | "TP_FILENAME"
-            | "TP_DIR"
-            | "TP_EXT"
-            | "PATHNAME"
-            | "TOOLPATH_NAME"
-            | "TOOLPATHS_OUTPUT"
-            | "TOOLNAME"
-            | "TOOL_NAME"
-            | "TOOL_DIAMETER"
-            | "DATE"
-            | "TIME"
-            | "PRODUCT"
-            | "FILE_NOTES"
-            | "TOOLPATH_NOTES"
-            | "TOOL_NOTES"
-            | "UNITS"
-            | "UNIT_CODE"
-            | "G64"
-    )
-}
-
 /// Facts about the job a post processor file can ask for.
 pub struct PostJob<'a> {
     /// Where the machine's origin sits, in job coordinates.
@@ -417,13 +276,6 @@ struct Writer<'a> {
     arc: Option<ArcFields>,
     /// Which line of a multi-line variable is being written.
     note_line: usize,
-}
-
-#[derive(Clone, Copy)]
-struct ArcFields {
-    centre: [f64; 2],
-    from_start: [f64; 2],
-    radius: f64,
 }
 
 impl Writer<'_> {
@@ -593,54 +445,6 @@ impl Writer<'_> {
     }
 }
 
-/// Writes the machine file the way the post processor describes.
-pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
-    let tools = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
-    let paths = crate::cam::toolpath::with_tools(paths, &tools);
-    let mut w = Writer {
-        wrote: Wrote::Header,
-        written_rate: None,
-        def,
-        job,
-        out: String::new(),
-        last: HashMap::new(),
-        line: def.line_start,
-        at: job.home,
-        rate: 0.0,
-        tool: None,
-        path_name: "",
-        path_notes: "",
-        dwell: 0.0,
-        arc: None,
-        note_line: 0,
-    };
-    let arcs = arcs.filter(|_| def.can_write_arcs());
-    for (i, path) in paths.iter().enumerate() {
-        let same_tool = w.tool == Some(path.tool);
-        w.tool = Some(path.tool);
-        w.path_name = path.name;
-        w.path_notes = path.notes;
-        w.rate = path.tool.feed;
-        w.dwell = path.dwell;
-        if i == 0 {
-            w.write_block(&["HEADER"]);
-            w.wrote = Wrote::Header;
-        } else {
-            // Each toolpath repeats everything rather than assume the machine remembers.
-            w.last.clear();
-            w.wrote = Wrote::Segment;
-            if !same_tool {
-                w.write_block(&["TOOLCHANGE"]);
-                w.wrote = Wrote::ToolChange;
-            }
-            w.write_block(&["NEW_SEGMENT"]);
-        }
-        write_moves(&mut w, path, arcs);
-    }
-    w.write_block(&["FOOTER"]);
-    w.out
-}
-
 impl Writer<'_> {
     fn has(&self, block: &str) -> bool {
         self.def.blocks.contains_key(block)
@@ -698,6 +502,219 @@ impl Writer<'_> {
         }
         self.written_rate = Some(self.rate);
     }
+}
+
+#[derive(Clone, Copy)]
+struct ArcFields {
+    centre: [f64; 2],
+    from_start: [f64; 2],
+    radius: f64,
+}
+
+/// Writes the machine file the way the post processor describes.
+pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
+    let tools = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
+    let paths = crate::cam::toolpath::with_tools(paths, &tools);
+    let mut w = Writer {
+        wrote: Wrote::Header,
+        written_rate: None,
+        def,
+        job,
+        out: String::new(),
+        last: HashMap::new(),
+        line: def.line_start,
+        at: job.home,
+        rate: 0.0,
+        tool: None,
+        path_name: "",
+        path_notes: "",
+        dwell: 0.0,
+        arc: None,
+        note_line: 0,
+    };
+    let arcs = arcs.filter(|_| def.can_write_arcs());
+    for (i, path) in paths.iter().enumerate() {
+        let same_tool = w.tool == Some(path.tool);
+        w.tool = Some(path.tool);
+        w.path_name = path.name;
+        w.path_notes = path.notes;
+        w.rate = path.tool.feed;
+        w.dwell = path.dwell;
+        if i == 0 {
+            w.write_block(&["HEADER"]);
+            w.wrote = Wrote::Header;
+        } else {
+            // Each toolpath repeats everything rather than assume the machine remembers.
+            w.last.clear();
+            w.wrote = Wrote::Segment;
+            if !same_tool {
+                w.write_block(&["TOOLCHANGE"]);
+                w.wrote = Wrote::ToolChange;
+            }
+            w.write_block(&["NEW_SEGMENT"]);
+        }
+        write_moves(&mut w, path, arcs);
+    }
+    w.write_block(&["FOOTER"]);
+    w.out
+}
+
+/// Today's date and time, in universal time.
+pub fn now_strings() -> (String, String) {
+    let secs = crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
+    let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
+    // Days to a calendar date.
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    (format!("{year:04}-{month:02}-{day:02}"), format!("{:02}:{:02}", rest / 3600, rest / 60 % 60))
+}
+
+/// Bytes to text; older files aren't always UTF-8.
+fn decode(bytes: &[u8]) -> String {
+    let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
+    match std::str::from_utf8(bytes) {
+        Ok(s) => s.to_string(),
+        Err(_) => bytes.iter().map(|b| *b as char).collect(),
+    }
+}
+
+fn parse_format(body: &str) -> Option<(String, NumberFormat)> {
+    let inner = body.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let parts: Vec<&str> = inner.split('|').collect();
+    let token = parts.first()?.trim().to_uppercase();
+    if token.is_empty() {
+        return None;
+    }
+    let always = parts.get(1).is_none_or(|m| m.trim().eq_ignore_ascii_case("A"));
+    let prefix = parts.get(2).copied().unwrap_or("").to_string();
+    let spec = parts.get(3).copied().unwrap_or("1.3").trim();
+    let plus = spec.starts_with('+');
+    let spec = spec.trim_start_matches('+');
+    let (whole, fraction) = spec.split_once('.').unwrap_or((spec, "0"));
+    let zero_padded = whole.len() > 1 && whole.starts_with('0');
+    let digits = if zero_padded { whole.parse().unwrap_or(0) } else { 0 };
+    let decimals = fraction.parse().unwrap_or(3);
+    let scale = parts.get(4).and_then(|s| s.trim().parse::<f64>().ok()).filter(|s| *s != 0.0).unwrap_or(1.0);
+    Some((token, NumberFormat { always, prefix, digits, decimals, plus, scale }))
+}
+
+/// `SUBSTITUTE`'s pairs: each character, then what it becomes. A number in brackets is a character code.
+fn parse_substitutions(text: &str) -> Vec<(char, char)> {
+    let text = unquote(text);
+    let mut chars: Vec<char> = Vec::new();
+    let mut rest = text.as_str();
+    while let Some(c) = rest.chars().next() {
+        let code =
+            rest.strip_prefix('[').and_then(|r| r.split_once(']')).and_then(|(n, after)| n.trim().parse::<u8>().ok().map(|n| (n, after)));
+        if let Some((n, after)) = code {
+            chars.push(n as char);
+            rest = after;
+        } else {
+            chars.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    chars.chunks_exact(2).map(|p| (p[0], p[1])).collect()
+}
+
+/// The lines of a multi-line variable: blank ones go, and a line stops at a carriage return. With
+/// nothing in it there is still one line, empty.
+fn note_lines(text: &str) -> Vec<&str> {
+    let lines: Vec<&str> = text.split('\n').map(|l| l.split('\r').next().unwrap_or("")).filter(|l| !l.is_empty()).collect();
+    if lines.is_empty() {
+        vec![""]
+    } else {
+        lines
+    }
+}
+
+fn parse_line_ending(text: &str) -> String {
+    let mut out = String::new();
+    for piece in text.split('[').skip(1) {
+        if let Some(code) = piece.split(']').next().and_then(|c| c.trim().parse::<u8>().ok()) {
+            out.push(code as char);
+        }
+    }
+    if out.is_empty() {
+        "\n".to_string()
+    } else {
+        out
+    }
+}
+
+fn unquote(text: &str) -> String {
+    let t = text.trim();
+    t.strip_prefix('"').and_then(|s| s.strip_suffix('"')).unwrap_or(t).to_string()
+}
+
+fn tokens_in(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = line;
+    while let Some(start) = rest.find('[') {
+        let after = &rest[start + 1..];
+        let Some(end) = after.find(']') else { break };
+        out.push(after[..end].trim().to_uppercase());
+        rest = &after[end + 1..];
+    }
+    out
+}
+
+fn is_known_field(token: &str) -> bool {
+    matches!(
+        token,
+        "I" | "J"
+            | "IA"
+            | "JA"
+            | "R"
+            | "X"
+            | "Y"
+            | "Z"
+            | "XH"
+            | "YH"
+            | "ZH"
+            | "F"
+            | "FC"
+            | "FP"
+            | "S"
+            | "N"
+            | "T"
+            | "SAFEZ"
+            | "DWELL"
+            | "XMIN"
+            | "XMAX"
+            | "YMIN"
+            | "YMAX"
+            | "ZMIN"
+            | "ZMAX"
+            | "XLENGTH"
+            | "YLENGTH"
+            | "ZLENGTH"
+            | "TP_FILENAME"
+            | "TP_DIR"
+            | "TP_EXT"
+            | "PATHNAME"
+            | "TOOLPATH_NAME"
+            | "TOOLPATHS_OUTPUT"
+            | "TOOLNAME"
+            | "TOOL_NAME"
+            | "TOOL_DIAMETER"
+            | "DATE"
+            | "TIME"
+            | "PRODUCT"
+            | "FILE_NOTES"
+            | "TOOLPATH_NOTES"
+            | "TOOL_NOTES"
+            | "UNITS"
+            | "UNIT_CODE"
+            | "G64"
+    )
 }
 
 fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
@@ -763,23 +780,6 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
             w.write_block(&["DWELL_MOVE"]);
         }
     }
-}
-
-/// Today's date and time, in universal time.
-pub fn now_strings() -> (String, String) {
-    let secs = crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
-    let (days, rest) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
-    // Days to a calendar date.
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    (format!("{year:04}-{month:02}-{day:02}"), format!("{:02}:{:02}", rest / 3600, rest / 60 % 60))
 }
 
 #[cfg(test)]

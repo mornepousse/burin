@@ -28,16 +28,6 @@ pub struct PlanetJob<'a> {
     pub arcs: Option<f64>,
 }
 
-/// A number with three decimals, never "-0.000".
-fn mm(v: f64) -> String {
-    let text = format!("{v:.3}");
-    if text == "-0.000" {
-        "0.000".to_string()
-    } else {
-        text
-    }
-}
-
 /// Keeps what the machine already knows, so that only what changes is written.
 #[derive(Default)]
 struct Written {
@@ -66,14 +56,6 @@ impl Written {
         self.feed = Some(text);
         word
     }
-}
-
-/// The number a tool goes by: its own, or its place in the list when it has none.
-fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
-    if tool.number > 0 {
-        return tool.number;
-    }
-    tools.iter().position(|t| *t == tool).map_or(1, |i| i as u32 + 1)
 }
 
 pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
@@ -174,6 +156,24 @@ pub fn file_bytes(text: &str) -> Vec<u8> {
     text.chars().map(|c| if (c as u32) < 256 { c as u32 as u8 } else { b'?' }).collect()
 }
 
+/// A number with three decimals, never "-0.000".
+fn mm(v: f64) -> String {
+    let text = format!("{v:.3}");
+    if text == "-0.000" {
+        "0.000".to_string()
+    } else {
+        text
+    }
+}
+
+/// The number a tool goes by: its own, or its place in the list when it has none.
+fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
+    if tool.number > 0 {
+        return tool.number;
+    }
+    tools.iter().position(|t| *t == tool).map_or(1, |i| i as u32 + 1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,6 +183,28 @@ mod tests {
 
     /// The start and end of a real job for this machine.
     const THEIR_FILE: &str = "(sample_job)\r\n(Created: Wednesday June 03 2026 09:47 AM)\r\n(Material Size: X=940.000, Y=1180.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (0.125 inch))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (0.125 inch))\r\nG43 H1\r\nS17000.00 M3\r\n(Trous travessants)\r\nG00 X39.924 Y-14.510 Z15.000\r\nG00 Z2.000\r\nG01 Z-3.450 F300.0\r\nG02 X40.337 Y-14.922 I0.000 J-0.412 F800.0\r\nG02 X39.924 Y-15.335 I-0.412 J0.000\r\nG01 Y-9.607 F800.0\r\nG01 X87.321\r\nG00 Z15.000\r\nG00 X73.012 Y-14.922\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
+
+    /// The shapes a motion line may have, as `shape` gives them: its G word, then the letter of each word after it.
+    // Every kind of line in their 40 PlanetCNC files, about 290000 lines.
+    const THEIRS: [&str; 17] = [
+        "G00 X",
+        "G00 Y",
+        "G00 X Y",
+        "G00 X Z",
+        "G00 Z",
+        "G00 X Y Z",
+        "G01 Z F",
+        "G01 X Y",
+        "G01 X",
+        "G01 Y",
+        "G01 X Y F",
+        "G01 X F",
+        "G01 Y F",
+        "G02 X Y I J",
+        "G02 X Y I J F",
+        "G03 X Y I J",
+        "G03 X Y I J F",
+    ];
 
     fn tool() -> Tool {
         let mut t = default_tools().into_iter().find(|t| t.metric).unwrap();
@@ -284,26 +306,6 @@ mod tests {
 
     #[test]
     fn every_line_has_a_shape_their_file_has() {
-        // Every kind of line in their 40 PlanetCNC files, about 290000 lines.
-        const THEIRS: [&str; 17] = [
-            "G00 X",
-            "G00 Y",
-            "G00 X Y",
-            "G00 X Z",
-            "G00 Z",
-            "G00 X Y Z",
-            "G01 Z F",
-            "G01 X Y",
-            "G01 X",
-            "G01 Y",
-            "G01 X Y F",
-            "G01 X F",
-            "G01 Y F",
-            "G02 X Y I J",
-            "G02 X Y I J F",
-            "G03 X Y I J",
-            "G03 X Y I J F",
-        ];
         let (moves, t) = profile();
         for arcs in [Some(0.012), None] {
             let text =

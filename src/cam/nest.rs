@@ -3,6 +3,23 @@
 
 use crate::geom::{self, Path, P};
 
+/// The most copies nesting fills the room left with.
+pub const MOST_FILL: usize = 1000;
+
+/// The nester's resolution at first, in millimetres, and its inches per millimetre.
+pub const RESOLUTION_MM: f64 = 0.5;
+pub const INCH_PER_MM: f64 = 0.03937007874;
+
+/// How many grid cells nesting by shape lays across the sheet's longer side (Burin's choice, so
+/// a nest takes a moment rather than minutes).
+pub const SHAPE_CELLS: f64 = 200.0;
+
+/// The step a part gets when it may not turn: a full turn.
+pub const NO_TURN: f64 = 360.0;
+
+/// The rounding slack when a box is tried against the board's edge or against another box, in the board's unit of length.
+const HAIR: f64 = 1e-9;
+
 /// The sheet being filled: its size, and the outlines on it to keep clear of.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sheet {
@@ -39,6 +56,30 @@ struct Board {
     run: f64,
     depth: f64,
     taken: Vec<(P, P)>,
+}
+
+impl Board {
+    fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
+        // A box sits on the edge, or just past another one.
+        let mut rows: Vec<f64> = std::iter::once(0.0).chain(self.taken.iter().map(|t| t.1[1] + clear)).filter(|v| *v >= 0.0).collect();
+        rows.sort_by(f64::total_cmp);
+        rows.dedup();
+        for v in rows {
+            if v + depth > self.depth + HAIR {
+                break;
+            }
+            let beside: Vec<&(P, P)> =
+                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - HAIR && hi[1] + clear > v + HAIR).collect();
+            let mut u = 0.0;
+            while u + run <= self.run + HAIR {
+                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - HAIR && hi[0] + clear > u + HAIR) {
+                    Some((_, hi)) => u = hi[0] + clear,
+                    None => return Some([u, v]),
+                }
+            }
+        }
+        None
+    }
 }
 
 /// How a box on a sheet turns into one on its `Board`, and back.
@@ -89,155 +130,6 @@ impl Corner {
     }
 }
 
-impl Board {
-    fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
-        pub const HAIR: f64 = 1e-9;
-        // A box sits on the edge, or just past another one.
-        let mut rows: Vec<f64> = std::iter::once(0.0).chain(self.taken.iter().map(|t| t.1[1] + clear)).filter(|v| *v >= 0.0).collect();
-        rows.sort_by(f64::total_cmp);
-        rows.dedup();
-        for v in rows {
-            if v + depth > self.depth + HAIR {
-                break;
-            }
-            let beside: Vec<&(P, P)> =
-                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - HAIR && hi[1] + clear > v + HAIR).collect();
-            let mut u = 0.0;
-            while u + run <= self.run + HAIR {
-                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - HAIR && hi[0] + clear > u + HAIR) {
-                    Some((_, hi)) => u = hi[0] + clear,
-                    None => return Some([u, v]),
-                }
-            }
-        }
-        None
-    }
-}
-
-/// How far a point is from a segment.
-fn seg_dist(p: P, a: P, b: P) -> f64 {
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let l = dx * dx + dy * dy;
-    let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
-    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
-}
-
-/// Whether the cells `a` to `b` (past the last) of row `y` are all free.
-fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
-    let mut i = a;
-    while i < b {
-        let (w, bit) = (i / 64, i % 64);
-        let n = (64 - bit).min(b - i);
-        let mask = if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
-        if rows[y][w] & mask != 0 {
-            return false;
-        }
-        i += n;
-    }
-    true
-}
-
-/// Takes the cells `a` to `b` (past the last) of row `y`.
-fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
-    for i in a..b {
-        rows[y][i / 64] |= 1 << (i % 64);
-    }
-}
-
-/// A point of a part turned about `centre` by the angle whose sine and cosine are `(s, k)`, after
-/// being mirrored across `centre` if `flip`.
-pub fn turned(p: P, centre: P, flip: bool, (s, k): (f64, f64)) -> P {
-    let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
-    let (dx, dy) = (x - centre[0], p[1] - centre[1]);
-    [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
-}
-
-/// The middle of cell (`ix`, `iy`) of a grid of cells `cell` wide that starts at `origin`.
-fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
-    [origin[0] + (ix as f64 + 0.5) * cell, origin[1] + (iy as f64 + 0.5) * cell]
-}
-
-/// The step, between places tried in a box from `lo` to `hi`, at the nester's `resolution`:
-/// coarser only for a very big box.
-fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
-    let cells = ((hi[0] - lo[0]) / resolution) * ((hi[1] - lo[1]) / resolution);
-    resolution * (cells / 40_000.0).sqrt().max(1.0)
-}
-
-/// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
-/// from the boxes already `taken` in it, as the box's bottom left corner.
-fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
-    let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
-    let step = search_step(hl, hh, resolution);
-    let mut y = hl[1] + clear;
-    while y + gh + clear <= hh[1] + crate::geom::SAME {
-        let mut x = hl[0] + clear;
-        while x + gw + clear <= hh[0] + crate::geom::SAME {
-            let (lo, hi) = ([x, y], [x + gw, y + gh]);
-            let free =
-                taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
-            if free && box_fits_in(hole, lo, hi, clear) {
-                return Some([x, y]);
-            }
-            x += step;
-        }
-        y += step;
-    }
-    None
-}
-
-/// Puts the tallest parts first (the widest when the rows run up the sheet): `bounds` gives the
-/// box around a part.
-pub fn sort_tallest_first<T>(sized: &mut [T], along_x: bool, bounds: impl Fn(&T) -> (P, P)) {
-    sized.sort_by(|a, b| {
-        let height = |x: &T| {
-            let (lo, hi) = bounds(x);
-            if along_x {
-                hi[1] - lo[1]
-            } else {
-                hi[0] - lo[0]
-            }
-        };
-        height(b).total_cmp(&height(a))
-    });
-}
-
-/// Whether a box, grown by `clear` all round, lies wholly inside a hole: its corners are in, none
-/// of the hole's corners is in it, and no side of the hole crosses it.
-fn box_fits_in(hole: &Path, lo: P, hi: P, clear: f64) -> bool {
-    // A hair inside, so a box exactly touching the hole's side still counts as in.
-    let e = 1e-7;
-    let (a, b) = ([lo[0] - clear + e, lo[1] - clear + e], [hi[0] + clear - e, hi[1] + clear - e]);
-    let corners = [a, [b[0], a[1]], b, [a[0], b[1]]];
-    if !corners.iter().all(|c| geom::inside_even_odd(std::iter::once(hole), *c)) {
-        return false;
-    }
-    if hole.pts.iter().any(|p| p[0] > a[0] && p[0] < b[0] && p[1] > a[1] && p[1] < b[1]) {
-        return false;
-    }
-    let cross = |p: P, q: P, r: P, s: P| {
-        let d = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        let (d1, d2, d3, d4) = (d(r, s, p), d(r, s, q), d(p, q, r), d(p, q, s));
-        (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
-    };
-    let sides = [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[3]), (corners[3], corners[0])];
-    !hole.segments().any(|(p, q)| sides.iter().any(|(r, t)| cross(p, q, *r, *t)))
-}
-
-/// The most copies nesting fills the room left with.
-pub const MOST_FILL: usize = 1000;
-
-/// The nester's resolution at first, in millimetres, and its inches per millimetre.
-pub const RESOLUTION_MM: f64 = 0.5;
-pub const INCH_PER_MM: f64 = 0.03937007874;
-
-/// How many grid cells nesting by shape lays across the sheet's longer side (Burin's choice, so
-/// a nest takes a moment rather than minutes).
-pub const SHAPE_CELLS: f64 = 200.0;
-
-/// The step a part gets when it may not turn: a full turn.
-pub const NO_TURN: f64 = 360.0;
-
 /// The cells of a grid, a row of them being 64-bit words with a bit a cell, set where the cell is
 /// not free.
 type Rows = Vec<Vec<u64>>;
@@ -275,13 +167,6 @@ struct ShapeGrid {
     along_x: bool,
     from_right: bool,
     from_top: bool,
-}
-
-/// Takes the cells a way of lying needs, at a place.
-fn take_cells(sheets: &mut [Rows], ways: &[Way], (si, (w, ox, oy)): Place) {
-    for (y, a, b) in &ways[w].runs {
-        fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
-    }
 }
 
 impl ShapeGrid {
@@ -496,19 +381,6 @@ struct Placer {
     sheet: usize,
 }
 
-/// Where `Placer::lay` put a part.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Laid {
-    /// Its bottom left corner on the sheet, and the sheet: 0 for the one being filled, the others
-    /// new ones after it.
-    pub to: P,
-    pub on: usize,
-    /// It fits across the sheet, give or take a hair.
-    fits: bool,
-    /// It fits across the sheet exactly, so it counts as placed.
-    pub whole: bool,
-}
-
 impl Placer {
     fn new(sheet: &Sheet, set: &Settings) -> Placer {
         let corner = Corner::new(sheet.w, sheet.h, set.border, (set.from_right, set.from_top), set.along_x);
@@ -577,6 +449,19 @@ impl Placer {
     }
 }
 
+/// Where `Placer::lay` put a part.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Laid {
+    /// Its bottom left corner on the sheet, and the sheet: 0 for the one being filled, the others
+    /// new ones after it.
+    pub to: P,
+    pub on: usize,
+    /// It fits across the sheet, give or take a hair.
+    fits: bool,
+    /// It fits across the sheet exactly, so it counts as placed.
+    pub whole: bool,
+}
+
 /// A part nested by its true shape.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Shape {
@@ -618,6 +503,76 @@ pub struct ByShape {
     pub left_out: usize,
     /// How many sheets are used.
     pub sheets: usize,
+}
+
+/// A part nested by the box around it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct BoxPart {
+    pub lo: P,
+    pub hi: P,
+    /// Copies of it fill the room left.
+    pub fills: bool,
+}
+
+/// A copy that fills the room left in the rows: of which part, its bottom left corner, its sheet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RowCopy {
+    pub part: usize,
+    pub to: P,
+    pub sheet: usize,
+}
+
+/// What nesting in rows found.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InRows {
+    /// Where each part goes, in the order given.
+    pub laid: Vec<Laid>,
+    /// The copies that fill the room left, in the order they are made.
+    pub copies: Vec<RowCopy>,
+    /// The rows run past the sheet's far side.
+    pub over: bool,
+}
+
+/// A part that went into a hole of another: which of the parts given, its host as a place in
+/// `Hosting::order`, and its bottom left corner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Guest {
+    pub part: usize,
+    pub host: usize,
+    pub at: P,
+}
+
+/// What part in part found.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Hosting {
+    /// The parts left to lay out, tallest first.
+    pub order: Vec<usize>,
+    /// The parts in holes, in the order they went in.
+    pub guests: Vec<Guest>,
+}
+
+/// A point of a part turned about `centre` by the angle whose sine and cosine are `(s, k)`, after
+/// being mirrored across `centre` if `flip`.
+pub fn turned(p: P, centre: P, flip: bool, (s, k): (f64, f64)) -> P {
+    let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
+    let (dx, dy) = (x - centre[0], p[1] - centre[1]);
+    [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
+}
+
+/// Puts the tallest parts first (the widest when the rows run up the sheet): `bounds` gives the
+/// box around a part.
+pub fn sort_tallest_first<T>(sized: &mut [T], along_x: bool, bounds: impl Fn(&T) -> (P, P)) {
+    sized.sort_by(|a, b| {
+        let height = |x: &T| {
+            let (lo, hi) = bounds(x);
+            if along_x {
+                hi[1] - lo[1]
+            } else {
+                hi[0] - lo[0]
+            }
+        };
+        height(b).total_cmp(&height(a))
+    });
 }
 
 /// Nests by true shape. The sheet (or the `outline` to nest in) and each part are drawn on a grid
@@ -668,34 +623,6 @@ pub fn by_shape(parts: &[Shape], sheet: &Sheet, outline: Option<&Path>, set: &Se
     }
     out.sheets = sheets.len();
     out
-}
-
-/// A part nested by the box around it.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct BoxPart {
-    pub lo: P,
-    pub hi: P,
-    /// Copies of it fill the room left.
-    pub fills: bool,
-}
-
-/// A copy that fills the room left in the rows: of which part, its bottom left corner, its sheet.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RowCopy {
-    pub part: usize,
-    pub to: P,
-    pub sheet: usize,
-}
-
-/// What nesting in rows found.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct InRows {
-    /// Where each part goes, in the order given.
-    pub laid: Vec<Laid>,
-    /// The copies that fill the room left, in the order they are made.
-    pub copies: Vec<RowCopy>,
-    /// The rows run past the sheet's far side.
-    pub over: bool,
 }
 
 /// Lays the parts out in rows from the chosen corner, in the order given, around what's on the
@@ -772,24 +699,6 @@ pub fn holes_among(closed: Vec<Path>) -> Vec<Path> {
         return Vec::new();
     };
     closed.into_iter().filter(|p| size(p) < outer).collect()
-}
-
-/// A part that went into a hole of another: which of the parts given, its host as a place in
-/// `Hosting::order`, and its bottom left corner.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Guest {
-    pub part: usize,
-    pub host: usize,
-    pub at: P,
-}
-
-/// What part in part found.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Hosting {
-    /// The parts left to lay out, tallest first.
-    pub order: Vec<usize>,
-    /// The parts in holes, in the order they went in.
-    pub guests: Vec<Guest>,
 }
 
 /// Part in part: smaller parts go into the holes of bigger ones first, where they stay as their
@@ -887,6 +796,99 @@ pub fn in_outline(parts: &[BoxPart], outline: &Path, set: &Settings) -> Option<V
         out.push((i, places));
     }
     Some(out)
+}
+
+/// How far a point is from a segment.
+fn seg_dist(p: P, a: P, b: P) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l = dx * dx + dy * dy;
+    let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
+    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+}
+
+/// Whether the cells `a` to `b` (past the last) of row `y` are all free.
+fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
+    let mut i = a;
+    while i < b {
+        let (w, bit) = (i / 64, i % 64);
+        let n = (64 - bit).min(b - i);
+        let mask = if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
+        if rows[y][w] & mask != 0 {
+            return false;
+        }
+        i += n;
+    }
+    true
+}
+
+/// Takes the cells `a` to `b` (past the last) of row `y`.
+fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
+    for i in a..b {
+        rows[y][i / 64] |= 1 << (i % 64);
+    }
+}
+
+/// The middle of cell (`ix`, `iy`) of a grid of cells `cell` wide that starts at `origin`.
+fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
+    [origin[0] + (ix as f64 + 0.5) * cell, origin[1] + (iy as f64 + 0.5) * cell]
+}
+
+/// The step, between places tried in a box from `lo` to `hi`, at the nester's `resolution`:
+/// coarser only for a very big box.
+fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
+    let cells = ((hi[0] - lo[0]) / resolution) * ((hi[1] - lo[1]) / resolution);
+    resolution * (cells / 40_000.0).sqrt().max(1.0)
+}
+
+/// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
+/// from the boxes already `taken` in it, as the box's bottom left corner.
+fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
+    let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
+    let step = search_step(hl, hh, resolution);
+    let mut y = hl[1] + clear;
+    while y + gh + clear <= hh[1] + crate::geom::SAME {
+        let mut x = hl[0] + clear;
+        while x + gw + clear <= hh[0] + crate::geom::SAME {
+            let (lo, hi) = ([x, y], [x + gw, y + gh]);
+            let free =
+                taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
+            if free && box_fits_in(hole, lo, hi, clear) {
+                return Some([x, y]);
+            }
+            x += step;
+        }
+        y += step;
+    }
+    None
+}
+
+/// Whether a box, grown by `clear` all round, lies wholly inside a hole: its corners are in, none
+/// of the hole's corners is in it, and no side of the hole crosses it.
+fn box_fits_in(hole: &Path, lo: P, hi: P, clear: f64) -> bool {
+    // A hair inside, so a box exactly touching the hole's side still counts as in.
+    let e = 1e-7;
+    let (a, b) = ([lo[0] - clear + e, lo[1] - clear + e], [hi[0] + clear - e, hi[1] + clear - e]);
+    let corners = [a, [b[0], a[1]], b, [a[0], b[1]]];
+    if !corners.iter().all(|c| geom::inside_even_odd(std::iter::once(hole), *c)) {
+        return false;
+    }
+    if hole.pts.iter().any(|p| p[0] > a[0] && p[0] < b[0] && p[1] > a[1] && p[1] < b[1]) {
+        return false;
+    }
+    let cross = |p: P, q: P, r: P, s: P| {
+        let d = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        let (d1, d2, d3, d4) = (d(r, s, p), d(r, s, q), d(p, q, r), d(p, q, s));
+        (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
+    };
+    let sides = [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[3]), (corners[3], corners[0])];
+    !hole.segments().any(|(p, q)| sides.iter().any(|(r, t)| cross(p, q, *r, *t)))
+}
+
+/// Takes the cells a way of lying needs, at a place.
+fn take_cells(sheets: &mut [Rows], ways: &[Way], (si, (w, ox, oy)): Place) {
+    for (y, a, b) in &ways[w].runs {
+        fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
+    }
 }
 
 #[cfg(test)]
