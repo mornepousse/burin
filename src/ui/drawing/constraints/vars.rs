@@ -49,26 +49,22 @@ impl Vars {
         self.pts[i][0] += d[0] * self.free[i];
         self.pts[i][1] += d[1] * self.free[i];
     }
-}
 
-pub(super) fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixed: bool) -> Vars {
-    let mut x = Vars { pts: Vec::new(), free: Vec::new(), index: HashMap::new(), radius: HashMap::new(), arc_ends: Vec::new() };
-    let mut involved: Vec<u64> = rules.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
-    involved.sort_unstable();
-    involved.dedup();
-    for id in involved {
-        let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { continue };
+    /// Takes in one shape under a rule: its centre and radius, or its points, each free to move unless pinned.
+    fn add_shape(&mut self, v: &Vector, pins: &Pins) {
+        let x = self;
+        let id = v.id;
         let pinned = pins.vectors.contains(&id);
         match body_of(v) {
             Body::Round => {
-                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
+                let Some((c, r)) = as_circle(&v.paths[0]) else { return };
                 x.index.insert((id, CENTRE, 0), x.pts.len());
                 x.pts.push(c);
                 x.free.push(if pinned { 0.0 } else { 1.0 });
                 x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
             }
             Body::Arc => {
-                let Some((c, r)) = arc_fit(v) else { continue };
+                let Some((c, r)) = arc_fit(v) else { return };
                 x.index.insert((id, CENTRE, 0), x.pts.len());
                 x.pts.push(c);
                 x.free.push(if pinned { 0.0 } else { 1.0 });
@@ -101,6 +97,17 @@ pub(super) fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixe
                 }
             }
         }
+    }
+}
+
+pub(super) fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixed: bool) -> Vars {
+    let mut x = Vars { pts: Vec::new(), free: Vec::new(), index: HashMap::new(), radius: HashMap::new(), arc_ends: Vec::new() };
+    let mut involved: Vec<u64> = rules.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
+    involved.sort_unstable();
+    involved.dedup();
+    for id in involved {
+        let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { continue };
+        x.add_shape(v, pins);
     }
     for c in rules.iter().filter(|c| c.kind == Kind::Fixed) {
         if let Some(p) = x.point(c.items[0]) {
