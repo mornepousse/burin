@@ -7,7 +7,7 @@
 
 use super::*;
 
-const FIXTURES: [&str; 1] = [include_str!("fixtures/squares.txt")];
+const FIXTURES: [&str; 2] = [include_str!("fixtures/squares.txt"), include_str!("fixtures/shops.txt")];
 
 pub(super) struct Published {
     pub(super) kind: CodeKind,
@@ -66,7 +66,7 @@ fn codes_are_those_of_another_generator() {
 fn every_kind_is_checked_against_another_program() {
     let published = published();
     // Read back by a QR code reader in the tests of the squares.
-    for kind in CodeKind::ALL.into_iter().filter(|k| !k.is_bars() && *k != CodeKind::Qr) {
+    for kind in CodeKind::ALL.into_iter().filter(|k| *k != CodeKind::Qr && k.family() != CodeFamily::Industry) {
         let checked = published.iter().filter(|p| p.kind == kind).count();
         assert!(checked >= 2, "{kind:?}: {checked}");
     }

@@ -3,13 +3,13 @@
 use super::{CodeError, CodeKind};
 
 /// The check digit of these: counted from the last, every other one three times.
-pub(super) fn check_digit(digits: &[u8]) -> u8 {
+pub(in crate::codes) fn check_digit(digits: &[u8]) -> u8 {
     let sum: u32 = digits.iter().rev().enumerate().map(|(k, d)| *d as u32 * if k % 2 == 0 { 3 } else { 1 }).sum();
     ((10 - sum % 10) % 10) as u8
 }
 
 /// The digits with their check digit: added when it is left out, checked when it is there.
-pub(super) fn with_check_digit(kind: CodeKind, digits: Vec<u8>, with_check: usize) -> Result<Vec<u8>, CodeError> {
+pub(in crate::codes) fn with_check_digit(kind: CodeKind, digits: Vec<u8>, with_check: usize) -> Result<Vec<u8>, CodeError> {
     if digits.len() == with_check {
         let (found, right) = (digits[with_check - 1], check_digit(&digits[..with_check - 1]));
         if found != right {

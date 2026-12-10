@@ -19,9 +19,27 @@ pub enum CodeKind {
     MaxiCode,
     HanXin,
     DotCode,
+    Gs1Qr,
+    Gs1DataMatrix,
+    Gs1DotCode,
     Ean13,
     Ean8,
     UpcA,
+    UpcE,
+    Ean2,
+    Ean5,
+    Isbn,
+    Issn,
+    Ismn,
+    Gs1_128,
+    Sscc,
+    Itf14,
+    DataBar,
+    DataBarStacked,
+    DataBarStackedOmni,
+    DataBarLimited,
+    DataBarExpanded,
+    DataBarExpandedStacked,
     Code128,
     Code39,
     Itf,
@@ -42,7 +60,7 @@ pub enum CodeShape {
 
 impl CodeKind {
     /// Every kind, those of a family together.
-    pub const ALL: [CodeKind; 18] = [
+    pub const ALL: [CodeKind; 36] = [
         CodeKind::Qr,
         CodeKind::MicroQr,
         CodeKind::RectQr,
@@ -55,9 +73,27 @@ impl CodeKind {
         CodeKind::MaxiCode,
         CodeKind::HanXin,
         CodeKind::DotCode,
+        CodeKind::Gs1Qr,
+        CodeKind::Gs1DataMatrix,
+        CodeKind::Gs1DotCode,
         CodeKind::Ean13,
         CodeKind::Ean8,
         CodeKind::UpcA,
+        CodeKind::UpcE,
+        CodeKind::Ean2,
+        CodeKind::Ean5,
+        CodeKind::Isbn,
+        CodeKind::Issn,
+        CodeKind::Ismn,
+        CodeKind::Gs1_128,
+        CodeKind::Sscc,
+        CodeKind::Itf14,
+        CodeKind::DataBar,
+        CodeKind::DataBarStacked,
+        CodeKind::DataBarStackedOmni,
+        CodeKind::DataBarLimited,
+        CodeKind::DataBarExpanded,
+        CodeKind::DataBarExpandedStacked,
         CodeKind::Code128,
         CodeKind::Code39,
         CodeKind::Itf,
@@ -105,7 +141,7 @@ impl CodeKind {
     /// Whether the code says how much of it can be spoiled: the others have no choice.
     pub fn correction_is_a_choice(self) -> bool {
         use CodeKind::*;
-        matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin)
+        matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin | Gs1Qr)
     }
 
     /// The empty room a reader needs around the code, in modules: left, right, below and above.

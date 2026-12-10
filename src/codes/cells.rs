@@ -41,6 +41,13 @@ impl Cells {
         Cells::new(self.columns + left + right, self.rows() + below + above, |c, r| inside(c, r) && self.is_dark(c - left, r - above))
     }
 
+    /// With another code's one row on its right, after a gap.
+    pub(super) fn beside(&self, gap: usize, other: &Cells) -> Cells {
+        let start = self.columns + gap;
+        let dark = |c: usize| if c < start { c < self.columns && self.is_dark(c, 0) } else { other.is_dark(c - start, 0) };
+        Cells::new(start + other.columns, 1, |c, _| dark(c))
+    }
+
     /// Dark for light.
     pub(super) fn inverted(&self) -> Cells {
         Cells { columns: self.columns, dark: self.dark.iter().map(|d| !d).collect() }

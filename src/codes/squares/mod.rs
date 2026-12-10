@@ -1,6 +1,7 @@
 //! The codes that aren't bars: squares, dots and hexagons.
 
 use super::drawing::Drawing;
+use super::encoder::Made;
 use super::{CodeError, CodeKind, CodeOptions};
 
 mod aztec;
@@ -12,8 +13,10 @@ mod pdf417;
 mod qr;
 mod small_qr;
 
+pub(super) use qr::goods as goods_qr;
+
 /// The code, and its text.
-pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Result<(Drawing, String), CodeError> {
+pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Made {
     let drawing = match kind {
         CodeKind::MicroQr => small_qr::micro(text, options)?,
         CodeKind::RectQr => small_qr::rectangular(text, options)?,

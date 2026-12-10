@@ -1,9 +1,13 @@
 //! What comes out of the `anyd` crate, in Burin's own types.
 
 use super::cells::Cells;
+use super::drawing::Drawing;
 use super::{CodeError, CodeKind};
 use anyd::output::Encoding;
 use anyd::traits::Encode;
+
+/// A code, and what is written under it for people.
+pub(super) type Made = Result<(Drawing, String), CodeError>;
 
 /// The squares, or the one row of bars, of what the crate was asked to build.
 pub(super) fn cells(kind: CodeKind, encoder: impl Encode, built: anyd::Result<anyd::Symbol>) -> Result<Cells, CodeError> {

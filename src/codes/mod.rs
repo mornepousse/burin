@@ -27,6 +27,7 @@ mod encoder;
 mod hexagons;
 mod outline;
 mod rows;
+mod shops;
 mod squares;
 mod symbol;
 #[cfg(test)]

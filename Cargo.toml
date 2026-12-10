@@ -25,7 +25,7 @@ miniz_oxide = "0.8"
 qrcodegen = "1.8"
 datamatrix = "0.3"
 # The patterns of the other kinds of codes. Pinned: the tests know this version's patterns.
-anyd = { version = "=0.3.1", default-features = false, features = ["alloc", "encode", "pdf417", "aztec", "microqr", "rmqr", "maxicode", "hanxin", "dotcode"] }
+anyd = { version = "=0.3.1", default-features = false, features = ["alloc", "encode", "pdf417", "aztec", "microqr", "rmqr", "maxicode", "hanxin", "dotcode", "datamatrix", "ean", "code128", "databar"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal", "wayland", "pollster"] }

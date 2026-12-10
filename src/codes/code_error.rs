@@ -27,6 +27,12 @@ pub enum CodeError {
         least: u32,
         most: u32,
     },
+    /// Data for goods that doesn't say what each piece is.
+    Gs1Form,
+    /// A number in brackets that names no kind of data.
+    Gs1Unknown(String),
+    /// A piece of data of the wrong length, or letters where there must be digits.
+    Gs1Value(String),
     /// Digits two by two, with one left over.
     OddDigits,
     /// A size that is no size.
@@ -52,6 +58,9 @@ impl CodeError {
             CodeError::CheckDigit { right, found } => tf!("The last digit, which checks the others, should be {}, not {}.", right, found),
             CodeError::Form(kind) => tf!("{}: {}", kind.name(), kind.accepts()),
             CodeError::Range { kind, least, most } => tf!("{} takes a number from {} to {}.", kind.name(), least, most),
+            CodeError::Gs1Form => tr("Put the number of each piece of data in brackets before it: (01)09501101530003(10)ABC.").into(),
+            CodeError::Gs1Unknown(ai) => tf!("({}) is no kind of data the GS1 standard knows.", ai),
+            CodeError::Gs1Value(ai) => tf!("What follows ({}) is too short, too long, or has letters where digits go.", ai),
             CodeError::OddDigits => tr("ITF takes an even number of digits: put a 0 in front.").into(),
             CodeError::Size => tr("The code's size must be more than 0.").into(),
         }

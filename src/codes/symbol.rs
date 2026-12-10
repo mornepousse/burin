@@ -1,7 +1,8 @@
 //! A text made into a code: its dark and light squares, its bars or its dots.
 
 use super::drawing::Drawing;
-use super::{bars, dots, hexagons, rows, squares, CodeError, CodeKind, CodeLook, CodeOptions, CodeShape, CodeShapes, CodeSize};
+use super::{bars, dots, hexagons, rows, shops, squares};
+use super::{CodeError, CodeFamily, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize};
 use crate::geom::FARTHEST;
 
 /// Far longer than the largest code holds: not worth reading.
@@ -23,9 +24,10 @@ impl Symbol {
         if text.len() > MOST_BYTES {
             return Err(CodeError::TooLong);
         }
-        let (drawing, readable) = match kind.shape() {
-            CodeShape::Bars => bars::encoded(kind, text, options)?,
-            _ => squares::encoded(kind, text, options)?,
+        let (drawing, readable) = match kind.family() {
+            CodeFamily::Square => squares::encoded(kind, text, options)?,
+            CodeFamily::Shop => shops::encoded(kind, text, options)?,
+            _ => bars::encoded(kind, text, options)?,
         };
         Ok(Symbol { kind, drawing, readable })
     }

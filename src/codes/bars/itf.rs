@@ -19,7 +19,7 @@ const WIDE: [[u8; 5]; 10] = [
 /// How many times as wide as a thin bar a wide one is.
 const WIDE_BAR: u8 = 3;
 
-pub(super) fn widths(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeError> {
+pub(super) fn coded(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeError> {
     let mut all = digits(CodeKind::Itf, text)?;
     if check {
         all.push(check_digit(&all));
@@ -27,6 +27,11 @@ pub(super) fn widths(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeE
     if all.len() % 2 == 1 {
         return Err(CodeError::OddDigits);
     }
+    Ok((widths(&all), written(&all)))
+}
+
+/// The bars of an even number of digits.
+pub(in crate::codes) fn widths(all: &[u8]) -> Vec<u8> {
     let width = |wide: u8| if wide == 1 { WIDE_BAR } else { 1 };
     let mut widths = vec![1; 4];
     for pair in all.chunks(2) {
@@ -34,5 +39,5 @@ pub(super) fn widths(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeE
         widths.extend(bars.iter().zip(gaps).flat_map(|(bar, gap)| [width(*bar), width(gap)]));
     }
     widths.extend([WIDE_BAR, 1, 1]);
-    Ok((widths, written(&all)))
+    widths
 }
