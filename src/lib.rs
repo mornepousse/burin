@@ -14,7 +14,7 @@ pub mod export;
 pub mod fit;
 pub mod fonts;
 pub mod formula;
-pub mod fr;
+mod fr;
 pub mod geom;
 pub mod import;
 pub mod model3d;

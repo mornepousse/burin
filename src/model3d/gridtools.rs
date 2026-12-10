@@ -9,17 +9,17 @@ use std::sync::Arc;
 
 /// The form starts at a scale of 0.1 and no smoothing; the
 /// scale goes from 1% to 50% (`slider / 100 × 0.49 + 0.01`).
-pub const EMBOSS_SCALE: f64 = 0.1;
+const EMBOSS_SCALE: f64 = 0.1;
 pub const EMBOSS_SCALE_LEAST: f64 = 0.01;
 pub const EMBOSS_SCALE_MOST: f64 = 0.5;
 /// The smoothness picks between four grids a third apart.
-pub const EMBOSS_SMOOTH_STEP: f64 = 1.0 / 3.0;
+const EMBOSS_SMOOTH_STEP: f64 = 1.0 / 3.0;
 /// Each smoother grid is the one before averaged over 7 by 7 cells, all weighing the same
 ///.
-pub const EMBOSS_BOX: usize = 7;
+const EMBOSS_BOX: usize = 7;
 /// A surface's slope is taken across 2.001 cells, one less for each missing neighbour
 ///.
-pub const EMBOSS_SPAN: f64 = 2.001;
+const EMBOSS_SPAN: f64 = 2.001;
 
 /// The texture's settings are percentages of the tile (100). Spacing may go down to
 /// -99.9%, the tiles then overlapping, and up to 100%; the shift of every other row
@@ -28,10 +28,10 @@ pub const TEXTURE_SPACING_LEAST: f64 = -99.9;
 pub const TEXTURE_MOST: f64 = 100.0;
 /// Burin's own limit: how many overlapping tiles one place looks at each way, so a spacing near
 /// -99.9% (a thousand tiles over each other) stays quick.
-pub const TEXTURE_MOST_OVERLAP: i64 = 16;
+const TEXTURE_MOST_OVERLAP: i64 = 16;
 
 /// The profile is sampled every cell divided by this.
-pub const TURN_SAMPLES_PER_CELL: f64 = 3.0;
+const TURN_SAMPLES_PER_CELL: f64 = 3.0;
 
 /// The largest draft angle worked out.
 pub const DRAFT_MOST: f64 = 65.0;
@@ -39,13 +39,13 @@ pub const DRAFT_MOST: f64 = 65.0;
 pub const DRAFT_REACH: f64 = 1.01;
 
 /// What's left over must be more than this for one more slice.
-pub const SLICE_LEFT_OVER: f64 = 1e-5;
+const SLICE_LEFT_OVER: f64 = 1e-5;
 
 /// A model isn't cut in more slices than this.
 pub const MOST_SLICES: usize = 200;
 
 /// How far the softening reaches, in model cells. **Estimated.**
-pub const SMOOTH_REACH: usize = 3;
+const SMOOTH_REACH: usize = 3;
 
 /// The Emboss form: the height as a share of the model's, and how much the detail is smoothed.
 #[derive(Clone, Copy, Debug, PartialEq)]

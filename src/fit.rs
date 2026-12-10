@@ -19,7 +19,7 @@ pub enum FitKind {
 /// Where a line turns sharply: the indexes of points where its way changes by more than
 /// `most_degrees`, judged over a stretch a little longer than the tolerance either side, so a
 /// traced picture's tiny steps don't count.
-pub fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Vec<usize> {
+pub(crate) fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Vec<usize> {
     let n = pts.len();
     let reach = (tol * 3.0).max(crate::geom::SAME);
     let step_back = |i: usize| -> Option<P> {
@@ -125,7 +125,7 @@ pub fn fitted_with(path: &Path, tol: f64, kind: FitKind, corners: Option<f64>) -
 }
 
 /// The same shape, smooth, kept within about `tol` of where it was.
-pub fn fitted(path: &Path, tol: f64) -> Path {
+fn fitted(path: &Path, tol: f64) -> Path {
     let mut pts = path.pts.clone();
     if path.closed && pts.len() > 3 && pts.first() == pts.last() {
         pts.pop();

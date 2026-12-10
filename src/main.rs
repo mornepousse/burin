@@ -14,10 +14,10 @@ use burin::{
 /// own `cfg(test)` is off while the program's tests run, so the guard has to live on this side: without
 /// it the test monkeys put real "open file" and "choose folder" windows on the screen.
 mod platform {
-    pub use burin::platform::*;
+    pub(crate) use burin::platform::*;
 
     #[cfg(test)]
-    pub use quiet::FileDialog;
+    pub(crate) use quiet::FileDialog;
 
     #[cfg(test)]
     mod quiet {
@@ -25,31 +25,31 @@ mod platform {
 
         /// Every pick answers "nothing chosen" and no window is shown.
         #[derive(Default)]
-        pub struct FileDialog;
+        pub(crate) struct FileDialog;
 
         impl FileDialog {
-            pub fn new() -> Self {
+            pub(crate) fn new() -> Self {
                 FileDialog
             }
-            pub fn add_filter(self, _name: impl Into<String>, _extensions: &[impl ToString]) -> Self {
+            pub(crate) fn add_filter(self, _name: impl Into<String>, _extensions: &[impl ToString]) -> Self {
                 self
             }
-            pub fn set_file_name(self, _name: impl Into<String>) -> Self {
+            pub(crate) fn set_file_name(self, _name: impl Into<String>) -> Self {
                 self
             }
-            pub fn set_directory(self, _dir: impl AsRef<Path>) -> Self {
+            pub(crate) fn set_directory(self, _dir: impl AsRef<Path>) -> Self {
                 self
             }
-            pub fn pick_file(self) -> Option<PathBuf> {
+            pub(crate) fn pick_file(self) -> Option<PathBuf> {
                 None
             }
-            pub fn pick_files(self) -> Option<Vec<PathBuf>> {
+            pub(crate) fn pick_files(self) -> Option<Vec<PathBuf>> {
                 None
             }
-            pub fn pick_folder(self) -> Option<PathBuf> {
+            pub(crate) fn pick_folder(self) -> Option<PathBuf> {
                 None
             }
-            pub fn save_file(self) -> Option<PathBuf> {
+            pub(crate) fn save_file(self) -> Option<PathBuf> {
                 None
             }
         }
@@ -63,7 +63,7 @@ mod ui;
 const NARROWEST: f32 = 1300.0;
 
 /// The language of the whole program; in tests, of the test's own thread, as tests run side by side.
-pub fn set_language(lang: i18n::Lang) {
+fn set_language(lang: i18n::Lang) {
     if cfg!(test) {
         i18n::set_language_here(lang);
     } else {
@@ -71,7 +71,7 @@ pub fn set_language(lang: i18n::Lang) {
     }
 }
 
-pub(crate) fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
+fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Result<(), String> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty() && !platform::WEB) {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }

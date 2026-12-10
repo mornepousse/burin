@@ -383,7 +383,7 @@ pub fn from_points(points: &[P], closed: bool) -> Vec<Anchor> {
 }
 
 /// A point on the cubic from `p` to `q` with controls `c1`, `c2`.
-pub fn at(p: P, c1: P, c2: P, q: P, t: f64) -> P {
+fn at(p: P, c1: P, c2: P, q: P, t: f64) -> P {
     let s = 1.0 - t;
     let (a, b, c, d) = (s * s * s, 3.0 * s * s * t, 3.0 * s * t * t, t * t * t);
     [a * p[0] + b * c1[0] + c * c2[0] + d * q[0], a * p[1] + b * c1[1] + c * c2[1] + d * q[1]]

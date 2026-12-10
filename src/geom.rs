@@ -20,7 +20,7 @@ pub const NEAR: f64 = 1e-6;
 /// What a length that may be zero is kept above to divide by it.
 pub const NIL: f64 = 1e-12;
 /// No unit: the share of a size, or of a place from 0 to 1 along a piece, that rounding may leave.
-pub const ROUNDING: f64 = 1e-9;
+pub(crate) const ROUNDING: f64 = 1e-9;
 
 /// The side, in cells, of the square blocks a distance field is worked out by.
 const BLOCK: usize = 8;
@@ -133,7 +133,7 @@ impl Field {
         Some(Field { x0, y0, cell, nx, ny, d })
     }
 
-    pub fn at(&self, ix: usize, iy: usize) -> f32 {
+    fn at(&self, ix: usize, iy: usize) -> f32 {
         self.d[iy * self.nx + ix]
     }
 
@@ -381,7 +381,7 @@ pub fn polyline_length(pts: &[P]) -> f64 {
 }
 
 /// The same for points that come one at a time, out of a list that holds more than points.
-pub fn length_through(pts: impl IntoIterator<Item = P>) -> f64 {
+pub(crate) fn length_through(pts: impl IntoIterator<Item = P>) -> f64 {
     let mut pts = pts.into_iter().fuse();
     let mut from = pts.next().unwrap_or_default();
     pts.map(|to| {
@@ -428,7 +428,7 @@ pub fn signed_area(pts: &[P]) -> f64 {
 }
 
 /// The middle of a line's area, or of its box if it has none.
-pub fn centroid(path: &Path) -> Option<P> {
+fn centroid(path: &Path) -> Option<P> {
     let (lo, hi) = bbox(std::slice::from_ref(path))?;
     let n = path.pts.len();
     let (mut area, mut x, mut y) = (0.0, 0.0, 0.0);
@@ -568,7 +568,7 @@ pub fn lerp(a: P, b: P, t: f64) -> P {
 }
 
 /// Removes points that lie within `tol` of the straight line between their neighbours.
-pub fn simplify_loop(pts: &[P], tol: f64) -> Vec<P> {
+pub(crate) fn simplify_loop(pts: &[P], tol: f64) -> Vec<P> {
     let tol2 = tol * tol;
     let mut out: Vec<P> = Vec::with_capacity(pts.len());
     for (i, p) in pts.iter().enumerate() {
@@ -625,7 +625,7 @@ pub fn arc_sag(metric: bool) -> f64 {
 /// The points between two ends of a bowed side, its steps straying no more than `sag` from the
 /// arc (`arc_sag` of the job's unit). A bulge is the tangent of a quarter of the angle the side
 /// turns through, positive turning anticlockwise.
-pub fn bow_points(a: P, b: P, bulge: f64, sag: f64) -> Vec<P> {
+pub(crate) fn bow_points(a: P, b: P, bulge: f64, sag: f64) -> Vec<P> {
     let chord = (b[0] - a[0]).hypot(b[1] - a[1]);
     if bulge.abs() < SAME || chord < NIL {
         return Vec::new();
@@ -653,7 +653,7 @@ pub fn bow_points(a: P, b: P, bulge: f64, sag: f64) -> Vec<P> {
 }
 
 /// Turns the bowed sides of a polyline into curves of small straight steps, within `sag` of them.
-pub fn unbow(pts: &[P], bulges: &[f64], closed: bool, sag: f64) -> Vec<P> {
+pub(crate) fn unbow(pts: &[P], bulges: &[f64], closed: bool, sag: f64) -> Vec<P> {
     let n = pts.len();
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
@@ -668,7 +668,7 @@ pub fn unbow(pts: &[P], bulges: &[f64], closed: bool, sag: f64) -> Vec<P> {
 }
 
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
-pub fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
+pub(crate) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
     let (mut flags, mut degree) = (0i64, 3usize);
     let (mut knots, mut weights, mut control, mut fit) = (Vec::new(), Vec::new(), Vec::<P>::new(), Vec::<P>::new());
@@ -954,7 +954,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
 }
 
 /// Points round a circle from `from` to `to` (both on it), the way that passes `through`.
-pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
+pub(crate) fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
     let tau = std::f64::consts::TAU;
     let angle = |p: P| (p[1] - centre[1]).atan2(p[0] - centre[0]);
     let (a0, a1, am) = (angle(from), angle(to), angle(through));

@@ -12,8 +12,8 @@ use crate::model3d::relief::Grid;
 
 // ----- Extrude and Weave -----
 
-pub const WEAVE_UNDER: f64 = 0.7;
-pub const WEAVE_OVER: f64 = 1.3;
+const WEAVE_UNDER: f64 = 0.7;
+const WEAVE_OVER: f64 = 1.3;
 
 /// A component used as a cross section is sampled at half the model's resolution
 /// (resolution × 0.5).
@@ -123,11 +123,11 @@ impl Default for ExtrudeForm {
 /// along the rail and its width across it.
 #[derive(Clone, Debug)]
 pub struct Piece {
-    pub grid: Grid,
-    pub x0: f64,
-    pub y0: f64,
+    grid: Grid,
+    x0: f64,
+    y0: f64,
     pub length: f64,
-    pub width: f64,
+    width: f64,
 }
 
 impl Piece {
@@ -156,7 +156,7 @@ impl Piece {
     }
 
     /// The height at a distance along the rail (of `total`) and an offset across it.
-    pub fn height_at(&self, at: f64, off: f64, total: f64, form: &ExtrudeForm) -> f64 {
+    fn height_at(&self, at: f64, off: f64, total: f64, form: &ExtrudeForm) -> f64 {
         let v = off + self.width / 2.0;
         if !(0.0..=self.width).contains(&v) {
             return 0.0;
@@ -196,7 +196,7 @@ impl Piece {
 
 /// A cross section as heights across its own chord: `(share across, height)` pairs in order,
 /// and the chord's length. It hangs on the side most of it stands on.
-pub fn section_profile(path: &Path) -> Option<(Vec<(f64, f64)>, f64)> {
+fn section_profile(path: &Path) -> Option<(Vec<(f64, f64)>, f64)> {
     let (&a, &b) = (path.pts.first()?, path.pts.last()?);
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let chord = dx.hypot(dy);
@@ -322,7 +322,7 @@ pub fn sweep_grid(rail_a: &Path, rail_b: &Path, sections: &[Path], form: &SweepF
 /// For each rail, the places along it (as distances) where it crosses a rail, and whether it goes
 /// over there. Walking the rails in order, the crossings met alternate over and under; a crossing
 /// met the second time takes the other.
-pub fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
+fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
     let rs: Vec<Rail> = rails.iter().map(Rail::new).collect();
     // Every crossing: (rail, distance along it, other rail, distance along that).
     let mut found: Vec<(usize, f64, usize, f64)> = Vec::new();
@@ -382,7 +382,7 @@ pub fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
 /// otherwise the shape rounds the outside of a corner. With weaving, each rail is raised where it
 /// goes over a crossing and lowered where it goes under, easing in over the section's width.
 #[cfg(test)]
-pub fn extrude_grid(rails: &[Path], sections: &[Path], form: &ExtrudeForm, like: &Grid) -> Option<Grid> {
+fn extrude_grid(rails: &[Path], sections: &[Path], form: &ExtrudeForm, like: &Grid) -> Option<Grid> {
     extrude_with(rails, sections, None, form, like)
 }
 

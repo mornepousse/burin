@@ -238,7 +238,7 @@ pub fn round_corner(pts: &[P], closed: bool, i: usize, radius: f64) -> Option<(V
 }
 
 /// Where segments a-b and c-d cross, each reaching `slack` of its length past its ends.
-pub fn crossing_with_slack(a: P, b: P, c: P, d: P, slack: f64) -> Option<P> {
+fn crossing_with_slack(a: P, b: P, c: P, d: P, slack: f64) -> Option<P> {
     let r = [b[0] - a[0], b[1] - a[1]];
     let q = [d[0] - c[0], d[1] - c[1]];
     let den = r[0] * q[1] - r[1] * q[0];

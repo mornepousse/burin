@@ -76,7 +76,7 @@ pub struct Project {
 pub struct SavedGuide {
     pub point: P,
     pub direction: P,
-    pub angle: f64,
+    angle: f64,
     pub kind: u32,
 }
 
@@ -666,7 +666,7 @@ impl Sheet<'_> {
 /// no more than `sag` from the curve (`geom::arc_sag` of the job's unit; steps of 1/n stray at most 3/4 × the larger second
 /// difference of its points / n²; on the foot supports a 110 mm gentle side in the old 64 steps
 /// missed the curve by 0.06 mm).
-pub fn bezier_steps(a: P, c1: P, c2: P, b: P, sag: f64) -> usize {
+pub(crate) fn bezier_steps(a: P, c1: P, c2: P, b: P, sag: f64) -> usize {
     let span = (a[0] - c1[0]).hypot(a[1] - c1[1]) + (c1[0] - c2[0]).hypot(c1[1] - c2[1]) + (c2[0] - b[0]).hypot(c2[1] - b[1]);
     let chord = (a[0] - b[0]).hypot(a[1] - b[1]);
     let second =
@@ -1878,13 +1878,13 @@ fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers
 /// the whole-core tests build their files with these and live in other crates, where this
 /// crate's `#[cfg(test)]` code doesn't exist. Nothing here reads a file.
 #[doc(hidden)]
-pub mod samples {
+mod samples {
     use super::P;
 
     /// What a compound file writes where there is nothing to point at: no sector, no neighbour (a table entry).
     const NONE: u32 = 0xFFFF_FFFF;
 
-    pub(super) fn dir_entry(name: &str, kind: u8, left: u32, right: u32, child: u32, start: u32, size: u32) -> Vec<u8> {
+    fn dir_entry(name: &str, kind: u8, left: u32, right: u32, child: u32, start: u32, size: u32) -> Vec<u8> {
         let mut e = vec![0u8; 128];
         let units: Vec<u16> = name.encode_utf16().collect();
         for (i, u) in units.iter().enumerate() {
@@ -1901,7 +1901,7 @@ pub mod samples {
     }
 
     /// A compound file with its streams in two folders, written the plain way: no small-stream area.
-    pub(super) fn compound_with(material: &[u8], vectors: &[u8], toolpaths: &[u8]) -> Vec<u8> {
+    fn compound_with(material: &[u8], vectors: &[u8], toolpaths: &[u8]) -> Vec<u8> {
         let sectors = |n: usize| n.div_ceil(512).max(1);
         let (dir, mat, vec_, tps) = (2usize, sectors(material.len()), sectors(vectors.len()), sectors(toolpaths.len()));
         let fat_sectors = 1 + (dir + mat + vec_ + tps) / 128;
@@ -1984,7 +1984,7 @@ pub mod samples {
         s
     }
 
-    pub(super) fn bezier(a: P, c1: P, c2: P, b: P) -> Vec<u8> {
+    fn bezier(a: P, c1: P, c2: P, b: P) -> Vec<u8> {
         let mut s = line(a, b);
         s[0] = 2;
         for v in [c1[0], c1[1], c2[0], c2[1]] {
@@ -2033,7 +2033,7 @@ pub mod samples {
     }
 
     /// The mark of the first shape in `sample`, for a toolpath to refer to.
-    pub(super) const SHAPE_MARK: [u8; 16] = [0x5A; 16];
+    const SHAPE_MARK: [u8; 16] = [0x5A; 16];
 
     pub fn sample() -> Vec<u8> {
         let (red, blue) = ([7u8; 16], [9u8; 16]);
@@ -2193,7 +2193,7 @@ pub mod samples {
 #[doc(hidden)]
 pub mod tests {
     #[cfg(test)]
-    pub use super::file_tests::local_job;
+    pub(crate) use super::file_tests::local_job;
     pub use super::samples::{material, sample, sample_compound, sample_with_toolpath};
 }
 
@@ -2206,7 +2206,7 @@ mod file_tests {
     /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
     /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that
     /// a test which then checks nothing isn't taken for one that checked.
-    pub fn local_job(name: &str) -> Option<std::path::PathBuf> {
+    pub(crate) fn local_job(name: &str) -> Option<std::path::PathBuf> {
         let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
         if file.exists() {
             return Some(file);

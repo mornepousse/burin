@@ -56,7 +56,7 @@ pub struct HeightMap {
 
 impl HeightMap {
     /// From 0 to 1 at a place on the job; `None` where there is nothing.
-    pub fn value(&self, x: f64, y: f64) -> Option<f32> {
+    pub(super) fn value(&self, x: f64, y: f64) -> Option<f32> {
         let per_cell = self.width / self.w as f64;
         let (u, v) = ((x - self.at[0]) / per_cell, (y - self.at[1]) / per_cell);
         if u < 0.0 || v < 0.0 || u >= self.w as f64 || v >= self.h as f64 {
@@ -174,14 +174,14 @@ impl Grid {
 }
 
 /// Heights put together, and which cells hold something.
-pub struct Combined {
-    pub grid: Grid,
-    pub holds: Vec<bool>,
+pub(super) struct Combined {
+    pub(super) grid: Grid,
+    pub(super) holds: Vec<bool>,
 }
 
 impl Combined {
     /// The visible ones of these components, in order.
-    pub fn of<'a>(components: impl Iterator<Item = &'a Component>, width: f64, height: f64, points: usize) -> Option<Combined> {
+    pub(super) fn of<'a>(components: impl Iterator<Item = &'a Component>, width: f64, height: f64, points: usize) -> Option<Combined> {
         let grid = Grid::new(width, height, points, 0.0);
         let mut out = Combined { holds: vec![false; grid.data.len()], grid };
         let mut any = false;
@@ -194,7 +194,7 @@ impl Combined {
     }
 
     /// Puts one more layer of heights over these; none where it has nothing.
-    pub fn put(&mut self, how: Combine, heights: impl Iterator<Item = Option<f32>>) {
+    pub(super) fn put(&mut self, how: Combine, heights: impl Iterator<Item = Option<f32>>) {
         for ((o, v), held) in self.grid.data.iter_mut().zip(heights).zip(self.holds.iter_mut()) {
             let Some(v) = v else { continue };
             *o = match (how, *held) {
@@ -456,7 +456,7 @@ pub struct Sim {
     pub walls: Vec<u8>,
     /// Every cutting move so far, from which the walls are worked out exactly when drawn.
     pub moves: Vec<CutMove>,
-    pub tools: Vec<Cutter>,
+    tools: Vec<Cutter>,
     /// Where the tool last marked the surface, to save marking the same spot again.
     last_mark: Option<[f64; 3]>,
 }
@@ -652,7 +652,7 @@ pub fn compose(components: &[Component], width: f64, height: f64, points: usize)
 }
 
 /// How far above the tool's tip its cutting surface is, `r` from its centre.
-pub fn tool_lift(kind: ToolKind, dia: f64, angle: f64, r: f64) -> f64 {
+fn tool_lift(kind: ToolKind, dia: f64, angle: f64, r: f64) -> f64 {
     let radius = dia / 2.0;
     match kind {
         ToolKind::EndMill | ToolKind::Drill => 0.0,
@@ -662,7 +662,7 @@ pub fn tool_lift(kind: ToolKind, dia: f64, angle: f64, r: f64) -> f64 {
 }
 
 /// Cells around the tool centre as (dx, dy, lift).
-pub fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32, i32, f32)> {
+fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32, i32, f32)> {
     let radius = dia / 2.0;
     let reach = (radius / cell).ceil() as i32;
     let mut out = Vec::new();
@@ -681,7 +681,7 @@ pub fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32,
 }
 
 /// The lowest height the tool tip may reach over each cell without gouging `surface`.
-pub fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
+pub(crate) fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
     let kernel = tool_kernel(kind, dia, angle, surface.cell);
     let mut out = surface.clone();
     let (nx, ny) = (surface.nx, surface.ny);

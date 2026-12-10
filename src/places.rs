@@ -34,7 +34,8 @@ impl Kind {
     }
 
     /// What kind a file is, by the end of its name.
-    pub fn of(ending: &str) -> Kind {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn of(ending: &str) -> Kind {
         match ending.to_ascii_lowercase().as_str() {
             "burin" | "crv" | "crv3d" => Kind::Project,
             "svg" | "dxf" | "pdf" | "ai" | "eps" => Kind::Drawing,
@@ -72,7 +73,8 @@ impl Places {
     }
 
     /// The folder for a kind of file, the project's file being at `project`.
-    pub fn folder(&self, kind: Kind, project: Option<&Path>) -> Option<PathBuf> {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn folder(&self, kind: Kind, project: Option<&Path>) -> Option<PathBuf> {
         let last = || self.last.get(&kind).cloned();
         match self.way(kind) {
             Way::Last => last(),
@@ -82,7 +84,8 @@ impl Places {
     }
 
     /// A file of this kind was opened or saved there.
-    pub fn went(&mut self, kind: Kind, file: &Path) {
+    #[cfg(not(target_arch = "wasm32"))]
+    fn went(&mut self, kind: Kind, file: &Path) {
         if let Some(folder) = file.parent().filter(|f| !f.as_os_str().is_empty()) {
             self.last.insert(kind, folder.to_path_buf());
         }
@@ -112,11 +115,14 @@ pub fn set_project(path: Option<&Path>) {
 }
 
 /// Where a file box for this kind opens: a folder that is still there.
-pub fn opens_in(kind: Kind) -> Option<PathBuf> {
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn opens_in(kind: Kind) -> Option<PathBuf> {
     now(|n| n.places.folder(kind, n.project.as_deref())).filter(|f| f.is_dir())
 }
 
-pub fn went(kind: Kind, file: &Path) {
+/// A file of this kind was opened or saved there: its folder is remembered for the next box.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn went(kind: Kind, file: &Path) {
     now(|n| n.places.went(kind, file));
 }
 

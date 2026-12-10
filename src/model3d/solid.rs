@@ -34,26 +34,26 @@ const POINTIEST: f64 = 15.0;
 
 /// A flat face: its height, its loops (outline then holes, seen from above) and which way it faces.
 pub struct Flat {
-    pub z: f64,
-    pub loops: Vec<Vec<P>>,
-    pub up: bool,
+    z: f64,
+    loops: Vec<Vec<P>>,
+    up: bool,
 }
 
 /// A wall all round one slab: its outline, turning with the part on its left, from `low` up to `top`.
 #[derive(Clone)]
 pub struct Ring {
-    pub pts: Vec<P>,
-    pub low: f64,
-    pub top: f64,
+    pts: Vec<P>,
+    low: f64,
+    top: f64,
 }
 
 /// A carved piece made of flat faces and straight walls, in millimetres.
 pub struct Solid {
-    pub flats: Vec<Flat>,
+    flats: Vec<Flat>,
     /// The walls by outline, for the STEP file's arcs and cylinders.
-    pub rings: Vec<Ring>,
+    rings: Vec<Ring>,
     /// Each wall a flat polygon, its corners anticlockwise seen from outside.
-    pub walls: Vec<Vec<[f64; 3]>>,
+    walls: Vec<Vec<[f64; 3]>>,
 }
 
 /// Shapes: each an outline turning anticlockwise, then its holes turning clockwise.
@@ -407,7 +407,7 @@ pub fn overlay(subject: &[Vec<P>], clip: &[Vec<P>], rule: OverlayRule) -> Shapes
 /// The region the closed loops enclose (even-odd) shrunk by `inset`, exactly: straight lines stay
 /// straight, corners where two offsets meet stay sharp, and the region's inward corners become
 /// arcs. Each arc is drawn in pieces no longer than `arc_step` of its radius.
-pub fn shrunk(loops: &[Vec<P>], inset: f64, arc_step: f64) -> Vec<Vec<P>> {
+pub(crate) fn shrunk(loops: &[Vec<P>], inset: f64, arc_step: f64) -> Vec<Vec<P>> {
     let region = overlay(loops, &[], OverlayRule::Subject);
     if region.is_empty() {
         return Vec::new();

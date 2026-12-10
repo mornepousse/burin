@@ -4,13 +4,13 @@
 use crate::geom::{Path, P};
 
 /// How much an outline may turn at a point and still be one piece, in degrees: past it, a corner.
-pub const CORNER_DEGREES: f64 = 20.0;
+const CORNER_DEGREES: f64 = 20.0;
 
 /// Below this turn, in degrees, two edges are one straight line.
-pub const STRAIGHT_DEGREES: f64 = 0.5;
+const STRAIGHT_DEGREES: f64 = 0.5;
 
 /// How far a point may stray from the circle of an arc, in the drawing's units.
-pub const ON_CIRCLE: f64 = 0.01;
+const ON_CIRCLE: f64 = 0.01;
 
 /// A piece of an outline between two corners: a straight line, an arc of one circle, or a curve.
 #[derive(Clone, Debug, PartialEq)]

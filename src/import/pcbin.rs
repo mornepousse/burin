@@ -464,7 +464,7 @@ pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
 }
 
 /// An Excellon drill file: its holes and slots.
-pub fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
+fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
     let stem = stem_of(name);
     let tol = ROUNDNESS_MM * per_mm;
     let mut metric = false;
@@ -607,7 +607,7 @@ pub fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
 }
 
 /// A Gerber file: copper (and the like) as the outlines of what stays, an outline file as lines.
-pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
+fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
     let stem = stem_of(name);
     let lower = name.to_ascii_lowercase();
     let outline =

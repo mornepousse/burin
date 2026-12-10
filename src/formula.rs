@@ -21,9 +21,9 @@
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 
-pub const PI_TEXT: &str = "3.1415927";
-pub const MM_PER_INCH: f64 = 25.4;
-pub const INCH_PER_MM: f64 = 0.03937;
+const PI_TEXT: &str = "3.1415927";
+pub(crate) const MM_PER_INCH: f64 = 25.4;
+const INCH_PER_MM: f64 = 0.03937;
 
 /// The Document Variables command.
 pub const DOCUMENT_VARIABLES_COMMAND: u32 = 33702;
@@ -33,10 +33,10 @@ thread_local! {
 }
 
 /// What the feet sign multiplies by: inches in a foot (the text `)*12`).
-pub const FEET_TIMES: &str = "*12";
+const FEET_TIMES: &str = "*12";
 
 /// The largest whole number whose factorial still fits in a number Burin can show.
-pub const FACTORIAL_MOST: f64 = 170.0;
+const FACTORIAL_MOST: f64 = 170.0;
 
 /// The marks around a column of data in a text: `##name##`.
 pub const DATA_MARK: &str = "##";
@@ -195,7 +195,7 @@ pub fn valid_name(name: &str) -> bool {
 }
 
 /// Whether a sum uses this variable.
-pub fn uses(text: &str, name: &str) -> bool {
+pub(crate) fn uses(text: &str, name: &str) -> bool {
     text.contains(&format!("{{{name}}}"))
 }
 
@@ -255,7 +255,7 @@ pub fn evaluate(text: &str, context: &Context) -> Result<f64, FormulaError> {
 /// The feet sign: each `'` goes, `)*12` takes its place and `(` goes at the very start, so all
 /// that's written before it counts in feet. Burin adds a `+` when a number or a bracket follows straight on, so
 /// `5'6` is 66, not `(5)*126`.
-pub fn feet(text: &str) -> String {
+fn feet(text: &str) -> String {
     let mut s = text.to_string();
     while let Some(i) = s.find('\'') {
         let rest = &s[i + 1..];

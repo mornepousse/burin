@@ -6,7 +6,7 @@ use crate::model3d::relief::Component;
 
 /// Burin's own 3D clipart file: one component as it is, in Burin's text form.
 pub const CLIP3D_EXTENSION: &str = "3dclip";
-pub const CLIP3D_VERSION: u32 = 2;
+const CLIP3D_VERSION: u32 = 2;
 
 /// Version 1 held one component; version 2 holds the whole model.
 #[derive(serde::Serialize, serde::Deserialize)]

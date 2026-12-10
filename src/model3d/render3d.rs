@@ -2,10 +2,10 @@
 //! the filters that soften and shrink a grid of heights before it is shaded.
 
 /// The weak light from the side away from the main one, so nothing goes black.
-pub const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
+const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
 
 /// A soft, repeatable wobble for wood grain.
-pub fn noise(v: f32) -> f32 {
+fn noise(v: f32) -> f32 {
     let (i, t) = (v.floor(), v.fract());
     let hash = |n: f32| ((n * 127.1).sin() * 43758.547).fract().abs();
     let s = t * t * (3.0 - 2.0 * t);

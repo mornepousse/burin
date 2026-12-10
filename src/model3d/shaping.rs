@@ -100,7 +100,7 @@ impl Shaping {
     }
 
     /// Fades and tilts heights already worked out.
-    pub fn lean(&self, c: &Component, grid: &mut Grid) {
+    pub(super) fn lean(&self, c: &Component, grid: &mut Grid) {
         let Some((lo, hi)) = extent(c) else { return };
         let span = |dir: f64| {
             let d = [dir.to_radians().cos(), dir.to_radians().sin()];
@@ -138,7 +138,7 @@ pub fn extent(c: &Component) -> Option<(P, P)> {
 }
 
 /// The closed outlines of a shape: the ones around it, and those inside another.
-pub fn outer_and_inner(paths: &[Path]) -> (Vec<Path>, Vec<Path>) {
+pub(super) fn outer_and_inner(paths: &[Path]) -> (Vec<Path>, Vec<Path>) {
     let closed: Vec<&Path> = paths.iter().filter(|p| p.closed && !p.pts.is_empty()).collect();
     let (mut outer, mut inner) = (Vec::new(), Vec::new());
     for (k, p) in closed.iter().enumerate() {

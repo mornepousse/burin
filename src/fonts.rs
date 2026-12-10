@@ -18,18 +18,18 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// How much an italic made from an upright face leans: x moves by this much for each unit up.
-pub const SLANT: f64 = 0.2;
+const SLANT: f64 = 0.2;
 /// Lines of text are this many capital heights apart.
-pub const LINE_GAP: f64 = 1.5;
+const LINE_GAP: f64 = 1.5;
 
 /// How much one click moves letters or lines, as a share of the letter's advance or the line's
 /// height: 0.05, or 0.2 with Ctrl.
-pub const KERN_STEP: f64 = 0.05;
-pub const KERN_STEP_COARSE: f64 = 0.2;
+const KERN_STEP: f64 = 0.05;
+const KERN_STEP_COARSE: f64 = 0.2;
 /// A letter's advance can't be brought under this share of itself; if it would be, the letter is
 /// put this share of its advance back instead.
-pub const LEAST_ADVANCE_SHARE: f64 = 0.1;
-pub const CLOSEST_OFFSET_SHARE: f64 = -0.1;
+const LEAST_ADVANCE_SHARE: f64 = 0.1;
+const CLOSEST_OFFSET_SHARE: f64 = -0.1;
 
 /// The single-line fonts: their names, and the drawings for upright and bold.
 pub const SINGLE_LINE: [(&str, &str, &str); 2] = [
@@ -41,12 +41,12 @@ pub const SINGLE_LINE: [(&str, &str, &str); 2] = [
 /// 100.
 pub const FILL_PERCENT: f64 = 100.0;
 
-pub const MARGIN_NORMAL: f64 = 0.1;
-pub const MARGIN_WIDE: f64 = 0.2;
+const MARGIN_NORMAL: f64 = 0.1;
+const MARGIN_WIDE: f64 = 0.2;
 
 /// How far down the next letter of an upright text goes, in capital heights, before the letter
 /// spacing: about a font's whole height, top of the tallest letter to the bottom of the lowest.
-pub const UPRIGHT_ADVANCE: f64 = 1.4;
+const UPRIGHT_ADVANCE: f64 = 1.4;
 
 /// The fonts installed on this computer, kept once they are found.
 static FOUND: OnceLock<Vec<Family>> = OnceLock::new();
@@ -140,11 +140,11 @@ pub enum TextGap {
 /// line's start (with the origin added), its advance, the font's kerning before it, and its baseline.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Caret {
-    pub index: usize,
-    pub row: usize,
+    index: usize,
+    row: usize,
     pub x: f64,
-    pub advance: f64,
-    pub kern: f64,
+    advance: f64,
+    kern: f64,
     pub base: f64,
 }
 
@@ -153,14 +153,14 @@ pub struct Caret {
 pub struct Face {
     pub path: PathBuf,
     pub index: u32,
-    pub bold: bool,
-    pub italic: bool,
+    bold: bool,
+    italic: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Family {
     pub name: String,
-    pub faces: Vec<Face>,
+    faces: Vec<Face>,
 }
 
 /// The Auto Layout Text margin: none, a tenth or a fifth of the
@@ -174,7 +174,7 @@ pub enum Margin {
 }
 
 impl Margin {
-    pub fn share(self) -> f64 {
+    fn share(self) -> f64 {
         match self {
             Margin::None => 0.0,
             Margin::Normal => MARGIN_NORMAL,
@@ -198,9 +198,9 @@ pub struct BoxLayout {
 /// A single-line letter: its left and right edges, and its strokes, in the font's units with y going up.
 #[derive(Clone, Debug, Default)]
 pub struct Stroked {
-    pub left: i32,
-    pub right: i32,
-    pub strokes: Vec<Vec<(i32, i32)>>,
+    left: i32,
+    right: i32,
+    strokes: Vec<Vec<(i32, i32)>>,
 }
 
 type Loaded = HashMap<(PathBuf, u32), Arc<FontVec>>;
@@ -315,7 +315,7 @@ pub fn families() -> &'static [Family] {
     FOUND.get_or_init(|| if crate::platform::WEB || cfg!(test) { Vec::new() } else { find_families(&font_folders()) })
 }
 
-pub fn find_families(folders: &[PathBuf]) -> Vec<Family> {
+fn find_families(folders: &[PathBuf]) -> Vec<Family> {
     let mut files = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for dir in folders {

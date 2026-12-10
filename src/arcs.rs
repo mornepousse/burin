@@ -20,7 +20,7 @@ pub enum Step {
 }
 
 /// The moves with their curved runs as arcs. Arcs are only made at one height.
-pub fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
+pub(crate) fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
     let mut out = Vec::with_capacity(moves.len() / 2);
     let mut i = 0;
     if let Some(first) = moves.first() {

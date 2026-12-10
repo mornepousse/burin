@@ -39,7 +39,7 @@ pub fn svg_text(paths: &[Path], width: f64, height: f64, unit: &str) -> String {
 }
 
 /// Today as these files write it ("%A, %B %d, %Y": "Sunday, November 08, 2026").
-pub fn long_date() -> String {
+fn long_date() -> String {
     let (date, _) = crate::cam::postp::now_strings();
     let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = parts[..] else { return date };

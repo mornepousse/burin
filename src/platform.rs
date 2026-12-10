@@ -251,7 +251,7 @@ pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
 
 /// Whether the computer speaks French to the person: what Windows is set to.
 #[cfg(windows)]
-pub fn speaks_french() -> bool {
+pub(crate) fn speaks_french() -> bool {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetUserDefaultUILanguage() -> u16;
@@ -262,12 +262,12 @@ pub fn speaks_french() -> bool {
 
 /// In a browser: the language the browser asks pages for.
 #[cfg(target_arch = "wasm32")]
-pub fn speaks_french() -> bool {
+pub(crate) fn speaks_french() -> bool {
     web_sys::window().and_then(|w| w.navigator().language()).is_some_and(|l| l.starts_with("fr"))
 }
 
 #[cfg(not(any(windows, target_arch = "wasm32")))]
-pub fn speaks_french() -> bool {
+pub(crate) fn speaks_french() -> bool {
     ["LC_ALL", "LC_MESSAGES", "LANG"]
         .iter()
         .filter_map(|name| std::env::var(name).ok())
@@ -313,7 +313,7 @@ mod web {
     use wasm_bindgen::{closure::Closure, JsCast};
 
     /// Where files to download are written; a save dialog answers with a name in here.
-    pub const DOWNLOADS: &str = "/downloads";
+    pub(super) const DOWNLOADS: &str = "/downloads";
     /// Where files from the person's computer are kept.
     const UPLOADS: &str = "/uploads";
 
@@ -331,7 +331,7 @@ mod web {
         Some((storage, format!("burin/{}", name.to_string_lossy())))
     }
 
-    pub fn read(path: &Path) -> io::Result<Vec<u8>> {
+    pub(super) fn read(path: &Path) -> io::Result<Vec<u8>> {
         if let Some((storage, key)) = stored(path) {
             return storage.get_item(&key).ok().flatten().map(String::into_bytes).ok_or_else(|| unsupported(path));
         }
@@ -343,7 +343,7 @@ mod web {
             .ok_or_else(|| unsupported(path))
     }
 
-    pub fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
+    pub(super) fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
         if let Some((storage, key)) = stored(path) {
             // Settings are text; anything else stays in the page only.
             if let Ok(text) = std::str::from_utf8(contents) {
@@ -362,18 +362,18 @@ mod web {
         Ok(())
     }
 
-    pub fn keep(name: &str, bytes: Vec<u8>) -> PathBuf {
+    pub(super) fn keep(name: &str, bytes: Vec<u8>) -> PathBuf {
         let path = Path::new(UPLOADS).join(name);
         FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(HashMap::new).insert(path.clone(), bytes);
         path
     }
 
-    pub fn arrived(path: PathBuf) {
+    pub(super) fn arrived(path: PathBuf) {
         PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path);
         super::wake();
     }
 
-    pub fn take_picked() -> Vec<PathBuf> {
+    pub(super) fn take_picked() -> Vec<PathBuf> {
         std::mem::take(&mut *PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
     }
 
@@ -396,7 +396,7 @@ mod web {
     }
 
     /// Shows the browser's file picker; the files chosen are kept and listed for `take_picked`.
-    pub fn pick(extensions: &[String], several: bool) {
+    pub(super) fn pick(extensions: &[String], several: bool) {
         let Some(document) = web_sys::window().and_then(|w| w.document()) else { return };
         let Ok(input) = document.create_element("input").and_then(|e| e.dyn_into::<web_sys::HtmlInputElement>().map_err(Into::into)) else {
             return;
