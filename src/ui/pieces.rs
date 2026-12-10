@@ -162,8 +162,14 @@ impl Doc {
     }
 
     /// A copy in a piece is cut by the same toolpaths as what it was copied from. They then count
-    /// as out of date, as for any change of shape, until Recalculate.
+    /// as out of date, as for any change of shape, until Recalculate. A copied text on a curve
+    /// follows the copy of the curve.
     pub fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
+        for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id)) {
+            if let Some(on) = &mut v.on_curve {
+                on.curve = pairs.iter().find(|(of, _)| *of == on.curve).map_or(on.curve, |(_, copy)| *copy);
+            }
+        }
         let in_piece: Vec<(u64, u64)> =
             pairs.iter().copied().filter(|(_, copy)| self.vectors.iter().any(|v| v.id == *copy && v.piece.is_some())).collect();
         for t in &mut self.toolpaths {

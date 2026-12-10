@@ -1331,6 +1331,22 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             (f.size, f.distance) = (0.35, 0.8);
             app.add_dimension([2.0, 6.5], [6.0, 6.5], edit::DimKind::Length, &f);
         }
+        // A text on an arch, slid along it, its settings open.
+        "text-on-curve" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
+            let curve = app.doc.add_vector(vec![arch], Prim::Free);
+            let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
+            let text = app.doc.add_vector(prim.paths(), prim);
+            app.selected = vec![text, curve];
+            app.start_xform(app::Xform::TextOnCurve);
+            if let LeftForm::Xform(f) = &mut app.left {
+                f.curve_share = Some(0.4);
+            }
+            app.apply_xform();
+        }
         "material-changed" => {
             app.load_sample();
             app.view3d = false;

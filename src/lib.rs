@@ -11,6 +11,7 @@ pub mod arcs;
 pub mod bezier;
 #[path = "model3d/crv3d.rs"]
 pub mod crv3d;
+pub mod curvetext;
 #[path = "import/dxfin.rs"]
 pub mod dxfin;
 pub mod export;

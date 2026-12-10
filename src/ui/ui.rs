@@ -1778,6 +1778,7 @@ impl App {
         self.crash_window(&ctx);
         self.after_crash_window(&ctx);
         self.palette_window(&ctx);
+        self.follow_curves();
         self.keep_recovery();
         self.files_dropped(&ctx);
         self.opening_window(&ctx);
@@ -3537,6 +3538,10 @@ impl App {
     /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
     /// False when it is not a shape a tool can change.
     pub(crate) fn edit_selected_shape(&mut self) -> bool {
+        if let Some(id) = self.chosen_curve_text() {
+            self.open_curve_text(id);
+            return true;
+        }
         let Some(kind) = self.selected_shape_tool() else { return false };
         self.start_draw(kind);
         true

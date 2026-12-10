@@ -1545,6 +1545,7 @@ impl App {
                         construction: false,
                         members: Vec::new(),
                         dimension: None,
+                        on_curve: None,
                         piece: None,
                         face: self.doc.active_face,
                         sheet: self.doc.active_sheet,

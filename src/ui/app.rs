@@ -350,6 +350,9 @@ pub struct Vector {
     /// When this is a dimension drawn on the sheet: what its lines don't say by themselves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dimension: Option<Box<crate::dimhandle::Mark>>,
+    /// When this is a text set along a curve: which, and how.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_curve: Option<Box<crate::curvetext::CurveText>>,
 }
 
 fn is_zero(v: &u8) -> bool {
@@ -872,6 +875,7 @@ impl Doc {
             construction: self.new_construction,
             members: Vec::new(),
             dimension: None,
+            on_curve: None,
             piece: None,
             face: self.active_face,
             sheet: self.active_sheet,
@@ -1354,6 +1358,8 @@ pub struct XformForm {
     /// ("Mirror parts to find best fit").
     pub by_shape: bool,
     pub nest_mirror: bool,
+    /// Text on a curve: where along it, as a share of its length, when it was slid there.
+    pub curve_share: Option<f64>,
     /// Which sheet nesting fills, and what it does with what's there.
     pub nest: crate::nesting::Where,
     /// Set Size and Rotate: treat each selected shape on its own.
@@ -1442,6 +1448,7 @@ impl XformForm {
             into_boundary: false,
             by_shape: false,
             nest_mirror: false,
+            curve_share: None,
             nest: Default::default(),
             nest_step: crate::nesting::NEST_FORM_STEP,
             each: false,
@@ -1721,6 +1728,8 @@ pub struct App {
     /// The command search (Ctrl+K).
     pub palette: crate::palette::PaletteState,
     pub project_templates: crate::projtemplates::TemplateState,
+    /// The text on a curve whose change, still going on, is already a step of undo.
+    pub curve_text_kept: Option<u64>,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -2050,6 +2059,7 @@ impl Default for App {
             persona_seen: (0, 0),
             palette: Default::default(),
             project_templates: Default::default(),
+            curve_text_kept: None,
             inspector_editing: false,
             inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),
@@ -3214,6 +3224,7 @@ impl App {
             construction,
             members,
             dimension: None,
+            on_curve: None,
             piece,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,
@@ -3329,6 +3340,7 @@ impl App {
                     construction: group.construction,
                     members: Vec::new(),
                     dimension: None,
+                    on_curve: None,
                     piece: None,
                     face: group.face,
                     sheet: group.sheet,
@@ -4812,6 +4824,7 @@ fn saved_group(doc: &mut Doc, by_mark: &std::collections::HashMap<[u8; 16], u64>
         face: 0,
         sheet: 0,
         dimension: None,
+        on_curve: None,
     })
 }
 

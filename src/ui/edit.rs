@@ -213,7 +213,7 @@ impl App {
             Xform::CopyAlong => self.copy_along(&f),
             Xform::Join => self.join_with(f.distance),
             Xform::Nest => self.nest_selected(&f),
-            Xform::TextOnCurve => self.text_on_curve(&f),
+            Xform::TextOnCurve => self.set_text_on_curve(&f),
             Xform::WaveTexture => self.make_wave_texture(&f),
             _ => {}
         }
@@ -450,6 +450,7 @@ impl App {
                     construction: false,
                     members: Vec::new(),
                     dimension: None,
+                    on_curve: None,
                     piece: None,
                     face: self.doc.active_face,
                     sheet: self.doc.active_sheet,
@@ -1045,68 +1046,12 @@ impl App {
             construction: false,
             members: Vec::new(),
             dimension: Some(Box::new(mark)),
+            on_curve: None,
             piece: None,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,
         });
         self.selected = vec![id];
-    }
-
-    /// Sets a selected text along the last selected shape, letter by letter.
-    fn text_on_curve(&mut self, f: &XformForm) {
-        let items = self.selection_in_click_order();
-        let text = items.iter().find_map(|v| match &v.prim {
-            Prim::Text { text, height, style, .. } => {
-                Some((v.id, text.clone(), *height, crate::fonts::TextStyle { align: crate::fonts::TextAlign::Left, ..style.clone() }))
-            }
-            _ => None,
-        });
-        let curve = items.iter().rev().find(|v| !matches!(v.prim, Prim::Text { .. })).and_then(|v| v.paths.first().cloned());
-        let (Some((text_id, text, height, style)), Some(curve)) = (text, curve) else {
-            self.status = crate::i18n::tr("Select a line of text and the curve to wrap it onto.").into();
-            return;
-        };
-        let mut route = curve.pts.clone();
-        if curve.closed {
-            route.push(route[0]);
-        }
-        let total = crate::geom::polyline_length(&route);
-        let widths: Vec<f64> = text
-            .chars()
-            .map(|c| {
-                let probe = crate::fonts::text_paths(&format!("{c}|"), height, [0.0, 0.0], &style);
-                let bar = crate::fonts::text_paths("|", height, [0.0, 0.0], &style);
-                let w = geom::bbox(&probe).map_or(height * 0.3, |(_, hi)| hi[0]) - geom::bbox(&bar).map_or(0.0, |(_, hi)| hi[0]);
-                w.max(height * 0.25)
-            })
-            .collect();
-        let used: f64 = widths.iter().sum::<f64>() * f.spacing;
-        let mut s = match f.anchor {
-            Datum::BottomLeft | Datum::TopLeft | Datum::Left => 0.0,
-            Datum::BottomRight | Datum::TopRight | Datum::Right => (total - used).max(0.0),
-            Datum::Centre | Datum::Top | Datum::Bottom => ((total - used) / 2.0).max(0.0),
-        };
-        self.checkpoint();
-        let mut paths = Vec::new();
-        for (c, w) in text.chars().zip(&widths) {
-            let advance = w * f.spacing;
-            let (at, dir) = along(&route, s + advance / 2.0);
-            let normal = [-dir[1], dir[0]];
-            let origin = [at[0] + normal[0] * f.distance, at[1] + normal[1] * f.distance];
-            let (k, si) = if f.align { (dir[0], dir[1]) } else { (1.0, 0.0) };
-            for mut g in crate::fonts::text_paths(&c.to_string(), height, [-w / 2.0, 0.0], &style) {
-                for p in &mut g.pts {
-                    let (x, y) = (p[0], p[1]);
-                    *p = [origin[0] + x * k - y * si, origin[1] + x * si + y * k];
-                }
-                paths.push(g);
-            }
-            s += advance;
-        }
-        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == text_id) {
-            v.paths = paths;
-            v.prim = Prim::Free;
-        }
     }
 }
 

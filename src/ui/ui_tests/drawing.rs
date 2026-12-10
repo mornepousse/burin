@@ -3450,3 +3450,67 @@ fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
     }
     assert_eq!(line(&h), before);
 }
+
+/// A text set in the middle of a flat line, chosen: the job, the text and the line.
+fn text_on_a_line() -> (Harness<'static, App>, u64, u64) {
+    let text = Prim::Text { at: [1.0, 1.0], height: 0.5, text: "AB".into(), style: Default::default() };
+    let (mut h, id) = job_with_shape(text);
+    let a = h.state_mut();
+    (a.view2d.snap, a.view2d.snap_shapes) = (false, false);
+    let line = a.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 6.0], [10.0, 6.0]])], Prim::Free);
+    a.selected = vec![id, line];
+    a.start_xform(Xform::TextOnCurve);
+    if let LeftForm::Xform(f) = &mut a.left {
+        (f.anchor, f.distance) = (Datum::Centre, 0.0);
+    }
+    a.apply_xform();
+    h.run();
+    assert_eq!(h.state().selected, vec![id], "ready to be changed");
+    (h, id, line)
+}
+
+fn middle_of(h: &Harness<'static, App>, id: u64) -> [f64; 2] {
+    let (lo, hi) = box_of(h, id);
+    [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
+}
+
+#[test]
+fn a_text_on_a_curve_slides_by_its_handle_and_comes_off() {
+    let (mut h, id, _) = text_on_a_line();
+    assert!((middle_of(&h, id)[0] - 6.0).abs() < 0.2);
+    let (from, to) = (h.state().to_screen([6.0, 6.0]), h.state().to_screen([8.0, 6.0]));
+    drag(&mut h, from, to);
+    assert!((middle_of(&h, id)[0] - 8.0).abs() < 0.2, "{:?}", middle_of(&h, id));
+    h.run_steps(3);
+    assert!((middle_of(&h, id)[0] - 8.0).abs() < 0.2, "the form leaves it there");
+    click(&mut h, "Undo");
+    h.run_steps(3);
+    assert!((middle_of(&h, id)[0] - 6.0).abs() < 0.2, "one step of undo, that the form doesn't do again");
+    click(&mut h, "Take the text off the curve");
+    let v = h.state().doc.vectors.iter().find(|v| v.id == id).unwrap();
+    assert!(matches!(&v.prim, Prim::Text { text, at, .. } if text == "AB" && *at == [1.0, 1.0]) && v.on_curve.is_none());
+}
+
+#[test]
+fn a_text_follows_its_curve_unless_it_was_changed_on_its_own() {
+    let (mut h, id, line) = text_on_a_line();
+    let up = |h: &mut Harness<'static, App>, ids: &[u64]| {
+        for v in h.state_mut().doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                p[1] += 1.0;
+            }
+        }
+        h.run_steps(2);
+    };
+    let before = middle_of(&h, id)[1];
+    up(&mut h, &[line]);
+    assert!((middle_of(&h, id)[1] - before - 1.0).abs() < 1e-6, "it follows");
+    up(&mut h, &[line, id]);
+    assert!((middle_of(&h, id)[1] - before - 2.0).abs() < 1e-6, "moved together, it isn't moved twice");
+    let on = |h: &Harness<'static, App>| h.state().doc.vectors.iter().any(|v| v.id == id && v.on_curve.is_some());
+    assert!(on(&h));
+    up(&mut h, &[id]);
+    up(&mut h, &[id]);
+    up(&mut h, &[line]);
+    assert!((middle_of(&h, id)[1] - before - 4.0).abs() < 1e-6 && !on(&h), "it stays where it was put");
+}

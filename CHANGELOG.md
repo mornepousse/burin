@@ -22,6 +22,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   parts and their holes are outlined before nesting.
 - Layers: drag one by its dots to move it in the list; a right click duplicates it with its shapes or
   deletes it; empty, hidden or shown layers can be deleted at once, and empty ones left out of the list.
+- A text on a curve can be slid along it by a handle, changed, put on its other side or taken off it
+  again, and follows the curve when that moves.
 - Text: Alt spaces a whole line, and the last fonts chosen head the list.
 
 **Projects.** Keep a project as a template and start others from it (File menu and start screen). The

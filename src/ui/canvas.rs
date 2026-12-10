@@ -67,6 +67,8 @@ pub enum Drag {
     },
     /// A handle of a dimension.
     Dimension(Box<crate::dimhandle::Pull>),
+    /// A text slid along its curve.
+    CurveText(u64),
     Measure {
         start: P,
     },
@@ -756,7 +758,7 @@ impl App {
                 return;
             }
         }
-        if self.drag_dimension(response, pointer, press) {
+        if self.drag_dimension(response, pointer, press) || self.drag_curve_text(response, pointer, press) {
             return;
         }
         // An existing guide can be picked up, unless a tool or a shape comes first.
@@ -1360,6 +1362,14 @@ impl App {
                 });
             }
         }
+        // A double click on a text on a curve opens its settings.
+        if response.double_clicked() && !shift {
+            let hit = pointer.and_then(|p| self.pick(p));
+            if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
+                self.open_curve_text(id);
+                return;
+            }
+        }
         // A double click takes in the whole of a piece, without choosing it from the buttons.
         if response.double_clicked() && !shift && !self.adjust_piece {
             let hit = pointer.and_then(|p| self.pick(p)).filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
@@ -1696,6 +1706,7 @@ impl App {
         self.paint_corner_handles(&painter);
         self.paint_dimension_handles(&painter);
         self.paint_nest_parts(&painter);
+        self.paint_curve_text_handle(&painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
             for (h, _) in self.handle_rects() {

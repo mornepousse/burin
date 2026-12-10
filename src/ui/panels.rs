@@ -1080,7 +1080,7 @@ impl App {
                 self.constraint_form(ui, &mut f);
             }
             Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
-            Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit),
+            Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit, &mut apply_label),
         }
         if matches!(self.left, LeftForm::Xform(_)) {
             self.left = LeftForm::Xform(f.clone());
@@ -1902,41 +1902,6 @@ impl App {
                 .clicked()
             {
                 self.bake_envelope();
-            }
-        });
-    }
-
-    /// The settings of Xform::TextOnCurve.
-    fn xform_text_on_curve(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
-        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            explain(ui, Pic::TextFollows, crate::i18n::tr("Select a SINGLE LINE of text and the curve to wrap it onto."));
-            icon_caps(ui, Icon::Text, crate::i18n::tr("Text Spacing"));
-            ui.add(egui::Slider::new(&mut f.spacing, 0.5..=3.0).show_value(true));
-            icon_caps(ui, Icon::Move, crate::i18n::tr("Text Position"));
-            labelled(ui, crate::i18n::tr("Offset Distance"), 0.0, &mut f.distance, 50.0, unit);
-            note(ui, crate::i18n::tr("A positive offset sits above the curve, a negative one below."));
-            let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
-            let at = spots.iter().position(|d| *d == f.anchor).unwrap_or(0);
-            if let Some(k) = pictured_pills(
-                ui,
-                &[
-                    (Some(Pic::AlignLeft), crate::i18n::tr("Left")),
-                    (Some(Pic::AlignCentreX), crate::i18n::tr("Middle")),
-                    (Some(Pic::AlignRight), crate::i18n::tr("Right")),
-                ],
-                at,
-            ) {
-                f.anchor = spots[k];
-            }
-            icon_caps(ui, Icon::Rotate, crate::i18n::tr("Letters"));
-            if let Some(k) = pictured_pills(
-                ui,
-                &[(Some(Pic::TextFollows), crate::i18n::tr("Align to Curve")), (Some(Pic::TextUpright), crate::i18n::tr("Keep Vertical"))],
-                if f.align { 0 } else { 1 },
-            ) {
-                f.align = k == 0;
             }
         });
     }
