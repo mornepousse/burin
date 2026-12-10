@@ -1,10 +1,57 @@
 //! Raster rows: where they lie, their stretches inside the pocket, and cutting them back and forth.
 
 use super::edge::Edge;
+use super::rings::Rings;
+use super::types::Pass;
 use super::*;
+
+/// How much short of the distance from the walls raster rows may go, in cells of the pocket's distance
+/// grid: half a cell (0.025 mm for a 3.175 mm tool), which matches saved jobs' rows and lifts.
+const RASTER_TOLERANCE_CELLS: f64 = 0.5;
 
 /// How far past the corners of what's being cleared a pocket's rows reach.
 const POCKET_ROW_REACH: f64 = 1.05;
+
+/// One depth of a pocket cleared in rows: the rows over the pocket's own outline, a second set
+/// across them when asked for, and the pass round the wall before or after them. `bounds`: the
+/// box round the pocket's shapes.
+pub(super) fn raster_pass(e: &mut Emit, rings: &Rings, pass: Pass, bounds: (P, P)) {
+    let (op, field, radius, step, exact) = (rings.op, rings.field, rings.radius, rings.step, rings.exact);
+    let (z, previous) = (pass.z, pass.from);
+    let (lo, hi) = bounds;
+    if op.profile_pass == ProfilePass::First {
+        rings.ring(e, radius, Pass { z, from: previous });
+    }
+    // An outline pass cleans up after the rows, so they can stop short of it.
+    let extra = if op.profile_pass == ProfilePass::None { 0.0 } else { op.raster_allowance.abs() };
+    let clear = radius + extra;
+    // The rows' box is this pocket's own outline offset by that much, checked against saved jobs pocket by pocket.
+    // Exact offsets when every shape is closed, as for the rings: the rows then end right
+    // on the outline they are clipped to.
+    let offset: Vec<Path> = if exact.is_some() {
+        area_contours(field, clear, toolpath_tolerance(op), exact).into_iter().map(Path::closed).collect()
+    } else {
+        field.contours(clear).into_iter().map(Path::closed).collect()
+    };
+    let rows_exact = exact.is_some();
+    let (box_lo, box_hi) = bbox(&offset).unwrap_or(([lo[0] + clear, lo[1] + clear], [hi[0] - clear, hi[1] - clear]));
+    let rows = pocket_rows(box_lo, box_hi, op.raster_angle, step);
+    // Rows may come short of the full distance by a hair, as the offset is made by the distance
+    // less its tolerance: a row that just touches the edge is still cut, as in saved jobs.
+    let reach = clear - field.cell * RASTER_TOLERANCE_CELLS;
+    let edges: Vec<Vec<P>> = offset.iter().map(|p| p.pts.clone()).collect();
+    let ramp = (op.ramp && op.ramp_distance > 0.0).then_some((previous, op.ramp_distance));
+    cut_rows(e, rows, field.cell, z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
+    // A second set of rows across the first, in the same box, added after them (the rows at
+    // the angle + 90 degrees join the first set).
+    if op.raster_second {
+        let across = pocket_rows(box_lo, box_hi, op.raster_angle + 90.0, step);
+        cut_rows(e, across, field.cell, z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
+    }
+    if op.profile_pass == ProfilePass::Last {
+        rings.ring(e, radius, Pass { z, from: z });
+    }
+}
 
 /// One straight line of a raster: start, direction and length.
 pub(in crate::cam::toolpath) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {

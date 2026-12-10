@@ -1,12 +1,46 @@
 //! Adaptive clearing: the cutter moves on in small steps, each taking no more than its load.
 
+use super::helix::helix_down;
+use super::rings::Rings;
 use super::stock::Stock;
-use super::types::Bites;
+use super::types::{Bites, Pass};
 use super::*;
 
 /// How much of the stepover's width an adaptive step may bite, at most: the angle search stops at
 /// the first direction that would take more.
 const ADAPTIVE_STEP_SHARE: f64 = 0.5;
+
+/// How much of the toolpath's tolerance a cut of an adaptive pocket may come nearer a wall than
+/// asked. Burin's choice: the pass round the wall keeps about as close.
+pub(in crate::cam::toolpath) const ADAPTIVE_WALL_SHARE: f64 = 0.5;
+
+/// One depth of an adaptive pocket: the adaptive paths, worked out once (`paths`) and cut at every
+/// depth, then a pass round the wall. `entry`: the middle and the radius of the helix the first
+/// cut comes down in.
+pub(super) fn adaptive_pass(e: &mut Emit, rings: &Rings, pass: Pass, entry: Option<(P, f64)>, paths: &mut Option<Vec<(Vec<P>, bool)>>) {
+    let (op, field, radius, step) = (rings.op, rings.field, rings.radius, rings.step);
+    let (z, previous) = (pass.z, pass.from);
+    let helix = entry.map_or(0.0, |(_, r)| r);
+    // A cut may come nearer a wall than asked by half the tolerance, as the pass round the wall does.
+    let walls = (op.paths.as_slice(), toolpath_tolerance(op) * ADAPTIVE_WALL_SHARE);
+    let paths = paths.get_or_insert_with(|| adaptive_paths(field, walls, op.tool.dia / 2.0, radius, step, op.climb, entry));
+    for (k, (pts, stay_down)) in paths.iter().enumerate() {
+        let Some(first) = pts.first() else { continue };
+        if k == 0 && helix > field.cell {
+            // The first cut then comes down in that helix rather than straight.
+            helix_down(e, op, *first, helix, previous, z);
+        } else if *stay_down && k > 0 && (e.last()[2] - z).abs() < crate::geom::SAME {
+            e.join(first[0], first[1], z);
+        } else {
+            e.go_to(first[0], first[1], z);
+        }
+        for p in &pts[1..] {
+            e.feed(p[0], p[1], z);
+        }
+    }
+    // A last pass round the wall leaves it clean.
+    rings.ring(e, radius, Pass { z, from: z });
+}
 
 /// Adaptive clearing: the material left is kept on a grid, and the cutter moves on in small
 /// steps, each time turning to the direction where it removes no more than `load` across its
