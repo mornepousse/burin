@@ -1,7 +1,8 @@
 # Working on Burin
 
 Burin is a CAM program in Rust (eframe/egui 0.37): native for Linux, Windows and macOS, and a
-web version (wasm32). These rules hold for every change, whoever makes it.
+web version (wasm32). [ARCHITECTURE.md](ARCHITECTURE.md) says how it is put
+together. These rules hold for every change, whoever makes it.
 
 ## Checks before a commit
 
@@ -70,6 +71,6 @@ states are in `open_state` (src/ui/states.rs).
 
 - Commit author: `mornepousse <48982737+mornepousse@users.noreply.github.com>`.
 - Nothing is pushed or released unless the person asks for it.
-- At each release, add the version's sample project to testdata/ (see testdata/README.md).
+- At each release, turn "Unreleased" in CHANGELOG.md into the version, and add the version's sample project to testdata/ (see testdata/README.md).
 - When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
   (src/ui/app.rs): older versions then refuse it with a clear message instead of losing parts.
