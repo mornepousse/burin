@@ -159,8 +159,7 @@ impl App {
 
     /// Brings back the machines kept last time.
     pub fn restore_machines(&mut self) {
-        let Some(text) = crate::settings::read("machines.json") else { return };
-        let Ok(kept) = serde_json::from_str::<Kept>(&text) else { return };
+        let Some(kept) = crate::settings::read_json::<Kept>("machines.json") else { return };
         self.machines.list = kept.machines;
         self.machines.chosen = kept.in_use.and_then(|n| self.machines.list.iter().position(|m| m.name == n));
         // The machine in use writes with its own post processor, whatever was chosen last.

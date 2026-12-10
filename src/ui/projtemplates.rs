@@ -222,11 +222,7 @@ impl App {
     /// The common sheet sizes, and those the person keeps, in a menu: whether one was chosen.
     pub(crate) fn sheet_sizes(&mut self, ui: &mut Ui) -> bool {
         let units = self.doc.job.units;
-        let kept = self
-            .project_templates
-            .sizes
-            .get_or_insert_with(|| crate::settings::read(SIZES).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default())
-            .clone();
+        let kept = self.project_templates.sizes.get_or_insert_with(|| crate::settings::read_json(SIZES).unwrap_or_default()).clone();
         let now = SheetSize::of(&self.doc.job);
         let mut chosen: Option<(f64, f64, Option<f64>)> = None;
         let mut keeping = kept.clone();

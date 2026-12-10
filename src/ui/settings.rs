@@ -2,16 +2,15 @@
 //! that keeps a setting reads and writes it here, by the file's name.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Settings that are places on a computer: nothing to keep in a browser.
 const ONLY_ON_A_COMPUTER: [&str; 3] = ["recent.txt", "clipart-folders.txt", "post-processors.txt"];
 
-/// What to tell the person about settings that couldn't be written, until it is told.
-static TROUBLE: Mutex<Option<String>> = Mutex::new(None);
-/// It has been said once: that is enough.
-static SAID: AtomicBool = AtomicBool::new(false);
+/// What to tell the person about something that couldn't be kept, until it is told.
+static TROUBLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// What has been told, by subject: once is enough.
+static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// The folder where the program keeps its settings.
 pub fn folder() -> Option<PathBuf> {
@@ -66,17 +65,47 @@ pub fn write_json(name: &str, value: &impl serde::Serialize) {
     }
 }
 
-fn note_trouble(why: &str) {
-    if SAID.swap(true, Ordering::Relaxed) {
-        return;
+/// What was kept as `name` in JSON, if anything. When it can't be read, a copy is set aside, so that
+/// keeping new settings doesn't lose what it held, and the person is told.
+pub fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
+    let text = read(name)?;
+    match serde_json::from_str(&text) {
+        Ok(value) => Some(value),
+        Err(e) => {
+            let aside = format!("{name}.unreadable");
+            write(&aside, &text);
+            let said =
+                tf!("The settings kept in {} can't be read ({}): Burin starts without them. They are set aside as {}.", name, e, aside);
+            tell(name, said);
+            None
+        }
     }
-    let said = tf!("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", why);
-    *TROUBLE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(said);
 }
 
-/// What went wrong keeping the settings, to be told: once, the first time.
+fn note_trouble(why: &str) {
+    tell(
+        "settings",
+        tf!("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", why),
+    );
+}
+
+fn locked(list: &Mutex<Vec<String>>) -> MutexGuard<'_, Vec<String>> {
+    list.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Tells the person `what` went wrong about `subject`, the first time only. May be called from any thread.
+pub fn tell(subject: &str, what: String) {
+    let mut said = locked(&SAID);
+    if !said.iter().any(|s| s == subject) {
+        said.push(subject.to_string());
+        locked(&TROUBLE).push(what);
+    }
+}
+
+/// What went wrong keeping something, to be told: each once, the first time.
 pub fn trouble() -> Option<String> {
-    TROUBLE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).take()
+    let mut waiting = locked(&TROUBLE);
+    (!waiting.is_empty()).then(|| waiting.remove(0))
 }
 
 #[cfg(test)]

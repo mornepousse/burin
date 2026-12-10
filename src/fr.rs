@@ -1902,6 +1902,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Common sizes", "Tailles courantes"),
     ("Forget {}", "Oublier {}"),
     ("Keep this size in the list", "Garder cette taille dans la liste"),
+    ("The settings kept in {} can't be read ({}): Burin starts without them. They are set aside as {}.", "Les réglages gardés dans {} sont illisibles ({}) : Burin démarre sans eux. Ils sont mis de côté sous le nom {}."),
+    ("Burin can't keep a copy of unsaved work on this computer ({}). Save often: after a crash, what wasn't saved would be lost.", "Burin ne peut pas garder de copie du travail non enregistré sur cet ordinateur ({}). Enregistrez souvent : après un plantage, ce qui ne l'était pas serait perdu."),
     ("Swap the two faces", "Échanger les deux faces"),
     ("What is on the top goes to the bottom, and the other way round.", "Ce qui est sur le dessus passe dessous, et inversement."),
     ("The two faces have been swapped.", "Les deux faces ont été échangées."),

@@ -266,7 +266,7 @@ impl App {
         let path = with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
-        let text = self.gcode_from(&refs, &stem).unwrap_or_default();
+        let Some(text) = self.gcode_from(&refs, &stem) else { return };
         let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
         let written = crate::platform::write(&path, bytes);
         report_written(self, &path, written);

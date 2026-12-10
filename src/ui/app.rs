@@ -2000,8 +2000,7 @@ impl NewJob {
 }
 
 fn saved_new_job() -> Option<NewJob> {
-    let text = crate::settings::read("new-job.json")?;
-    serde_json::from_str(&text).ok()
+    crate::settings::read_json("new-job.json")
 }
 
 pub fn remember_new_job(job: &Job) {
@@ -2311,8 +2310,7 @@ struct KeptTools {
 }
 
 pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
-    let text = crate::settings::read("tools.json")?;
-    let kept: KeptTools = serde_json::from_str(&text).ok()?;
+    let kept: KeptTools = crate::settings::read_json("tools.json")?;
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
 }
 

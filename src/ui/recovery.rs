@@ -77,7 +77,12 @@ impl App {
             self.unsaved.written = true;
             let (doc, project) = (self.doc.clone(), self.path.clone());
             let run = move || {
-                let _ = write(&data, &doc, project.as_deref());
+                if let Err(e) = write(&data, &doc, project.as_deref()) {
+                    crate::settings::tell(
+                        "recovery",
+                        tf!("Burin can't keep a copy of unsaved work on this computer ({}). Save often: after a crash, what wasn't saved would be lost.", e),
+                    );
+                }
                 WRITING.store(false, Ordering::Relaxed);
             };
             if self.surface.in_background {

@@ -2826,7 +2826,7 @@ impl App {
         {
             let path = crate::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
-            let text = self.gcode_text_named(only, &stem).unwrap_or_default();
+            let Some(text) = self.gcode_text_named(only, &stem) else { return };
             let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
             let written = crate::platform::write(&path, bytes);
             if written.is_ok() {
