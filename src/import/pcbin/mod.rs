@@ -1,0 +1,83 @@
+//! Reading the files a circuit board is made from, so it can be milled: Excellon drill files (each
+//! hole a circle of its drill's size, slots as rounded slots, one layer per size) and Gerber files
+//! (copper and the like as the outlines of what stays, the board's outline as its lines).
+//! Burin's own reader; coordinates are kept as they are, so a board's files line up.
+
+use crate::geom::Path;
+use drill::read_drill;
+use gerber::read_gerber;
+
+mod aperture;
+mod drill;
+mod gerber;
+mod loops;
+mod macro_sum;
+
+/// Endings drill files use.
+pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd"];
+/// Endings Gerber files use.
+pub const GERBER_ENDINGS: &[&str] =
+    &["gbr", "ger", "pho", "gtl", "gbl", "gto", "gbo", "gts", "gbs", "gtp", "gbp", "gko", "gm1", "gml", "gm", "g1", "g2", "g3", "g4"];
+
+/// How far a drawn curve may stray from the true circle, in millimetres.
+const ROUNDNESS_MM: f64 = 0.005;
+
+/// What a board file gave: objects (each with the layer it goes on) and what was left out.
+#[derive(Default)]
+pub struct Board {
+    pub objects: Vec<(String, Vec<Path>)>,
+    pub notes: Vec<String>,
+}
+
+/// Whether a file name is a drill file's or a Gerber file's.
+pub fn is_board_file(name: &str) -> bool {
+    let e = ending(name);
+    DRILL_ENDINGS.contains(&e.as_str()) || GERBER_ENDINGS.contains(&e.as_str())
+}
+
+/// Reads a drill or Gerber file, telling them apart by what is in it. `per_mm` is the job's unit
+/// in millimetres' worth (1 for millimetres, 1/25.4 for inches).
+pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
+    let starts_as_drill = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with(';')).is_some_and(|l| l.starts_with("M48"));
+    if starts_as_drill || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
+        read_drill(name, text, per_mm)
+    } else {
+        read_gerber(name, text, per_mm)
+    }
+}
+
+/// A whole number written with or without its point: `digits` whole digits and `decimals` after,
+/// with the leading zeros left out (`lead_omitted`) or the trailing ones.
+fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) -> Option<f64> {
+    if text.contains('.') {
+        return text.parse().ok();
+    }
+    let (sign, body) = match text.as_bytes().first()? {
+        b'-' => (-1.0, &text[1..]),
+        b'+' => (1.0, &text[1..]),
+        _ => (1.0, text),
+    };
+    if body.is_empty() || !body.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let whole: f64 = body.parse().ok()?;
+    let v = if lead_omitted || body.len() >= digits + decimals {
+        whole / 10f64.powi(decimals as i32)
+    } else {
+        // Trailing zeros left out: the digits start right after the point's whole part.
+        whole * 10f64.powi((digits + decimals - body.len()) as i32) / 10f64.powi(decimals as i32)
+    };
+    Some(sign * v)
+}
+
+fn stem_of(name: &str) -> String {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    file.rsplit_once('.').map_or(file, |(s, _)| s).to_string()
+}
+
+fn ending(name: &str) -> String {
+    name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests;
