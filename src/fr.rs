@@ -2153,6 +2153,8 @@ pub const FR: &[(&str, &str)] = &[
     ("Round corners", "Arrondis"),
     ("Sharp corners", "Vifs"),
     ("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", "Burin ne peut pas garder ses réglages sur cet ordinateur ({}). Ce que vous y changez sera oublié à la fermeture."),
+    ("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.", "Clic : rapprocher. Maj : écarter. Ctrl : un plus grand pas. Alt : toutes les lettres de la ligne."),
+    ("Recently used", "Utilisées récemment"),
     ("Edit its points", "Modifier ses points"),
     ("Closes this form and shows the shape's points, to move, add or take away (N).", "Ferme ce formulaire et montre les points de la forme, à déplacer, ajouter ou retirer (N)."),
     ("Two ends of lines", "Deux extrémités de lignes"),

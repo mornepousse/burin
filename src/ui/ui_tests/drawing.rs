@@ -2067,6 +2067,28 @@ fn a_click_between_letters_moves_them() {
     assert_eq!(h.state().selected, vec![id], "the text stays chosen");
     h.state_mut().do_undo();
     assert!(gaps(&h).is_empty(), "one undo step");
+    // Alt: every letter of the line, by the same.
+    h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
+    click_at(&mut h, gap);
+    let all = gaps(&h);
+    assert!(all.len() == 3 && all[0] == 0.0 && all[1] < 0.0 && (all[1] - all[2]).abs() < 1e-9, "{all:?}");
+}
+
+/// The fonts chosen lately come first in the list.
+#[test]
+fn the_last_fonts_chosen_head_the_list() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw text");
+    h.state_mut().open_font_list = Some(String::new());
+    h.run();
+    assert!(h.query_by_label("Recently used").is_none());
+    click(&mut h, "Single Line Script (single line)");
+    h.state_mut().open_font_list = Some(String::new());
+    h.run();
+    h.get_by_label("Recently used");
+    assert_eq!(h.get_all_by_label("Single Line Script (single line)").count(), 2, "among the last ones, and in its place");
 }
 
 /// A set grid spacing is what pointer positions snap to, whatever the zoom; 0 goes back to

@@ -569,10 +569,15 @@ impl App {
 
     /// Text spacing clicks: letters or lines closer, apart with
     /// Shift, by a bigger step with Ctrl. One undo step each.
-    pub(crate) fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool) {
+    /// `line`: every letter of the line the gap is in (Alt).
+    pub(crate) fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
         let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
         let Prim::Text { at, height, text, mut style } = self.doc.vectors[i].prim.clone() else { return };
-        if !crate::fonts::adjust_gap(&text, height, at, &mut style, gap, apart, coarse) {
+        let changed = match gap {
+            crate::fonts::TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
+            _ => crate::fonts::adjust_gap(&text, height, at, &mut style, gap, apart, coarse),
+        };
+        if !changed {
             return;
         }
         self.checkpoint();
@@ -1342,6 +1347,7 @@ impl App {
                 response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
             } else if let Some((_, gap)) = self.text_gap_under(p) {
                 // Between letters or lines of the chosen text: a click there moves them.
+                self.status = crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
                 response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) {
                     ResizeHorizontal
                 } else {
@@ -1361,8 +1367,8 @@ impl App {
         }
         if response.clicked() {
             if let Some((id, gap)) = pointer.and_then(|p| self.text_gap_under(p)) {
-                let coarse = response.ctx.input(|i| i.modifiers.command);
-                self.move_text_gap(id, gap, shift, coarse);
+                let keys = response.ctx.input(|i| i.modifiers);
+                self.move_text_gap(id, gap, shift, keys.command, keys.alt);
                 return;
             }
             let hit = pointer.and_then(|p| self.pick(p));

@@ -140,6 +140,29 @@ pub fn adjust_gap(text: &str, height: f64, origin: P, style: &mut TextStyle, gap
     true
 }
 
+/// The same for all the letters of the line that gap `index` is in: every gap between two of them
+/// changes by the same, a step of their average width.
+pub fn adjust_line(text: &str, height: f64, origin: P, style: &mut TextStyle, index: usize, apart: bool, coarse: bool) -> bool {
+    let carets = letter_carets(text, height, origin, style);
+    let Some(row) = carets.iter().find(|c| c.index == index).map(|c| c.row) else { return false };
+    let line: Vec<&Caret> = carets.iter().filter(|c| c.row == row).collect();
+    if line.len() < 2 {
+        return false;
+    }
+    let average = line.iter().map(|c| c.advance).sum::<f64>() / line.len() as f64;
+    let step = average * if coarse { KERN_STEP_COARSE } else { KERN_STEP } * if apart { 1.0 } else { -1.0 };
+    for c in &line[1..] {
+        if style.letter_gaps.len() <= c.index {
+            style.letter_gaps.resize(c.index + 1, 0.0);
+        }
+        // A letter never goes back past the start of the one before it.
+        let now = c.kern + style.letter_gaps[c.index] * height;
+        let least = c.advance * (LEAST_ADVANCE_SHARE - 1.0);
+        style.letter_gaps[c.index] = ((now + step).max(least.min(now)) - c.kern) / height;
+    }
+    true
+}
+
 /// Where a letter was put: its place in the whole text, its line, where it starts across from the
 /// line's start (with the origin added), its advance, the font's kerning before it, and its baseline.
 #[derive(Clone, Copy, Debug, PartialEq)]

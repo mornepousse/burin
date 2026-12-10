@@ -23,6 +23,17 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
             ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));
             ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
             let wanted = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter.to_lowercase());
+            let was = style.font.clone();
+            let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(|f| wanted(f)).collect();
+            if !recent.is_empty() {
+                ui.label(egui::RichText::new(crate::i18n::tr("Recently used")).size(11.0).color(crate::theme::MUTED()));
+                ui.push_id("recent-fonts", |ui| {
+                    for font in &recent {
+                        font_row(ui, &mut style.font, font);
+                    }
+                });
+                ui.separator();
+            }
             font_row(ui, &mut style.font, "");
             for (name, ..) in SINGLE_LINE {
                 if wanted(name) {
@@ -35,6 +46,9 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
             }
             for family in installed.iter().filter(|f| wanted(&f.name)) {
                 font_row(ui, &mut style.font, &family.name);
+            }
+            if style.font != was {
+                note_recent_font(ui.ctx(), &style.font);
             }
         });
     });
@@ -78,6 +92,36 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
         );
     }
     *style != before
+}
+
+/// How many recently chosen fonts head the list.
+const MOST_RECENT: usize = 5;
+const RECENT_FILE: &str = "recent-fonts.txt";
+
+/// The fonts chosen lately that this computer has, the last one first: read once from the settings.
+fn recent_fonts(ctx: &egui::Context) -> Vec<String> {
+    let id = egui::Id::unique("recent-fonts");
+    if let Some(list) = ctx.data(|d| d.get_temp::<Vec<String>>(id)) {
+        return list;
+    }
+    let known = |name: &str| is_single_line(name) || families().iter().any(|f| f.name == name);
+    let kept = crate::settings::read(RECENT_FILE).unwrap_or_default();
+    let list: Vec<String> = kept.lines().filter(|l| known(l)).take(MOST_RECENT).map(str::to_string).collect();
+    ctx.data_mut(|d| d.insert_temp(id, list.clone()));
+    list
+}
+
+/// Puts `font` first among the recent ones (Burin's own, always first in the list, isn't among them).
+fn note_recent_font(ctx: &egui::Context, font: &str) {
+    if font.is_empty() {
+        return;
+    }
+    let mut list = recent_fonts(ctx);
+    list.retain(|f| f != font);
+    list.insert(0, font.to_string());
+    list.truncate(MOST_RECENT);
+    crate::settings::write(RECENT_FILE, list.join("\n"));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("recent-fonts"), list));
 }
 
 /// Set in the context's data to open the font list at the next frame.
