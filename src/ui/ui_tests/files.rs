@@ -250,7 +250,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
 
 #[test]
 fn a_folder_of_post_processors_is_read_with_its_subfolders() {
-    let dir = std::env::temp_dir().join(format!("burin-posts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("burin-post-folders-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("01-Misc/deep")).unwrap();
     for f in ["a.pp", "notes.txt", "01-Misc/b.pp", "01-Misc/deep/c.PP"] {
         std::fs::write(dir.join(f), "x").unwrap();
