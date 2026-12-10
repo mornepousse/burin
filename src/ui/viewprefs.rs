@@ -67,11 +67,14 @@ pub struct ShownState {
     pub origin: bool,
     pub block: bool,
     pub rapids: bool,
+    /// The list of layers leaves out those that hold nothing.
+    pub full_layers_only: bool,
 }
 
 impl Default for ShownState {
     fn default() -> Self {
         ShownState {
+            full_layers_only: false,
             guides: true,
             vectors: true,
             toolpaths: true,

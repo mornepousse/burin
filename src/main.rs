@@ -122,6 +122,8 @@ mod inspector;
 mod jobsheet;
 #[path = "ui/keys.rs"]
 mod keys;
+#[path = "ui/layerlist.rs"]
+mod layerlist;
 #[path = "ui/linetool.rs"]
 mod linetool;
 #[path = "ui/linuxmenu.rs"]

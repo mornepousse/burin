@@ -742,3 +742,20 @@ fn tab_goes_to_the_next_box_with_its_number_chosen() {
     assert!(after != before, "{before:?} {after:?}");
     assert!([after.0, after.1, after.2].contains(&77.0), "{after:?}");
 }
+
+#[test]
+fn a_layer_is_dragged_by_its_dots_in_the_list() {
+    let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
+    for name in ["Second", "Third"] {
+        h.state_mut().doc.layers.push(crate::app::Layer::named(name));
+    }
+    h.state_mut().left = LeftForm::None;
+    h.state_mut().left_tab = crate::app::LeftTab::Layers;
+    h.run();
+    let grip = |h: &Harness<'static, App>, n: usize| h.get_by_label(&format!("Move layer {n}")).rect().center();
+    let (from, to) = (grip(&h, 1), grip(&h, 3));
+    drag(&mut h, from, to + vec2(0.0, 6.0));
+    let names: Vec<&str> = h.state().doc.layers.iter().skip(1).map(|l| l.name.as_str()).collect();
+    assert_eq!(names[0], "Third");
+    assert_eq!(h.state().doc.vectors[0].layer, 2, "its shapes go with it");
+}

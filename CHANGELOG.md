@@ -16,6 +16,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - The Offset tool draws its outlines exactly, with round or sharp corners.
 - Changing several shapes at once can keep each one's proportions.
 - Welding a text makes its letters one and keeps their insides.
+- Layers: drag one by its dots to move it in the list; a right click duplicates it with its shapes or
+  deletes it; empty, hidden or shown layers can be deleted at once, and empty ones left out of the list.
 - Text: Alt spaces a whole line, and the last fonts chosen head the list.
 
 **Toolpaths.**

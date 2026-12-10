@@ -14,7 +14,7 @@ use crate::ui::{
 };
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, TextEdit, Ui};
 
-fn note(ui: &mut Ui, text: &str) {
+pub(crate) fn note(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text).size(11.5).color(theme::MUTED()));
 }
 
@@ -780,7 +780,7 @@ impl App {
     }
 
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
-    fn sheets_bar(&mut self, ui: &mut Ui) {
+    pub(crate) fn sheets_bar(&mut self, ui: &mut Ui) {
         let count = self.doc.sheet_count();
         let names: Vec<String> = (0..count).map(|i| self.doc.sheet_name(i)).collect();
         let name = |i: usize| names[i].clone();
@@ -824,97 +824,6 @@ impl App {
             });
         }
         ui.separator();
-    }
-
-    pub fn layers_tab(&mut self, ui: &mut Ui) {
-        self.sheets_bar(ui);
-        let active = self.doc.active_layer;
-        let count = self.doc.layers.len();
-        ui.horizontal(|ui| {
-            bold(ui, crate::i18n::tr("Layers List"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icon_button(ui, Icon::Down, crate::i18n::tr("Move layer down"), active + 1 < count, false).clicked() {
-                    self.swap_layers(active, active + 1);
-                }
-                if icon_button(ui, Icon::Up, crate::i18n::tr("Move layer up"), active > 0, false).clicked() {
-                    self.swap_layers(active, active - 1);
-                }
-            });
-        });
-        ui.separator();
-        let mut remove = None;
-        for i in 0..count {
-            ui.horizontal(|ui| {
-                let on = self.doc.layers[i].visible;
-                let tip = tf!("Show or hide {}", self.doc.layers[i].name);
-                if icon_button(ui, if on { Icon::Eye } else { Icon::EyeOff }, &tip, true, false).clicked() {
-                    self.doc.layers[i].visible = !on;
-                }
-                ui.color_edit_button_srgb(&mut self.doc.layers[i].color).on_hover_text(crate::i18n::tr("Line colour"));
-                let locked = self.doc.layers[i].locked;
-                let tip = tf!("Lock {}", self.doc.layers[i].name);
-                if icon_button(ui, if locked { Icon::Locked } else { Icon::Unlocked }, &tip, true, locked).clicked() {
-                    self.doc.layers[i].locked = !locked;
-                    if !locked {
-                        let in_layer: Vec<u64> = self.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
-                        self.selected.retain(|s| !in_layer.contains(s));
-                    }
-                }
-                ui.radio_value(&mut self.doc.active_layer, i, "").on_hover_text(crate::i18n::tr("Draw on this layer"));
-                // All the room left in the row, keeping some for the delete button. A longer name shows when pointed at.
-                let room = (ui.available_width() - if count > 1 { 40.0 } else { 8.0 }).max(62.0);
-                let name = self.doc.layers[i].name.clone();
-                ui.add(TextEdit::singleline(&mut self.doc.layers[i].name).desired_width(room)).on_hover_text(name);
-                if count > 1 && icon_button(ui, Icon::Delete, &tf!("Delete layer {}", i + 1), true, false).clicked() {
-                    remove = Some(i);
-                }
-            });
-        }
-        if let Some(i) = remove {
-            self.checkpoint();
-            self.doc.layers.remove(i);
-            for v in &mut self.doc.vectors {
-                v.each_mut(&mut |v| {
-                    if v.layer == i {
-                        v.layer = 0;
-                    } else if v.layer > i {
-                        v.layer -= 1;
-                    }
-                });
-            }
-            self.doc.active_layer = self.doc.active_layer.min(self.doc.layers.len() - 1);
-        }
-        ui.add_space(6.0);
-        if wide(ui, crate::i18n::tr("Add New Layer ..."), ui.available_width() - 16.0).clicked() {
-            self.checkpoint();
-            let n = self.doc.layers.len() + 1;
-            self.doc.layers.push(Layer::named(&tf!("Layer {n}")));
-            self.doc.active_layer = n - 1;
-        }
-        let some = !self.selected.is_empty();
-        if ui.add_enabled(some, egui::Button::new(crate::i18n::tr("Move Selection to Active Layer"))).clicked() {
-            self.checkpoint();
-            let layer = self.doc.active_layer;
-            for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
-                v.layer = layer;
-            }
-        }
-        self.pieces_section(ui);
-    }
-
-    fn swap_layers(&mut self, a: usize, b: usize) {
-        self.checkpoint();
-        self.doc.layers.swap(a, b);
-        for v in &mut self.doc.vectors {
-            v.each_mut(&mut |v| {
-                if v.layer == a {
-                    v.layer = b;
-                } else if v.layer == b {
-                    v.layer = a;
-                }
-            });
-        }
-        self.doc.active_layer = b;
     }
 
     /// The form of the Lines and Curve tools.

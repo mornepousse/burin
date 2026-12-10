@@ -39,7 +39,7 @@ fn action_row(ui: &mut Ui, keys: &crate::keys::Keys, icon: crate::icons::Icon, a
     pictured_row(ui, icon, crate::keys::action_name(action), keys.text(action), enabled)
 }
 
-fn pictured_row(ui: &mut Ui, icon: crate::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
+pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
     let colour = if enabled { crate::theme::TEXT() } else { crate::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
@@ -180,7 +180,7 @@ impl App {
         }
     }
 
-    fn can_be_selected(&self, v: &Vector) -> bool {
+    pub(crate) fn can_be_selected(&self, v: &Vector) -> bool {
         self.doc.can_pick(v)
     }
 
