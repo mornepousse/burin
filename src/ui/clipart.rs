@@ -1,0 +1,192 @@
+//! The clipart tab: the folder browser and the tiles that put a picture on the job.
+
+use crate::app::*;
+use crate::geom::{self};
+use crate::icons::Icon;
+use crate::panels::note;
+use crate::theme;
+use crate::ui::{bold, icon_button, label_widget, wide};
+use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
+
+impl App {
+    fn insert_paths_centred(&mut self, mut paths: Vec<geom::Path>, scale_to: Option<f64>) {
+        let (w, h) = (self.doc.job.width, self.doc.job.height);
+        let Some((lo, hi)) = geom::bbox(&paths) else { return };
+        let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME));
+        for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+            *p = [w / 2.0 + (p[0] - middle[0]) * k, h / 2.0 + (p[1] - middle[1]) * k];
+        }
+        self.checkpoint();
+        let id = self.doc.add_vector(paths, Prim::Free);
+        self.selected = vec![id];
+        self.tool = Tool2::Select;
+        self.view3d = false;
+    }
+
+    fn reload_clip_folder(&mut self) {
+        // Folder 0 is the built-in set.
+        let folder = self.clipart.folder.checked_sub(1).and_then(|i| self.clipart.folders.get(i)).cloned();
+        if folder == self.clipart.loaded {
+            return;
+        }
+        self.clipart.files.clear();
+        self.clipart.models.clear();
+        if let Some(dir) = &folder {
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                let mut files: Vec<_> = entries
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION)))
+                    .collect();
+                files.sort();
+                for f in files {
+                    if let Some(c) =
+                        crate::platform::read(&f).ok().and_then(|b| crate::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok())
+                    {
+                        self.clipart.models.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), c));
+                    }
+                }
+            }
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                let mut files: Vec<_> =
+                    entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("dxf"))).collect();
+                files.sort();
+                for f in files {
+                    let paths = crate::platform::read(&f).map(|b| geom::dxf_read(&String::from_utf8_lossy(&b))).unwrap_or_default();
+                    if !paths.is_empty() {
+                        self.clipart.files.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), paths));
+                    }
+                }
+            }
+        }
+        self.clipart.loaded = folder;
+    }
+
+    fn clip_tile(&mut self, ui: &mut Ui, name: &str, paths: &[geom::Path]) -> bool {
+        let (rect, resp) = ui.allocate_exact_size(vec2(66.0, 66.0), Sense::click());
+        let line = if resp.hovered() { theme::ACCENT } else { theme::LINE() };
+        ui.painter().rect(rect, 5.0, theme::INPUT(), Stroke::new(1.0, line), StrokeKind::Inside);
+        if let Some((lo, hi)) = geom::bbox(paths) {
+            let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME)) as f32;
+            let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+            for p in paths {
+                let mut pts: Vec<egui::Pos2> =
+                    p.pts.iter().map(|q| rect.center() + vec2((q[0] - c[0]) as f32, -(q[1] - c[1]) as f32) * k).collect();
+                if p.closed && !pts.is_empty() {
+                    pts.push(pts[0]);
+                }
+                ui.painter().add(egui::Shape::line(pts, Stroke::new(1.2, theme::TEXT())));
+            }
+        }
+        label_widget(&resp, name);
+        resp.on_hover_text(name).clicked()
+    }
+
+    pub fn clipart_tab(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.clipart.tab, 0, crate::i18n::tr("Library Browser"));
+            ui.selectable_value(&mut self.clipart.tab, 1, crate::i18n::tr("Local Files"));
+        });
+        ui.separator();
+        if self.clipart.tab == 1 {
+            self.local_files(ui);
+            return;
+        }
+        ui.horizontal(|ui| {
+            bold(ui, crate::i18n::tr("Library Folders"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let can_down = self.clipart.folder >= 1 && self.clipart.folder < self.clipart.folders.len();
+                if icon_button(ui, Icon::Down, crate::i18n::tr("Move folder down"), can_down, false).clicked() {
+                    self.clipart.folders.swap(self.clipart.folder - 1, self.clipart.folder);
+                    self.clipart.folder += 1;
+                    save_clip_folders(&self.clipart.folders);
+                }
+                let can_up = self.clipart.folder >= 2;
+                if icon_button(ui, Icon::Up, crate::i18n::tr("Move folder up"), can_up, false).clicked() {
+                    self.clipart.folders.swap(self.clipart.folder - 1, self.clipart.folder - 2);
+                    self.clipart.folder -= 1;
+                    save_clip_folders(&self.clipart.folders);
+                }
+            });
+        });
+        if ui.selectable_label(self.clipart.folder == 0, crate::i18n::tr("Sample Shapes")).clicked() {
+            self.clipart.folder = 0;
+        }
+        let names: Vec<String> = self
+            .clipart
+            .folders
+            .iter()
+            .map(|p| p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().to_string()))
+            .collect();
+        for (i, n) in names.iter().enumerate() {
+            if ui.selectable_label(self.clipart.folder == i + 1, n).clicked() {
+                self.clipart.folder = i + 1;
+            }
+        }
+        ui.add_space(theme::GAP_GROUP);
+        ui.horizontal(|ui| {
+            if ui.add_enabled(self.clipart.folder > 0, egui::Button::new(crate::i18n::tr("Remove Folder"))).clicked() {
+                self.clipart.folders.remove(self.clipart.folder - 1);
+                self.clipart.folder = 0;
+                save_clip_folders(&self.clipart.folders);
+            }
+            if ui.button(crate::i18n::tr("Add Folder ...")).clicked() {
+                if let Some(dir) = crate::platform::FileDialog::new().pick_folder() {
+                    self.clipart.folders.push(dir);
+                    self.clipart.folder = self.clipart.folders.len();
+                    save_clip_folders(&self.clipart.folders);
+                }
+            }
+        });
+        ui.separator();
+        self.reload_clip_folder();
+        if self.clipart.folder == 0 {
+            for row in CLIPART.chunks(3) {
+                ui.horizontal(|ui| {
+                    for name in row {
+                        let shape = clipart_shape(name);
+                        if self.clip_tile(ui, crate::i18n::tr(name), &shape) {
+                            let size = self.doc.job.width.min(self.doc.job.height) * 0.3;
+                            self.insert_paths_centred(shape, Some(size));
+                        }
+                    }
+                });
+            }
+        } else if self.clipart.files.is_empty() && self.clipart.models.is_empty() {
+            note(ui, crate::i18n::tr("No DXF or 3D clipart files in this folder."));
+        } else {
+            // 3D clipart first: each becomes a component in the middle of the job.
+            let models = self.clipart.models.clone();
+            for row in models.chunks(3) {
+                ui.horizontal(|ui| {
+                    for (name, cs) in row {
+                        let outline: Vec<geom::Path> = cs.iter().flat_map(|c| c.paths.iter().cloned()).collect();
+                        if self.clip_tile(ui, name, &outline) {
+                            self.insert_3d_clipart(cs.clone());
+                        }
+                    }
+                });
+            }
+            let files = self.clipart.files.clone();
+            for row in files.chunks(3) {
+                ui.horizontal(|ui| {
+                    for (name, paths) in row {
+                        if self.clip_tile(ui, name, paths) {
+                            self.insert_paths_centred(paths.clone(), None);
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    fn local_files(&mut self, ui: &mut Ui) {
+        bold(ui, crate::i18n::tr("Files on this computer"));
+        note(ui, crate::i18n::tr("Bring in a drawing from a DXF file. It lands in the middle of the job."));
+        ui.add_space(theme::GAP_GROUP);
+        if wide(ui, crate::i18n::tr("Import a File ..."), 130.0).clicked() {
+            self.dialog_import();
+        }
+    }
+}

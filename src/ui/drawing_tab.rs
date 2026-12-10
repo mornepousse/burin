@@ -1,0 +1,468 @@
+//! The left panel's drawing and modeling tabs: the sections of buttons that start shapes, edits, transforms and sketches.
+
+use crate::app::*;
+use crate::geom::BoolOp;
+use crate::icons::Icon;
+use crate::keys::Action;
+use crate::panels::note;
+use crate::theme;
+use crate::ui::{bold, icon_button, icon_button_saying, icon_row};
+use egui::{RichText, Sense, Ui};
+
+impl App {
+    pub fn drawing_tab(&mut self, ui: &mut Ui) {
+        let some = !self.selected.is_empty();
+        let many = self.selected.len() >= 2;
+        self.shapes_section(ui);
+        ui.add_space(theme::GAP_SECTION);
+        self.transform_section(ui, some);
+        ui.add_space(theme::GAP_SECTION);
+        self.edit_shapes_section(ui, some, many);
+        ui.add_space(theme::GAP_SECTION);
+        self.offset_section(ui, some);
+        ui.add_space(theme::GAP_SECTION);
+        self.sketch_section(ui, some);
+    }
+
+    fn shapes_section(&mut self, ui: &mut Ui) {
+        if self.section_open(ui, crate::i18n::tr("Shapes")) {
+            icon_row(ui, |ui| {
+                for (icon, tip, kind) in [
+                    (Icon::Circle, crate::i18n::tr("Draw circle"), DrawKind::Circle),
+                    (Icon::Ellipse, crate::i18n::tr("Draw ellipse"), DrawKind::Ellipse),
+                    (Icon::Rect, crate::i18n::tr("Draw rectangle"), DrawKind::Rect),
+                    (Icon::Polygon, crate::i18n::tr("Draw polygon"), DrawKind::Polygon),
+                    (Icon::Star, crate::i18n::tr("Draw star"), DrawKind::Star),
+                ] {
+                    if icon_button(ui, icon, tip, true, false).clicked() {
+                        self.start_draw(kind);
+                    }
+                }
+            });
+            icon_row(ui, |ui| {
+                for (icon, tip, kind) in [
+                    (Icon::Lines, crate::i18n::tr("Draw lines"), DrawKind::Polyline),
+                    (Icon::Arc, crate::i18n::tr("Draw arc"), DrawKind::Arc),
+                    (Icon::Curve, crate::i18n::tr("Draw curve"), DrawKind::Curve),
+                    (Icon::Spiral, crate::i18n::tr("Draw spiral"), DrawKind::Spiral),
+                ] {
+                    if icon_button(ui, icon, tip, true, false).clicked() {
+                        self.start_draw(kind);
+                    }
+                }
+                if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.tool == Tool2::Pencil).clicked() {
+                    self.tool = Tool2::Pencil;
+                    self.left = LeftForm::None;
+                    self.show_drawing();
+                }
+            });
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
+                    self.start_draw(DrawKind::Text);
+                }
+                if icon_button(ui, Icon::TextCurve, crate::i18n::tr("Text on a curve"), true, false).clicked() {
+                    self.start_xform(Xform::TextOnCurve);
+                }
+                if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.tool == Tool2::Measure).clicked() {
+                    self.tool = Tool2::Measure;
+                    self.left = LeftForm::None;
+                    self.show_drawing();
+                }
+                if icon_button(ui, Icon::Dimension, crate::i18n::tr("Dimensions"), true, false).clicked() {
+                    self.start_xform(Xform::Dimension);
+                }
+            });
+        }
+    }
+
+    fn edit_shapes_section(&mut self, ui: &mut Ui, some: bool, many: bool) {
+        if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
+            self.edit_rows(ui, some, many);
+            icon_row(ui, |ui| {
+                let weldable = self.can_combine(BoolOp::Weld);
+                if icon_button(ui, Icon::Weld, crate::i18n::tr("Weld shapes"), weldable, false).clicked() {
+                    self.boolean_selected(BoolOp::Weld);
+                }
+                if icon_button(ui, Icon::Subtract, crate::i18n::tr("Subtract shapes"), many, false).clicked() {
+                    self.boolean_selected(BoolOp::Subtract);
+                }
+                if icon_button(ui, Icon::Intersect, crate::i18n::tr("Keep the overlap"), many, false).clicked() {
+                    self.boolean_selected(BoolOp::Intersect);
+                }
+                if icon_button(ui, Icon::Trim, crate::i18n::tr("Trim lines"), true, false).clicked() {
+                    self.start_xform(Xform::Trim);
+                }
+                if icon_button(ui, Icon::Join, crate::i18n::tr("Join vectors"), true, false).clicked() {
+                    self.start_xform(Xform::Join);
+                }
+            });
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::Fillet, crate::i18n::tr("Create fillets"), true, false).clicked() {
+                    self.start_xform(Xform::Fillet);
+                }
+                if icon_button(ui, Icon::Close, crate::i18n::tr("Close open lines"), some, false).clicked() {
+                    self.close_selected();
+                }
+                if icon_button(ui, Icon::Validate, crate::i18n::tr("Vector validator"), true, false).clicked() {
+                    self.start_xform(Xform::Validate);
+                }
+            });
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
+                    let tol = self.default_similar_tolerance();
+                    self.select_similar(tol);
+                }
+                if icon_button(ui, Icon::Bulk, crate::i18n::tr("Modify several shapes"), true, false).clicked() {
+                    self.start_xform(Xform::Bulk);
+                }
+                if icon_button(ui, Icon::Trace, crate::i18n::tr("Trace bitmap"), true, false).clicked() {
+                    self.start_trace();
+                }
+                if icon_button(ui, Icon::TpTexture, crate::i18n::tr("Create vector texture"), true, false).clicked() {
+                    self.start_xform(Xform::WaveTexture);
+                }
+            });
+        }
+    }
+
+    fn offset_section(&mut self, ui: &mut Ui, some: bool) {
+        if self.section_open(ui, crate::i18n::tr("Offset and Repeat")) {
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::Offset, crate::i18n::tr("Offset"), some, false).clicked() {
+                    self.start_xform(Xform::Offset);
+                }
+                self.array_buttons(ui, some);
+                if icon_button(ui, Icon::Nest, crate::i18n::tr("Nest parts"), some, false).clicked() {
+                    self.start_xform(Xform::Nest);
+                }
+                if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Plates from data"), some, false).clicked() {
+                    self.open_plates();
+                }
+            });
+        }
+    }
+
+    fn sketch_section(&mut self, ui: &mut Ui, some: bool) {
+        if self.section_open(ui, crate::i18n::tr("Sketch")) {
+            use crate::constraints::{relation_icon, RELATIONS};
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
+                    self.start_sketch_tool(None, true);
+                }
+                // Every rule in one menu, each with its picture and its name.
+                let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
+                egui::Popup::menu(&rules).width(230.0).show(|ui| {
+                    for kind in RELATIONS.into_iter().chain([crate::constraints::Kind::Angle]) {
+                        if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
+                            self.start_sketch_tool(Some(kind), false);
+                            ui.close();
+                        }
+                    }
+                });
+                let all_guides = some && self.chosen_vectors().all(|v| v.construction);
+                if icon_button(ui, Icon::RConstruction, crate::i18n::tr("Normal / construction"), some, all_guides).clicked() {
+                    self.set_construction(!all_guides);
+                }
+                let on = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints);
+                if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
+                    self.start_constraint_form();
+                }
+                // Showing the rules on the drawing, on or off.
+                let shown = self.rules.shown;
+                if icon_button(
+                    ui,
+                    if shown { Icon::Eye } else { Icon::EyeOff },
+                    crate::i18n::tr("Show the drawing constraints"),
+                    true,
+                    shown,
+                )
+                .clicked()
+                {
+                    self.rules.shown = !shown;
+                }
+            });
+            icon_row(ui, |ui| {
+                let vars_open = self.variables_form.is_some();
+                if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
+                    self.open_variables();
+                }
+                if !self.doc.constraints.is_empty() {
+                    // The count opens the list of the rules.
+                    if ui
+                        .add(
+                            egui::Label::new(RichText::new(tf!("{} rules", self.doc.constraints.len())).color(theme::MUTED()).underline())
+                                .sense(Sense::click()),
+                        )
+                        .on_hover_text(crate::i18n::tr("The list of the rules made: what each ties, their values, and removing them."))
+                        .clicked()
+                    {
+                        self.rules.open = !self.rules.open;
+                    }
+                }
+            });
+        }
+    }
+
+    fn transform_section(&mut self, ui: &mut Ui, some: bool) {
+        if self.section_open(ui, crate::i18n::tr("Move and Size")) {
+            icon_row(ui, |ui| {
+                for (icon, tip, kind) in [
+                    (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
+                    (Icon::Scale, crate::i18n::tr("Set size"), Xform::Scale),
+                    (Icon::Rotate, crate::i18n::tr("Rotate"), Xform::Rotate),
+                    (Icon::Mirror, crate::i18n::tr("Mirror"), Xform::Mirror),
+                    (Icon::Align, crate::i18n::tr("Alignment tools"), Xform::Align),
+                    (Icon::Distort, crate::i18n::tr("Distort object"), Xform::Distort),
+                ] {
+                    if icon_button(ui, icon, tip, some, false).clicked() {
+                        self.start_xform(kind);
+                    }
+                }
+            });
+        }
+    }
+
+    fn edit_rows(&mut self, ui: &mut Ui, some: bool, many: bool) {
+        let apart = self.can_ungroup();
+        let (can_make, in_piece) = (self.can_make_piece(), self.selection_in_piece());
+        icon_row(ui, |ui| {
+            if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.tool == Tool2::Select).clicked() {
+                self.tool = Tool2::Select;
+                self.left = LeftForm::None;
+            }
+            if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.tool == Tool2::Nodes).clicked() {
+                self.tool = Tool2::Nodes;
+                self.left = LeftForm::None;
+                self.show_drawing();
+            }
+            if icon_button_saying(
+                ui,
+                Icon::Group,
+                crate::i18n::tr("Group"),
+                &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)),
+                many,
+                false,
+            )
+            .clicked()
+            {
+                self.group_selected();
+            }
+            let wording = tf!(
+                "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
+                layer.\n{}: they stay on the group's layer.",
+                self.keys.text(Action::Ungroup),
+                self.keys.text(Action::UngroupStay)
+            );
+            if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
+                self.ungroup_selected();
+            }
+            if icon_button_saying(
+                ui,
+                Icon::UngroupAll,
+                crate::i18n::tr("Ungroup All"),
+                &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)),
+                apart,
+                false,
+            )
+            .clicked()
+            {
+                self.ungroup_with(true, true);
+            }
+        });
+        icon_row(ui, |ui| {
+            let wording = tf!(
+                "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
+                one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
+                self.keys.text(Action::MakePiece)
+            );
+            if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
+                self.make_piece();
+            }
+            if icon_button_saying(
+                ui,
+                Icon::SelectPiece,
+                crate::i18n::tr("Select Piece"),
+                &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)),
+                in_piece,
+                false,
+            )
+            .clicked()
+            {
+                self.select_piece();
+            }
+            let wording = tf!(
+                "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
+                rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
+                self.keys.text(Action::AdjustPiece)
+            );
+            if icon_button_saying(
+                ui,
+                Icon::AdjustPiece,
+                crate::i18n::tr("Adjust Alone"),
+                &wording,
+                in_piece || self.adjust_piece,
+                self.adjust_piece,
+            )
+            .clicked()
+            {
+                self.adjust_piece = !self.adjust_piece;
+            }
+            if icon_button_saying(
+                ui,
+                Icon::ReleasePiece,
+                crate::i18n::tr("Release Piece"),
+                &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)),
+                in_piece,
+                false,
+            )
+            .clicked()
+            {
+                self.release_piece();
+            }
+            if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
+                self.delete_selected();
+            }
+        });
+    }
+
+    fn array_buttons(&mut self, ui: &mut Ui, some: bool) {
+        for (icon, tip, kind) in [
+            (Icon::BlockCopy, crate::i18n::tr("Array copy"), Xform::BlockCopy),
+            (Icon::CircularCopy, crate::i18n::tr("Circular copy"), Xform::CircularCopy),
+            (Icon::CopyAlong, crate::i18n::tr("Copy along vectors"), Xform::CopyAlong),
+        ] {
+            if icon_button(ui, icon, tip, some, false).clicked() {
+                self.start_xform(kind);
+            }
+        }
+        // Copies each worked out with its own values: variables stepped, texts from data.
+        if icon_button(ui, Icon::Variables, crate::i18n::tr("Copy with Variables"), some, self.var_copy.is_some()).clicked() {
+            self.open_var_copy();
+        }
+    }
+
+    pub fn open_shape_form(&mut self, editing: Option<usize>) {
+        let form = match editing.and_then(|i| Some((self.doc.components.get(i)?, i))) {
+            Some((c, i)) => ShapeForm::of(c, i),
+            None => ShapeForm {
+                profile: crate::relief::Profile::Round,
+                height: self.doc.job.thickness * 0.5,
+                base: 0.0,
+                combine: crate::relief::Combine::Add,
+                shaping: Default::default(),
+                editing: None,
+            },
+        };
+        self.left_tab = LeftTab::Modeling;
+        self.left = LeftForm::Shape(form);
+    }
+
+    pub fn modeling_tab(&mut self, ui: &mut Ui) {
+        let some = !self.selected.is_empty();
+        let many = self.selected.len() >= 2;
+        let comp = self.selected_comp.is_some();
+        if self.section_open(ui, crate::i18n::tr("3D Shapes")) {
+            icon_row(ui, |ui| {
+                if icon_button(ui, Icon::Dome, crate::i18n::tr("Create shape from selection"), true, false).clicked() {
+                    self.open_shape_form(None);
+                }
+                if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit shape"), comp, false).clicked() {
+                    self.open_shape_form(self.selected_comp);
+                }
+                if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy shape"), comp, false).clicked() {
+                    if let Some(i) = self.selected_comp {
+                        self.copy_component(i);
+                    }
+                }
+                if icon_button(ui, Icon::ReliefPicture, crate::i18n::tr("3D relief from picture"), true, false).clicked() {
+                    self.dialog_relief_picture();
+                }
+                if icon_button(ui, Icon::ImportModel, crate::i18n::tr("Import 3D model"), true, false).clicked() {
+                    self.dialog_import_model();
+                }
+                if icon_button(ui, Icon::ZeroPlane, crate::i18n::tr("Add Zero Plane"), true, false).clicked() {
+                    self.add_zero_plane();
+                }
+                if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete shape"), comp, false).clicked() {
+                    self.delete_component();
+                }
+            });
+            self.shape_tools(ui);
+        }
+        ui.add_space(theme::GAP_SECTION);
+        self.transform_section(ui, some);
+        ui.add_space(theme::GAP_SECTION);
+        if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
+            self.edit_rows(ui, some, many);
+        }
+        ui.add_space(theme::GAP_SECTION);
+        if self.section_open(ui, crate::i18n::tr("Repeat")) {
+            icon_row(ui, |ui| self.array_buttons(ui, some));
+        }
+        ui.add_space(8.0);
+        ui.separator();
+        self.component_list(ui);
+    }
+
+    /// Takes the chosen component away, the Delete key's job in the component list.
+    pub fn delete_component(&mut self) {
+        if let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) {
+            self.checkpoint();
+            self.doc.components.remove(i);
+            self.selected_comp = None;
+            self.model_dirty = true;
+            self.carve.sim = None;
+        }
+    }
+
+    /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
+    pub(crate) fn sheets_bar(&mut self, ui: &mut Ui) {
+        let count = self.doc.sheet_count();
+        let names: Vec<String> = (0..count).map(|i| self.doc.sheet_name(i)).collect();
+        let name = |i: usize| names[i].clone();
+        ui.horizontal(|ui| {
+            bold(ui, crate::i18n::tr("Sheet"));
+            let mut showing = self.doc.active_sheet as usize;
+            egui::ComboBox::from_id_salt("sheet").selected_text(name(showing)).width(90.0).show_ui(ui, |ui| {
+                for i in 0..count {
+                    ui.selectable_value(&mut showing, i, name(i));
+                }
+            });
+            if showing != self.doc.active_sheet as usize {
+                self.show_sheet(showing);
+            }
+            if ui.small_button("+").on_hover_text(crate::i18n::tr("Add a sheet of the job's size")).clicked() {
+                self.add_sheet();
+            }
+            if ui
+                .add_enabled(count > 1, egui::Button::new("−").small())
+                .on_hover_text(crate::i18n::tr("Delete this sheet with its shapes and toolpaths"))
+                .clicked()
+            {
+                self.delete_sheet();
+            }
+        });
+        if count > 1 {
+            let wording = crate::i18n::tr(
+                "Each sheet has its own material, origin, shapes and toolpaths. The others \
+                show greyed beside it: click one to work on it.",
+            );
+            note(ui, wording);
+        }
+        if count > 1 && !self.selected.is_empty() {
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Move selection to"));
+                let mut target = self.doc.active_sheet as usize;
+                egui::ComboBox::from_id_salt("sheet-move").selected_text(name(target)).width(90.0).show_ui(ui, |ui| {
+                    for i in 0..count {
+                        ui.selectable_value(&mut target, i, name(i));
+                    }
+                });
+                if target != self.doc.active_sheet as usize {
+                    self.move_selected_to_sheet(target);
+                }
+            });
+        }
+        ui.separator();
+    }
+}

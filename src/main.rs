@@ -85,6 +85,8 @@ mod bulk;
 mod canvas;
 #[path = "ui/checks.rs"]
 mod checks;
+#[path = "ui/clipart.rs"]
+mod clipart;
 #[path = "ui/complist.rs"]
 mod complist;
 #[path = "ui/constraints.rs"]
@@ -110,6 +112,8 @@ mod distort;
 mod doc;
 #[path = "ui/draw3d.rs"]
 mod draw3d;
+#[path = "ui/drawing_tab.rs"]
+mod drawing_tab;
 #[path = "ui/edit.rs"]
 mod edit;
 #[path = "ui/faces.rs"]
