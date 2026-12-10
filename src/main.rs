@@ -281,6 +281,12 @@ mod wavetexture;
 #[cfg(target_arch = "wasm32")]
 #[path = "ui/web.rs"]
 mod web;
+#[path = "ui/xform_bulk.rs"]
+mod xform_bulk;
+#[path = "ui/xform_copies.rs"]
+mod xform_copies;
+#[path = "ui/xform_forms.rs"]
+mod xform_forms;
 
 use app::App;
 
