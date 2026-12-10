@@ -135,11 +135,16 @@ web host.
 You need [Rust](https://rustup.rs).
 
 ```sh
-cargo run --release
-cargo test
+cargo run --release     # build and start Burin
+cargo test --release    # all the tests
 ```
 
-`release/build.sh` builds the Linux and Windows programs and the `.deb` and `.rpm` packages, and `release/site.sh` the website.
+The tests open no window, even those that click in the interface. Among them,
+`tests/reference.rs` writes the machine files of invented jobs and compares them byte for byte
+with the ones kept in `tests/golden/`, so a change that alters the G-code is seen at once.
+
+`release/build.sh` builds the AppImage, the `.exe`, the `.deb` and the `.rpm` into `dist/`. It needs
+only Nix. `release/site.sh` builds the website into `dist-site/`.
 
 ## If something goes wrong
 
@@ -175,10 +180,17 @@ show a link when a newer one is out. Nothing about you or your work goes with it
 
 | | |
 |---|---|
-| `src/` | The program, in Rust with [egui](https://github.com/emilk/egui) |
+| `src/` | The program, in Rust with [egui](https://github.com/emilk/egui): the core (shapes, toolpaths, files, 3D) in `src/cam/`, `src/import/`, `src/model3d/` and `src/` itself, the interface in `src/ui/` |
+| `tests/` | Tests of the core, with the machine files they compare with |
+| `testdata/` | One invented project per released version, opened by a test |
+| `assets/` | The post processors and fonts that come with Burin |
 | `release/` | The logo and the scripts that build the programs, the web version and the website |
 | `site/` | The website's page |
+| `relay/` | The small relay that passes problem reports on by mail |
 | `docs/` | The pictures on this page |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) says how the code is put together, and [CLAUDE.md](CLAUDE.md)
+gives the rules for changing it.
 
 No real job file is included: `.gitignore` keeps projects and machine files out.
 

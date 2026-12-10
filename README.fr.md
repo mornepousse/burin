@@ -108,11 +108,16 @@ sur un PC Windows 11.
 Il faut [Rust](https://rustup.rs).
 
 ```sh
-cargo run --release
-cargo test
+cargo run --release     # compiler et lancer Burin
+cargo test --release    # tous les tests
 ```
 
-`release/build.sh` fabrique l'AppImage, le `.exe`, le `.deb` et le `.rpm` dans `dist/`. Il ne demande que Nix.
+Les tests n'ouvrent aucune fenêtre, même ceux qui cliquent dans l'interface.
+Parmi eux, `tests/reference.rs` écrit les fichiers machine de travaux inventés et les compare octet
+par octet à ceux gardés dans `tests/golden/` : un changement qui modifie le G-code se voit aussitôt.
+
+`release/build.sh` fabrique l'AppImage, le `.exe`, le `.deb` et le `.rpm` dans `dist/`. Il ne demande
+que Nix. `release/site.sh` fabrique le site web dans `dist-site/`.
 
 ### Dans un navigateur
 
@@ -169,9 +174,17 @@ travail n'est envoyé.
 
 | | |
 |---|---|
-| `src/` | Le programme, en Rust avec [egui](https://github.com/emilk/egui) |
-| `release/` | Le logo et ce qui fabrique les versions à distribuer |
+| `src/` | Le programme, en Rust avec [egui](https://github.com/emilk/egui) : le cœur (formes, parcours, fichiers, 3D) dans `src/cam/`, `src/import/`, `src/model3d/` et `src/` même, l'interface dans `src/ui/` |
+| `tests/` | Les tests du cœur, avec les fichiers machine auxquels ils comparent |
+| `testdata/` | Un projet inventé par version publiée, ouvert par un test |
+| `assets/` | Les post-processeurs et les polices fournis avec Burin |
+| `release/` | Le logo et les scripts qui fabriquent les programmes, la version web et le site |
+| `site/` | La page du site web |
+| `relay/` | Le petit relais qui transmet les signalements par e-mail |
 | `docs/` | Les images de cette page |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explique comment le code est organisé, et [CLAUDE.md](CLAUDE.md)
+donne les règles pour le modifier (les deux en anglais).
 
 Aucun fichier de travail réel n'est inclus : `.gitignore` écarte les projets et les fichiers machine.
 
