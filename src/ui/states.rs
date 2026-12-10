@@ -6,6 +6,7 @@
 //! can't be set up should stop there and say so, rather than give a picture of something else.
 
 use super::*;
+use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
 pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
@@ -73,53 +74,70 @@ pub(crate) fn invented_picture() -> image::GrayImage {
     })
 }
 
+/// A real job carved in the preview, for looking at it closely (`file:<path>`), or the sample project for the website's picture of the
+/// 3D preview (`sample3d`).
+fn open_carved_job(app: &mut App, state: &str) {
+    // BURIN_CAM is zoom,yaw,tilt,pan x,pan y.
+    if let Some(path) = state.strip_prefix("file:") {
+        if let Err(why) = app.open_path(path.into()) {
+            eprintln!("{why}");
+        }
+    } else {
+        app.load_sample();
+        app.set_persona(app::Persona::Machining);
+    }
+    app.right_open = true;
+    app.right = RightMode::Preview;
+    app.view3d = true;
+    let all: Vec<usize> = (0..app.doc.toolpaths.len()).collect();
+    let started = crate::platform::Instant::now();
+    app.preview(all);
+    app.message = None;
+    // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
+    // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
+    match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
+        Some(share) => app.carve_share(share),
+        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
+        None => app.finish_preview(),
+    }
+    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
+    for t in &mut app.doc.toolpaths {
+        t.visible = false;
+    }
+    let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
+    if let [zoom, yaw, tilt, x, y] = cam[..] {
+        app.cam = view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
+    }
+}
+
+/// A circle of radius 1.2 in the job's upper right, selected.
+fn circle(app: &mut App) {
+    let (c, r) = ([4.3034, 5.9983], 1.2);
+    let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+    app.selected = vec![id];
+}
+
 /// Opens one of the known screens, for checking the look against the pictures.
 pub(crate) fn open_state(app: &mut App, state: &str) {
-    use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
     // The numbers below are in inches; only this one shows a new job as it really starts.
     app.metric_by_default = state == "millimetres";
     app.background_recalc = false;
     app.surface.in_background = false;
-    // A real job carved in the preview, for looking at it closely: BURIN_CAM is zoom,yaw,tilt,pan x,pan y.
-    // `sample3d`: the same with the sample project, for the website's picture of the 3D preview.
     if state == "sample3d" || state.starts_with("file:") {
-        if let Some(path) = state.strip_prefix("file:") {
-            if let Err(why) = app.open_path(path.into()) {
-                eprintln!("{why}");
-            }
-        } else {
-            app.load_sample();
-            app.set_persona(app::Persona::Machining);
-        }
-        app.right_open = true;
-        app.right = RightMode::Preview;
-        app.view3d = true;
-        let all: Vec<usize> = (0..app.doc.toolpaths.len()).collect();
-        let started = crate::platform::Instant::now();
-        app.preview(all);
-        app.message = None;
-        // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
-        // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
-        match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
-            Some(share) => app.carve_share(share),
-            None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
-            None => app.finish_preview(),
-        }
-        eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
-        for t in &mut app.doc.toolpaths {
-            t.visible = false;
-        }
-        let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
-        if let [zoom, yaw, tilt, x, y] = cam[..] {
-            app.cam = view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
-        }
+        open_carved_job(app, state);
         return;
     }
-    let circle = |app: &mut App| {
-        let (c, r) = ([4.3034, 5.9983], 1.2);
-        let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-        app.selected = vec![id];
-    };
+    let _handled = drawing_scenes(app, state)
+        || model_scenes(app, state)
+        || toolpath_scenes(app, state)
+        || job_scenes(app, state)
+        || sheet_scenes(app, state)
+        || machine_scenes(app, state)
+        || dialog_scenes(app, state);
+}
+
+/// Shapes drawn, edited, moved and measured on the 2D drawing. Returns whether `state` is one of them.
+fn drawing_scenes(app: &mut App, state: &str) -> bool {
     match state {
         "job" => app.new_file(),
         "drawing" => {
@@ -169,6 +187,567 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.right_open = true;
             app.right = RightMode::List;
         }
+        "picturehandles" => {
+            app.new_file();
+            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
+            app.doc.bitmaps[0].width = 5.0;
+            app.doc.bitmaps[0].at = [2.5, 3.0];
+            app.doc.bitmaps[0].angle = 20.0;
+            app.doc.bitmaps[0].fade = 0.2;
+            app.pictures.chosen = Some(0);
+            app.left = LeftForm::None;
+        }
+        "spelling" => {
+            app.new_file();
+            app.start_draw(app::DrawKind::Text);
+            if let LeftForm::Draw(f) = &mut app.left {
+                f.text = "Attelier de mennuiserie".into();
+            }
+        }
+        "turnedbox" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
+            app.selected = vec![id];
+            app.turn_selected(25.0);
+            app.handles_on = Some(vec![id]);
+            app.start_xform(app::Xform::Scale);
+        }
+        "gridspacing" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            app.view2d.grid = true;
+            app.view2d.snap = true;
+            app.view2d.grid_spacing = 0.5;
+        }
+        "railpairs" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            // Two frames swept at once: two pairs of closed rails, one moulding.
+            let rect = |c: [f64; 2], w: f64, h: f64| geom::Path::closed(geom::rect(c, w, h, 0.0));
+            let o1 = app.doc.add_vector(vec![rect([3.0, 5.0], 4.0, 6.0)], Prim::Free);
+            let i1 = app.doc.add_vector(vec![rect([3.0, 5.0], 2.6, 4.6)], Prim::Free);
+            let o2 = app.doc.add_vector(vec![rect([7.5, 5.0], 4.0, 4.0)], Prim::Free);
+            let i2 = app.doc.add_vector(vec![rect([7.5, 5.0], 2.6, 2.6)], Prim::Free);
+            let moulding = app.doc.add_vector(
+                vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])],
+                Prim::Free,
+            );
+            app.selected = vec![o1, i1, moulding];
+            app.open_two_rail_sweep();
+            if let Some(mut f) = app.model_tools.sweep.clone() {
+                f.rails.extend([o2, i2]);
+                app.two_rail_sweep(&f);
+                app.model_tools.sweep = Some(f);
+            }
+            app.selected.clear();
+            app.left_tab = app::LeftTab::Modeling;
+            app.view3d = true;
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+        }
+        "railsweep" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            // A frame: two closed rails, a moulding's cross section, the middle filled.
+            let outer = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
+            let inner = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
+            let moulding = app.doc.add_vector(
+                vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])],
+                Prim::Free,
+            );
+            app.selected = vec![outer, inner, moulding];
+            app.open_two_rail_sweep();
+            if let Some(mut f) = app.model_tools.sweep.clone() {
+                f.fill_centre = true;
+                app.two_rail_sweep(&f);
+                app.model_tools.sweep = Some(f);
+            }
+            app.left_tab = app::LeftTab::Modeling;
+            app.view3d = true;
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+        }
+        "kerning" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let mut style = fonts::TextStyle::default();
+            let text = "WAVE\nWOOD";
+            // A few clicks between the letters, as one would: W and A closer, A and V closer, the lines closer.
+            for gap in [fonts::TextGap::Letter(1), fonts::TextGap::Letter(1), fonts::TextGap::Letter(2), fonts::TextGap::Line(1)] {
+                fonts::adjust_gap(text, 1.4, [2.0, 6.0], &mut style, gap, false, true);
+            }
+            let plain = Prim::Text { at: [2.0, 9.0], height: 1.4, text: "WAVE".into(), style: fonts::TextStyle::default() };
+            app.doc.add_vector(plain.paths(), plain);
+            let prim = Prim::Text { at: [2.0, 6.0], height: 1.4, text: text.into(), style };
+            let id = app.doc.add_vector(prim.paths(), prim);
+            app.selected = vec![id];
+        }
+        "upright" => {
+            app.new_file();
+            let prim = Prim::Text {
+                at: [5.0, 8.5],
+                height: 1.0,
+                text: "BOIS\nFER".into(),
+                style: fonts::TextStyle { vertical: true, ..Default::default() },
+            };
+            app.doc.add_vector(prim.paths(), prim);
+            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+            f.text = "BOIS\nFER".into();
+            f.text_style = fonts::TextStyle { vertical: true, ..Default::default() };
+            app.left = LeftForm::Draw(f);
+        }
+        "textfit" => {
+            app.new_file();
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
+                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
+            );
+            app.selected = vec![plate];
+            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+            f.text = "Atelier".into();
+            f.fill_percent = 85.0;
+            if let Some((at, height)) = fonts::fit_in_box(&f.text, &f.text_style, [1.0, 3.5], [9.0, 6.5], f.fill_percent) {
+                f.c = at;
+                f.text_height = height;
+            }
+            app.left = LeftForm::Draw(f);
+        }
+        "fonts" | "fonts-symbols" => {
+            app.new_file();
+            let started = crate::platform::Instant::now();
+            let installed = fonts::families();
+            eprintln!("{} font families found in {:?}", installed.len(), started.elapsed());
+            let system = ["Acens", "DejaVu Serif", "DejaVu Sans"]
+                .iter()
+                .find(|n| installed.iter().any(|f| f.name == **n))
+                .map_or(String::new(), |n| n.to_string());
+            let lines = [
+                (8.0, fonts::TextStyle::default(), "Burin"),
+                (5.5, fonts::TextStyle { font: "Single Line Sans".into(), ..Default::default() }, "Single line"),
+                (3.0, fonts::TextStyle { font: "Single Line Script".into(), italic: false, ..Default::default() }, "Script"),
+                (0.8, fonts::TextStyle { font: system.clone(), bold: true, ..Default::default() }, "Bois & Fer"),
+            ];
+            for (y, style, text) in lines {
+                let prim = Prim::Text { at: [1.0, y], height: 1.2, text: text.into(), style };
+                app.doc.add_vector(prim.paths(), prim);
+            }
+            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
+            f.text = "Bois & Fer".into();
+            app.open_font_list = Some(if state == "fonts-symbols" { "Awesome".into() } else { String::new() });
+            f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
+            app.left = LeftForm::Draw(f);
+        }
+        "trim_before" | "trim_after" => {
+            use constraints::{DimMode, Elem, Kind};
+            app.new_file();
+            app.left = LeftForm::None;
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
+                Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
+            );
+            app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
+            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
+            app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
+            app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
+            app.dim.edit = None;
+            app.selected.clear();
+            app.start_xform(app::Xform::Trim);
+            if state == "trim_after" {
+                app.trim_at([6.5, 3.0], 0.1, false);
+            }
+        }
+        "tee_before" | "tee_after" => {
+            use constraints::{DimMode, Elem, Kind};
+            app.new_file();
+            app.left = LeftForm::None;
+            let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
+                app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
+            };
+            let base = rect_at([5.0, 3.0], 6.0, 2.0);
+            let post = rect_at([5.0, 5.5], 2.0, 5.0);
+            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
+            app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
+            app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
+            app.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
+            app.dim.edit = None;
+            app.trim_at([5.0, 4.0], 0.05, false);
+            app.trim_at([5.0, 3.0], 0.05, false);
+            app.rejoin_all(0.01);
+            app.maintain_constraints();
+            app.drop_stale_envelope();
+            if state == "tee_after" {
+                let i = app
+                    .doc
+                    .constraints
+                    .iter()
+                    .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post))
+                    .unwrap();
+                app.set_dimension(i, 3.5);
+            }
+            app.selected.clear();
+            app.start_constraint_form();
+        }
+        "sweep" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            for y in [3.0, 4.5, 6.0, 7.5] {
+                app.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
+            }
+            app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
+            app.selected.clear();
+            app.start_xform(app::Xform::Trim);
+            for y in [3.0, 4.5, 6.0] {
+                app.trim_at([7.0, y], 0.05, false);
+            }
+        }
+        "editcircle" => {
+            app.new_file();
+            app.confirm_job();
+            let circle = Prim::Circle { c: [4.0, 6.0], r: 1.5 };
+            let id = app.doc.add_vector(circle.paths(), circle);
+            app.selected = vec![id];
+            app.start_draw(DrawKind::Circle);
+        }
+        "editpolygon" => {
+            app.new_file();
+            app.confirm_job();
+            let hexagon = Prim::Polygon { c: [6.0, 4.0], r: 2.0, sides: 6 };
+            let id = app.doc.add_vector(hexagon.paths(), hexagon);
+            app.selected = vec![id];
+            app.edit_selected_shape();
+        }
+        "trace" | "traced" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.place_bitmap("sample.png".into(), "sample".into(), demo_picture());
+            app.start_trace();
+            if let LeftForm::Trace(f) = &mut app.left {
+                f.color = true;
+            }
+            if state == "traced" {
+                let mut f = bitmap::TraceForm { color: true, ..bitmap::TraceForm::new() };
+                f.sorted = Some(bitmap::sort_colors(&demo_picture(), 4));
+                f.ticked = vec![true, true, true, false];
+                app.apply_trace(&f);
+                app.selected.clear();
+            }
+        }
+        "distort" | "distorted" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
+            let word = app.doc.add_vector(text.paths(), text);
+            app.selected = vec![word];
+            app.start_xform(app::Xform::Distort);
+            if state == "distorted" {
+                app.apply_envelope(distort::EnvelopeKind::BoundingBox);
+                let c = app.envelope.as_ref().unwrap().corners;
+                app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
+                app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
+                app.selected = vec![word];
+            }
+        }
+        "grid" | "grid3d" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            app.selected.clear();
+            app.view2d.grid = true;
+            app.view3d = state == "grid3d";
+        }
+        "sketch" => {
+            use constraints::{DimMode, Elem, Kind};
+            app.new_file();
+            app.left = LeftForm::None;
+            app.right_open = false;
+            // Sized for the job's units, so it shows at a readable size.
+            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))],
+                Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 },
+            );
+            let (c, r) = ([5.0 * k, 5.0 * k], 1.0 * k);
+            let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+            app.doc.new_construction = true;
+            let axis = app.doc.add_vector(vec![geom::Path::open(vec![[5.0 * k, 1.5 * k], [5.0 * k, 8.5 * k]])], Prim::Free);
+            app.doc.new_construction = false;
+            let side = |seg| Elem::Seg { v: plate, path: 0, seg };
+            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
+            app.make_dimension(&[side(0)], DimMode::Smart);
+            app.make_dimension(&[side(1)], DimMode::Smart);
+            app.make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
+            app.add_constraint(Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
+            app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
+            app.dim.edit = None;
+            app.selected.clear();
+            app.start_constraint_form();
+            app.rules.open = std::env::var_os("BURIN_RULES").is_some();
+            if app.rules.open {
+                app.selected = vec![plate];
+            }
+        }
+        "similar" | "rules" | "paths2d" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.right_open = true;
+            let mut holes = Vec::new();
+            for (i, c) in [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0], [8.0, 8.0]].into_iter().enumerate() {
+                let r = if i < 4 { 0.08 } else { 0.2 };
+                holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r }));
+            }
+            let plate = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))],
+                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 8.0, corner: 0.0 },
+            );
+            let (c, r) = ([5.0, 5.0], 1.5);
+            let big = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+            match state {
+                "similar" => {
+                    app.selected = vec![holes[0]];
+                    app.start_xform(app::Xform::Bulk);
+                    app.select_similar(0.01);
+                }
+                "rules" => {
+                    use constraints::{Elem, Kind};
+                    let round = |v| Elem::Round { v };
+                    app.add_constraint(Kind::Equal, vec![round(holes[0]), round(holes[1])]);
+                    app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
+                    app.add_constraint(Kind::Diameter, vec![round(big)]);
+                    app.add_constraint(Kind::Coincident, vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }]);
+                    app.selected.clear();
+                    app.start_constraint_form();
+                }
+                _ => {
+                    app.selected = vec![big];
+                    app.start_op(toolpath::OpKind::Pocket);
+                    app.calculate_op();
+                    app.view3d = false;
+                    app.right = RightMode::List;
+                    app.selected = vec![plate];
+                    app.start_op(toolpath::OpKind::Profile);
+                    app.calculate_op();
+                    app.view3d = false;
+                    app.right = RightMode::List;
+                }
+            }
+        }
+        "move" | "align" | "array" | "lines" | "validate" | "dimension" => {
+            app.new_file();
+            circle(app);
+            app.right_open = true;
+            app.left = LeftForm::None;
+            match state {
+                "move" => app.start_xform(app::Xform::Move),
+                "align" => app.start_xform(app::Xform::Align),
+                "array" => app.start_xform(app::Xform::BlockCopy),
+                "validate" => {
+                    app.start_xform(app::Xform::Validate);
+                    app.validate();
+                }
+                "dimension" => app.start_xform(app::Xform::Dimension),
+                _ => app.left = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.doc.job)),
+            }
+        }
+        // A shape selected for moving beside one selected for resizing can't be shown at once: this is the second.
+        "handles" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            let id = app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
+                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
+            );
+            app.selected = vec![id];
+            app.handles_on = Some(vec![id]);
+        }
+        "dimension-handles" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
+                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.0 },
+            );
+            let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
+            (f.size, f.distance) = (0.35, 0.8);
+            app.add_dimension([2.0, 6.5], [6.0, 6.5], edit::DimKind::Length, &f);
+        }
+        // A text on an arch, slid along it, its settings open.
+        "text-on-curve" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
+            let curve = app.doc.add_vector(vec![arch], Prim::Free);
+            let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
+            let text = app.doc.add_vector(prim.paths(), prim);
+            app.selected = vec![text, curve];
+            app.start_xform(app::Xform::TextOnCurve);
+            if let LeftForm::Xform(f) = &mut app.left {
+                f.curve_share = Some(0.4);
+            }
+            app.apply_xform();
+        }
+        "rotate" => {
+            app.load_sample();
+            app.view3d = false;
+            app.right = RightMode::List;
+            let id = app.doc.vectors[0].id;
+            app.selected = vec![id];
+            app.handles_on = Some(vec![id]);
+        }
+        "pencil" => {
+            app.new_file();
+            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
+            app.left = app::LeftForm::None;
+            app.tool = app::Tool2::Pencil;
+            app.pencil.stroke = (0..=120)
+                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
+                .collect();
+        }
+        "anchors" => {
+            app.new_file();
+            app.left = app::LeftForm::None;
+            app.tool = app::Tool2::Pencil;
+            app.pencil.stroke = (0..=120)
+                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
+                .collect();
+            // At the zoom the window will show, as when drawn by hand.
+            app.view2d.scale = 0.92;
+            app.finish_pencil(false);
+            app.tool = app::Tool2::Nodes;
+            if let Some(id) = app.selected.first().copied() {
+                app.picked_nodes = vec![(id, 2)];
+            }
+        }
+        // The 3D shape form open on a selected circle.
+        "shapeform" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
+            app.selected = vec![disc];
+            app.open_shape_form(None);
+            if let LeftForm::Shape(mut f) = app.left.clone() {
+                f.base = 0.1;
+                app.left = LeftForm::Shape(f);
+            }
+        }
+        // A smooth 3D shape that fades to one side, its handles in the 3D view.
+        "shape-handles" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            let oval = app.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
+            app.selected = vec![oval];
+            app.make_shape(relief::Profile::Round, Some(shaping::Curve::Smooth));
+            let fade = Some(shaping::Fade { dir: 20.0, left: 0.35 });
+            app.doc.components[0].height = 0.4;
+            app.doc.components[0].shaping = shaping::Shaping { curve: Some(shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
+            app.model_dirty = true;
+            app.cam = view3d::Camera { zoom: 1.0, ..view3d::Camera::look(-30.0, 60.0) };
+        }
+        "varshape" => {
+            app.new_file();
+            let _ = app.set_variables(vec![
+                formula::Variable { name: "len".into(), value: 200.0 },
+                formula::Variable { name: "margin".into(), value: 40.0 },
+            ]);
+            app.start_draw(app::DrawKind::Rect);
+            if let LeftForm::Draw(f) = &mut app.left {
+                f.anchor = app::Datum::BottomLeft;
+                f.formulas.insert("w".into(), "{len}".into());
+                f.formulas.insert("h".into(), "{len}/2".into());
+                f.formulas.insert("x".into(), "{margin}".into());
+                f.formulas.insert("y".into(), "{margin}".into());
+                (f.w, f.h) = (200.0, 100.0);
+                f.c = [140.0, 90.0];
+            }
+            app.apply_draw();
+            let _ = app.set_variables(vec![
+                formula::Variable { name: "len".into(), value: 300.0 },
+                formula::Variable { name: "margin".into(), value: 40.0 },
+            ]);
+            let id = app.doc.vectors[0].id;
+            app.selected = vec![id];
+            app.start_draw(app::DrawKind::Rect);
+        }
+        "varcopy" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
+            let mut f = app::DrawForm::new(app::DrawKind::Rect, &app.doc.job);
+            (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
+            f.formulas.insert("w".into(), "{a}".into());
+            app.left = LeftForm::Draw(f);
+            app.apply_draw();
+            app.left = LeftForm::None;
+            let rect = app.doc.vectors[0].id;
+            let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
+            let text = app.doc.add_vector(label.paths(), label);
+            app.selected = vec![rect, text];
+            // Grouped, as a frame and its text often are (the person's report, picture 28).
+            app.group_selected();
+            app.open_var_copy();
+            if let Some(f) = app.var_copy.as_mut() {
+                f.steps = vec![("a".into(), 10.0)];
+                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
+                (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 2, 110.0, 80.0, true);
+            }
+            if let Some(f) = app.var_copy.clone() {
+                let _ = app.make_var_copies(&f);
+            }
+            app.var_copy = app.var_copy.take();
+            app.open_var_copy();
+            if let Some(f) = app.var_copy.as_mut() {
+                f.steps = vec![("a".into(), 10.0)];
+                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
+            }
+        }
+        "anglearc" => {
+            use constraints::{Elem, Kind};
+            app.new_file();
+            app.left = LeftForm::None;
+            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
+            let a = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
+            let b = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);
+            let c = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);
+            let d = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [14.0 * k, 2.5 * k]])], Prim::Free);
+            let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
+            app.add_constraint(Kind::Angle, vec![seg(a), seg(b)]);
+            app.add_constraint(Kind::Angle, vec![seg(c), seg(d)]);
+            app.selected.clear();
+        }
+        "sketchcard" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
+            app.selected = vec![id];
+            app.handles_on = Some(vec![id]);
+            app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
+            app.keep_rotate_centre = true;
+            app.left_tab = app::LeftTab::Drawing;
+        }
+        "guideprops" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
+            app.doc.guides.push(snap::Guide::straight(false, h / 3.0));
+            let mut g = snap::Guide::straight(true, w / 3.0);
+            g.pivot = h / 3.0;
+            g.set_angle(60.0);
+            app.doc.guides.push(g);
+            app.guide_form = Some(1);
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// The 3D model, its components, textures and the carved preview. Returns whether `state` is one of them.
+fn model_scenes(app: &mut App, state: &str) -> bool {
+    match state {
         "smooth" => {
             app.load_sample();
             app.selected_comp = Some(0);
@@ -200,32 +779,6 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             for t in &mut app.doc.toolpaths {
                 t.visible = false;
             }
-        }
-        "picturehandles" => {
-            app.new_file();
-            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
-            app.doc.bitmaps[0].width = 5.0;
-            app.doc.bitmaps[0].at = [2.5, 3.0];
-            app.doc.bitmaps[0].angle = 20.0;
-            app.doc.bitmaps[0].fade = 0.2;
-            app.pictures.chosen = Some(0);
-            app.left = LeftForm::None;
-        }
-        "spelling" => {
-            app.new_file();
-            app.start_draw(app::DrawKind::Text);
-            if let LeftForm::Draw(f) = &mut app.left {
-                f.text = "Attelier de mennuiserie".into();
-            }
-        }
-        "turnedbox" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
-            app.selected = vec![id];
-            app.turn_selected(25.0);
-            app.handles_on = Some(vec![id]);
-            app.start_xform(app::Xform::Scale);
         }
         "replacebelow" => {
             app.load_sample();
@@ -348,6 +901,357 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = true;
             app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
         }
+        "emboss" => {
+            app.load_sample();
+            app.left = LeftForm::None;
+            app.selected.clear();
+            let n = app.doc.components.len();
+            for i in 0..n {
+                app.selected_comp = Some(i);
+                app.emboss_component(modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
+            }
+            app.left_tab = app::LeftTab::Modeling;
+            app.reset_preview();
+            app.shown.toolpaths = false;
+            app.view3d = true;
+            app.right_open = false;
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+        }
+        "sculpt" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
+            app.selected = vec![disc];
+            app.open_shape_form(None);
+            if let LeftForm::Shape(mut f) = app.left.clone() {
+                f.profile = relief::Profile::Round;
+                f.height = 0.3;
+                app.add_component(f);
+            }
+            app.left = LeftForm::None;
+            app.selected.clear();
+            app.selected_comp = Some(0);
+            app.open_sculpt();
+            // A ridge deposited across, and a dent removed beside it.
+            if let Some(s) = app.sculpt.as_mut() {
+                s.tool = sculpt::SculptTool::Deposit;
+                s.strength = 1.0;
+                s.diameter = 1.0;
+            }
+            for k in 0..30 {
+                app.sculpt_at([3.0 + k as f64 * 0.13, 5.6], k == 0, false);
+            }
+            if let Some(s) = app.sculpt.as_mut() {
+                s.tool = sculpt::SculptTool::Remove;
+            }
+            for _ in 0..8 {
+                app.sculpt_at([5.5, 3.8], true, false);
+            }
+            if let Some(s) = app.sculpt.as_mut() {
+                s.tool = sculpt::SculptTool::Smooth;
+            }
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
+        }
+        "relief" | "relief3d" => {
+            app.new_file();
+            app.confirm_job();
+            app.open_relief_picture("sample.png".into(), &demo_picture());
+            if state == "relief3d" {
+                if let LeftForm::Relief(f) = app.left.clone() {
+                    app.apply_relief(&f);
+                }
+            }
+        }
+        "flute" | "chamfer" => {
+            app.new_file();
+            app.confirm_job();
+            let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
+            let shape = app.doc.add_vector(vec![line], Prim::Free);
+            app.selected = vec![shape];
+            app.start_op(if state == "flute" { toolpath::OpKind::Flute } else { toolpath::OpKind::Chamfer });
+        }
+        // Thread milling round a half inch hole.
+        "thread" => {
+            app.new_file();
+            app.confirm_job();
+            let hole =
+                app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
+            app.selected = vec![hole];
+            app.start_op(toolpath::OpKind::Thread);
+        }
+        // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
+        // with its form open.
+        "photo" | "photo3d" | "painted3d" | "plies3d" | "lithophane3d" | "engraving" | "engraving3d" => {
+            app.new_file();
+            app.confirm_job();
+            if state == "lithophane3d" {
+                // A lithophane's thin board: the carving goes most of the way through.
+                app.doc.job.thickness = if app.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
+            }
+            let file = std::env::temp_dir().join("burin-photo-sample.png");
+            let _ = invented_picture().save(&file);
+            if app.import_bitmap(&file).is_ok() {
+                // A third of the job's width, in its middle.
+                let (w, h) = (app.doc.job.width / 3.0, app.doc.job.width / 3.0 * 0.75);
+                app.doc.bitmaps[0].width = w;
+                app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
+                app.start_op(toolpath::OpKind::Photo);
+                if state.starts_with("engraving") {
+                    if let RightMode::Op { op, .. } = &mut app.right {
+                        if let Some(photo) = op.photo.as_mut() {
+                            photo.sketch = true;
+                        }
+                        op.cut_depth = 0.03;
+                        op.raster_angle = 45.0;
+                    }
+                }
+                if state == "lithophane3d" {
+                    // Light parts thin, so they glow.
+                    if let RightMode::Op { op, .. } = &mut app.right {
+                        if let Some(photo) = op.photo.as_mut() {
+                            photo.light_deep = true;
+                        }
+                    }
+                }
+                app.calculate_op();
+                // The same carving on a painted board, or on plies.
+                if state == "painted3d" {
+                    app.doc.job.layers = layers::BoardLayers::painted(app.doc.job.thickness);
+                } else if state == "plies3d" {
+                    app.doc.job.layers = layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
+                } else if state == "lithophane3d" {
+                    app.doc.job.layers = layers::BoardLayers::backlit(app.doc.job.thickness);
+                }
+                if state != "photo" && state != "engraving" {
+                    app.right_open = true;
+                    app.right = RightMode::Preview;
+                    app.view3d = true;
+                    app.preview(vec![0]);
+                    app.finish_preview();
+                    app.doc.toolpaths[0].visible = false;
+                    app.doc.bitmaps[0].visible = false;
+                } else {
+                    app.selected_tp = Some(0);
+                    app.edit_toolpath();
+                }
+            }
+        }
+        // A moulding with its profile picked first and its rail last: the profile is found anyway,
+        // and the strip the rail carves shows on the drawing.
+        "moulding" => {
+            app.new_file();
+            app.confirm_job();
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            let profile = geom::Path::open(vec![[w * 0.08, h * 0.12], [w * 0.1, h * 0.17], [w * 0.13, h * 0.19], [w * 0.16, h * 0.2]]);
+            let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
+            let a = app.doc.add_vector(vec![profile], Prim::Free);
+            let b = app.doc.add_vector(vec![rail], Prim::Free);
+            app.selected = vec![a, b];
+            app.start_op(toolpath::OpKind::Moulding);
+        }
+        "sharp3d" | "sharp3dfar" | "toodeep" => {
+            app.metric_by_default = true;
+            app.new_file();
+            app.confirm_job();
+            let square = app.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
+            let round = app.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
+            let star = app.doc.add_vector(
+                vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])],
+                Prim::Free,
+            );
+            app.right_open = true;
+            let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut toolpath::Op)| {
+                app.selected = ids;
+                app.start_op(kind);
+                if let RightMode::Op { op, .. } = &mut app.right {
+                    op.cut_depth = depth;
+                    op.tool.pass_depth = 100.0;
+                    setup(op);
+                }
+                app.calculate_op();
+            };
+            pass(app, vec![square], toolpath::OpKind::Pocket, 6.0, &|_| {});
+            pass(app, vec![round], toolpath::OpKind::Profile, 18.8, &|op| op.side = toolpath::Side::Inside);
+            pass(app, vec![star], toolpath::OpKind::Pocket, 2.0, &|_| {});
+            app.selected.clear();
+            if state == "toodeep" {
+                app.view3d = false;
+                app.right = RightMode::List;
+                app.recalculate_all();
+            } else {
+                app.right = RightMode::Preview;
+                app.view3d = true;
+                app.preview(vec![0, 1, 2]);
+                app.message = None;
+                app.finish_preview();
+                for t in &mut app.doc.toolpaths {
+                    t.visible = false;
+                }
+                if state == "sharp3d" {
+                    app.cam.zoom = 3.0;
+                }
+            }
+        }
+        "model" => {
+            app.load_sample();
+            app.right_open = true;
+            app.right = RightMode::List;
+            app.view3d = true;
+        }
+        "drawmoves" => {
+            app.load_sample();
+            app.view3d = true;
+            app.right = RightMode::Preview;
+            app.shown.block = true;
+            app.shown.origin = true;
+            app.shown.solid_previews = true;
+        }
+        "wavetexture" => {
+            app.new_file();
+            app.doc.job.units = app::Units::Mm;
+            (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 300.0, 18.0);
+            app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], app::Prim::Free);
+            app.start_xform(app::Xform::WaveTexture);
+            app.selected.clear();
+        }
+        "texture" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let star = app.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
+            app.selected = vec![star];
+            app.open_shape_form(None);
+            if let LeftForm::Shape(mut f) = app.left.clone() {
+                f.profile = relief::Profile::Round;
+                f.height = 0.2;
+                app.add_component(f);
+            }
+            app.left = LeftForm::None;
+            let bound = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
+            app.selected = vec![bound];
+            app.selected_comp = Some(0);
+            app.texture_area(modeltools::TextureForm { spacing: [10.0, 10.0], shift: [50.0, 0.0], mirror: [0; 4] });
+            app.selected.clear();
+            app.left_tab = app::LeftTab::Modeling;
+            app.view3d = true;
+        }
+        "zeroplane" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            app.open_shape_form(None);
+            if let LeftForm::Shape(mut f) = app.left.clone() {
+                f.combine = relief::Combine::Subtract;
+                f.profile = relief::Profile::Round;
+                f.height = 0.3;
+                app.add_component(f);
+            }
+            app.left = LeftForm::None;
+            app.add_zero_plane();
+            app.left_tab = app::LeftTab::Modeling;
+            app.selected.clear();
+            app.view3d = true;
+        }
+        "tiled" | "stacked" => {
+            app.load_sample();
+            app.selected.clear();
+            app.view3d = false;
+            app.tiled = Some(if state == "tiled" { app::Tiling::SideBySide } else { app::Tiling::Stacked });
+        }
+        "turnspin" => {
+            app.new_file();
+            let arc = app.doc.add_vector(
+                vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }],
+                Prim::Free,
+            );
+            app.selected = vec![arc];
+            app.open_turn_spin();
+            if let Some(form) = app.model_tools.turn {
+                app.turn_spin(form);
+            }
+            app.view3d = true;
+        }
+        "distortcomp" => {
+            app.load_sample();
+            app.selected.clear();
+            app.selected_comp = Some(1);
+            app.start_xform(app::Xform::Distort);
+            app.selected_comp = Some(1);
+            app.apply_envelope(distort::EnvelopeKind::BoundingBox);
+            if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
+                app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
+            }
+            app.view3d = false;
+        }
+        "draftmodel" => {
+            app.load_sample();
+            app.view3d = false;
+            app.open_draft_model();
+        }
+        "slicemodel" => {
+            app.load_sample();
+            app.view3d = false;
+            app.doc.job.thickness = 0.12;
+            app.open_slice_model();
+        }
+        "offsetmodel" => {
+            app.load_sample();
+            app.view3d = false;
+            app.open_offset_model();
+        }
+        "splitcomp" => {
+            app.load_sample();
+            let line = app.doc.add_vector(vec![geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
+            app.selected = vec![line];
+            app.selected_comp = Some(1);
+            app.split_component();
+            app.model_dirty = true;
+            app.view3d = false;
+        }
+        "texturesum" => {
+            app.load_sample();
+            app.view3d = false;
+            app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }];
+            app.start_op(toolpath::OpKind::Texture);
+            let context = app.formula_context();
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.formulas.texture_length = "{grain}*2".into();
+                let _ = op.formulas.clone().apply(op, &context);
+            }
+        }
+        "shadows" => {
+            app.load_sample();
+            app.right_open = true;
+            app.right = RightMode::Preview;
+            app.view3d = true;
+            app.preview(vec![0, 1, 2]);
+            app.finish_preview();
+            for t in &mut app.doc.toolpaths {
+                t.visible = false;
+            }
+            app.shown.shadows = true;
+        }
+        // A 6 mm tab with a 6 mm tool, and the same tool stopping only 6 mm apart as it used to.
+        "tabs" => tab_demo(app, 6.0),
+        "tabs-before" => tab_demo(app, 0.001),
+        "carved" => {
+            app.load_sample();
+            app.right_open = true;
+            app.right = RightMode::Preview;
+            app.view3d = true;
+            app.preview(vec![0, 1, 2]);
+            app.finish_preview();
+            for t in &mut app.doc.toolpaths {
+                t.visible = false;
+            }
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// Toolpath settings and their lists. Returns whether `state` is one of them.
+fn toolpath_scenes(app: &mut App, state: &str) -> bool {
+    match state {
         "adaptive" => {
             app.new_file();
             app.left = LeftForm::None;
@@ -466,6 +1370,392 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.show_advanced = true;
             app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
         }
+        "profile" | "op-shapes" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            if state == "op-shapes" {
+                // Holes of two sizes and a plate, the groups list open in the toolpath's form.
+                for (i, c) in [[100.0, 100.0], [200.0, 100.0], [300.0, 100.0], [100.0, 300.0], [200.0, 300.0]].into_iter().enumerate() {
+                    let r = if i < 3 { 4.0 } else { 6.0 };
+                    app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+                }
+                let first = app.doc.vectors[app.doc.vectors.len() - 5].id;
+                app.selected = vec![first];
+                app.select_similar(0.01);
+            }
+            app.start_op(toolpath::OpKind::Profile);
+        }
+        "3d" | "cut" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            app.start_op(toolpath::OpKind::Profile);
+            app.calculate_op();
+            if state == "cut" {
+                app.preview(vec![0]);
+                app.finish_preview();
+                app.doc.toolpaths[0].visible = false;
+            }
+        }
+        "allowance" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.right_open = true;
+            circle(app);
+            app.start_op(toolpath::OpKind::Profile);
+            // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
+            let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
+            let side = std::env::var("BURIN_SIDE").unwrap_or_default();
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
+                op.side = match side.as_str() {
+                    "inside" => toolpath::Side::Inside,
+                    "on" => toolpath::Side::On,
+                    _ => op.side,
+                };
+            }
+        }
+        "progress" => {
+            app.new_file();
+            app.confirm_job();
+            circle(app);
+            let (send, messages) = std::sync::mpsc::channel::<recalc::Message>();
+            let names = ["Outline 1", "Pocket 2", "Drilling 3"];
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(120));
+                drop(send);
+            });
+            app.recalc = Some(recalc::Running {
+                total: names.len(),
+                results: Vec::new(),
+                current: names[1].into(),
+                messages,
+                stop: Default::default(),
+                started: crate::platform::Instant::now() - std::time::Duration::from_secs(3),
+                finish: None,
+                step: None,
+                shown: 0,
+            });
+        }
+        "toolrates" => {
+            app.new_file();
+            app.confirm_job();
+            circle(app);
+            app.right_open = true;
+            app.start_op(toolpath::OpKind::Profile);
+            app.tp_list.edit_passes = true;
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.tool.per_second = true;
+            }
+        }
+        "ramp" | "leads" | "order" | "startat" | "corners" | "passes" | "selector" | "through" => {
+            app.new_file();
+            app.confirm_job();
+            circle(app);
+            app.right_open = true;
+            app.show_advanced = true;
+            app.start_op(toolpath::OpKind::Profile);
+            if let RightMode::Op { tab, op, .. } = &mut app.right {
+                *tab = match state {
+                    "leads" => 1,
+                    "order" => 2,
+                    "startat" => 3,
+                    "corners" => 4,
+                    _ => 0,
+                };
+                if state == "through" {
+                    op.cut_depth = 10.0;
+                }
+                op.ramp = state == "ramp";
+                op.lead = state == "leads";
+                op.ramp_kind = toolpath::RampKind::Smooth;
+            }
+            if let RightMode::Op { op, .. } = app.right.clone() {
+                match state {
+                    "passes" => {
+                        let mut o = (*op).clone();
+                        o.cut_depth = 1.0;
+                        o.tool.pass_depth = 0.25;
+                        app.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
+                        app.open_passes(&o);
+                    }
+                    "selector" => app.open_selector(&op),
+                    "through" => app.confirm_depth_then_calculate(),
+                    _ => {}
+                }
+            }
+        }
+        // The list of pieces beside a piece that's cut, and the form to save it alone.
+        "pieces" | "savepiece" => {
+            open_state(app, "piece");
+            app.selected = app.doc.pieces()[0].shapes.iter().copied().skip(1).collect();
+            app.start_op(toolpath::OpKind::Drill);
+            app.calculate_op();
+            app.view3d = false;
+            app.left_tab = app::LeftTab::Layers;
+            app.right = if state == "savepiece" { app::RightMode::Save } else { app::RightMode::List };
+            app.right_open = true;
+            app.save_piece = (state == "savepiece").then(|| app.doc.pieces()[0].id);
+            app.selected.clear();
+        }
+        "checks" => {
+            app.load_sample();
+            app.view3d = false;
+            app.doc.toolpaths[2].op.tool.flute_length = 0.05;
+            app.doc.toolpaths[2].op.tool.feed = 0.0;
+            app.checks.open = true;
+            app.checks.for_save = Some(None);
+        }
+        "joins" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let r = app.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
+            app.selected = vec![r];
+            app.right_open = true;
+            app.start_op(toolpath::OpKind::Pocket);
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.raster = true;
+                op.cut_depth = 0.1;
+                op.profile_pass = toolpath::ProfilePass::None;
+            }
+            app.calculate_op();
+            app.selected.clear();
+            app.view3d = true;
+            app.cam = view3d::Camera {
+                yaw: 20f32.to_radians(),
+                tilt: 50f32.to_radians(),
+                zoom: 6.0,
+                pan: egui::vec2(-900.0, 300.0),
+                flat: false,
+            };
+        }
+        "missinglayers" => {
+            app.load_sample();
+            app.view3d = false;
+            let mut op = app.doc.toolpaths[0].op.clone();
+            op.name = "Rough cut".into();
+            op.selector = None;
+            op.paths.clear();
+            op.source.clear();
+            app.tp_tools.template_waiting = Some(templates::Waiting {
+                items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
+                missing: vec!["Outlines".into()],
+            });
+        }
+        "tpgroups" => {
+            app.load_sample();
+            app.view3d = false;
+            app.persona = app::Persona::Machining;
+            app.right_open = true;
+            app.right = RightMode::List;
+            // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
+            let first = app.doc.toolpaths[0].clone();
+            for (k, t) in app.doc.toolpaths.iter_mut().enumerate() {
+                t.visible = k == 0;
+            }
+            let mut copy = first;
+            copy.op.name = format!("{} (2)", copy.op.name);
+            app.doc.toolpaths.insert(1, copy);
+            app.group_visible_toolpaths();
+            if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
+                app.set_group_optimized(&g, true);
+            }
+            app.time_open = std::env::var_os("BURIN_TIME").is_some();
+        }
+        "toolpatharray" => {
+            app.load_sample();
+            app.view3d = false;
+            app.open_array_form();
+        }
+        // 3D finishing with a larger ball nose first: its form lists the tools.
+        "finishchain" => {
+            app.load_sample();
+            app.view3d = false;
+            app.set_persona(app::Persona::Machining);
+            app.start_op(toolpath::OpKind::Finish3D);
+            let big = app.doc.tools.iter().find(|t| t.kind == relief::ToolKind::BallNose).cloned();
+            if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
+                big.dia = op.tool.dia * 4.0;
+                big.name = format!("Ball Nose ({} inch)", toolpath::trim(big.dia));
+                let mut mid = big.clone();
+                mid.dia = op.tool.dia * 2.0;
+                mid.name = format!("Ball Nose ({} inch)", toolpath::trim(mid.dia));
+                op.clearance_tool = Some(big);
+                op.more_clearance = vec![mid];
+            }
+        }
+        // The V-carve inlay's window, the sample's circle selected.
+        "inlay" => {
+            app.load_sample();
+            app.view3d = false;
+            app.selected = app.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+            app.open_inlay();
+        }
+        "merge" => {
+            app.load_sample();
+            app.view3d = false;
+            app.open_merge_form();
+        }
+        "grouped" => {
+            app.load_sample();
+            app.selected = app.doc.vectors.iter().take(2).map(|v| v.id).collect();
+            app.group_selected();
+            app.view3d = false;
+            app.right = RightMode::List;
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// Job setup: material, zero, faces, no-go areas. Returns whether `state` is one of them.
+fn job_scenes(app: &mut App, state: &str) -> bool {
+    match state {
+        "origin" | "origin_set" => {
+            app.new_file();
+            app.confirm_job();
+            let circle = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
+            app.selected = vec![circle];
+            app.doc.job.datum = Datum::Centre;
+            if state == "origin_set" {
+                app.open_job_setup();
+            }
+        }
+        "millimetres" => {
+            app.new_file();
+            app.confirm_job();
+            let (c, r) = ([300.0, 200.0], 80.0);
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+            app.selected = vec![id];
+            app.right_open = true;
+            app.start_op(toolpath::OpKind::Profile);
+            app.calculate_op();
+            app.selected = vec![id];
+            app.start_op(toolpath::OpKind::Pocket);
+            app.calculate_op();
+            app.view3d = false;
+            app.start_xform(app::Xform::Move);
+            app.right = RightMode::List;
+        }
+        "board" => {
+            app.metric_by_default = true;
+            app.new_file();
+            app.doc.job.thickness = 13.0;
+            app.doc.job.spoil_board = 3.0;
+        }
+        "boardmaterial" | "boardalert" => {
+            app.metric_by_default = true;
+            app.new_file();
+            app.confirm_job();
+            app.doc.job.thickness = 13.0;
+            app.doc.job.spoil_board = 3.0;
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
+            app.selected = vec![id];
+            app.right_open = true;
+            app.start_op(toolpath::OpKind::Profile);
+            if let RightMode::Op { op, .. } = &mut app.right {
+                op.cut_depth = 16.5;
+                op.tool.pass_depth = 100.0;
+            }
+            app.calculate_op();
+            app.view3d = false;
+            if state == "boardmaterial" {
+                app.right = RightMode::Material(Box::new(app.doc.clone()));
+            } else {
+                app.right = RightMode::List;
+                app.recalculate_all();
+            }
+        }
+        "zero" => {
+            app.metric_by_default = true;
+            app.new_file();
+            app.confirm_job();
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
+            app.selected = vec![id];
+            app.doc.job.set_origin([317.0, 228.0]);
+            app.view2d.grid = true;
+            app.start_xform(app::Xform::Move);
+        }
+        "material-changed" => {
+            app.load_sample();
+            app.view3d = false;
+            app.right = RightMode::List;
+            app.stale.ask = true;
+        }
+        "plates" => {
+            app.new_file();
+            app.doc.job.units = app::Units::Mm;
+            (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 400.0, 3.0);
+            let frame = app.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], app::Prim::Free);
+            let prim = app::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
+            let text = app.doc.add_vector(prim.paths(), prim);
+            app.selected = vec![frame, text];
+            app.open_plates();
+            if let Some(f) = &mut app.plates {
+                f.data = "Name;Room\nAnna;12\nBob;7\n".into();
+                f.separator = plates::Separator::Semicolon;
+                f.titles = true;
+            }
+        }
+        "allsides" | "multisided" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.doc.job.two_sided = true;
+            app.right_open = true;
+            // The same circle from each side, each cut a little past half way: it comes out whole.
+            for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
+                app.doc.active_face = face;
+                let c = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
+                app.selected = vec![c];
+                app.start_op(toolpath::OpKind::Profile);
+                if let RightMode::Op { op, .. } = &mut app.right {
+                    op.cut_depth = app.doc.job.thickness * 0.55;
+                }
+                app.calculate_op();
+            }
+            app.doc.active_face = 0;
+            app.selected.clear();
+            app.right = RightMode::Preview;
+            app.preview_all_sides();
+            app.message = None;
+            app.finish_preview();
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+            if state == "multisided" {
+                app.reset_preview();
+                app.view3d = true;
+                app.cam =
+                    view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
+            }
+        }
+        "bottomside" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            circle(app);
+            app.doc.job.two_sided = true;
+            app.doc.active_face = 1;
+            app.doc.add_vector(vec![geom::Path::closed(vec![[5.5, 2.0], [8.5, 2.0], [8.5, 4.5], [5.5, 4.5]])], Prim::Free);
+            app.selected.clear();
+        }
+        // Two clamps on the sample, drawn in red, with their window open.
+        "nogo" => {
+            app.load_sample();
+            app.view3d = false;
+            let (w, h) = (app.doc.job.width, app.doc.job.height);
+            app.doc.no_go = vec![
+                geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
+                geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),
+            ];
+            app.no_go_open = true;
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// Sheets, pieces and nesting. Returns whether `state` is one of them.
+fn sheet_scenes(app: &mut App, state: &str) -> bool {
+    match state {
         "nestshape" => {
             app.new_file();
             // Triangles, L shapes and rings nested by their true shape, turning and mirroring.
@@ -612,227 +1902,34 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected.clear();
             app.left_tab = app::LeftTab::Layers;
         }
-        "gridspacing" => {
+        // A piece with one of its shapes selected, on a layer with a long name.
+        "piece" => {
             app.new_file();
             app.left = LeftForm::None;
-            circle(app);
-            app.view2d.grid = true;
-            app.view2d.snap = true;
-            app.view2d.grid_spacing = 0.5;
-        }
-        "railpairs" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            // Two frames swept at once: two pairs of closed rails, one moulding.
-            let rect = |c: [f64; 2], w: f64, h: f64| geom::Path::closed(geom::rect(c, w, h, 0.0));
-            let o1 = app.doc.add_vector(vec![rect([3.0, 5.0], 4.0, 6.0)], Prim::Free);
-            let i1 = app.doc.add_vector(vec![rect([3.0, 5.0], 2.6, 4.6)], Prim::Free);
-            let o2 = app.doc.add_vector(vec![rect([7.5, 5.0], 4.0, 4.0)], Prim::Free);
-            let i2 = app.doc.add_vector(vec![rect([7.5, 5.0], 2.6, 2.6)], Prim::Free);
-            let moulding = app.doc.add_vector(
-                vec![geom::Path::open(vec![[1.0, 9.6], [1.2, 9.75], [1.5, 9.8], [1.7, 9.95], [2.0, 9.98], [2.4, 9.9], [2.6, 9.6]])],
-                Prim::Free,
-            );
-            app.selected = vec![o1, i1, moulding];
-            app.open_two_rail_sweep();
-            if let Some(mut f) = app.model_tools.sweep.clone() {
-                f.rails.extend([o2, i2]);
-                app.two_rail_sweep(&f);
-                app.model_tools.sweep = Some(f);
-            }
-            app.selected.clear();
-            app.left_tab = app::LeftTab::Modeling;
-            app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-        }
-        "railsweep" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            // A frame: two closed rails, a moulding's cross section, the middle filled.
-            let outer = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 6.0, 0.0))], Prim::Free);
-            let inner = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))], Prim::Free);
-            let moulding = app.doc.add_vector(
-                vec![geom::Path::open(vec![[1.0, 8.6], [1.2, 8.75], [1.5, 8.8], [1.7, 9.05], [2.0, 9.1], [2.4, 8.95], [2.6, 8.6]])],
-                Prim::Free,
-            );
-            app.selected = vec![outer, inner, moulding];
-            app.open_two_rail_sweep();
-            if let Some(mut f) = app.model_tools.sweep.clone() {
-                f.fill_centre = true;
-                app.two_rail_sweep(&f);
-                app.model_tools.sweep = Some(f);
-            }
-            app.left_tab = app::LeftTab::Modeling;
-            app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-        }
-        "emboss" => {
-            app.load_sample();
-            app.left = LeftForm::None;
-            app.selected.clear();
-            let n = app.doc.components.len();
-            for i in 0..n {
-                app.selected_comp = Some(i);
-                app.emboss_component(modeltools::EmbossForm { scale: 0.3, smoothness: 0.2 });
-            }
-            app.left_tab = app::LeftTab::Modeling;
-            app.reset_preview();
-            app.shown.toolpaths = false;
-            app.view3d = true;
-            app.right_open = false;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-        }
-        "sculpt" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 3.5))], Prim::Free);
-            app.selected = vec![disc];
-            app.open_shape_form(None);
-            if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.profile = relief::Profile::Round;
-                f.height = 0.3;
-                app.add_component(f);
-            }
-            app.left = LeftForm::None;
-            app.selected.clear();
-            app.selected_comp = Some(0);
-            app.open_sculpt();
-            // A ridge deposited across, and a dent removed beside it.
-            if let Some(s) = app.sculpt.as_mut() {
-                s.tool = sculpt::SculptTool::Deposit;
-                s.strength = 1.0;
-                s.diameter = 1.0;
-            }
-            for k in 0..30 {
-                app.sculpt_at([3.0 + k as f64 * 0.13, 5.6], k == 0, false);
-            }
-            if let Some(s) = app.sculpt.as_mut() {
-                s.tool = sculpt::SculptTool::Remove;
-            }
-            for _ in 0..8 {
-                app.sculpt_at([5.5, 3.8], true, false);
-            }
-            if let Some(s) = app.sculpt.as_mut() {
-                s.tool = sculpt::SculptTool::Smooth;
-            }
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
-        }
-        "kerning" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let mut style = fonts::TextStyle::default();
-            let text = "WAVE\nWOOD";
-            // A few clicks between the letters, as one would: W and A closer, A and V closer, the lines closer.
-            for gap in [fonts::TextGap::Letter(1), fonts::TextGap::Letter(1), fonts::TextGap::Letter(2), fonts::TextGap::Line(1)] {
-                fonts::adjust_gap(text, 1.4, [2.0, 6.0], &mut style, gap, false, true);
-            }
-            let plain = Prim::Text { at: [2.0, 9.0], height: 1.4, text: "WAVE".into(), style: fonts::TextStyle::default() };
-            app.doc.add_vector(plain.paths(), plain);
-            let prim = Prim::Text { at: [2.0, 6.0], height: 1.4, text: text.into(), style };
-            let id = app.doc.add_vector(prim.paths(), prim);
-            app.selected = vec![id];
-        }
-        "upright" => {
-            app.new_file();
-            let prim = Prim::Text {
-                at: [5.0, 8.5],
-                height: 1.0,
-                text: "BOIS\nFER".into(),
-                style: fonts::TextStyle { vertical: true, ..Default::default() },
-            };
-            app.doc.add_vector(prim.paths(), prim);
-            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-            f.text = "BOIS\nFER".into();
-            f.text_style = fonts::TextStyle { vertical: true, ..Default::default() };
-            app.left = LeftForm::Draw(f);
-        }
-        "textfit" => {
-            app.new_file();
+            app.screen = app::Screen::Work;
+            app.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
             let plate = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
-                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
+                vec![geom::Path::closed(geom::rect([3.2, 6.0], 4.0, 3.0, 0.2))],
+                Prim::Rect { c: [3.2, 6.0], w: 4.0, h: 3.0, corner: 0.2 },
             );
-            app.selected = vec![plate];
-            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-            f.text = "Atelier".into();
-            f.fill_percent = 85.0;
-            if let Some((at, height)) = fonts::fit_in_box(&f.text, &f.text_style, [1.0, 3.5], [9.0, 6.5], f.fill_percent) {
-                f.c = at;
-                f.text_height = height;
+            let mut holes = Vec::new();
+            for c in [[2.0, 5.2], [4.4, 5.2], [2.0, 6.8], [4.4, 6.8]] {
+                holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 0.2))], Prim::Circle { c, r: 0.2 }));
             }
-            app.left = LeftForm::Draw(f);
+            let c = [7.5, 3.0];
+            app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0))], Prim::Circle { c, r: 1.0 });
+            app.selected = holes.iter().copied().chain([plate]).collect();
+            app.make_piece();
+            app.selected = vec![holes[1]];
         }
-        "fonts" | "fonts-symbols" => {
-            app.new_file();
-            let started = crate::platform::Instant::now();
-            let installed = fonts::families();
-            eprintln!("{} font families found in {:?}", installed.len(), started.elapsed());
-            let system = ["Acens", "DejaVu Serif", "DejaVu Sans"]
-                .iter()
-                .find(|n| installed.iter().any(|f| f.name == **n))
-                .map_or(String::new(), |n| n.to_string());
-            let lines = [
-                (8.0, fonts::TextStyle::default(), "Burin"),
-                (5.5, fonts::TextStyle { font: "Single Line Sans".into(), ..Default::default() }, "Single line"),
-                (3.0, fonts::TextStyle { font: "Single Line Script".into(), italic: false, ..Default::default() }, "Script"),
-                (0.8, fonts::TextStyle { font: system.clone(), bold: true, ..Default::default() }, "Bois & Fer"),
-            ];
-            for (y, style, text) in lines {
-                let prim = Prim::Text { at: [1.0, y], height: 1.2, text: text.into(), style };
-                app.doc.add_vector(prim.paths(), prim);
-            }
-            let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-            f.text = "Bois & Fer".into();
-            app.open_font_list = Some(if state == "fonts-symbols" { "Awesome".into() } else { String::new() });
-            f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
-            app.left = LeftForm::Draw(f);
-        }
-        "profile" | "op-shapes" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            circle(app);
-            if state == "op-shapes" {
-                // Holes of two sizes and a plate, the groups list open in the toolpath's form.
-                for (i, c) in [[100.0, 100.0], [200.0, 100.0], [300.0, 100.0], [100.0, 300.0], [200.0, 300.0]].into_iter().enumerate() {
-                    let r = if i < 3 { 4.0 } else { 6.0 };
-                    app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-                }
-                let first = app.doc.vectors[app.doc.vectors.len() - 5].id;
-                app.selected = vec![first];
-                app.select_similar(0.01);
-            }
-            app.start_op(toolpath::OpKind::Profile);
-        }
-        "3d" | "cut" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            circle(app);
-            app.start_op(toolpath::OpKind::Profile);
-            app.calculate_op();
-            if state == "cut" {
-                app.preview(vec![0]);
-                app.finish_preview();
-                app.doc.toolpaths[0].visible = false;
-            }
-        }
-        "allowance" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.right_open = true;
-            circle(app);
-            app.start_op(toolpath::OpKind::Profile);
-            // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
-            let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
-            let side = std::env::var("BURIN_SIDE").unwrap_or_default();
-            if let RightMode::Op { op, .. } = &mut app.right {
-                op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
-                op.side = match side.as_str() {
-                    "inside" => toolpath::Side::Inside,
-                    "on" => toolpath::Side::On,
-                    _ => op.side,
-                };
-            }
-        }
+        _ => return false,
+    }
+    true
+}
+
+/// Tools, machines, post processors, templates and the command palette. Returns whether `state` is one of them.
+fn machine_scenes(app: &mut App, state: &str) -> bool {
+    match state {
         "tools" => {
             app.new_file();
             app.left = LeftForm::None;
@@ -906,611 +2003,61 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.posts.loaded.push(postp::PostDef::parse(DEMO, &|_| None).unwrap());
             app.posts.index = toolpath::POSTS.len();
         }
-        "trim_before" | "trim_after" => {
-            use constraints::{DimMode, Elem, Kind};
-            app.new_file();
-            app.left = LeftForm::None;
-            let plate = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([5.0, 5.0], 6.0, 4.0, 0.0))],
-                Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 },
-            );
-            app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.5], [5.0, 8.5]])], Prim::Free);
-            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-            app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 0 }], DimMode::Smart);
-            app.make_dimension(&[Elem::Seg { v: plate, path: 0, seg: 1 }], DimMode::Smart);
-            app.dim.edit = None;
-            app.selected.clear();
-            app.start_xform(app::Xform::Trim);
-            if state == "trim_after" {
-                app.trim_at([6.5, 3.0], 0.1, false);
-            }
-        }
-        "tee_before" | "tee_after" => {
-            use constraints::{DimMode, Elem, Kind};
-            app.new_file();
-            app.left = LeftForm::None;
-            let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
-                app.doc.add_vector(vec![geom::Path::closed(geom::rect(c, w, h, 0.0))], Prim::Rect { c, w, h, corner: 0.0 })
-            };
-            let base = rect_at([5.0, 3.0], 6.0, 2.0);
-            let post = rect_at([5.0, 5.5], 2.0, 5.0);
-            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: base, path: 0, node: 0 }]);
-            app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 0 }], DimMode::Smart);
-            app.make_dimension(&[Elem::Seg { v: base, path: 0, seg: 1 }], DimMode::Smart);
-            app.make_dimension(&[Elem::Seg { v: post, path: 0, seg: 2 }], DimMode::Smart);
-            app.dim.edit = None;
-            app.trim_at([5.0, 4.0], 0.05, false);
-            app.trim_at([5.0, 3.0], 0.05, false);
-            app.rejoin_all(0.01);
-            app.maintain_constraints();
-            app.drop_stale_envelope();
-            if state == "tee_after" {
-                let i = app
-                    .doc
-                    .constraints
-                    .iter()
-                    .position(|c| c.kind == Kind::Distance && c.items.iter().any(|e| e.vector_id() == post))
-                    .unwrap();
-                app.set_dimension(i, 3.5);
-            }
-            app.selected.clear();
-            app.start_constraint_form();
-        }
-        "sweep" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            for y in [3.0, 4.5, 6.0, 7.5] {
-                app.doc.add_vector(vec![geom::Path::open(vec![[1.0, y], [9.0, y]])], Prim::Free);
-            }
-            app.doc.add_vector(vec![geom::Path::open(vec![[5.0, 1.0], [5.0, 9.0]])], Prim::Free);
-            app.selected.clear();
-            app.start_xform(app::Xform::Trim);
-            for y in [3.0, 4.5, 6.0] {
-                app.trim_at([7.0, y], 0.05, false);
-            }
-        }
-        "origin" | "origin_set" => {
-            app.new_file();
-            app.confirm_job();
-            let circle = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-            app.selected = vec![circle];
-            app.doc.job.datum = Datum::Centre;
-            if state == "origin_set" {
-                app.open_job_setup();
-            }
-        }
-        "relief" | "relief3d" => {
-            app.new_file();
-            app.confirm_job();
-            app.open_relief_picture("sample.png".into(), &demo_picture());
-            if state == "relief3d" {
-                if let LeftForm::Relief(f) = app.left.clone() {
-                    app.apply_relief(&f);
-                }
-            }
-        }
-        "flute" | "chamfer" => {
-            app.new_file();
-            app.confirm_job();
-            let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
-            let shape = app.doc.add_vector(vec![line], Prim::Free);
-            app.selected = vec![shape];
-            app.start_op(if state == "flute" { toolpath::OpKind::Flute } else { toolpath::OpKind::Chamfer });
-        }
-        // Thread milling round a half inch hole.
-        "thread" => {
-            app.new_file();
-            app.confirm_job();
-            let hole =
-                app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
-            app.selected = vec![hole];
-            app.start_op(toolpath::OpKind::Thread);
-        }
-        // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
-        // with its form open.
-        "photo" | "photo3d" | "painted3d" | "plies3d" | "lithophane3d" | "engraving" | "engraving3d" => {
-            app.new_file();
-            app.confirm_job();
-            if state == "lithophane3d" {
-                // A lithophane's thin board: the carving goes most of the way through.
-                app.doc.job.thickness = if app.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
-            }
-            let file = std::env::temp_dir().join("burin-photo-sample.png");
-            let _ = invented_picture().save(&file);
-            if app.import_bitmap(&file).is_ok() {
-                // A third of the job's width, in its middle.
-                let (w, h) = (app.doc.job.width / 3.0, app.doc.job.width / 3.0 * 0.75);
-                app.doc.bitmaps[0].width = w;
-                app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
-                app.start_op(toolpath::OpKind::Photo);
-                if state.starts_with("engraving") {
-                    if let RightMode::Op { op, .. } = &mut app.right {
-                        if let Some(photo) = op.photo.as_mut() {
-                            photo.sketch = true;
-                        }
-                        op.cut_depth = 0.03;
-                        op.raster_angle = 45.0;
-                    }
-                }
-                if state == "lithophane3d" {
-                    // Light parts thin, so they glow.
-                    if let RightMode::Op { op, .. } = &mut app.right {
-                        if let Some(photo) = op.photo.as_mut() {
-                            photo.light_deep = true;
-                        }
-                    }
-                }
-                app.calculate_op();
-                // The same carving on a painted board, or on plies.
-                if state == "painted3d" {
-                    app.doc.job.layers = layers::BoardLayers::painted(app.doc.job.thickness);
-                } else if state == "plies3d" {
-                    app.doc.job.layers = layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
-                } else if state == "lithophane3d" {
-                    app.doc.job.layers = layers::BoardLayers::backlit(app.doc.job.thickness);
-                }
-                if state != "photo" && state != "engraving" {
-                    app.right_open = true;
-                    app.right = RightMode::Preview;
-                    app.view3d = true;
-                    app.preview(vec![0]);
-                    app.finish_preview();
-                    app.doc.toolpaths[0].visible = false;
-                    app.doc.bitmaps[0].visible = false;
-                } else {
-                    app.selected_tp = Some(0);
-                    app.edit_toolpath();
-                }
-            }
-        }
-        // A moulding with its profile picked first and its rail last: the profile is found anyway,
-        // and the strip the rail carves shows on the drawing.
-        "moulding" => {
-            app.new_file();
-            app.confirm_job();
-            let (w, h) = (app.doc.job.width, app.doc.job.height);
-            let profile = geom::Path::open(vec![[w * 0.08, h * 0.12], [w * 0.1, h * 0.17], [w * 0.13, h * 0.19], [w * 0.16, h * 0.2]]);
-            let rail = geom::Path::closed(geom::rect([w * 0.55, h * 0.55], w * 0.55, h * 0.5, 0.0));
-            let a = app.doc.add_vector(vec![profile], Prim::Free);
-            let b = app.doc.add_vector(vec![rail], Prim::Free);
-            app.selected = vec![a, b];
-            app.start_op(toolpath::OpKind::Moulding);
-        }
-        "editcircle" => {
-            app.new_file();
-            app.confirm_job();
-            let circle = Prim::Circle { c: [4.0, 6.0], r: 1.5 };
-            let id = app.doc.add_vector(circle.paths(), circle);
-            app.selected = vec![id];
-            app.start_draw(DrawKind::Circle);
-        }
-        "editpolygon" => {
-            app.new_file();
-            app.confirm_job();
-            let hexagon = Prim::Polygon { c: [6.0, 4.0], r: 2.0, sides: 6 };
-            let id = app.doc.add_vector(hexagon.paths(), hexagon);
-            app.selected = vec![id];
-            app.edit_selected_shape();
-        }
-        "millimetres" => {
-            app.new_file();
-            app.confirm_job();
-            let (c, r) = ([300.0, 200.0], 80.0);
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-            app.selected = vec![id];
-            app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
-            app.calculate_op();
-            app.selected = vec![id];
-            app.start_op(toolpath::OpKind::Pocket);
-            app.calculate_op();
+        // The CNC machines tab: two machines, the first in use, its form open.
+        "machines" | "savemachine" | "machinesetup" | "machinesetup2" => {
+            app.load_sample();
             app.view3d = false;
-            app.start_xform(app::Xform::Move);
-            app.right = RightMode::List;
-        }
-        "progress" => {
-            app.new_file();
-            app.confirm_job();
-            circle(app);
-            let (send, messages) = std::sync::mpsc::channel::<recalc::Message>();
-            let names = ["Outline 1", "Pocket 2", "Drilling 3"];
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_secs(120));
-                drop(send);
-            });
-            app.recalc = Some(recalc::Running {
-                total: names.len(),
-                results: Vec::new(),
-                current: names[1].into(),
-                messages,
-                stop: Default::default(),
-                started: crate::platform::Instant::now() - std::time::Duration::from_secs(3),
-                finish: None,
-                step: None,
-                shown: 0,
-            });
-        }
-        "sharp3d" | "sharp3dfar" | "toodeep" => {
-            app.metric_by_default = true;
-            app.new_file();
-            app.confirm_job();
-            let square = app.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
-            let round = app.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
-            let star = app.doc.add_vector(
-                vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])],
-                Prim::Free,
-            );
+            app.set_persona(app::Persona::Machining);
             app.right_open = true;
-            let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut toolpath::Op)| {
-                app.selected = ids;
-                app.start_op(kind);
-                if let RightMode::Op { op, .. } = &mut app.right {
-                    op.cut_depth = depth;
-                    op.tool.pass_depth = 100.0;
-                    setup(op);
-                }
-                app.calculate_op();
-            };
-            pass(app, vec![square], toolpath::OpKind::Pocket, 6.0, &|_| {});
-            pass(app, vec![round], toolpath::OpKind::Profile, 18.8, &|op| op.side = toolpath::Side::Inside);
-            pass(app, vec![star], toolpath::OpKind::Pocket, 2.0, &|_| {});
-            app.selected.clear();
-            if state == "toodeep" {
-                app.view3d = false;
-                app.right = RightMode::List;
-                app.recalculate_all();
-            } else {
-                app.right = RightMode::Preview;
-                app.view3d = true;
-                app.preview(vec![0, 1, 2]);
-                app.message = None;
-                app.finish_preview();
-                for t in &mut app.doc.toolpaths {
-                    t.visible = false;
-                }
-                if state == "sharp3d" {
-                    app.cam.zoom = 3.0;
+            app.right = RightMode::Machines;
+            let mut m = machines::MachineProfile::new("Atelier 600", &app.post_name(1));
+            m.travel = [600.0, 400.0, 90.0];
+            m.notes = "Broche 2,2 kW".into();
+            let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
+            (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) =
+                ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
+            app.machines.list = vec![m, small];
+            // Set here rather than with use_machine, which would keep them on this computer.
+            (app.machines.chosen, app.machines.edit, app.posts.index) = (Some(0), Some(0), 1);
+            if state.starts_with("machinesetup") {
+                app.open_machine_setup();
+                if state == "machinesetup2" {
+                    let model = machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
+                    let machine = model.map(machinesetup::profile_of);
+                    app.machines.setup = Some(machinesetup::MachineSetup { machine, ..Default::default() });
                 }
             }
-        }
-        "board" => {
-            app.metric_by_default = true;
-            app.new_file();
-            app.doc.job.thickness = 13.0;
-            app.doc.job.spoil_board = 3.0;
-        }
-        "boardmaterial" | "boardalert" => {
-            app.metric_by_default = true;
-            app.new_file();
-            app.confirm_job();
-            app.doc.job.thickness = 13.0;
-            app.doc.job.spoil_board = 3.0;
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
-            app.selected = vec![id];
-            app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
-            if let RightMode::Op { op, .. } = &mut app.right {
-                op.cut_depth = 16.5;
-                op.tool.pass_depth = 100.0;
+            if state == "savemachine" {
+                app.right = RightMode::Save;
             }
-            app.calculate_op();
+        }
+        // The machine file form with a post processor that comes with Burin.
+        "postlib" => {
+            app.load_sample();
             app.view3d = false;
-            if state == "boardmaterial" {
-                app.right = RightMode::Material(Box::new(app.doc.clone()));
-            } else {
-                app.right = RightMode::List;
-                app.recalculate_all();
-            }
-        }
-        "zero" => {
-            app.metric_by_default = true;
-            app.new_file();
-            app.confirm_job();
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
-            app.selected = vec![id];
-            app.doc.job.set_origin([317.0, 228.0]);
-            app.view2d.grid = true;
-            app.start_xform(app::Xform::Move);
-        }
-        "toolrates" => {
-            app.new_file();
-            app.confirm_job();
-            circle(app);
+            app.set_persona(app::Persona::Machining);
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
-            app.tp_list.edit_passes = true;
-            if let RightMode::Op { op, .. } = &mut app.right {
-                op.tool.per_second = true;
-            }
+            app.right = RightMode::Save;
+            app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
         }
-        "ramp" | "leads" | "order" | "startat" | "corners" | "passes" | "selector" | "through" => {
-            app.new_file();
-            app.confirm_job();
-            circle(app);
-            app.right_open = true;
-            app.show_advanced = true;
-            app.start_op(toolpath::OpKind::Profile);
-            if let RightMode::Op { tab, op, .. } = &mut app.right {
-                *tab = match state {
-                    "leads" => 1,
-                    "order" => 2,
-                    "startat" => 3,
-                    "corners" => 4,
-                    _ => 0,
-                };
-                if state == "through" {
-                    op.cut_depth = 10.0;
-                }
-                op.ramp = state == "ramp";
-                op.lead = state == "leads";
-                op.ramp_kind = toolpath::RampKind::Smooth;
-            }
-            if let RightMode::Op { op, .. } = app.right.clone() {
-                match state {
-                    "passes" => {
-                        let mut o = (*op).clone();
-                        o.cut_depth = 1.0;
-                        o.tool.pass_depth = 0.25;
-                        app.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
-                        app.open_passes(&o);
-                    }
-                    "selector" => app.open_selector(&op),
-                    "through" => app.confirm_depth_then_calculate(),
-                    _ => {}
-                }
-            }
-        }
-        "trace" | "traced" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.place_bitmap("sample.png".into(), "sample".into(), demo_picture());
-            app.start_trace();
-            if let LeftForm::Trace(f) = &mut app.left {
-                f.color = true;
-            }
-            if state == "traced" {
-                let mut f = bitmap::TraceForm { color: true, ..bitmap::TraceForm::new() };
-                f.sorted = Some(bitmap::sort_colors(&demo_picture(), 4));
-                f.ticked = vec![true, true, true, false];
-                app.apply_trace(&f);
-                app.selected.clear();
-            }
-        }
-        "distort" | "distorted" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
-            let word = app.doc.add_vector(text.paths(), text);
-            app.selected = vec![word];
-            app.start_xform(app::Xform::Distort);
-            if state == "distorted" {
-                app.apply_envelope(distort::EnvelopeKind::BoundingBox);
-                let c = app.envelope.as_ref().unwrap().corners;
-                app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
-                app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
-                app.selected = vec![word];
-            }
-        }
-        "grid" | "grid3d" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            circle(app);
-            app.selected.clear();
-            app.view2d.grid = true;
-            app.view3d = state == "grid3d";
-        }
-        "sketch" => {
-            use constraints::{DimMode, Elem, Kind};
-            app.new_file();
-            app.left = LeftForm::None;
-            app.right_open = false;
-            // Sized for the job's units, so it shows at a readable size.
-            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
-            let plate = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))],
-                Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 },
-            );
-            let (c, r) = ([5.0 * k, 5.0 * k], 1.0 * k);
-            let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-            app.doc.new_construction = true;
-            let axis = app.doc.add_vector(vec![geom::Path::open(vec![[5.0 * k, 1.5 * k], [5.0 * k, 8.5 * k]])], Prim::Free);
-            app.doc.new_construction = false;
-            let side = |seg| Elem::Seg { v: plate, path: 0, seg };
-            app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-            app.make_dimension(&[side(0)], DimMode::Smart);
-            app.make_dimension(&[side(1)], DimMode::Smart);
-            app.make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
-            app.add_constraint(Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
-            app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
-            app.dim.edit = None;
-            app.selected.clear();
-            app.start_constraint_form();
-            app.rules.open = std::env::var_os("BURIN_RULES").is_some();
-            if app.rules.open {
-                app.selected = vec![plate];
-            }
-        }
-        "similar" | "rules" | "paths2d" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.right_open = true;
-            let mut holes = Vec::new();
-            for (i, c) in [[2.0, 2.0], [8.0, 2.0], [2.0, 8.0], [8.0, 8.0]].into_iter().enumerate() {
-                let r = if i < 4 { 0.08 } else { 0.2 };
-                holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r }));
-            }
-            let plate = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 8.0, 0.0))],
-                Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 8.0, corner: 0.0 },
-            );
-            let (c, r) = ([5.0, 5.0], 1.5);
-            let big = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-            match state {
-                "similar" => {
-                    app.selected = vec![holes[0]];
-                    app.start_xform(app::Xform::Bulk);
-                    app.select_similar(0.01);
-                }
-                "rules" => {
-                    use constraints::{Elem, Kind};
-                    let round = |v| Elem::Round { v };
-                    app.add_constraint(Kind::Equal, vec![round(holes[0]), round(holes[1])]);
-                    app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
-                    app.add_constraint(Kind::Diameter, vec![round(big)]);
-                    app.add_constraint(Kind::Coincident, vec![Elem::Node { v: plate, path: 0, node: 0 }, Elem::Centre { v: holes[0] }]);
-                    app.selected.clear();
-                    app.start_constraint_form();
-                }
-                _ => {
-                    app.selected = vec![big];
-                    app.start_op(toolpath::OpKind::Pocket);
-                    app.calculate_op();
-                    app.view3d = false;
-                    app.right = RightMode::List;
-                    app.selected = vec![plate];
-                    app.start_op(toolpath::OpKind::Profile);
-                    app.calculate_op();
-                    app.view3d = false;
-                    app.right = RightMode::List;
-                }
-            }
-        }
-        "move" | "align" | "array" | "lines" | "validate" | "dimension" => {
-            app.new_file();
-            circle(app);
-            app.right_open = true;
-            app.left = LeftForm::None;
-            match state {
-                "move" => app.start_xform(app::Xform::Move),
-                "align" => app.start_xform(app::Xform::Align),
-                "array" => app.start_xform(app::Xform::BlockCopy),
-                "validate" => {
-                    app.start_xform(app::Xform::Validate);
-                    app.validate();
-                }
-                "dimension" => app.start_xform(app::Xform::Dimension),
-                _ => app.left = LeftForm::Draw(DrawForm::new(DrawKind::Polyline, &app.doc.job)),
-            }
-        }
+        _ => return false,
+    }
+    true
+}
+
+/// Files, preferences, help and the other dialogs. Returns whether `state` is one of them.
+fn dialog_scenes(app: &mut App, state: &str) -> bool {
+    match state {
         "unsaved" => {
             app.load_sample();
             app.dirty = true;
             app.leave_for(app::Leave::New);
-        }
-        "model" => {
-            app.load_sample();
-            app.right_open = true;
-            app.right = RightMode::List;
-            app.view3d = true;
-        }
-        // A shape selected for moving beside one selected for resizing can't be shown at once: this is the second.
-        "handles" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.screen = app::Screen::Work;
-            let id = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.2))],
-                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.2 },
-            );
-            app.selected = vec![id];
-            app.handles_on = Some(vec![id]);
-        }
-        "dimension-handles" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.screen = app::Screen::Work;
-            app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
-                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.0 },
-            );
-            let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
-            (f.size, f.distance) = (0.35, 0.8);
-            app.add_dimension([2.0, 6.5], [6.0, 6.5], edit::DimKind::Length, &f);
-        }
-        // A text on an arch, slid along it, its settings open.
-        "text-on-curve" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.screen = app::Screen::Work;
-            let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
-            let curve = app.doc.add_vector(vec![arch], Prim::Free);
-            let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
-            let text = app.doc.add_vector(prim.paths(), prim);
-            app.selected = vec![text, curve];
-            app.start_xform(app::Xform::TextOnCurve);
-            if let LeftForm::Xform(f) = &mut app.left {
-                f.curve_share = Some(0.4);
-            }
-            app.apply_xform();
-        }
-        "material-changed" => {
-            app.load_sample();
-            app.view3d = false;
-            app.right = RightMode::List;
-            app.stale.ask = true;
-        }
-        // A piece with one of its shapes selected, on a layer with a long name.
-        "piece" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.screen = app::Screen::Work;
-            app.doc.layers[0].name = "vue_du_solide_percages_et_decoupe".into();
-            let plate = app.doc.add_vector(
-                vec![geom::Path::closed(geom::rect([3.2, 6.0], 4.0, 3.0, 0.2))],
-                Prim::Rect { c: [3.2, 6.0], w: 4.0, h: 3.0, corner: 0.2 },
-            );
-            let mut holes = Vec::new();
-            for c in [[2.0, 5.2], [4.4, 5.2], [2.0, 6.8], [4.4, 6.8]] {
-                holes.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 0.2))], Prim::Circle { c, r: 0.2 }));
-            }
-            let c = [7.5, 3.0];
-            app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, 1.0))], Prim::Circle { c, r: 1.0 });
-            app.selected = holes.iter().copied().chain([plate]).collect();
-            app.make_piece();
-            app.selected = vec![holes[1]];
-        }
-        // The list of pieces beside a piece that's cut, and the form to save it alone.
-        "pieces" | "savepiece" => {
-            open_state(app, "piece");
-            app.selected = app.doc.pieces()[0].shapes.iter().copied().skip(1).collect();
-            app.start_op(toolpath::OpKind::Drill);
-            app.calculate_op();
-            app.view3d = false;
-            app.left_tab = app::LeftTab::Layers;
-            app.right = if state == "savepiece" { app::RightMode::Save } else { app::RightMode::List };
-            app.right_open = true;
-            app.save_piece = (state == "savepiece").then(|| app.doc.pieces()[0].id);
-            app.selected.clear();
         }
         // The sample's shapes in a group, selected.
         "preferences" => {
             app.load_sample();
             app.view3d = false;
             app.prefs.open = true;
-        }
-        "rotate" => {
-            app.load_sample();
-            app.view3d = false;
-            app.right = RightMode::List;
-            let id = app.doc.vectors[0].id;
-            app.selected = vec![id];
-            app.handles_on = Some(vec![id]);
-        }
-        "checks" => {
-            app.load_sample();
-            app.view3d = false;
-            app.doc.toolpaths[2].op.tool.flute_length = 0.05;
-            app.doc.toolpaths[2].op.tool.feed = 0.0;
-            app.checks.open = true;
-            app.checks.for_save = Some(None);
-        }
-        "drawmoves" => {
-            app.load_sample();
-            app.view3d = true;
-            app.right = RightMode::Preview;
-            app.shown.block = true;
-            app.shown.origin = true;
-            app.shown.solid_previews = true;
         }
         "backups" => {
             app.load_sample();
@@ -1528,53 +2075,6 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.path = Some(file);
             app.dirty = false;
             app.backups_open = true;
-        }
-        "wavetexture" => {
-            app.new_file();
-            app.doc.job.units = app::Units::Mm;
-            (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 300.0, 18.0);
-            app.doc.add_vector(vec![geom::Path::closed(geom::rect([160.0, 160.0], 110.0, 90.0, 0.0))], app::Prim::Free);
-            app.start_xform(app::Xform::WaveTexture);
-            app.selected.clear();
-        }
-        "pencil" => {
-            app.new_file();
-            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
-            app.left = app::LeftForm::None;
-            app.tool = app::Tool2::Pencil;
-            app.pencil.stroke = (0..=120)
-                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
-                .collect();
-        }
-        "anchors" => {
-            app.new_file();
-            app.left = app::LeftForm::None;
-            app.tool = app::Tool2::Pencil;
-            app.pencil.stroke = (0..=120)
-                .map(|i| [100.0 + i as f64 * 3.0, 200.0 + (i as f64 * 0.08).sin() * 60.0 + if i % 3 == 0 { 0.8 } else { 0.0 }])
-                .collect();
-            // At the zoom the window will show, as when drawn by hand.
-            app.view2d.scale = 0.92;
-            app.finish_pencil(false);
-            app.tool = app::Tool2::Nodes;
-            if let Some(id) = app.selected.first().copied() {
-                app.picked_nodes = vec![(id, 2)];
-            }
-        }
-        "plates" => {
-            app.new_file();
-            app.doc.job.units = app::Units::Mm;
-            (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (400.0, 400.0, 3.0);
-            let frame = app.doc.add_vector(vec![geom::Path::closed(geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))], app::Prim::Free);
-            let prim = app::Prim::Text { at: [20.0, 40.0], height: 20.0, text: "Name".into(), style: Default::default() };
-            let text = app.doc.add_vector(prim.paths(), prim);
-            app.selected = vec![frame, text];
-            app.open_plates();
-            if let Some(f) = &mut app.plates {
-                f.data = "Name;Room\nAnna;12\nBob;7\n".into();
-                f.separator = plates::Separator::Semicolon;
-                f.titles = true;
-            }
         }
         "feedback" => {
             app.load_sample();
@@ -1632,198 +2132,6 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }];
             app.open_variables();
         }
-        "allsides" | "multisided" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.doc.job.two_sided = true;
-            app.right_open = true;
-            // The same circle from each side, each cut a little past half way: it comes out whole.
-            for (face, y) in [(0u8, 6.0), (1u8, 4.0)] {
-                app.doc.active_face = face;
-                let c = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
-                app.selected = vec![c];
-                app.start_op(toolpath::OpKind::Profile);
-                if let RightMode::Op { op, .. } = &mut app.right {
-                    op.cut_depth = app.doc.job.thickness * 0.55;
-                }
-                app.calculate_op();
-            }
-            app.doc.active_face = 0;
-            app.selected.clear();
-            app.right = RightMode::Preview;
-            app.preview_all_sides();
-            app.message = None;
-            app.finish_preview();
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-            if state == "multisided" {
-                app.reset_preview();
-                app.view3d = true;
-                app.cam =
-                    view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-            }
-        }
-        "bottomside" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            circle(app);
-            app.doc.job.two_sided = true;
-            app.doc.active_face = 1;
-            app.doc.add_vector(vec![geom::Path::closed(vec![[5.5, 2.0], [8.5, 2.0], [8.5, 4.5], [5.5, 4.5]])], Prim::Free);
-            app.selected.clear();
-        }
-        "joins" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let r = app.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
-            app.selected = vec![r];
-            app.right_open = true;
-            app.start_op(toolpath::OpKind::Pocket);
-            if let RightMode::Op { op, .. } = &mut app.right {
-                op.raster = true;
-                op.cut_depth = 0.1;
-                op.profile_pass = toolpath::ProfilePass::None;
-            }
-            app.calculate_op();
-            app.selected.clear();
-            app.view3d = true;
-            app.cam = view3d::Camera {
-                yaw: 20f32.to_radians(),
-                tilt: 50f32.to_radians(),
-                zoom: 6.0,
-                pan: egui::vec2(-900.0, 300.0),
-                flat: false,
-            };
-        }
-        // The 3D shape form open on a selected circle.
-        "shapeform" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let disc = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.0))], Prim::Free);
-            app.selected = vec![disc];
-            app.open_shape_form(None);
-            if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.base = 0.1;
-                app.left = LeftForm::Shape(f);
-            }
-        }
-        // A smooth 3D shape that fades to one side, its handles in the 3D view.
-        "shape-handles" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            app.screen = app::Screen::Work;
-            let oval = app.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
-            app.selected = vec![oval];
-            app.make_shape(relief::Profile::Round, Some(shaping::Curve::Smooth));
-            let fade = Some(shaping::Fade { dir: 20.0, left: 0.35 });
-            app.doc.components[0].height = 0.4;
-            app.doc.components[0].shaping = shaping::Shaping { curve: Some(shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
-            app.model_dirty = true;
-            app.cam = view3d::Camera { zoom: 1.0, ..view3d::Camera::look(-30.0, 60.0) };
-        }
-        "texture" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let star = app.doc.add_vector(vec![geom::Path::closed(geom::circle([1.0, 1.0], 0.8))], Prim::Free);
-            app.selected = vec![star];
-            app.open_shape_form(None);
-            if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.profile = relief::Profile::Round;
-                f.height = 0.2;
-                app.add_component(f);
-            }
-            app.left = LeftForm::None;
-            let bound = app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 4.5))], Prim::Free);
-            app.selected = vec![bound];
-            app.selected_comp = Some(0);
-            app.texture_area(modeltools::TextureForm { spacing: [10.0, 10.0], shift: [50.0, 0.0], mirror: [0; 4] });
-            app.selected.clear();
-            app.left_tab = app::LeftTab::Modeling;
-            app.view3d = true;
-        }
-        "zeroplane" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            circle(app);
-            app.open_shape_form(None);
-            if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.combine = relief::Combine::Subtract;
-                f.profile = relief::Profile::Round;
-                f.height = 0.3;
-                app.add_component(f);
-            }
-            app.left = LeftForm::None;
-            app.add_zero_plane();
-            app.left_tab = app::LeftTab::Modeling;
-            app.selected.clear();
-            app.view3d = true;
-        }
-        "tiled" | "stacked" => {
-            app.load_sample();
-            app.selected.clear();
-            app.view3d = false;
-            app.tiled = Some(if state == "tiled" { app::Tiling::SideBySide } else { app::Tiling::Stacked });
-        }
-        "turnspin" => {
-            app.new_file();
-            let arc = app.doc.add_vector(
-                vec![geom::Path { pts: vec![[2.0, 5.0], [3.0, 6.2], [5.0, 6.4], [7.0, 6.0], [8.0, 5.0]], closed: false }],
-                Prim::Free,
-            );
-            app.selected = vec![arc];
-            app.open_turn_spin();
-            if let Some(form) = app.model_tools.turn {
-                app.turn_spin(form);
-            }
-            app.view3d = true;
-        }
-        "distortcomp" => {
-            app.load_sample();
-            app.selected.clear();
-            app.selected_comp = Some(1);
-            app.start_xform(app::Xform::Distort);
-            app.selected_comp = Some(1);
-            app.apply_envelope(distort::EnvelopeKind::BoundingBox);
-            if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
-                app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
-            }
-            app.view3d = false;
-        }
-        "draftmodel" => {
-            app.load_sample();
-            app.view3d = false;
-            app.open_draft_model();
-        }
-        "slicemodel" => {
-            app.load_sample();
-            app.view3d = false;
-            app.doc.job.thickness = 0.12;
-            app.open_slice_model();
-        }
-        "offsetmodel" => {
-            app.load_sample();
-            app.view3d = false;
-            app.open_offset_model();
-        }
-        "splitcomp" => {
-            app.load_sample();
-            let line = app.doc.add_vector(vec![geom::Path { pts: vec![[5.0, 2.0], [5.0, 9.9]], closed: false }], Prim::Free);
-            app.selected = vec![line];
-            app.selected_comp = Some(1);
-            app.split_component();
-            app.model_dirty = true;
-            app.view3d = false;
-        }
-        "texturesum" => {
-            app.load_sample();
-            app.view3d = false;
-            app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }];
-            app.start_op(toolpath::OpKind::Texture);
-            let context = app.formula_context();
-            if let RightMode::Op { op, .. } = &mut app.right {
-                op.formulas.texture_length = "{grain}*2".into();
-                let _ = op.formulas.clone().apply(op, &context);
-            }
-        }
         "printsetup" => {
             app.load_sample();
             app.view3d = false;
@@ -1836,250 +2144,9 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.help_open = true;
             app.help_page = 4;
         }
-        "shadows" => {
-            app.load_sample();
-            app.right_open = true;
-            app.right = RightMode::Preview;
-            app.view3d = true;
-            app.preview(vec![0, 1, 2]);
-            app.finish_preview();
-            for t in &mut app.doc.toolpaths {
-                t.visible = false;
-            }
-            app.shown.shadows = true;
-        }
-        "missinglayers" => {
-            app.load_sample();
-            app.view3d = false;
-            let mut op = app.doc.toolpaths[0].op.clone();
-            op.name = "Rough cut".into();
-            op.selector = None;
-            op.paths.clear();
-            op.source.clear();
-            app.tp_tools.template_waiting = Some(templates::Waiting {
-                items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
-                missing: vec!["Outlines".into()],
-            });
-        }
-        "varshape" => {
-            app.new_file();
-            let _ = app.set_variables(vec![
-                formula::Variable { name: "len".into(), value: 200.0 },
-                formula::Variable { name: "margin".into(), value: 40.0 },
-            ]);
-            app.start_draw(app::DrawKind::Rect);
-            if let LeftForm::Draw(f) = &mut app.left {
-                f.anchor = app::Datum::BottomLeft;
-                f.formulas.insert("w".into(), "{len}".into());
-                f.formulas.insert("h".into(), "{len}/2".into());
-                f.formulas.insert("x".into(), "{margin}".into());
-                f.formulas.insert("y".into(), "{margin}".into());
-                (f.w, f.h) = (200.0, 100.0);
-                f.c = [140.0, 90.0];
-            }
-            app.apply_draw();
-            let _ = app.set_variables(vec![
-                formula::Variable { name: "len".into(), value: 300.0 },
-                formula::Variable { name: "margin".into(), value: 40.0 },
-            ]);
-            let id = app.doc.vectors[0].id;
-            app.selected = vec![id];
-            app.start_draw(app::DrawKind::Rect);
-        }
-        "varcopy" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
-            let mut f = app::DrawForm::new(app::DrawKind::Rect, &app.doc.job);
-            (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
-            f.formulas.insert("w".into(), "{a}".into());
-            app.left = LeftForm::Draw(f);
-            app.apply_draw();
-            app.left = LeftForm::None;
-            let rect = app.doc.vectors[0].id;
-            let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
-            let text = app.doc.add_vector(label.paths(), label);
-            app.selected = vec![rect, text];
-            // Grouped, as a frame and its text often are (the person's report, picture 28).
-            app.group_selected();
-            app.open_var_copy();
-            if let Some(f) = app.var_copy.as_mut() {
-                f.steps = vec![("a".into(), 10.0)];
-                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
-                (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 2, 110.0, 80.0, true);
-            }
-            if let Some(f) = app.var_copy.clone() {
-                let _ = app.make_var_copies(&f);
-            }
-            app.var_copy = app.var_copy.take();
-            app.open_var_copy();
-            if let Some(f) = app.var_copy.as_mut() {
-                f.steps = vec![("a".into(), 10.0)];
-                f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
-            }
-        }
-        "anglearc" => {
-            use constraints::{Elem, Kind};
-            app.new_file();
-            app.left = LeftForm::None;
-            let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
-            let a = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
-            let b = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);
-            let c = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);
-            let d = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [14.0 * k, 2.5 * k]])], Prim::Free);
-            let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
-            app.add_constraint(Kind::Angle, vec![seg(a), seg(b)]);
-            app.add_constraint(Kind::Angle, vec![seg(c), seg(d)]);
-            app.selected.clear();
-        }
-        "sketchcard" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let (w, h) = (app.doc.job.width, app.doc.job.height);
-            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.4, h * 0.5], w / 4.0, h / 4.0, 0.0))], Prim::Free);
-            app.selected = vec![id];
-            app.handles_on = Some(vec![id]);
-            app.set_rotation_centre(Some([w * 0.4 + w / 8.0, h * 0.5 + h / 8.0]));
-            app.keep_rotate_centre = true;
-            app.left_tab = app::LeftTab::Drawing;
-        }
-        "guideprops" => {
-            app.new_file();
-            app.left = LeftForm::None;
-            let (w, h) = (app.doc.job.width, app.doc.job.height);
-            app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
-            app.doc.guides.push(snap::Guide::straight(false, h / 3.0));
-            let mut g = snap::Guide::straight(true, w / 3.0);
-            g.pivot = h / 3.0;
-            g.set_angle(60.0);
-            app.doc.guides.push(g);
-            app.guide_form = Some(1);
-        }
-        "tpgroups" => {
-            app.load_sample();
-            app.view3d = false;
-            app.persona = app::Persona::Machining;
-            app.right_open = true;
-            app.right = RightMode::List;
-            // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
-            let first = app.doc.toolpaths[0].clone();
-            for (k, t) in app.doc.toolpaths.iter_mut().enumerate() {
-                t.visible = k == 0;
-            }
-            let mut copy = first;
-            copy.op.name = format!("{} (2)", copy.op.name);
-            app.doc.toolpaths.insert(1, copy);
-            app.group_visible_toolpaths();
-            if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
-                app.set_group_optimized(&g, true);
-            }
-            app.time_open = std::env::var_os("BURIN_TIME").is_some();
-        }
-        "toolpatharray" => {
-            app.load_sample();
-            app.view3d = false;
-            app.open_array_form();
-        }
-        // The CNC machines tab: two machines, the first in use, its form open.
-        "machines" | "savemachine" | "machinesetup" | "machinesetup2" => {
-            app.load_sample();
-            app.view3d = false;
-            app.set_persona(app::Persona::Machining);
-            app.right_open = true;
-            app.right = RightMode::Machines;
-            let mut m = machines::MachineProfile::new("Atelier 600", &app.post_name(1));
-            m.travel = [600.0, 400.0, 90.0];
-            m.notes = "Broche 2,2 kW".into();
-            let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
-            (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) =
-                ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
-            app.machines.list = vec![m, small];
-            // Set here rather than with use_machine, which would keep them on this computer.
-            (app.machines.chosen, app.machines.edit, app.posts.index) = (Some(0), Some(0), 1);
-            if state.starts_with("machinesetup") {
-                app.open_machine_setup();
-                if state == "machinesetup2" {
-                    let model = machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
-                    let machine = model.map(machinesetup::profile_of);
-                    app.machines.setup = Some(machinesetup::MachineSetup { machine, ..Default::default() });
-                }
-            }
-            if state == "savemachine" {
-                app.right = RightMode::Save;
-            }
-        }
-        // The machine file form with a post processor that comes with Burin.
-        "postlib" => {
-            app.load_sample();
-            app.view3d = false;
-            app.set_persona(app::Persona::Machining);
-            app.right_open = true;
-            app.right = RightMode::Save;
-            app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
-        }
-        // Two clamps on the sample, drawn in red, with their window open.
-        "nogo" => {
-            app.load_sample();
-            app.view3d = false;
-            let (w, h) = (app.doc.job.width, app.doc.job.height);
-            app.doc.no_go = vec![
-                geom::Path::closed(geom::rect([w * 0.5, -h * 0.04], w * 0.12, h * 0.1, 0.0)),
-                geom::Path::closed(geom::rect([w * 1.04, h * 0.5], w * 0.1, h * 0.12, 0.0)),
-            ];
-            app.no_go_open = true;
-        }
-        // 3D finishing with a larger ball nose first: its form lists the tools.
-        "finishchain" => {
-            app.load_sample();
-            app.view3d = false;
-            app.set_persona(app::Persona::Machining);
-            app.start_op(toolpath::OpKind::Finish3D);
-            let big = app.doc.tools.iter().find(|t| t.kind == relief::ToolKind::BallNose).cloned();
-            if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
-                big.dia = op.tool.dia * 4.0;
-                big.name = format!("Ball Nose ({} inch)", toolpath::trim(big.dia));
-                let mut mid = big.clone();
-                mid.dia = op.tool.dia * 2.0;
-                mid.name = format!("Ball Nose ({} inch)", toolpath::trim(mid.dia));
-                op.clearance_tool = Some(big);
-                op.more_clearance = vec![mid];
-            }
-        }
-        // The V-carve inlay's window, the sample's circle selected.
-        "inlay" => {
-            app.load_sample();
-            app.view3d = false;
-            app.selected = app.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
-            app.open_inlay();
-        }
-        "merge" => {
-            app.load_sample();
-            app.view3d = false;
-            app.open_merge_form();
-        }
-        "grouped" => {
-            app.load_sample();
-            app.selected = app.doc.vectors.iter().take(2).map(|v| v.id).collect();
-            app.group_selected();
-            app.view3d = false;
-            app.right = RightMode::List;
-        }
-        // A 6 mm tab with a 6 mm tool, and the same tool stopping only 6 mm apart as it used to.
-        "tabs" => tab_demo(app, 6.0),
-        "tabs-before" => tab_demo(app, 0.001),
-        "carved" => {
-            app.load_sample();
-            app.right_open = true;
-            app.right = RightMode::Preview;
-            app.view3d = true;
-            app.preview(vec![0, 1, 2]);
-            app.finish_preview();
-            for t in &mut app.doc.toolpaths {
-                t.visible = false;
-            }
-        }
-        _ => {}
+        _ => return false,
     }
+    true
 }
 
 /// A small made-up picture for checking the trace screen.
