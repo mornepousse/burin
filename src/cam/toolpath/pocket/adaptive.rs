@@ -64,9 +64,7 @@ pub(in crate::cam::toolpath) fn adaptive_paths(
     let Some(mut stock) = Stock::new(field, walls, tool, centre_at) else { return Vec::new() };
     let cell = stock.cell;
     let step = (tool / 4.0).max(cell);
-    // Cells a step may take: the load across the step's length, plus the front of the cutter.
-    let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
-    let side = if climb { -1.0 } else { 1.0 };
+    let bites = bites_for(&stock, tool, load, step, climb);
     let mut out: Vec<(Vec<P>, bool)> = Vec::new();
     // Start where the pocket is deepest: the most room around the first cut.
     let mut p = entry.map_or_else(|| stock.deepest(), |(middle, _)| middle);
@@ -78,8 +76,6 @@ pub(in crate::cam::toolpath) fn adaptive_paths(
     }
     let mut path = vec![p];
     let mut stay_down = false;
-    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
-    let bites = Bites { step, target, floor, side };
     let mut guard = 0usize;
     while guard < 400_000 {
         guard += 1;
@@ -97,32 +93,51 @@ pub(in crate::cam::toolpath) fn adaptive_paths(
             out.push((std::mem::take(&mut path), stay_down));
         }
         path.clear();
-        if stock.left < floor {
+        if stock.left < bites.floor {
             break;
         }
-        let starts = stock.starts_from(p, &bites);
-        if starts.is_empty() {
-            break;
-        }
-        // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
-        let nearest = starts[0];
-        let found =
-            starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, target)).copied();
-        let (d, q) = found.unwrap_or(nearest);
-        stay_down = found.is_some();
-        let n = ((d / cell).ceil() as usize).max(1);
-        if stay_down {
-            stock.clear_between(p, q, 0, n);
-        }
-        // Head along the edge of the material, with it on the cutting side.
-        heading = stock.towards_material(q) - side * std::f64::consts::FRAC_PI_2;
-        p = q;
-        // Coming down here takes what's in reach, so the search always moves on.
-        stock.clear(p);
+        let Some((q, a, reached)) = move_on(&mut stock, p, &bites, tool) else { break };
+        (p, heading, stay_down) = (q, a, reached);
         path = vec![p];
     }
     if !path.is_empty() {
         out.push((path, stay_down));
     }
     out
+}
+
+/// What a step of length `step` may take, for a cutter of radius `tool` that removes no more than
+/// `load` across its path.
+fn bites_for(stock: &Stock, tool: f64, load: f64, step: f64, climb: bool) -> Bites {
+    let cell = stock.cell;
+    // Cells a step may take: the load across the step's length, plus the front of the cutter.
+    let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
+    let side = if climb { -1.0 } else { 1.0 };
+    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
+    Bites { step, target, floor, side }
+}
+
+/// Moves on from `p`, where nothing is left to take, to the nearest place where material starts,
+/// and clears what the cutter takes getting there. Returns that place, the heading to set off on,
+/// and whether the way there stays in cleared ground; None when there is nowhere to start.
+fn move_on(stock: &mut Stock, p: P, bites: &Bites, tool: f64) -> Option<(P, f64, bool)> {
+    let starts = stock.starts_from(p, bites);
+    if starts.is_empty() {
+        return None;
+    }
+    // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
+    let nearest = starts[0];
+    let found =
+        starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, bites.target)).copied();
+    let (d, q) = found.unwrap_or(nearest);
+    let stay_down = found.is_some();
+    let n = ((d / stock.cell).ceil() as usize).max(1);
+    if stay_down {
+        stock.clear_between(p, q, 0, n);
+    }
+    // Head along the edge of the material, with it on the cutting side.
+    let heading = stock.towards_material(q) - bites.side * std::f64::consts::FRAC_PI_2;
+    // Coming down here takes what's in reach, so the search always moves on.
+    stock.clear(q);
+    Some((q, heading, stay_down))
 }
