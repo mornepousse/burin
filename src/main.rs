@@ -68,6 +68,8 @@ pub fn set_language(lang: i18n::Lang) {
 
 #[path = "ui/app.rs"]
 mod app;
+#[path = "ui/app_state.rs"]
+mod app_state;
 #[path = "ui/backups.rs"]
 mod backups;
 #[path = "import/bitmap.rs"]
