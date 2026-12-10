@@ -4,6 +4,10 @@ use super::*;
 use crate::cam::toolpath;
 use egui::Key;
 
+/// The arrow keys, and the way each one moves the selection: across, then up.
+const ARROWS: [(Key, f64, f64); 4] =
+    [(Key::ArrowLeft, -1.0, 0.0), (Key::ArrowRight, 1.0, 0.0), (Key::ArrowDown, 0.0, -1.0), (Key::ArrowUp, 0.0, 1.0)];
+
 impl App {
     /// The component list takes the keys when a component is chosen and no shape is, standing in for
     /// a tree having the focus.
@@ -32,8 +36,7 @@ impl App {
     /// The arrow keys move the selection: Shift ten times as far, Ctrl a hundred, Alt a tenth,
     /// and Ctrl with Shift a fixed distance.
     pub(super) fn nudge(&mut self, ctx: &egui::Context) {
-        let arrows = [(Key::ArrowLeft, -1.0, 0.0), (Key::ArrowRight, 1.0, 0.0), (Key::ArrowDown, 0.0, -1.0), (Key::ArrowUp, 0.0, 1.0)];
-        if self.nudging && !ctx.input(|i| arrows.iter().any(|(k, ..)| i.key_down(*k))) {
+        if self.nudging && !ctx.input(|i| ARROWS.iter().any(|(k, ..)| i.key_down(*k))) {
             self.nudging = false;
             ctx.request_repaint();
         }
@@ -44,58 +47,14 @@ impl App {
         if self.line_points().is_some_and(|p| !p.is_empty()) {
             return;
         }
-        let (mut dx, mut dy) = (0.0, 0.0);
-        ctx.input(|i| {
-            for (k, x, y) in arrows {
-                if i.key_pressed(k) {
-                    dx += x;
-                    dy += y;
-                }
-            }
-        });
+        let (dx, dy) = arrows_pressed(ctx);
         if dx == 0.0 && dy == 0.0 {
             return;
         }
-        let (cmd, shift, alt) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift, i.modifiers.alt));
-        let times = if cmd {
-            100.0
-        } else if shift {
-            10.0
-        } else if alt {
-            0.1
-        } else {
-            1.0
-        };
-        let metric = self.doc.job.units == Units::Mm;
-        let step = match (cmd && shift, metric) {
-            (true, true) => 0.1,
-            (true, false) => 0.125,
-            (false, true) => times,
-            (false, false) => 0.05 * times,
-        };
+        let step = self.nudge_step(ctx);
         // With the node tool and points picked, the points move rather than the shape.
         if self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
-            let keep = self.nudging;
-            if keep {
-                // One step to undo for the whole run of key presses.
-                let picked = self.live_picked_nodes();
-                for v in self.doc.vectors.iter_mut() {
-                    let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
-                    if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                        for k in mine {
-                            let a = anchors[k];
-                            crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + dx * step, a.at[1] + dy * step], false);
-                        }
-                        crate::bezier::refresh_smart(anchors, *closed);
-                        v.paths = v.prim.paths();
-                    }
-                }
-            } else {
-                self.nudge_picked_nodes([dx * step, dy * step]);
-                self.nudging = true;
-            }
-            ctx.request_repaint();
-            self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.doc.job.unit());
+            self.nudge_points(ctx, dx, dy, step);
             return;
         }
         if !self.nudging {
@@ -111,4 +70,64 @@ impl App {
             self.doc.job.unit()
         );
     }
+
+    /// How far one press of an arrow moves, with the keys held beside it, in the job's unit.
+    fn nudge_step(&self, ctx: &egui::Context) -> f64 {
+        let (cmd, shift, alt) = ctx.input(|i| (i.modifiers.command, i.modifiers.shift, i.modifiers.alt));
+        let times = if cmd {
+            100.0
+        } else if shift {
+            10.0
+        } else if alt {
+            0.1
+        } else {
+            1.0
+        };
+        let metric = self.doc.job.units == Units::Mm;
+        match (cmd && shift, metric) {
+            (true, true) => 0.1,
+            (true, false) => 0.125,
+            (false, true) => times,
+            (false, false) => 0.05 * times,
+        }
+    }
+
+    /// The arrows move the points picked with the node tool, rather than their shapes.
+    fn nudge_points(&mut self, ctx: &egui::Context, dx: f64, dy: f64, step: f64) {
+        let keep = self.nudging;
+        if keep {
+            // One step to undo for the whole run of key presses.
+            let picked = self.live_picked_nodes();
+            for v in self.doc.vectors.iter_mut() {
+                let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
+                if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                    for k in mine {
+                        let a = anchors[k];
+                        crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + dx * step, a.at[1] + dy * step], false);
+                    }
+                    crate::bezier::refresh_smart(anchors, *closed);
+                    v.paths = v.prim.paths();
+                }
+            }
+        } else {
+            self.nudge_picked_nodes([dx * step, dy * step]);
+            self.nudging = true;
+        }
+        ctx.request_repaint();
+        self.status = tf!("Moved the picked points by {} {}.", toolpath::trim(step), self.doc.job.unit());
+    }
+}
+
+/// How far the arrows pressed in this frame ask to move, in steps: across and up.
+fn arrows_pressed(ctx: &egui::Context) -> (f64, f64) {
+    let (mut dx, mut dy) = (0.0, 0.0);
+    ctx.input(|i| {
+        for (k, x, y) in ARROWS {
+            if i.key_pressed(k) {
+                dx += x;
+                dy += y;
+            }
+        }
+    });
+    (dx, dy)
 }
