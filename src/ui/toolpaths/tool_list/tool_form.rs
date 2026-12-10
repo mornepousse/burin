@@ -150,6 +150,28 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
     let memory = egui::Id::unique("rates-material");
     let before = *chosen;
     let mut flutes: u32 = ui.data(|d| d.get_temp(memory.with("flutes"))).unwrap_or(2);
+    material_choice(ui, t, chosen, &mut flutes);
+    let material = crate::cam::rates::MATERIALS[*chosen];
+    // Kept for the machine in use alone, when asked.
+    let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
+    if *chosen != before {
+        crate::cam::rates::use_for(t, material, machine);
+    }
+    if let Some(name) = machine {
+        ui.checkbox(&mut on_machine, tf!("Only on {}", name)).on_hover_text(crate::i18n::tr(
+            "The rates kept are this machine's own: the other machines go on with those kept for any machine.",
+        ));
+    }
+    let only_on = machine.filter(|_| on_machine);
+    kept_rates(ui, t, material, only_on);
+    ui.data_mut(|d| {
+        d.insert_temp(memory.with("flutes"), flutes);
+        d.insert_temp(memory.with("on-machine"), on_machine);
+    });
+}
+
+/// The material, the number of flutes, and the button that suggests rates from them.
+fn material_choice(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, flutes: &mut u32) {
     ui.horizontal(|ui| {
         egui::ComboBox::from_id_salt("rates-material").selected_text(crate::cam::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(
             ui,
@@ -164,9 +186,9 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
                 }
             },
         );
-        let mut many = flutes as usize;
+        let mut many = *flutes as usize;
         if count_box(ui, &mut many, 30.0) {
-            flutes = many.clamp(1, 6) as u32;
+            *flutes = many.clamp(1, 6) as u32;
         }
         ui.label(crate::i18n::tr(" flutes").trim());
         let tooltip = crate::i18n::tr(
@@ -174,21 +196,13 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
                 size. Starting points: your tool maker's figures come first.",
         );
         if ui.button(crate::i18n::tr("Suggest")).on_hover_text(tooltip).clicked() {
-            *t = crate::cam::rates::suggest(t, crate::cam::rates::MATERIALS[*chosen], flutes);
+            *t = crate::cam::rates::suggest(t, crate::cam::rates::MATERIALS[*chosen], *flutes);
         }
     });
-    let material = crate::cam::rates::MATERIALS[*chosen];
-    // Kept for the machine in use alone, when asked.
-    let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
-    if *chosen != before {
-        crate::cam::rates::use_for(t, material, machine);
-    }
-    if let Some(name) = machine {
-        ui.checkbox(&mut on_machine, tf!("Only on {}", name)).on_hover_text(crate::i18n::tr(
-            "The rates kept are this machine's own: the other machines go on with those kept for any machine.",
-        ));
-    }
-    let only_on = machine.filter(|_| on_machine);
+}
+
+/// Keeping the rates as this tool's own for the material, and the materials it has some for.
+fn kept_rates(ui: &mut Ui, t: &mut Tool, material: crate::cam::rates::Material, only_on: Option<&str>) {
     ui.horizontal_wrapped(|ui| {
         let tooltip = crate::i18n::tr(
             "These rates become this tool's own for this material: choosing the \
@@ -208,10 +222,6 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
         if !kept.is_empty() {
             ui.label(RichText::new(tf!("Kept for: {}", kept.join(", "))).size(11.5).color(theme::MUTED()));
         }
-    });
-    ui.data_mut(|d| {
-        d.insert_temp(memory.with("flutes"), flutes);
-        d.insert_temp(memory.with("on-machine"), on_machine);
     });
 }
 

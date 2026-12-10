@@ -118,6 +118,9 @@ impl App {
     }
 }
 
+/// A box seen from above: its lowest and highest corners.
+type Box2 = ([f64; 2], [f64; 2]);
+
 /// The cuts of one tool's toolpaths, part by part. A part is the cuts that overlap seen from above
 /// (a pocket's passes, the holes and pockets inside an outline and the outline itself); its cuts go
 /// in the order of the list, so a pocket listed before its outline is cut first, each pass before
@@ -128,8 +131,23 @@ fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Ve
         return cuts;
     }
     // Each cut's box seen from above.
-    let boxes: Vec<([f64; 2], [f64; 2])> = cuts
-        .iter()
+    let boxes = boxes_from_above(&cuts);
+    // Overlapping boxes make one part: swept from left to right, so only neighbours are compared.
+    let mut parts = parts_of(&boxes);
+    // In each part: the list's order, then each toolpath's own order.
+    for part in &mut parts {
+        part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
+    }
+    let starts: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[0]].moves[0].p)).collect();
+    let ends: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[p.len() - 1]].moves[cuts[p[p.len() - 1]].moves.len() - 1].p)).collect();
+    let order = route(&starts, &ends, xy(from));
+    let mut slots: Vec<Option<crate::cam::toolpath::Cut>> = cuts.into_iter().map(Some).collect();
+    order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
+}
+
+/// Each cut's box seen from above.
+fn boxes_from_above(cuts: &[crate::cam::toolpath::Cut]) -> Vec<Box2> {
+    cuts.iter()
         .map(|c| {
             let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
             for m in &c.moves {
@@ -140,17 +158,13 @@ fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Ve
             }
             (lo, hi)
         })
-        .collect();
-    // Overlapping boxes make one part: swept from left to right, so only neighbours are compared.
-    let mut root: Vec<usize> = (0..cuts.len()).collect();
-    fn find(root: &mut [usize], mut i: usize) -> usize {
-        while root[i] != i {
-            root[i] = root[root[i]];
-            i = root[i];
-        }
-        i
-    }
-    let mut by_left: Vec<usize> = (0..cuts.len()).collect();
+        .collect()
+}
+
+/// The cuts gathered in parts: those whose boxes overlap, directly or through others.
+fn parts_of(boxes: &[Box2]) -> Vec<Vec<usize>> {
+    let mut root: Vec<usize> = (0..boxes.len()).collect();
+    let mut by_left: Vec<usize> = (0..boxes.len()).collect();
     by_left.sort_by(|a, b| boxes[*a].0[0].total_cmp(&boxes[*b].0[0]));
     let hair = 1e-9;
     for (n, &a) in by_left.iter().enumerate() {
@@ -160,7 +174,7 @@ fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Ve
             }
             let overlap_y = boxes[b].0[1] <= boxes[a].1[1] + hair && boxes[a].0[1] <= boxes[b].1[1] + hair;
             if overlap_y {
-                let (ra, rb) = (find(&mut root, a), find(&mut root, b));
+                let (ra, rb) = (root_of(&mut root, a), root_of(&mut root, b));
                 if ra != rb {
                     root[ra.max(rb)] = ra.min(rb);
                 }
@@ -169,23 +183,24 @@ fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Ve
     }
     let mut parts: Vec<Vec<usize>> = Vec::new();
     let mut part_of: std::collections::HashMap<usize, usize> = std::collections::HashMap::new();
-    for i in 0..cuts.len() {
-        let r = find(&mut root, i);
+    for i in 0..boxes.len() {
+        let r = root_of(&mut root, i);
         let k = *part_of.entry(r).or_insert_with(|| {
             parts.push(Vec::new());
             parts.len() - 1
         });
         parts[k].push(i);
     }
-    // In each part: the list's order, then each toolpath's own order.
-    for part in &mut parts {
-        part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
+    parts
+}
+
+/// The cut that stands for the part cut `i` is in.
+fn root_of(root: &mut [usize], mut i: usize) -> usize {
+    while root[i] != i {
+        root[i] = root[root[i]];
+        i = root[i];
     }
-    let starts: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[0]].moves[0].p)).collect();
-    let ends: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[p.len() - 1]].moves[cuts[p[p.len() - 1]].moves.len() - 1].p)).collect();
-    let order = route(&starts, &ends, xy(from));
-    let mut slots: Vec<Option<crate::cam::toolpath::Cut>> = cuts.into_iter().map(Some).collect();
-    order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
+    i
 }
 
 fn xy(p: [f64; 3]) -> [f64; 2] {

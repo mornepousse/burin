@@ -85,45 +85,8 @@ impl App {
                 tree.show(ui, top);
             }
             for (metric, group) in [(false, crate::i18n::tr("Imperial Tools")), (true, crate::i18n::tr("Metric Tools"))] {
-                let shown = egui::CollapsingHeader::new(group).default_open(true).show(ui, |ui| {
-                    for (kind, name) in [
-                        (ToolKind::EndMill, crate::i18n::tr("End Mills")),
-                        (ToolKind::BallNose, crate::i18n::tr("Ball Nose")),
-                        (ToolKind::VBit, crate::i18n::tr("V-Bits")),
-                        (ToolKind::Engraving, crate::i18n::tr("Engraving")),
-                        (ToolKind::Drill, crate::i18n::tr("Drills")),
-                    ] {
-                        let ids: Vec<usize> = (0..tools.len())
-                            .filter(|i| {
-                                tools[*i].metric == metric
-                                    && tools[*i].kind == kind
-                                    && tools[*i].group.is_empty()
-                                    && listed(&tools[*i], keep_to)
-                            })
-                            .collect();
-                        if ids.is_empty() {
-                            continue;
-                        }
-                        egui::CollapsingHeader::new(name)
-                            .id_salt((metric, name))
-                            .default_open(kind == ToolKind::EndMill || kind == ToolKind::BallNose)
-                            .show(ui, |ui| {
-                                for i in ids {
-                                    let r = ui
-                                        .selectable_label(
-                                            self.tool_list.index == i && self.tool_list.group_picked.is_none(),
-                                            tools[i].name.as_str(),
-                                        )
-                                        .interact(Sense::click_and_drag());
-                                    r.dnd_set_drag_payload(i);
-                                    if r.clicked() {
-                                        self.tool_list.index = i;
-                                        self.tool_list.group_picked = None;
-                                    }
-                                }
-                            });
-                    }
-                });
+                let shown =
+                    egui::CollapsingHeader::new(group).default_open(true).show(ui, |ui| self.unit_tools(ui, tools, keep_to, metric));
                 // Dropped back on the units' folder, a tool leaves its group, and a group goes to the top.
                 if let Some(i) = shown.header_response.dnd_release_payload::<usize>() {
                     *dropped = Some((*i, String::new()));
@@ -133,6 +96,41 @@ impl App {
                 }
             }
         });
+    }
+
+    /// The tools of one unit that are in no group, a folder for each kind.
+    fn unit_tools(&mut self, ui: &mut Ui, tools: &[Tool], keep_to: Option<&str>, metric: bool) {
+        for (kind, name) in [
+            (ToolKind::EndMill, crate::i18n::tr("End Mills")),
+            (ToolKind::BallNose, crate::i18n::tr("Ball Nose")),
+            (ToolKind::VBit, crate::i18n::tr("V-Bits")),
+            (ToolKind::Engraving, crate::i18n::tr("Engraving")),
+            (ToolKind::Drill, crate::i18n::tr("Drills")),
+        ] {
+            let ids: Vec<usize> = (0..tools.len())
+                .filter(|i| {
+                    tools[*i].metric == metric && tools[*i].kind == kind && tools[*i].group.is_empty() && listed(&tools[*i], keep_to)
+                })
+                .collect();
+            if ids.is_empty() {
+                continue;
+            }
+            egui::CollapsingHeader::new(name)
+                .id_salt((metric, name))
+                .default_open(kind == ToolKind::EndMill || kind == ToolKind::BallNose)
+                .show(ui, |ui| {
+                    for i in ids {
+                        let r = ui
+                            .selectable_label(self.tool_list.index == i && self.tool_list.group_picked.is_none(), tools[i].name.as_str())
+                            .interact(Sense::click_and_drag());
+                        r.dnd_set_drag_payload(i);
+                        if r.clicked() {
+                            self.tool_list.index = i;
+                            self.tool_list.group_picked = None;
+                        }
+                    }
+                });
+        }
     }
 
     /// New, Copy and Delete.

@@ -1,7 +1,7 @@
 //! The drawing written as a PDF file, one page for each part of the job.
 
 use super::paper::Paper;
-use super::print_setup::PrintSetup;
+use super::print_setup::{Layout, PrintSetup};
 use super::MARGIN_PT;
 use crate::geom::Path;
 use crate::i18n::tr;
@@ -11,6 +11,14 @@ use crate::i18n::tr;
 pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSetup) -> Vec<u8> {
     let job = [size[0] * points_per_unit, size[1] * points_per_unit];
     let layout = setup.layout(job);
+    let art = drawing_strokes(paths, points_per_unit);
+    let pages = page_contents(&art, job, setup, &layout);
+    let objects = page_objects(&pages, &layout);
+    pdf_file(&objects)
+}
+
+/// The drawing as strokes, in points.
+fn drawing_strokes(paths: &[Path], points_per_unit: f64) -> String {
     let mut art = String::new();
     for path in paths {
         for (i, p) in path.pts.iter().enumerate() {
@@ -18,6 +26,12 @@ pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &
         }
         art.push_str(if path.closed { "h S\n" } else { "S\n" });
     }
+    art
+}
+
+/// What each page draws: the whole job, the job fitted to the page, or the page's share of it
+/// with its place written in the margin.
+fn page_contents(art: &str, job: [f64; 2], setup: &PrintSetup, layout: &Layout) -> Vec<String> {
     let one_page = setup.paper == Paper::JobSize;
     let room = [layout.page[0] - 2.0 * MARGIN_PT, layout.page[1] - 2.0 * MARGIN_PT];
     let mut pages = Vec::new();
@@ -62,6 +76,11 @@ pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &
             pages.push(content);
         }
     }
+    pages
+}
+
+/// The file's objects: the catalogue, the list of pages, the font, then each page and what it draws.
+fn page_objects(pages: &[String], layout: &Layout) -> Vec<String> {
     let mut objects = vec!["<< /Type /Catalog /Pages 2 0 R >>".to_string()];
     let kids: Vec<String> = (0..pages.len()).map(|i| format!("{} 0 R", 4 + 2 * i)).collect();
     objects.push(format!("<< /Type /Pages /Kids [{}] /Count {} >>", kids.join(" "), pages.len()));
@@ -75,6 +94,11 @@ pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &
         ));
         objects.push(format!("<< /Length {} >>\nstream\n{content}endstream", content.len()));
     }
+    objects
+}
+
+/// The objects written one after the other, with the table that says where each one starts.
+fn pdf_file(objects: &[String]) -> Vec<u8> {
     let mut out = String::from("%PDF-1.4\n");
     let mut offsets = Vec::new();
     for (i, object) in objects.iter().enumerate() {
