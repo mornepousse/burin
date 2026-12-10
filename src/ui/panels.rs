@@ -191,6 +191,18 @@ impl App {
     pub fn drawing_tab(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
+        self.shapes_section(ui);
+        ui.add_space(6.0);
+        self.transform_section(ui, some);
+        ui.add_space(6.0);
+        self.edit_shapes_section(ui, some, many);
+        ui.add_space(6.0);
+        self.offset_section(ui, some);
+        ui.add_space(6.0);
+        self.sketch_section(ui, some);
+    }
+
+    fn shapes_section(&mut self, ui: &mut Ui) {
         if self.section_open(ui, crate::i18n::tr("Shapes")) {
             icon_row(ui, |ui| {
                 for (icon, tip, kind) in [
@@ -239,9 +251,9 @@ impl App {
                 }
             });
         }
-        ui.add_space(6.0);
-        self.transform_section(ui, some);
-        ui.add_space(6.0);
+    }
+
+    fn edit_shapes_section(&mut self, ui: &mut Ui, some: bool, many: bool) {
         if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             self.edit_rows(ui, some, many);
             icon_row(ui, |ui| {
@@ -289,7 +301,9 @@ impl App {
                 }
             });
         }
-        ui.add_space(6.0);
+    }
+
+    fn offset_section(&mut self, ui: &mut Ui, some: bool) {
         if self.section_open(ui, crate::i18n::tr("Offset and Repeat")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Offset, crate::i18n::tr("Offset"), some, false).clicked() {
@@ -304,7 +318,9 @@ impl App {
                 }
             });
         }
-        ui.add_space(6.0);
+    }
+
+    fn sketch_section(&mut self, ui: &mut Ui, some: bool) {
         if self.section_open(ui, crate::i18n::tr("Sketch")) {
             use crate::constraints::{relation_icon, RELATIONS};
             icon_row(ui, |ui| {
