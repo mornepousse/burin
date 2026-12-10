@@ -237,6 +237,8 @@ mod theme;
 mod thumbs;
 #[path = "cam/toolpath_array.rs"]
 mod toolpath_array;
+#[path = "ui/toolpath_ops.rs"]
+mod toolpath_ops;
 #[path = "cam/tpgroups.rs"]
 mod tpgroups;
 #[path = "ui/turnedbox.rs"]
