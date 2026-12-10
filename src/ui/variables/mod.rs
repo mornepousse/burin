@@ -130,27 +130,7 @@ impl App {
                 .color(crate::ui::theme::MUTED()),
             );
             ui.add_space(6.0);
-            let mut remove = None;
-            egui::Grid::new("variables-grid").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
-                ui.label(egui::RichText::new(tr("Name")).strong());
-                ui.label(egui::RichText::new(tr("Value")).strong());
-                ui.end_row();
-                for (i, (name, value)) in form.rows.iter_mut().enumerate() {
-                    ui.push_id(i, |ui| ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(name)));
-                    ui.push_id(("value", i), |ui| crate::ui::number(ui, value, 80.0));
-                    if ui
-                        .push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::ui::icons::Icon::Delete, tr("Delete"), true, false))
-                        .inner
-                        .clicked()
-                    {
-                        remove = Some(i);
-                    }
-                    ui.end_row();
-                }
-            });
-            if let Some(i) = remove {
-                form.rows.remove(i);
-            }
+            variable_rows(ui, &mut form.rows);
             ui.horizontal(|ui| {
                 if ui.button(tr("Add a Variable")).clicked() {
                     let mut n = form.rows.len() + 1;
@@ -160,35 +140,10 @@ impl App {
                     form.rows.push((format!("v{n}"), 0.0));
                 }
                 if ui.button(tr("Import Variables ...")).clicked() {
-                    if let Some(path) =
-                        crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file()
-                    {
-                        match crate::platform::read_to_string(&path)
-                            .map_err(|e| e.to_string())
-                            .and_then(|t| read_docvars(&t, &mut form.rows))
-                        {
-                            Ok(0) => {}
-                            Ok(skipped) => {
-                                self.message = Some(tf!(
-                                "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
-                                skipped
-                            ))
-                            }
-                            Err(why) => self.message = Some(tf!("Could not read {}: {}", path.display(), why)),
-                        }
-                    }
+                    self.import_variables(&mut form.rows);
                 }
                 if ui.add_enabled(!form.rows.is_empty(), egui::Button::new(tr("Export Variables ..."))).clicked() {
-                    let name = format!("{}.{DOCVARS_EXTENSION}", tr("Variables"));
-                    if let Some(path) = crate::platform::FileDialog::new()
-                        .add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION])
-                        .set_file_name(name)
-                        .save_file()
-                    {
-                        if let Err(e) = crate::platform::write(&path, docvars_text(&form.rows)) {
-                            self.message = Some(tf!("Could not write {}: {e}", path.display()));
-                        }
-                    }
+                    self.export_variables(&form.rows);
                 }
             });
             ui.add_space(6.0);
@@ -202,20 +157,78 @@ impl App {
             });
         });
         if apply {
-            let variables = form.rows.iter().map(|(n, v)| Variable { name: n.trim().to_string(), value: *v }).collect();
-            match self.set_variables(variables) {
-                Ok(behind) if !behind.is_empty() => {
-                    self.stale.note = Some(tf!("These toolpaths use document variables that have changed:\n{}", behind.join(", ")));
-                    self.stale.ask = true;
-                }
-                Ok(_) => {}
-                Err(why) => {
-                    self.message = Some(why);
-                    self.variables_form = Some(form);
-                }
-            }
+            self.apply_variables_form(form);
         } else if open && !cancel {
             self.variables_form = Some(form);
         }
+    }
+
+    /// Reads variables from a file the person chooses into the rows of the window.
+    fn import_variables(&mut self, rows: &mut Vec<(String, f64)>) {
+        if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file() {
+            match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, rows)) {
+                Ok(0) => {}
+                Ok(skipped) => {
+                    self.message = Some(tf!(
+                        "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
+                        skipped
+                    ))
+                }
+                Err(why) => self.message = Some(tf!("Could not read {}: {}", path.display(), why)),
+            }
+        }
+    }
+
+    /// Writes the rows of the window to a file the person chooses.
+    fn export_variables(&mut self, rows: &[(String, f64)]) {
+        let name = format!("{}.{DOCVARS_EXTENSION}", tr("Variables"));
+        if let Some(path) =
+            crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).set_file_name(name).save_file()
+        {
+            if let Err(e) = crate::platform::write(&path, docvars_text(rows)) {
+                self.message = Some(tf!("Could not write {}: {e}", path.display()));
+            }
+        }
+    }
+
+    /// OK: the variables take the window's values; the window stays when they can't.
+    fn apply_variables_form(&mut self, form: VariablesForm) {
+        let variables = form.rows.iter().map(|(n, v)| Variable { name: n.trim().to_string(), value: *v }).collect();
+        match self.set_variables(variables) {
+            Ok(behind) if !behind.is_empty() => {
+                self.stale.note = Some(tf!("These toolpaths use document variables that have changed:\n{}", behind.join(", ")));
+                self.stale.ask = true;
+            }
+            Ok(_) => {}
+            Err(why) => {
+                self.message = Some(why);
+                self.variables_form = Some(form);
+            }
+        }
+    }
+}
+
+/// The table of names and values, each row with its button to delete it.
+fn variable_rows(ui: &mut egui::Ui, rows: &mut Vec<(String, f64)>) {
+    let mut remove = None;
+    egui::Grid::new("variables-grid").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(egui::RichText::new(tr("Name")).strong());
+        ui.label(egui::RichText::new(tr("Value")).strong());
+        ui.end_row();
+        for (i, (name, value)) in rows.iter_mut().enumerate() {
+            ui.push_id(i, |ui| ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(name)));
+            ui.push_id(("value", i), |ui| crate::ui::number(ui, value, 80.0));
+            if ui
+                .push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::ui::icons::Icon::Delete, tr("Delete"), true, false))
+                .inner
+                .clicked()
+            {
+                remove = Some(i);
+            }
+            ui.end_row();
+        }
+    });
+    if let Some(i) = remove {
+        rows.remove(i);
     }
 }
