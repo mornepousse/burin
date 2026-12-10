@@ -87,7 +87,7 @@ pub fn falloff(t: f64, smoothness: f64) -> f64 {
     if t <= inner {
         1.0
     } else {
-        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(1e-9)).cos())
+        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(crate::geom::SAME)).cos())
     }
 }
 
@@ -175,7 +175,7 @@ impl Sculpt {
                         SculptMode::Lower => new.min(h),
                     };
                 }
-                if (new - h).abs() > 1e-9 {
+                if (new - h).abs() > crate::geom::SAME {
                     self.grid.data[k] = new as f32;
                     changed = true;
                 }

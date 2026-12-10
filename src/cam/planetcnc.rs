@@ -151,13 +151,13 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                 } * k;
                 if !words.is_empty() {
                     // Going straight down always states its speed, as every plunge in their files does.
-                    if flat < 1e-9 {
+                    if flat < crate::geom::SAME {
                         written.feed = None;
                     }
                     let feed = written.feed(rate);
                     let _ = write!(s, "G01{words}{feed}{LINE}");
                 }
-                if path.dwell > 0.0 && flat < 1e-9 && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
+                if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
                     let _ = write!(s, "G04 P{:.2}{LINE}", path.dwell);
                 }
             }

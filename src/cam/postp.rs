@@ -729,16 +729,16 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
         let rise = m.p[2] - before[2];
         // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
-        if flat < 1e-9 && rise.abs() < 1e-9 && i > 0 {
+        if flat < crate::geom::SAME && rise.abs() < crate::geom::SAME && i > 0 {
             continue;
         }
         w.at = m.p;
         if m.rapid {
-            if flat < 1e-9 && rise < 0.0 && !w.def.rapid_plunge {
+            if flat < crate::geom::SAME && rise < 0.0 && !w.def.rapid_plunge {
                 w.rate = tool.plunge;
                 w.note_rate();
                 w.plunge();
-            } else if flat < 1e-9 && rise > 0.0 {
+            } else if flat < crate::geom::SAME && rise > 0.0 {
                 w.retract(tool);
             } else {
                 w.rapid(tool);
@@ -747,14 +747,14 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         }
         w.rate = if flat < rise.abs() { tool.plunge } else { tool.feed * crate::toolpath::SlowMoves::share_at(path.slow, m.p) };
         w.note_rate();
-        if flat < 1e-9 && rise < 0.0 {
+        if flat < crate::geom::SAME && rise < 0.0 {
             w.plunge();
-        } else if flat < 1e-9 && rise > 0.0 {
+        } else if flat < crate::geom::SAME && rise > 0.0 {
             w.retract(tool);
         } else {
             w.feed();
         }
-        if path.dwell > 0.0 && flat < 1e-9 && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
+        if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
             w.write_block(&["DWELL_MOVE"]);
         }
     }

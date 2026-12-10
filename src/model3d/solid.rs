@@ -160,7 +160,7 @@ fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
     let thin = |part: &[P]| {
         let perimeter: f64 =
             (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
-        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(1e-12) <= SNAP * 10.0
+        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(crate::geom::NIL) <= SNAP * 10.0
     };
     let mut out: Vec<P> = Vec::with_capacity(l.len());
     for p in l {
@@ -187,7 +187,7 @@ pub struct Removal {
 pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale: f64) -> Option<Solid> {
     let part = loops_of(outline);
     let bottom = -thickness;
-    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - 1e-6).map(|r| &r.region));
+    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - crate::geom::NEAR).map(|r| &r.region));
     let base =
         if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
     if base.is_empty() {
@@ -195,17 +195,21 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
     }
     // The levels: the top, then each depth something is cut to, deepest last.
     let mut levels: Vec<f64> = vec![0.0];
-    for r in removals.iter().filter(|r| r.depth > 1e-6 && r.depth < thickness - 1e-6) {
+    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
         levels.push(-r.depth);
     }
     levels.sort_by(|a, b| b.total_cmp(a));
-    levels.dedup_by(|a, b| (*b - *a).abs() < 1e-6);
+    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
     let below = |j: usize| levels.get(j + 1).copied().unwrap_or(bottom);
     // Each slab: the part less everything cut deeper than its top; each inside the one below.
     let slabs: Vec<Shapes> = (0..levels.len())
         .map(|j| {
-            let deeper: Vec<Vec<P>> =
-                union_all(removals.iter().filter(|r| r.depth > -levels[j] + 1e-6 && r.depth < thickness - 1e-6).map(|r| &r.region));
+            let deeper: Vec<Vec<P>> = union_all(
+                removals
+                    .iter()
+                    .filter(|r| r.depth > -levels[j] + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
+                    .map(|r| &r.region),
+            );
             if deeper.is_empty() {
                 base.clone()
             } else {
@@ -270,7 +274,7 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
                         .filter(|l| {
                             let perimeter: f64 =
                                 (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-                            l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter.max(1e-12) > SNAP * 10.0
+                            l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter.max(crate::geom::NIL) > SNAP * 10.0
                         })
                         .collect();
                     (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
@@ -637,7 +641,7 @@ impl Arcs {
                 if let Some(&c) = circle {
                     let c = circles[c];
                     let (dx, dy) = (p[0] - c.c[0], p[1] - c.c[1]);
-                    let d = dx.hypot(dy).max(1e-12);
+                    let d = dx.hypot(dy).max(crate::geom::NIL);
                     moved.insert(v, [c.c[0] + dx / d * c.r, c.c[1] + dy / d * c.r]);
                 }
             }
@@ -716,7 +720,7 @@ impl Writer {
         let e = match circle {
             None => {
                 let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-12);
+                let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(crate::geom::NIL);
                 let o = self.point(a);
                 let dir = self.direction(d.map(|v| v / len));
                 let vector = self.add(format!("VECTOR('',#{dir},{len:.6})"));
@@ -792,7 +796,7 @@ fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
             let (dx, dy) = (low[1][0] - a[0], low[1][1] - a[1]);
             let face = match circle {
                 None => {
-                    let len = dx.hypot(dy).max(1e-12);
+                    let len = dx.hypot(dy).max(crate::geom::NIL);
                     let axis = w.placement(a, [dy / len, -dx / len, 0.0], [0.0, 0.0, 1.0]);
                     let plane = w.add(format!("PLANE('',#{axis})"));
                     w.add(format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))
@@ -913,7 +917,7 @@ fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
     let edges: Vec<(P, P)> = flat.loops.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
     let (lo, hi) = edges.iter().fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| (lo.min(a[1]).min(b[1]), hi.max(a[1]).max(b[1])));
     let rows = ((edges.len() as f64).sqrt().ceil() as usize).max(1);
-    let height = ((hi - lo) / rows as f64).max(1e-9);
+    let height = ((hi - lo) / rows as f64).max(crate::geom::SAME);
     let row = |y: f64| (((y - lo) / height).floor().max(0.0) as usize).min(rows - 1);
     let mut filed: Vec<Vec<usize>> = vec![Vec::new(); rows];
     for (i, (a, b)) in edges.iter().enumerate() {
@@ -985,14 +989,17 @@ mod grown_tests {
         let area = |loops: &[Vec<P>]| loops.iter().map(|l| signed_area(l)).sum::<f64>();
         let sharp = grown(std::slice::from_ref(&square), 0.5, true, 0.005);
         assert_eq!(sharp[0].len(), 4, "a square still: {sharp:?}");
-        assert!((area(&sharp) - 25.0).abs() < 1e-6);
+        assert!((area(&sharp) - 25.0).abs() < crate::geom::NEAR);
         let round = grown(std::slice::from_ref(&square), 0.5, false, 0.005);
         let exact = 16.0 + 4.0 * 2.0 + std::f64::consts::PI * 0.25;
         assert!((area(&round) - exact).abs() < 0.02 && round[0].len() > 12, "{} for {exact}", area(&round));
-        assert!((area(&grown(std::slice::from_ref(&square), -0.5, false, 0.005)) - 9.0).abs() < 1e-6, "inside, corners stay sharp");
+        assert!(
+            (area(&grown(std::slice::from_ref(&square), -0.5, false, 0.005)) - 9.0).abs() < crate::geom::NEAR,
+            "inside, corners stay sharp"
+        );
         // With a hole: it closes in as the outline goes out.
         let ring = grown(&[square.clone(), hole], 0.5, true, 0.005);
-        assert!((area(&ring) - (25.0 - 1.0)).abs() < 1e-6, "{ring:?}");
+        assert!((area(&ring) - (25.0 - 1.0)).abs() < crate::geom::NEAR, "{ring:?}");
         assert!(grown(&[square], -2.5, false, 0.005).is_empty(), "nothing left");
     }
 }

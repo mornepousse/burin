@@ -483,7 +483,7 @@ pub fn lay_out_in_box(text: &str, style: &TextStyle, lo: P, hi: P, layout: &BoxL
     let size_of = |style: &TextStyle, height: f64| crate::geom::bbox(text_paths(text, height, [0.0, 0.0], style).iter());
     let (a, b) = size_of(style, 1.0)?;
     let (tw, th) = (b[0] - a[0], b[1] - a[1]);
-    if tw <= 1e-9 || th <= 1e-9 || room_w <= 0.0 || room_h <= 0.0 {
+    if tw <= crate::geom::SAME || th <= crate::geom::SAME || room_w <= 0.0 || room_h <= 0.0 {
         return None;
     }
     let height = (room_w * share / tw).min(room_h * share / th);
@@ -492,7 +492,7 @@ pub fn lay_out_in_box(text: &str, style: &TextStyle, lo: P, hi: P, layout: &BoxL
         // Wider letter spacing until the widest line reaches the width.
         let wanted = room_w * share;
         let width_at = |s: f64| size_of(&TextStyle { spacing: s, ..style.clone() }, height).map_or(0.0, |(p, q)| q[0] - p[0]);
-        if width_at(style.spacing) < wanted - 1e-9 {
+        if width_at(style.spacing) < wanted - crate::geom::SAME {
             let (mut lo_s, mut hi_s) = (style.spacing, style.spacing.max(1.0) * 2.0);
             while width_at(hi_s) < wanted && hi_s < 50.0 {
                 hi_s *= 2.0;

@@ -71,7 +71,7 @@ pub enum FitKind {
 /// The circle through three points, unless they're in a line.
 fn circle3(a: P, b: P, c: P) -> Option<(P, f64)> {
     let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-    if d.abs() < 1e-12 {
+    if d.abs() < crate::geom::NIL {
         return None;
     }
     let sq = |p: P| p[0] * p[0] + p[1] * p[1];
@@ -135,7 +135,7 @@ fn arcs_through(pts: &[P], tol: f64) -> Vec<P> {
 /// traced picture's tiny steps don't count.
 pub fn sharp_corners(pts: &[P], closed: bool, tol: f64, most_degrees: f64) -> Vec<usize> {
     let n = pts.len();
-    let reach = (tol * 3.0).max(1e-9);
+    let reach = (tol * 3.0).max(crate::geom::SAME);
     let step_back = |i: usize| -> Option<P> {
         let mut k = i;
         for _ in 0..n {

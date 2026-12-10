@@ -114,7 +114,7 @@ pub(super) fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign
         return Some(op.lead_length());
     }
     let start = loop_pts[0];
-    let next = loop_pts.iter().copied().find(|q| (q[0] - start[0]).hypot(q[1] - start[1]) > 1e-9)?;
+    let next = loop_pts.iter().copied().find(|q| (q[0] - start[0]).hypot(q[1] - start[1]) > crate::geom::SAME)?;
     let len = (next[0] - start[0]).hypot(next[1] - start[1]);
     let t = [(next[0] - start[0]) / len, (next[1] - start[1]) / len];
     let shape = [Path::closed(loop_pts.to_vec())];
@@ -125,7 +125,7 @@ pub(super) fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign
     far.reverse();
     chain.extend(far);
     let total: f64 = chain.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-    if total <= 1e-12 {
+    if total <= crate::geom::NIL {
         return Some(op.lead_length());
     }
     let at = |s: f64| -> P {

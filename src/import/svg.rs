@@ -34,7 +34,7 @@ impl Matrix {
     /// Roughly how much it enlarges.
     fn size(&self) -> f64 {
         let [a, b, c, d, ..] = self.0;
-        (a * d - b * c).abs().sqrt().max(1e-9)
+        (a * d - b * c).abs().sqrt().max(crate::geom::SAME)
     }
 }
 
@@ -201,7 +201,7 @@ impl Outlines {
         let mut pts: Vec<P> = Vec::with_capacity(self.current.len());
         for p in self.current.drain(..) {
             let q = self.m.apply(p);
-            if pts.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > 1e-9) {
+            if pts.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > crate::geom::SAME) {
                 pts.push(q);
             }
         }
@@ -238,7 +238,7 @@ impl Outlines {
     fn arc(&mut self, from: P, mut rx: f64, mut ry: f64, angle: f64, large: bool, sweep: bool, to: P) {
         rx = rx.abs();
         ry = ry.abs();
-        if rx < 1e-12 || ry < 1e-12 {
+        if rx < crate::geom::NIL || ry < crate::geom::NIL {
             self.current.push(to);
             return;
         }

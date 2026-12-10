@@ -10,7 +10,7 @@ pub(super) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)>
     let (dir, normal) = ([k, s], [-s, k]);
     let mut rows = Vec::new();
     let mut v = -reach;
-    while v <= reach + 1e-9 {
+    while v <= reach + crate::geom::SAME {
         let start = [c[0] + normal[0] * v - dir[0] * reach, c[1] + normal[1] * v - dir[1] * reach];
         rows.push((start, dir, reach * 2.0));
         v += step.max(1e-5);
@@ -89,7 +89,7 @@ pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)>
     hits.chunks(2)
         .filter(|c| c.len() == 2)
         .map(|c| (c[0].max(0.0), c[1].min(len)))
-        .filter(|(u0, u1)| u1 - u0 > 1e-9)
+        .filter(|(u0, u1)| u1 - u0 > crate::geom::SAME)
         .map(|(u0, u1)| (at(u0), at(u1)))
         .collect()
 }
@@ -132,10 +132,10 @@ pub(super) fn cut_rows(
                     e.join(from[0], from[1], z);
                 }
                 _ => match ramp {
-                    Some((top, distance)) if top > z + 1e-9 => {
+                    Some((top, distance)) if top > z + crate::geom::SAME => {
                         // Down a slope toward the row's end, then back along it at depth.
                         let length = (to[0] - from[0]).hypot(to[1] - from[1]);
-                        let share = if length > 1e-12 { distance.min(length) / length } else { 0.0 };
+                        let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
                         e.go_to(from[0], from[1], top);
                         e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
                         e.feed(from[0], from[1], z);
@@ -226,7 +226,7 @@ impl<'a> Edge<'a> {
             return None;
         }
         let (total, along) = &self.lengths[k];
-        let tiny = (self.near * 0.01).max(1e-9);
+        let tiny = (self.near * 0.01).max(crate::geom::SAME);
         // How far along from `a` going forward, round the loop.
         let ahead = |s: f64| (s - a).rem_euclid(*total);
         let forward_len = ahead(b);
@@ -283,7 +283,7 @@ pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec
         let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
         let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
         let len = gx.hypot(gy);
-        if len > 1e-12 {
+        if len > crate::geom::NIL {
             [gx / len, gy / len]
         } else {
             [0.0, 0.0]
@@ -297,8 +297,8 @@ pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec
         let (a, p, b) = (ring[(k + m - 1) % m], ring[k], ring[(k + 1) % m]);
         let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
         keep_sharp
-            && u[0].hypot(u[1]) > 1e-9
-            && v[0].hypot(v[1]) > 1e-9
+            && u[0].hypot(u[1]) > crate::geom::SAME
+            && v[0].hypot(v[1]) > crate::geom::SAME
             && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
     };
     let mut dense: Vec<(P, bool)> = Vec::with_capacity(ring.len());
@@ -349,7 +349,7 @@ pub(super) const MIDDLE_TURN_DEGREES: f64 = 25.0;
 pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
     let (a, b) = (ring[0], ring[1]);
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let len = dx.hypot(dy).max(1e-12);
+    let len = dx.hypot(dy).max(crate::geom::NIL);
     let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     let d = field.cell * 0.5;
     let around = [Path::closed(ring.to_vec())];
@@ -380,18 +380,18 @@ pub(super) enum Link {
 pub(super) fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
     let r = [b[0] - a[0], b[1] - a[1]];
     let len = r[0].hypot(r[1]);
-    if len < 1e-9 {
+    if len < crate::geom::SAME {
         return false;
     }
     // The ends lie on rings themselves: crossings this close to them don't count. The way
     // is shortened by 1% of the stepover at each end.
-    let end = (trim.max(1e-6) / len).max(1e-6);
+    let end = (trim.max(crate::geom::NEAR) / len).max(crate::geom::NEAR);
     loops.iter().any(|l| {
         (0..l.len()).any(|i| {
             let (c, d) = (l[i], l[(i + 1) % l.len()]);
             let s = [d[0] - c[0], d[1] - c[1]];
             let den = r[0] * s[1] - r[1] * s[0];
-            if den.abs() < 1e-12 {
+            if den.abs() < crate::geom::NIL {
                 return false;
             }
             let q = [c[0] - a[0], c[1] - a[1]];
@@ -494,7 +494,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
                 if k == 0 && helix > field.cell {
                     // With ramping on, the first cut comes down in a helix rather than straight.
                     helix_down(e, op, *first, helix, previous, *z);
-                } else if *stay_down && k > 0 && (e.last()[2] - *z).abs() < 1e-9 {
+                } else if *stay_down && k > 0 && (e.last()[2] - *z).abs() < crate::geom::SAME {
                     e.join(first[0], first[1], *z);
                 } else {
                     e.go_to(first[0], first[1], *z);
@@ -568,7 +568,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
             cut_spots(e, &missed, *z, &field, radius);
         }
         // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
-        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < 1e-12);
+        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < crate::geom::NIL);
         if !op.fewer_lifts || op.rest_only || last_depth {
             e.retract();
         }
@@ -616,7 +616,7 @@ impl Rings<'_> {
                 let node = |k: usize| {
                     let (a, p, b) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
                     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= 1e-6
+                    len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= crate::geom::NEAR
                 };
                 let candidates: Vec<usize> = (0..n)
                     .filter(|k| far(&pts[*k]) <= tie && !matches!(link, Link::No))
@@ -638,7 +638,7 @@ impl Rings<'_> {
             Link::Near => near,
             Link::Clear => near || !crosses_rings([last[0], last[1]], to, walls, self.step * RING_LINK_TRIM),
         };
-        let stays_down = ramp.is_none() && (last[2] - z).abs() < 1e-9 && linked && {
+        let stays_down = ramp.is_none() && (last[2] - z).abs() < crate::geom::SAME && linked && {
             let steps = ((across / self.field.cell).ceil() as usize).max(1);
             (0..=steps).all(|k| {
                 let t = k as f64 / steps as f64;
@@ -650,14 +650,14 @@ impl Rings<'_> {
         // inside what the tool reaches goes across at that depth, then down, without lifting.
         let clear_way = |at_z: f64| {
             let steps = ((across / self.field.cell).ceil() as usize).max(1);
-            (last[2] - at_z).abs() < 1e-9
+            (last[2] - at_z).abs() < crate::geom::SAME
                 && (0..=steps).all(|k| {
                     let t = k as f64 / steps as f64;
                     self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t)
                         >= self.radius - self.field.cell * 0.5
                 })
         };
-        let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + 1e-9 && clear_way(from);
+        let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + crate::geom::SAME && clear_way(from);
         if stays_down {
             e.feed(pts[0][0], pts[0][1], z);
         } else if next_depth {
@@ -1276,7 +1276,7 @@ pub(super) fn leftovers_after(
             }
         }
     };
-    let spacing = (tool / 8.0).max(1e-6);
+    let spacing = (tool / 8.0).max(crate::geom::NEAR);
     for w in moves.windows(2) {
         if w[1].rapid {
             continue;
@@ -1398,7 +1398,7 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
         let mut best: Option<(f64, usize, f64, P, usize)> = None;
         for i in from + 1..e.moves.len() {
             let (a, b) = (e.moves[i - 1].p, e.moves[i].p);
-            if e.moves[i].rapid || (a[2] - z).abs() > 1e-9 || (b[2] - z).abs() > 1e-9 {
+            if e.moves[i].rapid || (a[2] - z).abs() > crate::geom::SAME || (b[2] - z).abs() > crate::geom::SAME {
                 continue;
             }
             let d = [b[0] - a[0], b[1] - a[1]];
@@ -1430,7 +1430,7 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
         let mut moves = vec![at(q)];
         moves.extend(way.into_iter().map(at));
         moves.push(at(q));
-        moves.dedup_by(|a, b| (a.p[0] - b.p[0]).hypot(a.p[1] - b.p[1]) < 1e-9);
+        moves.dedup_by(|a, b| (a.p[0] - b.p[0]).hypot(a.p[1] - b.p[1]) < crate::geom::SAME);
         e.moves.splice(i..i, moves);
     }
     missed
@@ -1445,7 +1445,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
     let last = e.last();
     let mut at = [last[0], last[1]];
     // Already down in the pocket, when the rings have just been cut at this depth.
-    let mut down = (last[2] - z).abs() < 1e-9;
+    let mut down = (last[2] - z).abs() < crate::geom::SAME;
     let clear = |a: P, b: P| {
         let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
         (0..=steps).all(|k| {

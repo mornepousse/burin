@@ -110,8 +110,8 @@ impl Tool {
     pub fn same_cutter(&self, other: &Tool) -> bool {
         self.kind == other.kind
             && self.metric == other.metric
-            && (self.dia - other.dia).abs() < 1e-6
-            && (self.angle - other.angle).abs() < 1e-6
+            && (self.dia - other.dia).abs() < crate::geom::NEAR
+            && (self.angle - other.angle).abs() < crate::geom::NEAR
     }
 
     /// The same tool with its numbers in millimetres or in inches.
@@ -903,8 +903,9 @@ fn along(route: &[P], mut s: f64) -> P {
 /// after, for one across the start).
 fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64, f64)> {
     let mids: Vec<f64> = if op.tab_spots.is_empty() {
-        let even: Vec<f64> =
-            (0..op.tab_count).map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(1e-12))).collect();
+        let even: Vec<f64> = (0..op.tab_count)
+            .map(|i| (total * (i as f64 + 0.5) / op.tab_count as f64 - shift).rem_euclid(total.max(crate::geom::NIL)))
+            .collect();
         if op.tabs_off_corners {
             off_corners(pts, total, &even, tab_reach(op), op.tool.dia)
         } else {
@@ -1028,7 +1029,7 @@ pub fn carry_tabs(before: &[Path], after: &[Path], tabs: &[P]) -> Vec<P> {
                     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
                 }
                 (true, Some(old), Some(new)) => {
-                    let share = gone / length(old).max(1e-12);
+                    let share = gone / length(old).max(crate::geom::NIL);
                     let mut route = new.pts.clone();
                     if new.closed {
                         route.push(new.pts[0]);
@@ -1090,7 +1091,7 @@ fn restart_at(pts: &[P], s: f64) -> Vec<P> {
         if acc + len >= s && len > 0.0 {
             let t = ((s - acc) / len).clamp(0.0, 1.0);
             let p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            let near = |q: P| (q[0] - p[0]).hypot(q[1] - p[1]) < 1e-9;
+            let near = |q: P| (q[0] - p[0]).hypot(q[1] - p[1]) < crate::geom::SAME;
             let first = if near(a) { k } else { (k + 1) % n };
             let mut out: Vec<P> = Vec::with_capacity(n + 1);
             if !near(a) && !near(b) {
@@ -1199,7 +1200,7 @@ fn without_straight_points(pts: Vec<P>) -> Vec<P> {
     let on_line = |a: P, p: P, b: P| {
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
         len > 0.0
-            && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < 1e-6
+            && ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len < crate::geom::NEAR
             && (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1]) >= 0.0
     };
     let mut out = vec![pts[0]];
@@ -1248,7 +1249,7 @@ fn with_corner_ears(
     }
     let sharp = |a: P, p: P, b: P| -> Option<([f64; 2], [f64; 2], f64)> {
         let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]), (b[0] - p[0]).hypot(b[1] - p[1]));
-        if la < 1e-9 || lb < 1e-9 {
+        if la < crate::geom::SAME || lb < crate::geom::SAME {
             return None;
         }
         let (u, v) = ([(p[0] - a[0]) / la, (p[1] - a[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]);
@@ -1264,7 +1265,7 @@ fn with_corner_ears(
         let half = (std::f64::consts::PI - turn) / 2.0;
         let (bx, by) = (u[0] - v[0], u[1] - v[1]);
         let bl = bx.hypot(by);
-        if bl < 1e-9 || half.sin() < 1e-6 {
+        if bl < crate::geom::SAME || half.sin() < crate::geom::NEAR {
             continue;
         }
         let reach = drop / half.sin();
@@ -1472,7 +1473,7 @@ fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
     let back = |a: P, p: P, b: P| {
         let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
         let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
-        if lu < 1e-12 || lv < 1e-12 {
+        if lu < crate::geom::NIL || lv < crate::geom::NIL {
             return true;
         }
         (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
@@ -1483,7 +1484,7 @@ fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
             while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
                 out.pop();
             }
-            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > 1e-12) {
+            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geom::NIL) {
                 out.push(p);
             }
         }
@@ -1514,13 +1515,13 @@ fn round_loop(pts: &[P]) -> Option<(P, f64)> {
     let (a, b, c) = (pts[0], pts[n / 3], pts[2 * n / 3]);
     let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
     let d = 2.0 * (bx * cy - by * cx);
-    if d.abs() < 1e-12 {
+    if d.abs() < crate::geom::NIL {
         return None;
     }
     let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
     let centre = [a[0] + (cy * b2 - by * c2) / d, a[1] + (bx * c2 - cx * b2) / d];
     let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
-    let tol = (r * 1e-3).max(1e-6);
+    let tol = (r * 1e-3).max(crate::geom::NEAR);
     pts.iter().all(|p| ((p[0] - centre[0]).hypot(p[1] - centre[1]) - r).abs() <= tol).then_some((centre, r))
 }
 
@@ -1541,9 +1542,11 @@ fn start_loop_near_point(pts: &mut Vec<P>, target: P) {
     pts.rotate_left((best.1 + 1) % n);
     let first = pts[0];
     let last = pts[n - 1];
-    if (first[0] - best.2[0]).hypot(first[1] - best.2[1]) > 1e-9 && (last[0] - best.2[0]).hypot(last[1] - best.2[1]) > 1e-9 {
+    if (first[0] - best.2[0]).hypot(first[1] - best.2[1]) > crate::geom::SAME
+        && (last[0] - best.2[0]).hypot(last[1] - best.2[1]) > crate::geom::SAME
+    {
         pts.insert(0, best.2);
-    } else if (last[0] - best.2[0]).hypot(last[1] - best.2[1]) <= 1e-9 {
+    } else if (last[0] - best.2[0]).hypot(last[1] - best.2[1]) <= crate::geom::SAME {
         pts.rotate_right(1);
     }
 }
@@ -1576,7 +1579,7 @@ fn start_from_shapes(items: &mut [(Vec<P>, bool)], paths: &[Path], reach: f64) {
 fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     let unit = |a: P, b: P| {
         let l = (b[0] - a[0]).hypot(b[1] - a[1]);
-        (l > 1e-9).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
+        (l > crate::geom::SAME).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
     };
     let (Some(din), Some(dout)) = (unit(before, start), unit(start, after)) else { return };
     let turn = (din[0] * dout[1] - din[1] * dout[0]).atan2(din[0] * dout[0] + din[1] * dout[1]);
@@ -1584,7 +1587,7 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
         return;
     }
     let d = (pts[0][0] - start[0]).hypot(pts[0][1] - start[1]);
-    if d < 1e-6 {
+    if d < crate::geom::NEAR {
         return;
     }
     let line = Path::closed(pts.clone());
@@ -1600,7 +1603,7 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     };
     let (e1, e2) = (end_of(din), end_of(dout));
     let arc = d * turn.abs();
-    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < 1e-6
+    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < crate::geom::NEAR
         || distance_to_path(e1, &line) > d * 0.05 + 1e-3
         || distance_to_path(e2, &line) > d * 0.05 + 1e-3
     {
@@ -1752,7 +1755,7 @@ fn stays_clear(route: &[P], paths: &[Path], radius: f64) -> bool {
     let n = route.len();
     (0..n).all(|i| {
         let (a, b) = (route[i], route[(i + 1) % n]);
-        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / (radius / 4.0).max(1e-6)).ceil() as usize).clamp(1, 200);
+        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / (radius / 4.0).max(crate::geom::NEAR)).ceil() as usize).clamp(1, 200);
         (0..steps).all(|k| {
             let t = k as f64 / steps as f64;
             let q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -1771,11 +1774,11 @@ fn sharp_offset(path: &Path, d: f64) -> Vec<P> {
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
         let (a, p, b) = (pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n]);
-        let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]).max(1e-12), (b[0] - p[0]).hypot(b[1] - p[1]).max(1e-12));
+        let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]).max(crate::geom::NIL), (b[0] - p[0]).hypot(b[1] - p[1]).max(crate::geom::NIL));
         // Outward is to the right when going anticlockwise.
         let (n1, n2) = ([(p[1] - a[1]) / la, -(p[0] - a[0]) / la], [(b[1] - p[1]) / lb, -(b[0] - p[0]) / lb]);
         let (mx, my) = (n1[0] + n2[0], n1[1] + n2[1]);
-        let len = mx.hypot(my).max(1e-12);
+        let len = mx.hypot(my).max(crate::geom::NIL);
         let cos_half = (len / 2.0).max(1e-3);
         // A very sharp point would run far off: past that it is cut across.
         if 1.0 / cos_half > 4.0 {
@@ -1829,7 +1832,7 @@ fn walk_from(e: &mut Emit, pts: &[P], closed: bool, z: f64, op: &Op, ramp_from: 
         let mut h = z;
         if let Some(from) = ramp_from {
             if s < ramp_len {
-                h = from + (z - from) * s / ramp_len.max(1e-9);
+                h = from + (z - from) * s / ramp_len.max(crate::geom::SAME);
             }
         }
         if let Some(top) = tab_z {
@@ -1848,11 +1851,11 @@ fn walk_from(e: &mut Emit, pts: &[P], closed: bool, z: f64, op: &Op, ramp_from: 
         breaks.push(ramp_len);
     }
     breaks.sort_by(f64::total_cmp);
-    breaks.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    breaks.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
     let position = |s: f64| -> P {
         let i = stations.partition_point(|v| *v < s).clamp(1, route.len() - 1);
         let (a, b) = (route[i - 1], route[i]);
-        let span = (stations[i] - stations[i - 1]).max(1e-12);
+        let span = (stations[i] - stations[i - 1]).max(crate::geom::NIL);
         let t = ((s - stations[i - 1]) / span).clamp(0.0, 1.0);
         [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
     };
@@ -1873,7 +1876,7 @@ fn walk_from(e: &mut Emit, pts: &[P], closed: bool, z: f64, op: &Op, ramp_from: 
         if prev.is_some() {
             e.feed(p[0], p[1], before);
         }
-        if prev.is_none() || (after - before).abs() > 1e-12 {
+        if prev.is_none() || (after - before).abs() > crate::geom::NIL {
             e.feed(p[0], p[1], after);
         }
         prev = Some(s);
@@ -1887,11 +1890,11 @@ fn walk_from(e: &mut Emit, pts: &[P], closed: bool, z: f64, op: &Op, ramp_from: 
                 _ => z,
             }
         };
-        for s in breaks.into_iter().filter(|s| *s > 0.0 && *s <= ramp_len + 1e-12) {
+        for s in breaks.into_iter().filter(|s| *s > 0.0 && *s <= ramp_len + crate::geom::NIL) {
             let p = position(s);
             let (before, after) = (flat(s, false), flat(s, true));
             e.feed(p[0], p[1], before);
-            if (after - before).abs() > 1e-12 {
+            if (after - before).abs() > crate::geom::NIL {
                 e.feed(p[0], p[1], after);
             }
         }
@@ -1948,7 +1951,7 @@ fn shortest_order(ends: &[(P, P)], from: P) -> Vec<usize> {
                 let (first, last) = (spot(&out, i), spot(&out, j));
                 let now = gap(before, first) + if j + 1 < out.len() { gap(last, spot(&out, j + 1)) } else { 0.0 };
                 let then = gap(before, last) + if j + 1 < out.len() { gap(first, spot(&out, j + 1)) } else { 0.0 };
-                if then < now - 1e-9 {
+                if then < now - crate::geom::SAME {
                     out[i..=j].reverse();
                     better = true;
                 }
@@ -2008,7 +2011,7 @@ fn uncross(
                     continue;
                 }
                 let better = ab + gap(c, d) - ac - gap(b, d);
-                if better > 1e-9 {
+                if better > crate::geom::SAME {
                     if ahead {
                         turn_round(order, place, place[b], place[c]);
                     } else {
@@ -2775,7 +2778,7 @@ pub fn moulding_band(op: &Op) -> Vec<[Vec<P>; 2]> {
 /// first again, and that corner is mitred too.
 fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
     let normal = |a: P, b: P| {
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
         [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
     };
     let n = route.len();
@@ -2811,7 +2814,7 @@ fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
 fn moulding(e: &mut Emit, op: &Op) {
     let Some((profile, rails)) = moulding_parts(op) else { return };
     let Some((lo, hi)) = bbox([profile]) else { return };
-    let width = (hi[0] - lo[0]).max(1e-6);
+    let width = (hi[0] - lo[0]).max(crate::geom::NEAR);
     let step = step_of(op);
     let across = (width / step).ceil().max(1.0) as usize;
     let height_at = |u: f64| -> f64 {
@@ -2826,7 +2829,7 @@ fn moulding(e: &mut Emit, op: &Op) {
         }
         top.unwrap_or(hi[1])
     };
-    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - 1e-6)));
+    let surface = |u: f64| -(op.gap + hi[1] - height_at(u.clamp(1e-6, width - crate::geom::NEAR)));
     for rail in rails.iter().filter(|r| r.pts.len() >= 2) {
         let mut route = rail.pts.clone();
         if rail.closed {
@@ -2931,7 +2934,10 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         let mut forward = true;
         for row in scan_rows(lo, hi, angle, step) {
             let needed = |x: f64, y: f64| {
-                inside(x, y) && in_rest(x, y) && (level.is_none() || at(x, y) < above - 1e-6) && region.is_none_or(|m| m[cell_of(x, y)])
+                inside(x, y)
+                    && in_rest(x, y)
+                    && (level.is_none() || at(x, y) < above - crate::geom::NEAR)
+                    && region.is_none_or(|m| m[cell_of(x, y)])
             };
             let mut spans = row_spans(row, along, &needed);
             if spans.is_empty() {
@@ -2965,7 +2971,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         let (nx, ny) = (tip.nx, tip.ny);
         let wanted = |c: usize| {
             let (x, y) = ((c % nx) as f64 * tip.cell, (c / nx) as f64 * tip.cell);
-            within.is_none_or(|m| m[c]) && inside(x, y) && in_rest(x, y) && at(x, y) < above - 1e-6
+            within.is_none_or(|m| m[c]) && inside(x, y) && in_rest(x, y) && at(x, y) < above - crate::geom::NEAR
         };
         let mut seen = vec![false; nx * ny];
         let mut out = Vec::new();
@@ -3279,7 +3285,7 @@ pub enum MoveKind {
 }
 
 pub fn move_kind(from: [f64; 3], m: &Move) -> MoveKind {
-    let still = (m.p[0] - from[0]).hypot(m.p[1] - from[1]) < 1e-9;
+    let still = (m.p[0] - from[0]).hypot(m.p[1] - from[1]) < crate::geom::SAME;
     if m.join && !m.rapid {
         return MoveKind::Join;
     }
@@ -3479,14 +3485,14 @@ pub fn estimate_with(moves: &[Move], tool: &Tool, rapid_rate: f64, dwell: f64, s
         let length = flat.hypot(rise);
         let minutes = |rate: f64| length / rate.max(1e-4);
         if w[1].rapid {
-            if flat < 1e-9 && rise > 0.0 {
+            if flat < crate::geom::SAME && rise > 0.0 {
                 working += minutes(rapid_rate);
             } else {
                 fast += minutes(rapid_rate);
             }
         } else {
-            working += minutes(if flat < 1e-9 && rise < 0.0 { tool.plunge } else { tool.feed * SlowMoves::share_at(slow, b) });
-            if flat < 1e-9 && moves.get(i + 2).is_some_and(|n| n.rapid) {
+            working += minutes(if flat < crate::geom::SAME && rise < 0.0 { tool.plunge } else { tool.feed * SlowMoves::share_at(slow, b) });
+            if flat < crate::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid) {
                 paused += dwell;
             }
         }
@@ -3519,18 +3525,18 @@ pub fn estimate_moving(
         let (a, b) = (w[0].p, w[1].p);
         let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
         let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-        if length < 1e-12 {
+        if length < crate::geom::NIL {
             continue;
         }
         let flat = d[0].hypot(d[1]);
         let rate = if w[1].rapid {
             rapid_rate
-        } else if flat < 1e-9 && d[2] < 0.0 {
+        } else if flat < crate::geom::SAME && d[2] < 0.0 {
             cap(tool.plunge)
         } else {
             cap(tool.feed * SlowMoves::share_at(slow, b))
         };
-        let pause = !w[1].rapid && flat < 1e-9 && moves.get(i + 2).is_some_and(|n| n.rapid);
+        let pause = !w[1].rapid && flat < crate::geom::SAME && moves.get(i + 2).is_some_and(|n| n.rapid);
         if pause {
             paused += dwell;
         }
@@ -3546,7 +3552,7 @@ pub fn estimate_moving(
     for i in 1..n {
         let (u, w) = (legs[i - 1].2, legs[i].2);
         let cos = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
-        let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > 1e-9;
+        let changes_kind = (legs[i - 1].1 - legs[i].1).abs() > crate::geom::SAME;
         joint[i] =
             if stops[i - 1] { 0.0 } else { legs[i - 1].1.min(legs[i].1) * cos.clamp(0.0, 1.0).powi(if changes_kind { 2 } else { 4 }) };
     }
@@ -3647,7 +3653,9 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
     let mut out: Vec<Move> = Vec::with_capacity(moves.len());
     let mut slow = SlowMoves { share, ends: Default::default() };
     let level = |a: [f64; 3], b: &Move| {
-        !b.rapid && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) >= (b.p[2] - a[2]).abs() * 4.0 && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9
+        !b.rapid
+            && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) >= (b.p[2] - a[2]).abs() * 4.0
+            && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > crate::geom::SAME
     };
     let mut i = 0;
     while i < moves.len() {
@@ -3669,7 +3677,7 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
         let at = |d: f64| {
             let d = d.clamp(0.0, along.last().copied().unwrap_or(0.0));
             let k = along.partition_point(|a| *a < d).clamp(1, pts.len() - 1);
-            let t = (d - along[k - 1]) / (along[k] - along[k - 1]).max(1e-12);
+            let t = (d - along[k - 1]) / (along[k] - along[k - 1]).max(crate::geom::NIL);
             [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * t, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * t]
         };
         let r = dia / 2.0;
@@ -3678,7 +3686,7 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
             let (a, v, b) = (at(along[k] - r), pts[k], at(along[k] + r));
             let (u, w) = ([v[0] - a[0], v[1] - a[1]], [b[0] - v[0], b[1] - v[1]]);
             let (lu, lw) = (u[0].hypot(u[1]), w[0].hypot(w[1]));
-            if lu < 1e-9 || lw < 1e-9 {
+            if lu < crate::geom::SAME || lw < crate::geom::SAME {
                 continue;
             }
             let cos = ((u[0] * w[0] + u[1] * w[1]) / (lu * lw)).clamp(-1.0, 1.0);
@@ -3699,13 +3707,14 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
         for k in 1..pts.len() {
             let (d0, d1) = (along[k - 1], along[k]);
             // Cut this move where a slow span starts or ends inside it.
-            let mut cuts: Vec<f64> = spans.iter().flat_map(|s| [s.0, s.1]).filter(|c| *c > d0 + 1e-9 && *c < d1 - 1e-9).collect();
+            let mut cuts: Vec<f64> =
+                spans.iter().flat_map(|s| [s.0, s.1]).filter(|c| *c > d0 + crate::geom::SAME && *c < d1 - crate::geom::SAME).collect();
             cuts.sort_by(f64::total_cmp);
             cuts.push(d1);
             let mut from = d0;
             let orig = moves[i - 1 + k];
             for c in cuts {
-                let t = (c - d0) / (d1 - d0).max(1e-12);
+                let t = (c - d0) / (d1 - d0).max(crate::geom::NIL);
                 let p = if c >= d1 {
                     orig.p
                 } else {
@@ -3787,7 +3796,7 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
                     let (ci, cj) = ((centre[0] - prev[0]) * k, (centre[1] - prev[1]) * k);
                     let wanted = tool.feed * k;
                     let _ = write!(s, "{} X{x:.4} Y{y:.4} Z{z:.4} I{ci:.4} J{cj:.4}", if *counter_clockwise { "G3" } else { "G2" });
-                    if (wanted - feed).abs() > 1e-9 {
+                    if (wanted - feed).abs() > crate::geom::SAME {
                         let _ = write!(s, " F{wanted:.1}");
                         feed = wanted;
                     }
@@ -3812,12 +3821,12 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
                 let wanted =
                     if flat < (m.p[2] - prev[2]).abs() { tool.plunge } else { tool.feed * SlowMoves::share_at(path.slow, m.p) } * k;
                 let _ = write!(s, "X{x:.4} Y{y:.4} Z{z:.4}");
-                if (wanted - feed).abs() > 1e-9 {
+                if (wanted - feed).abs() > crate::geom::SAME {
                     let _ = write!(s, " F{wanted:.1}");
                     feed = wanted;
                 }
                 s.push('\n');
-                if path.dwell > 0.0 && flat < 1e-9 && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
+                if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
                     let _ = writeln!(s, "G4 P{:.2}", path.dwell);
                     was_rapid = None;
                     prev = m.p;
@@ -3853,10 +3862,13 @@ impl Op {
     /// it couldn't reach.
     pub fn clearing_chain(&self) -> Vec<Tool> {
         let Some(first) = &self.clearance_tool else { return Vec::new() };
-        let mut more: Vec<&Tool> =
-            self.more_clearance.iter().filter(|t| t.dia < first.dia - 1e-9 && t.dia > self.tool.dia + 1e-9).collect();
+        let mut more: Vec<&Tool> = self
+            .more_clearance
+            .iter()
+            .filter(|t| t.dia < first.dia - crate::geom::SAME && t.dia > self.tool.dia + crate::geom::SAME)
+            .collect();
         more.sort_by(|a, b| b.dia.total_cmp(&a.dia));
-        more.dedup_by(|a, b| (a.dia - b.dia).abs() < 1e-9);
+        more.dedup_by(|a, b| (a.dia - b.dia).abs() < crate::geom::SAME);
         std::iter::once(first).chain(more).cloned().collect()
     }
 

@@ -417,7 +417,10 @@ impl App {
 /// the same cutter and the same rates.
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
     let (s, t) = (&a.op.tool, &b.op.tool);
-    s.same_cutter(t) && (s.feed - t.feed).abs() < 1e-9 && (s.plunge - t.plunge).abs() < 1e-9 && (s.rpm - t.rpm).abs() < 1e-9
+    s.same_cutter(t)
+        && (s.feed - t.feed).abs() < crate::geom::SAME
+        && (s.plunge - t.plunge).abs() < crate::geom::SAME
+        && (s.rpm - t.rpm).abs() < crate::geom::SAME
 }
 
 impl App {
@@ -644,7 +647,7 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
             for j in i + 1..n {
                 order[i..=j].reverse();
                 let c = cost(&order);
-                if c + 1e-9 < best {
+                if c + crate::geom::SAME < best {
                     best = c;
                     better = true;
                 } else {
@@ -666,7 +669,7 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
                         tried.insert(at + k, p);
                     }
                     let c = cost(&tried);
-                    if c + 1e-9 < best {
+                    if c + crate::geom::SAME < best {
                         best = c;
                         order = tried;
                         better = true;

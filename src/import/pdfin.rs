@@ -424,7 +424,8 @@ impl Painter {
     fn end_subpath(&mut self, closed: bool) {
         if self.current.len() >= 2 {
             let mut pts = std::mem::take(&mut self.current);
-            let ends_at_start = pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < 1e-9;
+            let ends_at_start =
+                pts.len() > 2 && (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < crate::geom::SAME;
             if ends_at_start {
                 pts.pop();
             }

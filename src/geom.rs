@@ -35,6 +35,14 @@ const TAU: f64 = std::f64::consts::TAU;
 /// Damaged files can hold infinite or absurd numbers; such shapes are left out where files come in.
 pub const FARTHEST: f64 = 1e7;
 
+/// Nothing but what rounding leaves: two points this near are one, a length or an area below it is
+/// none, a number this far past another hasn't passed it.
+pub const SAME: f64 = 1e-9;
+/// Closer than any machine goes or anyone draws: places, depths and sizes this near count as equal.
+pub const NEAR: f64 = 1e-6;
+/// What a length that may be zero is kept above to divide by it.
+pub const NIL: f64 = 1e-12;
+
 /// Whether every point is a real number no farther than `FARTHEST`.
 pub fn sane(pts: &[P]) -> bool {
     pts.iter().all(|p| p[0].is_finite() && p[1].is_finite() && p[0].abs() <= FARTHEST && p[1].abs() <= FARTHEST)
@@ -246,7 +254,7 @@ impl Field {
         let (lo, hi) = bbox(closed.iter().copied())?;
         let (wide, tall) = (hi[0] - lo[0] + 2.0 * margin, hi[1] - lo[1] + 2.0 * margin);
         let coarsest = wide.max(tall) / 12_000.0;
-        let cell = ((wide.max(1e-6) * tall.max(1e-6)).sqrt() / max_cells as f64).max(finest).max(coarsest).max(1e-6);
+        let cell = ((wide.max(NEAR) * tall.max(NEAR)).sqrt() / max_cells as f64).max(finest).max(coarsest).max(NEAR);
         let x0 = lo[0] - margin - cell * 2.0;
         let y0 = lo[1] - margin - cell * 2.0;
         let nx = ((hi[0] - lo[0] + 2.0 * margin) / cell).ceil() as usize + 5;
@@ -470,7 +478,7 @@ pub const ARC_SAG: f64 = 0.005;
 /// angle the side turns through, positive turning anticlockwise.
 pub fn bow_points(a: P, b: P, bulge: f64) -> Vec<P> {
     let chord = (b[0] - a[0]).hypot(b[1] - a[1]);
-    if bulge.abs() < 1e-9 || chord < 1e-12 {
+    if bulge.abs() < SAME || chord < NIL {
         return Vec::new();
     }
     let turn = 4.0 * bulge.atan();
@@ -536,7 +544,7 @@ pub fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
         return None;
     };
     let first = pts[0];
-    let meets = pts.last().is_some_and(|l| (l[0] - first[0]).hypot(l[1] - first[1]) < 1e-6);
+    let meets = pts.last().is_some_and(|l| (l[0] - first[0]).hypot(l[1] - first[1]) < NEAR);
     if meets && pts.len() > 2 {
         pts.pop();
     }
@@ -568,7 +576,7 @@ fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -
             for j in (r..=degree).rev() {
                 let i = span + j - degree;
                 let under = knots[i + degree - r + 1] - knots[i];
-                let a = if under.abs() < 1e-12 { 0.0 } else { (t - knots[i]) / under };
+                let a = if under.abs() < NIL { 0.0 } else { (t - knots[i]) / under };
                 d[j] = std::array::from_fn(|k| (1.0 - a) * d[j - 1][k] + a * d[j][k]);
             }
         }
@@ -742,7 +750,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
     // Only lines of two points or more are in `open`.
     let end_point = |e: usize| if e.is_multiple_of(2) { open[e / 2][0] } else { *open[e / 2].last().unwrap() };
     // Nearby ends found through a grid of cells as big as the tolerance.
-    let cell = tolerance.max(1e-9);
+    let cell = tolerance.max(SAME);
     let key = |p: P| ((p[0] / cell).floor() as i64, (p[1] / cell).floor() as i64);
     let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
     for e in 0..2 * n {
@@ -836,7 +844,7 @@ pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
     let (a0, a1, am) = (angle(from), angle(to), angle(through));
     let ccw = (a1 - a0).rem_euclid(tau);
     let d = if (am - a0).rem_euclid(tau) <= ccw { ccw } else { ccw - tau };
-    let d = if d.abs() < 1e-9 { tau } else { d };
+    let d = if d.abs() < SAME { tau } else { d };
     let n = ((d.abs() / 5f64.to_radians()).ceil() as usize).max(8);
     (0..=n)
         .map(|k| {

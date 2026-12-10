@@ -77,7 +77,7 @@ fn steps(r: f64, sweep: f64, tol: f64) -> usize {
 fn stadium(a: P, b: P, width: f64, tol: f64) -> Vec<P> {
     let r = width / 2.0;
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    if dx.hypot(dy) < 1e-9 {
+    if dx.hypot(dy) < crate::geom::SAME {
         return round(a, r, tol);
     }
     let t = dy.atan2(dx);
@@ -102,14 +102,14 @@ fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -> Vec<P> {
         while sweep >= -1e-9 {
             sweep -= TAU;
         }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > 1e-9 && sweep < -TAU + 1e-9 {
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep < -TAU + crate::geom::SAME {
             sweep += TAU;
         }
     } else {
-        while sweep <= 1e-9 {
+        while sweep <= crate::geom::SAME {
             sweep += TAU;
         }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > 1e-9 && sweep > TAU - 1e-9 {
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep > TAU - crate::geom::SAME {
             sweep -= TAU;
         }
     }
@@ -193,7 +193,7 @@ pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
 
 /// The size a layer is named after, in the job's unit.
 fn size_name(diameter_mm: f64, per_mm: f64) -> String {
-    if (per_mm - 1.0).abs() < 1e-9 {
+    if (per_mm - 1.0).abs() < crate::geom::SAME {
         format!("Ø{:.2} mm", diameter_mm)
     } else {
         format!("Ø{:.4} in", diameter_mm / 25.4)
@@ -487,7 +487,7 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
             20 | 2 => {
                 let (a, b, w) = ([s(get(3)), s(get(4))], [s(get(5)), s(get(6))], s(get(2)));
                 let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                let len = dx.hypot(dy).max(1e-12);
+                let len = dx.hypot(dy).max(crate::geom::NIL);
                 let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
                 (
                     vec![vec![

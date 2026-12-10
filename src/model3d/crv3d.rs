@@ -404,7 +404,7 @@ fn read_moves(d: &[u8], at: usize, total: usize) -> Option<(Stored, usize)> {
         let fast = matches!(kind, 2 | 8 | 9 | 10);
         // 18 is a join (move type 14): across at one depth from cut to cut.
         let join = kind == JOIN_KIND;
-        let moved = (from[0] - to[0]).abs() + (from[1] - to[1]).abs() + (from[2] - to[2]).abs() > 1e-9;
+        let moved = (from[0] - to[0]).abs() + (from[1] - to[1]).abs() + (from[2] - to[2]).abs() > crate::geom::SAME;
         if !(fast || moved) {
             return Some(());
         }
@@ -781,7 +781,7 @@ fn pass_list(text: &str, cut: f64) -> Option<Vec<f64>> {
     let list: Vec<f64> = text.split(';').filter(|s| !s.trim().is_empty()).map(|s| s.trim().parse().ok()).collect::<Option<_>>()?;
     let (first, last) = (*list.first()?, *list.last()?);
     let rising = list.windows(2).all(|w| w[1] > w[0]);
-    (rising && first > 0.0 && (last - cut).abs() < 1e-6).then_some(list)
+    (rising && first > 0.0 && (last - cut).abs() < crate::geom::NEAR).then_some(list)
 }
 
 fn u16_at(d: &[u8], at: usize) -> Option<u16> {
@@ -1077,7 +1077,7 @@ fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
             for w in base.pts.windows(2) {
                 let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
                 let len = dx.hypot(dy);
-                if len > 1e-12 && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
+                if len > crate::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
                     let u = [dx / len, dy / len];
                     return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
                 }
@@ -2380,7 +2380,7 @@ pub mod tests {
         d.extend_from_slice(&[0u8; 96]);
         let t = read_tool(&d).expect("the V-bit is read");
         assert_eq!(t.kind, 3);
-        assert!((t.dia - 3.175).abs() < 1e-9);
+        assert!((t.dia - 3.175).abs() < crate::geom::SAME);
         assert_eq!(t.name.trim(), "V-Bit (60 deg 3.175 mm)");
         let angle = (2.0 * (t.tip.0 as f64).atan2(t.tip.1 as f64)).to_degrees();
         assert!((angle - 60.0).abs() < 0.01, "{angle}");
@@ -2396,9 +2396,9 @@ pub mod tests {
         d.extend_from_slice(&bytes);
         d.extend_from_slice(&[0u8; 96]);
         let t = read_tool(&d).expect("the V-bit is read");
-        assert!((t.dia - 3.175 * 25.4).abs() < 1e-9, "{}", t.dia);
-        assert!((t.feed - 15.0 * 25.4).abs() < 1e-9, "{}", t.feed);
-        assert!((t.pass_depth - 2.0 * 25.4).abs() < 1e-9);
+        assert!((t.dia - 3.175 * 25.4).abs() < crate::geom::SAME, "{}", t.dia);
+        assert!((t.feed - 15.0 * 25.4).abs() < crate::geom::SAME, "{}", t.feed);
+        assert!((t.pass_depth - 2.0 * 25.4).abs() < crate::geom::SAME);
         // The angle doesn't change with the units.
         let angle = (2.0 * (t.tip.0 as f64).atan2(t.tip.1 as f64)).to_degrees();
         assert!((angle - 60.0).abs() < 0.01, "{angle}");
@@ -2421,7 +2421,7 @@ pub mod tests {
         assert!((lo[0] - 71.051).abs() < 0.01 && (hi[0] - 344.405).abs() < 0.01 && (hi[1] - 275.273).abs() < 0.01, "{lo:?} {hi:?}");
         // The tool is an inch one: 1.25 inch.
         let tool = p.toolpaths.iter().find_map(|t| t.tool.clone()).unwrap();
-        assert!((tool.dia - 31.75).abs() < 1e-9, "{}", tool.dia);
+        assert!((tool.dia - 31.75).abs() < crate::geom::SAME, "{}", tool.dia);
     }
 
     /// A text block of 18 lines (an 18-line text job of the person's, a single-line font): the lines go
@@ -2537,7 +2537,7 @@ pub mod tests {
                 worst = worst.max(crate::geom::dist2_seg(m, p, q).sqrt());
             }
         }
-        assert!(worst <= crate::geom::ARC_SAG + 1e-6, "{n} steps stray {worst:.4}");
+        assert!(worst <= crate::geom::ARC_SAG + crate::geom::NEAR, "{n} steps stray {worst:.4}");
     }
 
     #[test]
@@ -2694,10 +2694,10 @@ pub mod tests {
         let circle = &p.shapes[1].1;
         assert!(circle.closed);
         let (c, r) = crate::geom::as_circle(circle).expect("seen as a circle");
-        assert!((c[0] - 50.0).abs() < 1e-6 && (c[1] + 25.0).abs() < 1e-6, "{c:?}");
-        assert!((r - 10.0).abs() < 1e-6, "{r}");
+        assert!((c[0] - 50.0).abs() < crate::geom::NEAR && (c[1] + 25.0).abs() < crate::geom::NEAR, "{c:?}");
+        assert!((r - 10.0).abs() < crate::geom::NEAR, "{r}");
         for q in &circle.pts {
-            assert!(((q[0] - 50.0).hypot(q[1] + 25.0) - 10.0).abs() < 1e-6, "{q:?}");
+            assert!(((q[0] - 50.0).hypot(q[1] + 25.0) - 10.0).abs() < crate::geom::NEAR, "{q:?}");
         }
         let open = &p.shapes[2].1;
         assert!(!open.closed);
@@ -2787,7 +2787,7 @@ pub mod tests {
         ));
         let p = read(&compound(&material([-20.0, -20.0, -1.0], [20.0, 20.0, 0.0], 4), &v)).unwrap();
         let (c, r) = crate::geom::as_circle(&p.shapes[0].1).unwrap();
-        assert!(c[0].abs() < 1e-6 && c[1].abs() < 1e-6 && (r - 10.0).abs() < 1e-6);
+        assert!(c[0].abs() < crate::geom::NEAR && c[1].abs() < crate::geom::NEAR && (r - 10.0).abs() < crate::geom::NEAR);
     }
 
     #[cfg(test)]

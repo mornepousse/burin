@@ -132,7 +132,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     let deepest_middle = field.d.iter().copied().fold(0f32, f32::max) as f64;
     let full = carve.depth_for((deepest_middle - op.allowance).max(0.0)).min(cap);
     // Capped where the middle lies further in than the tool's side reaches at its full depth.
-    let capped = deepest_middle - op.allowance > carve.offset_at(full) + 1e-6;
+    let capped = deepest_middle - op.allowance > carve.offset_at(full) + crate::geom::NEAR;
     // Between passes the tool's clearing stepover, else its usual one;
     // at the full depth, its usual stepover.
     let usual = (op.tool.dia * op.tool.stepover).max(field.cell);
@@ -142,7 +142,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     let pass = op.tool.pass_depth;
     let mut depths: Vec<f64> = Vec::new();
     let mut k = 1;
-    while pass > 0.0 && k as f64 * pass < full - 1e-9 {
+    while pass > 0.0 && k as f64 * pass < full - crate::geom::SAME {
         depths.push(k as f64 * pass);
         k += 1;
     }
@@ -425,11 +425,11 @@ impl Carve<'_> {
                         .unwrap_or((0, pts[0]));
                     let n = pts.len();
                     pts.rotate_left((seg + 1) % n);
-                    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > 1e-9
-                        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > 1e-9
+                    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geom::SAME
+                        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME
                     {
                         pts.insert(0, foot);
-                    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > 1e-9 {
+                    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME {
                         pts.rotate_right(1);
                     }
                     // Also on, at depth, when the straight way stays in the flat, where the V's sides
@@ -446,7 +446,7 @@ impl Carve<'_> {
                         })
                     };
                     if started
-                        && (last[2] - z).abs() < 1e-9
+                        && (last[2] - z).abs() < crate::geom::SAME
                         && (far(&pts[0]) <= step * RING_LINK_STEPS + self.field.cell * 0.1
                             || (capped && pass_no == last_depth && self.op.clearance_tool.is_none() && in_flat([last[0], last[1]], pts[0])))
                     {
@@ -580,7 +580,7 @@ pub(super) fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
         let gx = field.sample(x + cell, y) - field.sample(x - cell, y);
         let gy = field.sample(x, y + cell) - field.sample(x, y - cell);
         let len = gx.hypot(gy);
-        if len < 1e-9 {
+        if len < crate::geom::SAME {
             *o = v as f32;
             continue;
         }

@@ -71,7 +71,7 @@ fn len(a: P) -> f64 {
 }
 fn unit(a: P) -> P {
     let l = len(a);
-    if l > 1e-12 {
+    if l > crate::geom::NIL {
         mul(a, 1.0 / l)
     } else {
         [0.0, 0.0]
@@ -100,7 +100,7 @@ pub fn drag(a: &mut Anchor, part: u8, to: P, free: bool) {
             if a.smooth {
                 let keep = len(sub(*other, a.at));
                 let away = unit(sub(a.at, to));
-                if keep > 1e-12 && len(away) > 0.5 {
+                if keep > crate::geom::NIL && len(away) > 0.5 {
                     *other = add(a.at, mul(away, keep));
                 }
             }
@@ -273,7 +273,7 @@ pub fn insert(anchors: &mut Vec<Anchor>, closed: bool, i: usize, t: f64) -> Opti
     anchors[i].on = q0;
     anchors[j].back = q2;
     // A straight piece stays straight: its new point is a corner with no handles.
-    let straight = len(sub(p1, p0)) < 1e-12 && len(sub(p2, p3)) < 1e-12;
+    let straight = len(sub(p1, p0)) < crate::geom::NIL && len(sub(p2, p3)) < crate::geom::NIL;
     let new = if straight { Anchor::corner(s) } else { Anchor { at: s, back: r0, on: r1, smooth: true, smart: false } };
     anchors.insert(i + 1, new);
     Some(i + 1)
@@ -308,8 +308,9 @@ pub fn remove(anchors: &mut Vec<Anchor>, closed: bool, k: usize) -> bool {
     // Points along the two pieces, to fit one in their place.
     let mut d: Vec<P> = (0..=24).map(|s| at(pa.at, pa.on, ka.back, ka.at, s as f64 / 24.0)).collect();
     d.extend((1..=24).map(|s| at(ka.at, ka.on, na.back, na.at, s as f64 / 24.0)));
-    let t1 = if len(sub(pa.on, pa.at)) > 1e-12 { unit(sub(pa.on, pa.at)) } else { unit(sub(d[1], d[0])) };
-    let t2 = if len(sub(na.back, na.at)) > 1e-12 { unit(sub(na.back, na.at)) } else { unit(sub(d[d.len() - 2], d[d.len() - 1])) };
+    let t1 = if len(sub(pa.on, pa.at)) > crate::geom::NIL { unit(sub(pa.on, pa.at)) } else { unit(sub(d[1], d[0])) };
+    let t2 =
+        if len(sub(na.back, na.at)) > crate::geom::NIL { unit(sub(na.back, na.at)) } else { unit(sub(d[d.len() - 2], d[d.len() - 1])) };
     let mut u = chord_params(&d);
     let mut piece = generate(&d, &u, t1, t2);
     // Each point's place along the new piece found again, a few times, for a closer fit.
@@ -401,7 +402,7 @@ pub fn close(anchors: &[Anchor], how: Joint) -> Option<Vec<Anchor>> {
         out.push(last);
     }
     refresh_smart(&mut out, true);
-    let flat = out.len() < 2 || crate::geom::signed_area(&sample(&out, true)).abs() < 1e-9;
+    let flat = out.len() < 2 || crate::geom::signed_area(&sample(&out, true)).abs() < crate::geom::SAME;
     (!flat).then_some(out)
 }
 
@@ -417,7 +418,7 @@ fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how
             let reach = len(sub(b.at, a.at)) * 0.4;
             let way = |end: P, handle: P, from: Option<P>| {
                 let own = sub(end, handle);
-                if len(own) > 1e-9 {
+                if len(own) > crate::geom::SAME {
                     unit(own)
                 } else {
                     from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
@@ -452,7 +453,7 @@ pub fn from_points(points: &[P], closed: bool) -> Vec<Anchor> {
     }
     let size = points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p[0]).min(p[1]), hi.max(p[0]).max(p[1])));
     // Close enough not to be seen, loose enough not to follow every short side.
-    let tol = ((size.1 - size.0).abs() * 1.5e-3).max(1e-6);
+    let tol = ((size.1 - size.0).abs() * 1.5e-3).max(crate::geom::NEAR);
     fit(points, closed, tol, 30.0)
 }
 
@@ -476,8 +477,11 @@ pub fn sample(anchors: &[Anchor], closed: bool) -> Vec<P> {
         // More points on a longer, more bent piece.
         let span = len(sub(a.on, a.at)) + len(sub(b.back, a.on)) + len(sub(b.at, b.back));
         let chord = len(sub(b.at, a.at));
-        let steps =
-            if span - chord < 1e-9 * span.max(1.0) { 1 } else { ((span / chord.max(1e-9)).sqrt() * 16.0).clamp(8.0, 64.0) as usize };
+        let steps = if span - chord < 1e-9 * span.max(1.0) {
+            1
+        } else {
+            ((span / chord.max(crate::geom::SAME)).sqrt() * 16.0).clamp(8.0, 64.0) as usize
+        };
         for k in 1..=steps {
             out.push(at(a.at, a.on, b.back, b.at, k as f64 / steps as f64));
         }
@@ -525,7 +529,7 @@ pub fn through(points: &[P], closed: bool) -> Vec<Anchor> {
 pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anchor> {
     let mut pts: Vec<P> = Vec::with_capacity(points.len());
     for p in points {
-        if pts.last().is_none_or(|q: &P| len(sub(*p, *q)) > 1e-9) {
+        if pts.last().is_none_or(|q: &P| len(sub(*p, *q)) > crate::geom::SAME) {
             pts.push(*p);
         }
     }
@@ -639,7 +643,7 @@ fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
     let det = s2 * s4 - s3 * s3;
     if count >= 2 && det.abs() > 1e-18 * s4.max(1e-300) {
         let b = [(xs[0] * s4 - xs2[0] * s3) / det, (xs[1] * s4 - xs2[1] * s3) / det];
-        if len(b) > 1e-12 {
+        if len(b) > crate::geom::NIL {
             return unit(b);
         }
     }
@@ -651,7 +655,7 @@ fn chord_params(d: &[P]) -> Vec<f64> {
     for w in d.windows(2) {
         u.push(u.last().copied().unwrap_or(0.0) + len(sub(w[1], w[0])));
     }
-    let total = u.last().copied().unwrap_or(1.0).max(1e-12);
+    let total = u.last().copied().unwrap_or(1.0).max(crate::geom::NIL);
     u.iter().map(|x| x / total).collect()
 }
 
@@ -672,7 +676,8 @@ fn generate(d: &[P], u: &[f64], t1: P, t2: P) -> [P; 4] {
     }
     let det = c00 * c11 - c01 * c01;
     let seg = len(sub(last, first));
-    let (mut al, mut ar) = if det.abs() > 1e-12 { ((x0 * c11 - x1 * c01) / det, (c00 * x1 - c01 * x0) / det) } else { (0.0, 0.0) };
+    let (mut al, mut ar) =
+        if det.abs() > crate::geom::NIL { ((x0 * c11 - x1 * c01) / det, (c00 * x1 - c01 * x0) / det) } else { (0.0, 0.0) };
     if al < 1e-6 * seg || ar < 1e-6 * seg || al > seg * 4.0 || ar > seg * 4.0 {
         al = seg / 3.0;
         ar = seg / 3.0;
@@ -699,7 +704,7 @@ fn newton(bez: &[P; 4], p: P, t: f64) -> f64 {
     let d2 = add(mul(add(sub(bez[2], mul(bez[1], 2.0)), bez[0]), 6.0 * s), mul(add(sub(bez[3], mul(bez[2], 2.0)), bez[1]), 6.0 * t));
     let num = dot(sub(q, p), d1);
     let den = dot(d1, d1) + dot(sub(q, p), d2);
-    if den.abs() < 1e-12 {
+    if den.abs() < crate::geom::NIL {
         t
     } else {
         (t - num / den).clamp(0.0, 1.0)

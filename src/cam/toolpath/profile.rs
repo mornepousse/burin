@@ -179,7 +179,7 @@ impl Passes<'_> {
             let mut at = [from[0], from[1]];
             for (pts, closed) in &mut ordered {
                 let gap = |q: P| (q[0] - at[0]).hypot(q[1] - at[1]);
-                if !*closed && gap(pts[pts.len() - 1]) < gap(pts[0]) - 1e-9 {
+                if !*closed && gap(pts[pts.len() - 1]) < gap(pts[0]) - crate::geom::SAME {
                     pts.reverse();
                 }
                 at = if *closed || back_where_begun { pts[0] } else { pts[pts.len() - 1] };
@@ -217,7 +217,7 @@ impl Passes<'_> {
                 route.push(pts[0]);
             }
             let unit_dir = |a: P, b: P| {
-                let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-9);
+                let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::SAME);
                 [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
             };
             let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
@@ -240,7 +240,7 @@ impl Passes<'_> {
             // On a closed loop that runs smoothly through its start, the way across the start from
             // a little before it to a little after, which is true on a small circle too.
             let heading = (self.op.tool.dia * 0.1).min(total * 0.1);
-            let set_off = if heading > 1e-9 {
+            let set_off = if heading > crate::geom::SAME {
                 let ahead = unit_dir(route[0], along(&route, heading));
                 if closed {
                     let behind = unit_dir(along(&route, total - heading), route[0]);
@@ -252,7 +252,7 @@ impl Passes<'_> {
                     let signed_turn = |k: usize| -> Option<f64> {
                         let (a, b, c) = (pts.get(k.checked_sub(1)?)?, pts.get(k)?, pts.get(k + 1)?);
                         let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                        (u[0].hypot(u[1]) > 1e-9 && v[0].hypot(v[1]) > 1e-9)
+                        (u[0].hypot(u[1]) > crate::geom::SAME && v[0].hypot(v[1]) > crate::geom::SAME)
                             .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
                     };
                     let on_arc = match (signed_turn(1), signed_turn(2)) {
@@ -272,7 +272,7 @@ impl Passes<'_> {
                             .filter_map(|k| {
                                 let (a, b, c) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
                                 let (u, v) = ([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]);
-                                (u[0].hypot(u[1]) > 1e-6 && v[0].hypot(v[1]) > 1e-6)
+                                (u[0].hypot(u[1]) > crate::geom::NEAR && v[0].hypot(v[1]) > crate::geom::NEAR)
                                     .then(|| (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]))
                             })
                             .collect();
@@ -289,7 +289,7 @@ impl Passes<'_> {
                         let d = unit_dir(pts[0], pts[1]);
                         let (l0, l1) =
                             ((pts[1][0] - pts[0][0]).hypot(pts[1][1] - pts[0][1]), (pts[2][0] - pts[1][0]).hypot(pts[2][1] - pts[1][1]));
-                        let back = t * l0 / (l0 + l1).max(1e-12);
+                        let back = t * l0 / (l0 + l1).max(crate::geom::NIL);
                         let (c, s) = ((-back).cos(), (-back).sin());
                         [d[0] * c - d[1] * s, d[0] * s + d[1] * c]
                     } else {

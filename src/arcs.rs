@@ -20,7 +20,7 @@ const SIDE_BULGE_MOST: f64 = 16.0;
 fn circle_through(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> Option<[f64; 2]> {
     let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
     let under = 2.0 * (bx * cy - by * cx);
-    if under.abs() < 1e-12 {
+    if under.abs() < crate::geom::NIL {
         return None;
     }
     let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
@@ -49,7 +49,7 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
     // The longer half's middle: an exact offset of a curve drawn as sides alternates the sides'
     // own offsets with tiny pieces where they turn, which would hide the sides' bulge.
     let typical = sides[(sides.len() - 1) * 3 / 4];
-    let bulge = typical * typical / (8.0 * radius.max(1e-9));
+    let bulge = typical * typical / (8.0 * radius.max(crate::geom::SAME));
     if bulge > SIDE_BULGE_MOST * tol {
         return None;
     }
@@ -59,7 +59,7 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
     let mut before = moves[from].p;
     for mv in &moves[from + 1..=to] {
         let p = mv.p;
-        if mv.rapid || (p[2] - a[2]).abs() > 1e-9 {
+        if mv.rapid || (p[2] - a[2]).abs() > crate::geom::SAME {
             return None;
         }
         // Every point near the circle, and the middle of every straight side too.
@@ -73,7 +73,7 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
         let mut turn = angle(p) - angle(before);
         turn = (turn + std::f64::consts::PI).rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI;
         // Big steps around the circle mean a real polygon, which must keep its corners.
-        if turn.abs() < 1e-12 || turn.abs() > MOST_PER_SIDE || (way != 0.0 && way.signum() != turn.signum()) {
+        if turn.abs() < crate::geom::NIL || turn.abs() > MOST_PER_SIDE || (way != 0.0 && way.signum() != turn.signum()) {
             return None;
         }
         way = turn;

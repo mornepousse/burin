@@ -194,8 +194,8 @@ fn entity_paths(e: &Entity) -> Vec<Path> {
             if t1 <= t0 {
                 t1 += std::f64::consts::TAU;
             }
-            let whole = (t1 - t0 - std::f64::consts::TAU).abs() < 1e-9;
-            let size = major[0].hypot(major[1]).max(1e-9);
+            let whole = (t1 - t0 - std::f64::consts::TAU).abs() < crate::geom::SAME;
+            let size = major[0].hypot(major[1]).max(crate::geom::SAME);
             // Steps no longer than a 200th of a turn, nor straying more than the arcs do.
             let steps = (((t1 - t0) / std::f64::consts::TAU * 200.0).ceil() as usize)
                 .max(((t1 - t0) * (size / (8.0 * crate::geom::ARC_SAG)).sqrt()).ceil() as usize)

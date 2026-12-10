@@ -282,7 +282,7 @@ fn smoothed(mut points: Run) -> Run {
 /// A stroke that comes up to nearly nothing over `over` at each end, as a pencil's does.
 fn tapered(mut run: Run, over: f64) -> Run {
     let total = length(&run);
-    let over = over.min(total * 0.4).max(1e-9);
+    let over = over.min(total * 0.4).max(crate::geom::SAME);
     let mut gone = 0.0;
     for i in 0..run.len() {
         if i > 0 {
