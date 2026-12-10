@@ -2,7 +2,8 @@
 
 use super::*;
 use carve::Carve;
-use grid::{finest_cell, middle_reach};
+use end_mill::end_mill_carve;
+use grid::finest_cell;
 use types::RingPasses;
 
 pub(super) use grid::grow_marks;
@@ -10,6 +11,7 @@ pub(super) use limits::carve_depth;
 pub use limits::{carve_below_point, carve_held, carve_limit, CarveStop};
 
 mod carve;
+mod end_mill;
 mod grid;
 mod limits;
 mod types;
@@ -27,63 +29,19 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
         return;
     }
     if op.tool.angle < FLAT_TOOL_ANGLE && op.kind == OpKind::VCarve {
-        // An end mill can't carve a slope: it follows each shape once, its radius inside, at the
-        // flat depth, as the saved jobs show (a 2 mm end mill: every cut 1.0 mm inside the letters,
-        // at the flat depth, one trace per outline). Passes by the tool's pass depth are Burin's.
-        // Never below the bottom of the material.
-        let (depth, _) = carve_limit(op, job.thickness());
-        if depth <= 0.0 {
-            return;
-        }
-        // Only the ring a radius inside, as in the saved jobs. With a flat bottom rings
-        // one stepover further in (levels `L + k * step`) might be added, yet the saved jobs
-        // clear nothing in the middle of big letters, so what stops it isn't known yet.
-        let mut rings: Vec<Vec<P>> = field.contours(reach).into_iter().map(|pts| oriented(pts, op.climb)).collect();
-        // With a clearing tool, the end mill also cuts where that tool can't get in: rings at
-        // L + k * stepover (k from 1) below L + the clearing tool's radius, each only along the
-        // parts of the shape too narrow for a disc of that size.
-        if let (Some(ct), true) = (&op.last_clearance(), op.flat_depth > 0.0) {
-            let limit = reach + ct.dia / 2.0;
-            let step = step_of(op).max(field.cell);
-            let reached = middle_reach(&field, reach + step, limit);
-            let mut level = reach + step;
-            while level < limit {
-                let mut band = field.clone();
-                for (i, v) in band.d.iter_mut().enumerate() {
-                    *v = (*v - level as f32).min(limit as f32 - reached[i]);
-                }
-                rings.extend(band.contours(0.0).into_iter().map(|pts| oriented(pts, op.climb)));
-                level += step;
-            }
-        }
-        // The flat bottom is cleared by the same end mill going on inwards, a ring every
-        // stepover, until nothing is left.
-        if op.clear_flat && op.flat_depth > 0.0 {
-            let step = step_of(op).max(field.cell);
-            let mut level = reach + step;
-            loop {
-                let found = field.contours(level);
-                if found.is_empty() {
-                    break;
-                }
-                rings.extend(found.into_iter().map(|pts| oriented(pts, op.climb)));
-                level += step;
-            }
-        }
-        for d in passes_for(depth, op.tool.pass_depth, false) {
-            let z = -(op.start_depth + d);
-            for pts in &rings {
-                e.go_to(pts[0][0], pts[0][1], z);
-                walk(e, pts, true, z, op, None, None);
-                e.retract();
-            }
-        }
+        end_mill_carve(e, op, &field, reach, job.thickness());
         return;
     }
     if op.kind == OpKind::VCarve {
         profile_carve(e, op, job.thickness());
         return;
     }
+    level_carve(e, op, &field, reach, half);
+}
+
+/// A prism or a carving by levels: the rings at every level from the outline in, each at the
+/// depth the V reaches there, no deeper than asked.
+fn level_carve(e: &mut Emit, op: &Op, field: &Field, reach: f64, half: f64) {
     // Fine enough to trace the middle of thin strokes, which set how deep the V goes.
     let step = (op.tool.dia * op.tool.stepover).min(op.tool.dia * 0.02).max(field.cell * 0.5);
     let limit = if op.kind == OpKind::Prism {
