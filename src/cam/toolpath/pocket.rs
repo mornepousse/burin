@@ -1056,94 +1056,209 @@ pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
 /// the paths in order, each with whether the way to it from the end of the one before stays in
 /// cleared ground.
 pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64, climb: bool, helix: f64) -> Vec<(Vec<P>, bool)> {
-    let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
-    let mut cell = field.cell.max(tool / 6.0);
-    while (width / cell) * (height / cell) > 3.0e6 {
-        cell *= 1.25;
-    }
-    let (nx, ny) = ((width / cell) as usize + 1, (height / cell) as usize + 1);
-    let at = |ix: usize, iy: usize| [field.x0 + ix as f64 * cell, field.y0 + iy as f64 * cell];
-    let allowed = |p: P| field.sample(p[0], p[1]) >= centre_at;
-    // Material: whatever a centre the cutter may reach can touch.
-    let reach: Vec<bool> = (0..nx * ny).map(|i| allowed(at(i % nx, i / nx))).collect();
-    if !reach.iter().any(|r| *r) {
-        return Vec::new();
-    }
-    let near = squared_distances(&reach, nx, ny);
-    let r_cells = tool / cell;
-    let mut material: Vec<bool> = near.iter().map(|d| *d <= r_cells * r_cells).collect();
-    let mut left = material.iter().filter(|m| **m).count();
-    let disc: Vec<(i64, i64)> = {
-        let c = r_cells.ceil() as i64;
-        (-c..=c).flat_map(|y| (-c..=c).map(move |x| (x, y))).filter(|(x, y)| ((x * x + y * y) as f64) <= r_cells * r_cells).collect()
-    };
-    let index = |p: P| {
-        let (fx, fy) = (((p[0] - field.x0) / cell).round() as i64, ((p[1] - field.y0) / cell).round() as i64);
-        (fx, fy)
-    };
-    let bite = |material: &Vec<bool>, p: P| -> usize {
-        let (fx, fy) = index(p);
-        disc.iter()
-            .filter(|(dx, dy)| {
-                let (x, y) = (fx + dx, fy + dy);
-                x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && material[y as usize * nx + x as usize]
-            })
-            .count()
-    };
-    let clear = |material: &mut Vec<bool>, left: &mut usize, p: P| {
-        let (fx, fy) = index(p);
-        for (dx, dy) in &disc {
-            let (x, y) = (fx + dx, fy + dy);
-            if x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && material[y as usize * nx + x as usize] {
-                material[y as usize * nx + x as usize] = false;
-                *left -= 1;
-            }
-        }
-    };
+    let Some(mut stock) = Stock::new(field, tool, centre_at) else { return Vec::new() };
+    let cell = stock.cell;
     let step = (tool / 4.0).max(cell);
     // Cells a step may take: the load across the step's length, plus the front of the cutter.
     let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
     let side = if climb { -1.0 } else { 1.0 };
     let mut out: Vec<(Vec<P>, bool)> = Vec::new();
     // Start where the pocket is deepest: the most room around the first cut.
-    let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
-    for iy in 0..ny {
-        for ix in 0..nx {
-            let p = at(ix, iy);
-            let f = field.sample(p[0], p[1]);
-            if f > best {
-                best = f;
-                start = p;
-            }
-        }
-    }
-    let mut p = start;
+    let mut p = stock.deepest();
     let mut heading = 0.0f64;
-    clear(&mut material, &mut left, p);
+    stock.clear(p);
     // A helix down has already cleared the ring round the start.
     if helix > 0.0 {
-        let n = ((std::f64::consts::TAU * helix / cell).ceil() as usize).max(8);
-        for k in 0..n {
-            let a = std::f64::consts::TAU * k as f64 / n as f64;
-            clear(&mut material, &mut left, [p[0] + helix * a.cos(), p[1] + helix * a.sin()]);
-        }
+        stock.clear_circle(p, helix);
     }
     let mut path = vec![p];
     let mut stay_down = false;
-    let floor = (disc.len() as f64 * 0.01).max(1.0) as usize;
+    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
+    let bites = Bites { step, target, floor, side };
     let mut guard = 0usize;
     while guard < 400_000 {
         guard += 1;
-        // Turn from the cleared side towards the material until the bite reaches the load.
+        if let Some((a, q, _)) = stock.next_step(p, heading, &bites, path.len() < 3) {
+            // Clear along the step, not only at its end.
+            let n = ((step / cell).ceil() as usize).max(1);
+            stock.clear_between(p, q, 1, n);
+            p = q;
+            heading = a;
+            path.push(p);
+            continue;
+        }
+        // Nothing to take here: on to the nearest place where material starts.
+        if !path.is_empty() {
+            out.push((std::mem::take(&mut path), stay_down));
+        }
+        path.clear();
+        if stock.left < floor {
+            break;
+        }
+        let starts = stock.starts_from(p, &bites);
+        if starts.is_empty() {
+            break;
+        }
+        // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
+        let nearest = starts[0];
+        let found =
+            starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, target)).copied();
+        let (d, q) = found.unwrap_or(nearest);
+        stay_down = found.is_some();
+        let n = ((d / cell).ceil() as usize).max(1);
+        if stay_down {
+            stock.clear_between(p, q, 0, n);
+        }
+        // Head along the edge of the material, with it on the cutting side.
+        heading = stock.towards_material(q) - side * std::f64::consts::FRAC_PI_2;
+        p = q;
+        // Coming down here takes what's in reach, so the search always moves on.
+        stock.clear(p);
+        path = vec![p];
+    }
+    if !path.is_empty() {
+        out.push((path, stay_down));
+    }
+    out
+}
+
+/// What an adaptive step may take: its length, the most cells it may bite, the fewest worth
+/// taking, and the side the material is kept on (-1 for climb cutting, 1 for conventional).
+struct Bites {
+    step: f64,
+    target: f64,
+    floor: usize,
+    side: f64,
+}
+
+/// The material an adaptive pocket has left to clear, on a grid of its own over the pocket's
+/// distance field.
+struct Stock<'a> {
+    field: &'a Field,
+    /// How far from the walls the cutter's middle stays.
+    centre_at: f64,
+    cell: f64,
+    nx: usize,
+    ny: usize,
+    /// The cells the cutter covers, from the one its middle is on.
+    disc: Vec<(i64, i64)>,
+    material: Vec<bool>,
+    /// How many cells of material are left.
+    left: usize,
+}
+
+impl<'a> Stock<'a> {
+    /// The material at the start: whatever a centre the cutter may reach can touch. None when
+    /// the cutter can go nowhere.
+    fn new(field: &'a Field, tool: f64, centre_at: f64) -> Option<Self> {
+        let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
+        let mut cell = field.cell.max(tool / 6.0);
+        while (width / cell) * (height / cell) > 3.0e6 {
+            cell *= 1.25;
+        }
+        let (nx, ny) = ((width / cell) as usize + 1, (height / cell) as usize + 1);
+        let mut stock = Self { field, centre_at, cell, nx, ny, disc: Vec::new(), material: Vec::new(), left: 0 };
+        // Material: whatever a centre the cutter may reach can touch.
+        let reach: Vec<bool> = (0..nx * ny).map(|i| stock.allowed(stock.at(i % nx, i / nx))).collect();
+        if !reach.iter().any(|r| *r) {
+            return None;
+        }
+        let near = squared_distances(&reach, nx, ny);
+        let r_cells = tool / cell;
+        stock.material = near.iter().map(|d| *d <= r_cells * r_cells).collect();
+        stock.left = stock.material.iter().filter(|m| **m).count();
+        stock.disc = {
+            let c = r_cells.ceil() as i64;
+            (-c..=c).flat_map(|y| (-c..=c).map(move |x| (x, y))).filter(|(x, y)| ((x * x + y * y) as f64) <= r_cells * r_cells).collect()
+        };
+        Some(stock)
+    }
+
+    fn at(&self, ix: usize, iy: usize) -> P {
+        [self.field.x0 + ix as f64 * self.cell, self.field.y0 + iy as f64 * self.cell]
+    }
+
+    /// Whether the cutter's middle may be there.
+    fn allowed(&self, p: P) -> bool {
+        self.field.sample(p[0], p[1]) >= self.centre_at
+    }
+
+    fn index(&self, p: P) -> (i64, i64) {
+        let (fx, fy) = (((p[0] - self.field.x0) / self.cell).round() as i64, ((p[1] - self.field.y0) / self.cell).round() as i64);
+        (fx, fy)
+    }
+
+    /// Whether cell `(x, y)` is on the grid and still has material.
+    fn has_material(&self, x: i64, y: i64) -> bool {
+        x >= 0 && y >= 0 && (x as usize) < self.nx && (y as usize) < self.ny && self.material[y as usize * self.nx + x as usize]
+    }
+
+    /// How many cells of material the cutter would take with its middle there.
+    fn bite(&self, p: P) -> usize {
+        let (fx, fy) = self.index(p);
+        self.disc.iter().filter(|(dx, dy)| self.has_material(fx + dx, fy + dy)).count()
+    }
+
+    /// Takes away what the cutter covers with its middle there.
+    fn clear(&mut self, p: P) {
+        let (fx, fy) = self.index(p);
+        let (nx, ny) = (self.nx, self.ny);
+        for (dx, dy) in &self.disc {
+            let (x, y) = (fx + dx, fy + dy);
+            if x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && self.material[y as usize * nx + x as usize] {
+                self.material[y as usize * nx + x as usize] = false;
+                self.left -= 1;
+            }
+        }
+    }
+
+    /// Takes away what the cutter covers on the straight way from `p` to `q`, in `n` steps from
+    /// the step `first`.
+    fn clear_between(&mut self, p: P, q: P, first: usize, n: usize) {
+        for k in first..=n {
+            let t = k as f64 / n as f64;
+            self.clear([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+    }
+
+    /// Takes away what the cutter covers going round a circle.
+    fn clear_circle(&mut self, centre: P, radius: f64) {
+        let n = ((std::f64::consts::TAU * radius / self.cell).ceil() as usize).max(8);
+        for k in 0..n {
+            let a = std::f64::consts::TAU * k as f64 / n as f64;
+            self.clear([centre[0] + radius * a.cos(), centre[1] + radius * a.sin()]);
+        }
+    }
+
+    /// Where the pocket is deepest, among the grid's points.
+    fn deepest(&self) -> P {
+        let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
+        for iy in 0..self.ny {
+            for ix in 0..self.nx {
+                let p = self.at(ix, iy);
+                let f = self.field.sample(p[0], p[1]);
+                if f > best {
+                    best = f;
+                    start = p;
+                }
+            }
+        }
+        start
+    }
+
+    /// The next step from `p`: turning from the cleared side towards the material until the
+    /// bite reaches the load. Its direction, where it ends and what it bites.
+    fn next_step(&self, p: P, heading: f64, bites: &Bites, at_start: bool) -> Option<(f64, P, usize)> {
+        let (step, target, floor, side) = (bites.step, bites.target, bites.floor, bites.side);
         let mut chosen: Option<(f64, P, usize)> = None;
         let mut fallback: Option<(f64, P, usize)> = None;
         for k in 0..=48 {
             let a = heading - side * 2.4 + side * 4.8 * k as f64 / 48.0;
             let q = [p[0] + step * a.cos(), p[1] + step * a.sin()];
-            if !allowed(q) {
+            if !self.allowed(q) {
                 continue;
             }
-            let b = bite(&material, q);
+            let b = self.bite(q);
             if (b as f64) <= target {
                 if b >= floor {
                     chosen = Some((a, q, b));
@@ -1157,89 +1272,56 @@ pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64
         }
         if chosen.is_none() {
             // Hemmed in (all bites too big) only right at the start: take the smallest bite.
-            if path.len() < 3 {
+            if at_start {
                 chosen = fallback;
             }
         }
-        if let Some((a, q, _)) = chosen {
-            // Clear along the step, not only at its end.
-            let n = ((step / cell).ceil() as usize).max(1);
-            for k in 1..=n {
-                let t = k as f64 / n as f64;
-                clear(&mut material, &mut left, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
-            }
-            p = q;
-            heading = a;
-            path.push(p);
-            continue;
-        }
-        // Nothing to take here: on to the nearest place where material starts.
-        if !path.is_empty() {
-            out.push((std::mem::take(&mut path), stay_down));
-        }
-        path.clear();
-        if left < floor {
-            break;
-        }
-        // Places where material starts, nearest first; of the nearest few, the first the cutter can
-        // reach without lifting, else the nearest.
+        chosen
+    }
+
+    /// Places where material starts, nearest to `p` first, each with how far it is.
+    fn starts_from(&self, p: P, bites: &Bites) -> Vec<(f64, P)> {
         let mut starts: Vec<(f64, P)> = Vec::new();
-        for iy in (0..ny).step_by(2) {
-            for ix in (0..nx).step_by(2) {
-                let q = at(ix, iy);
-                if !allowed(q) || material[iy * nx + ix] {
+        for iy in (0..self.ny).step_by(2) {
+            for ix in (0..self.nx).step_by(2) {
+                let q = self.at(ix, iy);
+                if !self.allowed(q) || self.material[iy * self.nx + ix] {
                     continue;
                 }
-                let b = bite(&material, q);
-                if b >= floor && (b as f64) <= target * 2.0 {
+                let b = self.bite(q);
+                if b >= bites.floor && (b as f64) <= bites.target * 2.0 {
                     starts.push(((q[0] - p[0]).hypot(q[1] - p[1]), q));
                 }
             }
         }
-        if starts.is_empty() {
-            break;
-        }
         starts.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let way_clear = |q: P| {
-            let d = (q[0] - p[0]).hypot(q[1] - p[1]);
-            let n = ((d / cell).ceil() as usize).max(1);
-            (0..=n).all(|k| {
-                let t = k as f64 / n as f64;
-                let m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-                allowed(m) && (bite(&material, m) as f64) <= target
-            })
-        };
-        let nearest = starts[0];
-        let found = starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| way_clear(s.1)).copied();
-        let (d, q) = found.unwrap_or(nearest);
-        stay_down = found.is_some();
-        let n = ((d / cell).ceil() as usize).max(1);
-        if stay_down {
-            for k in 0..=n {
-                let t = k as f64 / n as f64;
-                clear(&mut material, &mut left, [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
-            }
-        }
-        // Head along the edge of the material, with it on the cutting side.
-        let (fx, fy) = index(q);
+        starts
+    }
+
+    /// Whether the cutter can go straight from `p` to `q` at depth, taking no more than `target`
+    /// anywhere on the way.
+    fn way_clear(&self, p: P, q: P, target: f64) -> bool {
+        let d = (q[0] - p[0]).hypot(q[1] - p[1]);
+        let n = ((d / self.cell).ceil() as usize).max(1);
+        (0..=n).all(|k| {
+            let t = k as f64 / n as f64;
+            let m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+            self.allowed(m) && (self.bite(m) as f64) <= target
+        })
+    }
+
+    /// The direction from `q` towards the material the cutter covers there.
+    fn towards_material(&self, q: P) -> f64 {
+        let (fx, fy) = self.index(q);
         let (mut sx, mut sy) = (0.0, 0.0);
-        for (dx, dy) in &disc {
-            let (x, y) = (fx + dx, fy + dy);
-            if x >= 0 && y >= 0 && (x as usize) < nx && (y as usize) < ny && material[y as usize * nx + x as usize] {
+        for (dx, dy) in &self.disc {
+            if self.has_material(fx + dx, fy + dy) {
                 sx += *dx as f64;
                 sy += *dy as f64;
             }
         }
-        heading = sy.atan2(sx) - side * std::f64::consts::FRAC_PI_2;
-        p = q;
-        // Coming down here takes what's in reach, so the search always moves on.
-        clear(&mut material, &mut left, p);
-        path = vec![p];
+        sy.atan2(sx)
     }
-    if !path.is_empty() {
-        out.push((path, stay_down));
-    }
-    out
 }
 
 /// Squared distances to the nearest marked cell, in cells (an exact Euclidean distance transform,
