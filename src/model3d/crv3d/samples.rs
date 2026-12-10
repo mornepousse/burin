@@ -194,14 +194,38 @@ pub fn sample() -> Vec<u8> {
 
 /// The records of a toolpath: start at home, go over, down, cut, a curve, up, home again.
 pub(super) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
-    let rec = |kind: u32, a: [f32; 3], b: [f32; 3]| -> Vec<u8> {
-        let mut r = 0x20u32.to_le_bytes().to_vec();
-        r.extend_from_slice(&kind.to_le_bytes());
-        for v in a.iter().chain(&b) {
+    let body = sample_moves();
+    // The tool, then height, gap and home, then the group of moves.
+    let mut out = sample_tool_and_heights(source);
+    // The size leaves out the first record, and counts through the last.
+    let first = {
+        let mut r = 9u32.to_le_bytes().to_vec();
+        for v in [0.0f32, 0.0, 20.0, 0.0, 0.0, 20.0] {
             r.extend_from_slice(&v.to_le_bytes());
         }
         r
     };
+    out.extend_from_slice(&(body.len() as u32).to_le_bytes());
+    out.extend(first);
+    out.extend(body);
+    // Its settings.
+    sample_settings(&mut out);
+    out
+}
+
+/// One stored move of `kind` from `a` to `b`, with its size in front.
+fn move_record(kind: u32, a: [f32; 3], b: [f32; 3]) -> Vec<u8> {
+    let mut r = 0x20u32.to_le_bytes().to_vec();
+    r.extend_from_slice(&kind.to_le_bytes());
+    for v in a.iter().chain(&b) {
+        r.extend_from_slice(&v.to_le_bytes());
+    }
+    r
+}
+
+/// The sample toolpath's moves after the first: down, a cut, a curve, a pause, up and home.
+fn sample_moves() -> Vec<u8> {
+    let rec = move_record;
     let mut body = rec(2, [0.0, 0.0, 20.0], [10.0, -10.0, 15.0]);
     body.extend(rec(15, [10.0, -10.0, 15.0], [10.0, -10.0, 15.0]));
     body.extend(rec(0, [10.0, -10.0, 15.0], [10.0, -10.0, 15.0]));
@@ -233,7 +257,12 @@ pub(super) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
     body.extend(rec(1, [120.0, -20.0, 15.0], [120.0, -20.0, 15.0]));
     body.extend(rec(16, [120.0, -20.0, 15.0], [120.0, -20.0, 15.0]));
     body.extend(rec(10, [0.0, 0.0, 20.0], [0.0, 0.0, 20.0]));
-    // The tool, then height, gap and home, then the group of moves.
+    body
+}
+
+/// What comes before the sample toolpath's moves: the tool, then height, gap and home, then
+/// the shape it was made from.
+fn sample_tool_and_heights(source: &[u8; 16]) -> Vec<u8> {
     let mut out = vec![5, 0, 0, 0, 1, 0, 0, 0];
     out.extend_from_slice(&[2, 0, 0, 0, 1, 0, 0, 0]);
     out.extend_from_slice(&1.5f32.to_le_bytes());
@@ -257,18 +286,11 @@ pub(super) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
     out.extend_from_slice(&[2, 0, 0, 0, 0]);
     out.extend_from_slice(&1u32.to_le_bytes());
     out.extend_from_slice(source);
-    // The size leaves out the first record, and counts through the last.
-    let first = {
-        let mut r = 9u32.to_le_bytes().to_vec();
-        for v in [0.0f32, 0.0, 20.0, 0.0, 0.0, 20.0] {
-            r.extend_from_slice(&v.to_le_bytes());
-        }
-        r
-    };
-    out.extend_from_slice(&(body.len() as u32).to_le_bytes());
-    out.extend(first);
-    out.extend(body);
-    // Its settings.
+    out
+}
+
+/// The sample toolpath's settings, written after its moves.
+fn sample_settings(out: &mut Vec<u8>) {
     let text = |s: &str| -> Vec<u8> {
         let mut r = vec![0xFF, 0xFE, 0xFF, s.encode_utf16().count() as u8];
         for u in s.encode_utf16() {
@@ -299,7 +321,6 @@ pub(super) fn toolpath_stream(source: &[u8; 16]) -> Vec<u8> {
     setting("_ppdAllowance", number(0.25));
     setting("_ppdUseTabs", vec![2, 0, 0, 0, 1]);
     setting("_ppdVersion", vec![1, 0, 0, 0, 12, 0, 0, 0]);
-    out
 }
 
 pub fn sample_compound(material: &[u8], vectors: &[u8]) -> Vec<u8> {
