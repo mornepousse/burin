@@ -5,7 +5,7 @@ use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::theme;
 use crate::ui::{bold, number, primary};
-use egui::RichText;
+use egui::{RichText, Ui};
 
 impl App {
     /// Shapes that pass a set of filters, in drawing order.
@@ -85,58 +85,10 @@ impl App {
             });
             ui.separator();
             ui.horizontal_top(|ui| {
-                ui.vertical(|ui| {
-                    ui.set_width(250.0);
-                    bold(ui, crate::i18n::tr("Type of vectors to select ..."));
-                    ui.checkbox(&mut f.open, crate::i18n::tr("Open Vectors"));
-                    ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors ..."));
-                    ui.add_enabled_ui(f.closed, |ui| {
-                        ui.indent("closed", |ui| {
-                            ui.radio_value(&mut f.only_circles, false, crate::i18n::tr("All Closed Vectors"));
-                            ui.radio_value(&mut f.only_circles, true, crate::i18n::tr("Only Circles"));
-                            ui.add_enabled_ui(f.only_circles, |ui| {
-                                ui.indent("circles", |ui| {
-                                    ui.radio_value(&mut f.circle_match, 0, crate::i18n::tr("Select ALL Circles"));
-                                    ui.radio_value(&mut f.circle_match, 1, crate::i18n::tr("Select Circles Matching Tool Diameter"));
-                                    ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching ..."));
-                                    ui.horizontal(|ui| {
-                                        ui.label(crate::i18n::tr("Circle Diameter"));
-                                        number(ui, &mut f.diameter, 54.0);
-                                        ui.label(unit);
-                                    });
-                                    ui.horizontal(|ui| {
-                                        ui.label(crate::i18n::tr("Tolerance"));
-                                        number(ui, &mut f.tolerance, 54.0);
-                                        ui.label(unit);
-                                    });
-                                });
-                            });
-                        });
-                    });
-                    ui.add_space(4.0);
-                    ui.checkbox(&mut f.associate, crate::i18n::tr("Associate with toolpath"));
-                });
+                kinds_column(ui, &mut f, unit);
                 // A separator here would stretch to the window's height and make it grow every frame.
                 ui.add_space(10.0);
-                ui.vertical(|ui| {
-                    bold(ui, crate::i18n::tr("Select vectors on ..."));
-                    ui.radio_value(&mut f.visible_layers, true, crate::i18n::tr("All visible layers"));
-                    ui.radio_value(&mut f.visible_layers, false, crate::i18n::tr("Selected layers only"));
-                    ui.add_enabled_ui(!f.visible_layers, |ui| {
-                        egui::ScrollArea::vertical().id_salt("selector_layers").max_height(180.0).show(ui, |ui| {
-                            for (i, name) in names.iter().enumerate() {
-                                let mut on = f.layers.contains(&i);
-                                if ui.checkbox(&mut on, name.as_str()).changed() {
-                                    if on {
-                                        f.layers.push(i);
-                                    } else {
-                                        f.layers.retain(|l| *l != i);
-                                    }
-                                }
-                            }
-                        });
-                    });
-                });
+                layers_column(ui, &mut f, &names);
             });
             ui.separator();
             ui.vertical_centered(|ui| {
@@ -158,4 +110,62 @@ impl App {
             self.tp_list.selector_dialog = Some(f);
         }
     }
+}
+
+/// Which kinds of shapes the filter takes: open, closed, circles of a size.
+fn kinds_column(ui: &mut Ui, f: &mut VectorFilter, unit: &str) {
+    ui.vertical(|ui| {
+        ui.set_width(250.0);
+        bold(ui, crate::i18n::tr("Type of vectors to select ..."));
+        ui.checkbox(&mut f.open, crate::i18n::tr("Open Vectors"));
+        ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors ..."));
+        ui.add_enabled_ui(f.closed, |ui| {
+            ui.indent("closed", |ui| {
+                ui.radio_value(&mut f.only_circles, false, crate::i18n::tr("All Closed Vectors"));
+                ui.radio_value(&mut f.only_circles, true, crate::i18n::tr("Only Circles"));
+                ui.add_enabled_ui(f.only_circles, |ui| {
+                    ui.indent("circles", |ui| {
+                        ui.radio_value(&mut f.circle_match, 0, crate::i18n::tr("Select ALL Circles"));
+                        ui.radio_value(&mut f.circle_match, 1, crate::i18n::tr("Select Circles Matching Tool Diameter"));
+                        ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching ..."));
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::tr("Circle Diameter"));
+                            number(ui, &mut f.diameter, 54.0);
+                            ui.label(unit);
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::tr("Tolerance"));
+                            number(ui, &mut f.tolerance, 54.0);
+                            ui.label(unit);
+                        });
+                    });
+                });
+            });
+        });
+        ui.add_space(4.0);
+        ui.checkbox(&mut f.associate, crate::i18n::tr("Associate with toolpath"));
+    });
+}
+
+/// Which layers the filter looks on.
+fn layers_column(ui: &mut Ui, f: &mut VectorFilter, names: &[String]) {
+    ui.vertical(|ui| {
+        bold(ui, crate::i18n::tr("Select vectors on ..."));
+        ui.radio_value(&mut f.visible_layers, true, crate::i18n::tr("All visible layers"));
+        ui.radio_value(&mut f.visible_layers, false, crate::i18n::tr("Selected layers only"));
+        ui.add_enabled_ui(!f.visible_layers, |ui| {
+            egui::ScrollArea::vertical().id_salt("selector_layers").max_height(180.0).show(ui, |ui| {
+                for (i, name) in names.iter().enumerate() {
+                    let mut on = f.layers.contains(&i);
+                    if ui.checkbox(&mut on, name.as_str()).changed() {
+                        if on {
+                            f.layers.push(i);
+                        } else {
+                            f.layers.retain(|l| *l != i);
+                        }
+                    }
+                }
+            });
+        });
+    });
 }

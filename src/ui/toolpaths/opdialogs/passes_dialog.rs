@@ -72,101 +72,13 @@ impl App {
             ui.separator();
             ui.horizontal_top(|ui| {
                 pass_bar(ui, &mut d, start, total);
-                egui::ScrollArea::vertical().id_salt("pass_list").max_height(170.0).min_scrolled_width(62.0).show(ui, |ui| {
-                    ui.set_width(62.0);
-                    ui.vertical(|ui| {
-                        for i in 0..d.list.len() {
-                            if ui.selectable_label(d.selected == i, toolpath::trim(d.list[i])).clicked() {
-                                d.selected = i;
-                                d.depth = d.list[i];
-                            }
-                        }
-                    });
-                });
-                ui.vertical(|ui| {
-                    ui.label(
-                        RichText::new(crate::i18n::tr(
-                            "Double click the bar to add or remove a pass. Click it, or the list, to choose one.",
-                        ))
-                        .size(11.5)
-                        .color(theme::MUTED()),
-                    );
-                    ui.horizontal(|ui| {
-                        ui.label(tf!("Pass {}", d.selected + 1));
-                        ui.label(crate::i18n::tr("Depth:"));
-                        number(ui, &mut d.depth, 54.0);
-                        ui.label(unit);
-                    });
-                    let before = if d.selected == 0 { start } else { d.list[d.selected - 1] };
-                    ui.label(tf!("From previous: {} {unit}", toolpath::trim((d.depth - before).max(0.0))));
-                    ui.horizontal(|ui| {
-                        // The full depth is the job of the form, so the last pass stays.
-                        if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Delete"))).clicked() {
-                            d.list.remove(d.selected);
-                            d.selected = d.selected.min(d.list.len() - 1);
-                            d.depth = d.list[d.selected];
-                        }
-                        if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Apply Depth"))).clicked() {
-                            let value = d.depth;
-                            d.list[d.selected] = value;
-                            tidy_passes(&mut d.list, start, total);
-                            d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
-                            d.depth = d.list[d.selected];
-                        }
-                    });
-                    if ui.button(crate::i18n::tr("Clear All Passes")).clicked() {
-                        d.list = vec![total];
-                        d.selected = 0;
-                        d.depth = total;
-                    }
-                });
+                pass_list(ui, &mut d);
+                chosen_pass_fields(ui, &mut d, start, total, unit);
             });
             ui.separator();
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut d.last_on, crate::i18n::tr("Set Last Pass Thickness"));
-                ui.add_enabled_ui(d.last_on, |ui| {
-                    number(ui, &mut d.last_thickness, 50.0);
-                    ui.label(unit);
-                    if ui.button(crate::i18n::tr("Apply Thickness")).clicked() && d.last_thickness > 0.0 && d.last_thickness < total - start
-                    {
-                        d.list =
-                            toolpath::passes_with_last(total - start, tool_pass, d.last_thickness).into_iter().map(|v| start + v).collect();
-                        d.selected = 0;
-                        d.depth = d.list[0];
-                    }
-                });
-            });
+            last_pass_row(ui, &mut d, [start, total, tool_pass], unit);
             ui.separator();
-            bold(ui, crate::i18n::tr("Fill the list"));
-            let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
-            ui.label(
-                RichText::new(tf!("From the tool's pass depth of {} {unit}: {} passes", toolpath::trim(tool_pass), by_depth.len()))
-                    .size(12.0),
-            );
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));
-                ui.add_space((ui.available_width() - 76.0).max(0.0));
-                if ui.button(crate::i18n::tr("Use Tool Depth")).clicked() {
-                    d.list = by_depth.clone();
-                    d.selected = 0;
-                    d.depth = d.list[0];
-                }
-            });
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr("Number of passes"));
-                crate::ui::count_box(ui, &mut d.count, 44.0);
-                ui.label(
-                    RichText::new(tf!("{} {unit} each", toolpath::trim((total - start) / d.count.max(1) as f64)))
-                        .size(12.0)
-                        .color(theme::MUTED()),
-                );
-                ui.add_space((ui.available_width() - 76.0).max(0.0));
-                if ui.button(crate::i18n::tr("Use Number")).clicked() {
-                    d.list = passes_by_count(start, total, d.count);
-                    d.selected = 0;
-                    d.depth = d.list[0];
-                }
-            });
+            fill_rows(ui, &mut d, [start, total, tool_pass], unit);
             ui.separator();
             ui.horizontal(|ui| {
                 if primary(ui, "OK", 74.0).clicked() {
@@ -178,6 +90,11 @@ impl App {
                 }
             });
         });
+        self.close_passes(close, d, [start, total, tool_pass]);
+    }
+
+    /// OK puts the list on the toolpath, Cancel drops it; otherwise the window stays for the next frame.
+    fn close_passes(&mut self, close: Option<bool>, d: PassesDialog, [start, total, tool_pass]: [f64; 3]) {
         match close {
             Some(keep) => {
                 if keep {
@@ -226,4 +143,105 @@ fn pass_bar(ui: &mut Ui, d: &mut PassesDialog, start: f64, total: f64) {
         d.selected = nearest;
         d.depth = d.list[nearest];
     }
+}
+
+/// The passes as a list of depths, one chosen.
+fn pass_list(ui: &mut Ui, d: &mut PassesDialog) {
+    egui::ScrollArea::vertical().id_salt("pass_list").max_height(170.0).min_scrolled_width(62.0).show(ui, |ui| {
+        ui.set_width(62.0);
+        ui.vertical(|ui| {
+            for i in 0..d.list.len() {
+                if ui.selectable_label(d.selected == i, toolpath::trim(d.list[i])).clicked() {
+                    d.selected = i;
+                    d.depth = d.list[i];
+                }
+            }
+        });
+    });
+}
+
+/// The pass chosen: its depth, and the buttons that change or remove it.
+fn chosen_pass_fields(ui: &mut Ui, d: &mut PassesDialog, start: f64, total: f64, unit: &str) {
+    ui.vertical(|ui| {
+        ui.label(
+            RichText::new(crate::i18n::tr("Double click the bar to add or remove a pass. Click it, or the list, to choose one."))
+                .size(11.5)
+                .color(theme::MUTED()),
+        );
+        ui.horizontal(|ui| {
+            ui.label(tf!("Pass {}", d.selected + 1));
+            ui.label(crate::i18n::tr("Depth:"));
+            number(ui, &mut d.depth, 54.0);
+            ui.label(unit);
+        });
+        let before = if d.selected == 0 { start } else { d.list[d.selected - 1] };
+        ui.label(tf!("From previous: {} {unit}", toolpath::trim((d.depth - before).max(0.0))));
+        ui.horizontal(|ui| {
+            // The full depth is the job of the form, so the last pass stays.
+            if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Delete"))).clicked() {
+                d.list.remove(d.selected);
+                d.selected = d.selected.min(d.list.len() - 1);
+                d.depth = d.list[d.selected];
+            }
+            if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Apply Depth"))).clicked() {
+                let value = d.depth;
+                d.list[d.selected] = value;
+                tidy_passes(&mut d.list, start, total);
+                d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
+                d.depth = d.list[d.selected];
+            }
+        });
+        if ui.button(crate::i18n::tr("Clear All Passes")).clicked() {
+            d.list = vec![total];
+            d.selected = 0;
+            d.depth = total;
+        }
+    });
+}
+
+/// A last pass of a set thickness.
+fn last_pass_row(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [f64; 3], unit: &str) {
+    ui.horizontal(|ui| {
+        ui.checkbox(&mut d.last_on, crate::i18n::tr("Set Last Pass Thickness"));
+        ui.add_enabled_ui(d.last_on, |ui| {
+            number(ui, &mut d.last_thickness, 50.0);
+            ui.label(unit);
+            if ui.button(crate::i18n::tr("Apply Thickness")).clicked() && d.last_thickness > 0.0 && d.last_thickness < total - start {
+                d.list = toolpath::passes_with_last(total - start, tool_pass, d.last_thickness).into_iter().map(|v| start + v).collect();
+                d.selected = 0;
+                d.depth = d.list[0];
+            }
+        });
+    });
+}
+
+/// The list filled again: from the tool's pass depth, or as a number of equal passes.
+fn fill_rows(ui: &mut Ui, d: &mut PassesDialog, [start, total, tool_pass]: [f64; 3], unit: &str) {
+    bold(ui, crate::i18n::tr("Fill the list"));
+    let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
+    ui.label(
+        RichText::new(tf!("From the tool's pass depth of {} {unit}: {} passes", toolpath::trim(tool_pass), by_depth.len())).size(12.0),
+    );
+    ui.horizontal(|ui| {
+        ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));
+        ui.add_space((ui.available_width() - 76.0).max(0.0));
+        if ui.button(crate::i18n::tr("Use Tool Depth")).clicked() {
+            d.list = by_depth.clone();
+            d.selected = 0;
+            d.depth = d.list[0];
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label(crate::i18n::tr("Number of passes"));
+        crate::ui::count_box(ui, &mut d.count, 44.0);
+        ui.label(
+            RichText::new(tf!("{} {unit} each", toolpath::trim((total - start) / d.count.max(1) as f64))).size(12.0).color(theme::MUTED()),
+        );
+        ui.add_space((ui.available_width() - 76.0).max(0.0));
+        if ui.button(crate::i18n::tr("Use Number")).clicked() {
+            d.list = passes_by_count(start, total, d.count);
+            d.selected = 0;
+            d.depth = d.list[0];
+        }
+    });
 }
