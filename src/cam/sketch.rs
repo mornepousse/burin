@@ -73,7 +73,7 @@ pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
 }
 
 fn length(run: &Run) -> f64 {
-    run.windows(2).map(|w| (w[1].0[0] - w[0].0[0]).hypot(w[1].0[1] - w[0].0[1])).sum()
+    crate::geom::length_through(run.iter().map(|p| p.0))
 }
 
 /// Shades small enough to look for strokes in quickly.

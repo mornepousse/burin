@@ -172,7 +172,19 @@ pub fn bbox<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Option<(P, P)> {
 
 /// The length of a line through the points, in order.
 pub fn polyline_length(pts: &[P]) -> f64 {
-    pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum()
+    length_through(pts.iter().copied())
+}
+
+/// The same for points that come one at a time, out of a list that holds more than points.
+pub fn length_through(pts: impl IntoIterator<Item = P>) -> f64 {
+    let mut pts = pts.into_iter().fuse();
+    let mut from = pts.next().unwrap_or_default();
+    pts.map(|to| {
+        let piece = (to[0] - from[0]).hypot(to[1] - from[1]);
+        from = to;
+        piece
+    })
+    .sum()
 }
 
 pub fn dist2_seg(p: P, a: P, b: P) -> f64 {
@@ -879,6 +891,13 @@ mod tests {
         let long_last: Vec<P> = long_first.iter().rev().copied().collect();
         assert_eq!(polyline_length(&long_first), 1e16);
         assert_eq!(polyline_length(&long_last), 1e16 + 2.0);
+        // Point by point it is the same sum, to the last bit, as adding the pieces of the list.
+        let wavy: Vec<P> = (0..200).map(|k| [k as f64 * 0.37, (k as f64 * 0.9).sin() * 3.1]).collect();
+        for pts in [&[][..], &[[3.0, 4.0]][..], &long_first[..], &long_last[..], &wavy[..]] {
+            let pieces: f64 = pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+            assert_eq!(polyline_length(pts).to_bits(), pieces.to_bits());
+            assert_eq!(length_through(pts.iter().map(|p| (*p, 0.5)).map(|p| p.0)).to_bits(), pieces.to_bits());
+        }
     }
 
     #[test]
