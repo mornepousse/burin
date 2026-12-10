@@ -142,15 +142,15 @@ impl App {
     }
 
     /// The same strip in Machining, for the toolpath panel that sits on the left there: the list,
-    /// the preview and saving machine files.
+    /// the preview, the CNC machines and saving machine files.
     fn machining_rail(&mut self, ui: &mut Ui) {
         egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(Frame::new().fill(CHROME())).show(ui, |ui| {
             let whole = ui.max_rect();
             let specs = [
                 (0, Icon::TpPocket, crate::i18n::tr("Toolpath list"), theme::HUE_AMBER()),
                 (1, Icon::Preview, crate::i18n::tr("Toolpath preview"), theme::HUE_BLUE()),
-                (2, Icon::SaveTp, crate::i18n::tr("Machine files"), theme::HUE_GREEN()),
                 (3, Icon::Machine, crate::i18n::tr("CNC machines"), theme::HUE_VIOLET()),
+                (2, Icon::SaveTp, crate::i18n::tr("Machine files"), theme::HUE_GREEN()),
             ];
             let showing = match self.right {
                 RightMode::Preview => 1,

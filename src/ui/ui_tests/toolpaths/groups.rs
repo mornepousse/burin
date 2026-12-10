@@ -201,7 +201,7 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     let below = h.get_by_label("Drill").rect().center() + vec2(0.0, 60.0);
     drag(&mut h, from, below);
     assert_eq!(names(&h)[2], ("Holes".into(), None));
-    // The constraints' button, with the sketch tools of the drawing panel.
+    // The constraints' button, above the drawing.
     h.state_mut().persona = crate::ui::app::Persona::Design;
     h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();

@@ -51,6 +51,11 @@ scripts, gothic and decorative. The list of fonts has a "Single line" button tha
 each name drawn in its font. French accents, œ, « », € and ° work in all of them, the two old ones
 included.
 
+**The window.**
+- The drawing's constraints and dimensions are shown or hidden from the bar above the drawing, beside the shapes and
+  the toolpaths.
+- In Machining, the CNC machines come before the machine files in the strip of icons.
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**

@@ -167,19 +167,6 @@ impl App {
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
-                // Showing the rules on the drawing, on or off.
-                let shown = self.rules.shown;
-                if icon_button(
-                    ui,
-                    if shown { Icon::Eye } else { Icon::EyeOff },
-                    crate::i18n::tr("Show the drawing constraints"),
-                    true,
-                    shown,
-                )
-                .clicked()
-                {
-                    self.rules.shown = !shown;
-                }
             });
             icon_row(ui, |ui| {
                 let vars_open = self.variables_form.is_some();

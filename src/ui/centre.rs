@@ -7,6 +7,8 @@ use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, Ui};
 
 /// Space between two tiled views, in points.
 const TILE_GAP: f32 = 4.0;
+/// The room the two buttons of a two-sided job take after the view tools, in points.
+const SIDE_BUTTONS_W: f32 = 7.0 + 2.0 * 27.0;
 
 impl App {
     pub(super) fn centre(&mut self, ui: &mut Ui) {
@@ -165,7 +167,7 @@ impl App {
     }
 
     /// The view toolbar: each tool's icon, its hint, whether it can be used and is on, and the room it takes.
-    fn view_tool_items(&self) -> [(Icon, &'static str, bool, bool, f32); 14] {
+    fn view_tool_items(&self) -> [(Icon, &'static str, bool, bool, f32); 15] {
         let view3d = self.view3d;
         [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.view2d.snap, 27.0),
@@ -177,7 +179,8 @@ impl App {
             (Icon::ZoomFit, crate::i18n::tr("Zoom to job"), true, false, 27.0),
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
             (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.shown.vectors, 27.0),
-            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 34.0),
+            (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 27.0),
+            (Icon::Constraint, crate::i18n::tr("Show the drawing constraints"), true, self.rules.shown, 34.0),
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
             (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
@@ -203,14 +206,16 @@ impl App {
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
         // the panel on the right.
         let wanted: f32 = items.iter().map(|i| i.4).sum();
-        let start = if two_rows { start } else { start.min(top.right() - 8.0 - wanted).max(layer_at.x + 138.0) };
-        let room = top.right() - 8.0 - start;
+        // A two-sided job's buttons come after them, on the same row.
+        let right = top.right() - 8.0 - if self.doc.job.two_sided && !two_rows { SIDE_BUTTONS_W } else { 0.0 };
+        let start = if two_rows { start } else { start.min(right - wanted).max(layer_at.x + 138.0) };
+        let room = right - start;
         let squeeze = if wanted > room { room / wanted } else { 1.0 };
         let mut x = start;
         // The view's own tools in blue, apart from the drawing and machining ones.
         icons::set_tint(Some(theme::HUE_BLUE()));
         for (i, (icon, tip, enabled, active, step)) in items.into_iter().enumerate() {
-            let step = (step * squeeze).max(21.0);
+            let step = (step * squeeze).max(18.0);
             let rect = Rect::from_min_size(pos2(x, tools_y), vec2(step.min(24.0), 24.0));
             let resp = ui
                 .interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() })
@@ -254,6 +259,7 @@ impl App {
             }
             Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
             Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
+            Icon::Constraint => self.rules.shown = !self.rules.shown,
             Icon::ShowModel => {
                 self.view3d = true;
                 self.carve.sim = None;
@@ -269,8 +275,8 @@ impl App {
     /// The two buttons of a two-sided job, after the view tools.
     fn side_buttons(&mut self, ui: &mut Ui, top: Rect, two_rows: bool, x: f32, tools_y: f32) {
         // When they don't fit after the tools, they go at the end of the row above.
-        let (mut x, tools_y) = if x + 7.0 + 2.0 * 27.0 > top.right() - 4.0 && two_rows {
-            (top.right() - 7.0 - 2.0 * 27.0 - 4.0, top.top() + 4.0)
+        let (mut x, tools_y) = if x + SIDE_BUTTONS_W > top.right() - 4.0 && two_rows {
+            (top.right() - SIDE_BUTTONS_W - 4.0, top.top() + 4.0)
         } else {
             (x, tools_y)
         };

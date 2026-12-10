@@ -326,3 +326,41 @@ fn lists_are_as_tall_as_the_window_allows() {
     let tall = h.ctx.global_style().spacing.combo_height;
     assert!((300.0..=360.0).contains(&tall), "{tall}");
 }
+
+/// The person's order for the strip of icons in Machining: the machines come before their files.
+#[test]
+fn the_machines_come_before_the_machine_files_in_the_strip() {
+    let mut h = harness();
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
+    click(&mut h, "Start a new project");
+    h.state_mut().set_persona(crate::ui::app::Persona::Machining);
+    h.run();
+    h.state_mut().set_persona(crate::ui::app::Persona::Machining);
+    h.run();
+    let down = |h: &Harness<'static, App>, label: &str| h.get_by_label(label).rect().top();
+    let tops = ["Toolpath list", "Toolpath preview", "CNC machines", "Machine files"].map(|l| down(&h, l));
+    assert!(tops.is_sorted(), "{tops:?}");
+    click(&mut h, "Machine files");
+    assert!(matches!(h.state().right, RightMode::Save));
+    h.get_by_label("Toolpath list");
+    let machines = h.get_all_by_label("CNC machines").next().unwrap().rect().center();
+    click_at(&mut h, machines);
+    assert!(matches!(h.state().right, RightMode::Machines));
+}
+
+/// Showing the rules and dimensions is with the other things shown, above the drawing, and no
+/// longer among the drawing tools.
+#[test]
+fn the_rules_are_shown_or_hidden_from_the_bar_above_the_drawing() {
+    let mut h = job_with_square([5.0, 5.0]);
+    let toggle = h.get_by_label("Show the drawing constraints").rect();
+    let beside = h.get_by_label("Show toolpaths").rect();
+    assert!(toggle.left() >= beside.right() - 1.0 && toggle.left() - beside.right() < 20.0, "{beside:?} then {toggle:?}");
+    assert_eq!(toggle.center().y, beside.center().y);
+    assert!(h.state().rules.shown);
+    click(&mut h, "Show the drawing constraints");
+    assert!(!h.state().rules.shown);
+    click(&mut h, "What's shown");
+    click(&mut h, "Dimensions and rules");
+    assert!(h.state().rules.shown);
+}
