@@ -810,6 +810,7 @@ impl App {
         if let Some((surface, top)) = surface_from(&second) {
             other.paths = outline_of(&second);
             other.surface = Some(surface);
+            other.file = None;
             other.height = top;
             other.base = 0.0;
             other.profile = Profile::Flat;
@@ -897,6 +898,7 @@ impl App {
         match surface_from(grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
+                c.file = None;
                 c.height = top;
                 c.base = 0.0;
                 c.profile = Profile::Flat;

@@ -112,6 +112,7 @@ impl App {
                 c.paths = crate::modeltools::outline_of(&grid);
                 (c.surface, c.height, c.base, c.shaping) = (Some(surface), top, 0.0, None);
                 c.profile = crate::relief::Profile::Flat;
+                c.file = None;
             }
             None => {
                 r.made = None;

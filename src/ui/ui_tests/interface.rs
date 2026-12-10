@@ -227,6 +227,7 @@ fn french_wordings_stay_inside_their_panels() {
     for state in [
         "smooth",
         "replacebelow",
+        "modelimport",
         "modeltrim",
         "textfit",
         "fonts",

@@ -175,6 +175,20 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.model_tools.smooth = Some(modeltools::SmoothForm::default());
             app.view3d = false;
         }
+        "modelimport" => {
+            app.new_file();
+            // Two steps of stairs, the second apart from the first.
+            let step = |x: f64, high: f64| relief::Component {
+                paths: vec![geom::Path::closed(geom::rect([x, 5.0], 3.0, 6.0, 0.0))],
+                height: high,
+                ..Default::default()
+            };
+            let grid = relief::compose(&[step(2.5, 0.5), step(7.0, 1.0)], 10.0, 10.0, 10_000)
+                .unwrap_or_else(|| relief::Grid::new(1.0, 1.0, 4, 0.0));
+            if let Err(why) = app.open_model_bytes("escalier.stl".into(), &export::stl_bytes(&grid, 20_000)) {
+                app.message = Some(why);
+            }
+        }
         "replacebelow" => {
             app.load_sample();
             app.selected_comp = Some(0);

@@ -28,6 +28,8 @@ pub mod layers;
 pub mod levels;
 #[path = "cam/machinelist.rs"]
 pub mod machinelist;
+#[path = "import/mesh.rs"]
+pub mod mesh;
 #[path = "import/pcbin.rs"]
 pub mod pcbin;
 #[path = "import/pdfin.rs"]

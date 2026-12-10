@@ -389,6 +389,7 @@ impl App {
         match crate::modeltools::surface_from(&s.grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
+                c.file = None;
                 c.height = top;
                 c.profile = Profile::Flat;
                 c.shaping = None;

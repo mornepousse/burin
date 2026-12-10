@@ -56,6 +56,7 @@ fn mirror_component(c: &mut Component, across: bool, size: f64) {
         let (w, h) = (map.w, map.h);
         let tall = map.width * h as f64 / w as f64;
         map.at[k] = size - map.at[k] - if across { map.width } else { tall };
+        c.file = None;
         let from = |x: usize, y: usize| if across { y * w + (w - 1 - x) } else { (h - 1 - y) * w + x };
         map.data = Arc::new((0..w * h).map(|i| map.data[from(i % w, i / w)]).collect());
     }

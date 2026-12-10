@@ -770,7 +770,7 @@ impl App {
                 if entry(ui, "Import Bitmap / Trace...", true, None) {
                     self.start_trace();
                 }
-                if entry(ui, "Import 3D Model (STL)...", true, None) {
+                if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
                     self.dialog_import_model();
                 }
                 if entry(ui, "3D Relief from Picture...", true, None) {

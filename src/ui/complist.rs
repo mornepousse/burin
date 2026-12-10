@@ -21,6 +21,8 @@ enum Wanted {
     Edit(usize),
     Copy(usize),
     Below(usize),
+    /// Its file read again.
+    Reread(usize),
     /// Copied to the other face of a two-sided job.
     OtherFace(usize),
     /// On the face worked on only, or on both.
@@ -135,6 +137,7 @@ impl App {
             Some(Wanted::Copy(i)) => self.copy_component(i),
             Some(Wanted::OtherFace(i)) => self.copy_component_to_other_face(i),
             Some(Wanted::Face(i, only)) => self.put_component_on_face(i, only),
+            Some(Wanted::Reread(i)) => self.read_model_again(i),
             Some(Wanted::Below(i)) => {
                 self.selected_comp = Some(i);
                 self.open_replace_below();
@@ -163,6 +166,7 @@ impl App {
             return;
         }
         let chosen = self.selected_comp == Some(i);
+        let from_file = self.doc.components[i].file.is_some() && !crate::platform::WEB;
         let (two, here) = (self.doc.job.two_sided, self.doc.components[i].face.is_some());
         let row = ui
             .horizontal(|ui| {
@@ -191,6 +195,9 @@ impl App {
                         if pictured_row(ui, icon, label, String::new(), true) {
                             *wanted = Some(wish);
                         }
+                    }
+                    if from_file && pictured_row(ui, Icon::Recalc, tr("Read its file again"), String::new(), true) {
+                        *wanted = Some(Wanted::Reread(i));
                     }
                     if two {
                         ui.separator();

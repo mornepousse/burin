@@ -149,7 +149,7 @@ impl App {
             "svg" | "dxf" | "pdf" | "ai" | "eps" => self.import_drawing(&path),
             other if crate::pcbin::is_board_file(&format!("x.{other}")) => self.import_drawing(&path),
             crate::modeltools::CLIP3D_EXTENSION => self.import_3d_clipart(&path),
-            "stl" => self.open_model_file(&path),
+            "stl" | "obj" => self.open_model_file(&path),
             "png" | "jpg" | "jpeg" | "bmp" => match crate::bitmap::Image::load(&path) {
                 // Tracing has its bitmap in the drawing; otherwise a picture becomes a relief.
                 Ok(_) if matches!(self.left, LeftForm::Trace(_)) => self.import_bitmap(&path),
