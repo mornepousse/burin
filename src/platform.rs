@@ -279,19 +279,13 @@ pub fn picked() -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// Reads a file dropped on the page and keeps it, to arrive through `picked`. Only for the web version:
-/// on a computer a dropped file is already on disk.
-pub fn keep_dropped(file: std::sync::Arc<dyn egui::DroppedFile + Send + Sync>) {
+/// Keeps a file dropped on the page, read by the program, to arrive through `picked`. Only for the
+/// web version: on a computer a dropped file is already on disk.
+pub fn keep_dropped(name: &str, bytes: Vec<u8>) {
     #[cfg(target_arch = "wasm32")]
-    wasm_bindgen_futures::spawn_local(async move {
-        let name = file.path().file_name().map_or("dropped".into(), |n| n.to_string_lossy().to_string());
-        if let Ok(bytes) = file.bytes_async().await {
-            let path = web::keep(&name, bytes);
-            web::arrived(path);
-        }
-    });
+    web::arrived(web::keep(name, bytes));
     #[cfg(not(target_arch = "wasm32"))]
-    let _ = file;
+    let _ = (name, bytes);
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -473,16 +467,17 @@ mod web {
 }
 
 /// Asks for a new frame when something arrives from outside, such as a file picked in the browser.
-static WAKE: std::sync::Mutex<Option<egui::Context>> = std::sync::Mutex::new(None);
+/// The program says how: the core knows nothing of the window.
+static WAKE: std::sync::Mutex<Option<Box<dyn Fn() + Send + Sync>>> = std::sync::Mutex::new(None);
 
-#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
-pub fn set_waker(ctx: &egui::Context) {
-    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ctx.clone());
+pub fn set_waker(wake: impl Fn() + Send + Sync + 'static) {
+    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(wake));
 }
 
-#[allow(dead_code)]
+// Only the web version has anything arriving from outside.
+#[cfg(target_arch = "wasm32")]
 fn wake() {
-    if let Some(ctx) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
-        ctx.request_repaint();
+    if let Some(wake) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        wake();
     }
 }

@@ -69,7 +69,13 @@ impl App {
         let Some(file) = dropped else { return };
         if crate::platform::WEB {
             // Read by the browser in a moment; it comes back through `picked`.
-            crate::platform::keep_dropped(file);
+            #[cfg(target_arch = "wasm32")]
+            wasm_bindgen_futures::spawn_local(async move {
+                let name = file.path().file_name().map_or("dropped".into(), |n| n.to_string_lossy().to_string());
+                if let Ok(bytes) = file.bytes_async().await {
+                    crate::platform::keep_dropped(&name, bytes);
+                }
+            });
             return;
         }
         let path = file.path().to_path_buf();

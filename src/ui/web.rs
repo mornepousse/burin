@@ -43,7 +43,8 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                 Box::new(|cc| {
                     crate::theme::load_look();
                     ui::setup_style(&cc.egui_ctx);
-                    platform::set_waker(&cc.egui_ctx);
+                    let ctx = cc.egui_ctx.clone();
+                    platform::set_waker(move || ctx.request_repaint());
                     let mut app = App::default();
                     // Nothing can run beside the page, and nothing is kept on disk.
                     app.surface.in_background = false;
