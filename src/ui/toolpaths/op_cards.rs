@@ -312,7 +312,7 @@ pub(super) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
             op.thread_inside = k == 0;
         }
         labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
-        let mut depth = crate::cam::toolpath::thread_depth(op);
+        let mut depth = toolpath::thread_depth(op);
         if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
             op.thread_depth = depth.max(0.0);
         }
@@ -478,6 +478,19 @@ pub(super) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     }
 }
 
+fn profile_combo(ui: &mut Ui, value: &mut ProfilePass, salt: &str) {
+    let name = |p: ProfilePass| match p {
+        ProfilePass::Last => crate::i18n::tr("Last"),
+        ProfilePass::First => crate::i18n::tr("First"),
+        ProfilePass::None => crate::i18n::tr("No Profile Pass"),
+    };
+    egui::ComboBox::from_id_salt(salt).selected_text(name(*value)).width(120.0).show_ui(ui, |ui| {
+        for p in [ProfilePass::Last, ProfilePass::First, ProfilePass::None] {
+            ui.selectable_value(value, p, name(p));
+        }
+    });
+}
+
 /// The picture of each kind of toolpath, in the forms and in the list.
 pub(crate) fn op_icon(kind: OpKind) -> Icon {
     match kind {
@@ -499,7 +512,7 @@ pub(crate) fn op_icon(kind: OpKind) -> Icon {
 }
 
 /// The feed and plunge rates of a tool, per minute or per second as chosen.
-pub(super) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
+pub(super) fn rate_fields(ui: &mut Ui, tool: &mut toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Rates in"));
         ui.radio_value(&mut tool.per_second, false, format!("{unit}/min"));
@@ -512,17 +525,4 @@ pub(super) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, un
             *value = shown * k;
         }
     }
-}
-
-fn profile_combo(ui: &mut Ui, value: &mut ProfilePass, salt: &str) {
-    let name = |p: ProfilePass| match p {
-        ProfilePass::Last => crate::i18n::tr("Last"),
-        ProfilePass::First => crate::i18n::tr("First"),
-        ProfilePass::None => crate::i18n::tr("No Profile Pass"),
-    };
-    egui::ComboBox::from_id_salt(salt).selected_text(name(*value)).width(120.0).show_ui(ui, |ui| {
-        for p in [ProfilePass::Last, ProfilePass::First, ProfilePass::None] {
-            ui.selectable_value(value, p, name(p));
-        }
-    });
 }

@@ -114,7 +114,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 6.0;
                     // Burin's own head: what kind of cut, small, then its name as the title.
                     ui.horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), egui::Sense::hover());
+                        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
                         crate::ui::icons::paint(ui.painter(), r, op_icon(op.kind), true);
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 1.0;
@@ -673,7 +673,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             if op.kind != OpKind::Moulding {
                 ui.horizontal_wrapped(|ui| {
-                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
+                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
                     ui.label(tf!("Shapes: {} selected", self.selected.len()));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
@@ -766,14 +766,14 @@ impl App {
 /// The tool in a small rounded box of its own, with buttons to change it or adjust it there.
 fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
     let mut result = (false, false);
-    crate::ui::icon_caps(ui, crate::ui::icons::Icon::Tools, crate::i18n::tr("Tool"));
+    crate::ui::icon_caps(ui, Icon::Tools, crate::i18n::tr("Tool"));
     egui::Frame::new().fill(theme::INPUT()).corner_radius(8).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.add(egui::Label::new(RichText::new(tool.label()).strong()).truncate());
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            result.0 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Tools, crate::i18n::tr("Change...")).clicked();
-            result.1 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Edit, crate::i18n::tr("Adjust")).clicked();
+            result.0 = crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Change...")).clicked();
+            result.1 = crate::ui::worded_button(ui, true, Icon::Edit, crate::i18n::tr("Adjust")).clicked();
         });
     });
     result

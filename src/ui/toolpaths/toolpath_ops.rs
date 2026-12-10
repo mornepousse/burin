@@ -2,10 +2,11 @@
 
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::Path;
-use crate::model3d::relief::{self};
+use crate::model3d::relief;
 use crate::ui::app::*;
 use std::sync::Arc;
 
+/// The colours new toolpaths take in turn in the 2D view, each as red, green, blue from 0 to 255.
 pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
 
 impl App {
@@ -415,7 +416,7 @@ impl App {
         if let Some((from, cut)) = self.resume.from {
             let started = self.doc.toolpaths.get(from).map(|t| {
                 let mut t = t.clone();
-                t.moves = std::sync::Arc::new(toolpath::moves_from_cut(&t.moves, cut, self.doc.machine_on_job(), t.op.tool.metric));
+                t.moves = Arc::new(toolpath::moves_from_cut(&t.moves, cut, self.doc.machine_on_job(), t.op.tool.metric));
                 t.kept_steps = None;
                 t
             });

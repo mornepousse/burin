@@ -207,7 +207,7 @@ impl App {
         let (l, r) = (room.left(), room.right());
         if board > 0.0 {
             // The spoil board: MDF brown with hatching, so it reads on both the dark and light grounds.
-            let sb = egui::Rect::from_min_max(pos2(l, y(0.0)), pos2(r, y(-board)));
+            let sb = Rect::from_min_max(pos2(l, y(0.0)), pos2(r, y(-board)));
             let edge = egui::Color32::from_rgb(70, 42, 20);
             p.rect_filled(sb, 1.0, egui::Color32::from_rgb(168, 118, 72));
             let hatch = p.with_clip_rect(sb);
@@ -229,7 +229,7 @@ impl App {
             );
         }
         p.rect(
-            egui::Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))),
+            Rect::from_min_max(pos2(l, y(t)), pos2(r, y(0.0))),
             1.0,
             egui::Color32::from_rgb(255, 180, 0),
             egui::Stroke::new(1.0, egui::Color32::from_rgb(90, 28, 0)),

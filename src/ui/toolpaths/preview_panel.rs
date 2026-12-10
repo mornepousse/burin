@@ -22,7 +22,7 @@ impl App {
             preview_notes(ui, &self.surface);
             // How the carving looks.
             ui.add_space(4.0);
-            icon_caps(ui, Icon::Eye, crate::i18n::tr("Look"));
+            icon_caps(ui, Icon::Eye, tr("Look"));
             ui.horizontal(|ui| {
                 self.look_choice(ui, true);
             });
@@ -33,7 +33,7 @@ impl App {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.add_space((ui.available_width() - 80.0).max(0.0));
-                if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                if wide(ui, tr("Close"), 74.0).clicked() {
                     self.right = RightMode::List;
                 }
             });
@@ -81,14 +81,14 @@ impl App {
         if scope == 3 && !two {
             scope = 2;
         }
-        icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Carve"));
+        icon_caps(ui, Icon::TpPocket, tr("Carve"));
         let mut options = vec![
-            (Some(Pic::Icon(Icon::TpProfile)), crate::i18n::tr("Selected")),
-            (Some(Pic::Icon(Icon::Eye)), crate::i18n::tr("Visible")),
-            (Some(Pic::Icon(Icon::SelectAll)), crate::i18n::tr("All")),
+            (Some(Pic::Icon(Icon::TpProfile)), tr("Selected")),
+            (Some(Pic::Icon(Icon::Eye)), tr("Visible")),
+            (Some(Pic::Icon(Icon::SelectAll)), tr("All")),
         ];
         if two {
-            options.push((Some(Pic::TwoFaces), crate::i18n::tr("Both faces")));
+            options.push((Some(Pic::TwoFaces), tr("Both faces")));
         }
         if let Some(k) = pictured_pills(ui, &options, scope) {
             scope = k;
@@ -105,11 +105,11 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 for (icon, tip) in [
-                    (Icon::Rewind, crate::i18n::tr("Back to start")),
-                    (Icon::Play, crate::i18n::tr("Play")),
-                    (Icon::Pause, crate::i18n::tr("Pause")),
-                    (Icon::Step, crate::i18n::tr("Step")),
-                    (Icon::End, crate::i18n::tr("Go to end")),
+                    (Icon::Rewind, tr("Back to start")),
+                    (Icon::Play, tr("Play")),
+                    (Icon::Pause, tr("Pause")),
+                    (Icon::Step, tr("Step")),
+                    (Icon::End, tr("Go to end")),
                 ] {
                     let (rect, resp) = ui.allocate_exact_size(vec2(24.0, 22.0), if running { Sense::click() } else { Sense::hover() });
                     if resp.hovered() && running {
@@ -128,7 +128,7 @@ impl App {
                 w.inactive.bg_fill = LINE();
                 w.hovered.bg_fill = LINE();
                 w.active.bg_fill = LINE();
-                ui.add(egui::Slider::new(&mut self.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(crate::i18n::tr("Speed"));
+                ui.add(egui::Slider::new(&mut self.carve.speed, 0.0..=1.0).show_value(false)).on_hover_text(tr("Speed"));
             });
         });
     }
@@ -158,24 +158,24 @@ impl App {
         let has_sim = self.carve.sim.is_some();
         ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                if worded_button(ui, has_sim, Icon::JobSetup, crate::i18n::tr("Start over")).on_hover_text(crate::i18n::tr("Back to the uncut board")).clicked() {
+                if worded_button(ui, has_sim, Icon::JobSetup, tr("Start over")).on_hover_text(tr("Back to the uncut board")).clicked() {
                     self.reset_preview();
                 }
-                if worded_button(ui, has_sim, Icon::Undo, crate::i18n::tr("Undo last")).clicked() {
+                if worded_button(ui, has_sim, Icon::Undo, tr("Undo last")).clicked() {
                     self.undo_preview();
                 }
-                if worded_button(ui, true, Icon::Save, crate::i18n::tr("Save picture...")).clicked() {
-                    self.save_preview = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+                if worded_button(ui, true, Icon::Save, tr("Save picture...")).clicked() {
+                    self.save_preview = crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
                 }
-                if worded_button(ui, !self.doc.toolpaths.is_empty(), Icon::Export, crate::i18n::tr("Export pieces (STEP, STL)..."))
-                    .on_hover_text(crate::i18n::tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
+                if worded_button(ui, !self.doc.toolpaths.is_empty(), Icon::Export, tr("Export pieces (STEP, STL)..."))
+                    .on_hover_text(tr("Each part the toolpaths cut out, as a solid in millimetres, in a new folder of the name you give (STEP and STL), named after its piece in the drawing: its outline from the drawing, less its holes, pockets, drillings and grooves cut flat to their depth, as a CAD program models it. A name already taken gets a number, nothing is written over. V-carves and 3D are left out. Burin's own extra."))
                     .clicked()
                 {
                     self.export_carved_pieces();
                 }
                 // A web page can't start a program.
-                if !crate::platform::WEB && worded_button(ui, !self.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, crate::i18n::tr("Open in SolidCraft..."))
-                    .on_hover_text(crate::i18n::tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
+                if !crate::platform::WEB && worded_button(ui, !self.doc.toolpaths.is_empty() && self.solidcraft_job.is_none(), Icon::Export, tr("Open in SolidCraft..."))
+                    .on_hover_text(tr("The same parts as a SolidCraft design you can change: a thickness parameter and one per depth, each part a component with its outline sketched in lines, arcs and circles and extruded, its pockets, drillings and grooves sketched and cut down from the top. Change a parameter in SolidCraft and the parts follow. Opens in SolidCraft when it is on this computer. Burin's own extra."))
                     .clicked()
                 {
                     self.open_in_solidcraft();
@@ -185,7 +185,7 @@ impl App {
 
     /// What the cut areas are coloured with: the board, one colour, or the toolpath's own.
     fn cut_areas(&mut self, ui: &mut Ui) {
-        ui.label(RichText::new(crate::i18n::tr("Cut areas")).size(12.0).color(MUTED()));
+        ui.label(RichText::new(tr("Cut areas")).size(12.0).color(MUTED()));
         let chosen = match self.carve.machined {
             Machined::Material => 0,
             Machined::Global => 1,
@@ -194,9 +194,9 @@ impl App {
         if let Some(k) = pictured_pills(
             ui,
             &[
-                (Some(Pic::CutBoard), crate::i18n::tr("as the board")),
-                (Some(Pic::CutOneColour), crate::i18n::tr("one colour")),
-                (Some(Pic::CutByToolpath), crate::i18n::tr("by toolpath")),
+                (Some(Pic::CutBoard), tr("as the board")),
+                (Some(Pic::CutOneColour), tr("one colour")),
+                (Some(Pic::CutByToolpath), tr("by toolpath")),
             ],
             chosen,
         ) {
@@ -206,7 +206,7 @@ impl App {
             Machined::Global => {
                 ui.horizontal(|ui| {
                     ui.color_edit_button_srgb(&mut self.carve.fill);
-                    if ui.small_button(crate::i18n::tr("Give it to every toolpath")).clicked() {
+                    if ui.small_button(tr("Give it to every toolpath")).clicked() {
                         for t in &mut self.doc.toolpaths {
                             t.color = self.carve.fill;
                         }
@@ -221,7 +221,7 @@ impl App {
                             tp.color = chosen;
                         }
                     }
-                    ui.label(RichText::new(crate::i18n::tr("the selected toolpath's colour")).size(11.0).color(MUTED()));
+                    ui.label(RichText::new(tr("the selected toolpath's colour")).size(11.0).color(MUTED()));
                 });
             }
             Machined::Material => {}
@@ -230,11 +230,11 @@ impl App {
 
     fn carve_options(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.carve.animate, crate::i18n::tr("Animate"));
-            ui.checkbox(&mut self.shown.tool, crate::i18n::tr("Show the tool"));
+            ui.checkbox(&mut self.carve.animate, tr("Animate"));
+            ui.checkbox(&mut self.shown.tool, tr("Show the tool"));
         });
         ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr("3D quality"));
+            ui.label(tr("3D quality"));
             egui::ComboBox::from_id_salt("quality3d")
                 .selected_text(tr(self.surface.quality.name()))
                 .width(100.0)
@@ -248,7 +248,7 @@ fn preview_head(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Preview, true);
-        bold_sized(ui, crate::i18n::tr("Simulation"), 15.0, TEXT());
+        bold_sized(ui, tr("Simulation"), 15.0, TEXT());
     });
 }
 
@@ -256,11 +256,11 @@ fn preview_head(ui: &mut Ui) {
 fn carve_button(ui: &mut Ui, can: bool) -> egui::Response {
     let carve = ui.add_enabled(
         can,
-        egui::Button::new(RichText::new(format!("        {}", crate::i18n::tr("Carve it"))).color(theme::ON_ACCENT).strong())
+        egui::Button::new(RichText::new(format!("        {}", tr("Carve it"))).color(theme::ON_ACCENT).strong())
             .fill(ACCENT)
             .min_size(vec2(ui.available_width(), 28.0)),
     );
-    label_widget(&carve, crate::i18n::tr("Carve it"));
+    label_widget(&carve, tr("Carve it"));
     // A play mark before the words, drawn as the font has none.
     let tip = pos2(carve.rect.left() + 20.0, carve.rect.center().y);
     let colour = if can { theme::ON_ACCENT } else { MUTED() };
@@ -278,10 +278,8 @@ fn preview_notes(ui: &mut Ui, surface: &crate::ui::model::view3d::SurfaceState) 
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Select, true);
         ui.add(
-            egui::Label::new(
-                RichText::new(crate::i18n::tr("Double-click a loose offcut in the 3D view to take it away.")).size(11.0).color(MUTED()),
-            )
-            .wrap(),
+            egui::Label::new(RichText::new(tr("Double-click a loose offcut in the 3D view to take it away.")).size(11.0).color(MUTED()))
+                .wrap(),
         );
     });
     if let Some(picture) = surface.picture_seconds {

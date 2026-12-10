@@ -358,7 +358,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cam::toolpath::OpKind;
+    use toolpath::OpKind;
 
     /// Invented shapes, each with its own toolpath: round profiles and rectangle pockets.
     fn many_toolpaths() -> App {
@@ -430,7 +430,7 @@ mod timing {
 #[cfg(test)]
 mod peck_tests {
     use super::*;
-    use crate::cam::toolpath::OpKind;
+    use toolpath::OpKind;
 
     /// Step by step, the simulation shows a pecked hole as the tool goes down a little, comes up,
     /// and goes down further: each peck is a step of its own.

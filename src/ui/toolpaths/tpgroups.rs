@@ -9,8 +9,9 @@ use crate::ui::theme;
 use egui::{vec2, FontId, RichText, Sense, Stroke, Ui};
 use std::hash::{Hash, Hasher};
 
-/// The most places whose route is improved beyond nearest first, and how many rounds it gets.
+/// The most places whose route is improved beyond nearest first, as a count.
 const MOST_PLACES_IMPROVED: usize = 120;
+/// How many rounds of improving such a route gets.
 const IMPROVING_ROUNDS: usize = 6;
 
 /// Where a toolpath dragged in the list was dropped.
@@ -128,7 +129,7 @@ impl App {
     /// Whether toolpath `i` can go in group `name`: a group's toolpaths all use the same tool.
     pub(crate) fn fits_group(&self, i: usize, name: &str) -> bool {
         let Some(t) = self.doc.toolpaths.get(i) else { return false };
-        self.group_tool(name, Some(i)).is_none_or(|tool| same_tool(&tool, &t.op.tool))
+        self.group_tool(name, Some(i)).is_none_or(|tool| tool.same_cutter(&t.op.tool))
     }
 
     fn refuse_group(&mut self, i: usize, name: &str) {
@@ -147,7 +148,7 @@ impl App {
     pub(crate) fn visible_share_a_tool(&self) -> bool {
         let mut tools = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).map(|t| &t.op.tool);
         let Some(first) = tools.next() else { return false };
-        tools.all(|t| same_tool(first, t))
+        tools.all(|t| first.same_cutter(t))
     }
 
     /// Puts the visible toolpaths of this side in a new group.
@@ -243,7 +244,7 @@ impl App {
         }
         // Renamed as another group, it joins it: only with the same tool.
         if let (Some(a), Some(b)) = (self.group_tool(old, None), self.group_tool(new, None)) {
-            if !same_tool(&a, &b) {
+            if !a.same_cutter(&b) {
                 self.status = tf!("{} already holds toolpaths with another tool: a group holds toolpaths with the same tool only.", new);
                 return;
             }
@@ -326,7 +327,7 @@ impl App {
                     toggle = true;
                 }
                 let tools = self.group_members(name);
-                let mixed = tools.windows(2).any(|w| !same_tool(&self.doc.toolpaths[w[0]].op.tool, &self.doc.toolpaths[w[1]].op.tool));
+                let mixed = tools.windows(2).any(|w| !self.doc.toolpaths[w[0]].op.tool.same_cutter(&self.doc.toolpaths[w[1]].op.tool));
                 if mixed {
                     ui.label(RichText::new(tr("several tools")).size(11.5).color(theme::WARNING)).on_hover_text(tr("A group should hold toolpaths with the same tool only: take out those with another tool."));
                 }
@@ -602,6 +603,10 @@ fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Ve
     order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
 }
 
+fn xy(p: [f64; 3]) -> [f64; 2] {
+    [p[0], p[1]]
+}
+
 /// The order to visit places that are entered at `starts` and left at `ends`, beginning from
 /// `from`, the travel between them as short as can be found: nearest first, then stretches turned
 /// round or moved elsewhere while that shortens it.
@@ -674,11 +679,6 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
     order
 }
 
-/// Whether two tools are the same cutter: kind, diameter, angle and units.
-fn same_tool(a: &crate::cam::toolpath::Tool, b: &crate::cam::toolpath::Tool) -> bool {
-    a.same_cutter(b)
-}
-
 /// Toolpaths whose cuts can go together in one run of the machine, whatever kind of cut they are:
 /// the same cutter and the same rates.
 fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
@@ -687,8 +687,4 @@ fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
         && (s.feed - t.feed).abs() < crate::geom::SAME
         && (s.plunge - t.plunge).abs() < crate::geom::SAME
         && (s.rpm - t.rpm).abs() < crate::geom::SAME
-}
-
-fn xy(p: [f64; 3]) -> [f64; 2] {
-    [p[0], p[1]]
 }

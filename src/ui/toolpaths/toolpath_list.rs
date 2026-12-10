@@ -45,7 +45,7 @@ impl App {
                 RightMode::Material(backup) => self.material_form(&mut child, backup),
                 RightMode::Machines => self.machines_panel(&mut child),
             }
-            crate::ui::icons::set_tint(None);
+            icons::set_tint(None);
         });
     }
 
@@ -130,8 +130,7 @@ impl App {
                 let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
                 if rest.dnd_hover_payload::<usize>().is_some() {
                     let y = rest.rect.top() + 1.0;
-                    ui.painter()
-                        .line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
+                    ui.painter().line_segment([pos2(rest.rect.left() + 4.0, y), pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
                 }
                 if let Some(src) = rest.dnd_release_payload::<usize>() {
                     self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
@@ -266,8 +265,7 @@ impl App {
             if *src != i {
                 let below = ui.input(|inp| inp.pointer.hover_pos()).is_some_and(|p| p.y > row.rect.center().y);
                 let y = if below { row.rect.bottom() } else { row.rect.top() };
-                ui.painter()
-                    .line_segment([egui::pos2(row.rect.left() + indent, y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
+                ui.painter().line_segment([pos2(row.rect.left() + indent, y), pos2(row.rect.right(), y)], Stroke::new(2.0, ACCENT));
             }
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {

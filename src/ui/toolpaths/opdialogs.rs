@@ -9,7 +9,7 @@ use crate::ui::{bold, number, primary};
 use egui::{pos2, vec2, Color32, RichText, Sense, Stroke, Ui};
 
 /// How many too-deep toolpaths the warning names one by one, as a count; the rest are summed up as "and N more".
-const SHOWN: usize = 12;
+const TOO_DEEP_NAMED: usize = 12;
 
 /// The Edit Passes window while it is open.
 #[derive(Clone, Debug)]
@@ -158,11 +158,11 @@ impl App {
         let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
         let mut list: Vec<String> = deep
             .iter()
-            .take(SHOWN)
+            .take(TOO_DEEP_NAMED)
             .map(|(name, d)| tf!("{name}: cuts to {} {unit}, {} {unit} past {what}", toolpath::trim(*d), toolpath::trim(*d - allowed)))
             .collect();
-        if deep.len() > SHOWN {
-            list.push(tf!("and {} more", deep.len() - SHOWN));
+        if deep.len() > TOO_DEEP_NAMED {
+            list.push(tf!("and {} more", deep.len() - TOO_DEEP_NAMED));
         }
         let (heading, sizes, advice) = if board > 0.0 {
             (

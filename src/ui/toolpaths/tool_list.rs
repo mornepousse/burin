@@ -10,7 +10,7 @@ use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 /// Between a group and the group it's in, in a tool's group: `Roughing/Big` is Big inside Roughing.
-const GROUP_SEP: char = '/';
+const GROUP_SEPARATOR: char = '/';
 
 /// A group being dragged in the tool list.
 #[derive(Clone)]
@@ -30,12 +30,12 @@ struct GroupTree<'a> {
 
 impl GroupTree<'_> {
     fn show(&mut self, ui: &mut Ui, group: &str) {
-        let name = group.rsplit(GROUP_SEP).next().unwrap_or(group);
+        let name = group.rsplit(GROUP_SEPARATOR).next().unwrap_or(group);
         let id = ui.make_persistent_id(("tool-group", group));
         let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
         let (_, header, _) = state
             .show_header(ui, |ui| {
-                let r = ui.selectable_label(self.picked.as_deref() == Some(group), name).interact(egui::Sense::click_and_drag());
+                let r = ui.selectable_label(self.picked.as_deref() == Some(group), name).interact(Sense::click_and_drag());
                 r.dnd_set_drag_payload(GroupDrag(group.to_string()));
                 if r.clicked() {
                     *self.picked = Some(group.to_string());
@@ -48,16 +48,16 @@ impl GroupTree<'_> {
                 }
             })
             .body(|ui| {
-                let prefix = format!("{group}{GROUP_SEP}");
-                for inner in self.groups.iter().filter(|g| g.strip_prefix(&prefix).is_some_and(|rest| !rest.contains(GROUP_SEP))) {
+                let prefix = format!("{group}{GROUP_SEPARATOR}");
+                for inner in self.groups.iter().filter(|g| g.strip_prefix(&prefix).is_some_and(|rest| !rest.contains(GROUP_SEPARATOR))) {
                     self.show(ui, inner);
                 }
                 for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group && listed(&self.tools[*i], self.material)) {
                     let r = ui
                         .selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str())
-                        .interact(egui::Sense::click_and_drag());
+                        .interact(Sense::click_and_drag());
                     // Where the tool sits among the groups.
-                    let r = r.on_hover_text(group.replace(GROUP_SEP, " > "));
+                    let r = r.on_hover_text(group.replace(GROUP_SEPARATOR, " > "));
                     r.dnd_set_drag_payload(i);
                     if r.clicked() {
                         *self.index = i;
@@ -194,7 +194,7 @@ impl App {
                 moved,
                 material: keep_to,
             };
-            for top in groups.iter().filter(|g| !g.contains(GROUP_SEP)) {
+            for top in groups.iter().filter(|g| !g.contains(GROUP_SEPARATOR)) {
                 tree.show(ui, top);
             }
             for (metric, group) in [(false, crate::i18n::tr("Imperial Tools")), (true, crate::i18n::tr("Metric Tools"))] {
@@ -227,7 +227,7 @@ impl App {
                                             self.tool_list.index == i && self.tool_list.group_picked.is_none(),
                                             tools[i].name.as_str(),
                                         )
-                                        .interact(egui::Sense::click_and_drag());
+                                        .interact(Sense::click_and_drag());
                                     r.dnd_set_drag_payload(i);
                                     if r.clicked() {
                                         self.tool_list.index = i;
@@ -286,12 +286,12 @@ impl App {
             Some(mut name) => {
                 let mut keep = true;
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut name).desired_width(120.0));
+                    ui.add(TextEdit::singleline(&mut name).desired_width(120.0));
                     if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(crate::i18n::tr("Apply"))).clicked() {
                         // An empty group; tools are dragged onto it. With a group chosen, it goes inside that one.
-                        let name = name.trim().replace(GROUP_SEP, "-");
+                        let name = name.trim().replace(GROUP_SEPARATOR, "-");
                         let name = match &self.tool_list.group_picked {
-                            Some(parent) => format!("{parent}{GROUP_SEP}{name}"),
+                            Some(parent) => format!("{parent}{GROUP_SEPARATOR}{name}"),
                             None => name,
                         };
                         if !self.tool_list.groups_edit.contains(&name) {
@@ -412,7 +412,7 @@ pub(crate) fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
     let mut all: Vec<String> = Vec::new();
     for g in empty.iter().chain(tools.iter().map(|t| &t.group)).filter(|g| !g.is_empty()) {
         let mut at = 0;
-        while let Some(k) = g[at..].find(GROUP_SEP) {
+        while let Some(k) = g[at..].find(GROUP_SEPARATOR) {
             all.push(g[..at + k].to_string());
             at += k + 1;
         }
@@ -426,12 +426,12 @@ pub(crate) fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
 /// Puts `group`, with everything inside it, into `into` (the top when empty). Refused into itself
 /// or into a group inside it. Gives the group's new name.
 pub(crate) fn move_group(groups: &mut Vec<String>, tools: &mut [Tool], group: &str, into: &str) -> Option<String> {
-    let inside = |g: &str, of: &str| g == of || g.strip_prefix(of).is_some_and(|rest| rest.starts_with(GROUP_SEP));
+    let inside = |g: &str, of: &str| g == of || g.strip_prefix(of).is_some_and(|rest| rest.starts_with(GROUP_SEPARATOR));
     if inside(into, group) {
         return None;
     }
-    let leaf = group.rsplit(GROUP_SEP).next().unwrap_or(group);
-    let now = if into.is_empty() { leaf.to_string() } else { format!("{into}{GROUP_SEP}{leaf}") };
+    let leaf = group.rsplit(GROUP_SEPARATOR).next().unwrap_or(group);
+    let now = if into.is_empty() { leaf.to_string() } else { format!("{into}{GROUP_SEPARATOR}{leaf}") };
     if now == group {
         return None;
     }
@@ -562,7 +562,7 @@ fn tool_cuts(ui: &mut Ui, t: &mut Tool, unit: &str) {
     crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("How it cuts"));
     labelled(ui, crate::i18n::tr("Pass Depth"), theme::LABEL_TOOL_FORM, &mut t.pass_depth, theme::FIELD_TOOL_FORM, unit);
     labelled(ui, crate::i18n::tr("Flute Length"), theme::LABEL_TOOL_FORM, &mut t.flute_length, theme::FIELD_TOOL_FORM, unit);
-    ui.label(egui::RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(crate::ui::theme::MUTED()));
+    ui.label(RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(theme::MUTED()));
     ui.horizontal(|ui| {
         let mut across = t.dia * t.stepover;
         if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_FORM, &mut across, theme::FIELD_TOOL_FORM, unit) && t.dia > 0.0 {
@@ -602,7 +602,7 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
             },
         );
         let mut many = flutes as usize;
-        if crate::ui::count_box(ui, &mut many, 30.0) {
+        if count_box(ui, &mut many, 30.0) {
             flutes = many.clamp(1, 6) as u32;
         }
         ui.label(crate::i18n::tr(" flutes").trim());

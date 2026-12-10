@@ -5,11 +5,11 @@ use crate::ui::theme::{ACCENT, CARD, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 
-/// The allowance pictures' colours, shared with their key.
+/// The colour of the material in the allowance pictures and their key.
 const ALLOWANCE_WOOD: Color32 = Color32::from_rgb(236, 200, 150);
-
+/// The colour of the cut in the allowance pictures and their key.
 const ALLOWANCE_CUT: Color32 = Color32::from_rgb(255, 138, 40);
-
+/// The colour of the tool in the allowance pictures and their key.
 const ALLOWANCE_TOOL: Color32 = Color32::from_rgb(120, 190, 255);
 
 /// What the allowance pictures are drawn with. Colours are chosen to read on the dark panel and on
@@ -21,9 +21,13 @@ struct AllowancePen<'a> {
 }
 
 impl AllowancePen<'_> {
+    /// The colour of the material's edge.
     const EDGE: Color32 = Color32::from_rgb(150, 105, 62);
+    /// The colour of a hole through the material.
     const HOLE: Color32 = Color32::from_rgb(28, 31, 38);
+    /// The colour of a pocket's floor.
     const FLOOR: Color32 = Color32::from_rgb(150, 105, 62);
+    /// The dark colour that edges the line, the cut and the tool.
     const INK: Color32 = Color32::from_rgb(20, 20, 24);
 
     /// A point given as shares of the square.

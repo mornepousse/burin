@@ -8,8 +8,10 @@ use egui::RichText;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-const EXTENSION: &str = "burintemplate";
-const VERSION: u32 = 1;
+/// The ending of a toolpath template file's name, without its dot.
+const TEMPLATE_EXTENSION: &str = "burintemplate";
+/// The format number written in a template file; a file with a higher one is refused.
+const TEMPLATE_VERSION: u32 = 1;
 
 /// One toolpath's settings, and the layers that say which shapes it is for.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -94,7 +96,7 @@ impl App {
         if toolpaths.is_empty() {
             return Err(tr("No Toolpaths").into());
         }
-        Ok(TemplateFile { version: VERSION, metric: self.doc.job.units == Units::Mm, toolpaths })
+        Ok(TemplateFile { version: TEMPLATE_VERSION, metric: self.doc.job.units == Units::Mm, toolpaths })
     }
 
     pub(crate) fn save_template_dialog(&mut self, only_selected: bool) {
@@ -111,13 +113,13 @@ impl App {
         } else {
             self.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string())
         };
-        let name = format!("{}.{EXTENSION}", crate::ui::pieces::file_stem_of(named.as_deref().unwrap_or("")));
-        let mut dialog = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[EXTENSION]).set_file_name(name);
+        let name = format!("{}.{TEMPLATE_EXTENSION}", crate::ui::pieces::file_stem_of(named.as_deref().unwrap_or("")));
+        let mut dialog = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[TEMPLATE_EXTENSION]).set_file_name(name);
         if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(folder);
         }
         let Some(path) = dialog.save_file() else { return };
-        let path = crate::ui::pieces::with_extension(path, EXTENSION);
+        let path = crate::ui::pieces::with_extension(path, TEMPLATE_EXTENSION);
         let written = serde_json::to_string_pretty(&template)
             .map_err(|e| e.to_string())
             .and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));
@@ -128,7 +130,9 @@ impl App {
     }
 
     pub(crate) fn load_template_dialog(&mut self) {
-        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[EXTENSION]).pick_file() else { return };
+        let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[TEMPLATE_EXTENSION]).pick_file() else {
+            return;
+        };
         let read = crate::platform::read_to_string(&path).map_err(|e| e.to_string());
         if let Err(why) = read.and_then(|text| self.load_template(&text)) {
             self.message = Some(tf!("Could not read this template:\n\n{}", why));
@@ -138,7 +142,7 @@ impl App {
     /// Reads a template's text. If it wants layers this job lacks, that gets asked about first.
     pub(crate) fn load_template(&mut self, text: &str) -> Result<(), String> {
         let mut template: TemplateFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
-        if template.version > VERSION {
+        if template.version > TEMPLATE_VERSION {
             return Err(tr("This template was made by a newer version of Burin.").into());
         }
         let metric = self.doc.job.units == Units::Mm;

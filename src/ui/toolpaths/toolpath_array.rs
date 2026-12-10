@@ -14,8 +14,8 @@ use crate::ui::theme;
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 
-/// Rows and columns are kept to this many: past it the moves would only be slow to show.
-const MOST: u32 = 100;
+/// Rows and columns are each kept to this many, as a count: past it the moves would only be slow to show.
+const MOST_ROWS_OR_COLUMNS: u32 = 100;
 
 #[derive(Clone, Debug)]
 pub(crate) struct ArrayForm {
@@ -86,9 +86,12 @@ impl App {
         let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
         let mut out = Vec::new();
-        for r in 0..form.rows.clamp(1, MOST) {
-            let cols: Vec<u32> =
-                if r % 2 == 0 { (0..form.columns.clamp(1, MOST)).collect() } else { (0..form.columns.clamp(1, MOST)).rev().collect() };
+        for r in 0..form.rows.clamp(1, MOST_ROWS_OR_COLUMNS) {
+            let cols: Vec<u32> = if r % 2 == 0 {
+                (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).collect()
+            } else {
+                (0..form.columns.clamp(1, MOST_ROWS_OR_COLUMNS)).rev().collect()
+            };
             for c in cols {
                 out.push([c as f64 * dx, r as f64 * dy]);
             }
@@ -146,7 +149,7 @@ impl App {
                     group.clear();
                 };
                 for &i in &sources {
-                    let same = group.last().is_some_and(|g| same_cutter(&self.doc.toolpaths[*g].op.tool, &self.doc.toolpaths[i].op.tool));
+                    let same = group.last().is_some_and(|g| self.doc.toolpaths[*g].op.tool.same_cutter(&self.doc.toolpaths[i].op.tool));
                     if !same {
                         flush(&mut group, &mut made);
                     }
@@ -254,7 +257,7 @@ impl App {
                 let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
                     ui.horizontal(|ui| {
                         ui.add_sized([110.0, 18.0], egui::Label::new(label));
-                        ui.add(egui::DragValue::new(v).range(1..=MOST).speed(0.1));
+                        ui.add(egui::DragValue::new(v).range(1..=MOST_ROWS_OR_COLUMNS).speed(0.1));
                     });
                 };
                 whole(ui, tr("Rows (Y)"), &mut form.rows);
@@ -307,9 +310,4 @@ impl App {
             self.tp_tools.array = Some(form);
         }
     }
-}
-
-/// Whether two tools are the same cutter, so their cuts can share one toolpath.
-fn same_cutter(a: &toolpath::Tool, b: &toolpath::Tool) -> bool {
-    a.same_cutter(b)
 }
