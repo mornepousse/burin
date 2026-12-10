@@ -21,11 +21,17 @@ pub struct PencilState {
     pub fidelity: f64,
     pub close_px: f64,
     pub continue_px: f64,
+    /// How far behind the hand the pen is pulled, as by a string (in pixels): a shaky hand then
+    /// draws a steady line.
+    pub string_px: f64,
 }
+
+/// The longest string.
+const LONGEST_STRING: f64 = 80.0;
 
 impl Default for PencilState {
     fn default() -> Self {
-        PencilState { stroke: Vec::new(), fidelity: 2.5, close_px: 12.0, continue_px: 12.0 }
+        PencilState { stroke: Vec::new(), fidelity: 2.5, close_px: 12.0, continue_px: 12.0, string_px: 0.0 }
     }
 }
 
@@ -70,8 +76,11 @@ impl App {
                 return;
             }
             let last = self.pencil.stroke[self.pencil.stroke.len() - 1];
-            if (self.to_screen(last) - p).length() >= 1.5 {
-                self.pencil.stroke.push(w);
+            let (far, string) = ((self.to_screen(last) - p).length() as f64, self.pencil.string_px);
+            if far >= string + 1.5 {
+                // Pulled just near enough for the string to be straight.
+                let k = 1.0 - string / far;
+                self.pencil.stroke.push([last[0] + (w[0] - last[0]) * k, last[1] + (w[1] - last[1]) * k]);
             }
             response.ctx.request_repaint();
             return;
@@ -173,6 +182,12 @@ impl App {
         if let Some((anchors, path)) = self.pencil_fitted() {
             let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| self.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts, Stroke::new(2.0, accent)));
+            // The string, from the pen to the hand.
+            if let (Some(pen), Some(hand)) = (self.pencil.stroke.last(), self.view2d.cursor.filter(|_| self.pencil.string_px > 0.0)) {
+                let (pen, hand) = (self.to_screen(*pen), self.to_screen(hand));
+                painter.line_segment([pen, hand], Stroke::new(1.0, accent.gamma_multiply(0.5)));
+                painter.circle_filled(pen, 3.0, accent);
+            }
             // Its anchors as they will be.
             for a in &anchors {
                 let at = self.to_screen(a.at);
@@ -202,6 +217,23 @@ impl App {
         }
     }
 
+    /// How faded the pictures on the sheet are, to draw over them.
+    fn fade_pictures(&mut self, ui: &mut Ui) {
+        let Some(mut fade) = self.doc.bitmaps.iter().find(|b| b.visible).map(|b| b.fade) else { return };
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(tr("Pictures on the sheet")).strong());
+        ui.horizontal(|ui| {
+            ui.label(tr("Bright"));
+            if ui.add(egui::Slider::new(&mut fade, 0.0..=1.0).show_value(false)).changed() {
+                for b in self.doc.bitmaps.iter_mut().filter(|b| b.visible) {
+                    b.fade = fade;
+                }
+                self.dirty = true;
+            }
+            ui.label(tr("Faded"));
+        });
+    }
+
     pub(crate) fn pencil_panel(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
@@ -219,6 +251,15 @@ impl App {
             ui.add(egui::Slider::new(&mut self.pencil.fidelity, 0.5..=10.0).show_value(false));
             ui.label(tr("Smoother"));
         });
+        ui.add_space(4.0);
+        ui.label(egui::RichText::new(tr("Steady hand")).strong())
+            .on_hover_text(tr("The pen follows the pointer at the end of a string: the longer it is, the steadier the line."));
+        ui.horizontal(|ui| {
+            ui.label(tr("Off"));
+            ui.add(egui::Slider::new(&mut self.pencil.string_px, 0.0..=LONGEST_STRING).show_value(false));
+            ui.label(tr("Steadier"));
+        });
+        self.fade_pictures(ui);
         ui.add_space(4.0);
         ui.label(tr("Close when the ends are within"));
         ui.horizontal(|ui| {

@@ -1532,6 +1532,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         "pencil" => {
             app.new_file();
+            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
             app.left = app::LeftForm::None;
             app.tool = app::Tool2::Pencil;
             app.pencil.stroke = (0..=120)

@@ -3600,3 +3600,34 @@ fn a_turned_shape_keeps_its_own_box() {
     h.state_mut().map_selected(|p| [p[0] * 2.0, p[1]]);
     assert_eq!(h.state().doc.vectors[0].turn, 0.0);
 }
+
+/// A shaky hand: at the end of a string the pen draws a steadier line.
+#[test]
+fn the_pencil_on_a_string_draws_a_steady_line() {
+    let mut rough = Vec::new();
+    for string in [0.0, 40.0] {
+        let mut h = harness();
+        click(&mut h, "Start a new project");
+        click(&mut h, "OK");
+        h.state_mut().view2d.snap = false;
+        h.state_mut().tool = crate::app::Tool2::Pencil;
+        (h.state_mut().pencil.fidelity, h.state_mut().pencil.string_px) = (0.5, string);
+        h.run();
+        let shaky: Vec<Pos2> =
+            (0..=60).map(|i| h.state().to_screen([2.0 + i as f64 * 0.1, 5.0]) + vec2(0.0, if i % 2 == 0 { 5.0 } else { -5.0 })).collect();
+        h.hover_at(shaky[0]);
+        h.run();
+        h.drag_at(shaky[0]);
+        h.step();
+        for p in &shaky[1..] {
+            h.hover_at(*p);
+            h.step();
+        }
+        h.drop_at(*shaky.last().unwrap());
+        h.run();
+        let line = &h.state().doc.vectors[0].paths[0].pts;
+        assert!(line.len() > 2);
+        rough.push(line.windows(2).map(|w| (w[1][1] - w[0][1]).abs()).sum::<f64>());
+    }
+    assert!(rough[1] < rough[0] * 0.4, "{rough:?}");
+}
