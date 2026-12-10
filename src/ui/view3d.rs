@@ -427,6 +427,23 @@ struct Pass {
     row: usize,
 }
 
+/// A picture being made: the rectangle on the screen it covers, how big a pixel of it is there,
+/// and its size in pixels.
+#[derive(Clone, Copy)]
+struct Raster {
+    rect: Rect,
+    pw: f32,
+    ph: f32,
+    width: usize,
+    height: usize,
+}
+
+impl Raster {
+    fn new(rect: Rect, width: usize, height: usize) -> Raster {
+        Raster { rect, pw: rect.width() / width as f32, ph: rect.height() / height as f32, width, height }
+    }
+}
+
 impl Steps {
     fn new(order: Order, send: Sender<Finished>) -> Steps {
         let started = crate::platform::Instant::now();
@@ -457,14 +474,13 @@ impl Steps {
             // Made just above when there was none.
             let pass = self.pass.as_mut().unwrap();
             let scene = self.order.scene(&self.baked, self.wood.as_deref(), pass.stage, None);
-            let rect = self.order.rect;
-            let (pw, ph) = (rect.width() / pass.width as f32, rect.height() / pass.height as f32);
+            let raster = Raster::new(self.order.rect, pass.width, pass.height);
             while pass.row < pass.height {
                 let y = pass.row;
                 let line = &mut pass.out[y * pass.width..(y + 1) * pass.width];
                 match &pass.first {
-                    None => scene.base_row(rect, pw, ph, y, line, pass.samples),
-                    Some(first) => scene.refine_row(rect, pw, ph, pass.width, pass.height, first, y, line, pass.refine),
+                    None => scene.base_row(&raster, y, line, pass.samples),
+                    Some(first) => scene.refine_row(&raster, first, y, line, pass.refine),
                 }
                 pass.row += 1;
                 if began.elapsed().as_secs_f32() * 1000.0 >= ms {
@@ -1095,12 +1111,12 @@ impl Scene<'_> {
     /// from one pixel to the next: that is where edges would look like stairs.
     fn render(&self, rect: Rect, width: usize, height: usize, samples: usize, refine: usize) -> Vec<Color32> {
         let mut out = vec![Color32::TRANSPARENT; width * height];
-        let (pw, ph) = (rect.width() / width as f32, rect.height() / height as f32);
+        let raster = Raster::new(rect, width, height);
         par_rows(&mut out, width, |y, row| {
             if self.stopped() {
                 return;
             }
-            self.base_row(rect, pw, ph, y, row, samples);
+            self.base_row(&raster, y, row, samples);
         });
         if refine <= samples || self.stopped() {
             return out;
@@ -1111,32 +1127,21 @@ impl Scene<'_> {
             if self.stopped() {
                 return;
             }
-            self.refine_row(rect, pw, ph, width, height, first_ref, y, row, refine);
+            self.refine_row(&raster, first_ref, y, row, refine);
         });
         out
     }
 
     /// One row of the picture at `samples` spots a side.
-    fn base_row(&self, rect: Rect, pw: f32, ph: f32, y: usize, row: &mut [Color32], samples: usize) {
+    fn base_row(&self, raster: &Raster, y: usize, row: &mut [Color32], samples: usize) {
         for (x, pixel) in row.iter_mut().enumerate() {
-            *pixel = self.pixel(rect, pw, ph, x, y, samples);
+            *pixel = self.pixel(raster.rect, raster.pw, raster.ph, x, y, samples);
         }
     }
 
     /// One row looked at again, closer, wherever its colour jumps from a neighbour's in `first`.
-    #[allow(clippy::too_many_arguments)]
-    fn refine_row(
-        &self,
-        rect: Rect,
-        pw: f32,
-        ph: f32,
-        width: usize,
-        height: usize,
-        first: &[Color32],
-        y: usize,
-        row: &mut [Color32],
-        refine: usize,
-    ) {
+    fn refine_row(&self, raster: &Raster, first: &[Color32], y: usize, row: &mut [Color32], refine: usize) {
+        let Raster { rect, pw, ph, width, height } = *raster;
         let jump = |a: Color32, b: Color32| {
             let d = |p: u8, q: u8| (p as i32 - q as i32).abs();
             d(a.r(), b.r()) + d(a.g(), b.g()) + d(a.b(), b.b()) + d(a.a(), b.a()) > 14
