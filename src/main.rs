@@ -187,6 +187,8 @@ mod pictures;
 mod pieces;
 #[path = "ui/plates.rs"]
 mod plates;
+#[path = "ui/preview_carve.rs"]
+mod preview_carve;
 #[path = "ui/printing.rs"]
 mod printing;
 #[path = "ui/project_io.rs"]
