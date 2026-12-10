@@ -4152,27 +4152,22 @@ fn a_zig_zag_goes_down_a_round_lead_and_then_follows_its_arc() {
 }
 
 /// A closed shape with no size (three points a fraction of a thousandth of a millimetre apart)
-/// has no direction to set off in. It is still cut where it is, to its depth, with numbers
-/// that are places, and its lead is no longer than asked.
+/// has no direction to set off in, so no lead can be turned to it: like a shape whose points are
+/// all the same one, it is cut where it is, to its depth, by a plunge on the spot. A lead a part
+/// of its length, pointing wherever so small a shape happens to, would be worse than none.
 #[test]
 fn a_loop_with_no_size_is_cut_where_it_is() {
-    let s = 2e-10;
-    let mut o = op(OpKind::Profile, vec![Path::closed(vec![[5.0, 5.0], [5.0 + s, 5.0], [5.0, 5.0 + s]])]);
-    (o.side, o.cut_depth) = (Side::On, 0.25);
-    (o.lead, o.lead_distance, o.lead_circular, o.lead_angle) = (true, 0.5, false, 90.0);
-    let passes = runs(&safe(&o));
-    assert_eq!(passes.len(), 2);
-    for (run, z) in passes.iter().zip([-0.125, -0.25]) {
-        let far = run.iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
-        assert!(far > 0.0 && far <= 0.5 + 1e-9, "the lead starts {far} away");
-        let last = run[run.len() - 1];
-        assert!((last[0] - 5.0).hypot(last[1] - 5.0) < 1e-8 && (last[2] - z).abs() < 1e-9, "ends on the spot at {z}: {last:?}");
+    let dots = [2e-10, 2e-9, 0.0].map(|s| vec![[5.0, 5.0], [5.0 + s, 5.0], [5.0, 5.0 + s]]);
+    for (dot, out) in dots.into_iter().flat_map(|d| [(d.clone(), false), (d, true)]) {
+        let said = format!("{dot:?}, lead out {out}");
+        let mut o = op(OpKind::Profile, vec![Path::closed(dot)]);
+        (o.side, o.cut_depth) = (Side::On, 0.25);
+        (o.lead, o.lead_distance, o.lead_circular, o.lead_angle, o.lead_out) = (true, 0.5, false, 90.0, out);
+        let cut = cuts(&safe(&o));
+        let far = cut.iter().map(|p| (p[0] - 5.0).hypot(p[1] - 5.0)).fold(0.0, f64::max);
+        assert!(far < 1e-8, "{said}: no lead, yet the tool cuts {far} away");
+        assert!((cut.iter().map(|p| p[2]).fold(0.0, f64::min) + 0.25).abs() < 1e-9, "{said}: to its depth");
     }
-    // Three times the same point: no lead at all, a plunge on the spot.
-    o.paths = vec![Path::closed(vec![[5.0, 5.0]; 3])];
-    let cut = cuts(&safe(&o));
-    assert!(cut.iter().all(|p| p[0] == 5.0 && p[1] == 5.0), "{cut:?}");
-    assert!((cut.iter().map(|p| p[2]).fold(0.0, f64::min) + 0.25).abs() < 1e-9);
 }
 
 /// A ramp the whole way round has no way round on an open line: it goes down along the whole

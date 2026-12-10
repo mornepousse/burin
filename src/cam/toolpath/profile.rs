@@ -219,9 +219,12 @@ impl Passes<'_> {
         } else {
             None
         };
-        let has_lead = lead_length.is_some();
+        // A lead is turned to the way the cut sets off: a shape too small to set off any way has
+        // none, and is cut from straight above, like a shape whose points are all the same one.
+        let heading = first_heading(&pts, &route, closed, total, self.op.tool.dia);
+        let has_lead = lead_length.is_some() && heading.is_some();
         let lead_length = lead_length.unwrap_or(0.0);
-        let set_off = first_heading(&pts, &route, closed, total, self.op.tool.dia);
+        let set_off = heading.unwrap_or([1.0, 0.0]);
         let lead_in = if has_lead { lead_points_for(pts[0], set_off, side_sign, self.op, false, lead_length) } else { Vec::new() };
         Trace { pts, route, closed, total, side_sign, has_lead, lead_length, set_off, lead_in, shift: 0.0 }
     }
@@ -485,9 +488,13 @@ fn unit_dir(a: P, b: P) -> P {
 /// first step can be tiny and turned a little off its true direction.
 /// On a closed loop that runs smoothly through its start, the way across the start from
 /// a little before it to a little after, which is true on a small circle too.
-fn first_heading(pts: &[P], route: &[P], closed: bool, total: f64, tool_dia: f64) -> P {
+/// None for a loop or line too short to go any way: its points are one spot.
+fn first_heading(pts: &[P], route: &[P], closed: bool, total: f64, tool_dia: f64) -> Option<P> {
     let heading = (tool_dia * 0.1).min(total * 0.1);
-    if heading > crate::geom::SAME {
+    if heading <= crate::geom::SAME {
+        return None;
+    }
+    Some({
         let ahead = unit_dir(route[0], along(route, heading));
         if closed {
             let behind = unit_dir(along(route, total - heading), route[0]);
@@ -509,9 +516,7 @@ fn first_heading(pts: &[P], route: &[P], closed: bool, total: f64, tool_dia: f64
         } else {
             ahead
         }
-    } else {
-        unit_dir(route[0], route[1])
-    }
+    })
 }
 
 /// On a whole circle drawn with few points (the 60 plate's grouped holes turn 20° a point), how
