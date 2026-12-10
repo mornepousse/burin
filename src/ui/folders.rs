@@ -1,0 +1,68 @@
+//! Where file boxes open, in the preferences.
+
+use crate::app::App;
+use crate::i18n::tr;
+use crate::places::{self, Kind, Way};
+use egui::{RichText, Ui};
+
+const SETTING: &str = "folders.json";
+
+impl App {
+    /// Keeps the folders the file boxes open in when one has changed them, and follows the project
+    /// about. The first time, they are as they were left.
+    pub(crate) fn follow_folders(&mut self) {
+        if cfg!(test) {
+            return;
+        }
+        places::set_project(self.path.as_deref());
+        if self.prefs.folders.is_none() {
+            if let Some(kept) = crate::settings::read_json(SETTING) {
+                places::set_places(kept);
+            }
+        }
+        let now = places::places();
+        if self.prefs.folders.as_ref() != Some(&now) {
+            if self.prefs.folders.is_some() {
+                crate::settings::write_json(SETTING, &now);
+            }
+            self.prefs.folders = Some(now);
+        }
+    }
+
+    pub(crate) fn folder_choices(&mut self, ui: &mut Ui) {
+        ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(crate::theme::MUTED()));
+        let mut now = places::places();
+        let before = now.clone();
+        egui::Grid::new("folders").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
+            for kind in Kind::ALL {
+                ui.label(kind.name());
+                let mut way = now.way(kind);
+                let mut pick = false;
+                let said = match &way {
+                    Way::Last => tr("The last folder used").to_string(),
+                    Way::Project => tr("The project's folder").to_string(),
+                    Way::Folder(f) => f.file_name().map_or_else(|| f.display().to_string(), |n| n.to_string_lossy().to_string()),
+                };
+                let shown = egui::ComboBox::from_id_salt(("folder", kind as u8)).selected_text(said).width(210.0).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut way, Way::Last, tr("The last folder used"));
+                    ui.selectable_value(&mut way, Way::Project, tr("The project's folder"));
+                    pick = ui.selectable_label(matches!(way, Way::Folder(_)), tr("Always the same folder...")).clicked();
+                });
+                if let Way::Folder(f) = &way {
+                    shown.response.on_hover_text(f.display().to_string());
+                }
+                if pick {
+                    if let Some(f) = crate::platform::FileDialog::new().pick_folder() {
+                        way = Way::Folder(f);
+                    }
+                }
+                now.ways.insert(kind, way);
+                ui.end_row();
+            }
+        });
+        now.ways.retain(|_, w| *w != Way::Last);
+        if now.ways != before.ways {
+            places::set_places(now);
+        }
+    }
+}

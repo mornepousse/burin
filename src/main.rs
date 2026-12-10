@@ -11,7 +11,7 @@
 extern crate burin;
 use burin::{
     arcs, base64, bezier, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, levels, machinelist, mesh,
-    pcbin, pdfin, photo, planetcnc, postlib, postp, rates, relief, shaping, sketch, solid, svg, sweep, toolpath,
+    pcbin, pdfin, photo, places, planetcnc, postlib, postp, rates, relief, shaping, sketch, solid, svg, sweep, toolpath,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
@@ -112,6 +112,8 @@ mod faces;
 mod feedback;
 #[path = "ui/filletmarks.rs"]
 mod filletmarks;
+#[path = "ui/folders.rs"]
+mod folders;
 #[path = "ui/fontpick.rs"]
 mod fontpick;
 #[path = "ui/gcodeimport.rs"]

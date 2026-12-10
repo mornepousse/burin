@@ -1717,6 +1717,7 @@ impl App {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.leave = Some(Leave::Close);
         }
+        self.follow_folders();
         self.leave_window(&ctx);
         self.preferences_window(&ctx);
         self.merge_window(&ctx);
@@ -2366,6 +2367,10 @@ impl App {
                 if ui.checkbox(&mut look, crate::i18n::tr("Look for a new version each time Burin starts")).changed() {
                     crate::update::set_choice(look, ui.ctx());
                 }
+            }
+            if !crate::platform::WEB {
+                ui.separator();
+                egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("Folders of the file boxes")).strong().size(13.5)).id_salt("folders").default_open(cfg!(test)).show(ui, |ui| self.folder_choices(ui));
             }
             ui.separator();
             heading(ui, Icon::Edit, crate::i18n::tr("Keyboard Shortcuts"));

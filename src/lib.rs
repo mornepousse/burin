@@ -37,6 +37,7 @@ pub mod pcbin;
 pub mod pdfin;
 #[path = "cam/photo.rs"]
 pub mod photo;
+pub mod places;
 #[path = "cam/planetcnc.rs"]
 pub mod planetcnc;
 pub mod platform;

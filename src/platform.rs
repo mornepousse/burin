@@ -143,6 +143,12 @@ pub fn speaks_french() -> bool {
 pub struct FileDialog {
     #[cfg(not(target_arch = "wasm32"))]
     inner: Option<rfd::FileDialog>,
+    /// What kind of file it's about, from the first of its filters.
+    #[cfg(not(target_arch = "wasm32"))]
+    kind: Option<crate::places::Kind>,
+    /// The folder it opens in has been said.
+    #[cfg(not(target_arch = "wasm32"))]
+    placed: bool,
     #[cfg(target_arch = "wasm32")]
     extensions: Vec<String>,
     #[cfg(target_arch = "wasm32")]
@@ -153,9 +159,9 @@ impl FileDialog {
     pub fn new() -> Self {
         // Tests never open a window of the computer's: every pick answers "nothing chosen".
         #[cfg(all(not(target_arch = "wasm32"), test))]
-        return FileDialog { inner: None };
+        return FileDialog { inner: None, kind: None, placed: false };
         #[cfg(all(not(target_arch = "wasm32"), not(test)))]
-        return FileDialog { inner: Some(rfd::FileDialog::new()) };
+        return FileDialog { inner: Some(rfd::FileDialog::new()), kind: None, placed: false };
         #[cfg(target_arch = "wasm32")]
         return FileDialog::default();
     }
@@ -163,6 +169,8 @@ impl FileDialog {
     pub fn add_filter(mut self, name: impl Into<String>, extensions: &[impl ToString]) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
+            let first = extensions.first().map(|e| crate::places::Kind::of(&e.to_string()));
+            self.kind = self.kind.or(first);
             self.inner = self.inner.map(|d| d.add_filter(name, extensions));
         }
         #[cfg(target_arch = "wasm32")]
@@ -189,6 +197,7 @@ impl FileDialog {
     pub fn set_directory(mut self, dir: impl AsRef<Path>) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
         {
+            self.placed = true;
             self.inner = self.inner.map(|d| d.set_directory(dir));
         }
         #[cfg(target_arch = "wasm32")]
@@ -196,9 +205,29 @@ impl FileDialog {
         self
     }
 
+    /// The box, in the folder for its kind of file, and what keeps that folder once it's answered.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn ready(self) -> Option<(rfd::FileDialog, impl Fn(&Path))> {
+        let kind = self.kind;
+        let folder = kind.filter(|_| !self.placed).and_then(crate::places::opens_in);
+        let inner = self.inner?;
+        let inner = match folder {
+            Some(f) => inner.set_directory(f),
+            None => inner,
+        };
+        Some((inner, move |file: &Path| {
+            if let Some(kind) = kind {
+                crate::places::went(kind, file);
+            }
+        }))
+    }
+
     pub fn pick_file(self) -> Option<PathBuf> {
         #[cfg(not(target_arch = "wasm32"))]
-        return self.inner?.pick_file();
+        {
+            let (dialog, keep) = self.ready()?;
+            dialog.pick_file().inspect(|f| keep(f))
+        }
         #[cfg(target_arch = "wasm32")]
         {
             web::pick(&self.extensions, false);
@@ -208,7 +237,10 @@ impl FileDialog {
 
     pub fn pick_files(self) -> Option<Vec<PathBuf>> {
         #[cfg(not(target_arch = "wasm32"))]
-        return self.inner?.pick_files();
+        {
+            let (dialog, keep) = self.ready()?;
+            dialog.pick_files().inspect(|f| f.iter().for_each(|f| keep(f)))
+        }
         #[cfg(target_arch = "wasm32")]
         {
             web::pick(&self.extensions, true);
@@ -226,7 +258,10 @@ impl FileDialog {
 
     pub fn save_file(self) -> Option<PathBuf> {
         #[cfg(not(target_arch = "wasm32"))]
-        return self.inner?.save_file();
+        {
+            let (dialog, keep) = self.ready()?;
+            dialog.save_file().inspect(|f| keep(f))
+        }
         #[cfg(target_arch = "wasm32")]
         {
             let ext = self.extensions.first().cloned().unwrap_or_else(|| "txt".into());

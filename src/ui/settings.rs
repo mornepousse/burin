@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Settings that are places on a computer: nothing to keep in a browser.
-const ONLY_ON_A_COMPUTER: [&str; 3] = ["recent.txt", "clipart-folders.txt", "post-processors.txt"];
+const ONLY_ON_A_COMPUTER: [&str; 4] = ["folders.json", "recent.txt", "clipart-folders.txt", "post-processors.txt"];
 
 /// What to tell the person about something that couldn't be kept, until it is told.
 static TROUBLE: Mutex<Vec<String>> = Mutex::new(Vec::new());

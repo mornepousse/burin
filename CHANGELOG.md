@@ -60,7 +60,8 @@ one, and its file read again later with the same settings.
 One import button takes any file Burin reads, several at once, and files dropped on a job are imported too. WebP
 pictures can be used. The pictures inside an SVG come in with it and stay in the project. A picture on the drawing is chosen
 with a click, then moved, sized and turned by its handles; what is traced or carved from it turns with it.
-The board in the 3D view can look like a picture of your own, a photo of the real wood for one.
+The board in the 3D view can look like a picture of your own, a photo of the real wood for one. The boxes to open and save files start in the last
+folder used for that kind of file, in the project's or in one of your choice (preferences).
 
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.

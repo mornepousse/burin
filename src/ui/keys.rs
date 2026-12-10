@@ -475,6 +475,8 @@ pub struct PrefsState {
     pub note: String,
     /// Words typed to find a shortcut in the preferences.
     pub filter: String,
+    /// The folders file boxes open in, as last kept.
+    pub folders: Option<crate::places::Places>,
 }
 
 #[cfg(test)]
