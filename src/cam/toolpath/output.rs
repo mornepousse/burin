@@ -12,8 +12,7 @@ const CORNER_TURN_DEGREES: f64 = 45.0;
 /// The share of the cutting rate near a tight corner, at first.
 pub const CORNER_RATE_SHARE: f64 = 0.5;
 
-/// The corner tolerance offered for LinuxCNC's `G64 P`, in millimetres: what the person's own
-/// LinuxCNC files use (`G64 P0.03`).
+/// The corner tolerance offered for LinuxCNC's `G64 P`, in millimetres (`G64 P0.03`).
 pub const BLEND_TOLERANCE_MM: f64 = 0.03;
 
 /// How far before and after the corner the rate stays down, in tool diameters.

@@ -213,8 +213,7 @@ pub(super) fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job
 
 /// Where 3D finishing with `tool` still has something to take after `before`, a larger tool:
 /// cells where the smaller tool's tip goes deeper than the larger one's by more than 1% of its
-/// diameter, grown by its radius so the passes run into what was finished already. Other CAM
-/// programs' rest machining works from the same comparison of the two tools.
+/// diameter, grown by its radius so the passes run into what was finished already.
 ///
 /// `floor`: how deep both of them go at most, for roughing at that level.
 fn rest_cells(theirs: &Grid, tip: &Grid, tool: &Tool, floor: f32) -> Vec<bool> {

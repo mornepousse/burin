@@ -47,7 +47,7 @@ pub(super) const ADAPTIVE_WALL_SHARE: f64 = 0.5;
 const SPOT_DETOUR_STEPS: f64 = 2.0;
 
 /// A squared distance, in cells, greater than any grid holds: what a cell has before a marked cell is found for it.
-const FAR: f64 = 1e20;
+const BEYOND_ANY_GRID: f64 = 1e20;
 
 /// The outlines raster rows end on, with where each row end sits along them, for going from one
 /// row to the next along the edge.
@@ -1152,8 +1152,8 @@ fn pocket_set(e: &mut Emit, op: &Op) {
         let depth_from = e.moves.len();
         if op.rest_only {
             rings.ring(e, radius, Pass { z: *z, from: previous });
-            // Then what the larger tool couldn't reach: corners and slots too narrow for it, as
-            // other CAM programs' rest machining does. Both tools are worked out in one go.
+            // Then what the larger tool couldn't reach: corners and slots too narrow for it.
+            // Both tools are worked out in one go.
             if let Some(big) = &op.last_clearance() {
                 let big_r = big.dia / 2.0;
                 let rest = spots.get_or_insert_with(|| {
@@ -1420,7 +1420,7 @@ pub(super) fn adaptive_paths(
 /// Squared distances to the nearest marked cell, in cells (an exact Euclidean distance transform,
 /// one pass along rows then one along columns).
 pub(super) fn squared_distances(marked: &[bool], nx: usize, ny: usize) -> Vec<f64> {
-    let mut d: Vec<f64> = marked.iter().map(|m| if *m { 0.0 } else { FAR }).collect();
+    let mut d: Vec<f64> = marked.iter().map(|m| if *m { 0.0 } else { BEYOND_ANY_GRID }).collect();
     let mut buf = vec![0.0; nx.max(ny)];
     for y in 0..ny {
         let row = d[y * nx..(y + 1) * nx].to_vec();
@@ -1555,26 +1555,18 @@ fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: &Field, cen
     // width apart or less, with a clear way between, go together, in order from one end.
     let link = 2.0 * centre_at.max(field.cell);
     let mut group: Vec<usize> = (0..spots.len()).collect();
-    fn root(g: &mut [usize], i: usize) -> usize {
-        let mut i = i;
-        while g[i] != i {
-            g[i] = g[g[i]];
-            i = g[i];
-        }
-        i
-    }
     for i in 0..spots.len() {
         for j in i + 1..spots.len() {
             let (a, b) = (spots[i], spots[j]);
             if (a[0] - b[0]).hypot(a[1] - b[1]) <= link && clear(a, b) {
-                let (ri, rj) = (root(&mut group, i), root(&mut group, j));
+                let (ri, rj) = (set_root(&mut group, i), set_root(&mut group, j));
                 group[ri] = rj;
             }
         }
     }
     let mut rows: std::collections::BTreeMap<usize, Vec<P>> = std::collections::BTreeMap::new();
     for (i, spot) in spots.iter().enumerate() {
-        let r = root(&mut group, i);
+        let r = set_root(&mut group, i);
         rows.entry(r).or_default().push(*spot);
     }
     // Each detour: the move it goes before, how far along that move it leaves, from where, and the

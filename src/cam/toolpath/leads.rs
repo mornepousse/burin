@@ -142,14 +142,14 @@ pub(super) fn fitted_lead(loop_pts: &[P], others: &[&[P]], side: Side, side_sign
         }
         chain[chain.len() - 1]
     };
-    let sides: Vec<bool> = (0..10).map(|k| crate::geom::inside_even_odd(&shape, at(total * (k as f64 / 9.0).min(1.0)))).collect();
+    let sides: Vec<bool> = (0..10).map(|k| inside_even_odd(&shape, at(total * (k as f64 / 9.0).min(1.0)))).collect();
     if sides[5] != waste_inside {
         return None;
     }
     let mut fraction = (2..10).find(|&k| sides[k] != sides[1]).map_or(999.0, |k| (k - 1) as f64 / 10.0);
     for other in others.iter().filter(|o| o.len() >= 3) {
         let shape = [Path::closed(other.to_vec())];
-        let inside: Vec<bool> = (0..10).map(|k| crate::geom::inside_even_odd(&shape, at(total * (k as f64 / 9.0).min(1.0)))).collect();
+        let inside: Vec<bool> = (0..10).map(|k| inside_even_odd(&shape, at(total * (k as f64 / 9.0).min(1.0)))).collect();
         if let Some(k) = (1..10).find(|&k| inside[k] != inside[0]) {
             fraction = fraction.min((k - 1) as f64 / 10.0);
         }

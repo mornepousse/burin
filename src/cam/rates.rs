@@ -5,6 +5,7 @@
 use crate::cam::toolpath::Tool;
 use crate::model3d::relief::ToolKind;
 
+/// The materials there are rates for, in the order they are offered.
 pub const MATERIALS: [Material; 6] =
     [Material::Softwood, Material::Hardwood, Material::Mdf, Material::Plywood, Material::Plastic, Material::Aluminium];
 

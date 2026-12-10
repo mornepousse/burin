@@ -47,7 +47,6 @@ pub(super) fn tab_spans(pts: &[P], total: f64, op: &Op, shift: f64) -> Vec<(f64,
 /// place on a straight side, clear of its corners by `clear` and long enough for the tab: a tab
 /// on a corner or a curve holds badly and is hard to clean off. Sides that run on in nearly the
 /// same direction count as one. A place with no straight side near enough (a circle) stays.
-/// Other CAM programs place their tabs this way.
 pub(super) fn off_corners(pts: &[P], total: f64, even: &[f64], tab: f64, clear: f64) -> Vec<f64> {
     let n = pts.len();
     if n < 3 || total <= 0.0 {

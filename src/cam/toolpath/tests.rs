@@ -389,15 +389,15 @@ fn op_with_every_field_set() -> Op {
 }
 
 /// The saved form of some settings, field by field.
-fn fields(o: &Op) -> serde_json::Map<String, serde_json::Value> {
+fn fields(o: &Op) -> serde_json::Map<String, Value> {
     match serde_json::to_value(o).unwrap() {
-        serde_json::Value::Object(m) => m,
+        Value::Object(m) => m,
         _ => unreachable!("settings are saved as named fields"),
     }
 }
 
 /// `v` with every number in it multiplied by `k`.
-fn every_number_times(v: &serde_json::Value, k: f64) -> serde_json::Value {
+fn every_number_times(v: &Value, k: f64) -> Value {
     match v {
         Value::Number(n) => Value::from(n.as_f64().unwrap() * k),
         Value::Array(a) => Value::Array(a.iter().map(|x| every_number_times(x, k)).collect()),
@@ -406,7 +406,7 @@ fn every_number_times(v: &serde_json::Value, k: f64) -> serde_json::Value {
     }
 }
 
-fn close(a: &serde_json::Value, b: &serde_json::Value, at: &str) {
+fn close(a: &Value, b: &Value, at: &str) {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => {
             let (x, y) = (x.as_f64().unwrap(), y.as_f64().unwrap());
@@ -1075,7 +1075,7 @@ fn vcarve_end_mill_adds_rings_only_where_the_clearing_tool_cannot_go() {
     // Wide and round: the middle is far from every point, so the clearing tool reaches
     // everywhere past the first ring. (Corners are different: next to one the middle line is
     // near, so a small loop is cut there too, as the corner edges aren't skipped.)
-    assert_eq!(lifts(vec![Path::closed(crate::geom::circle([5.0, 5.0], 3.0))]), 1);
+    assert_eq!(lifts(vec![Path::closed(circle([5.0, 5.0], 3.0))]), 1);
     // A strip whose half width lies between L + step and L + the clearing radius.
     let half = r + step + 0.3 * (o.tool.dia * 0.8 - step);
     assert_eq!(lifts(vec![Path::closed(rect([5.0, 5.0], 2.0 * half, 6.0, 0.0))]), 2);
@@ -1110,7 +1110,7 @@ fn a_lead_stops_short_of_another_loop_of_the_toolpath() {
     o.lead_distance = 4.0;
     o.lead_circular = false;
     o.lead_angle = 90.0;
-    let own = crate::geom::rect([0.0, 0.0], 4.0, 4.0, 0.0);
+    let own = rect([0.0, 0.0], 4.0, 4.0, 0.0);
     let own = if signed_area(&own) > 0.0 { own } else { own.into_iter().rev().collect() };
     let side_sign = away_from_part(&own, true, Side::Outside);
     let alone = fitted_lead(&own, &[], Side::Outside, side_sign, &o);
@@ -1124,7 +1124,7 @@ fn a_lead_stops_short_of_another_loop_of_the_toolpath() {
     // A small loop around the point 2.5 mm out along the lead: the 6th point (2.22) is still
     // short of it, the 7th (2.67) inside, so 5 tenths are kept.
     let mid = [start[0] + (far[0] - start[0]) * 0.625, start[1] + (far[1] - start[1]) * 0.625];
-    let neighbour = crate::geom::circle(mid, 0.2);
+    let neighbour = circle(mid, 0.2);
     assert_eq!(fitted_lead(&own, &[&neighbour], Side::Outside, side_sign, &o), Some(2.0));
 }
 
@@ -1132,14 +1132,14 @@ fn a_lead_stops_short_of_another_loop_of_the_toolpath() {
 /// circle round its middle, from a saved test job), though no ring a radius in fits.
 #[test]
 fn a_pocket_cuts_a_hole_just_as_wide_as_the_tool() {
-    let mut o = op(OpKind::Pocket, vec![Path::closed(crate::geom::circle([5.0, 5.0], 0.0))]);
+    let mut o = op(OpKind::Pocket, vec![Path::closed(circle([5.0, 5.0], 0.0))]);
     let r = o.tool.dia / 2.0;
-    o.paths = vec![Path::closed(crate::geom::circle([5.0, 5.0], r))];
+    o.paths = vec![Path::closed(circle([5.0, 5.0], r))];
     let cuts: Vec<[f64; 3]> = generate(&o, M, &J, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
     assert!(!cuts.is_empty(), "the hole is cut");
     assert!(cuts.iter().all(|p| (p[0] - 5.0).hypot(p[1] - 5.0) < r * 0.05), "in its middle");
     // A hole a little narrower than the tool isn't: nothing fits.
-    o.paths = vec![Path::closed(crate::geom::circle([5.0, 5.0], r * 0.9))];
+    o.paths = vec![Path::closed(circle([5.0, 5.0], r * 0.9))];
     assert!(generate(&o, M, &J, None).is_err());
 }
 
@@ -1149,7 +1149,7 @@ fn a_pocket_cuts_a_hole_just_as_wide_as_the_tool() {
 /// from the inside out in one go, then a lift and a plunge in the middle).
 #[test]
 fn a_round_pocket_ends_with_a_plunge_in_its_middle() {
-    let mut o = op(OpKind::Pocket, vec![Path::closed(crate::geom::circle([20.0, 20.0], 12.5))]);
+    let mut o = op(OpKind::Pocket, vec![Path::closed(circle([20.0, 20.0], 12.5))]);
     o.tool.dia = 3.175;
     o.stepover = 2.96;
     o.cut_depth = 3.0;
@@ -1198,7 +1198,7 @@ fn a_wider_bend_in_a_band_gets_a_stroke_along_its_middle() {
 /// 2, 4 and 6 mm from the edge ring inwards, then a plunge in the middle to 3.8 / tan 30.
 #[test]
 fn a_vbit_carves_a_wide_hole_in_passes_then_plunges_in_its_middle() {
-    let mut o = op(OpKind::VCarve, vec![Path::closed(crate::geom::circle([10.0, 10.0], 3.8))]);
+    let mut o = op(OpKind::VCarve, vec![Path::closed(circle([10.0, 10.0], 3.8))]);
     o.tool.kind = ToolKind::VBit;
     o.tool.dia = 3.175;
     o.tool.angle = 60.0;
@@ -1268,7 +1268,7 @@ fn a_v_carve_never_goes_through_the_material() {
 /// the same moves in thin material as in thick, as deep as their width asks.
 #[test]
 fn a_narrow_v_carve_is_left_as_it_was() {
-    let shapes = vec![Path::closed(rect([15.0, 15.0], 4.0, 12.0, 0.0)), Path::closed(crate::geom::circle([30.0, 15.0], 3.0))];
+    let shapes = vec![Path::closed(rect([15.0, 15.0], 4.0, 12.0, 0.0)), Path::closed(circle([30.0, 15.0], 3.0))];
     let o = wide_carving(shapes, 12.0, 60.0);
     let moves = generate(&o, M, &JobSize { thickness: 6.0, ..THICK }, None).unwrap();
     assert!(moves == generate(&o, M, &JobSize { thickness: 1e6, ..THICK }, None).unwrap());
@@ -1340,7 +1340,7 @@ fn a_v_carve_with_an_end_mill_never_goes_through_the_material() {
 /// stepover 0.2: rings 0.2 apart at 1.0 mm).
 #[test]
 fn a_ball_nose_carves_down_to_its_radius_and_clears_the_rest_there() {
-    let mut o = op(OpKind::VCarve, vec![Path::closed(crate::geom::rect([15.0, 15.0], 6.0, 6.0, 0.0))]);
+    let mut o = op(OpKind::VCarve, vec![Path::closed(rect([15.0, 15.0], 6.0, 6.0, 0.0))]);
     o.tool.kind = ToolKind::BallNose;
     o.tool.dia = 2.0;
     o.tool.angle = 0.0;
@@ -1366,7 +1366,7 @@ fn a_ball_nose_carves_down_to_its_radius_and_clears_the_rest_there() {
 /// into every corner, coming up as the corner closes in.
 #[test]
 fn a_vbit_follows_the_middle_line_into_every_corner() {
-    let mut o = op(OpKind::VCarve, vec![Path::closed(crate::geom::rect([15.0, 15.0], 10.0, 10.0, 0.0))]);
+    let mut o = op(OpKind::VCarve, vec![Path::closed(rect([15.0, 15.0], 10.0, 10.0, 0.0))]);
     o.tool.kind = ToolKind::VBit;
     o.tool.dia = 12.0;
     o.tool.angle = 60.0;
@@ -1399,7 +1399,7 @@ fn a_lead_into_a_small_loop_is_cut_to_tenths_where_it_crosses() {
         o.lead_distance = lead;
         o.lead_circular = false;
         o.lead_angle = 90.0;
-        let pts = crate::geom::circle([0.0, 0.0], loop_r);
+        let pts = circle([0.0, 0.0], loop_r);
         let pts = if signed_area(&pts) > 0.0 { pts } else { pts.into_iter().rev().collect() };
         let side_sign = away_from_part(&pts, true, Side::Inside);
         fitted_lead(&pts, &[], Side::Inside, side_sign, &o)
@@ -2299,7 +2299,7 @@ fn a_zig_zag_goes_down_forward_and_back_before_cutting() {
 #[test]
 fn a_lead_into_a_small_hole_is_shortened_or_left_out() {
     let hole = |r: f64| {
-        let mut o = op(OpKind::Profile, vec![Path::closed(crate::geom::circle([20.0, 20.0], r))]);
+        let mut o = op(OpKind::Profile, vec![Path::closed(circle([20.0, 20.0], r))]);
         o.tool.dia = 3.175;
         o.tool.pass_depth = 10.0;
         o.cut_depth = 1.0;

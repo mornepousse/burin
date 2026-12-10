@@ -48,7 +48,9 @@ const PASS_CHECK: f64 = 1e-4;
 /// A thousandth of a millimetre.
 pub const SAME_SPOT_MM: f64 = 0.001;
 
+/// The steepest ramp that makes sense, in degrees from level.
 const MOST_RAMP_ANGLE: f64 = 89.0;
+/// The ramp angle taken when the one given makes no sense, in degrees from level.
 const FALLBACK_RAMP_ANGLE: f64 = 45.0;
 /// A leg more of zig-zag only if what's left is over this share of one there and back.
 const ZIG_LEFT_OVER: f64 = 0.1;
@@ -65,8 +67,9 @@ const SHORTEST_RAMP: f64 = 1.0;
 /// test job has it (0.010 mm).
 const DEFAULT_TOLERANCE_INCH: f64 = 0.00039370078740000005;
 
-/// The menu commands that switch plunge and retract drawing on and off.
+/// The menu command that switches the drawing of plunges on and off.
 pub const DRAW_PLUNGES_COMMAND: u32 = 32907;
+/// The menu command that switches the drawing of retracts on and off.
 pub const DRAW_RETRACTS_COMMAND: u32 = 32908;
 /// Draw join moves, in purple (colour `0x800080`).
 pub const DRAW_JOINS_COMMAND: u32 = 33776;
@@ -1475,13 +1478,6 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
     let closed: Vec<usize> = (0..paths.len()).filter(|i| paths[*i].closed && paths[*i].pts.len() >= 3).collect();
     let boxes: Vec<Option<(P, P)>> = closed.iter().map(|i| bbox([&paths[*i]])).collect();
     let mut set: Vec<usize> = (0..closed.len()).collect();
-    fn root(set: &mut [usize], mut k: usize) -> usize {
-        while set[k] != k {
-            set[k] = set[set[k]];
-            k = set[k];
-        }
-        k
-    }
     for i in 0..closed.len() {
         for j in i + 1..closed.len() {
             let (Some(a), Some(b)) = (boxes[i], boxes[j]) else { continue };
@@ -1489,7 +1485,7 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
             if apart {
                 continue;
             }
-            let (ri, rj) = (root(&mut set, i), root(&mut set, j));
+            let (ri, rj) = (set_root(&mut set, i), set_root(&mut set, j));
             if ri == rj {
                 continue;
             }
@@ -1504,13 +1500,23 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
     }
     let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
     for (k, &c) in closed.iter().enumerate() {
-        let r = root(&mut set, k);
+        let r = set_root(&mut set, k);
         match groups.iter_mut().find(|g| g.0 == r) {
             Some(g) => g.1.push(c),
             None => groups.push((r, vec![c])),
         }
     }
     groups.into_iter().map(|g| g.1).collect()
+}
+
+/// The member that names the set `k` is in, when `set[i]` is another member of `i`'s set, or `i`
+/// itself for the one that names it. Shortens the way there as it goes.
+fn set_root(set: &mut [usize], mut k: usize) -> usize {
+    while set[k] != k {
+        set[k] = set[set[k]];
+        k = set[k];
+    }
+    k
 }
 
 /// The height a peck drill stops at each time, shallowest first.

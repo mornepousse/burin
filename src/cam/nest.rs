@@ -6,8 +6,9 @@ use crate::geom::{self, Path, P};
 /// The most copies nesting fills the room left with.
 const MOST_FILL: usize = 1000;
 
-/// The nester's resolution at first, in millimetres, and its inches per millimetre.
+/// The nester's resolution at first, in millimetres.
 pub const RESOLUTION_MM: f64 = 0.5;
+/// How many inches a millimetre is, to show that resolution in inches.
 pub const INCH_PER_MM: f64 = 0.03937007874;
 
 /// How many grid cells nesting by shape lays across the sheet's longer side (Burin's choice, so
@@ -18,7 +19,7 @@ const SHAPE_CELLS: f64 = 200.0;
 const NO_TURN: f64 = 360.0;
 
 /// The rounding slack when a box is tried against the board's edge or against another box, in the board's unit of length.
-const HAIR: f64 = 1e-9;
+const FIT_SLACK: f64 = 1e-9;
 
 /// The sheet being filled: its size, and the outlines on it to keep clear of.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -65,14 +66,14 @@ impl Board {
         rows.sort_by(f64::total_cmp);
         rows.dedup();
         for v in rows {
-            if v + depth > self.depth + HAIR {
+            if v + depth > self.depth + FIT_SLACK {
                 break;
             }
             let beside: Vec<&(P, P)> =
-                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - HAIR && hi[1] + clear > v + HAIR).collect();
+                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - FIT_SLACK && hi[1] + clear > v + FIT_SLACK).collect();
             let mut u = 0.0;
-            while u + run <= self.run + HAIR {
-                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - HAIR && hi[0] + clear > u + HAIR) {
+            while u + run <= self.run + FIT_SLACK {
+                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - FIT_SLACK && hi[0] + clear > u + FIT_SLACK) {
                     Some((_, hi)) => u = hi[0] + clear,
                     None => return Some([u, v]),
                 }
@@ -406,7 +407,7 @@ impl Placer {
     /// Puts down a part `size` wide and high.
     fn lay(&mut self, size: P) -> Laid {
         let (run, depth) = if self.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
-        let fits = run <= self.primary + crate::geom::SAME && depth <= self.secondary + crate::geom::SAME;
+        let fits = run <= self.primary + geom::SAME && depth <= self.secondary + geom::SAME;
         let (to, on) = if self.around && fits {
             let mut k = 0;
             loop {
@@ -846,9 +847,9 @@ fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, re
     let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
     let step = search_step(hl, hh, resolution);
     let mut y = hl[1] + clear;
-    while y + gh + clear <= hh[1] + crate::geom::SAME {
+    while y + gh + clear <= hh[1] + geom::SAME {
         let mut x = hl[0] + clear;
-        while x + gw + clear <= hh[0] + crate::geom::SAME {
+        while x + gw + clear <= hh[0] + geom::SAME {
             let (lo, hi) = ([x, y], [x + gw, y + gh]);
             let free =
                 taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);

@@ -7,12 +7,12 @@ use crate::geom::P;
 use crate::model3d::relief::Grid;
 
 /// The largest side of the picture the strokes are looked for in, in pixels.
-const LARGEST: usize = 700;
+const LARGEST_SIDE_PIXELS: usize = 700;
 
 /// How dark the 3D model looks from above, lit from the top left: level parts are white, the sides
 /// away from the light dark. Its outlines are found from the way its surface faces.
 pub(super) fn shades_of_model(grid: &Grid) -> Shades {
-    let scale = (LARGEST as f64 / grid.nx.max(grid.ny) as f64).min(1.0);
+    let scale = (LARGEST_SIDE_PIXELS as f64 / grid.nx.max(grid.ny) as f64).min(1.0);
     let (w, h) = (((grid.nx as f64 * scale) as usize).max(2), ((grid.ny as f64 * scale) as usize).max(2));
     let (dx, dy) = ((grid.nx - 1) as f64 * grid.cell / (w - 1) as f64, (grid.ny - 1) as f64 * grid.cell / (h - 1) as f64);
     // Rows from the top, as a picture's are.
@@ -78,7 +78,7 @@ fn length(run: &Run) -> f64 {
 
 /// Shades small enough to look for strokes in quickly.
 fn reduced(s: &Shades) -> Shades {
-    let scale = (LARGEST as f64 / s.w.max(s.h) as f64).min(1.0);
+    let scale = (LARGEST_SIDE_PIXELS as f64 / s.w.max(s.h) as f64).min(1.0);
     let (w, h) = (((s.w as f64 * scale) as usize).max(2), ((s.h as f64 * scale) as usize).max(2));
     let pick = |from: &[f32]| -> Vec<f32> {
         (0..w * h)

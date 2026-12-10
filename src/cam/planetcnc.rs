@@ -8,7 +8,8 @@ use std::fmt::Write;
 /// The name it has in the list of machine file formats.
 pub const NAME: &str = "PlanetCNC (mm) (*.gcode)";
 
-const LINE: &str = "\r\n";
+/// What ends every line of the file.
+const LINE_END: &str = "\r\n";
 
 pub struct PlanetJob<'a> {
     pub name: &'a str,
@@ -30,12 +31,12 @@ pub struct PlanetJob<'a> {
 
 /// Keeps what the machine already knows, so that only what changes is written.
 #[derive(Default)]
-struct Written {
+struct LastWritten {
     axis: [Option<String>; 3],
     feed: Option<String>,
 }
 
-impl Written {
+impl LastWritten {
     /// " X1.000" when that axis changes, nothing otherwise.
     fn axis(&mut self, index: usize, value: f64) -> String {
         let text = mm(value);
@@ -69,28 +70,28 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
             tools.push(p.tool);
         }
     }
-    let _ = write!(s, "({}){LINE}", job.name);
-    let _ = write!(s, "(Created: {}){LINE}", job.created);
-    let _ = write!(s, "(Material Size: X={}, Y={}, Z={}){LINE}", mm(job.material[0]), mm(job.material[1]), mm(job.material[2]));
-    let _ = write!(s, "(Tools:){LINE}");
+    let _ = write!(s, "({}){LINE_END}", job.name);
+    let _ = write!(s, "(Created: {}){LINE_END}", job.created);
+    let _ = write!(s, "(Material Size: X={}, Y={}, Z={}){LINE_END}", mm(job.material[0]), mm(job.material[1]), mm(job.material[2]));
+    let _ = write!(s, "(Tools:){LINE_END}");
     for t in &tools {
-        let _ = write!(s, "({} = {}){LINE}", tool_number(&tools, t), t.name);
+        let _ = write!(s, "({} = {}){LINE_END}", tool_number(&tools, t), t.name);
     }
-    let _ = write!(s, "{LINE}G21 G17 G40 G49 G90 G91.1 G94{LINE}{LINE}");
+    let _ = write!(s, "{LINE_END}G21 G17 G40 G49 G90 G91.1 G94{LINE_END}{LINE_END}");
     let mut current: Option<&Tool> = None;
-    let mut written = Written::default();
+    let mut written = LastWritten::default();
     for path in &paths {
         let tool = path.tool;
         if current != Some(tool) {
             if current.is_some() {
-                let _ = write!(s, "M5{LINE}G49{LINE}");
+                let _ = write!(s, "M5{LINE_END}G49{LINE_END}");
             }
             let n = tool_number(&tools, tool);
-            let _ = write!(s, "T{n} M6 ({}){LINE}G43 H{n}{LINE}S{:.2} M3{LINE}", tool.name, tool.rpm);
+            let _ = write!(s, "T{n} M6 ({}){LINE_END}G43 H{n}{LINE_END}S{:.2} M3{LINE_END}", tool.name, tool.rpm);
             current = Some(tool);
-            written = Written::default();
+            written = LastWritten::default();
         }
-        let _ = write!(s, "({}){LINE}", path.name);
+        let _ = write!(s, "({}){LINE_END}", path.name);
         let moves = crate::cam::toolpath::working_moves(path.moves);
         let steps: Vec<Step> = match (job.arcs, path.steps) {
             (Some(_), Some(exact)) => crate::cam::toolpath::working_steps(exact).to_vec(),
@@ -107,12 +108,12 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                     let (ci, cj) = ((centre[0] - prev[0]) * k, (centre[1] - prev[1]) * k);
                     written.axis[0] = Some(mm(x));
                     written.axis[1] = Some(mm(y));
-                    // Only an arc that also goes down says so; the flat ones stay as in their files.
+                    // Only an arc that also goes down says so; a flat one names no height.
                     let height = written.axis(2, (end[2] + job.z_shift) * k);
                     let feed = written.feed(crate::cam::toolpath::arc_rate(tool) * k);
                     let _ = write!(
                         s,
-                        "{} X{} Y{}{height} I{} J{}{feed}{LINE}",
+                        "{} X{} Y{}{height} I{} J{}{feed}{LINE_END}",
                         if *counter_clockwise { "G03" } else { "G02" },
                         mm(x),
                         mm(y),
@@ -127,27 +128,27 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
             let words = format!("{}{}{}", written.axis(0, x), written.axis(1, y), written.axis(2, z));
             if m.rapid {
                 if !words.is_empty() {
-                    let _ = write!(s, "G00{words}{LINE}");
+                    let _ = write!(s, "G00{words}{LINE_END}");
                 }
             } else {
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
                 let rate = crate::cam::toolpath::move_rate(tool, prev, m.p, path.slow) * k;
                 if !words.is_empty() {
-                    // Going straight down always states its speed, as every plunge in their files does.
+                    // Going straight down always states its speed.
                     if flat < crate::geom::SAME {
                         written.feed = None;
                     }
                     let feed = written.feed(rate);
-                    let _ = write!(s, "G01{words}{feed}{LINE}");
+                    let _ = write!(s, "G01{words}{feed}{LINE_END}");
                 }
                 if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
-                    let _ = write!(s, "G04 P{:.2}{LINE}", path.dwell);
+                    let _ = write!(s, "G04 P{:.2}{LINE_END}", path.dwell);
                 }
             }
             prev = m.p;
         }
     }
-    let _ = write!(s, "M5{LINE}G49{LINE}G53 G00 Z#<_tc_safeheight>{LINE}M2{LINE}");
+    let _ = write!(s, "M5{LINE_END}G49{LINE_END}G53 G00 Z#<_tc_safeheight>{LINE_END}M2{LINE_END}");
     s
 }
 
@@ -177,16 +178,15 @@ fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cam::toolpath::Move;
-    use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, OpKind};
+    use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, Move, OpKind};
     use crate::geom::{circle, rect, Path};
 
-    /// The start and end of a real job for this machine.
-    const THEIR_FILE: &str = "(sample_job)\r\n(Created: Wednesday June 03 2026 09:47 AM)\r\n(Material Size: X=940.000, Y=1180.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (0.125 inch))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (0.125 inch))\r\nG43 H1\r\nS17000.00 M3\r\n(Trous travessants)\r\nG00 X39.924 Y-14.510 Z15.000\r\nG00 Z2.000\r\nG01 Z-3.450 F300.0\r\nG02 X40.337 Y-14.922 I0.000 J-0.412 F800.0\r\nG02 X39.924 Y-15.335 I-0.412 J0.000\r\nG01 Y-9.607 F800.0\r\nG01 X87.321\r\nG00 Z15.000\r\nG00 X73.012 Y-14.922\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
+    /// The start and end of a file this machine runs as it is.
+    const SAMPLE_FILE: &str = "(sample_job)\r\n(Created: Wednesday June 03 2026 09:47 AM)\r\n(Material Size: X=940.000, Y=1180.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (0.125 inch))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (0.125 inch))\r\nG43 H1\r\nS17000.00 M3\r\n(Trous travessants)\r\nG00 X39.924 Y-14.510 Z15.000\r\nG00 Z2.000\r\nG01 Z-3.450 F300.0\r\nG02 X40.337 Y-14.922 I0.000 J-0.412 F800.0\r\nG02 X39.924 Y-15.335 I-0.412 J0.000\r\nG01 Y-9.607 F800.0\r\nG01 X87.321\r\nG00 Z15.000\r\nG00 X73.012 Y-14.922\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
 
     /// The shapes a motion line may have, as `shape` gives them: its G word, then the letter of each word after it.
-    // Every kind of line in their 40 PlanetCNC files, about 290000 lines.
-    const THEIRS: [&str; 17] = [
+    /// Every kind of line this machine is known to take.
+    const KNOWN_LINE_SHAPES: [&str; 17] = [
         "G00 X",
         "G00 Y",
         "G00 X Y",
@@ -300,22 +300,22 @@ mod tests {
         assert!(text.starts_with(head), "{}", &text[..head.len().min(text.len())]);
         let tail = "\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";
         assert!(text.ends_with(tail), "{}", &text[text.len() - 80..]);
-        assert!(THEIR_FILE.ends_with(&tail[2..]), "the test's excerpt says the same");
-        assert!(THEIR_FILE.contains("G21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6"));
+        assert!(SAMPLE_FILE.ends_with(&tail[2..]), "the test's excerpt says the same");
+        assert!(SAMPLE_FILE.contains("G21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6"));
     }
 
     #[test]
-    fn every_line_has_a_shape_their_file_has() {
+    fn every_line_has_a_known_shape() {
         let (moves, t) = profile();
         for arcs in [Some(0.012), None] {
             let text =
                 gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(arcs));
             for line in motion_lines(&text) {
-                assert!(THEIRS.contains(&shape(line).as_str()), "{line} has the shape {}", shape(line));
+                assert!(KNOWN_LINE_SHAPES.contains(&shape(line).as_str()), "{line} has the shape {}", shape(line));
             }
         }
-        for line in motion_lines(THEIR_FILE) {
-            assert!(THEIRS.contains(&shape(line).as_str()), "{line}");
+        for line in motion_lines(SAMPLE_FILE) {
+            assert!(KNOWN_LINE_SHAPES.contains(&shape(line).as_str()), "{line}");
         }
     }
 

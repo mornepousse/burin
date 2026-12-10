@@ -8,6 +8,7 @@ use crate::cam::toolpath::{Move, PostPath, Tool};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+/// Settings a post processor file may hold that Burin reads and does not apply: each gets a note saying so.
 const SETTINGS_WITHOUT_EFFECT: [&str; 5] = ["DIRECT_OUTPUT", "ROTARY_WRAP_X", "ROTARY_WRAP_Y", "LASER_MODE", "SPINDLE_CONTROL"];
 
 /// How one number is written.
@@ -787,6 +788,7 @@ mod tests {
     use super::*;
     use crate::cam::toolpath::default_tools;
 
+    /// A whole post processor file, with every kind of block.
     const SAMPLE: &str = r#"
 + A made-up machine, written for this test.
 POST_NAME = "Test Router (mm) (*.tap)"
@@ -922,7 +924,7 @@ begin FOOTER
     #[test]
     fn notes_go_in_line_by_line_and_cannot_close_a_comment() {
         let text = "POST_NAME = \"x\"\nFILE_EXTENSION = \"nc\"\nbegin HEADER\n\"([FILE_NOTES])\"\n\"[TOOL_NOTES]!\"\n\"<[TOOLPATH_NOTES]>\"\n\"G0 X1\"\nbegin RAPID_MOVE\n\"G0\"\nbegin FEED_MOVE\n\"G1\"\nbegin FOOTER\n\"M30\"\n";
-        let tool = crate::cam::toolpath::Tool { notes: "One\nTwo".into(), ..crate::cam::toolpath::default_tools().remove(0) };
+        let tool = Tool { notes: "One\nTwo".into(), ..default_tools().remove(0) };
         let moves = [Move { p: [0.0, 0.0, 5.0], rapid: true, join: false }];
         let paths =
             [PostPath { name: "a", tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "Climb (careful)\nThen clean", slow: None }];

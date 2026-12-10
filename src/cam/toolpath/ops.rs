@@ -254,7 +254,7 @@ pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), S
     let Some(src) = &op.photo else {
         return Err(crate::i18n::tr("Choose a picture placed on the job to carve.").into());
     };
-    if op.tool.kind != crate::model3d::relief::ToolKind::VBit || op.tool.angle < FLAT_TOOL_ANGLE {
+    if op.tool.kind != ToolKind::VBit || op.tool.angle < FLAT_TOOL_ANGLE {
         return Err(crate::i18n::tr("A photo V-carve needs a V-bit: its grooves get wider as they go deeper.").into());
     }
     let depth = op.cut_depth - op.start_depth;
@@ -278,7 +278,7 @@ pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), S
     let middle = [src.at[0] + src.size[0] / 2.0, src.at[1] + src.size[1] / 2.0];
     let turn = if src.from_model { 0.0 } else { src.angle };
     let place = |p: P| if turn == 0.0 { p } else { crate::cam::photo::turned(p, middle, turn) };
-    let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), place(p));
+    let inside = |p: P| shapes.is_empty() || inside_even_odd(shapes.iter().copied(), place(p));
     let top = -op.start_depth;
     let along = op.raster_angle - turn;
     let runs = if src.sketch {

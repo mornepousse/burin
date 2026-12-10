@@ -2,21 +2,34 @@
 //! the post processor its controller reads. The numbers are round ones from what the makers say of
 //! their machines; each person checks them against their own.
 
+/// The name of the post processor for Carbide Motion.
 const CARBIDE: &str = "Carbide Motion (*.nc)";
+/// The name of the post processor for Onefinity and Buildbotics controllers.
 const ONEFINITY: &str = "Onefinity / Buildbotics (*.nc)";
+/// The name of the post processor for the Sienci LongMill with gSender.
 const SIENCI: &str = "Sienci LongMill / gSender (*.nc)";
+/// The name of the post processor for the Inventables X-Carve and Carvey.
 const XCARVE: &str = "Inventables X-Carve / Carvey (*.nc)";
+/// The name of the post processor for GRBL, in millimetres.
 const GRBL: &str = "GRBL (mm) (*.gcode)";
+/// The name of the post processor for Mach3, in millimetres.
 const MACH3: &str = "Mach3 (mm) (*.tap)";
+/// The name of the post processor for RichAuto DSP handhelds.
 const RICHAUTO: &str = "RichAuto DSP (*.nc)";
+/// The name of the post processor for Weihong NcStudio.
 const NCSTUDIO: &str = "Weihong NcStudio (*.nc)";
+/// The name of the post processor for ShopBot, in inches.
 const SHOPBOT: &str = "ShopBot (inch) (*.sbp)";
+/// The name of the post processor for Snapmaker machines, in millimetres.
 const SNAPMAKER: &str = "Snapmaker CNC (mm) (*.gcode)";
+/// The name of the post processor for the V1 Engineering Jackpot board.
 const JACKPOT: &str = "V1 Engineering Jackpot (*.gcode)";
 
-/// A router's speeds, a spindle's with its own inverter, and a small motor's.
+/// A router's slowest and fastest speed, in turns per minute.
 const ROUTER: [f64; 2] = [10000.0, 30000.0];
+/// The slowest and fastest speed of a spindle with its own inverter, in turns per minute.
 const SPINDLE: [f64; 2] = [6000.0, 24000.0];
+/// A small motor's slowest and fastest speed, in turns per minute.
 const SMALL: [f64; 2] = [0.0, 10000.0];
 
 /// The models, the kinds many sell first, then by maker.

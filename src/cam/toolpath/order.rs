@@ -14,9 +14,11 @@ const TOUR_SHAKE: usize = 50;
 const CELL_SIZE: f64 = 1.5;
 /// Shapes left out at each end when working out that typical size, so odd ones don't count.
 const SIZE_TRIM: f64 = 0.1;
+/// The most columns, and the most rows, of cells.
 const MOST_CELLS: usize = 200;
-/// With shapes of no size at all, cells can't be sized from them.
+/// A typical shape smaller than this, in the job's unit, has no size at all: cells can't be sized from it.
 const SMALLEST_SIZE: f64 = 1e-8;
+/// How many columns and rows of cells there are then.
 const CELLS_WITHOUT_SIZE: usize = 20;
 /// Fewer shapes than this all go in one cell.
 const FEWEST_FOR_CELLS: usize = 4;
