@@ -332,6 +332,7 @@ fn note_graphics_card(cc: &eframe::CreationContext<'_>) {
 /// to save a picture of `state`.
 fn app_for_this_window(picture: bool, state: Option<&str>) -> App {
     // The picture to save has to be the finished one.
+    crate::ui::drawing::fontfiles::use_added_fonts();
     let mut app = App::default();
     app.surface.in_background = !picture;
     app.restore_posts();

@@ -52,6 +52,8 @@ each name drawn in its font. French accents, œ, « », € and ° work in all o
 included.
 - A project whose texts are in a font this computer doesn't have keeps their letters. Burin says which
   fonts are missing and offers another in their place; such a text couldn't be changed at all before.
+- A font's file (TTF, OTF or WOFF) dropped on the window, imported or added from the list of fonts can
+  be written with, without installing it.
 
 **Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
 scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,

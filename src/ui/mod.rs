@@ -146,6 +146,7 @@ impl App {
         self.guide_window(ctx);
         self.var_copy_window(ctx);
         self.missing_fonts_window(ctx);
+        self.pick_wanted_font(ctx);
         self.rules_window(ctx);
         self.template_window(ctx);
         self.support_window(ctx);

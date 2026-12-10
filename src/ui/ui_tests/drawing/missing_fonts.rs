@@ -91,3 +91,20 @@ fn opening_a_project_says_which_fonts_are_missing() {
     assert!(h.state().missing_fonts.is_none());
     assert!(h.state().doc.vectors.iter().any(|v| v.font() == Some("")), "in Burin's own, the one offered first");
 }
+
+#[test]
+fn a_font_file_brought_into_the_job_is_the_one_the_text_is_written_in() {
+    let mut h = job_with_square([8.0, 8.0]);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
+    let file = scratch_folder("font-file").join("Any name.ttf");
+    std::fs::write(&file, epaint_default_fonts::UBUNTU_LIGHT).unwrap();
+    h.state_mut().import_files(&[file]);
+    h.run();
+    let LeftForm::Draw(f) = &h.state().left else { panic!("the text form stays open") };
+    assert!(f.text_style.font.starts_with("Ubuntu") && crate::fonts::has_font(&f.text_style.font), "{}", f.text_style.font);
+    assert!(h.state().message.is_none());
+    let broken = scratch_folder("broken-font").join("broken.otf");
+    std::fs::write(&broken, "nothing").unwrap();
+    h.state_mut().import_files(&[broken]);
+    assert!(h.state().message.as_ref().is_some_and(|m| m.contains("broken.otf")));
+}

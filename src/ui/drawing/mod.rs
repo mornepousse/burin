@@ -16,6 +16,7 @@ mod drawing_tab;
 pub(super) mod edit;
 mod elem;
 pub(super) mod filletmarks;
+pub(super) mod fontfiles;
 pub(super) mod fontpick;
 mod guide;
 mod guides;

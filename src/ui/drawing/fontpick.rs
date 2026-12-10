@@ -111,6 +111,10 @@ fn font_list(ui: &mut egui::Ui, chosen: &mut String) {
         }
     }
     single_line_rows(ui, chosen, wanted);
+    ui.separator();
+    if super::fontfiles::font_file_button(ui) {
+        ui.close();
+    }
     if *chosen != was {
         note_recent_font(ui.ctx(), chosen);
         // The next search starts afresh.

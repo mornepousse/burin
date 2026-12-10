@@ -178,6 +178,47 @@ fn a_symbol_fonts_letters_are_looked_for_where_windows_keeps_them() {
 }
 
 #[test]
+fn a_font_added_from_its_file_can_be_written_with() {
+    let dir = std::env::temp_dir().join(format!("burin-added-fonts-{}", std::process::id()));
+    keep_added_fonts_in(dir.clone());
+    let ubuntu = epaint_default_fonts::UBUNTU_LIGHT;
+    assert!(add_font("notes.ttf", b"not a font".to_vec()).is_err());
+    assert!(add_font("page.woff2", b"wOF2....".to_vec()).unwrap_err().contains("WOFF2"));
+    assert!(add_font("cut.ttf", ubuntu[..ubuntu.len() / 3].to_vec()).is_err(), "a damaged file");
+    assert!(!dir.exists(), "nothing of those is kept");
+    let family = add_font("A font.woff", packed_for_web(ubuntu)).expect("a font");
+    assert!(has_font(&family) && dir.join("A font.ttf").exists(), "{family}");
+    // Burin's own letters are that font's.
+    let written = |font: &str| text_paths("Bois", 1.0, [0.0, 0.0], &TextStyle { font: font.into(), ..Default::default() });
+    assert_eq!(written(&family), written(""));
+    assert_eq!(std::fs::read(dir.join("A font.ttf")).map(|b| b.len()).ok(), Some(ubuntu.len()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A font's file packed as web pages have them.
+fn packed_for_web(font: &[u8]) -> Vec<u8> {
+    let be32 = |at: usize| u32::from_be_bytes(font[at..at + 4].try_into().unwrap()) as usize;
+    let count = usize::from(u16::from_be_bytes([font[4], font[5]]));
+    let mut out = [b"wOFF", &font[..4], &[0; 4], &font[4..6]].concat();
+    out.resize(44, 0);
+    let (mut entries, mut tables) = (Vec::new(), Vec::new());
+    for i in 0..count {
+        let at = 12 + i * 16;
+        let table = &font[be32(at + 8)..][..be32(at + 12)];
+        let packed = miniz_oxide::deflate::compress_to_vec_zlib(table, 6);
+        let data = if packed.len() < table.len() { &packed[..] } else { table };
+        entries.extend(&font[at..at + 4]);
+        for value in [44 + count * 20 + tables.len(), data.len(), table.len()] {
+            entries.extend((value as u32).to_be_bytes());
+        }
+        entries.extend(&font[at + 4..at + 8]);
+        tables.extend(data);
+        tables.resize(tables.len().next_multiple_of(4), 0);
+    }
+    [out, entries, tables].concat()
+}
+
+#[test]
 fn a_font_files_family_and_style_are_read_from_its_tables() {
     let dir = std::env::temp_dir().join(format!("burin-fonts-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

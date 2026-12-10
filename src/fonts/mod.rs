@@ -15,7 +15,7 @@ use ab_glyph::FontRef;
 pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
 pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
 use installed::loaded;
-pub use installed::{families, pick_face, Face, Family};
+pub use installed::{add_font, families, keep_added_fonts_in, pick_face, Face, Family};
 use outline::outlines;
 use single_line::single_line;
 pub use single_line::{is_single_line, single_line_font, SingleLineFont, SingleLineKind, SINGLE_LINE};

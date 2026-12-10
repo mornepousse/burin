@@ -54,6 +54,7 @@ impl App {
                 });
             }
             ui.separator();
+            super::fontfiles::font_file_button(ui);
             close = ui.button(tr("Keep the letters as they are")).clicked();
         });
         if let Some((from, to)) = swap {

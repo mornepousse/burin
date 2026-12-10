@@ -10,6 +10,8 @@ pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 const DRAWINGS: [&str; 5] = ["svg", "dxf", "pdf", "ai", "eps"];
 /// The 3D models.
 pub(crate) const MODELS: [&str; 2] = ["stl", "obj"];
+/// Fonts, and those packed for web pages.
+pub(crate) const FONTS: [&str; 6] = ["ttf", "otf", "ttc", "otc", "woff", "woff2"];
 /// Toolpaths made by other programs.
 const TOOLPATHS: [&str; 6] = ["nc", "gcode", "ngc", "tap", "txt", "cnc"];
 
@@ -23,7 +25,7 @@ impl App {
     pub(crate) fn dialog_import(&mut self) {
         let boards = [crate::import::pcbin::DRILL_ENDINGS, crate::import::pcbin::GERBER_ENDINGS].concat();
         let clip = [crate::ui::model::modeltools::CLIP3D_EXTENSION];
-        let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
+        let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &FONTS, &boards].concat();
         let drawings = [&DRAWINGS[..], &boards].concat();
         let models = [&MODELS[..], &clip].concat();
         // In the web version the file comes back through `open_picked`, a moment later.
@@ -33,6 +35,7 @@ impl App {
             .add_filter(tr("Drawings"), &drawings)
             .add_filter(tr("Pictures"), &PICTURES)
             .add_filter(tr("3D models"), &models)
+            .add_filter(tr("Fonts"), &FONTS)
             .pick_files()
         else {
             return;
@@ -70,6 +73,8 @@ impl App {
             self.open_model_file(path)
         } else if end == crate::ui::model::modeltools::CLIP3D_EXTENSION {
             self.import_3d_clipart(path)
+        } else if FONTS.contains(&end) {
+            self.import_font(path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
             self.import_toolpath(&name(), &String::from_utf8_lossy(&bytes))

@@ -46,6 +46,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                     ui::setup_style(&cc.egui_ctx);
                     let ctx = cc.egui_ctx.clone();
                     platform::set_waker(move || ctx.request_repaint());
+                    crate::ui::drawing::fontfiles::use_added_fonts();
                     let mut app = App::default();
                     // Nothing can run beside the page, and nothing is kept on disk.
                     app.surface.in_background = false;
