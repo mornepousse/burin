@@ -5,7 +5,8 @@ use crate::places::{self, Kind, Way};
 use crate::ui::app::App;
 use egui::{RichText, Ui};
 
-const SETTING: &str = "folders.json";
+/// The settings file that keeps the folders the file boxes open in.
+const FOLDERS_FILE: &str = "folders.json";
 
 impl App {
     /// Keeps the folders the file boxes open in when one has changed them, and follows the project
@@ -16,14 +17,14 @@ impl App {
         }
         places::set_project(self.path.as_deref());
         if self.prefs.folders.is_none() {
-            if let Some(kept) = crate::ui::settings::read_json(SETTING) {
+            if let Some(kept) = crate::ui::settings::read_json(FOLDERS_FILE) {
                 places::set_places(kept);
             }
         }
         let now = places::places();
         if self.prefs.folders.as_ref() != Some(&now) {
             if self.prefs.folders.is_some() {
-                crate::ui::settings::write_json(SETTING, &now);
+                crate::ui::settings::write_json(FOLDERS_FILE, &now);
             }
             self.prefs.folders = Some(now);
         }

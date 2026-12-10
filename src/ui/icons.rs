@@ -2,18 +2,29 @@
 
 use egui::{vec2, Align2, Color32, FontId, Painter, Rect, Shape, Stroke, StrokeKind};
 
+/// The icons' pale blue: most of the shapes they show.
 const BLUE: Color32 = Color32::from_rgb(158, 186, 245);
+/// A stronger blue, for a line that must stand out from the pale one.
 const SKY: Color32 = Color32::from_rgb(112, 160, 236);
+/// The icons' yellow: what an icon points out.
 const YELLOW: Color32 = Color32::from_rgb(226, 170, 74);
+/// The icons' red: marks and what is taken away.
 const RED: Color32 = Color32::from_rgb(244, 118, 100);
+/// The icons' plain lines: near white on the dark look, turned to ink on the light one.
 const BLACK: Color32 = Color32::from_rgb(233, 235, 238);
+/// Dark lines drawn on a light part of an icon.
 const INK: Color32 = Color32::from_rgb(40, 34, 28);
+/// The grey of a sheet or a box inside an icon.
 const PAPER: Color32 = Color32::from_rgb(92, 100, 114);
+/// The top of a board in an icon.
 const WOOD: Color32 = Color32::from_rgb(214, 160, 104);
+/// The sides and outline of a board in an icon.
 const WOOD_DARK: Color32 = Color32::from_rgb(142, 92, 52);
 /// The icons' main colour, the logo's orange (the name stays from when it was teal).
 const TEAL: Color32 = Color32::from_rgb(255, 138, 40);
+/// The plate behind some icons, and the inside of a page.
 const SLATE: Color32 = Color32::from_rgb(58, 66, 80);
+/// The edge of that plate, and outlines of pages and boxes.
 const SLATE_EDGE: Color32 = Color32::from_rgb(96, 108, 128);
 
 thread_local! {

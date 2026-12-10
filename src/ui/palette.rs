@@ -9,7 +9,8 @@ use crate::ui::keys::Action;
 use crate::ui::theme;
 use egui::{Align2, Key, RichText};
 
-const KINDS: [OpKind; 14] = [
+/// The kinds of toolpath the palette can start.
+const TOOLPATH_KINDS: [OpKind; 14] = [
     OpKind::Profile,
     OpKind::Pocket,
     OpKind::Drill,
@@ -27,7 +28,7 @@ const KINDS: [OpKind; 14] = [
 ];
 
 /// The most lines shown at once.
-const SHOWN: usize = 10;
+const MOST_LINES_SHOWN: usize = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Command {
@@ -54,7 +55,7 @@ pub(super) struct PaletteState {
 fn commands() -> Vec<(Command, String)> {
     let mut out: Vec<(Command, String)> =
         crate::ui::keys::all_actions().map(|a| (Command::Act(a), crate::ui::keys::action_name(a).to_string())).collect();
-    out.extend(KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
+    out.extend(TOOLPATH_KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
     out.push((Command::Workspace(Persona::Design), tr("Design").to_string()));
     out.push((Command::Workspace(Persona::Machining), tr("Machining").to_string()));
     out.push((Command::Preview, tr("Preview toolpaths").to_string()));
@@ -118,7 +119,7 @@ impl App {
                 i.consume_key(egui::Modifiers::NONE, Key::Escape),
             )
         });
-        let last = found.len().min(SHOWN).saturating_sub(1);
+        let last = found.len().min(MOST_LINES_SHOWN).saturating_sub(1);
         if down {
             self.palette.pick = (self.palette.pick + 1).min(last);
         }
@@ -148,7 +149,7 @@ impl App {
                 if found.is_empty() {
                     ui.label(RichText::new(tr("Nothing has that name.")).color(theme::MUTED()));
                 }
-                for (i, (command, name)) in found.iter().take(SHOWN).enumerate() {
+                for (i, (command, name)) in found.iter().take(MOST_LINES_SHOWN).enumerate() {
                     let picked = i == self.palette.pick;
                     let line = ui.horizontal(|ui| {
                         ui.set_width(ui.available_width());

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 /// The most steps kept.
-const MOST: usize = 60;
+const MOST_STEPS: usize = 60;
 
 /// The project at one step.
 pub(super) struct Step {
@@ -58,7 +58,7 @@ impl History {
 
     fn push(&mut self, step: Step) {
         self.0.push(step);
-        if self.0.len() > MOST {
+        if self.0.len() > MOST_STEPS {
             self.0.remove(0);
         }
     }
@@ -183,9 +183,9 @@ mod tests {
     #[test]
     fn only_so_many_steps_are_kept() {
         let (mut undo, mut doc) = (History::default(), Doc::default());
-        for _ in 0..MOST + 5 {
+        for _ in 0..MOST_STEPS + 5 {
             undo.keep(&mut doc);
         }
-        assert_eq!(undo.len(), MOST);
+        assert_eq!(undo.len(), MOST_STEPS);
     }
 }

@@ -11,6 +11,7 @@ use std::path::PathBuf;
 /// highest isn't kept (saved when the index is below 3).
 const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
 
+/// The names of the built-in clipart shapes, in the order they are shown.
 pub(super) const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
 /// The clipart tab: its folders, and what is in the one chosen.

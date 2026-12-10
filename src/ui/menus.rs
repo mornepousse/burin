@@ -16,7 +16,7 @@ use std::path::{Path as FilePath, PathBuf};
 /// How wide the right-click menu's rows are, so their keys line up on the right.
 const MENU_WIDTH: f32 = 300.0;
 
-pub(super) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
+pub(super) fn pictured_row(ui: &mut Ui, icon: Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
     let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
@@ -338,7 +338,7 @@ impl App {
     /// are left out.
     fn machined_parts(&self) -> Vec<(crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
         let thickness = self.doc.job.thickness;
-        let through = |d: f64| d >= thickness - crate::geom::NEAR;
+        let through = |d: f64| d >= thickness - geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
             paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
         };
@@ -367,8 +367,8 @@ impl App {
                     let holes: Vec<Vec<[f64; 2]>> = op
                         .paths
                         .iter()
-                        .filter_map(|p| crate::geom::bbox([p]))
-                        .map(|(lo, hi)| crate::geom::circle([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], r))
+                        .filter_map(|p| geom::bbox([p]))
+                        .map(|(lo, hi)| geom::circle([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], r))
                         .collect();
                     removals.push(Removal { region: holes, depth });
                 }
@@ -379,11 +379,11 @@ impl App {
         let inside_point = |shape: &Vec<Vec<[f64; 2]>>| {
             let (a, b) = (shape[0][0], shape[0][1]);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy).max(crate::geom::NIL);
+            let len = dx.hypot(dy).max(geom::NIL);
             [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3]
         };
         let contains = |shape: &Vec<Vec<[f64; 2]>>, q: [f64; 2]| {
-            crate::geom::inside_even_odd(shape.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter(), q)
+            geom::inside_even_odd(shape.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter(), q)
         };
         let mut out = Vec::new();
         for (i, part) in parts.iter().enumerate() {
@@ -391,14 +391,12 @@ impl App {
                 .iter()
                 .enumerate()
                 .filter(|(k, other)| {
-                    *k != i
-                        && contains(part, inside_point(other))
-                        && crate::geom::signed_area(&other[0]) < crate::geom::signed_area(&part[0])
+                    *k != i && contains(part, inside_point(other)) && geom::signed_area(&other[0]) < geom::signed_area(&part[0])
                 })
                 .flat_map(|(_, o)| o.clone())
                 .collect();
             let shape = if inner.is_empty() { vec![part.clone()] } else { overlay(&part.clone(), &inner, OverlayRule::Difference) };
-            let Some((lo, hi)) = crate::geom::bbox(part.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter()) else {
+            let Some((lo, hi)) = geom::bbox(part.iter().map(|l| Path::closed(l.clone())).collect::<Vec<_>>().iter()) else {
                 continue;
             };
             for s in shape {
@@ -466,16 +464,16 @@ impl App {
             .collect();
         let mut parts = self.machined_parts();
         // Biggest first, as a person lists them.
-        parts.sort_by(|a, b| crate::geom::signed_area(&b.0[0][0]).total_cmp(&crate::geom::signed_area(&a.0[0][0])));
+        parts.sort_by(|a, b| geom::signed_area(&b.0[0][0]).total_cmp(&geom::signed_area(&a.0[0][0])));
         let count = parts.len();
         let mut out: Vec<(String, String, crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> = Vec::new();
         for (k, (outline, removals)) in parts.into_iter().enumerate() {
             let ring = &outline[0][0];
             let (a, b) = (ring[0], ring[1]);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy).max(crate::geom::NIL);
+            let len = dx.hypot(dy).max(geom::NIL);
             let at = [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3];
-            let piece = named.iter().find(|(_, paths)| crate::geom::inside_even_odd(paths.iter(), at)).map(|(name, _)| name.clone());
+            let piece = named.iter().find(|(_, paths)| geom::inside_even_odd(paths.iter(), at)).map(|(name, _)| name.clone());
             let mut file = match (&piece, count) {
                 (Some(n), _) => format!("{stem}-{}", crate::ui::pieces::file_stem_of(n)),
                 (None, 1) => stem.to_string(),
@@ -513,7 +511,7 @@ impl App {
             return;
         }
         let Some(script) = self.solidcraft_script() else {
-            self.message = Some(crate::i18n::tr("No part to export: a part is a shape cut right through by a profile.").into());
+            self.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;
         };
         let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
@@ -585,7 +583,7 @@ impl App {
         let parent = path.parent().map(FilePath::to_path_buf).unwrap_or_default();
         let steps = self.carved_piece_files_as(&stem, true);
         if steps.is_empty() {
-            self.message = Some(crate::i18n::tr("No part to export: a part is a shape cut right through by a profile.").into());
+            self.message = Some(tr("No part to export: a part is a shape cut right through by a profile.").into());
             return;
         }
         let meshes = self.carved_piece_files_as(&stem, false);
@@ -1416,7 +1414,7 @@ fn later(ui: &mut Ui, label: &'static str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geom::rect;
+    use geom::rect;
 
     fn app_with(paths: Vec<Vec<Path>>) -> App {
         let mut a = App::default();

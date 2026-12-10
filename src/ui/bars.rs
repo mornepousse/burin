@@ -7,9 +7,9 @@ use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
 /// The room one icon button of the quick actions row takes, in points.
-const ICON: f32 = 29.0;
+const ICON_ROOM: f32 = 29.0;
 /// The room a divider between two groups of the quick actions row takes, in points.
-const DIVIDER: f32 = 15.0;
+const DIVIDER_ROOM: f32 = 15.0;
 
 impl App {
     /// Under the version on the start page: once, whether to look for new versions at start
@@ -132,7 +132,7 @@ impl App {
         }
         // Everything from here on is also in the menus, so it can give way on a narrow window.
         let room = ui.available_width() - chip_width - sheet_width - 12.0;
-        if room >= 4.0 * ICON + DIVIDER {
+        if room >= 4.0 * ICON_ROOM + DIVIDER_ROOM {
             divider(ui);
             if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
                 self.copy_selected();
@@ -148,7 +148,7 @@ impl App {
                 self.select_all();
             }
         }
-        if room >= 6.0 * ICON + 2.0 * DIVIDER {
+        if room >= 6.0 * ICON_ROOM + 2.0 * DIVIDER_ROOM {
             divider(ui);
             if icon_button(ui, Icon::Import, crate::i18n::tr("Import a file: drawing, picture or 3D model"), true, false).clicked() {
                 self.dialog_import();

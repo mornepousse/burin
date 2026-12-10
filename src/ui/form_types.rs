@@ -6,8 +6,11 @@ use crate::model3d::relief::{Combine, Profile};
 use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 
+/// The Tile Windows Horizontal command.
 pub(super) const TILE_HORIZONTAL_COMMAND: u32 = 57651;
+/// The Tile Windows Vertical command.
 pub(super) const TILE_VERTICAL_COMMAND: u32 = 57652;
+/// The Cascade Windows command.
 pub(super) const CASCADE_COMMAND: u32 = 57650;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -194,7 +197,7 @@ impl DrawForm {
             && v.prim.paths().iter().zip(&v.paths).all(|(p, q)| {
                 p.closed == q.closed
                     && p.pts.len() == q.pts.len()
-                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < crate::geom::NEAR)
+                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < geom::NEAR)
             });
         if still_true && self.load(v.id, &v.prim) {
             return true;
@@ -202,18 +205,18 @@ impl DrawForm {
         let [only] = v.paths.as_slice() else { return false };
         match self.kind {
             DrawKind::Circle => {
-                let Some((c, r)) = crate::geom::as_circle(only) else { return false };
+                let Some((c, r)) = geom::as_circle(only) else { return false };
                 self.c = c;
                 self.r = r;
             }
             DrawKind::Ellipse => {
-                let Some((c, rx, ry)) = crate::geom::as_ellipse(only) else { return false };
+                let Some((c, rx, ry)) = geom::as_ellipse(only) else { return false };
                 self.c = c;
                 self.rx = rx;
                 self.ry = ry;
             }
             DrawKind::Rect => {
-                if !crate::geom::is_rectangle(only) {
+                if !geom::is_rectangle(only) {
                     return false;
                 }
                 let Some((lo, hi)) = geom::bbox(&v.paths) else { return false };

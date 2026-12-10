@@ -118,7 +118,7 @@ pub(super) fn shape_preview(ui: &mut Ui, f: &DrawForm) {
     let Some(prim) = f.prim() else { return };
     let paths = prim.paths();
     let Some((lo, hi)) = geom::bbox(&paths) else { return };
-    let size = [(hi[0] - lo[0]).max(crate::geom::SAME), (hi[1] - lo[1]).max(crate::geom::SAME)];
+    let size = [(hi[0] - lo[0]).max(geom::SAME), (hi[1] - lo[1]).max(geom::SAME)];
     let room = area.shrink(12.0);
     let k = (room.width() as f64 / size[0]).min(room.height() as f64 / size[1]);
     let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];

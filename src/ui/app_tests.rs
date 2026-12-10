@@ -7,7 +7,6 @@ use crate::ui::app::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -589,7 +588,6 @@ mod tests {
     }
 }
 
-#[cfg(test)]
 mod file_format_tests {
     use super::*;
     use std::path::Path;
@@ -611,10 +609,10 @@ mod file_format_tests {
         let text = Prim::Text { at: [2.0, 8.0], height: 0.8, text: "Burin".into(), style: Default::default() };
         a.doc.add_vector(text.paths(), text);
         a.selected = vec![round];
-        a.start_op(crate::cam::toolpath::OpKind::Profile);
+        a.start_op(toolpath::OpKind::Profile);
         a.calculate_op();
         a.selected = vec![pocket];
-        a.start_op(crate::cam::toolpath::OpKind::Pocket);
+        a.start_op(toolpath::OpKind::Pocket);
         a.calculate_op();
         a.doc.notes = "An invented project for the file format tests.".into();
         a

@@ -9,7 +9,7 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, S
 
 /// The most a typed whole number can be (a count). No count Burin asks for needs more than this; more
 /// would only keep it busy for hours.
-const MOST: usize = 1000;
+const LARGEST_COUNT: usize = 1000;
 
 impl App {
     /// A section's title, which folds it away when clicked. Says whether what's under it is showing.
@@ -21,7 +21,7 @@ impl App {
         }
         // Each family in its own colour, its icons too, until the next section.
         let hue = theme::section_hue(title);
-        crate::ui::icons::set_tint(hue);
+        icons::set_tint(hue);
         let colour = if resp.hovered() { TEXT() } else { hue.unwrap_or(theme::MUTED()) };
         let c = rect.left_center() + vec2(9.0, 0.0);
         let arrow = if open {
@@ -108,10 +108,10 @@ pub(super) fn number_formula(ui: &mut Ui, value: &mut f64, formula: &mut String,
 pub(super) fn whole_number(text: &str) -> Option<usize> {
     let typed = text.trim();
     if let Ok(v) = typed.parse::<usize>() {
-        return Some(v.min(MOST));
+        return Some(v.min(LARGEST_COUNT));
     }
     let v = crate::formula::evaluate(typed, &crate::formula::context()).ok()?;
-    (v.is_finite() && v >= 0.0).then(|| (v.round().min(MOST as f64)) as usize)
+    (v.is_finite() && v >= 0.0).then(|| (v.round().min(LARGEST_COUNT as f64)) as usize)
 }
 
 /// A typed number, or a sum worked out ("8*3" is 24).

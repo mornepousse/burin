@@ -8,6 +8,8 @@ use crate::ui::app::ShapeFormulas;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// The looks a board can have in the 3D view: each one's name and the two colours (red, green,
+/// blue) it is drawn with.
 pub(super) const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
     ("Beech Dark", [247, 201, 142], [232, 170, 112]),
     ("Maple", [248, 226, 186], [236, 208, 160]),
@@ -16,6 +18,8 @@ pub(super) const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
     ("Walnut", [128, 88, 62], [96, 62, 42]),
 ];
 
+/// The choices of detail for the 3D model: each one's name, the line said under it, and how many
+/// points the model's grid has.
 pub(super) const RESOLUTIONS: [(&str, &str, usize); 4] = [
     ("Standard (fastest)", "1 million points", 1_000_000),
     ("High", "2 million points", 2_000_000),
@@ -248,7 +252,7 @@ impl Prim {
     /// that was turned or stretched out of its kind is just lines now.
     pub(super) fn following(&self, old: &[Path], new: &[Path]) -> Prim {
         let (Some((lo, hi)), Some((to_lo, to_hi))) = (geom::bbox(old), geom::bbox(new)) else { return Prim::Free };
-        let ratio = |a: f64, b: f64| if a.abs() > crate::geom::NIL { b / a } else { 1.0 };
+        let ratio = |a: f64, b: f64| if a.abs() > geom::NIL { b / a } else { 1.0 };
         let (sx, sy) = (ratio(hi[0] - lo[0], to_hi[0] - to_lo[0]), ratio(hi[1] - lo[1], to_hi[1] - to_lo[1]));
         let place = |p: &P| [to_lo[0] + (p[0] - lo[0]) * sx, to_lo[1] + (p[1] - lo[1]) * sy];
         let fitted = match self {
@@ -267,7 +271,7 @@ impl Prim {
                 Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed }
             }
         };
-        let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(crate::geom::NEAR) * 1e-6;
+        let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(geom::NEAR) * 1e-6;
         let made = fitted.paths();
         let fits = made.len() == new.len()
             && made.iter().zip(new).all(|(m, n)| {
@@ -599,7 +603,7 @@ impl Doc {
     /// The project as its file holds it: the format and the Burin that wrote it first, then the
     /// project itself.
     pub(super) fn to_text(&self) -> Result<String, String> {
-        serde_json::to_string(&Written { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
+        serde_json::to_string(&WrittenProject { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
             .map_err(|e| e.to_string())
     }
 
@@ -610,7 +614,7 @@ impl Doc {
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
     pub(super) fn from_text(text: &str) -> Result<Doc, Unreadable> {
-        let stamp: Stamp = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
+        let stamp: FormatStamp = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
         if stamp.format > FORMAT {
             return Err(Unreadable::Newer { format: stamp.format, written_by: stamp.written_by });
         }
@@ -981,16 +985,18 @@ impl Unreadable {
     }
 }
 
+/// A project as its file holds it: the format number and the Burin that wrote it, then the project.
 #[derive(Serialize)]
-struct Written<'a> {
+struct WrittenProject<'a> {
     format: u32,
     written_by: &'static str,
     #[serde(flatten)]
     doc: &'a Doc,
 }
 
+/// The head of a project file, read first to tell whether this Burin can open the rest.
 #[derive(Deserialize)]
-struct Stamp {
+struct FormatStamp {
     #[serde(default)]
     format: u32,
     #[serde(default)]

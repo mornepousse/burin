@@ -26,13 +26,14 @@ use egui_kittest::Harness;
 use std::time::{Duration, Instant};
 
 /// Makes the quiet panic hook be put in place once only, however many monkeys run.
-static ONCE: std::sync::Once = std::sync::Once::new();
+static QUIET_HOOK_ONCE: std::sync::Once = std::sync::Once::new();
 thread_local! {
-    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether a panic on this thread prints nothing, because a monkey is catching it.
+    static QUIET_PANICS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Odd things to put in a file.
-const ODD: &[&[u8]] = &[
+const ODD_BYTES: &[&[u8]] = &[
     b"-",
     b"0",
     b"-0",
@@ -87,6 +88,7 @@ const ODD: &[&[u8]] = &[
 /// What the monkey must not press: it would leave the test (other programs) or only wait.
 const NOT_PRESSED: &[&str] = &["Open in SolidCraft...", "Add to Applications Menu", "Remove from Applications Menu"];
 
+/// The kinds of control the monkey presses.
 const PRESSED_ROLES: &[Role] = &[
     Role::Button,
     Role::CheckBox,
@@ -99,7 +101,8 @@ const PRESSED_ROLES: &[Role] = &[
     Role::Slider,
 ];
 
-const KEYS: &[Key] = &[
+/// The keys the monkey presses.
+const PRESSED_KEYS: &[Key] = &[
     Key::Escape,
     Key::Enter,
     Key::Delete,
@@ -142,7 +145,8 @@ const KEYS: &[Key] = &[
     Key::PageDown,
 ];
 
-const TYPED: &[&str] = &[
+/// What the monkey types into boxes.
+const TYPED_TEXTS: &[&str] = &[
     "0",
     "1",
     "2.5",
@@ -217,15 +221,15 @@ fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
 /// Only this thread goes quiet. The other tests run beside it in the same program, and one that
 /// fails must still say why.
 fn panic_quietly_here() {
-    ONCE.call_once(|| {
+    QUIET_HOOK_ONCE.call_once(|| {
         let said = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
-            if !QUIET.with(|q| q.get()) {
+            if !QUIET_PANICS.with(|q| q.get()) {
                 said(info);
             }
         }));
     });
-    QUIET.with(|q| q.set(true));
+    QUIET_PANICS.with(|q| q.set(true));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -254,7 +258,7 @@ fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
             }
             3 => {
                 let at = dice.below(n + 1);
-                b.splice(at..at, dice.pick(ODD).iter().copied());
+                b.splice(at..at, dice.pick(ODD_BYTES).iter().copied());
             }
             4 if n > 0 => b.truncate(dice.below(n)),
             5 if n > 0 => {
@@ -440,7 +444,7 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
         return format!("drag {from:?} to {to:?} {modifiers:?}");
     }
     if roll < 68 {
-        let key = *dice.pick(KEYS);
+        let key = *dice.pick(PRESSED_KEYS);
         let modifiers = *dice.pick(&[
             Modifiers::NONE,
             Modifiers::NONE,
@@ -459,7 +463,7 @@ fn act(h: &mut Harness<'static, App>, dice: &mut Dice) -> String {
             return "no box to type in".into();
         }
         let rect = *dice.pick(&boxes);
-        let text = *dice.pick(TYPED);
+        let text = *dice.pick(TYPED_TEXTS);
         pointer_click(h, rect.center(), PointerButton::Primary, Modifiers::NONE);
         h.step();
         h.key_press_modifiers(Modifiers::COMMAND, Key::A);

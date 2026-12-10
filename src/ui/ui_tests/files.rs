@@ -166,7 +166,7 @@ fn a_loaded_post_processor_shows_in_the_save_form_with_its_limits() {
     )
     .unwrap();
     h.state_mut().posts.loaded.push(def);
-    h.state_mut().posts.index = crate::cam::toolpath::POSTS.len();
+    h.state_mut().posts.index = toolpath::POSTS.len();
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::Save;
     h.run();
@@ -216,7 +216,7 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     click(&mut h, "OK");
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))], Prim::Free);
     h.state_mut().selected = vec![id];
-    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
+    h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
@@ -240,11 +240,11 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     let circle = Prim::Circle { c: [100.0, 100.0], r: 40.0 };
     let id = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.state_mut().selected = vec![id];
-    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
+    h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
-    let planet = crate::cam::toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
+    let planet = toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
     h.state_mut().posts.index = planet;
     h.state_mut().output.arcs = true;
     h.run();
@@ -379,11 +379,11 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     // Moves sit on the sheet like the shapes do: 200 up from the file's Y.
     assert_eq!(a.doc.machine_on_job().home, [0.0, 200.0, 20.0]);
     assert_eq!(a.doc.machine.home, [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
-    assert_eq!(t.moves[0], crate::cam::toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
-    assert_eq!(t.moves[1], crate::cam::toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
+    assert_eq!(t.moves[0], toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
+    assert_eq!(t.moves[1], toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
     // It comes down fast to just above the material, then slowly.
-    assert_eq!(t.moves[2], crate::cam::toolpath::Move { p: [10.0, 190.0, 2.0], rapid: true, join: false });
-    assert_eq!(t.moves[3], crate::cam::toolpath::Move { p: [10.0, 190.0, -6.0], rapid: false, join: false });
+    assert_eq!(t.moves[2], toolpath::Move { p: [10.0, 190.0, 2.0], rapid: true, join: false });
+    assert_eq!(t.moves[3], toolpath::Move { p: [10.0, 190.0, -6.0], rapid: false, join: false });
     // It knows which shapes it was made from.
     assert_eq!(t.op.source.len(), 1);
     assert!(!t.op.paths.is_empty());
@@ -392,7 +392,7 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
 #[test]
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");
-    a.posts.index = crate::cam::toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
+    a.posts.index = toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
     a.output.arcs = true;
     let text = a.gcode_text_named(None, "sample").unwrap();
     let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("G0")).collect();
@@ -488,7 +488,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     let square = h.state().doc.vectors[0].id;
     for _ in 0..2 {
         h.state_mut().selected = vec![square];
-        h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
+        h.state_mut().start_op(toolpath::OpKind::Profile);
         h.run();
         click(&mut h, "Calculate");
         h.run();
@@ -594,7 +594,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
         a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     let paths = a.doc.vectors[0].paths.clone();
     let (machine, job) = (a.doc.machine_on_job(), JobSize { width: 10.0, height: 10.0, thickness: 1.0 });
-    let add = |a: &mut App, tool: crate::cam::toolpath::Tool, name: &str| {
+    let add = |a: &mut App, tool: toolpath::Tool, name: &str| {
         let mut op = blank_op(OpKind::Profile, name.to_string(), tool, 0.1, paths.clone());
         op.source = vec![id];
         let moves = generate(&op, machine, &job, None).unwrap();
@@ -624,7 +624,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     a.doc.toolpaths[1].op.source = vec![new_id];
     let base = "POST_NAME = \"Plain (*.nc)\"\nFILE_EXTENSION = \"nc\"\nUNITS = \"INCHES\"\nVAR X_POSITION = [X|A|X|1.3]\nVAR Y_POSITION = [Y|A|Y|1.3]\nVAR Z_POSITION = [Z|A|Z|1.3]\nbegin RAPID_MOVE\n\"G0[X][Y][Z]\"\nbegin FEED_MOVE\n\"G1[X][Y][Z]\"\n";
     a.posts.loaded.push(PostDef::parse(base, &|_| None).unwrap());
-    a.posts.index = crate::cam::toolpath::POSTS.len();
+    a.posts.index = toolpath::POSTS.len();
     assert!(a.output_problem(None).is_some_and(|m| m.contains("can't change tool")));
     assert_eq!(a.output_problem(Some(0)), None, "one at a time is fine");
     a.posts.loaded[0] = PostDef::parse(&format!("{base}begin TOOLCHANGE\n\"M6\"\n"), &|_| None).unwrap();
@@ -638,7 +638,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
 fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     h.state_mut().selected = vec![hole];
-    h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
+    h.state_mut().start_op(toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
@@ -678,7 +678,7 @@ fn one_piece_is_cut_alone_and_the_project_stays_as_it_was() {
     h.run();
     let rows = h.state().doc.pieces();
     let (first, second) = (rows[0].id, rows[1].id);
-    let across = |moves: &[crate::cam::toolpath::Move]| {
+    let across = |moves: &[toolpath::Move]| {
         let cut: Vec<f64> = moves.iter().filter(|m| m.p[2] < -1e-9).map(|m| m.p[0]).collect();
         (cut.iter().copied().fold(f64::MAX, f64::min), cut.iter().copied().fold(f64::MIN, f64::max))
     };
@@ -1143,7 +1143,7 @@ fn an_svgs_pictures_come_in_with_it() {
     assert_eq!(other.bitmap_image(0).map(|i| (i.w, i.h)), Some((20, 10)));
     // Carved turned on its side, it's taller than wide.
     (other.doc.bitmaps[0].width, other.doc.bitmaps[0].at, other.doc.bitmaps[0].angle) = (4.0, [3.0, 4.0], 90.0);
-    other.start_op(crate::cam::toolpath::OpKind::Photo);
+    other.start_op(toolpath::OpKind::Photo);
     other.calculate_op();
     let moves = &other.doc.toolpaths[0].moves;
     let (lo, hi) = moves.iter().filter(|m| m.p[2] < 0.0).fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), m| {
@@ -1245,13 +1245,7 @@ fn the_backups_window_says_what_to_do_without_a_file() {
 #[test]
 fn saving_stops_on_a_danger_until_told_to_go_on() {
     let mut h = job_with_square([3.0, 3.0]);
-    let mut op = crate::cam::toolpath::blank_op(
-        crate::cam::toolpath::OpKind::Profile,
-        "Around".into(),
-        crate::cam::toolpath::default_tools().remove(0),
-        0.25,
-        Vec::new(),
-    );
+    let mut op = toolpath::blank_op(toolpath::OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, Vec::new());
     op.tool.feed = 0.0;
     let moves = vec![
         Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
@@ -1310,8 +1304,8 @@ fn a_file_can_start_again_from_a_cut() {
     let mut h = harness();
     h.state_mut().load_sample();
     h.run();
-    let profile = h.state().doc.toolpaths.iter().position(|t| crate::cam::toolpath::cuts_of(&t.moves, 0).len() >= 2).unwrap();
-    let cuts = crate::cam::toolpath::cuts_of(&h.state().doc.toolpaths[profile].moves, 0);
+    let profile = h.state().doc.toolpaths.iter().position(|t| toolpath::cuts_of(&t.moves, 0).len() >= 2).unwrap();
+    let cuts = toolpath::cuts_of(&h.state().doc.toolpaths[profile].moves, 0);
     assert!(cuts.len() >= 2, "{}", cuts.len());
     let whole = h.state().gcode_text(None).unwrap();
     h.state_mut().resume.from = Some((profile, 1));
@@ -1320,7 +1314,7 @@ fn a_file_can_start_again_from_a_cut() {
     assert!(from.lines().count() < whole.lines().count(), "a shorter file once started later");
     // It still comes from the clearance height down to where the second cut begins.
     let entry = cuts[1].moves[0].p;
-    let moves = crate::cam::toolpath::moves_from_cut(
+    let moves = toolpath::moves_from_cut(
         &h.state().doc.toolpaths[profile].moves,
         1,
         h.state().doc.machine_on_job(),
@@ -1403,7 +1397,7 @@ fn raster_rows_against_saved_jobs() {
             continue;
         }
         for t in &app.doc.toolpaths {
-            if t.op.kind != crate::cam::toolpath::OpKind::Pocket || !t.op.raster {
+            if t.op.kind != toolpath::OpKind::Pocket || !t.op.raster {
                 continue;
             }
             let Some(saved) = &t.kept_moves else { continue };
@@ -1431,7 +1425,7 @@ fn raster_rows_against_saved_jobs() {
             let phase = |v: f64| v.rem_euclid(step);
             let (lo, hi) = crate::geom::bbox(&t.op.paths).unwrap();
             let radius = t.op.tool.dia / 2.0 + t.op.allowance;
-            let extra = if t.op.profile_pass == crate::cam::toolpath::ProfilePass::None { 0.0 } else { t.op.raster_allowance.abs() };
+            let extra = if t.op.profile_pass == toolpath::ProfilePass::None { 0.0 } else { t.op.raster_allowance.abs() };
             let first_for = |lo: [f64; 2], hi: [f64; 2]| {
                 let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
                 let reach = (hi[0] - c[0]).hypot(hi[1] - c[1]) * 1.05;
@@ -1466,10 +1460,10 @@ fn raster_rows_against_saved_jobs() {
             let mut by: Vec<_> = counts.into_iter().collect();
             by.sort_by_key(|(_, n)| -(*n as i64));
             println!("   phases {:?}", &by[..by.len().min(4)]);
-            let mine = crate::cam::toolpath::generate(
+            let mine = toolpath::generate(
                 &t.op,
                 app.doc.machine_on_job(),
-                &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
                 None,
             )
             .unwrap_or_default();
@@ -1488,9 +1482,9 @@ fn raster_rows_against_saved_jobs() {
             ms.dedup_by(|a, b| (*a - *b).abs() < 1e-4);
             let shown: Vec<String> = ms.iter().take(12).map(|v| format!("{v:.4}({:.4})", phase(*v))).collect();
             println!("   burin {}", shown.join(" "));
-            let hops = |m: &[crate::cam::toolpath::Move]| m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
+            let hops = |m: &[toolpath::Move]| m.windows(2).filter(|w| w[1].rapid && !w[0].rapid).count();
             println!("   hops saved {} burin {}", hops(saved), hops(&mine));
-            let at = |m: &[crate::cam::toolpath::Move]| {
+            let at = |m: &[toolpath::Move]| {
                 m.windows(2)
                     .filter(|w| w[1].rapid && !w[0].rapid)
                     .map(|w| format!("{:.2},{:.2}", w[0].p[0], w[0].p[1]))
@@ -1522,7 +1516,7 @@ fn shortest_travel_against_saved_jobs() {
         }
     }
     files.sort();
-    let travel = |m: &[crate::cam::toolpath::Move]| {
+    let travel = |m: &[toolpath::Move]| {
         m.windows(2).filter(|w| w[1].rapid).map(|w| (w[1].p[0] - w[0].p[0]).hypot(w[1].p[1] - w[0].p[1])).sum::<f64>()
     };
     let (mut total_saved, mut total_mine, mut n, mut shorter) = (0.0, 0.0, 0, 0);
@@ -1544,13 +1538,12 @@ fn shortest_travel_against_saved_jobs() {
                 .or_insert(0) += 1;
             let Some(c) = t.op.order_choices else { continue };
             // Only those whose shapes were all found: the others keep their saved moves.
-            if c.selection || c.shortest || t.op.kind == crate::cam::toolpath::OpKind::Pocket || t.op.source.is_empty() {
+            if c.selection || c.shortest || t.op.kind == toolpath::OpKind::Pocket || t.op.source.is_empty() {
                 continue;
             }
             let Some(saved) = &t.kept_moves else { continue };
-            let job =
-                crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let Ok(mine) = crate::cam::toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None) else { continue };
+            let job = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let Ok(mine) = toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None) else { continue };
             let (a, b) = (travel(saved), travel(&mine));
             total_saved += a;
             total_mine += b;
@@ -1559,7 +1552,7 @@ fn shortest_travel_against_saved_jobs() {
                 shorter += 1
             }
             // Plunges in turn: the first point of each cut after a rapid.
-            let plunges = |m: &[crate::cam::toolpath::Move]| {
+            let plunges = |m: &[toolpath::Move]| {
                 m.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| [w[1].p[0], w[1].p[1]]).collect::<Vec<_>>()
             };
             let (ps, pm) = (plunges(saved), plunges(&mine));
@@ -1601,7 +1594,7 @@ fn shortest_travel_against_saved_jobs() {
 /// in it, and a group dragged onto another goes inside with everything it holds.
 #[test]
 fn tool_groups_can_hold_groups() {
-    let mut tools = crate::cam::toolpath::default_tools();
+    let mut tools = toolpath::default_tools();
     tools[0].group = "Roughing/Big".into();
     let mut groups = vec!["Finishing".to_string()];
     assert_eq!(group_paths(&groups, &tools), ["Finishing", "Roughing", "Roughing/Big"]);
@@ -1771,8 +1764,8 @@ fn vcarve_flat_against_saved_jobs() {
                     t.kept_moves.as_ref().map_or(0, |m| m.len())
                 );
             }
-            if t.op.kind != crate::cam::toolpath::OpKind::VCarve
-                || (std::env::var("BURIN_ANY").is_err() && t.op.tool.angle >= crate::cam::toolpath::FLAT_TOOL_ANGLE)
+            if t.op.kind != toolpath::OpKind::VCarve
+                || (std::env::var("BURIN_ANY").is_err() && t.op.tool.angle >= toolpath::FLAT_TOOL_ANGLE)
             {
                 continue;
             }
@@ -1781,10 +1774,10 @@ fn vcarve_flat_against_saved_jobs() {
             if std::env::var("BURIN_ANY").is_err() {
                 assert!(op.clearance_tool.is_some(), "the import pairs the V-Carve with its clearing tool");
             }
-            let mine = match crate::cam::toolpath::generate(
+            let mine = match toolpath::generate(
                 &op,
                 app.doc.machine_on_job(),
-                &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
                 None,
             ) {
                 Ok(m) => m,
@@ -1793,7 +1786,7 @@ fn vcarve_flat_against_saved_jobs() {
                     Vec::new()
                 }
             };
-            let traces = |m: &[crate::cam::toolpath::Move]| -> Vec<f64> {
+            let traces = |m: &[toolpath::Move]| -> Vec<f64> {
                 let mut out = Vec::new();
                 let mut len = 0.0;
                 for w in m.windows(2) {
@@ -1826,14 +1819,14 @@ fn vcarve_flat_against_saved_jobs() {
             );
             println!("   saved short {:?}", sa.iter().filter(|v| **v < 20.0).map(|v| format!("{v:.1}")).collect::<Vec<_>>());
             if std::env::var("BURIN_ANY").is_ok() {
-                let zs = |m: &[crate::cam::toolpath::Move]| {
+                let zs = |m: &[toolpath::Move]| {
                     let mut h = std::collections::BTreeMap::new();
                     for v in m.iter().filter(|v| !v.rapid) {
                         *h.entry((v.p[2] * 2.0).round() as i64).or_insert(0usize) += 1;
                     }
                     h
                 };
-                let per = |m: &[crate::cam::toolpath::Move]| {
+                let per = |m: &[toolpath::Move]| {
                     let mut out = Vec::new();
                     let mut cur: Vec<[f64; 3]> = Vec::new();
                     for w in m.windows(2) {
@@ -2096,10 +2089,10 @@ fn series_against_saved_projects() {
             println!("== {:?} '{}' tool '{}' kind {:?} dia {:.3} angle {:.1} step {:.2} cut {:.3} pass {:.3} side {:?} ramp {} {:?} {:.2} tabs {} n{} len {:.2} thick {:.2} raster {} angle {:.0} profile {:?} climb {} lead {} {:.2} flat {:.2} clear {:?} sources {}",
                 o.kind, o.name, o.tool.name, o.tool.kind, o.tool.dia, o.tool.angle, o.tool.stepover, o.cut_depth, o.tool.pass_depth, o.side, o.ramp, o.ramp_kind, o.ramp_distance, o.tabs, o.tab_count, o.tab_length, o.tab_thickness, o.raster, o.raster_angle, o.profile_pass, o.climb, o.lead, o.lead_distance, o.flat_depth, o.clearance_tool.as_ref().map(|c| c.dia), o.source.len());
             let Some(saved) = &t.kept_moves else { continue };
-            let mine = match crate::cam::toolpath::generate(
+            let mine = match toolpath::generate(
                 o,
                 app.doc.machine_on_job(),
-                &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
                 None,
             ) {
                 Ok(m) => m,
@@ -2320,18 +2313,14 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
         .doc
         .toolpaths
         .iter()
-        .find(|t| {
-            t.op.kind == crate::cam::toolpath::OpKind::Profile
-                && t.op.side == crate::cam::toolpath::Side::On
-                && (t.op.cut_depth - 1.0).abs() < 1e-6
-        })
+        .find(|t| t.op.kind == toolpath::OpKind::Profile && t.op.side == toolpath::Side::On && (t.op.cut_depth - 1.0).abs() < 1e-6)
         .unwrap();
     assert!(t.op.paths.len() >= 9, "the contour lost its letters");
     let saved = t.kept_moves.as_ref().unwrap();
-    let mine = crate::cam::toolpath::generate(
+    let mine = toolpath::generate(
         &t.op,
         app.doc.machine_on_job(),
-        &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
         None,
     )
     .unwrap();
@@ -2361,17 +2350,17 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
         .toolpaths
         .iter()
         .find(|t| {
-            t.op.kind == crate::cam::toolpath::OpKind::Profile
-                && t.op.side == crate::cam::toolpath::Side::Inside
+            t.op.kind == toolpath::OpKind::Profile
+                && t.op.side == toolpath::Side::Inside
                 && (t.op.cut_depth - 13.5).abs() < 1e-6
                 && (t.op.tool.pass_depth - 2.0).abs() < 1e-6
         })
         .unwrap();
     let saved = t.kept_moves.as_ref().unwrap();
-    let mine = crate::cam::toolpath::generate(
+    let mine = toolpath::generate(
         &t.op,
         app.doc.machine_on_job(),
-        &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
         None,
     )
     .unwrap();
@@ -2425,12 +2414,7 @@ fn contours_behind_on_open_in_saved_jobs() {
             continue;
         }
         let late: Vec<String> = app.follow_tasks().into_iter().map(|(i, _)| app.doc.toolpaths[i].op.name.clone()).collect();
-        contours += app
-            .doc
-            .toolpaths
-            .iter()
-            .filter(|t| matches!(t.op.kind, crate::cam::toolpath::OpKind::Profile) && !t.op.source.is_empty())
-            .count();
+        contours += app.doc.toolpaths.iter().filter(|t| matches!(t.op.kind, toolpath::OpKind::Profile) && !t.op.source.is_empty()).count();
         behind += late.len();
         if !late.is_empty() {
             println!("{}: {:?}", file.file_name().unwrap().to_string_lossy(), late);
@@ -2713,13 +2697,7 @@ fn feedback_is_sent_straight_to_the_relay() {
 fn sheets_at_the_top_and_a_file_for_each() {
     let mut h = job_with_square([5.0, 5.0]);
     let tp = |sheet: u8, name: &str| {
-        let mut op = crate::cam::toolpath::blank_op(
-            crate::cam::toolpath::OpKind::Profile,
-            name.into(),
-            crate::cam::toolpath::default_tools()[0].clone(),
-            0.5,
-            Vec::new(),
-        );
+        let mut op = toolpath::blank_op(toolpath::OpKind::Profile, name.into(), toolpath::default_tools()[0].clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = std::sync::Arc::new(vec![
             Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
@@ -2854,7 +2832,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let other = h.state().post_name(3);
     assert_ne!(h.state().posts.index, 3);
     h.state_mut().machines.list[0].post = other.clone();
-    let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), crate::cam::toolpath::RAPID_RATE_MM);
+    let plain = h.state().toolpath_seconds(&h.state().doc.toolpaths[0].clone(), toolpath::RAPID_RATE_MM);
     click(&mut h, "Use this machine");
     assert_eq!(h.state().machines.chosen, Some(0));
     assert_eq!(h.state().posts.index, 3);
@@ -2870,10 +2848,10 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.run();
     // The time now follows the machine: a slow one takes longer.
     let t = h.state().doc.toolpaths[0].clone();
-    let fast = h.state().toolpath_seconds(&t, crate::cam::toolpath::RAPID_RATE_MM);
+    let fast = h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM);
     assert!(fast > 0.0 && (fast - plain).abs() > 1e-6, "{fast} vs {plain}");
     h.state_mut().machines.list[0].accel = 5.0;
-    let slow = h.state().toolpath_seconds(&t, crate::cam::toolpath::RAPID_RATE_MM);
+    let slow = h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM);
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
     let width = h.state().doc.job.width;
@@ -2892,7 +2870,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert_eq!(h.state().machines.chosen, None);
     assert!(h.query_by_label_contains("Written with").is_none());
     let t = h.state().doc.toolpaths[0].clone();
-    assert!((h.state().toolpath_seconds(&t, crate::cam::toolpath::RAPID_RATE_MM) - plain).abs() < 1e-9, "the usual estimate again");
+    assert!((h.state().toolpath_seconds(&t, toolpath::RAPID_RATE_MM) - plain).abs() < 1e-9, "the usual estimate again");
     // And the machine again.
     click(&mut h, "A CNC machine");
     assert_eq!(h.state().machines.chosen, Some(0));
@@ -2952,7 +2930,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     for expected in ["LinuxCNC (*.ngc)", "Mach4 (*.tap)", "UCCNC (*.nc)", "FluidNC (*.nc)", "Masso G3 (*.nc)", "ShopBot (mm) (*.sbp)"] {
         assert!(names.iter().any(|n| n == expected), "{expected} in {names:?}");
     }
-    assert_eq!(names[..crate::cam::toolpath::POSTS.len()], crate::cam::toolpath::POSTS.map(|p| p.0.to_string()), "Burin's own first");
+    assert_eq!(names[..toolpath::POSTS.len()], toolpath::POSTS.map(|p| p.0.to_string()), "Burin's own first");
     let linuxcnc = (0..h.state().post_count()).find(|i| h.state().post_name(*i) == "LinuxCNC (*.ngc)").unwrap();
     h.state_mut().posts.index = linuxcnc;
     h.state_mut().right = RightMode::Save;

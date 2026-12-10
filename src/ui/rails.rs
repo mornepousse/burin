@@ -122,9 +122,9 @@ impl App {
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
-                crate::ui::icons::set_tint(Some(hue));
-                crate::ui::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
-                crate::ui::icons::set_tint(None);
+                icons::set_tint(Some(hue));
+                icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                icons::set_tint(None);
                 label_widget(&resp, label);
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
@@ -172,9 +172,9 @@ impl App {
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
-                crate::ui::icons::set_tint(Some(hue));
-                crate::ui::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
-                crate::ui::icons::set_tint(None);
+                icons::set_tint(Some(hue));
+                icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                icons::set_tint(None);
                 label_widget(&resp, label);
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
@@ -251,7 +251,7 @@ impl App {
                     }
                 }
             });
-            crate::ui::icons::set_tint(None);
+            icons::set_tint(None);
         });
     }
 

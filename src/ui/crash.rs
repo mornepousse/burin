@@ -11,24 +11,36 @@ use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 
+/// What every crash report says it is, so that whoever reads it knows how it is laid out.
 #[cfg(not(target_arch = "wasm32"))]
-const FORMAT: &str = "burin-crash/1";
-const MOST_KEPT: usize = 20;
-const MOST_DAYS: u64 = 90;
+const REPORT_FORMAT: &str = "burin-crash/1";
+/// The most crash reports kept (a count): past it the oldest go.
+const MOST_REPORTS_KEPT: usize = 20;
+/// How long a crash report is kept, in days.
+const MOST_DAYS_KEPT: u64 = 90;
+/// The most crash reports one run writes (a count), so a crash that repeats doesn't fill the folder.
 #[cfg(not(target_arch = "wasm32"))]
-const MOST_PER_RUN: usize = 5;
+const MOST_REPORTS_PER_RUN: usize = 5;
+/// How many of the last commands used are remembered for a report (a count).
 const RECENT_ACTIONS: usize = 32;
+/// The most lines of the call stack kept in a report (a count).
 #[cfg(not(target_arch = "wasm32"))]
 const MOST_FRAMES: usize = 40;
 
-static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+/// The names of the last commands the person used, oldest first.
+static RECENT_ACTION_NAMES: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+/// When this run started.
 #[cfg(not(target_arch = "wasm32"))]
-static STARTED: OnceLock<Instant> = OnceLock::new();
-static SHAPES: AtomicUsize = AtomicUsize::new(0);
-static TOOLPATHS: AtomicUsize = AtomicUsize::new(0);
-static MOVES: AtomicU64 = AtomicU64::new(0);
+static STARTED_AT: OnceLock<Instant> = OnceLock::new();
+/// How many shapes the open job has, as last told by `set_job` (a count).
+static SHAPE_COUNT: AtomicUsize = AtomicUsize::new(0);
+/// How many toolpaths the open job has (a count).
+static TOOLPATH_COUNT: AtomicUsize = AtomicUsize::new(0);
+/// How many moves its toolpaths hold (a count).
+static MOVE_COUNT: AtomicU64 = AtomicU64::new(0);
+/// How many crash reports this run has written (a count).
 #[cfg(not(target_arch = "wasm32"))]
-static WRITTEN: AtomicUsize = AtomicUsize::new(0);
+static REPORTS_WRITTEN: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(super) struct Report {
@@ -127,12 +139,12 @@ pub(super) struct CrashState {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn begin_session() {
-    let _ = STARTED.set(Instant::now());
+    let _ = STARTED_AT.set(Instant::now());
 }
 
 /// Notes something the person did: the name of a command, nothing they typed.
 pub(super) fn note(action: &str) {
-    if let Ok(mut recent) = RECENT.lock() {
+    if let Ok(mut recent) = RECENT_ACTION_NAMES.lock() {
         if recent.len() == RECENT_ACTIONS {
             recent.pop_front();
         }
@@ -141,18 +153,18 @@ pub(super) fn note(action: &str) {
 }
 
 pub(super) fn set_job(shapes: usize, toolpaths: usize, moves: u64) {
-    SHAPES.store(shapes, Ordering::Relaxed);
-    TOOLPATHS.store(toolpaths, Ordering::Relaxed);
-    MOVES.store(moves, Ordering::Relaxed);
+    SHAPE_COUNT.store(shapes, Ordering::Relaxed);
+    TOOLPATH_COUNT.store(toolpaths, Ordering::Relaxed);
+    MOVE_COUNT.store(moves, Ordering::Relaxed);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn job_now() -> String {
     format!(
         "{} shapes, {} toolpaths, {} moves",
-        SHAPES.load(Ordering::Relaxed),
-        TOOLPATHS.load(Ordering::Relaxed),
-        MOVES.load(Ordering::Relaxed)
+        SHAPE_COUNT.load(Ordering::Relaxed),
+        TOOLPATH_COUNT.load(Ordering::Relaxed),
+        MOVE_COUNT.load(Ordering::Relaxed)
     )
 }
 
@@ -291,9 +303,9 @@ pub(super) fn save_in(dir: &Path, mut report: Report, now: u64) -> PathBuf {
 
 /// Too many or too old: the oldest go first.
 fn tidy_in(dir: &Path, now: u64) {
-    let cutoff = stamp(now.saturating_sub(MOST_DAYS * 86400));
+    let cutoff = stamp(now.saturating_sub(MOST_DAYS_KEPT * 86400));
     for (i, report) in list_in(dir).iter().enumerate() {
-        if i >= MOST_KEPT || report.last_seen < cutoff {
+        if i >= MOST_REPORTS_KEPT || report.last_seen < cutoff {
             let _ = std::fs::remove_file(&report.file);
         }
     }
@@ -308,9 +320,9 @@ pub(super) fn mark_seen(reports: &mut [Report]) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn base_report(kind: &str, message: String, location: String) -> Report {
-    let recent = RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
+    let recent = RECENT_ACTION_NAMES.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
     Report {
-        format: FORMAT.to_string(),
+        format: REPORT_FORMAT.to_string(),
         kind: kind.to_string(),
         signature: signature(kind, &location, &message),
         message: without_home(&message),
@@ -318,7 +330,7 @@ fn base_report(kind: &str, message: String, location: String) -> Report {
         version: env!("CARGO_PKG_VERSION").to_string(),
         system: crate::ui::startup::system_line(),
         graphics: crate::ui::startup::graphics_line(),
-        seconds_running: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
+        seconds_running: STARTED_AT.get().map_or(0, |s| s.elapsed().as_secs()),
         recent_actions: recent,
         job: job_now(),
         ..Default::default()
@@ -328,7 +340,7 @@ fn base_report(kind: &str, message: String, location: String) -> Report {
 #[cfg(not(target_arch = "wasm32"))]
 /// Called as a panic happens. Nothing here may panic in turn.
 pub(super) fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
-    if WRITTEN.fetch_add(1, Ordering::Relaxed) >= MOST_PER_RUN {
+    if REPORTS_WRITTEN.fetch_add(1, Ordering::Relaxed) >= MOST_REPORTS_PER_RUN {
         return;
     }
     let Some(dir) = folder() else { return };
@@ -369,7 +381,7 @@ fn died_last_time(log: &str, version: &str) -> Option<Report> {
     let system = lines.iter().find_map(|l| l.strip_prefix("System: ")).unwrap_or("").to_string();
     let location = if drawing { "while running".to_string() } else { format!("opening: {last}") };
     Some(Report {
-        format: FORMAT.to_string(),
+        format: REPORT_FORMAT.to_string(),
         kind: "unclean_exit".to_string(),
         signature: signature("unclean_exit", &location, &message),
         message: without_home(&message),
@@ -402,7 +414,7 @@ mod tests {
 
     fn report(message: &str) -> Report {
         Report {
-            format: FORMAT.into(),
+            format: REPORT_FORMAT.into(),
             kind: "panic".into(),
             message: message.into(),
             signature: signature("panic", "here", message),
@@ -442,9 +454,9 @@ mod tests {
         for i in 0..25 {
             save_in(&dir, report(&format!("fault {}", "x".repeat(i))), now + i as u64);
         }
-        assert_eq!(list_in(&dir).len(), MOST_KEPT);
+        assert_eq!(list_in(&dir).len(), MOST_REPORTS_KEPT);
         assert!(list_in(&dir).iter().all(|r| r.message.len() >= 11), "the oldest went");
-        tidy_in(&dir, now + (MOST_DAYS + 1) * 86400);
+        tidy_in(&dir, now + (MOST_DAYS_KEPT + 1) * 86400);
         assert!(list_in(&dir).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }

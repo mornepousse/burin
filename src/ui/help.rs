@@ -8,6 +8,7 @@ use crate::ui::dialog;
 /// The Help Contents command.
 pub(super) const HELP_CONTENTS_COMMAND: u32 = 57670;
 
+/// The pages of Help Contents, in the order they are listed.
 const PAGES: [Page; 9] = [
     Page {
         title: "Getting Started",

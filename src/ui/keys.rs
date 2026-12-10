@@ -3,10 +3,11 @@
 use crate::i18n::{self, tr, Lang};
 use egui::{Event, InputState, Key};
 
-const COUNT: usize = 70;
+/// How many actions there are (a count): each has a line in `ACTIONS` and a key in `Keys`.
+const ACTION_COUNT: usize = 70;
 
 /// Each action: its name in the file, what it's called, and its key to begin with.
-const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
+const ACTIONS: [(Action, &str, &str, Option<Shortcut>); ACTION_COUNT] = [
     (Action::New, "new", "New", Some(ctrl(Key::N))),
     (Action::Open, "open", "Open", Some(ctrl(Key::O))),
     (Action::Save, "save", "Save", Some(ctrl(Key::S))),
@@ -335,7 +336,7 @@ pub(super) enum Action {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(super) struct Keys([Option<Shortcut>; COUNT]);
+pub(super) struct Keys([Option<Shortcut>; ACTION_COUNT]);
 
 impl Keys {
     pub(super) fn get(&self, action: Action) -> Option<Shortcut> {
@@ -383,7 +384,7 @@ impl Keys {
 
 impl Default for Keys {
     fn default() -> Keys {
-        let mut keys = [None; COUNT];
+        let mut keys = [None; ACTION_COUNT];
         for (i, (action, _, _, key)) in ACTIONS.iter().enumerate() {
             debug_assert_eq!(*action as usize, i);
             keys[i] = *key;
@@ -489,7 +490,7 @@ mod tests {
     #[test]
     fn every_action_is_in_the_list_once() {
         let listed: Vec<Action> = SECTIONS.iter().flat_map(|s| s.1.iter().copied()).collect();
-        assert_eq!(listed.len(), COUNT);
+        assert_eq!(listed.len(), ACTION_COUNT);
         for (i, a) in ACTIONS.iter().enumerate() {
             assert_eq!(a.0 as usize, i);
             assert!(listed.contains(&a.0));

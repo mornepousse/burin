@@ -34,11 +34,9 @@ impl Drop for InFrench {
     }
 }
 
-#[cfg(test)]
 #[derive(Debug)]
 struct DroppedForTest(std::path::PathBuf);
 
-#[cfg(test)]
 impl egui::DroppedFile for DroppedForTest {
     fn path(&self) -> &std::path::Path {
         &self.0
@@ -319,7 +317,7 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64
     };
-    let moves = crate::cam::toolpath::working_moves(&app.doc.toolpaths[0].moves);
+    let moves = toolpath::working_moves(&app.doc.toolpaths[0].moves);
     let bottom = moves.iter().position(|m| m.p[2] < -11.9).unwrap();
     let (mut standing, mut count, mut inside) = (0.0, 0, false);
     for w in moves[bottom..].windows(2).take_while(|w| !w[1].rapid) {
@@ -387,10 +385,10 @@ fn box_of(h: &Harness<'static, App>, id: u64) -> ([f64; 2], [f64; 2]) {
 fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
     h.state_mut().selected = vec![hole];
-    h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
+    h.state_mut().start_op(toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().selected = vec![outline];
-    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
+    h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
@@ -401,7 +399,6 @@ fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
 
 /// Two toolpaths with the same tool: a pocket inside a square, and the square's outline; another
 /// square further on with the same again, so the file has two parts.
-#[cfg(test)]
 fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let square = |x: f64, y: f64, size: f64, z: f64| -> Vec<Move> {
         let mut m = vec![Move { p: [x, y, 0.2], rapid: true, join: false }, Move { p: [x, y, z], rapid: false, join: false }];
@@ -437,14 +434,12 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     }
 }
 
-#[cfg(test)]
 fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
     // Where each cut goes in: its first move down, in order.
     let moves = &h.state().doc.toolpaths.last().unwrap().moves;
     moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| (w[1].p[0], w[1].p[2])).collect()
 }
 
-#[cfg(test)]
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
     let on = h.state().doc.layers.len() - 1;
@@ -475,7 +470,6 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
 /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
 /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that a
 /// test which then checks nothing isn't taken for one that checked.
-#[cfg(test)]
 pub(super) fn local_job(name: &str) -> Option<std::path::PathBuf> {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
     if file.exists() {
@@ -486,7 +480,6 @@ pub(super) fn local_job(name: &str) -> Option<std::path::PathBuf> {
     None
 }
 
-#[cfg(test)]
 fn scratch_folder(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("burin-ui-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -494,7 +487,6 @@ fn scratch_folder(name: &str) -> std::path::PathBuf {
     dir
 }
 
-#[cfg(test)]
 fn a_saved_crash(dir: &std::path::Path) {
     let report = crate::ui::crash::Report {
         format: "burin-crash/1".into(),

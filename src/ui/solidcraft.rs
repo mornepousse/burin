@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use std::path::PathBuf;
 
 /// How many designs this run has written so far (a count): it names each one's own temporary folder.
-static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static DESIGNS_WRITTEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// How far a point may stray from the circle it is taken to lie on, in the drawing's units.
 const ARC_TOLERANCE: f64 = 0.01;
@@ -378,7 +378,7 @@ pub(super) fn write_design(script: &Value, target: &std::path::Path) -> Result<(
     let folder = std::env::temp_dir().join(format!(
         "burin-solidcraft-{}-{}",
         std::process::id(),
-        COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        DESIGNS_WRITTEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     let file = folder.join("parts.json");

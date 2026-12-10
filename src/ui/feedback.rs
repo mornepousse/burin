@@ -35,6 +35,7 @@ const LONGEST_MAIL_LINK: usize = 1900;
 
 /// Past this an address gets refused, so the text goes by the clipboard instead.
 const LONGEST_ADDRESS: usize = 6000;
+/// The longest report sent, in bytes: past this the text is cut short and says so.
 const LONGEST_TEXT: usize = 24000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]

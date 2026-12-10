@@ -13,9 +13,10 @@ pub(super) const CLOSED: &str = "Closed.";
 
 /// Another copy is running, and the log is that copy's.
 static SECOND_COPY: AtomicBool = AtomicBool::new(false);
-#[cfg(not(target_arch = "wasm32"))]
 /// Held while the program runs. The system lets it go however the program ends.
+#[cfg(not(target_arch = "wasm32"))]
 static SESSION: Mutex<Option<std::fs::File>> = Mutex::new(None);
+/// The graphics card as recorded at start, for About and for reports.
 static GRAPHICS: Mutex<String> = Mutex::new(String::new());
 
 #[cfg(not(target_arch = "wasm32"))]

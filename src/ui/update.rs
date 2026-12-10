@@ -5,7 +5,8 @@
 
 use std::sync::Mutex;
 
-static STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, started: false, read: false });
+/// What is known so far about newer versions, shared with the thread that asks.
+static UPDATE_STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, started: false, read: false });
 
 /// What is known so far.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,7 +36,7 @@ pub(super) fn available() -> bool {
 
 /// What is known, the saved answer read the first time.
 pub(super) fn state() -> State {
-    let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let mut s = UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner());
     if !s.read {
         s.read = true;
         s.choice = read_choice(&crate::ui::settings::read("updates.txt").unwrap_or_default());
@@ -46,7 +47,7 @@ pub(super) fn state() -> State {
 /// Keeps the person's answer; a yes starts the question at once.
 pub(super) fn set_choice(yes: bool, ctx: &egui::Context) {
     {
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner());
         s.read = true;
         s.choice = Some(yes);
         if !yes {
@@ -67,7 +68,7 @@ pub(super) fn start(ctx: &egui::Context) {
     let repo = repository().unwrap_or_default();
     {
         let _ = state();
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner());
         if s.started || s.choice != Some(true) {
             return;
         }
@@ -79,7 +80,7 @@ pub(super) fn start(ctx: &egui::Context) {
         let pretend = std::env::var_os("BURIN_LATEST_JSON").and_then(|f| std::fs::read_to_string(f).ok());
         let Some(text) = pretend.or_else(|| fetch(&format!("https://api.github.com/repos/{repo}/releases/latest"))) else { return };
         if let Some((version, page)) = newer_release(&text, env!("CARGO_PKG_VERSION")) {
-            STATE.lock().unwrap_or_else(|e| e.into_inner()).newer = Some((version, page));
+            UPDATE_STATE.lock().unwrap_or_else(|e| e.into_inner()).newer = Some((version, page));
             ctx.request_repaint();
         }
     });

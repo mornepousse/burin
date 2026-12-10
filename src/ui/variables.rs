@@ -52,7 +52,7 @@ pub(super) fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
-            return Err(crate::i18n::tr("This isn't a file of document variables.").into());
+            return Err(tr("This isn't a file of document variables.").into());
         };
         let (key, value) = (key.trim(), value.trim());
         match section.as_str() {
@@ -66,8 +66,8 @@ pub(super) fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<
     }
     match version {
         Some(v) if v <= DOCVARS_VERSION => {}
-        Some(_) => return Err(crate::i18n::tr("This file of document variables is from a newer version.").into()),
-        None => return Err(crate::i18n::tr("This isn't a file of document variables.").into()),
+        Some(_) => return Err(tr("This file of document variables is from a newer version.").into()),
+        None => return Err(tr("This isn't a file of document variables.").into()),
     }
     let mut skipped = 0;
     for (name, value) in found {

@@ -13,7 +13,7 @@ use drawing::constraints::Kind;
 use drawing::types::{DimMode, Elem};
 
 /// The text of a small post processor, as its file holds it, for the screen that lists them.
-const DEMO: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
+const SAMPLE_POST_PROCESSOR: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
 pub(super) fn tab_demo(app: &mut App, tab_length: f64) {
@@ -2016,7 +2016,7 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             app.view3d = false;
             app.right_open = true;
             app.right = RightMode::Save;
-            app.posts.loaded.push(cam::postp::PostDef::parse(DEMO, &|_| None).unwrap());
+            app.posts.loaded.push(cam::postp::PostDef::parse(SAMPLE_POST_PROCESSOR, &|_| None).unwrap());
             app.posts.index = cam::toolpath::POSTS.len();
         }
         // The CNC machines tab: two machines, the first in use, its form open.

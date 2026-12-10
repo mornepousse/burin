@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-const DESKTOP: &str = "burin.desktop";
+/// The name of Burin's entry file in the applications menu.
+const DESKTOP_FILE: &str = "burin.desktop";
+/// The file type that `.burin` projects are registered as.
 const MIME_TYPE: &str = "application/x-burin";
 
 /// The program as the desktop should start it: an AppImage says where its own file is.
@@ -76,7 +78,7 @@ pub(super) fn refresh(data: &Path) {
     run("update-mime-database", &[data.join("mime").as_os_str()]);
     run("update-desktop-database", &[data.join("applications").as_os_str()]);
     if installed_in(data) {
-        run("xdg-mime", &[std::ffi::OsStr::new("default"), std::ffi::OsStr::new(DESKTOP), std::ffi::OsStr::new(MIME_TYPE)]);
+        run("xdg-mime", &[std::ffi::OsStr::new("default"), std::ffi::OsStr::new(DESKTOP_FILE), std::ffi::OsStr::new(MIME_TYPE)]);
     }
 }
 
@@ -85,7 +87,7 @@ fn mime_text() -> String {
 }
 
 fn desktop_file(data: &Path) -> PathBuf {
-    data.join("applications").join(DESKTOP)
+    data.join("applications").join(DESKTOP_FILE)
 }
 
 #[cfg(test)]

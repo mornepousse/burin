@@ -71,9 +71,11 @@ mod variables;
 mod web;
 mod widgets;
 
+/// The width of the left panel, in points.
 const SIDE_W: f32 = 272.0;
-/// The strip of section icons along the left edge.
+/// The width of the strip of section icons along the left edge, in points.
 const RAIL_W: f32 = 44.0;
+/// The width of the right panel, in points.
 const RIGHT_W: f32 = 306.0;
 
 impl App {

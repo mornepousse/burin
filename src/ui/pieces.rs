@@ -53,9 +53,9 @@ impl Default for OutputChoices {
     fn default() -> Self {
         OutputChoices {
             corner_slow: false,
-            corner_share: crate::cam::toolpath::CORNER_RATE_SHARE,
+            corner_share: toolpath::CORNER_RATE_SHARE,
             blend: false,
-            blend_mm: crate::cam::toolpath::BLEND_TOLERANCE_MM,
+            blend_mm: toolpath::BLEND_TOLERANCE_MM,
         }
     }
 }

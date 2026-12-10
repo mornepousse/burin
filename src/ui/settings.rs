@@ -10,7 +10,7 @@ const ONLY_ON_A_COMPUTER: [&str; 5] = ["spelling.json", "folders.json", "recent.
 /// What to tell the person about something that couldn't be kept, until it is told.
 static TROUBLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// What has been told, by subject: once is enough.
-static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static TROUBLE_TOLD: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// The folder where the program keeps its settings.
 pub(super) fn folder() -> Option<PathBuf> {
@@ -79,7 +79,7 @@ pub(super) fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T>
 
 /// Tells the person `what` went wrong about `subject`, the first time only. May be called from any thread.
 pub(super) fn tell(subject: &str, what: String) {
-    let mut said = locked(&SAID);
+    let mut said = locked(&TROUBLE_TOLD);
     if !said.iter().any(|s| s == subject) {
         said.push(subject.to_string());
         locked(&TROUBLE).push(what);

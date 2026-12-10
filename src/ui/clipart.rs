@@ -1,6 +1,6 @@
 //! The clipart tab: the folder browser and the tiles that put a picture on the job.
 
-use crate::geom::{self};
+use crate::geom;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
@@ -13,7 +13,7 @@ impl App {
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let Some((lo, hi)) = geom::bbox(&paths) else { return };
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME));
+        let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::SAME));
         for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             *p = [w / 2.0 + (p[0] - middle[0]) * k, h / 2.0 + (p[1] - middle[1]) * k];
         }
@@ -69,7 +69,7 @@ impl App {
         let line = if resp.hovered() { theme::ACCENT } else { theme::LINE() };
         ui.painter().rect(rect, 5.0, theme::INPUT(), Stroke::new(1.0, line), StrokeKind::Inside);
         if let Some((lo, hi)) = geom::bbox(paths) {
-            let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME)) as f32;
+            let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::SAME)) as f32;
             let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             for p in paths {
                 let mut pts: Vec<egui::Pos2> =

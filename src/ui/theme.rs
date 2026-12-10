@@ -6,14 +6,6 @@ use crate::i18n::tr;
 use egui::{Color32, CornerRadius, FontId, Stroke};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// The light "workshop" look instead of the dark one: warm paper panels, darker family colours.
-/// Burin's own, chosen in the preferences.
-// One look for the whole program. A thread may also keep its own, which comes first: tests run
-// side by side and each keeps its own, so one that changes the look doesn't repaint the others.
-static LIGHT: AtomicBool = AtomicBool::new(false);
-thread_local! {
-    static HERE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
-}
 /// The one bright colour: what is active or chosen. The orange of the logo's block, exactly.
 pub(super) const ACCENT: Color32 = Color32::from_rgb(255, 122, 0);
 /// The holes of the parts about to be nested.
@@ -22,18 +14,20 @@ pub(super) const NEST_HOLE: Color32 = Color32::from_rgb(62, 178, 196);
 pub(super) const WARNING: Color32 = Color32::from_rgb(245, 176, 65);
 /// The material in the 2D view: stays light, so shapes read as ink on a sheet.
 pub(super) const SHEET: Color32 = Color32::from_rgb(249, 248, 245);
+/// Lines and letters drawn on the sheet.
 pub(super) const SHEET_INK: Color32 = Color32::from_rgb(24, 26, 30);
 /// Text on a button in the bright colour.
 pub(super) const ON_ACCENT: Color32 = Color32::from_rgb(43, 22, 9);
 /// What is selected on the sheet.
 pub(super) const PICK: Color32 = Color32::from_rgb(222, 38, 120);
-/// Cutting and fast moves over the 3D view.
+/// Cutting moves over the 3D view.
 pub(super) const CUT: Color32 = Color32::from_rgb(92, 200, 255);
+/// Fast moves above the material, over the 3D view.
 pub(super) const RAPID: Color32 = Color32::from_rgb(255, 112, 92);
-/// Going straight down into the material, and coming straight back up, told apart.
+/// Going straight down into the material: told apart from coming back up.
 pub(super) const PLUNGE: Color32 = Color32::from_rgb(0, 220, 220);
+/// Coming straight back up out of the material.
 pub(super) const RETRACT: Color32 = Color32::from_rgb(60, 205, 90);
-/// Joins: purple, made lighter to show on the dark view.
 /// The rulers while the bottom side of a two-sided job is worked on: `0x64C2ED` as Windows keeps colours, blue first.
 pub(super) const BOTTOM_RULER: Color32 = Color32::from_rgb(
     (BOTTOM_RULER_VALUE & 0xff) as u8,
@@ -42,17 +36,14 @@ pub(super) const BOTTOM_RULER: Color32 = Color32::from_rgb(
 );
 /// The same colour as a Windows colour value (red in the low byte).
 const BOTTOM_RULER_VALUE: u32 = 6603501;
+/// Joins: purple, made lighter to show on the dark view.
 pub(super) const JOIN: Color32 = Color32::from_rgb(190, 100, 230);
-/// Guide lines that are never cut.
 /// The rest of a piece, and the frame around it, when one of its shapes is selected.
 pub(super) const PIECE: Color32 = Color32::from_rgb(224, 74, 0);
+/// Guide lines that are never cut.
 pub(super) const CONSTRUCTION: Color32 = Color32::from_rgb(104, 118, 150);
-pub(super) const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
-pub(super) const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
+/// What went wrong, said in a form.
 pub(super) const ERROR: Color32 = Color32::from_rgb(255, 136, 120);
-
-/// How much larger the letters are drawn than their nominal size.
-const TEXT_SCALE: f32 = 1.0;
 
 // Widths of the number boxes in the forms, and of the room kept for the label before each. They
 // are many on purpose: each form was laid out by eye, and a few differ by a pixel or two. A label
@@ -88,7 +79,7 @@ pub(super) const LABEL_TOOL_FORM: f32 = 86.0;
 pub(super) const LABEL_ANGLE_ROWS: f32 = 90.0;
 /// "Depth / Pressure" of a toolpath's depth card.
 pub(super) const LABEL_DEPTH_PRESSURE: f32 = 94.0;
-
+/// The rows of a toolpath's depth card.
 pub(super) const LABEL_DEPTH_ROWS: f32 = 106.0;
 /// "Gap Above Toolpath" and "Stepover" of a toolpath's form.
 pub(super) const LABEL_GAP_ROWS: f32 = 110.0;
@@ -119,15 +110,24 @@ pub(super) const GAP_SECTION: f32 = 6.0;
 /// The text boxes of the tool's own form (the form is 350 wide).
 pub(super) const TOOL_TEXT_W: f32 = 340.0;
 
+/// The light "workshop" look instead of the dark one: warm paper panels, darker family colours.
+/// Burin's own, chosen in the preferences. One look for the whole program.
+static LIGHT: AtomicBool = AtomicBool::new(false);
+thread_local! {
+    /// The look of this thread alone, which comes before the program's: tests run side by side
+    /// and each keeps its own, so one that changes the look doesn't repaint the others.
+    static LIGHT_HERE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
 pub(super) fn light() -> bool {
-    HERE.with(|l| l.get()).unwrap_or_else(|| LIGHT.load(Ordering::Relaxed))
+    LIGHT_HERE.with(|l| l.get()).unwrap_or_else(|| LIGHT.load(Ordering::Relaxed))
 }
 
 /// Changes the look of the whole program (in tests, of the test's thread only); `setup_style` is to
 /// be called again for the controls to follow.
 pub(super) fn set_light(on: bool) {
     if cfg!(test) {
-        HERE.with(|l| l.set(Some(on)));
+        LIGHT_HERE.with(|l| l.set(Some(on)));
     } else {
         LIGHT.store(on, Ordering::Relaxed);
     }
@@ -277,6 +277,11 @@ pub(super) fn BACKDROP_BOTTOM() -> Color32 {
         Color32::from_rgb(11, 14, 18)
     }
 }
+
+/// The fine lines of the grid on the sheet.
+pub(super) const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
+/// The bold lines of the grid on the sheet, one in every few.
+pub(super) const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
 
 #[allow(non_snake_case)]
 pub(super) fn GRID_FINE_DARK() -> Color32 {
@@ -437,6 +442,9 @@ pub(super) fn setup_style(ctx: &egui::Context) {
         w.open.corner_radius = round;
     });
 }
+
+/// How much larger the letters are drawn than their nominal size.
+const TEXT_SCALE: f32 = 1.0;
 
 /// A slightly heavier, rounder letter than egui's thin default, for reading at a glance: Noto
 /// Sans at weight 500 (SIL Open Font License, see assets/fonts/NOTO-OFL.txt). egui's own fonts

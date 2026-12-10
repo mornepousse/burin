@@ -59,10 +59,10 @@ impl App {
     /// Width, depth and thickness side by side. True when a size was changed.
     fn job_size_row(&mut self, ui: &mut Ui) -> bool {
         let mut size_changed = false;
-        icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
+        icon_caps(ui, Icon::Measure, tr("Size"));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            for (k, caption) in [(0, crate::i18n::tr("width")), (1, crate::i18n::tr("depth")), (2, crate::i18n::tr("thickness"))] {
+            for (k, caption) in [(0, tr("width")), (1, tr("depth")), (2, tr("thickness"))] {
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
                     let value = match k {
@@ -92,20 +92,20 @@ impl App {
     /// What the board lies on stays in sight: it decides when a cut too deep is warned about.
     fn sacrificial_board_row(&mut self, ui: &mut Ui) {
         let unit = self.doc.job.unit();
-        if labelled(ui, crate::i18n::tr("Sacrificial board"), 0.0, &mut self.doc.job.spoil_board, 44.0, unit) {
+        if labelled(ui, tr("Sacrificial board"), 0.0, &mut self.doc.job.spoil_board, 44.0, unit) {
             self.doc.job.spoil_board = self.doc.job.spoil_board.max(0.0);
         }
-        ui.label(RichText::new(crate::i18n::tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
+        ui.label(RichText::new(tr("Cutting into it brings no warning; going past it does.")).size(11.0).color(MUTED()));
     }
 
     /// Millimetres or inches. True when the units were changed.
     fn job_units_row(&mut self, ui: &mut Ui) -> bool {
         let mut size_changed = false;
         ui.horizontal(|ui| {
-            icon_caps(ui, Icon::Grid, crate::i18n::tr("Units"));
+            icon_caps(ui, Icon::Grid, tr("Units"));
             ui.add_space(8.0);
             let inches = self.doc.job.units == Units::Inches;
-            match pills(ui, &["mm", crate::i18n::tr("inches")], if inches { 1 } else { 0 }) {
+            match pills(ui, &["mm", tr("inches")], if inches { 1 } else { 0 }) {
                 Some(0) if inches => {
                     self.doc.set_units(Units::Mm);
                     size_changed = true;
@@ -123,11 +123,11 @@ impl App {
     /// One face or two, and which way the board is turned between them.
     fn job_faces_rows(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            icon_caps(ui, Icon::SideTop, crate::i18n::tr("Faces"));
+            icon_caps(ui, Icon::SideTop, tr("Faces"));
             ui.add_space(8.0);
             if let Some(k) = pictured_pills(
                 ui,
-                &[(Some(Pic::OneFace), crate::i18n::tr("One face")), (Some(Pic::TwoFaces), crate::i18n::tr("Two faces"))],
+                &[(Some(Pic::OneFace), tr("One face")), (Some(Pic::TwoFaces), tr("Two faces"))],
                 usize::from(self.doc.job.two_sided),
             ) {
                 self.doc.job.two_sided = k == 1;
@@ -135,15 +135,12 @@ impl App {
         });
         if self.doc.job.two_sided {
             ui.horizontal(|ui| {
-                icon_caps(ui, if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, crate::i18n::tr("Turned"));
+                icon_caps(ui, if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX }, tr("Turned"));
                 ui.add_space(8.0);
                 let around_y = self.doc.job.flip_around_y;
                 if let Some(k) = pictured_pills(
                     ui,
-                    &[
-                        (Some(Pic::FlipLeftRight), crate::i18n::tr("left to right")),
-                        (Some(Pic::FlipTopBottom), crate::i18n::tr("top to bottom")),
-                    ],
+                    &[(Some(Pic::FlipLeftRight), tr("left to right")), (Some(Pic::FlipTopBottom), tr("top to bottom"))],
                     if around_y { 0 } else { 1 },
                 ) {
                     if (k == 0) != around_y {
@@ -156,12 +153,12 @@ impl App {
 
     /// The rarer settings, folded away at first.
     fn job_more_settings(&mut self, ui: &mut Ui) {
-        egui::CollapsingHeader::new(RichText::new(crate::i18n::tr("More settings")).size(12.0).color(MUTED()))
+        egui::CollapsingHeader::new(RichText::new(tr("More settings")).size(12.0).color(MUTED()))
             .id_salt("stock-more")
             .default_open(false)
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
-                ui.checkbox(&mut self.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
+                ui.checkbox(&mut self.doc.job.use_offset, tr("Move the origin by"));
                 ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
                     ui.horizontal(|ui| {
                         labelled(ui, "X", 14.0, &mut self.doc.job.offset[0], 46.0, "");
@@ -169,7 +166,7 @@ impl App {
                     });
                 });
                 ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("3D detail"));
+                    ui.label(tr("3D detail"));
                     let before = self.doc.job.resolution;
                     egui::ComboBox::from_id_salt("res").selected_text(tr(RESOLUTIONS[before.min(3)].0)).width(150.0).show_ui(ui, |ui| {
                         for (i, r) in RESOLUTIONS.iter().enumerate() {
@@ -182,7 +179,7 @@ impl App {
                 });
                 ui.label(RichText::new(tr(RESOLUTIONS[self.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
                 ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Looks like"));
+                    ui.label(tr("Looks like"));
                     self.look_choice(ui, false);
                 });
                 self.look_width(ui, false);
@@ -191,7 +188,7 @@ impl App {
 
     fn job_setup_buttons(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
+            if wide(ui, tr("Cancel"), 74.0).clicked() {
                 self.cancel_job();
             }
             ui.add_space((ui.available_width() - 76.0).max(0.0));
@@ -263,8 +260,8 @@ impl App {
                 if chosen { ACCENT } else { INPUT() },
                 Stroke::new(1.0, if resp.hovered() { TEXT() } else { MUTED() }),
             );
-            label_widget(&resp, crate::i18n::tr(name));
-            if resp.on_hover_text(crate::i18n::tr(name)).clicked() {
+            label_widget(&resp, tr(name));
+            if resp.on_hover_text(tr(name)).clicked() {
                 self.doc.job.z_on_bed = on_bed;
             }
         }
@@ -291,26 +288,26 @@ impl App {
                 p.circle(spot, 4.5, Color32::from_white_alpha(if resp.hovered() { 230 } else { 150 }), Stroke::new(1.0, theme::ON_ACCENT));
             }
             label_widget(&resp, &format!("Datum {d:?}"));
-            if resp.on_hover_text(crate::i18n::tr("Put the origin here")).clicked() {
+            if resp.on_hover_text(tr("Put the origin here")).clicked() {
                 self.doc.job.datum = d;
             }
         }
         let where_ = match self.doc.job.datum {
-            Datum::BottomLeft => crate::i18n::tr("front left"),
-            Datum::BottomRight => crate::i18n::tr("front right"),
-            Datum::TopLeft => crate::i18n::tr("back left"),
-            Datum::TopRight => crate::i18n::tr("back right"),
-            Datum::Centre => crate::i18n::tr("middle"),
-            Datum::Left => crate::i18n::tr("middle of the left side"),
-            Datum::Right => crate::i18n::tr("middle of the right side"),
-            Datum::Top => crate::i18n::tr("middle of the back"),
-            Datum::Bottom => crate::i18n::tr("middle of the front"),
+            Datum::BottomLeft => tr("front left"),
+            Datum::BottomRight => tr("front right"),
+            Datum::TopLeft => tr("back left"),
+            Datum::TopRight => tr("back right"),
+            Datum::Centre => tr("middle"),
+            Datum::Left => tr("middle of the left side"),
+            Datum::Right => tr("middle of the right side"),
+            Datum::Top => tr("middle of the back"),
+            Datum::Bottom => tr("middle of the front"),
         };
-        let height = if self.doc.job.z_on_bed { crate::i18n::tr("on the bed") } else { crate::i18n::tr("on top") };
+        let height = if self.doc.job.z_on_bed { tr("on the bed") } else { tr("on top") };
         p.text(
             area.left_bottom() + vec2(8.0, -6.0),
             Align2::LEFT_BOTTOM,
-            crate::i18n::tr("Origin: {where}, Z {height}").replace("{where}", where_).replace("{height}", height),
+            tr("Origin: {where}, Z {height}").replace("{where}", where_).replace("{height}", height),
             FontId::proportional(11.0),
             MUTED(),
         );
@@ -335,11 +332,8 @@ impl App {
                     lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR
                 });
 
-                self.status = if outside {
-                    crate::i18n::tr("Job changed: some shapes are now outside the job.").into()
-                } else {
-                    crate::i18n::tr("Job changed.").into()
-                };
+                self.status =
+                    if outside { tr("Job changed: some shapes are now outside the job.").into() } else { tr("Job changed.").into() };
                 // The form open was just found to be this one, with its backup.
                 let LeftForm::Job { backup: Some(mut before), .. } = std::mem::replace(&mut self.left, LeftForm::None) else {
                     unreachable!()
@@ -412,6 +406,6 @@ fn job_setup_head(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::JobSetup, true);
-        bold_sized(ui, crate::i18n::tr("Stock & origin"), 15.0, TEXT());
+        bold_sized(ui, tr("Stock & origin"), 15.0, TEXT());
     });
 }
