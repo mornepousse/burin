@@ -2,16 +2,16 @@
 
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
+use crate::ui::drawing::nesting::OnSheet;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
 use crate::ui::theme;
-use crate::ui::{card, count_box, labelled};
+use crate::ui::{card, count_box, explain, icon_caps, labelled, pictured_pills, Pic};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl App {
     /// The settings of Xform::BlockCopy.
     pub(crate) fn xform_block_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{icon_caps, pictured_pills, Pic};
         *apply_label = Some(crate::i18n::tr("Copy"));
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         copies_grid_preview(ui, f.rows.max(1), f.cols.max(1), f.shift);
@@ -67,7 +67,6 @@ impl App {
         unit: &'static str,
         apply_label: &mut Option<&'static str>,
     ) {
-        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
         *apply_label = Some(crate::i18n::tr("Copy"));
         copies_round_preview(ui, f.count.max(1), f.rotate_copies);
         card(ui, |ui| {
@@ -114,7 +113,6 @@ impl App {
 
     /// The settings of Xform::CopyAlong.
     pub(crate) fn xform_copy_along(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
         *apply_label = Some(crate::i18n::tr("Copy"));
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -156,7 +154,6 @@ impl App {
 
     /// Which sheet nesting fills.
     fn nest_where(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        use crate::ui::drawing::nesting::OnSheet;
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
@@ -184,7 +181,6 @@ impl App {
     pub(crate) fn xform_nest(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Nest"));
         card(ui, |ui| {
-            use crate::ui::{icon_caps, pictured_pills, Pic};
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Tools, crate::i18n::tr("Gaps around the parts"));
             labelled(ui, crate::i18n::tr("Tool Dia. (D)"), theme::LABEL_NEST_ROWS, &mut f.tool_dia, theme::FIELD_FORM, unit);

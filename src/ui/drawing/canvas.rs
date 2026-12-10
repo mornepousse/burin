@@ -2,8 +2,10 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
+use crate::ui::drawing::constraints::Want;
 use crate::ui::drawing::turnedbox::{spun, TurnedBox};
 use crate::ui::theme;
+use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
 // Worked out in the core; other parts of the program still ask for these here.
@@ -15,6 +17,9 @@ pub const MAGENTA: Color32 = crate::ui::theme::PICK;
 
 const RULER: f32 = 24.0;
 const SCROLL: f32 = 16.0;
+
+/// How far apart the direction arrows are drawn along a toolpath, in pixels on screen.
+const SPACING: f32 = 72.0;
 
 /// Moves shorter than this on the screen don't show: they are joined to the next.
 pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
@@ -989,7 +994,6 @@ impl App {
     }
 
     fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
-        use crate::ui::drawing::constraints::Want;
         let (hover, press, pointer) = (now.hover, now.press, now.pointer);
         let want = match (f.smart, f.constraint) {
             (false, Some(kind)) => kind.want(&self.rules.picks),
@@ -1420,7 +1424,6 @@ impl App {
 
     fn handle_select(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         if let Some(p) = response.hover_pos() {
-            use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
             // By the way the handle goes: across, up to the right, up, up to the left.
             let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
             if let Some(h) = self.handle_points().iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
@@ -2206,7 +2209,6 @@ impl App {
     }
 
     fn paint_toolpaths_2d(&self, painter: &egui::Painter) {
-        const SPACING: f32 = 72.0;
         let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
         let arrow = Stroke::new(1.0, theme::SHEET_INK);
         let view = painter.clip_rect().expand(12.0);

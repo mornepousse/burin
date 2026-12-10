@@ -9,6 +9,9 @@ use crate::ui::drawing::turnedbox::TurnedBox;
 pub use crate::corners::FilletKind;
 pub(crate) use crate::geom::segment_cross;
 
+/// The most problems the vector validator lists before it stops looking, as a count.
+const LIMIT: usize = 200;
+
 /// A problem found by the vector validator, with where it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum IssueKind {
@@ -998,7 +1001,6 @@ impl App {
             }
         }
         let same = |p: P, q: P| (p[0] - q[0]).hypot(p[1] - q[1]) <= tol;
-        const LIMIT: usize = 200;
         'outer: for i in 0..segments.len() {
             let (a, b, oa) = segments[i];
             for &(c, d, ob) in &segments[i + 1..] {

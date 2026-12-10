@@ -789,6 +789,7 @@ fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cam::toolpath::OpKind;
     use crate::geom::bbox;
 
     /// White picture with a black disc, and optionally a red square.
@@ -981,7 +982,6 @@ mod tests {
 
     #[test]
     fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
-        use crate::cam::toolpath::OpKind;
         let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("ball.png");
@@ -1026,7 +1026,6 @@ mod tests {
     /// With a 3D model and no picture, the model is what's carved, drawn like a pencil drawing.
     #[test]
     fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
-        use crate::cam::toolpath::OpKind;
         let mut a = App::default();
         a.new_file();
         a.confirm_job();
@@ -1065,7 +1064,6 @@ mod tests {
 
     #[test]
     fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
-        use crate::cam::toolpath::OpKind;
         let mut a = App::default();
         a.new_file();
         a.confirm_job();

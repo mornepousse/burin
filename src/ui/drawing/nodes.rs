@@ -7,6 +7,9 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
+/// How near the pointer must be to a stretch of line to take hold of it, in pixels on screen.
+const REACH: f32 = 7.0;
+
 /// A stretch of a shape's line between two of its points.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stretch {
@@ -447,7 +450,6 @@ impl App {
 
     /// The stretch of line of a chosen shape under `p`, to drag whole.
     pub(crate) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
-        const REACH: f32 = 7.0;
         let at = self.to_world(p);
         let reach = (REACH / self.view2d.scale) as f64;
         let mut best: Option<(f64, Stretch)> = None;

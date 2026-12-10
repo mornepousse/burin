@@ -6,6 +6,7 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::drawing::snap::Guide;
+use crate::ui::icons::Icon;
 use egui::{Align2, RichText};
 
 impl App {
@@ -40,7 +41,6 @@ impl App {
 
     /// The right-click menu of a guide.
     pub(crate) fn guide_menu(&mut self, ui: &mut egui::Ui, i: usize) {
-        use crate::ui::icons::Icon;
         let Some(g) = self.doc.guides.get(i).copied() else { return };
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {

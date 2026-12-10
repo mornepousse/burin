@@ -7,7 +7,9 @@ use crate::geom::as_circle;
 use crate::geom::{self, Path, P};
 use crate::ui::app::*;
 use crate::ui::drawing::canvas::Drag;
+use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
+use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -728,7 +730,6 @@ pub struct DimParts {
 }
 
 pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
-    use crate::ui::icons::Icon;
     match kind {
         Kind::Coincident => Icon::RCoincident,
         Kind::Horizontal => Icon::RHorizontal,
@@ -2230,8 +2231,6 @@ impl App {
     }
 
     fn rules_list(&mut self, ui: &mut egui::Ui) {
-        use crate::ui::icons::{self, Icon};
-        use crate::ui::worded_button;
         let unit = self.doc.job.unit();
         let mut list_hover = None;
         let mut remove = None;
@@ -2383,8 +2382,6 @@ impl App {
 
     /// What to do next, drawn large where it can't be missed, or the note on what went wrong.
     fn rules_prompt(&self, ui: &mut egui::Ui, f: &XformForm) {
-        use crate::ui::icons::Icon;
-        use crate::ui::{explain, Pic};
         let prompt = match (f.smart, f.constraint) {
             (true, _) if self.rules.picks.is_empty() => {
                 crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string()
@@ -2422,8 +2419,6 @@ impl App {
 
     /// The Measure part: the Smart Dimension button and how it measures.
     fn smart_dimension_tool(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
-        use crate::ui::icons::{self, Icon};
-        use crate::ui::{icon_caps, pictured_pills, Pic};
         icon_caps(ui, Icon::RDimension, crate::i18n::tr("Measure"));
         {
             let wide = ui.available_width();
@@ -2481,8 +2476,6 @@ impl App {
 
     /// The relations as tiles with their pictures: a click picks one to draw, or applies it to what is picked.
     fn relation_tiles(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
-        use crate::ui::icons::{self, Icon};
-        use crate::ui::{icon_caps, worded_button};
         let mut apply: Option<(Kind, Vec<Elem>)> = None;
         icon_caps(ui, Icon::Constraint, crate::i18n::tr("Keep in place"));
         {
@@ -2560,8 +2553,6 @@ impl App {
 
     /// The button for the list of rules, the eye that shows them on the sheet, and the warning when they disagree.
     fn rules_list_row(&mut self, ui: &mut egui::Ui) {
-        use crate::ui::icons::{self, Icon};
-        use crate::ui::worded_button;
         ui.horizontal(|ui| {
             let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
             let label = tf!("Rules in this drawing ({})...", count);
@@ -2588,8 +2579,6 @@ impl App {
 
     /// The line kinds, and drawing new shapes as construction.
     fn line_type_row(&mut self, ui: &mut egui::Ui) {
-        use crate::ui::icons::Icon;
-        use crate::ui::{icon_caps, pic_button, Pic};
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
         let some = !self.rules.picks.is_empty() || !self.selected.is_empty();
         ui.horizontal(|ui| {

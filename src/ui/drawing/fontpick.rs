@@ -2,7 +2,7 @@
 //! alignment. The fonts themselves, and the shapes of the letters, are in fonts.rs.
 
 use crate::fonts::*;
-use ab_glyph::{Font, FontVec};
+use ab_glyph::{Font, FontVec, ScaleFont};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
@@ -115,7 +115,6 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
 /// `text` written in `font`, `px` pixels from the top of its tallest letter to the bottom of its lowest,
 /// as white with the letters' coverage for its transparency, cut at `widest` pixels.
 pub fn name_picture(font: &impl Font, text: &str, px: f32, widest: f32) -> Option<egui::ColorImage> {
-    use ab_glyph::ScaleFont;
     let missing = text.chars().filter(|c| !c.is_whitespace() && font.glyph_id(*c).0 == 0).count();
     if missing * 2 > text.chars().filter(|c| !c.is_whitespace()).count() {
         return None;

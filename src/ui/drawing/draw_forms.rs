@@ -1,5 +1,6 @@
 //! The left panel's drawing forms: choosing a form, the shape forms and their size and place fields.
 
+use crate::fonts::Margin;
 use crate::geom;
 use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
@@ -375,7 +376,6 @@ fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)
 }
 
 fn text_margin_pills(ui: &mut Ui, f: &mut DrawForm) {
-    use crate::fonts::Margin;
     let margins = [Margin::None, Margin::Normal, Margin::Wide];
     let at = margins.iter().position(|m| *m == f.text_margin).unwrap_or(1);
     if let Some(k) = pictured_pills(

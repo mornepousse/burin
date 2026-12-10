@@ -1,11 +1,15 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
 use crate::ui::app::*;
+use crate::ui::drawing::bulk::{classify, Class};
 use crate::ui::drawing::edit::{DimKind, Edge, FilletKind};
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::theme;
-use crate::ui::{card, count_box, label_widget, labelled, labelled_from, number, number_from, wide};
+use crate::ui::{
+    card, count_box, draw_pic, explain, icon_caps, label_widget, labelled, labelled_from, number, number_from, pic_button, pictured_pills,
+    pills, wide, worded_button, Pic,
+};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 impl App {
@@ -37,7 +41,6 @@ impl App {
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
     pub fn prefill_bulk(&self, f: &mut XformForm) {
-        use crate::ui::drawing::bulk::{classify, Class};
         for v in self.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
@@ -262,7 +265,6 @@ impl App {
 
     /// The trim form: how to trim, and whether to join what is left.
     fn xform_trim(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{explain, Pic};
         *apply_label = None;
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -334,7 +336,6 @@ impl App {
         unit: &'static str,
         apply_label: &mut Option<&'static str>,
     ) {
-        use crate::ui::icon_caps;
         *apply_label = Some(crate::i18n::tr("Create"));
         note(
             ui,
@@ -391,7 +392,6 @@ impl App {
 
     /// The settings of Xform::Move.
     fn xform_move(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
-        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             ui.horizontal(|ui| {
@@ -437,7 +437,6 @@ impl App {
 
     /// With turned shapes chosen: whether the form follows their own box, or the sheet.
     pub(crate) fn own_box_choice(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        use crate::ui::{icon_caps, worded_button};
         let Some(b) = self.box_turned() else { return };
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -455,7 +454,6 @@ impl App {
 
     /// The settings of Xform::Scale.
     fn xform_scale(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
-        use crate::ui::icon_caps;
         self.own_box_choice(ui, f);
         let size = self.box_for(f).map_or([0.0, 0.0], |b| [b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]]);
         card(ui, |ui| {
@@ -493,7 +491,6 @@ impl App {
 
     /// The settings of Xform::Rotate.
     fn xform_rotate(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        use crate::ui::{icon_caps, pills};
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Select, crate::i18n::tr("Turns around"));
@@ -527,7 +524,6 @@ impl App {
 
     /// The settings of Xform::Mirror.
     fn xform_mirror(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{icon_caps, pic_button, Pic};
         *apply_label = None;
         let mut go: Option<(bool, Option<Edge>, bool)> = None;
         self.own_box_choice(ui, f);
@@ -568,7 +564,6 @@ impl App {
 
     /// The settings of Xform::Align.
     fn xform_align(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{icon_caps, pic_button, Pic};
         *apply_label = None;
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -636,7 +631,6 @@ impl App {
 
     /// The settings of Xform::Join.
     fn xform_join(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{explain, icon_caps, Pic};
         *apply_label = Some(crate::i18n::tr("Join"));
         let (before, after) = self.join_counts(f.distance);
         card(ui, |ui| {
@@ -663,7 +657,6 @@ impl App {
 
     /// The settings of Xform::Fillet.
     fn xform_fillet(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{explain, pictured_pills, Pic};
         *apply_label = None;
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -708,7 +701,6 @@ impl App {
 
     /// The settings of Xform::Validate.
     fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{draw_pic, explain, Pic};
         *apply_label = None;
         let zero = self.issues.iter().filter(|i| i.kind == crate::ui::drawing::edit::IssueKind::ZeroLength).count();
         card(ui, |ui| {
@@ -764,7 +756,6 @@ impl App {
 
     /// The settings of Xform::Dimension.
     fn xform_dimension(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
-        use crate::ui::{explain, icon_caps, pictured_pills, Pic};
         *apply_label = None;
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -833,7 +824,6 @@ fn xform_title(kind: Xform) -> (Icon, &'static str) {
 
 /// The offset form: outward or inward, the distance, and the corners.
 fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
-    use crate::ui::{explain, pictured_pills, Pic};
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         if let Some(k) = pictured_pills(

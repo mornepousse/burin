@@ -2,6 +2,7 @@
 
 use crate::geom::BoolOp;
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::{relation_icon, RELATIONS};
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use crate::ui::panels::note;
@@ -144,7 +145,6 @@ impl App {
 
     fn sketch_section(&mut self, ui: &mut Ui, some: bool) {
         if self.section_open(ui, crate::i18n::tr("Sketch")) {
-            use crate::ui::drawing::constraints::{relation_icon, RELATIONS};
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
                     self.start_sketch_tool(None, true);
