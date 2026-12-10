@@ -5,7 +5,7 @@ use super::{Fill, PlatesForm};
 use crate::formula::{first_line, text_of_file, Separator};
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::drawing::codes::series::one_size_box;
+use crate::ui::drawing::codes::series::{one_size_box, try_one_first};
 use egui::{Align2, RichText};
 
 impl App {
@@ -140,6 +140,9 @@ impl App {
         ui.add_space(8.0);
         if self.codes_can_be_one_size() {
             one_size_box(ui, &mut f.same_size);
+        }
+        if self.codes_are_chosen() {
+            try_one_first(ui);
         }
         if let Some(why) = &f.problem {
             ui.label(RichText::new(why).color(crate::ui::theme::ERROR));

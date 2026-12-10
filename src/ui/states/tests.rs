@@ -55,6 +55,8 @@ const NAMES: &[&str] = &[
     "code-bars",
     "code-wrong",
     "code-contact",
+    "code-remarks",
+    "code-copies",
     "code-list",
     "code-search",
     "rotate",

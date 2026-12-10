@@ -31,6 +31,10 @@ pub(crate) struct VarCopyForm {
     /// The shapes copied are filled in too, as the first of the copies.
     pub fill_original: bool,
     pub problem: Option<String>,
+    /// How tall what is under the fields was when last shown.
+    pub below: f32,
+    /// Where the window was when last shown.
+    pub place: Option<egui::Rect>,
 }
 
 impl VarCopyForm {

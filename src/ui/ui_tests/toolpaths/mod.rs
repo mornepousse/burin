@@ -9,6 +9,7 @@ use crate::ui::{allowance_says, AllowanceOn};
 use egui::{Event, Key, Modifiers};
 
 mod background;
+mod codes;
 mod depth_warnings;
 mod forms;
 mod groups;

@@ -5,16 +5,22 @@ use crate::formula::{read_data, text_of_file, DATA_MARK};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
-use crate::ui::drawing::codes::series::one_size_box;
+use crate::ui::drawing::codes::series::{one_size_box, try_one_first};
 use egui::{Align2, RichText};
+
+/// What the window's title and edges take of the screen's height.
+const ITS_TITLE: f32 = 64.0;
+
+/// The fields are never squeezed under this height.
+const LEAST_FIELDS: f32 = 160.0;
 
 impl App {
     pub(crate) fn var_copy_window(&mut self, ctx: &egui::Context) {
         let Some(mut f) = self.var_copy.take() else { return };
         let mut open = true;
         let (mut make, mut close) = (false, false);
+        let mut below = f.below;
         let unit = self.doc.job.unit();
-        let data_names = self.data_names();
         // Variables made while the window is open take a step too.
         f.steps.retain(|(name, _)| self.doc.variables.iter().any(|v| v.name == *name));
         for v in &self.doc.variables {
@@ -25,29 +31,18 @@ impl App {
         // Left of the selection's card, at the top right of the drawing (before the drawing has a
         // place, at the top right of the window).
         let at = self.beside_card(ctx);
-        dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at).default_width(360.0).show(
-            ctx,
-            |ui| {
+        let shown = dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at)
+            .default_width(360.0)
+            .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
-                ui.label(
-                    RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values."))
-                        .size(12.0)
-                        .color(crate::ui::theme::MUTED()),
-                );
+                // On a low screen the fields scroll, and the buttons stay in sight.
+                let most = (ctx.content_rect().height() - ITS_TITLE - f.below).max(LEAST_FIELDS);
+                egui::ScrollArea::vertical().max_height(most).min_scrolled_height(most).auto_shrink([false, true]).show(ui, |ui| {
+                    self.var_copy_fields(ui, &mut f, unit);
+                });
+                let top = ui.cursor().top();
                 let has_data = !read_data(&f.data, f.titles).1.is_empty();
-                self.var_copy_how_many(ui, &mut f, unit, has_data);
-                var_copy_layout_fields(ui, &mut f, unit);
-                ui.separator();
-                self.var_copy_steps(ui, &mut f);
-                ui.separator();
-                var_copy_data_fields(ui, &mut f, &data_names);
-                ui.separator();
-                ui.checkbox(&mut f.fill_original, tr("Fill in the original too"))
-                    .on_hover_text(tr("The shapes copied become the first of the series: no {a} or ##name## is left in them."));
-                if self.codes_can_be_one_size() {
-                    one_size_box(ui, &mut f.same_size);
-                }
-                self.var_copy_said(ui, &f);
+                self.var_copy_texts(ui, &mut f);
                 var_copy_summary(ui, &f, has_data, &self.var_copy_warnings(&f));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
@@ -58,8 +53,14 @@ impl App {
                         close = true;
                     }
                 });
-            },
-        );
+                below = ui.min_rect().bottom() - top;
+            });
+        // Until the window has found its size and place, it is drawn again.
+        let now = (below, shown.map(|s| s.response.rect));
+        if now != (f.below, f.place) {
+            (f.below, f.place) = now;
+            ctx.request_repaint();
+        }
         if make {
             match self.make_var_copies(&f) {
                 Ok(_) => return,
@@ -68,6 +69,37 @@ impl App {
         }
         if open && !close {
             self.var_copy = Some(f);
+        }
+    }
+
+    /// All there is to fill in, section by section.
+    fn var_copy_fields(&mut self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
+        let data_names = self.data_names();
+        ui.label(
+            RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values."))
+                .size(12.0)
+                .color(crate::ui::theme::MUTED()),
+        );
+        let has_data = !read_data(&f.data, f.titles).1.is_empty();
+        self.var_copy_how_many(ui, f, unit, has_data);
+        var_copy_layout_fields(ui, f, unit);
+        ui.separator();
+        self.var_copy_steps(ui, f);
+        ui.separator();
+        var_copy_data_fields(ui, f, &data_names);
+    }
+
+    /// How the texts are filled in, and what they will say.
+    fn var_copy_texts(&mut self, ui: &mut egui::Ui, f: &mut VarCopyForm) {
+        ui.separator();
+        ui.checkbox(&mut f.fill_original, tr("Fill in the original too"))
+            .on_hover_text(tr("The shapes copied become the first of the series: no {a} or ##name## is left in them."));
+        if self.codes_can_be_one_size() {
+            one_size_box(ui, &mut f.same_size);
+        }
+        self.var_copy_said(ui, f);
+        if self.codes_are_chosen() {
+            try_one_first(ui);
         }
     }
 

@@ -155,7 +155,7 @@ fn windows_1252(byte: u8) -> char {
 
 /// The first line with something in it, and what follows it as far as its quotes go.
 pub fn first_line(table: &str) -> &str {
-    let table = table.trim_start_matches(|c: char| c == BYTE_ORDER_MARK || c == '\r' || c == '\n');
+    let table = table.trim_start_matches([BYTE_ORDER_MARK, '\r', '\n']);
     let Some(alone) = table.lines().find(|l| !l.trim().is_empty()) else { return "" };
     let from = &table[table.find(alone).unwrap_or(0)..];
     let mut in_quotes = false;

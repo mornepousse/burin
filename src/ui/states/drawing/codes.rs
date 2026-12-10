@@ -52,3 +52,27 @@ pub(in crate::ui::states) fn code_search(app: &mut App) {
     code_narrow(app);
     app.codes.open_list("colis");
 }
+
+/// A code turned over, of a kind no reader could check, and too fine for its tool.
+pub(in crate::ui::states) fn code_remarks(app: &mut App) {
+    drawn(app, CodeKind::HanXin, "A-0007");
+    app.map_selected(|p| [400.0 - p[0], p[1]]);
+    app.start_draw(DrawKind::Code);
+    app.side_panels.choose(PanelSide::Left, 240.0);
+    if let LeftForm::Draw(f) = &mut app.left {
+        f.code_tool = Some(6.0);
+    }
+}
+
+/// Copies to number, each with its code.
+pub(in crate::ui::states) fn code_copies(app: &mut App) {
+    drawn(app, CodeKind::Qr, "https://example.org/{a:4}");
+    app.left = LeftForm::None;
+    // A document without a variable yet takes this one.
+    let _ = app.set_variables(vec![crate::formula::Variable { name: "a".into(), value: 1.0 }]);
+    app.open_var_copy();
+    if let Some(f) = &mut app.var_copy {
+        (f.cols, f.rows) = (4, 2);
+        f.steps = vec![("a".into(), 1.0)];
+    }
+}

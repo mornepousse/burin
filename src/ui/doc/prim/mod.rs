@@ -102,6 +102,14 @@ impl Prim {
         matches!(self.kind(), Prim::Text { .. } | Prim::Code { .. })
     }
 
+    /// How it has been turned, mirrored or stretched since it was drawn.
+    pub(in crate::ui) fn turned(&self) -> Linear {
+        match self {
+            Prim::Placed { by, .. } => *by,
+            _ => Linear::NONE,
+        }
+    }
+
     /// The words it is made from: what copies with variables and plates fill in.
     pub(in crate::ui) fn words(&self) -> Option<&str> {
         match self.kind() {

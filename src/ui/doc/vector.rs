@@ -68,7 +68,7 @@ impl Vector {
     }
 
     /// Whether it is a code, or a group with one in it.
-    pub(super) fn holds_a_code(&self) -> bool {
+    pub(in crate::ui) fn holds_a_code(&self) -> bool {
         self.prim.code().is_some() || self.members.iter().any(Vector::holds_a_code)
     }
 

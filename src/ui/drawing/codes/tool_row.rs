@@ -25,7 +25,7 @@ impl App {
         let named = |t: &Tool| if t.name.is_empty() { t.label() } else { t.name.clone() };
         let shown = f
             .code_tool
-            .map_or_else(|| tr("Choose a tool").to_string(), |dia| tools.iter().find(|t| is(t, dia)).map_or_else(|| short(dia), &named));
+            .map_or_else(|| tr("Choose a tool").to_string(), |dia| tools.iter().find(|t| is(t, dia)).map_or_else(|| short(dia), named));
         egui::ComboBox::from_id_salt("code-tool").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(ui, |ui| {
             for tool in &tools {
                 if ui.selectable_label(f.code_tool.is_some_and(|dia| is(tool, dia)), named(tool)).clicked() {

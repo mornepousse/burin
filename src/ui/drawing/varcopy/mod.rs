@@ -59,6 +59,8 @@ impl App {
             same_size: true,
             fill_original: false,
             problem: None,
+            below: 200.0,
+            place: None,
         });
     }
 

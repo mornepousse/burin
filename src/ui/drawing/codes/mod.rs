@@ -1,8 +1,8 @@
 //! QR codes, bar codes and the others in the Draw panel: which kind, what it says, how large.
 
-use crate::codes::{Code, CodeError, CodeKind, CodeShape, CodeShapes, CodeSize, Correction};
+use crate::codes::{Code, CodeError, CodeKind, CodeRemark, CodeShape, CodeShapes, CodeSize, Correction};
 use crate::i18n::tr;
-use crate::ui::theme::{ERROR, MUTED};
+use crate::ui::theme::{ERROR, MUTED, WARNING};
 use crate::ui::*;
 use egui::{RichText, TextEdit, Ui};
 
@@ -38,6 +38,7 @@ impl App {
             sizes_note(ui, &shapes, f.code.kind, unit);
         }
         self.tool_row(ui, f);
+        remarks(ui, f);
         look_fields(ui, &mut f.code);
     }
 }
@@ -45,6 +46,18 @@ impl App {
 /// A small line that says something about the code.
 fn note(ui: &mut Ui, text: &str, colour: egui::Color32) {
     ui.add(egui::Label::new(RichText::new(text).size(11.5).color(colour)).wrap());
+}
+
+/// What is worth knowing about the code: what keeps it from being read stands out.
+fn remarks(ui: &mut Ui, f: &DrawForm) {
+    let [across, up] = f.by.stretch();
+    let too_wide = |diameter: f64| f.code.shapes().is_ok_and(|shapes| !shapes.lets_through(diameter / across.min(up)));
+    if f.code_tool.is_some_and(too_wide) {
+        note(ui, CodeRemark::TooFine.text(), WARNING);
+    }
+    for remark in f.code.remarks(f.by.mirrors()) {
+        note(ui, remark.text(), if remark == CodeRemark::Mirrored { WARNING } else { MUTED() });
+    }
 }
 
 /// How large what is cut is, the whole code, and its smallest part.

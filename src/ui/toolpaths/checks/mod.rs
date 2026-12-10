@@ -7,6 +7,7 @@ use crate::ui::app::*;
 use file_follows::file_follows;
 
 mod checks_state;
+mod codes;
 mod file_follows;
 mod one_toolpath;
 mod resume_state;
@@ -14,6 +15,7 @@ mod resume_state;
 mod tests;
 
 pub use checks_state::ChecksState;
+pub(crate) use codes::check_codes;
 pub(crate) use one_toolpath::check_toolpath;
 pub use resume_state::ResumeState;
 
@@ -44,6 +46,7 @@ pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
         .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i) && !t.moves.is_empty())
         .flat_map(|(_, t)| {
             let mut found = check_toolpath(t, &app.doc.job, &machine);
+            found.extend(check_codes(&app.doc, t));
             found.extend(file_follows(app, t));
             found
         })

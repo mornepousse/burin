@@ -1,6 +1,7 @@
 //! Codes filled in one after another, by copies with variables or plates from data: each looked
 //! over before anything is drawn, and all of a size.
 
+use crate::codes::CodeRemark;
 use crate::i18n::tr;
 use crate::ui::app::{App, Vector};
 
@@ -8,11 +9,21 @@ use crate::ui::app::{App, Vector};
 const MOST_SHOWN: usize = 40;
 
 impl App {
+    /// Whether one of the chosen shapes, or of those in them, is a code.
+    pub(in crate::ui::drawing) fn codes_are_chosen(&self) -> bool {
+        self.chosen_vectors().any(Vector::holds_a_code)
+    }
+
     /// Whether one of the chosen shapes, or of those in them, is a code whose size can be that of
     /// a longer text.
     pub(in crate::ui::drawing) fn codes_can_be_one_size(&self) -> bool {
         self.chosen_vectors().any(|v| sizes(v).iter().any(Option::is_some))
     }
+}
+
+/// A quiet line for a series of codes, to try one first.
+pub(in crate::ui::drawing) fn try_one_first(ui: &mut egui::Ui) {
+    ui.label(egui::RichText::new(CodeRemark::Unverified.text()).size(11.5).color(crate::ui::theme::MUTED()));
 }
 
 /// Why one of a shape's codes can't be made from what it says now, if one can't.

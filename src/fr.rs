@@ -2965,6 +2965,10 @@ pub(crate) const FR: &[(&str, &str)] = &[
     ("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.", "Des couches sur la planche, de haut en bas : la gravure montre le bois partout où elle les traverse. Propre à Burin."),
     ("Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.", "Des couches qui se répètent jusqu'en bas, depuis le dessus : chaque coupe montre la couche qu'elle atteint. Propre à Burin."),
     // QR codes and bar codes.
+    ("A code still holds {a} or ##name##, which the reader would read as it is: fill it in with copies or plates first.", "Un code contient encore {a} ou ##nom##, que le lecteur lirait tel quel : remplissez-le d'abord avec les copies ou les plaques."),
+    ("The tool is too wide for the smallest parts of the code: it wouldn't be read.", "L'outil est trop large pour les plus petites parties du code : il ne serait pas lu."),
+    ("The code is mirrored: many readers can't make it out.", "Le code est en miroir : beaucoup de lecteurs ne le déchiffrent pas."),
+    ("To be checked with your reader before engraving a series.", "À vérifier avec votre lecteur avant de graver une série."),
     ("All the codes the same size", "Tous les codes de la même taille"),
     ("A shorter text would make a code of fewer squares: each is made of as many as the longest text needs.", "Un texte plus court ferait un code de moins de carrés : chacun en a autant qu'il en faut au texte le plus long."),
     ("Line {} of the data: {}", "Ligne {} des données : {}"),

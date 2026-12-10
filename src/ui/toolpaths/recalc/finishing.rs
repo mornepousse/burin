@@ -125,6 +125,7 @@ impl App {
         let asked = toolpath::deepest_cut_in(&form, self.doc.job.thickness) > self.doc.job.deepest_allowed() + crate::geom::SAME;
         let (first, count) = (editing.unwrap_or(self.doc.toolpaths.len()), made.len());
         self.keep_calculated(made, editing);
+        self.warn_of_codes();
         if !asked {
             self.warn_if_too_deep(&(first..first + count).collect::<Vec<_>>());
         }

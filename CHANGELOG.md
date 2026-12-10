@@ -61,6 +61,8 @@ shops, industry, health and the post, 67 kinds in all, in a list with their pict
   the same with a column of data.
 - Codes are filled in like texts, by copies with variables and by plates. Every text is looked at first: when one can't
   be a code, nothing is copied and its line is named. The codes of a series can all have the same size.
+- Burin warns of a code that would not be read: cut with a tool too wide for it, mirrored, or with a `{a}` still to
+  fill in.
 - Copy with variables shows what the first and the last copy will say, and can fill in the original too.
 - Data for copies with variables and for plates is read as spreadsheets write it: a value in quotes
   can hold commas or several lines, and accents come out right whichever program saved the file.
