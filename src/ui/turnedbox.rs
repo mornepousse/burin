@@ -60,7 +60,7 @@ pub fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
 pub struct TurnedBox {
     /// In degrees.
     pub angle: f64,
-    /// Its corners, as they'd be without the turn (`from_sheet`).
+    /// Its corners, as they'd be without the turn (`straight`).
     pub lo: P,
     pub hi: P,
 }
@@ -71,11 +71,11 @@ impl TurnedBox {
     }
 
     /// From the sheet to where the box is straight.
-    pub fn from_sheet(&self, p: P) -> P {
+    pub fn straight(self, p: P) -> P {
         spun(p, -self.angle)
     }
 
-    pub fn to_sheet(&self, p: P) -> P {
+    pub fn on_sheet(self, p: P) -> P {
         spun(p, self.angle)
     }
 
@@ -86,12 +86,12 @@ impl TurnedBox {
     /// Its corners on the sheet, from the bottom left one anticlockwise.
     pub fn corners(&self) -> [P; 4] {
         let (lo, hi) = (self.lo, self.hi);
-        [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|p| self.to_sheet(p))
+        [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|p| self.on_sheet(p))
     }
 
     /// What moves a point of the sheet the way `f` does where the box is straight.
     pub fn along(self, f: impl Fn(P) -> P) -> impl Fn(P) -> P {
-        move |p| self.to_sheet(f(self.from_sheet(p)))
+        move |p| self.on_sheet(f(self.straight(p)))
     }
 }
 

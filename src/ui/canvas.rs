@@ -582,7 +582,7 @@ impl App {
         let seen = |(i, (start, anchor)): (usize, (P, P))| BoxHandle {
             start,
             anchor,
-            place: b.to_sheet(start),
+            place: b.on_sheet(start),
             out: spun_out(HANDLE_OUT[i], b.angle),
         };
         ends.into_iter().enumerate().map(seen).collect()
