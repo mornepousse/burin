@@ -136,14 +136,7 @@ impl App {
     fn draw_form_place(&mut self, ui: &mut Ui, f: &mut DrawForm) {
         let zero = self.doc.job.origin();
         if f.kind == DrawKind::Text {
-            icon_caps(ui, Icon::Move, crate::i18n::tr("Starts at"));
-            ui.horizontal(|ui| {
-                ui.label("X");
-                number_from(ui, &mut f.c[0], zero[0], 54.0);
-                ui.add_space(4.0);
-                ui.label("Y");
-                number_from(ui, &mut f.c[1], zero[1], 54.0);
-            });
+            text_start_fields(ui, f, zero);
             return;
         }
         // X and Y place the chosen point of the shape's box (a corner, the middle of a
@@ -174,26 +167,7 @@ impl App {
         });
         let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
         let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
-        let mut typed = false;
-        ui.horizontal(|ui| {
-            // From the job's zero a place can be a sum, kept with the shape; from the
-            // selection it is a plain number.
-            if f.relative {
-                f.formulas.remove("x");
-                f.formulas.remove("y");
-                ui.label("X");
-                typed |= number(ui, &mut at[0], 54.0);
-                ui.add_space(4.0);
-                ui.label("Y");
-                typed |= number(ui, &mut at[1], 54.0);
-            } else {
-                ui.label("X");
-                typed |= crate::ui::number_formula(ui, &mut at[0], slot(&mut f.formulas, "x"), 54.0);
-                ui.add_space(4.0);
-                ui.label("Y");
-                typed |= crate::ui::number_formula(ui, &mut at[1], slot(&mut f.formulas, "y"), 54.0);
-            }
-        });
+        let typed = place_boxes(ui, f, &mut at);
         if typed {
             f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
         }
@@ -271,6 +245,43 @@ impl App {
             self.apply_draw();
         }
     }
+}
+
+/// Where a text starts, from the job's zero.
+fn text_start_fields(ui: &mut Ui, f: &mut DrawForm, zero: [f64; 2]) {
+    icon_caps(ui, Icon::Move, crate::i18n::tr("Starts at"));
+    ui.horizontal(|ui| {
+        ui.label("X");
+        number_from(ui, &mut f.c[0], zero[0], 54.0);
+        ui.add_space(4.0);
+        ui.label("Y");
+        number_from(ui, &mut f.c[1], zero[1], 54.0);
+    });
+}
+
+/// The X and Y boxes of a shape's place. Says whether one was typed in.
+fn place_boxes(ui: &mut Ui, f: &mut DrawForm, at: &mut [f64; 2]) -> bool {
+    let mut typed = false;
+    ui.horizontal(|ui| {
+        // From the job's zero a place can be a sum, kept with the shape; from the
+        // selection it is a plain number.
+        if f.relative {
+            f.formulas.remove("x");
+            f.formulas.remove("y");
+            ui.label("X");
+            typed |= number(ui, &mut at[0], 54.0);
+            ui.add_space(4.0);
+            ui.label("Y");
+            typed |= number(ui, &mut at[1], 54.0);
+        } else {
+            ui.label("X");
+            typed |= crate::ui::number_formula(ui, &mut at[0], slot(&mut f.formulas, "x"), 54.0);
+            ui.add_space(4.0);
+            ui.label("Y");
+            typed |= crate::ui::number_formula(ui, &mut at[1], slot(&mut f.formulas, "y"), 54.0);
+        }
+    });
+    typed
 }
 
 /// The place a box keeps its sum in, for one field of a shape's form.
