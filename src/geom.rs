@@ -42,6 +42,8 @@ pub const SAME: f64 = 1e-9;
 pub const NEAR: f64 = 1e-6;
 /// What a length that may be zero is kept above to divide by it.
 pub const NIL: f64 = 1e-12;
+/// No unit: the share of a size, or of a place from 0 to 1 along a piece, that rounding may leave.
+pub const ROUNDING: f64 = 1e-9;
 
 /// Whether a number is nothing, so it needn't be written in a file.
 pub fn is_nought(v: &f64) -> bool {
@@ -240,7 +242,7 @@ fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, i
             nearest = nearest.min(far[k]);
         }
         // A hair more, so rounding can never leave the nearest out.
-        let reach = nearest + 2.0 * half + 1e-9 * (1.0 + nearest);
+        let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
         out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
     }
     out
@@ -895,7 +897,7 @@ mod tests {
         for w in pts.windows(2) {
             let mid = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
             let off = r - mid[0].hypot(mid[1]);
-            assert!(off <= ARC_SAG + 1e-9, "a step strays {off:.4} from the arc");
+            assert!(off <= ARC_SAG + SAME, "a step strays {off:.4} from the arc");
         }
         let small = bow_points([1.0, 0.0], [-1.0, 0.0], 1.0);
         assert_eq!(small.len(), 63, "half a turn of a small circle: 64 steps");
@@ -980,7 +982,7 @@ mod tests {
         let p = &paths[0];
         assert!(!p.closed);
         assert_eq!(p.pts[0], [0.0, 0.0]);
-        assert!((p.pts[p.pts.len() - 1][0] - 3.0).abs() < 1e-9);
+        assert!((p.pts[p.pts.len() - 1][0] - 3.0).abs() < SAME);
         let top = p.pts.iter().map(|q| q[1]).fold(f64::MIN, f64::max);
         assert!((top - 1.5).abs() < 0.01, "{top}");
     }
@@ -1010,7 +1012,7 @@ mod tests {
         let paths = dxf_read(&dxf(&e));
         assert!(paths[0].closed);
         for q in &paths[0].pts {
-            assert!((q[0].hypot(q[1]) - 1.0).abs() < 1e-6, "{q:?}");
+            assert!((q[0].hypot(q[1]) - 1.0).abs() < NEAR, "{q:?}");
         }
     }
 
@@ -1033,14 +1035,14 @@ mod tests {
         let low = p.pts.iter().map(|q| q[1]).fold(f64::MAX, f64::min);
         assert!((low + 1.0).abs() < 0.01, "{low}");
         for q in &p.pts {
-            assert!(((q[0] - 1.0).hypot(q[1]) - 1.0).abs() < 1e-6, "{q:?}");
+            assert!(((q[0] - 1.0).hypot(q[1]) - 1.0).abs() < NEAR, "{q:?}");
         }
         // Negative goes the other way, and a closed outline bows on its closing side too.
         let up = dxf("0\nLWPOLYLINE\n70\n1\n10\n0\n20\n0\n10\n2\n20\n0\n42\n-1\n");
         let p = &dxf_read(&up)[0];
         assert!(p.closed);
         let high = p.pts.iter().map(|q| q[1]).fold(f64::MIN, f64::max);
-        assert!(high.abs() < 1e-9, "the side from the second point back to the first bows down: {high}");
+        assert!(high.abs() < SAME, "the side from the second point back to the first bows down: {high}");
     }
 
     #[test]
