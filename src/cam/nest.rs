@@ -35,31 +35,31 @@ pub struct Settings {
 
 /// Room for boxes on a sheet, seen from the corner nesting starts in: along the rows, then across
 /// them.
-pub struct Board {
-    pub run: f64,
-    pub depth: f64,
-    pub taken: Vec<(P, P)>,
+struct Board {
+    run: f64,
+    depth: f64,
+    taken: Vec<(P, P)>,
 }
 
 /// How a box on a sheet turns into one on its `Board`, and back.
 #[derive(Clone, Copy)]
-pub struct Corner {
-    pub w: f64,
-    pub h: f64,
-    pub border: f64,
-    pub right: bool,
-    pub top: bool,
-    pub along_x: bool,
+struct Corner {
+    w: f64,
+    h: f64,
+    border: f64,
+    right: bool,
+    top: bool,
+    along_x: bool,
 }
 
 impl Corner {
     /// The corner of a sheet `w` by `h` with a `border` kept free: a right one, a top one, and
     /// whether the rows run along X.
-    pub fn new(w: f64, h: f64, border: f64, (right, top): (bool, bool), along_x: bool) -> Corner {
+    fn new(w: f64, h: f64, border: f64, (right, top): (bool, bool), along_x: bool) -> Corner {
         Corner { w, h, border, right, top, along_x }
     }
 
-    pub fn on_board(&self, lo: P, hi: P) -> (P, P) {
+    fn on_board(&self, lo: P, hi: P) -> (P, P) {
         let x = if self.right { [self.w - hi[0], self.w - lo[0]] } else { [lo[0], hi[0]] };
         let y = if self.top { [self.h - hi[1], self.h - lo[1]] } else { [lo[1], hi[1]] };
         let (u, v) = if self.along_x { (x, y) } else { (y, x) };
@@ -67,13 +67,13 @@ impl Corner {
     }
 
     /// The bottom left corner, on the sheet, of a box `size` wide and high at `at` on the board.
-    pub fn on_sheet(&self, at: P, size: P) -> P {
+    fn on_sheet(&self, at: P, size: P) -> P {
         let (x, y) = if self.along_x { (at[0], at[1]) } else { (at[1], at[0]) };
         let (x, y) = (x + self.border, y + self.border);
         [if self.right { self.w - x - size[0] } else { x }, if self.top { self.h - y - size[1] } else { y }]
     }
 
-    pub fn board(&self, taken: Vec<(P, P)>) -> Board {
+    fn board(&self, taken: Vec<(P, P)>) -> Board {
         let (w, h) = (self.w - 2.0 * self.border, self.h - 2.0 * self.border);
         let (run, depth) = if self.along_x { (w, h) } else { (h, w) };
         Board { run, depth, taken }
@@ -81,7 +81,7 @@ impl Corner {
 
     /// The first free place on the board for a box `size` wide and high, `clear` away from the
     /// others: taken, and given as its bottom left corner on the sheet.
-    pub fn take(&self, board: &mut Board, size: P, clear: f64) -> Option<P> {
+    fn take(&self, board: &mut Board, size: P, clear: f64) -> Option<P> {
         let (run, depth) = if self.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
         let at = board.spot(run, depth, clear)?;
         board.taken.push((at, [at[0] + run, at[1] + depth]));
@@ -90,7 +90,7 @@ impl Corner {
 }
 
 impl Board {
-    pub fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
+    fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
         pub const HAIR: f64 = 1e-9;
         // A box sits on the edge, or just past another one.
         let mut rows: Vec<f64> = std::iter::once(0.0).chain(self.taken.iter().map(|t| t.1[1] + clear)).filter(|v| *v >= 0.0).collect();
@@ -115,7 +115,7 @@ impl Board {
 }
 
 /// How far a point is from a segment.
-pub fn seg_dist(p: P, a: P, b: P) -> f64 {
+fn seg_dist(p: P, a: P, b: P) -> f64 {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let l = dx * dx + dy * dy;
     let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
@@ -123,7 +123,7 @@ pub fn seg_dist(p: P, a: P, b: P) -> f64 {
 }
 
 /// Whether the cells `a` to `b` (past the last) of row `y` are all free.
-pub fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
+fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
     let mut i = a;
     while i < b {
         let (w, bit) = (i / 64, i % 64);
@@ -138,7 +138,7 @@ pub fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
 }
 
 /// Takes the cells `a` to `b` (past the last) of row `y`.
-pub fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
+fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
     for i in a..b {
         rows[y][i / 64] |= 1 << (i % 64);
     }
@@ -153,20 +153,20 @@ pub fn turned(p: P, centre: P, flip: bool, (s, k): (f64, f64)) -> P {
 }
 
 /// The middle of cell (`ix`, `iy`) of a grid of cells `cell` wide that starts at `origin`.
-pub fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
+fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
     [origin[0] + (ix as f64 + 0.5) * cell, origin[1] + (iy as f64 + 0.5) * cell]
 }
 
 /// The step, between places tried in a box from `lo` to `hi`, at the nester's `resolution`:
 /// coarser only for a very big box.
-pub fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
+fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
     let cells = ((hi[0] - lo[0]) / resolution) * ((hi[1] - lo[1]) / resolution);
     resolution * (cells / 40_000.0).sqrt().max(1.0)
 }
 
 /// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
 /// from the boxes already `taken` in it, as the box's bottom left corner.
-pub fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
+fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
     let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
     let step = search_step(hl, hh, resolution);
     let mut y = hl[1] + clear;
@@ -204,7 +204,7 @@ pub fn sort_tallest_first<T>(sized: &mut [T], along_x: bool, bounds: impl Fn(&T)
 
 /// Whether a box, grown by `clear` all round, lies wholly inside a hole: its corners are in, none
 /// of the hole's corners is in it, and no side of the hole crosses it.
-pub fn box_fits_in(hole: &Path, lo: P, hi: P, clear: f64) -> bool {
+fn box_fits_in(hole: &Path, lo: P, hi: P, clear: f64) -> bool {
     // A hair inside, so a box exactly touching the hole's side still counts as in.
     let e = 1e-7;
     let (a, b) = ([lo[0] - clear + e, lo[1] - clear + e], [hi[0] + clear - e, hi[1] + clear - e]);
@@ -723,4 +723,443 @@ pub fn in_rows(parts: &[BoxPart], sheet: &Sheet, set: &Settings) -> InRows {
         }
     }
     InRows { laid, copies, over: placer.over() }
+}
+
+/// The turn, in steps of the settings' angle, that makes a part's row shallowest while it still
+/// fits across the sheet (the smallest box when no turn fits): in degrees about `c`, for a part
+/// with the points `pts`. None when the part is best left as it lies.
+pub fn row_turn(pts: &[P], c: P, sheet: &Sheet, set: &Settings) -> Option<f64> {
+    let (w, h) = (sheet.w - 2.0 * set.border, sheet.h - 2.0 * set.border);
+    let (primary, secondary) = if set.along_x { (w, h) } else { (h, w) };
+    // A step at or below 0 is a full turn (360), which is no turning.
+    let step = if set.turn_step > 0.0 { set.turn_step } else { NO_TURN };
+    // Turns half a turn apart give the same box, so the first half turn is enough.
+    let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < (NO_TURN / 2.0).max(step) - geom::SAME).collect();
+    let size = |a: f64| {
+        let (s, k) = a.to_radians().sin_cos();
+        let (mut l, mut g) = ([f64::MAX; 2], [f64::MIN; 2]);
+        for p in pts {
+            let (x, y) = (p[0] - c[0], p[1] - c[1]);
+            let q = [x * k - y * s, x * s + y * k];
+            l = [l[0].min(q[0]), l[1].min(q[1])];
+            g = [g[0].max(q[0]), g[1].max(q[1])];
+        }
+        let (bw, bh) = (g[0] - l[0], g[1] - l[1]);
+        if set.along_x {
+            (bw, bh)
+        } else {
+            (bh, bw)
+        }
+    };
+    let fits = |a: &f64| {
+        let (run, depth) = size(*a);
+        run <= primary + geom::SAME && depth <= secondary + geom::SAME
+    };
+    let best = turns.iter().copied().filter(fits).min_by(|a, b| size(*a).1.total_cmp(&size(*b).1).then(a.total_cmp(b))).or_else(|| {
+        turns.iter().copied().min_by(|a, b| {
+            let (ra, da) = size(*a);
+            let (rb, db) = size(*b);
+            (ra * da).total_cmp(&(rb * db))
+        })
+    });
+    best.filter(|a| a.abs() > geom::SAME)
+}
+
+/// The holes among a part's closed outlines: those inside its biggest.
+pub fn holes_among(closed: Vec<Path>) -> Vec<Path> {
+    let size = |p: &Path| geom::bbox(std::slice::from_ref(p)).map_or(0.0, |(l, h)| (h[0] - l[0]) * (h[1] - l[1]));
+    let Some(outer) = closed.iter().map(size).fold(None, |m: Option<f64>, s| Some(m.map_or(s, |m| m.max(s)))) else {
+        return Vec::new();
+    };
+    closed.into_iter().filter(|p| size(p) < outer).collect()
+}
+
+/// A part that went into a hole of another: which of the parts given, its host as a place in
+/// `Hosting::order`, and its bottom left corner.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Guest {
+    pub part: usize,
+    pub host: usize,
+    pub at: P,
+}
+
+/// What part in part found.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Hosting {
+    /// The parts left to lay out, tallest first.
+    pub order: Vec<usize>,
+    /// The parts in holes, in the order they went in.
+    pub guests: Vec<Guest>,
+}
+
+/// Part in part: smaller parts go into the holes of bigger ones first, where they stay as their
+/// host moves. `holes` gives each part's holes. What fills the room left has nothing to do in a
+/// hole. Places in a hole are tried the settings' resolution apart, coarser only for a very big
+/// hole.
+pub fn in_holes(parts: &[BoxPart], holes: &[Vec<Path>], set: &Settings) -> Hosting {
+    let mut by_area: Vec<usize> = (0..parts.len()).collect();
+    by_area.sort_by(|a, b| {
+        let area = |x: &BoxPart| (x.hi[0] - x.lo[0]) * (x.hi[1] - x.lo[1]);
+        area(&parts[*b]).total_cmp(&area(&parts[*a]))
+    });
+    let mut guests: Vec<Guest> = Vec::new();
+    let mut taken: Vec<Vec<(P, P)>> = vec![Vec::new(); by_area.len()];
+    let mut is_guest = vec![false; by_area.len()];
+    for g in 1..by_area.len() {
+        let part = &parts[by_area[g]];
+        if part.fills {
+            continue;
+        }
+        let (glo, ghi) = (part.lo, part.hi);
+        let size = (ghi[0] - glo[0], ghi[1] - glo[1]);
+        let spot = (0..g).filter(|h| !is_guest[*h]).find_map(|h| {
+            holes[by_area[h]].iter().find_map(|hole| hole_spot(hole, &taken[h], size, set.clear, set.resolution)).map(|at| (h, at))
+        });
+        if let Some((h, [x, y])) = spot {
+            taken[h].push(([x, y], [x + size.0, y + size.1]));
+            is_guest[g] = true;
+            guests.push(Guest { part: by_area[g], host: h, at: [x, y] });
+        }
+    }
+    // The hosts keep their place in the order; guests leave it.
+    let mut order: Vec<usize> = by_area.iter().enumerate().filter(|(k, _)| !is_guest[*k]).map(|(_, i)| *i).collect();
+    sort_tallest_first(&mut order, set.along_x, |i| (parts[*i].lo, parts[*i].hi));
+    // Guests named by their host's place among the parts left, to follow it.
+    for guest in guests.iter_mut() {
+        let host = by_area[guest.host];
+        guest.host = order.iter().position(|i| *i == host).unwrap_or(usize::MAX);
+    }
+    Hosting { order, guests }
+}
+
+/// Fills an outline instead of the sheet: biggest parts first, each at the first place from the
+/// chosen corner where its box, kept the border gap from the outline and the gap between parts
+/// from those already in, fits wholly inside. Places are tried the settings' resolution apart,
+/// coarser only for a very big outline. Gives each part, in the order they were tried, with the
+/// bottom left corners it takes: one for itself, then those of its copies when it fills the room
+/// left (`MOST_FILL` at most), none when it doesn't fit. None for an outline with no points.
+pub fn in_outline(parts: &[BoxPart], outline: &Path, set: &Settings) -> Option<Vec<(usize, Vec<P>)>> {
+    let (border, clear) = (set.border, set.clear);
+    let (ol, oh) = geom::bbox(std::slice::from_ref(outline))?;
+    let step = search_step(ol, oh, set.resolution);
+    let mut by_area: Vec<usize> = (0..parts.len()).collect();
+    by_area.sort_by(|a, b| {
+        let area = |x: &BoxPart| (x.hi[0] - x.lo[0]) * (x.hi[1] - x.lo[1]);
+        parts[*a].fills.cmp(&parts[*b].fills).then(area(&parts[*b]).total_cmp(&area(&parts[*a])))
+    });
+    let (from_right, from_top) = (set.from_right, set.from_top);
+    let mut taken: Vec<(P, P)> = Vec::new();
+    let mut out = Vec::new();
+    for i in by_area {
+        let BoxPart { lo, hi, fills: filling } = parts[i];
+        let (bw, bh) = (hi[0] - lo[0], hi[1] - lo[1]);
+        let (nx, ny) = (((oh[0] - ol[0] - bw) / step).floor().max(-1.0) as i64, ((oh[1] - ol[1] - bh) / step).floor().max(-1.0) as i64);
+        let at = |ix: i64, iy: i64| {
+            let x = if from_right { oh[0] - bw - ix as f64 * step } else { ol[0] + ix as f64 * step };
+            let y = if from_top { oh[1] - bh - iy as f64 * step } else { ol[1] + iy as f64 * step };
+            [x, y]
+        };
+        let fits = |p: P, taken: &[(P, P)]| {
+            let (a, b) = (p, [p[0] + bw, p[1] + bh]);
+            taken.iter().all(|(c, d)| b[0] + clear <= c[0] || a[0] >= d[0] + clear || b[1] + clear <= c[1] || a[1] >= d[1] + clear)
+                && box_fits_in(outline, a, b, border)
+        };
+        // Rows along the nesting direction, from the chosen corner; copies that fill the room
+        // left go on from where the one before went.
+        let (outer_n, inner_n) = if set.along_x { (ny, nx) } else { (nx, ny) };
+        let (mut outer, mut inner) = (0, 0);
+        let mut places: Vec<P> = Vec::new();
+        'search: while outer <= outer_n {
+            while inner <= inner_n {
+                let p = if set.along_x { at(inner, outer) } else { at(outer, inner) };
+                if fits(p, &taken) {
+                    taken.push((p, [p[0] + bw, p[1] + bh]));
+                    places.push(p);
+                    if !filling || places.len() >= MOST_FILL {
+                        break 'search;
+                    }
+                }
+                inner += 1;
+            }
+            inner = 0;
+            outer += 1;
+        }
+        out.push((i, places));
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A rectangle from `lo` to `hi`, as a closed outline.
+    fn boxed(lo: P, hi: P) -> Path {
+        Path::closed(vec![lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]])
+    }
+
+    fn part(lo: P, hi: P) -> BoxPart {
+        BoxPart { lo, hi, fills: false }
+    }
+
+    fn sheet(w: f64, h: f64) -> Sheet {
+        Sheet { w, h, there: Vec::new() }
+    }
+
+    /// From the bottom left corner, rows along X, no gaps, no turning.
+    fn plain() -> Settings {
+        Settings {
+            border: 0.0,
+            clear: 0.0,
+            from_right: false,
+            from_top: false,
+            along_x: true,
+            turn_step: 0.0,
+            mirror: false,
+            part_in_part: false,
+            resolution: 1.0,
+        }
+    }
+
+    fn tos(found: &InRows) -> Vec<(P, usize)> {
+        found.laid.iter().map(|l| (l.to, l.on)).collect()
+    }
+
+    #[test]
+    fn a_board_gives_the_first_free_place_past_what_is_taken() {
+        let mut board = Board { run: 10.0, depth: 10.0, taken: Vec::new() };
+        assert_eq!(board.spot(3.0, 2.0, 1.0), Some([0.0, 0.0]));
+        board.taken.push(([0.0, 0.0], [4.0, 3.0]));
+        assert_eq!(board.spot(3.0, 2.0, 1.0), Some([5.0, 0.0]));
+        // Too long to go beside it: on the next row, the gap above it.
+        assert_eq!(board.spot(8.0, 2.0, 1.0), Some([0.0, 4.0]));
+        assert_eq!(board.spot(11.0, 2.0, 1.0), None);
+    }
+
+    #[test]
+    fn a_corner_turns_a_box_onto_its_board_and_back() {
+        // From the top right, rows up the sheet, on a sheet 20 by 10 with a border of 1.
+        let corner = Corner::new(20.0, 10.0, 1.0, (true, true), false);
+        let (lo, hi) = corner.on_board([14.0, 6.0], [19.0, 9.0]);
+        assert_eq!((lo, hi), ([0.0, 0.0], [3.0, 5.0]));
+        assert_eq!(corner.on_sheet(lo, [5.0, 3.0]), [14.0, 6.0]);
+        let board = corner.board(Vec::new());
+        assert_eq!((board.run, board.depth), (8.0, 18.0));
+    }
+
+    #[test]
+    fn cells_are_taken_and_found_free_across_words() {
+        let mut rows = vec![vec![0u64; 3]; 2];
+        assert!(cells_free(&rows, 1, 0, 192));
+        fill_cells(&mut rows, 1, 60, 70);
+        assert!(cells_free(&rows, 1, 0, 60));
+        assert!(!cells_free(&rows, 1, 59, 61));
+        assert!(!cells_free(&rows, 1, 69, 130));
+        assert!(cells_free(&rows, 1, 70, 192));
+        assert!(cells_free(&rows, 0, 0, 192));
+    }
+
+    #[test]
+    fn a_point_turns_about_a_centre_after_mirroring() {
+        let quarter = 90f64.to_radians().sin_cos();
+        let p = turned([3.0, 1.0], [1.0, 1.0], false, quarter);
+        assert!((p[0] - 1.0).abs() < 1e-12 && (p[1] - 3.0).abs() < 1e-12);
+        let p = turned([3.0, 1.0], [1.0, 1.0], true, quarter);
+        assert!((p[0] - 1.0).abs() < 1e-12 && (p[1] + 1.0).abs() < 1e-12);
+        assert_eq!(turned([3.0, 2.0], [1.0, 1.0], true, (0.0, 1.0)), [-1.0, 2.0]);
+    }
+
+    #[test]
+    fn the_search_step_is_coarser_only_for_a_very_big_box() {
+        assert_eq!(search_step([0.0, 0.0], [10.0, 10.0], 0.5), 0.5);
+        // 400 by 400 at 0.5 is 640,000 places, 16 times too many: steps 4 times as long.
+        assert_eq!(search_step([0.0, 0.0], [400.0, 400.0], 0.5), 2.0);
+    }
+
+    #[test]
+    fn a_box_fits_in_a_hole_only_wholly_inside() {
+        let hole = boxed([0.0, 0.0], [10.0, 10.0]);
+        assert!(box_fits_in(&hole, [1.0, 1.0], [9.0, 9.0], 1.0));
+        assert!(!box_fits_in(&hole, [1.0, 1.0], [9.0, 9.0], 1.5));
+        assert!(!box_fits_in(&hole, [8.0, 8.0], [11.0, 9.0], 0.0));
+        // An L: the box's corners are all inside, but the inner corner of the L is in the box.
+        let l = Path::closed(vec![[0.0, 0.0], [10.0, 0.0], [10.0, 4.0], [4.0, 4.0], [4.0, 10.0], [0.0, 10.0]]);
+        assert!(box_fits_in(&l, [1.0, 1.0], [3.0, 9.0], 0.0));
+        assert!(!box_fits_in(&l, [1.0, 1.0], [5.0, 5.0], 0.0));
+    }
+
+    #[test]
+    fn the_tallest_parts_come_first_and_equal_ones_keep_their_order() {
+        let mut parts = vec![(0, [2.0, 3.0]), (1, [5.0, 1.0]), (2, [1.0, 3.0]), (3, [4.0, 4.0])];
+        sort_tallest_first(&mut parts, true, |p| ([0.0, 0.0], p.1));
+        assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [3, 0, 2, 1]);
+        sort_tallest_first(&mut parts, false, |p| ([0.0, 0.0], p.1));
+        assert_eq!(parts.iter().map(|p| p.0).collect::<Vec<_>>(), [1, 3, 0, 2]);
+    }
+
+    #[test]
+    fn rows_start_a_new_row_when_the_sheet_is_full_across() {
+        let parts = [part([3.0, 3.0], [7.0, 6.0]), part([0.0, 0.0], [4.0, 2.0]), part([5.0, 5.0], [9.0, 7.0])];
+        let found = in_rows(&parts, &sheet(10.0, 10.0), &plain());
+        assert_eq!(tos(&found), [([0.0, 0.0], 0), ([4.0, 0.0], 0), ([0.0, 3.0], 0)]);
+        assert!(found.laid.iter().all(|l| l.whole));
+        assert!(found.copies.is_empty() && !found.over);
+        // With a gap of 1 between parts and a border of 0.5.
+        let set = Settings { border: 0.5, clear: 1.0, ..plain() };
+        assert_eq!(tos(&in_rows(&parts, &sheet(10.0, 10.0), &set)), [([0.5, 0.5], 0), ([5.5, 0.5], 0), ([0.5, 4.5], 0)]);
+    }
+
+    #[test]
+    fn rows_run_from_the_chosen_corner_and_along_the_chosen_side() {
+        let parts = [part([0.0, 0.0], [4.0, 3.0]), part([0.0, 0.0], [4.0, 2.0]), part([0.0, 0.0], [4.0, 2.0])];
+        let set = Settings { from_right: true, from_top: true, ..plain() };
+        assert_eq!(tos(&in_rows(&parts, &sheet(10.0, 10.0), &set)), [([6.0, 7.0], 0), ([2.0, 8.0], 0), ([6.0, 5.0], 0)]);
+        // Up the sheet: the three don't fit in a height of 6, so the third starts the next column.
+        let set = Settings { along_x: false, ..plain() };
+        assert_eq!(tos(&in_rows(&parts, &sheet(10.0, 6.0), &set)), [([0.0, 0.0], 0), ([0.0, 3.0], 0), ([4.0, 0.0], 0)]);
+    }
+
+    #[test]
+    fn rows_go_on_to_a_new_sheet_and_say_when_they_run_past() {
+        let parts = [part([0.0, 0.0], [6.0, 6.0]), part([0.0, 0.0], [6.0, 6.0])];
+        let found = in_rows(&parts, &sheet(10.0, 10.0), &plain());
+        assert_eq!(tos(&found), [([0.0, 0.0], 0), ([0.0, 0.0], 1)]);
+        assert!(!found.over);
+        // A part taller than the sheet is laid all the same, and doesn't count as placed.
+        let found = in_rows(&[part([0.0, 0.0], [4.0, 12.0])], &sheet(10.0, 10.0), &plain());
+        assert_eq!(tos(&found), [([0.0, 0.0], 0)]);
+        assert!(found.over && !found.laid[0].whole);
+    }
+
+    #[test]
+    fn rows_go_around_what_is_on_the_sheet() {
+        let there = Sheet { w: 10.0, h: 10.0, there: vec![boxed([0.0, 0.0], [4.0, 4.0])] };
+        let set = Settings { clear: 1.0, ..plain() };
+        let found = in_rows(&[part([0.0, 0.0], [3.0, 3.0]), part([0.0, 0.0], [7.0, 2.0])], &there, &set);
+        assert_eq!(tos(&found), [([5.0, 0.0], 0), ([0.0, 5.0], 0)]);
+    }
+
+    #[test]
+    fn copies_fill_the_room_left_in_the_rows() {
+        let parts = [BoxPart { lo: [2.0, 2.0], hi: [7.0, 7.0], fills: true }];
+        let found = in_rows(&parts, &sheet(10.0, 10.0), &plain());
+        assert_eq!(tos(&found), [([0.0, 0.0], 0)]);
+        let copies: Vec<(usize, P, usize)> = found.copies.iter().map(|c| (c.part, c.to, c.sheet)).collect();
+        assert_eq!(copies, [(0, [5.0, 0.0], 0), (0, [0.0, 5.0], 0), (0, [5.0, 5.0], 0)]);
+    }
+
+    #[test]
+    fn a_part_turns_to_the_shallowest_row_that_fits() {
+        let bar = |w: f64, h: f64| vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]];
+        let set = Settings { turn_step: 90.0, ..plain() };
+        // Standing, it lies down for a shallower row; lying, it stays.
+        assert_eq!(row_turn(&bar(10.0, 30.0), [5.0, 15.0], &sheet(100.0, 100.0), &set), Some(90.0));
+        assert_eq!(row_turn(&bar(30.0, 10.0), [15.0, 5.0], &sheet(100.0, 100.0), &set), None);
+        // Too long to lie across the sheet, it stands.
+        assert_eq!(row_turn(&bar(30.0, 10.0), [15.0, 5.0], &sheet(20.0, 100.0), &set), Some(90.0));
+        // No turning: it stays as it lies.
+        assert_eq!(row_turn(&bar(10.0, 30.0), [5.0, 15.0], &sheet(100.0, 100.0), &plain()), None);
+    }
+
+    #[test]
+    fn the_holes_of_a_part_are_its_outlines_smaller_than_the_biggest() {
+        let (outer, hole) = (boxed([0.0, 0.0], [10.0, 10.0]), boxed([2.0, 2.0], [8.0, 8.0]));
+        assert_eq!(holes_among(vec![hole.clone(), outer.clone()]), vec![hole]);
+        assert!(holes_among(vec![outer]).is_empty());
+        assert!(holes_among(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn a_small_part_goes_into_the_hole_of_a_bigger_one() {
+        let parts = [part([20.0, 0.0], [22.0, 2.0]), part([0.0, 0.0], [10.0, 10.0]), part([30.0, 0.0], [37.0, 3.0])];
+        let holes = [Vec::new(), vec![boxed([2.0, 2.0], [8.0, 8.0])], Vec::new()];
+        let set = Settings { clear: 1.0, ..plain() };
+        let found = in_holes(&parts, &holes, &set);
+        // The 2 by 2 goes in, the gap from the hole's side; the 7 by 3 has no room there.
+        assert_eq!(found.guests, [Guest { part: 0, host: 0, at: [3.0, 3.0] }]);
+        assert_eq!(found.order, [1, 2]);
+        // What fills the room left stays out of holes.
+        let filling = [BoxPart { fills: true, ..parts[0] }, parts[1], parts[2]];
+        let found = in_holes(&filling, &holes, &set);
+        assert!(found.guests.is_empty());
+        assert_eq!(found.order, [1, 2, 0]);
+    }
+
+    #[test]
+    fn an_outline_is_filled_biggest_first_from_the_corner() {
+        let outline = boxed([0.0, 0.0], [10.0, 10.0]);
+        let parts = [part([50.0, 50.0], [52.0, 52.0]), part([60.0, 60.0], [63.0, 63.0]), part([0.0, 0.0], [20.0, 2.0])];
+        let set = Settings { border: 1.0, ..plain() };
+        let found = in_outline(&parts, &outline, &set).unwrap();
+        assert_eq!(found, [(2, vec![]), (1, vec![[1.0, 1.0]]), (0, vec![[4.0, 1.0]])]);
+        let set = Settings { border: 1.0, from_right: true, from_top: true, along_x: false, ..plain() };
+        let found = in_outline(&parts[..2], &outline, &set).unwrap();
+        assert_eq!(found, [(1, vec![[6.0, 6.0]]), (0, vec![[7.0, 4.0]])]);
+        assert_eq!(in_outline(&parts, &Path::closed(Vec::new()), &set), None);
+    }
+
+    #[test]
+    fn copies_fill_the_room_left_in_an_outline() {
+        let outline = boxed([0.0, 0.0], [10.0, 10.0]);
+        let parts = [BoxPart { lo: [0.0, 0.0], hi: [4.0, 4.0], fills: true }];
+        let set = Settings { border: 1.0, ..plain() };
+        let found = in_outline(&parts, &outline, &set).unwrap();
+        assert_eq!(found, [(0, vec![[1.0, 1.0], [5.0, 1.0], [1.0, 5.0], [5.0, 5.0]])]);
+    }
+
+    #[test]
+    fn parts_nest_by_shape_side_by_side_from_the_corner() {
+        // Cells of 0.5: a part takes the cells its material touches, so a 20 by 20 square takes
+        // 42 cells each way, and the sheet's first cell, half over its side, is never used.
+        let square = |x: f64| Shape { outlines: vec![boxed([x, 40.0], [x + 20.0, 60.0])], may_turn: true, fills: false };
+        let found = by_shape(&[square(40.0), square(70.0)], &sheet(100.0, 100.0), None, &plain());
+        assert_eq!((found.left_out, found.sheets), (0, 1));
+        assert_eq!(found.laid.len(), 2);
+        assert_eq!((found.laid[0].part, found.laid[0].centre), (0, [50.0, 50.0]));
+        assert_eq!(found.laid[0].places, [ShapePlace { sheet: 0, turn: 0.0, flip: false, shift: [-39.0, -39.0] }]);
+        assert_eq!((found.laid[1].part, found.laid[1].centre), (1, [80.0, 50.0]));
+        assert_eq!(found.laid[1].places, [ShapePlace { sheet: 0, turn: 0.0, flip: false, shift: [-48.0, -39.0] }]);
+    }
+
+    #[test]
+    fn by_shape_a_part_turns_to_fit_and_goes_on_a_new_sheet_or_is_left_out() {
+        let bar = Shape { outlines: vec![boxed([0.0, 0.0], [30.0, 10.0])], may_turn: true, fills: false };
+        let set = Settings { turn_step: 90.0, ..plain() };
+        // Too long to lie across a sheet 20 wide: it stands.
+        let found = by_shape(std::slice::from_ref(&bar), &sheet(20.0, 100.0), None, &set);
+        assert_eq!(found.laid[0].places.iter().map(|p| p.turn).collect::<Vec<_>>(), [90.0]);
+        // One that may not turn has no place: none on a new sheet either, so it is left out.
+        let fixed = Shape { may_turn: false, ..bar.clone() };
+        let found = by_shape(&[fixed], &sheet(20.0, 100.0), None, &set);
+        assert_eq!((found.laid.len(), found.left_out, found.sheets), (0, 1, 1));
+        // Two that fill the sheet one each: the second starts a new sheet.
+        let big = Shape { outlines: vec![boxed([0.0, 0.0], [60.0, 60.0])], may_turn: false, fills: false };
+        let found = by_shape(&[big.clone(), big.clone()], &sheet(100.0, 100.0), None, &plain());
+        assert_eq!(found.laid.iter().map(|l| l.places[0].sheet).collect::<Vec<_>>(), [0, 1]);
+        assert_eq!(found.sheets, 2);
+        // In an outline there is no new sheet: the second is left out.
+        let outline = boxed([0.0, 0.0], [100.0, 100.0]);
+        let found = by_shape(&[big.clone(), big], &sheet(200.0, 200.0), Some(&outline), &plain());
+        assert_eq!((found.laid.len(), found.left_out, found.sheets), (1, 1, 1));
+        // A part with nothing closed is left alone.
+        let found = by_shape(&[Shape::default()], &sheet(100.0, 100.0), None, &plain());
+        assert_eq!((found.laid.len(), found.left_out), (0, 0));
+    }
+
+    #[test]
+    fn by_shape_a_part_goes_into_the_hole_of_another_only_with_part_in_part() {
+        let ring =
+            Shape { outlines: vec![boxed([0.0, 0.0], [60.0, 60.0]), boxed([10.0, 10.0], [50.0, 50.0])], may_turn: false, fills: false };
+        let small = Shape { outlines: vec![boxed([0.0, 0.0], [20.0, 20.0])], may_turn: false, fills: false };
+        // Both start at the origin, so each one's shift is where it lands.
+        let inside = |found: &ByShape| {
+            let s = found.laid[1].places[0].shift;
+            let r = found.laid[0].places[0].shift;
+            s[0] > r[0] + 10.0 && s[0] + 20.0 < r[0] + 50.0 && s[1] > r[1] + 10.0 && s[1] + 20.0 < r[1] + 50.0
+        };
+        // No room beside the ring on a sheet 70 wide: in its hole, or else above it.
+        let set = Settings { part_in_part: true, ..plain() };
+        assert!(inside(&by_shape(&[ring.clone(), small.clone()], &sheet(70.0, 100.0), None, &set)));
+        assert!(!inside(&by_shape(&[ring, small], &sheet(70.0, 100.0), None, &plain())));
+    }
 }
