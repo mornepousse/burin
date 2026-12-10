@@ -548,7 +548,7 @@ impl App {
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let Some((lo, hi)) = geom::bbox(&paths) else { return };
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-9));
+        let k = scale_to.map_or(1.0, |size| size / (hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME));
         for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
             *p = [w / 2.0 + (p[0] - middle[0]) * k, h / 2.0 + (p[1] - middle[1]) * k];
         }
@@ -603,7 +603,7 @@ impl App {
         let line = if resp.hovered() { theme::ACCENT } else { theme::LINE() };
         ui.painter().rect(rect, 5.0, theme::INPUT(), Stroke::new(1.0, line), StrokeKind::Inside);
         if let Some((lo, hi)) = geom::bbox(paths) {
-            let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-9)) as f32;
+            let k = 50.0 / ((hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::SAME)) as f32;
             let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             for p in paths {
                 let mut pts: Vec<egui::Pos2> =
@@ -1236,7 +1236,7 @@ impl App {
                 crate::ui::number(ui, &mut f.angle, 56.0);
                 ui.label("°");
                 let quick = [-90.0, 90.0, 180.0];
-                let at = quick.iter().position(|a| (f.angle - *a).abs() < 1e-9).unwrap_or(9);
+                let at = quick.iter().position(|a| (f.angle - *a).abs() < crate::geom::SAME).unwrap_or(9);
                 if let Some(k) = pills(ui, &["-90°", "90°", "180°"], at) {
                     f.angle = quick[k];
                 }
@@ -2233,14 +2233,14 @@ impl App {
         let (area, _) = ui.allocate_exact_size(vec2(w, 120.0), Sense::hover());
         let p = ui.painter_at(area);
         p.rect_filled(area, 8.0, theme::CARD());
-        let t = job.thickness.max(1e-6);
+        let t = job.thickness.max(crate::geom::NEAR);
         let board = job.spoil_board.max(0.0);
         let above = m.safe_z.max(m.plunge_gap).max(m.home[2]).max(0.0);
         let total = board + t + above;
         let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(58.0, 12.0));
         // The spoil board keeps at least 16 px so it stays visible; the rest is in proportion.
-        let band = if board > 0.0 { ((board * room.height() as f64 / total.max(1e-6)) as f32).max(16.0) } else { 0.0 };
-        let k = (room.height() - band) as f64 / (t + above).max(1e-6);
+        let band = if board > 0.0 { ((board * room.height() as f64 / total.max(crate::geom::NEAR)) as f32).max(16.0) } else { 0.0 };
+        let k = (room.height() - band) as f64 / (t + above).max(crate::geom::NEAR);
         let y = |z: f64| {
             if z >= 0.0 || board <= 0.0 {
                 room.bottom() - band - (z * k) as f32
@@ -4068,7 +4068,7 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::Grid, crate::i18n::tr("Lines"));
             let angles = [0.0, 45.0, 90.0];
-            let at = angles.iter().position(|a| (op.raster_angle - a).abs() < 1e-6).unwrap_or(3);
+            let at = angles.iter().position(|a| (op.raster_angle - a).abs() < crate::geom::NEAR).unwrap_or(3);
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
                 &[

@@ -22,10 +22,10 @@ pub struct PassesDialog {
 
 /// What a list of passes looks like after a change: in order, none repeated, ending at full depth.
 pub fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
-    list.retain(|d| *d > start + 1e-9 && *d < total - 1e-9);
+    list.retain(|d| *d > start + crate::geom::SAME && *d < total - crate::geom::SAME);
     list.push(total);
     list.sort_by(f64::total_cmp);
-    list.dedup_by(|a, b| (*a - *b).abs() < 1e-9);
+    list.dedup_by(|a, b| (*a - *b).abs() < crate::geom::SAME);
 }
 
 /// Passes from the tool's pass depth: evenly shared, or exact with a shorter last one.
@@ -94,7 +94,7 @@ impl App {
         let deepest = toolpath::deepest_cut(op);
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !self.selected.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
-        if has_shapes && deepest > self.doc.job.deepest_allowed() + 1e-9 {
+        if has_shapes && deepest > self.doc.job.deepest_allowed() + crate::geom::SAME {
             self.tp_list.through_warning = Some(deepest);
         } else {
             self.calculate_from_form();
@@ -123,7 +123,7 @@ impl App {
         let unit = self.doc.job.unit();
         let places = if self.doc.job.units == Units::Mm { 3 } else { 4 };
         let show = |v: f64| format!("{v:.places$} {unit}");
-        Some(if form.flat_depth <= reached + 1e-9 {
+        Some(if form.flat_depth <= reached + crate::geom::SAME {
             tf!("No flat area is wide enough for the clearing tool, so it has nothing to cut. The carving tool reaches the flat depth on its own ({}); try a smaller clearing tool.", show(form.flat_depth))
         } else {
             tf!("The carving never gets down to the flat depth ({}): it goes {} deep at most, so the clearing tool has nothing to cut. Try a smaller flat depth.", show(form.flat_depth), show(reached.max(0.0)))
@@ -138,7 +138,7 @@ impl App {
             .filter_map(|i| self.doc.toolpaths.get(*i))
             // What its settings say, or what its moves really do where the depth comes from the shape.
             .map(|t| (t.op.name.clone(), toolpath::deepest_cut(&t.op).max(toolpath::deepest_move(&t.moves))))
-            .filter(|(_, d)| *d > allowed + 1e-9)
+            .filter(|(_, d)| *d > allowed + crate::geom::SAME)
             .collect()
     }
 
@@ -295,7 +295,7 @@ impl App {
                                 let value = d.depth;
                                 d.list[d.selected] = value;
                                 tidy_passes(&mut d.list, start, total);
-                                d.selected = d.list.iter().position(|v| (*v - value).abs() < 1e-9).unwrap_or(0);
+                                d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
                                 d.depth = d.list[d.selected];
                             }
                         });
@@ -513,7 +513,7 @@ fn pass_bar(ui: &mut Ui, d: &mut PassesDialog, start: f64, total: f64) {
     let p = ui.painter();
     p.rect_filled(rect, 0.0, Color32::from_rgb(230, 178, 110));
     p.rect_stroke(rect, 0.0, Stroke::new(1.0, Color32::BLACK), egui::StrokeKind::Inside);
-    let y_of = |v: f64| rect.top() + ((v - start) / (total - start).max(1e-9)) as f32 * rect.height();
+    let y_of = |v: f64| rect.top() + ((v - start) / (total - start).max(crate::geom::SAME)) as f32 * rect.height();
     for (i, v) in d.list.iter().enumerate() {
         let y = y_of(*v);
         let colour = if i == d.selected { Color32::from_rgb(210, 30, 30) } else { Color32::BLACK };

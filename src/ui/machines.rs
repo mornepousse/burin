@@ -65,12 +65,12 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
     let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
     let size = [mm(job.width), mm(job.height), mm(job.thickness)];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
-        if m.travel[k] > 0.0 && size[k] > m.travel[k] + 1e-6 {
+        if m.travel[k] > 0.0 && size[k] > m.travel[k] + crate::geom::NEAR {
             out.push(tf!("The material is {} mm in {}, past the machine's {} mm.", trim(size[k]), axis, trim(m.travel[k])));
         }
     }
     let lifted = size[2] + mm(clear);
-    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + 1e-6 && lifted > m.travel[2] + 1e-6 {
+    if m.travel[2] > 0.0 && size[2] <= m.travel[2] + crate::geom::NEAR && lifted > m.travel[2] + crate::geom::NEAR {
         out.push(tf!(
             "The material and the clearance height above it take {} mm in Z, past the machine's {} mm.",
             trim(lifted),
@@ -97,7 +97,7 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::toolpath::Tool) -> Vec<String
     let mut out = Vec::new();
     let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
-    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + 1e-6 {
+    if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + crate::geom::NEAR {
         out.push(tf!(
             "The feed ({} mm/min) is past the machine's fastest cut ({} mm/min); it will go slower.",
             trim(per_min(tool.feed)),
@@ -105,7 +105,7 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::toolpath::Tool) -> Vec<String
         ));
     }
     let [low, high] = m.spindle;
-    if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - 1e-6) || (high > 0.0 && tool.rpm > high + 1e-6)) {
+    if tool.rpm > 0.0 && ((low > 0.0 && tool.rpm < low - crate::geom::NEAR) || (high > 0.0 && tool.rpm > high + crate::geom::NEAR)) {
         out.push(tf!("The spindle speed ({} rpm) is outside the machine's {} to {} rpm.", trim(tool.rpm), trim(low), trim(high)));
     }
     out

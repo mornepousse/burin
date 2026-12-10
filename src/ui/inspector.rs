@@ -50,7 +50,7 @@ impl App {
         // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let centre = self.rotation_centre().unwrap_or(middle);
-        let moved_centre = (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > 1e-9;
+        let moved_centre = (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME;
         let mut pivot = [centre[0] - zero[0], centre[1] - zero[1]];
         let (mut centre_typed, mut to_middle) = (false, false);
         let mut keep_centre = self.keep_rotate_centre;
@@ -74,10 +74,10 @@ impl App {
                     let h_before = h;
                     if crate::ui::number(ui, &mut h, 56.0) {
                         sized = true;
-                        if keep_ratio && h_before > 1e-9 {
+                        if keep_ratio && h_before > crate::geom::SAME {
                             w = (hi[0] - lo[0]) * h / h_before;
                         }
-                    } else if sized && keep_ratio && (hi[0] - lo[0]) > 1e-9 {
+                    } else if sized && keep_ratio && (hi[0] - lo[0]) > crate::geom::SAME {
                         h = (hi[1] - lo[1]) * w / (hi[0] - lo[0]);
                     }
                     ui.end_row();
@@ -132,8 +132,8 @@ impl App {
             self.dirty = true;
         }
         if sized {
-            let sx = if hi[0] - lo[0] > 1e-9 && w > 1e-9 { w / (hi[0] - lo[0]) } else { 1.0 };
-            let sy = if hi[1] - lo[1] > 1e-9 && h > 1e-9 { h / (hi[1] - lo[1]) } else { 1.0 };
+            let sx = if hi[0] - lo[0] > crate::geom::SAME && w > crate::geom::SAME { w / (hi[0] - lo[0]) } else { 1.0 };
+            let sy = if hi[1] - lo[1] > crate::geom::SAME && h > crate::geom::SAME { h / (hi[1] - lo[1]) } else { 1.0 };
             self.map_moving(|p| [lo[0] + (p[0] - lo[0]) * sx, lo[1] + (p[1] - lo[1]) * sy]);
             self.dirty = true;
         }

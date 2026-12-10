@@ -115,7 +115,7 @@ impl App {
             if let Some(on) = crate::ui::allowance_on(op) {
                 let unit = self.doc.job.unit();
                 let says = crate::ui::allowance_says(op.allowance, on, unit);
-                let value = if op.allowance.abs() > 1e-12 {
+                let value = if op.allowance.abs() > crate::geom::NIL {
                     format!("{} ({})", crate::ui::allowance_short(op.allowance, unit), says)
                 } else {
                     says

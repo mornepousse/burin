@@ -124,7 +124,7 @@ impl App {
     pub fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let Some(m) = self.fillet_mark_at(at, reach) else { return false };
         let mark = self.doc.fillets[m].clone();
-        let same = mark.kind == kind && (mark.radius - radius).abs() < 1e-9;
+        let same = mark.kind == kind && (mark.radius - radius).abs() < crate::geom::SAME;
         // The point of the corner it was, nearest the click, to round again.
         let corner = self.fillet_mark_preview(m, at).map(|p| p.0);
         let back = self.keep_rules(|a| a.unfillet_inner(m));

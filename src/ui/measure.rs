@@ -121,7 +121,7 @@ pub fn piece_of(path: &Path, edge: usize) -> Option<Piece> {
         let (shortest, longest) = lens.iter().fold((f64::MAX, 0.0f64), |(a, b), l| (a.min(*l), b.max(*l)));
         let short = longest <= c.r * 0.35 && longest <= shortest * 3.0;
         let signs: Vec<f64> = (first..last).filter_map(&turn).collect();
-        let one_way = signs.iter().all(|t| t.signum() == signs[0].signum() && t.abs() > 1e-9);
+        let one_way = signs.iter().all(|t| t.signum() == signs[0].signum() && t.abs() > crate::geom::SAME);
         (on && short && one_way && c.r < 1e5).then_some(c)
     };
     // An arc needs three edges to be told: a window of three holding the edge, then grown.
@@ -168,7 +168,7 @@ fn edge_near(app: &App, w: P, reach: f64) -> Option<Inspected> {
 /// right. Burin's choice of where to draw it.
 pub fn section_path(grid: &crate::relief::Grid, a: P, b: P) -> Option<Path> {
     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-    if len < 1e-9 {
+    if len < crate::geom::SAME {
         return None;
     }
     let (ux, uy) = ((b[0] - a[0]) / len, (b[1] - a[1]) / len);
@@ -557,7 +557,7 @@ fn legs_picture(ui: &mut Ui, dx: f64, dy: f64) {
     let p = ui.painter_at(r);
     p.rect_filled(r, 6.0, crate::theme::INPUT());
     let inner = r.shrink(10.0);
-    let big = dx.abs().max(dy.abs()).max(1e-12);
+    let big = dx.abs().max(dy.abs()).max(crate::geom::NIL);
     let (w, h) = ((dx.abs() / big) as f32 * inner.width(), (dy.abs() / big) as f32 * inner.height());
     let a = pos2(if dx >= 0.0 { inner.left() } else { inner.right() }, if dy >= 0.0 { inner.bottom() } else { inner.top() });
     let b = a + vec2(if dx >= 0.0 { w } else { -w }, if dy >= 0.0 { -h } else { h });

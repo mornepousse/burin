@@ -341,7 +341,7 @@ pub struct TurnForm {
 /// A vector read as a profile along the line between its ends: its offset from that line every `step`.
 fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
     let length = (end[0] - start[0]).hypot(end[1] - start[1]);
-    let (ax, ay) = ((end[0] - start[0]) / length.max(1e-12), (end[1] - start[1]) / length.max(1e-12));
+    let (ax, ay) = ((end[0] - start[0]) / length.max(crate::geom::NIL), (end[1] - start[1]) / length.max(crate::geom::NIL));
     let local = |p: P| ((p[0] - start[0]) * ax + (p[1] - start[1]) * ay, (p[1] - start[1]) * ax - (p[0] - start[0]) * ay);
     let pts: Vec<(f64, f64)> = path.pts.iter().map(|p| local(*p)).collect();
     let n = ((length / step).ceil() as usize).max(1);
@@ -351,7 +351,7 @@ fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
             let mut best: Option<f64> = None;
             for w in pts.windows(2) {
                 let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > 1e-12 {
+                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > crate::geom::NIL {
                     let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
                     if best.is_none_or(|b| y.abs() > b.abs()) {
                         best = Some(y);

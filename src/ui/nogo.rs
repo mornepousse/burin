@@ -96,7 +96,7 @@ pub fn way_round(a: P, b: P, loops: &[Vec<P>]) -> Vec<P> {
         }
     }
     // Points the outline repeats would only make moves of no length.
-    way.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-9);
+    way.dedup_by(|a, b| (a[0] - b[0]).hypot(a[1] - b[1]) < crate::geom::SAME);
     if way.len() < 2 {
         return Vec::new();
     }

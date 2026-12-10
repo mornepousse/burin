@@ -338,7 +338,7 @@ impl App {
                 ui.label(RichText::new(tf!("One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.", Self::var_copy_count(&f))).size(11.5).color(crate::theme::MUTED()));
             }
             // Nothing to vary: say so before copies come out all alike.
-            if f.steps.iter().all(|(_, s)| s.abs() < 1e-12) && read_data(&f.data, f.titles).1.is_empty() {
+            if f.steps.iter().all(|(_, s)| s.abs() < crate::geom::NIL) && read_data(&f.data, f.titles).1.is_empty() {
                 ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::theme::WARNING));
             }
             if let Some(p) = &f.problem {

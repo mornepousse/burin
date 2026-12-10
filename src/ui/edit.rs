@@ -61,7 +61,7 @@ pub(crate) fn segment_cross(a: P, b: P, c: P, d: P) -> Option<f64> {
     let (rx, ry) = (b[0] - a[0], b[1] - a[1]);
     let (sx, sy) = (d[0] - c[0], d[1] - c[1]);
     let denom = rx * sy - ry * sx;
-    if denom.abs() < 1e-12 {
+    if denom.abs() < crate::geom::NIL {
         return None;
     }
     let t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denom;
@@ -82,7 +82,7 @@ fn along(pts: &[P], s: f64) -> (P, P) {
         let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
         if left <= d || std::ptr::eq(w.as_ptr(), pts[pts.len() - 2..].as_ptr()) {
             let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(1e-12);
+            let k = d.max(crate::geom::NIL);
             return (lerp(w[0], w[1], t), [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
         }
         left -= d;
@@ -421,11 +421,11 @@ impl App {
             route.reverse();
         }
         let total = crate::geom::polyline_length(&route);
-        let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(1e-6)).floor() as usize).max(1) };
+        let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(crate::geom::NEAR)).floor() as usize).max(1) };
         let spacing = if f.by_number || f.even {
             total / if rail.closed { count as f64 } else { (count.max(2) - 1) as f64 }
         } else {
-            f.distance.max(1e-6)
+            f.distance.max(crate::geom::NEAR)
         };
         self.checkpoint();
         let layer = if f.new_layer {
@@ -811,11 +811,11 @@ impl App {
         }
         crossings.sort_by(|x, y| x.0.total_cmp(&y.0));
         let mut cuts: Vec<f64> = crossings.iter().map(|c| c.0).collect();
-        cuts.dedup_by(|x, y| (*x - *y).abs() < 1e-9);
+        cuts.dedup_by(|x, y| (*x - *y).abs() < crate::geom::SAME);
         let (sa, sb) = segs[si];
         let along_seg = {
             let (dx, dy) = (sb[0] - sa[0], sb[1] - sa[1]);
-            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(1e-12)
+            ((at[0] - sa[0]) * dx + (at[1] - sa[1]) * dy) / (dx * dx + dy * dy).max(crate::geom::NIL)
         };
         let click = si as f64 + along_seg.clamp(0.0, 1.0);
         Some(TrimTarget { vi, pi, closed: path.closed, segs, crossings, cuts, click })
@@ -897,7 +897,7 @@ impl App {
             let (from, to) = (after, before + total);
             ends_made.push(before.rem_euclid(total));
             ends_made.push(after.rem_euclid(total));
-            if to - from > 1e-9 {
+            if to - from > crate::geom::SAME {
                 let mut pts = vec![point_at(from.rem_euclid(total))];
                 let mut k = from.floor() + 1.0;
                 while k < to {
@@ -925,8 +925,8 @@ impl App {
             .filter_map(|pos| {
                 let hit = crossings
                     .iter()
-                    .find(|c| (c.0 - pos).abs() < 1e-9)
-                    .or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < 1e-9))?;
+                    .find(|c| (c.0 - pos).abs() < crate::geom::SAME)
+                    .or_else(|| crossings.iter().find(|c| (c.0.rem_euclid(total) - pos).abs() < crate::geom::SAME))?;
                 (hit.1.vector_id() != trimmed_id).then(|| (trimmed_id, point_at(*pos), hit.1))
             })
             .collect();
@@ -1018,7 +1018,7 @@ impl App {
             DimKind::Horizontal => d[0].abs(),
             DimKind::Vertical => d[1].abs(),
         };
-        if len < 1e-6 {
+        if len < crate::geom::NEAR {
             return;
         }
         let dir = match kind {
@@ -1060,7 +1060,7 @@ impl App {
 fn corner_points(a: P, c: P, b: P, r: f64, kind: FilletKind, t_on_first: bool) -> Option<Vec<P>> {
     let unit = |p: P, q: P| {
         let l = (q[0] - p[0]).hypot(q[1] - p[1]);
-        (l > 1e-12).then(|| [(q[0] - p[0]) / l, (q[1] - p[1]) / l])
+        (l > crate::geom::NIL).then(|| [(q[0] - p[0]) / l, (q[1] - p[1]) / l])
     };
     let (u, v) = (unit(c, a)?, unit(c, b)?);
     let cos = (u[0] * v[0] + u[1] * v[1]).clamp(-1.0, 1.0);

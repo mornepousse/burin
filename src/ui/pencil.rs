@@ -35,7 +35,7 @@ impl App {
         if self.pencil.stroke.len() < 2 {
             return None;
         }
-        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(1e-6);
+        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(crate::geom::NEAR);
         let anchors = crate::bezier::fit(&self.pencil.stroke, false, tol, PENCIL_CORNER);
         let line = Path::open(crate::bezier::sample(&anchors, false));
         Some((anchors, line))
@@ -100,7 +100,7 @@ impl App {
         let close_reach = self.pencil.close_px / self.view2d.scale as f64;
         let (start, end) = (stroke[0], stroke[stroke.len() - 1]);
         let ends_meet = (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && length > close_reach * 4.0;
-        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(1e-6);
+        let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(crate::geom::NEAR);
         let continues = self.pencil_continues(start);
         self.checkpoint();
         if let Some((id, pi, from_start)) = continues {

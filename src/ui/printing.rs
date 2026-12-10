@@ -81,7 +81,7 @@ impl PrintSetup {
         let page = if self.landscape { [h, w] } else { [w, h] };
         let room = [page[0] - 2.0 * MARGIN_PT, page[1] - 2.0 * MARGIN_PT];
         if self.fit {
-            let scale = (room[0] / size[0].max(1e-9)).min(room[1] / size[1].max(1e-9)).min(1.0);
+            let scale = (room[0] / size[0].max(crate::geom::SAME)).min(room[1] / size[1].max(crate::geom::SAME)).min(1.0);
             return Layout { page, scale, across: 1, up: 1 };
         }
         // A whisker over a page is still one page: 0.1 mm.

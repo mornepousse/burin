@@ -1276,7 +1276,7 @@ pub(crate) fn section_preview(ui: &mut Ui, profile: Profile, height: f64, base: 
     let (area, _) = ui.allocate_exact_size(vec2(w, 78.0), Sense::hover());
     let p = ui.painter_at(area);
     p.rect_filled(area, 8.0, CARD());
-    let total = (height + base).max(1e-9);
+    let total = (height + base).max(crate::geom::SAME);
     let room = area.shrink2(vec2(40.0, 12.0));
     let ground = room.bottom();
     let k = room.height() as f64 / total;
@@ -1420,7 +1420,7 @@ pub(crate) fn shape_preview(ui: &mut Ui, f: &DrawForm) {
     let Some(prim) = f.prim() else { return };
     let paths = prim.paths();
     let Some((lo, hi)) = geom::bbox(&paths) else { return };
-    let size = [(hi[0] - lo[0]).max(1e-9), (hi[1] - lo[1]).max(1e-9)];
+    let size = [(hi[0] - lo[0]).max(crate::geom::SAME), (hi[1] - lo[1]).max(crate::geom::SAME)];
     let room = area.shrink(12.0);
     let k = (room.width() as f64 / size[0]).min(room.height() as f64 / size[1]);
     let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
@@ -1693,7 +1693,7 @@ impl App {
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let picked = self.chosen_vectors();
         if geom::bbox(picked.flat_map(|v| v.paths.iter()))
-            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6)
+            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR)
         {
             note += crate::i18n::tr(" Part of it lies outside the job.");
         }
@@ -3376,7 +3376,7 @@ impl App {
         let job = &self.doc.job;
         // The board in proportion, a thin one drawn thin (but never thinner than the two height
         // spots need): its depth goes back at an angle, shortened, as on a drawing of a part.
-        let big = job.width.max(job.height).max(1e-9);
+        let big = job.width.max(job.height).max(crate::geom::SAME);
         let (a, b) = ((job.width / big) as f32, (job.height / big) as f32);
         let (dx, dy) = (0.7 * 40f32.to_radians().cos(), -0.7 * 40f32.to_radians().sin());
         let (left, right, top, bottom) = (30.0, 74.0, 16.0, 38.0);
@@ -3498,8 +3498,9 @@ impl App {
             let (old, new) = (&before.job, &self.doc.job);
             if serde_json::to_string(old).ok() != serde_json::to_string(new).ok() {
                 let (w, h) = (new.width, new.height);
-                let outside = crate::geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter()))
-                    .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + 1e-6 || hi[1] > h + 1e-6);
+                let outside = crate::geom::bbox(self.doc.vectors.iter().flat_map(|v| v.paths.iter())).is_some_and(|(lo, hi)| {
+                    lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR
+                });
 
                 self.status = if outside {
                     crate::i18n::tr("Job changed: some shapes are now outside the job.").into()
@@ -4268,7 +4269,7 @@ impl App {
                 resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
                 // Its allowance, when it leaves some (or cuts past the line), in plain sight.
                 let op = &self.doc.toolpaths[i].op;
-                if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > 1e-12) {
+                if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > crate::geom::NIL) {
                     let unit = self.doc.job.unit();
                     let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
                     badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
@@ -5367,7 +5368,7 @@ pub(crate) enum AllowanceOn {
 /// What an allowance does, in plain words.
 pub(crate) fn allowance_says(v: f64, on: AllowanceOn, unit: &str) -> String {
     let n = |x: f64| toolpath::trim((x.abs() * 10_000.0).round() / 10_000.0);
-    if v.abs() < 1e-12 {
+    if v.abs() < crate::geom::NIL {
         return crate::i18n::tr("No allowance: cut to the size drawn.").to_string();
     }
     let (one, two) = (n(v), n(2.0 * v));
@@ -5409,7 +5410,7 @@ pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, 
     let changed = boxed.inner;
     boxed.response.on_hover_text(&says);
     // With none, the box alone (its tip says so); with some, what it does to the part, in sight.
-    if value.abs() >= 1e-12 {
+    if value.abs() >= crate::geom::NIL {
         // The part (or hole, pocket, line, model) in wood, the line drawn dashed, the cut solid.
         let pic = Pic::Allowance { on, more: *value > 0.0 };
         ui.horizontal(|ui| {

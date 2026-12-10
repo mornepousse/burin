@@ -24,12 +24,12 @@ pub struct Part {
 /// The script building every part, lengths times `scale` (to millimetres).
 pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
     let mm = |v: f64| v * scale;
-    let through = |d: f64| d >= thickness - 1e-6;
+    let through = |d: f64| d >= thickness - crate::geom::NEAR;
     // Each depth something is cut to, shallowest first: one parameter each.
     let mut depths: Vec<f64> =
-        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > 1e-6 && !through(*d)).collect();
+        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > crate::geom::NEAR && !through(*d)).collect();
     depths.sort_by(f64::total_cmp);
-    depths.dedup_by(|a, b| (*a - *b).abs() < 1e-6);
+    depths.dedup_by(|a, b| (*a - *b).abs() < crate::geom::NEAR);
     let mut commands =
         vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
     for (k, d) in depths.iter().enumerate() {
@@ -50,7 +50,8 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
         let base_loops = loops_of(&base);
         // The floors: each depth's face is what is cut to that depth and no deeper.
         let covered = |d: f64| -> Vec<Vec<P>> {
-            let at: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| r.depth > d - 1e-6 && !through(r.depth)).map(|r| &r.region));
+            let at: Vec<Vec<P>> =
+                union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth)).map(|r| &r.region));
             if at.is_empty() {
                 at
             } else {
@@ -114,7 +115,7 @@ const NARROWEST: f64 = 0.01;
 fn clean(shapes: Shapes) -> Shapes {
     let wide = |l: &Vec<P>| {
         let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(1e-12) > NARROWEST
+        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(crate::geom::NIL) > NARROWEST
     };
     let loops: Vec<Vec<P>> = loops_of(&shapes)
         .into_iter()
@@ -199,7 +200,7 @@ impl Pieces {
                 let (pa, pb) = (points[a], points[b]);
                 let (dx, dy) = (pb[0] - pa[0], pb[1] - pa[1]);
                 let len2 = dx * dx + dy * dy;
-                if len2 < 1e-12 {
+                if len2 < crate::geom::NIL {
                     continue;
                 }
                 let steps = (len2.sqrt() / 0.5).ceil() as usize;
@@ -224,7 +225,7 @@ impl Pieces {
                     .filter_map(|v| {
                         let q = points[v];
                         let t = ((q[0] - pa[0]) * dx + (q[1] - pa[1]) * dy) / len2;
-                        (t > 0.0 && t < 1.0 && crate::geom::dist2_seg(q, pa, pb) <= 1e-6).then_some((t, v))
+                        (t > 0.0 && t < 1.0 && crate::geom::dist2_seg(q, pa, pb) <= crate::geom::NEAR).then_some((t, v))
                     })
                     .collect();
                 on.sort_by(|x, y| x.0.total_cmp(&y.0));
@@ -359,7 +360,7 @@ fn arc_or_lines(run: &[P], c: crate::solid::Circle) -> Curve {
         })
         .collect();
     let sweep: f64 = steps.iter().sum();
-    let one_way = steps.iter().all(|d| d.signum() == sweep.signum() && d.abs() > 1e-12);
+    let one_way = steps.iter().all(|d| d.signum() == sweep.signum() && d.abs() > crate::geom::NIL);
     if run.len() < 3 || !one_way || sweep.abs() >= std::f64::consts::TAU - 0.05 {
         return Curve::Lines(straightened(run.to_vec()));
     }
@@ -389,7 +390,7 @@ fn open_curves(l: &[P]) -> Vec<Curve> {
             && (i..j).all(|k| (l[k + 1][0] - l[k][0]).hypot(l[k + 1][1] - l[k][1]) <= c.r * 0.35)
             && (i..j - 1).all(|k| turn(k).signum() == sign && turn(k) != 0.0)
             // Less than a whole turn, for three points to say which arc.
-            && chord > 1e-6;
+            && chord > crate::geom::NEAR;
         ok.then_some(c)
     };
     let mut out = Vec::new();
@@ -475,9 +476,9 @@ fn straightened(pts: Vec<P>) -> Vec<P> {
             let (a, b) = (out[out.len() - 2], out[out.len() - 1]);
             let (dx, dy) = (p[0] - a[0], p[1] - a[1]);
             let len = dx.hypot(dy);
-            let off = ((b[0] - a[0]) * dy - (b[1] - a[1]) * dx).abs() / len.max(1e-12);
+            let off = ((b[0] - a[0]) * dy - (b[1] - a[1]) * dx).abs() / len.max(crate::geom::NIL);
             let between = (b[0] - a[0]) * dx + (b[1] - a[1]) * dy >= 0.0 && (p[0] - b[0]) * dx + (p[1] - b[1]) * dy >= 0.0;
-            if off < 1e-6 && between {
+            if off < crate::geom::NEAR && between {
                 out.pop();
             }
         }
@@ -514,7 +515,7 @@ pub fn inner_point(shape: &[Vec<P>]) -> P {
         }
     }
     let (a, b) = (outline[0], outline[1]);
-    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
     [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * 1e-3, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * 1e-3]
 }
 

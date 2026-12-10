@@ -61,7 +61,7 @@ impl Span {
 
     /// The way its text is read, never upside down.
     fn reading(&self) -> P {
-        if self.dir[0] < -1e-9 || (self.dir[0].abs() <= 1e-9 && self.dir[1] < 0.0) {
+        if self.dir[0] < -1e-9 || (self.dir[0].abs() <= crate::geom::SAME && self.dir[1] < 0.0) {
             [-self.dir[0], -self.dir[1]]
         } else {
             self.dir
@@ -106,12 +106,12 @@ impl Span {
     fn of(paths: &[Path]) -> Option<Span> {
         let [a, b, line, head, tail, ..] = paths else { return None };
         let (&[a, p], &[b, q], &[p2, q2]) = (a.pts.as_slice(), b.pts.as_slice(), line.pts.as_slice()) else { return None };
-        let close = |x: P, y: P| (x[0] - y[0]).hypot(x[1] - y[1]) < 1e-6;
+        let close = |x: P, y: P| (x[0] - y[0]).hypot(x[1] - y[1]) < crate::geom::NEAR;
         if !close(p, p2) || !close(q, q2) || head.pts.len() != 3 || tail.pts.len() != 3 || !close(head.pts[1], p) {
             return None;
         }
         let len = (q[0] - p[0]).hypot(q[1] - p[1]);
-        if len < 1e-6 {
+        if len < crate::geom::NEAR {
             return None;
         }
         let dir = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
@@ -120,14 +120,14 @@ impl Span {
         // Stretched out of square, its ends are no longer straight across from its line.
         let span = Span { a, b, dir, off, size };
         let (x, y) = span.line();
-        (close(x, p) && close(y, q) && size > 1e-9).then_some(span)
+        (close(x, p) && close(y, q) && size > crate::geom::SAME).then_some(span)
     }
 
     /// The same with its ends at `a` and `b`, its line where it was. None when they're too close.
     fn between(&self, a: P, b: P, mark: &Mark) -> Option<Span> {
         let d = [b[0] - a[0], b[1] - a[1]];
         let len = if mark.along { d[0].hypot(d[1]) } else { dot(d, self.dir).abs() };
-        if len < 1e-6 {
+        if len < crate::geom::NEAR {
             return None;
         }
         let mut new = Span { a, b, ..*self };

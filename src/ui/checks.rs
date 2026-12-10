@@ -175,7 +175,7 @@ fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
 /// How many of the points are further than `limit` from every move of `path`, and the first of them.
 fn strays(points: &[[f64; 3]], path: &[toolpath::Move], limit: f64) -> (usize, Option<[f64; 3]>) {
     use std::collections::HashMap;
-    let cell = (limit * 4.0).max(1e-9);
+    let cell = (limit * 4.0).max(crate::geom::SAME);
     let key = |x: f64, y: f64| ((x / cell).floor() as i64, (y / cell).floor() as i64);
     // Each move, under every cell it passes over.
     let mut grid: HashMap<(i64, i64), Vec<u32>> = HashMap::new();

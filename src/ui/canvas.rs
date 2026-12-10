@@ -194,7 +194,7 @@ fn segment_meets_box(a: P, b: P, lo: P, hi: P) -> bool {
     let (mut t0, mut t1) = (0.0f64, 1.0f64);
     for axis in 0..2 {
         let d = b[axis] - a[axis];
-        if d.abs() < 1e-12 {
+        if d.abs() < crate::geom::NIL {
             if a[axis] < lo[axis] || a[axis] > hi[axis] {
                 return false;
             }
@@ -500,7 +500,7 @@ impl App {
     /// Whether a shape `near` away beats the one found so far. Shapes lying on each other (a copy
     /// pasted in place) are equally near: then the selected one wins, else the one drawn last (on top).
     fn picks_over(&self, near: f64, id: u64, old_near: f64, old_id: u64) -> bool {
-        let tie = (near - old_near).abs() <= 1e-12 + 1e-9 * old_near.abs();
+        let tie = (near - old_near).abs() <= crate::geom::NIL + 1e-9 * old_near.abs();
         if !tie {
             return near < old_near;
         }
@@ -2357,7 +2357,7 @@ impl App {
 
 /// The next round number (1, 2 or 5 times a power of ten) at or above `v`.
 pub fn nice_step(v: f64) -> f64 {
-    let p = 10f64.powf(v.max(1e-9).log10().floor());
+    let p = 10f64.powf(v.max(crate::geom::SAME).log10().floor());
     for m in [1.0, 2.0, 5.0, 10.0] {
         if m * p >= v {
             return m * p;
@@ -2384,9 +2384,9 @@ mod line_tests {
     fn a_tab_lies_along_its_shape() {
         let square = crate::geom::Path::closed(vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]);
         let (_, d) = super::tab_direction(&square, [10.0, 4.0]).unwrap();
-        assert!(d[0].abs() < 1e-9 && (d[1] - 1.0).abs() < 1e-9, "{d:?}");
+        assert!(d[0].abs() < crate::geom::SAME && (d[1] - 1.0).abs() < crate::geom::SAME, "{d:?}");
         let (_, d) = super::tab_direction(&square, [5.0, 0.1]).unwrap();
-        assert!((d[0] - 1.0).abs() < 1e-9, "{d:?}");
+        assert!((d[0] - 1.0).abs() < crate::geom::SAME, "{d:?}");
     }
 
     use super::*;
@@ -2459,7 +2459,7 @@ impl App {
                     [x, y] => [*x, *y],
                     [d] => {
                         let len = so_far[0].hypot(so_far[1]);
-                        if len > 1e-12 {
+                        if len > crate::geom::NIL {
                             [so_far[0] / len * d, so_far[1] / len * d]
                         } else {
                             [*d, 0.0]
@@ -2482,7 +2482,7 @@ impl App {
                     [d] => {
                         let (dx, dy) = (now[0] - start[0], now[1] - start[1]);
                         let len = dx.hypot(dy);
-                        if len > 1e-12 {
+                        if len > crate::geom::NIL {
                             [start[0] + dx / len * d, start[1] + dy / len * d]
                         } else {
                             [start[0] + d, start[1]]
@@ -2552,7 +2552,7 @@ fn tab_direction(path: &crate::geom::Path, spot: crate::geom::P) -> Option<(f64,
         .filter_map(|(a, b)| {
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
             let len = dx.hypot(dy);
-            (len > 1e-9).then(|| (crate::geom::dist2_seg(spot, a, b), [dx / len, dy / len]))
+            (len > crate::geom::SAME).then(|| (crate::geom::dist2_seg(spot, a, b), [dx / len, dy / len]))
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
 }

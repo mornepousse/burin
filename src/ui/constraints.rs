@@ -280,7 +280,7 @@ pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
     }
     let (a, b, c) = (first.pts[0], first.pts[first.pts.len() / 2], first.pts[first.pts.len() - 1]);
     let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-    if d.abs() < 1e-9 {
+    if d.abs() < crate::geom::SAME {
         return None;
     }
     let (sa, sb, sc) = (a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]);
@@ -419,7 +419,7 @@ fn seg_len(x: &Vars, seg: (usize, usize)) -> f64 {
 fn set_len(x: &mut Vars, seg: (usize, usize), len: f64) {
     let (a, b) = seg;
     let (pa, pb) = (x.pts[a], x.pts[b]);
-    let now = (pb[0] - pa[0]).hypot(pb[1] - pa[1]).max(1e-12);
+    let now = (pb[0] - pa[0]).hypot(pb[1] - pa[1]).max(crate::geom::NIL);
     let (ux, uy) = ((pb[0] - pa[0]) / now, (pb[1] - pa[1]) / now);
     let err = len - now;
     let total = x.free[a] + x.free[b];
@@ -439,7 +439,7 @@ fn pull(x: &mut Vars, a: usize, b: usize, target: f64) {
     if total == 0.0 {
         return;
     }
-    let (ux, uy) = if d > 1e-12 { ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d) } else { (1.0, 0.0) };
+    let (ux, uy) = if d > crate::geom::NIL { ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d) } else { (1.0, 0.0) };
     let err = d - target;
     x.shift(a, [ux * err / total, uy * err / total]);
     x.shift(b, [-ux * err / total, -uy * err / total]);
@@ -448,7 +448,7 @@ fn pull(x: &mut Vars, a: usize, b: usize, target: f64) {
 /// Where a fillet's far end belongs: at a set place measured along and across the edge before it.
 fn keep_target(x: &Vars, start: usize, edge: usize, offset: P) -> P {
     let (s, e) = (x.pts[start], x.pts[edge]);
-    let len = (s[0] - e[0]).hypot(s[1] - e[1]).max(1e-12);
+    let len = (s[0] - e[0]).hypot(s[1] - e[1]).max(crate::geom::NIL);
     let (ux, uy) = ((s[0] - e[0]) / len, (s[1] - e[1]) / len);
     [s[0] + ux * offset[0] - uy * offset[1], s[1] + uy * offset[0] + ux * offset[1]]
 }
@@ -470,7 +470,7 @@ fn to_line(x: &mut Vars, p: usize, seg: (usize, usize), target: f64) {
 /// Signed distance from a line to a point, and the line's unit normal.
 fn line_gap(x: &Vars, seg: (usize, usize), p: P) -> (f64, P) {
     let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
-    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
     let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
     ((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1], n)
 }
@@ -1485,7 +1485,7 @@ impl App {
                     };
                     // The value of this one that gives `value`, if the others are known.
                     let found = match (with(0.0), with(1.0)) {
-                        (Some(a), Some(b)) if (b - a).abs() > 1e-12 => (value - a) / (b - a),
+                        (Some(a), Some(b)) if (b - a).abs() > crate::geom::NIL => (value - a) / (b - a),
                         _ => 0.0,
                     };
                     // Tidy: measuring leaves crumbs (10.000000000000002).
@@ -1520,7 +1520,7 @@ impl App {
         let (e, f) = self.seg_points(*c.items.get(1)?)?;
         let (dx1, dy1, dx2, dy2) = (b[0] - a[0], b[1] - a[1], f[0] - e[0], f[1] - e[1]);
         let cross = dx1 * dy2 - dy1 * dx2;
-        let pivot = if cross.abs() > 1e-9 {
+        let pivot = if cross.abs() > crate::geom::SAME {
             let t = ((e[0] - a[0]) * dy2 - (e[1] - a[1]) * dx2) / cross;
             [a[0] + dx1 * t, a[1] + dy1 * t]
         } else {
@@ -1619,7 +1619,7 @@ impl App {
                 Some((_, sign)) => (sign * v).rem_euclid(180.0),
                 None => v,
             };
-            if (v - c.value).abs() > 1e-12 {
+            if (v - c.value).abs() > crate::geom::NIL {
                 c.value = v;
                 changed += 1;
             }
@@ -1696,7 +1696,7 @@ impl App {
                         let p = self.element_point(*p)?;
                         let (s, e) = self.seg_points(*line)?;
                         let (dx, dy) = (e[0] - s[0], e[1] - s[1]);
-                        let t = ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / (dx * dx + dy * dy).max(1e-12);
+                        let t = ((p[0] - s[0]) * dx + (p[1] - s[1]) * dy) / (dx * dx + dy * dy).max(crate::geom::NIL);
                         (p, [s[0] + dx * t, s[1] + dy * t])
                     }
                     (_, [line @ Elem::Seg { .. }]) => self.seg_points(*line)?,
@@ -2406,7 +2406,7 @@ impl App {
                 // Dragging the edge of a circle changes its size.
                 let [only] = v.paths.as_slice() else { return };
                 let Some((c, _)) = as_circle(only) else { return };
-                let r = (to[0] - c[0]).hypot(to[1] - c[1]).max(1e-6);
+                let r = (to[0] - c[0]).hypot(to[1] - c[1]).max(crate::geom::NEAR);
                 v.paths = vec![Path::closed(geom::circle(c, r))];
                 v.prim = Prim::Circle { c, r };
                 pins.vectors.push(id);
@@ -2784,7 +2784,7 @@ impl App {
             self.rules.failed_print = None;
             for c in &mut self.doc.constraints {
                 if c.kind.has_value() && c.kind != Kind::Angle {
-                    c.value = c.value.max(1e-6);
+                    c.value = c.value.max(crate::geom::NEAR);
                 }
             }
         }
@@ -3055,7 +3055,7 @@ pub struct DimParts {
 }
 
 fn geom_line_gap(a: P, b: P, p: P) -> f64 {
-    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
     (((p[0] - a[0]) * -(b[1] - a[1]) + (p[1] - a[1]) * (b[0] - a[0])) / l).abs()
 }
 

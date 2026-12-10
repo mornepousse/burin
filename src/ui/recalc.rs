@@ -281,7 +281,7 @@ impl App {
                     self.message = Some(note);
                 }
                 // Asked before calculating when the settings gave the depth; else its moves tell only now.
-                let asked = toolpath::deepest_cut(&form) > self.doc.job.deepest_allowed() + 1e-9;
+                let asked = toolpath::deepest_cut(&form) > self.doc.job.deepest_allowed() + crate::geom::SAME;
                 let (first, count) = (editing.unwrap_or(self.doc.toolpaths.len()), made.len());
                 self.keep_calculated(made, editing);
                 if !asked {

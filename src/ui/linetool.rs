@@ -76,7 +76,7 @@ impl App {
             let c = self.view2d.cursor?;
             let at = self.line_point(c, Some(last)).0;
             let (dx, dy) = (at[0] - last[0], at[1] - last[1]);
-            (dx.hypot(dy) > 1e-12).then(|| dy.atan2(dx))
+            (dx.hypot(dy) > crate::geom::NIL).then(|| dy.atan2(dx))
         };
         let polar = |length: f64, angle: f64| [last[0] + length * angle.cos(), last[1] + length * angle.sin()];
         match (self.line_tool.mode, values) {

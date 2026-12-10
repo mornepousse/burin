@@ -58,7 +58,7 @@ fn at_fraction(route: &[P], t: f64) -> P {
 
 impl Envelope {
     fn map(&self, p: P) -> P {
-        let (w, h) = ((self.hi[0] - self.lo[0]).max(1e-9), (self.hi[1] - self.lo[1]).max(1e-9));
+        let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {
             Some((b, t)) => (at_fraction(b, u), at_fraction(t, u)),
@@ -89,7 +89,7 @@ impl Envelope {
     /// enough that a stretched envelope leaves no gaps.
     fn warp(&self, src: &crate::relief::Grid) -> crate::relief::Grid {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
-        let (w, h) = ((self.hi[0] - self.lo[0]).max(1e-9), (self.hi[1] - self.lo[1]).max(1e-9));
+        let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let mut out = crate::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
         // How much the envelope stretches the box, for how many samples a cell takes.
         let mut reach = [0.0f64; 2];
@@ -273,7 +273,7 @@ impl App {
             }
             _ => None,
         };
-        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(1e-6) / 48.0;
+        let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(crate::geom::NEAR) / 48.0;
         let orig: Vec<(u64, Vec<Path>)> = self
             .doc
             .vectors

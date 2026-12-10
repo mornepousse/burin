@@ -1586,12 +1586,12 @@ impl App {
             let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(50, 34, 18, 110));
             let flat = |x: f64, y: f64| proj.project(x as f32, y as f32, 0.002);
             let mut x = 0.0;
-            while x <= w + 1e-9 {
+            while x <= w + crate::geom::SAME {
                 painter.line_segment([flat(x, 0.0), flat(x, h)], stroke);
                 x += step;
             }
             let mut y = 0.0;
-            while y <= h + 1e-9 {
+            while y <= h + crate::geom::SAME {
                 painter.line_segment([flat(0.0, y), flat(w, y)], stroke);
                 y += step;
             }

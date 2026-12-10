@@ -87,7 +87,7 @@ impl Guide {
 
     /// Whether it runs straight up or straight across.
     pub fn is_straight(&self) -> bool {
-        self.turn.abs() < 1e-9
+        self.turn.abs() < crate::geom::SAME
     }
 
     fn dir(&self) -> P {
@@ -122,9 +122,9 @@ impl Guide {
     pub fn set_angle(&mut self, degrees: f64) {
         let p = self.point();
         let a = degrees.rem_euclid(180.0);
-        if (a - 90.0).abs() < 1e-9 {
+        if (a - 90.0).abs() < crate::geom::SAME {
             *self = Guide { vertical: true, at: p[0], pivot: p[1], turn: 0.0, locked: self.locked };
-        } else if a < 1e-9 || (a - 180.0).abs() < 1e-9 {
+        } else if a < crate::geom::SAME || (a - 180.0).abs() < crate::geom::SAME {
             *self = Guide { vertical: false, at: p[1], pivot: p[0], turn: 0.0, locked: self.locked };
         } else {
             self.turn = a - if self.vertical { 90.0 } else { 0.0 };
@@ -212,7 +212,7 @@ fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
 fn crossing(a: (P, P), b: (P, P)) -> Option<P> {
     let (r, s) = ([a.1[0] - a.0[0], a.1[1] - a.0[1]], [b.1[0] - b.0[0], b.1[1] - b.0[1]]);
     let under = r[0] * s[1] - r[1] * s[0];
-    if under.abs() < 1e-12 {
+    if under.abs() < crate::geom::NIL {
         return None;
     }
     let (qx, qy) = (b.0[0] - a.0[0], b.0[1] - a.0[1]);
@@ -409,7 +409,7 @@ impl App {
             return (p, None);
         }
         let (dx, dy) = (p[0] - last[0], p[1] - last[1]);
-        if dx.hypot(dy) < 1e-9 {
+        if dx.hypot(dy) < crate::geom::SAME {
             return (p, None);
         }
         let angle = dy.atan2(dx).to_degrees();

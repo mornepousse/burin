@@ -273,6 +273,6 @@ impl App {
 
 /// The same lines, point for point.
 fn alike(a: &[Path], b: &[Path]) -> bool {
-    let near = |(p, q): (&geom::P, &geom::P)| (p[0] - q[0]).hypot(p[1] - q[1]) < 1e-6;
+    let near = |(p, q): (&geom::P, &geom::P)| (p[0] - q[0]).hypot(p[1] - q[1]) < crate::geom::NEAR;
     a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.pts.len() == b.pts.len() && a.pts.iter().zip(&b.pts).all(near))
 }

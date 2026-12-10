@@ -238,7 +238,7 @@ impl Prim {
     /// that was turned or stretched out of its kind is just lines now.
     pub fn following(&self, old: &[Path], new: &[Path]) -> Prim {
         let (Some((lo, hi)), Some((to_lo, to_hi))) = (geom::bbox(old), geom::bbox(new)) else { return Prim::Free };
-        let ratio = |a: f64, b: f64| if a.abs() > 1e-12 { b / a } else { 1.0 };
+        let ratio = |a: f64, b: f64| if a.abs() > crate::geom::NIL { b / a } else { 1.0 };
         let (sx, sy) = (ratio(hi[0] - lo[0], to_hi[0] - to_lo[0]), ratio(hi[1] - lo[1], to_hi[1] - to_lo[1]));
         let place = |p: &P| [to_lo[0] + (p[0] - lo[0]) * sx, to_lo[1] + (p[1] - lo[1]) * sy];
         let fitted = match self {
@@ -257,7 +257,7 @@ impl Prim {
                 Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed }
             }
         };
-        let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(1e-6) * 1e-6;
+        let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(crate::geom::NEAR) * 1e-6;
         let made = fitted.paths();
         let fits = made.len() == new.len()
             && made.iter().zip(new).all(|(m, n)| {
@@ -1160,7 +1160,7 @@ impl DrawForm {
             && v.prim.paths().iter().zip(&v.paths).all(|(p, q)| {
                 p.closed == q.closed
                     && p.pts.len() == q.pts.len()
-                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-6)
+                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < crate::geom::NEAR)
             });
         if still_true && self.load(v.id, &v.prim) {
             return true;
@@ -2557,7 +2557,7 @@ impl App {
         j.use_offset = false;
         let named = j.origin();
         let gap = [named[0] - shift[0], named[1] - shift[1]];
-        if gap[0].abs() > 1e-6 || gap[1].abs() > 1e-6 {
+        if gap[0].abs() > crate::geom::NEAR || gap[1].abs() > crate::geom::NEAR {
             j.use_offset = true;
             j.offset = gap;
         }
@@ -2737,7 +2737,7 @@ impl App {
                 let (flat, half, carve_allowance) = (op.flat_depth, (op.tool.angle.to_radians() / 2.0).tan(), op.allowance);
                 if flat > 0.0 && op.tool.angle >= toolpath::FLAT_TOOL_ANGLE {
                     let clear = &mut doc.toolpaths[base + j].op;
-                    if clear.kind == OpKind::Pocket && clear.allowance.abs() < 1e-9 {
+                    if clear.kind == OpKind::Pocket && clear.allowance.abs() < crate::geom::SAME {
                         clear.allowance = flat * half + carve_allowance;
                     }
                 }
@@ -2751,8 +2751,8 @@ impl App {
         }
         // Guide lines: straight up and down, across, or at an angle through their point.
         for g in &p.guides {
-            let vertical = g.kind == 1 || g.direction[0].abs() < 1e-9;
-            let across = g.kind == 2 || g.direction[1].abs() < 1e-9;
+            let vertical = g.kind == 1 || g.direction[0].abs() < crate::geom::SAME;
+            let across = g.kind == 2 || g.direction[1].abs() < crate::geom::SAME;
             let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
             if vertical {
                 doc.guides.push(crate::snap::Guide::straight(true, at[0]));
@@ -4802,7 +4802,8 @@ fn fast_descent_steps(steps: &[crate::arcs::Step], gap: f64) -> Vec<crate::arcs:
         match s {
             Step::Straight(m) => {
                 if let (Some(p), false) = (at, m.rapid) {
-                    let straight_down = (p[0] - m.p[0]).abs() < 1e-6 && (p[1] - m.p[1]).abs() < 1e-6 && m.p[2] < p[2];
+                    let straight_down =
+                        (p[0] - m.p[0]).abs() < crate::geom::NEAR && (p[1] - m.p[1]).abs() < crate::geom::NEAR && m.p[2] < p[2];
                     if straight_down && p[2] > gap && m.p[2] < gap {
                         out.push(Step::Straight(Move { p: [m.p[0], m.p[1], gap], rapid: true, join: false }));
                     }
@@ -4941,7 +4942,7 @@ fn fast_descents(moves: &[([f64; 3], bool)], gap: f64) -> Vec<([f64; 3], bool)> 
     let mut at: Option<[f64; 3]> = None;
     for (q, rapid) in moves {
         if let (Some(p), false) = (at, *rapid) {
-            let straight_down = (p[0] - q[0]).abs() < 1e-6 && (p[1] - q[1]).abs() < 1e-6 && q[2] < p[2];
+            let straight_down = (p[0] - q[0]).abs() < crate::geom::NEAR && (p[1] - q[1]).abs() < crate::geom::NEAR && q[2] < p[2];
             if straight_down && p[2] > gap && q[2] < gap {
                 out.push(([q[0], q[1], gap], true));
             }

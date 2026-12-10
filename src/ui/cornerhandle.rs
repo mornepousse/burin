@@ -93,7 +93,7 @@ impl App {
         let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return false };
         let Prim::Rect { c, w, h, corner: before } = self.doc.vectors[i].prim else { return false };
         let corner = wanted.clamp(0.0, w.abs().min(h.abs()) / 2.0);
-        if (corner - before).abs() < 1e-9 {
+        if (corner - before).abs() < crate::geom::SAME {
             return false;
         }
         if keep {

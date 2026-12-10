@@ -443,7 +443,7 @@ impl App {
         items.sort_by(|a, b| is_fill(&a.0).cmp(&is_fill(&b.0)).then(b.2.total_cmp(&a.2)));
         let step = nest_value(f.nest_step);
         let step = if f.nest_turn && step > 0.0 { step } else { NEST_NO_TURN };
-        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NEST_NO_TURN - 1e-9).collect();
+        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NEST_NO_TURN - crate::geom::SAME).collect();
         let flips: &[bool] = if f.nest_mirror { &[false, true] } else { &[false] };
         let (from_right, from_top) = match f.anchor {
             Datum::BottomRight => (true, false),
@@ -721,7 +721,8 @@ impl App {
         let step = nest_value(f.nest_step);
         let step = if step > 0.0 { step } else { NEST_NO_TURN };
         // Turns half a turn apart give the same box, so the first half turn is enough.
-        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < (NEST_NO_TURN / 2.0).max(step) - 1e-9).collect();
+        let turns: Vec<f64> =
+            (0..).map(|k| k as f64 * step).take_while(|a| *a < (NEST_NO_TURN / 2.0).max(step) - crate::geom::SAME).collect();
         for Block { ids, lo, hi } in self.blocks(items, None) {
             // Open lines are never parts, so they aren't turned either.
             if !self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
@@ -756,7 +757,7 @@ impl App {
             };
             let fits = |a: &f64| {
                 let (run, depth) = size(*a);
-                run <= primary + 1e-9 && depth <= secondary + 1e-9
+                run <= primary + crate::geom::SAME && depth <= secondary + crate::geom::SAME
             };
             let best =
                 turns.iter().copied().filter(fits).min_by(|a, b| size(*a).1.total_cmp(&size(*b).1).then(a.total_cmp(b))).or_else(|| {
@@ -766,7 +767,7 @@ impl App {
                         (ra * da).total_cmp(&(rb * db))
                     })
                 });
-            let Some(a) = best.filter(|a| a.abs() > 1e-9) else { continue };
+            let Some(a) = best.filter(|a| a.abs() > crate::geom::SAME) else { continue };
             let (s, k) = a.to_radians().sin_cos();
             self.turn_part(&ids, company, |p| {
                 let (x, y) = (p[0] - c[0], p[1] - c[1]);
@@ -945,9 +946,9 @@ impl App {
                         let Some((hl, hh)) = geom::bbox(std::slice::from_ref(hole)) else { continue };
                         let step = step_for(hole);
                         let mut y = hl[1] + clear;
-                        while y + gh + clear <= hh[1] + 1e-9 {
+                        while y + gh + clear <= hh[1] + crate::geom::SAME {
                             let mut x = hl[0] + clear;
-                            while x + gw + clear <= hh[0] + 1e-9 {
+                            while x + gw + clear <= hh[0] + crate::geom::SAME {
                                 let (lo, hi) = ([x, y], [x + gw, y + gh]);
                                 let free = taken[h].iter().all(|(a, b)| {
                                     hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear
@@ -1002,7 +1003,7 @@ impl App {
         for (bi, Block { ids, lo, hi }) in sized.into_iter().enumerate() {
             let size = [hi[0] - lo[0], hi[1] - lo[1]];
             let (run, depth) = if f.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
-            let fits = run <= primary + 1e-9 && depth <= secondary + 1e-9;
+            let fits = run <= primary + crate::geom::SAME && depth <= secondary + crate::geom::SAME;
             let (to, on) = if around && fits {
                 let mut k = 0;
                 loop {

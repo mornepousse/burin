@@ -109,7 +109,7 @@ fn clip(pts: &[P], loops: &[&Path]) -> Vec<Path> {
         bounds.push(1.0);
         for k in bounds.windows(2) {
             let (t0, t1) = (k[0], k[1]);
-            if t1 - t0 < 1e-12 {
+            if t1 - t0 < crate::geom::NIL {
                 continue;
             }
             let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];

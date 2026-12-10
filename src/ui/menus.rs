@@ -103,7 +103,7 @@ fn centroid(path: &Path) -> Option<geom::P> {
         x += (a[0] + b[0]) * cross;
         y += (a[1] + b[1]) * cross;
     }
-    if area.abs() < 1e-12 {
+    if area.abs() < crate::geom::NIL {
         return Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
     }
     Some([x / (3.0 * area), y / (3.0 * area)])
@@ -413,7 +413,7 @@ impl App {
         use crate::toolpath::{OpKind, Side};
         use i_overlay::core::overlay_rule::OverlayRule;
         let thickness = self.doc.job.thickness;
-        let through = |d: f64| d >= thickness - 1e-6;
+        let through = |d: f64| d >= thickness - crate::geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
             paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
         };
@@ -454,7 +454,7 @@ impl App {
         let inside_point = |shape: &Vec<Vec<[f64; 2]>>| {
             let (a, b) = (shape[0][0], shape[0][1]);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy).max(1e-12);
+            let len = dx.hypot(dy).max(crate::geom::NIL);
             [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3]
         };
         let contains = |shape: &Vec<Vec<[f64; 2]>>, q: [f64; 2]| {
@@ -544,7 +544,7 @@ impl App {
             let ring = &outline[0][0];
             let (a, b) = (ring[0], ring[1]);
             let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy).max(1e-12);
+            let len = dx.hypot(dy).max(crate::geom::NIL);
             let at = [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3];
             let piece = named.iter().find(|(_, paths)| crate::geom::inside_even_odd(paths.iter(), at)).map(|(name, _)| name.clone());
             let mut file = match (&piece, count) {
