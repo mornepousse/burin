@@ -5,7 +5,6 @@ use crate::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
 use crate::model3d::relief::{tool_surface, Grid, ToolKind};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write;
-use ToolKind::*;
 
 pub use cuts::*;
 use leads::*;
@@ -1043,6 +1042,8 @@ pub fn trim(v: f64) -> String {
 }
 
 pub fn default_tools() -> Vec<Tool> {
+    // The kinds by their bare names, in this list only.
+    use ToolKind::*;
     let t = |kind, dia: f64, angle, pass_depth, stepover, feed, plunge, metric: bool, number| {
         let mut tool = Tool {
             per_second: false,
