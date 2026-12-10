@@ -3922,307 +3922,161 @@ impl App {
             self.line_form(ui, f);
             return;
         }
-        let icon = match f.kind {
-            DrawKind::Circle => Icon::Circle,
-            DrawKind::Ellipse => Icon::Ellipse,
-            DrawKind::Rect => Icon::Rect,
-            DrawKind::Polygon => Icon::Polygon,
-            DrawKind::Star => Icon::Star,
-            DrawKind::Polyline => Icon::Lines,
-            DrawKind::Arc => Icon::Arc,
-            DrawKind::Curve => Icon::Curve,
-            DrawKind::Spiral => Icon::Spiral,
-            DrawKind::Text => Icon::Text,
-        };
         let editing = f.editing.is_some_and(|id| self.doc.vectors.iter().any(|v| v.id == id));
-        let mut to_points = false;
-        // Burin's own head: the shape's icon and its name, and whether a shape is being changed.
-        ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-            icons::paint(ui.painter(), r, icon, true);
-            let name = match f.kind {
-                DrawKind::Circle => crate::i18n::tr("Circle"),
-                DrawKind::Ellipse => crate::i18n::tr("Ellipse"),
-                DrawKind::Rect => crate::i18n::tr("Rectangle"),
-                DrawKind::Polygon => crate::i18n::tr("Polygon"),
-                DrawKind::Star => crate::i18n::tr("Star"),
-                DrawKind::Polyline => crate::i18n::tr("Lines"),
-                DrawKind::Arc => crate::i18n::tr("Arc"),
-                DrawKind::Curve => crate::i18n::tr("Curve"),
-                DrawKind::Spiral => crate::i18n::tr("Spiral"),
-                DrawKind::Text => crate::i18n::tr("Text"),
-            };
-            bold_sized(ui, name, 15.0, TEXT());
-            if editing {
-                ui.label(RichText::new(crate::i18n::tr("changing it")).size(11.0).color(ACCENT));
-            }
-        });
+        draw_form_head(ui, f.kind, editing);
         let unit = self.doc.job.unit();
-        let line_tool = matches!(f.kind, DrawKind::Polyline | DrawKind::Curve);
-        if line_tool {
-            card(ui, |ui| {
-                ui.label(crate::i18n::tr("Click on the sheet to add points."));
-                ui.label(crate::i18n::tr("Double click or press Enter to finish."));
-                ui.label(crate::i18n::tr("Click the first point to close the shape."));
-                ui.add_space(4.0);
-                ui.label(tf!("Points: {}", f.points.len()));
-            });
-        } else {
-            shape_preview(ui, &f);
-            card(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 4.0;
-                let zero = self.doc.job.origin();
-                if f.kind == DrawKind::Text {
-                    icon_caps(ui, Icon::Move, crate::i18n::tr("Starts at"));
-                    ui.horizontal(|ui| {
-                        ui.label("X");
-                        number_from(ui, &mut f.c[0], zero[0], 54.0);
-                        ui.add_space(4.0);
-                        ui.label("Y");
-                        number_from(ui, &mut f.c[1], zero[1], 54.0);
-                    });
-                } else {
-                    // X and Y place the chosen point of the shape's box (a corner, the middle of a
-                    // side, or the middle), counted from the job's zero or from the same point of
-                    // the other selected shapes. The shape is still kept by its middle.
-                    let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
-                    let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
-                    let base = others.or(f.reference).map(|(lo, hi)| crate::edit::anchor_point(lo, hi, f.anchor));
-                    if base.is_none() {
-                        f.relative = false;
-                    }
-                    ui.horizontal(|ui| {
-                        icon_caps(ui, Icon::Move, crate::i18n::tr("Placed by"));
-                        ui.add_space(12.0);
-                        crate::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
-                    });
-                    let choices = [
-                        (Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")),
-                        (Some(Pic::MoveBy), crate::i18n::tr("From the selection")),
-                    ];
-                    if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
-                        f.relative = k == 1 && base.is_some();
-                        if k == 1 && base.is_none() {
-                            self.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
-                        }
-                    }
-                    let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
-                        let a = crate::edit::anchor_point(lo, hi, f.anchor);
-                        [a[0] - f.c[0], a[1] - f.c[1]]
-                    });
-                    let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
-                    let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
-                    let mut typed = false;
-                    ui.horizontal(|ui| {
-                        // From the job's zero a place can be a sum, kept with the shape; from the
-                        // selection it is a plain number.
-                        if f.relative {
-                            f.formulas.remove("x");
-                            f.formulas.remove("y");
-                            ui.label("X");
-                            typed |= number(ui, &mut at[0], 54.0);
-                            ui.add_space(4.0);
-                            ui.label("Y");
-                            typed |= number(ui, &mut at[1], 54.0);
-                        } else {
-                            ui.label("X");
-                            typed |= crate::ui::number_formula(ui, &mut at[0], slot(&mut f.formulas, "x"), 54.0);
-                            ui.add_space(4.0);
-                            ui.label("Y");
-                            typed |= crate::ui::number_formula(ui, &mut at[1], slot(&mut f.formulas, "y"), 54.0);
-                        }
-                    });
-                    if typed {
-                        f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
-                    }
-                }
-                ui.add_space(4.0);
-                if f.kind == DrawKind::Text {
-                    icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
-                } else {
-                    icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
-                }
-                match f.kind {
-                    DrawKind::Circle => {
-                        if let Some(k) = pictured_pills(
-                            ui,
-                            &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))],
-                            usize::from(f.use_dia),
-                        ) {
-                            f.use_dia = k == 1;
-                            self.circle_use_dia = f.use_dia;
-                            // A sum typed for the one is no longer what the box shows.
-                            f.formulas.remove("r");
-                            f.formulas.remove("d");
-                        }
-                        ui.horizontal(|ui| {
-                            let mut shown = if f.use_dia { f.r * 2.0 } else { f.r };
-                            let key = if f.use_dia { "d" } else { "r" };
-                            if crate::ui::number_formula(ui, &mut shown, slot(&mut f.formulas, key), 54.0) {
-                                f.r = if f.use_dia { shown / 2.0 } else { shown };
-                            }
-                            ui.label(unit);
-                        });
-                    }
-                    DrawKind::Ellipse => {
-                        labelled_formula(ui, crate::i18n::tr("Across"), 54.0, &mut f.rx, slot(&mut f.formulas, "rx"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Up"), 54.0, &mut f.ry, slot(&mut f.formulas, "ry"), 54.0, unit);
-                    }
-                    DrawKind::Rect => {
-                        labelled_formula(ui, crate::i18n::tr("Width"), 54.0, &mut f.w, slot(&mut f.formulas, "w"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.h, slot(&mut f.formulas, "h"), 54.0, unit);
-                        labelled_formula(
-                            ui,
-                            crate::i18n::tr("Rounded corners"),
-                            54.0,
-                            &mut f.corner,
-                            slot(&mut f.formulas, "corner"),
-                            54.0,
-                            unit,
-                        );
-                    }
-                    DrawKind::Polygon => {
-                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-                        ui.horizontal(|ui| {
-                            ui.label(crate::i18n::tr("Sides"));
-                            count_box(ui, &mut f.sides, 54.0);
-                        });
-                        // The length of one side, which sets the radius for the number of sides.
-                        let mut side = DrawForm::side_of(f.r, f.sides);
-                        if labelled(ui, crate::i18n::tr("Side length"), 54.0, &mut side, 54.0, unit) && side > 0.0 {
-                            f.r = DrawForm::radius_for_side(side, f.sides);
-                            f.formulas.remove("r");
-                        }
-                    }
-                    DrawKind::Star => {
-                        labelled_formula(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Hollows at"), 54.0, &mut f.inner, slot(&mut f.formulas, "inner"), 54.0, unit);
-                        ui.horizontal(|ui| {
-                            ui.label(crate::i18n::tr("Points"));
-                            count_box(ui, &mut f.sides, 54.0);
-                        });
-                    }
-                    DrawKind::Spiral => {
-                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-                        labelled_formula(ui, crate::i18n::tr("Turns"), 54.0, &mut f.turns, slot(&mut f.formulas, "turns"), 54.0, "");
-                    }
-                    DrawKind::Arc => {
-                        labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
-                        labelled_formula(
-                            ui,
-                            crate::i18n::tr("Starts at angle"),
-                            54.0,
-                            &mut f.start,
-                            slot(&mut f.formulas, "start"),
-                            54.0,
-                            crate::i18n::tr("degrees"),
-                        );
-                        labelled_formula(
-                            ui,
-                            crate::i18n::tr("Goes round"),
-                            54.0,
-                            &mut f.sweep,
-                            slot(&mut f.formulas, "sweep"),
-                            54.0,
-                            crate::i18n::tr("degrees"),
-                        );
-                    }
-                    DrawKind::Text => {
-                        ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
-                        self.check_spelling(ui, &mut f.text);
-                        crate::fontpick::style_picker(ui, &mut f.text_style);
-                        labelled_formula(
-                            ui,
-                            crate::i18n::tr("Height"),
-                            54.0,
-                            &mut f.text_height,
-                            slot(&mut f.formulas, "text_height"),
-                            54.0,
-                            unit,
-                        );
-                        // Filling a shape: the selected shapes that aren't this text.
-                        let target = geom::bbox(
-                            self.doc
-                                .vectors
-                                .iter()
-                                .filter(|v| {
-                                    self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. })
-                                })
-                                .flat_map(|v| v.paths.iter()),
-                        );
-                        ui.horizontal(|ui| {
-                            let fit = ui
-                                .add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape")))
-                                .on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));
-                            number(ui, &mut f.fill_percent, 40.0);
-                            ui.label("%");
-                            if fit.clicked() {
-                                let layout = crate::fonts::BoxLayout {
-                                    percent: f.fill_percent,
-                                    margin: f.text_margin,
-                                    spread_letters: f.spread_letters,
-                                    centre_across: false,
-                                };
-                                if let Some((at, height, spacing)) =
-                                    target.and_then(|(lo, hi)| crate::fonts::lay_out_in_box(&f.text, &f.text_style, lo, hi, &layout))
-                                {
-                                    f.c = at;
-                                    f.text_height = height;
-                                    f.text_style.spacing = spacing;
-                                }
-                            }
-                        });
-                        ui.label(crate::i18n::tr("Margin Size"));
-                        {
-                            use crate::fonts::Margin;
-                            let margins = [Margin::None, Margin::Normal, Margin::Wide];
-                            let at = margins.iter().position(|m| *m == f.text_margin).unwrap_or(1);
-                            if let Some(k) = pictured_pills(
-                                ui,
-                                &[
-                                    (Some(Pic::MarginNone), crate::i18n::tr("None")),
-                                    (Some(Pic::MarginNormal), crate::i18n::tr("Normal")),
-                                    (Some(Pic::MarginWide), crate::i18n::tr("Wide")),
-                                ],
-                                at,
-                            ) {
-                                f.text_margin = margins[k];
-                            }
-                        }
-                        ui.checkbox(&mut f.spread_letters, crate::i18n::tr("Spread the letters to the width"));
-                    }
-                    _ => {}
-                }
-            });
-            if editing && f.kind != DrawKind::Text {
-                to_points = worded_button(ui, true, Icon::Nodes, crate::i18n::tr("Edit its points"))
-                    .on_hover_text(crate::i18n::tr("Closes this form and shows the shape's points, to move, add or take away (N)."))
-                    .clicked();
+        shape_preview(ui, &f);
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            self.draw_form_place(ui, &mut f);
+            ui.add_space(4.0);
+            if f.kind == DrawKind::Text {
+                icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
+            } else {
+                icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
             }
-            ui.horizontal(|ui| {
-                let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
-                icons::paint(ui.painter(), r, Icon::Select, true);
-                let hint = if editing {
-                    crate::i18n::tr("Changes go to the selected shape. Draw on the sheet for a new one.")
-                } else {
-                    crate::i18n::tr("Shift-click a shape to change it here.")
-                };
-                ui.vertical(|ui| {
-                    ui.add(egui::Label::new(RichText::new(hint).size(11.5).color(MUTED())).wrap());
-                    ui.add(
-                        egui::Label::new(
-                            RichText::new(crate::i18n::tr("A right click on the sheet leaves the form.")).size(11.5).color(MUTED()),
-                        )
-                        .wrap(),
-                    );
-                });
-            });
+            self.draw_form_size(ui, &mut f, unit);
+        });
+        let mut to_points = false;
+        if editing && f.kind != DrawKind::Text {
+            to_points = worded_button(ui, true, Icon::Nodes, crate::i18n::tr("Edit its points"))
+                .on_hover_text(crate::i18n::tr("Closes this form and shows the shape's points, to move, add or take away (N)."))
+                .clicked();
         }
+        draw_form_hint(ui, editing);
         if to_points {
             self.form_to_nodes();
             return;
         }
-        // Keep typed values, then apply them.
+        self.draw_form_keep(ui, f);
+    }
+
+    /// Where the shape goes: the starting point of a text, or X and Y of the chosen point of the
+    /// shape's box.
+    fn draw_form_place(&mut self, ui: &mut Ui, f: &mut DrawForm) {
+        let zero = self.doc.job.origin();
+        if f.kind == DrawKind::Text {
+            icon_caps(ui, Icon::Move, crate::i18n::tr("Starts at"));
+            ui.horizontal(|ui| {
+                ui.label("X");
+                number_from(ui, &mut f.c[0], zero[0], 54.0);
+                ui.add_space(4.0);
+                ui.label("Y");
+                number_from(ui, &mut f.c[1], zero[1], 54.0);
+            });
+            return;
+        }
+        // X and Y place the chosen point of the shape's box (a corner, the middle of a
+        // side, or the middle), counted from the job's zero or from the same point of
+        // the other selected shapes. The shape is still kept by its middle.
+        let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
+        let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
+        let base = others.or(f.reference).map(|(lo, hi)| crate::edit::anchor_point(lo, hi, f.anchor));
+        if base.is_none() {
+            f.relative = false;
+        }
+        ui.horizontal(|ui| {
+            icon_caps(ui, Icon::Move, crate::i18n::tr("Placed by"));
+            ui.add_space(12.0);
+            crate::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
+        });
+        let choices =
+            [(Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")), (Some(Pic::MoveBy), crate::i18n::tr("From the selection"))];
+        if let Some(k) = pictured_pills(ui, &choices, usize::from(f.relative)) {
+            f.relative = k == 1 && base.is_some();
+            if k == 1 && base.is_none() {
+                self.status = crate::i18n::tr("Select the shape to measure from first, then draw.").into();
+            }
+        }
+        let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
+            let a = crate::edit::anchor_point(lo, hi, f.anchor);
+            [a[0] - f.c[0], a[1] - f.c[1]]
+        });
+        let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
+        let mut at = [f.c[0] + off[0] - from[0], f.c[1] + off[1] - from[1]];
+        let mut typed = false;
+        ui.horizontal(|ui| {
+            // From the job's zero a place can be a sum, kept with the shape; from the
+            // selection it is a plain number.
+            if f.relative {
+                f.formulas.remove("x");
+                f.formulas.remove("y");
+                ui.label("X");
+                typed |= number(ui, &mut at[0], 54.0);
+                ui.add_space(4.0);
+                ui.label("Y");
+                typed |= number(ui, &mut at[1], 54.0);
+            } else {
+                ui.label("X");
+                typed |= crate::ui::number_formula(ui, &mut at[0], slot(&mut f.formulas, "x"), 54.0);
+                ui.add_space(4.0);
+                ui.label("Y");
+                typed |= crate::ui::number_formula(ui, &mut at[1], slot(&mut f.formulas, "y"), 54.0);
+            }
+        });
+        if typed {
+            f.c = [at[0] + from[0] - off[0], at[1] + from[1] - off[1]];
+        }
+    }
+
+    fn draw_form_size(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        match f.kind {
+            DrawKind::Circle => self.circle_size_fields(ui, f, unit),
+            DrawKind::Ellipse => ellipse_size_fields(ui, f, unit),
+            DrawKind::Rect => rect_size_fields(ui, f, unit),
+            DrawKind::Polygon => polygon_size_fields(ui, f, unit),
+            DrawKind::Star => star_size_fields(ui, f, unit),
+            DrawKind::Spiral => spiral_size_fields(ui, f, unit),
+            DrawKind::Arc => arc_size_fields(ui, f, unit),
+            DrawKind::Text => self.text_fields(ui, f, unit),
+            _ => {}
+        }
+    }
+
+    fn circle_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::Radius), crate::i18n::tr("Radius")), (Some(Pic::Diameter), crate::i18n::tr("Diameter"))],
+            usize::from(f.use_dia),
+        ) {
+            f.use_dia = k == 1;
+            self.circle_use_dia = f.use_dia;
+            // A sum typed for the one is no longer what the box shows.
+            f.formulas.remove("r");
+            f.formulas.remove("d");
+        }
+        ui.horizontal(|ui| {
+            let mut shown = if f.use_dia { f.r * 2.0 } else { f.r };
+            let key = if f.use_dia { "d" } else { "r" };
+            if crate::ui::number_formula(ui, &mut shown, slot(&mut f.formulas, key), 54.0) {
+                f.r = if f.use_dia { shown / 2.0 } else { shown };
+            }
+            ui.label(unit);
+        });
+    }
+
+    /// The text's box, its style and height, filling a chosen shape, and its margin.
+    fn text_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
+        self.check_spelling(ui, &mut f.text);
+        crate::fontpick::style_picker(ui, &mut f.text_style);
+        labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
+        // Filling a shape: the selected shapes that aren't this text.
+        let target = geom::bbox(
+            self.doc
+                .vectors
+                .iter()
+                .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. }))
+                .flat_map(|v| v.paths.iter()),
+        );
+        fit_text_row(ui, f, target);
+        ui.label(crate::i18n::tr("Margin Size"));
+        text_margin_pills(ui, f);
+        ui.checkbox(&mut f.spread_letters, crate::i18n::tr("Spread the letters to the width"));
+    }
+
+    /// Keeps the typed values for the next time this kind of shape is drawn, then applies them.
+    fn draw_form_keep(&mut self, ui: &mut Ui, mut f: DrawForm) {
         let same_kind = matches!(&self.left, LeftForm::Draw(now) if now.kind == f.kind);
         if same_kind {
             if let LeftForm::Draw(now) = &self.left {
@@ -5420,6 +5274,139 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             );
         }
     }
+}
+
+/// The shape's icon and name at the head of its form, and whether a shape is being changed.
+fn draw_form_head(ui: &mut Ui, kind: DrawKind, editing: bool) {
+    let (icon, name) = match kind {
+        DrawKind::Circle => (Icon::Circle, crate::i18n::tr("Circle")),
+        DrawKind::Ellipse => (Icon::Ellipse, crate::i18n::tr("Ellipse")),
+        DrawKind::Rect => (Icon::Rect, crate::i18n::tr("Rectangle")),
+        DrawKind::Polygon => (Icon::Polygon, crate::i18n::tr("Polygon")),
+        DrawKind::Star => (Icon::Star, crate::i18n::tr("Star")),
+        DrawKind::Polyline => (Icon::Lines, crate::i18n::tr("Lines")),
+        DrawKind::Arc => (Icon::Arc, crate::i18n::tr("Arc")),
+        DrawKind::Curve => (Icon::Curve, crate::i18n::tr("Curve")),
+        DrawKind::Spiral => (Icon::Spiral, crate::i18n::tr("Spiral")),
+        DrawKind::Text => (Icon::Text, crate::i18n::tr("Text")),
+    };
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+        icons::paint(ui.painter(), r, icon, true);
+        bold_sized(ui, name, 15.0, TEXT());
+        if editing {
+            ui.label(RichText::new(crate::i18n::tr("changing it")).size(11.0).color(ACCENT));
+        }
+    });
+}
+
+fn ellipse_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Across"), 54.0, &mut f.rx, slot(&mut f.formulas, "rx"), 54.0, unit);
+    labelled_formula(ui, crate::i18n::tr("Up"), 54.0, &mut f.ry, slot(&mut f.formulas, "ry"), 54.0, unit);
+}
+
+fn rect_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Width"), 54.0, &mut f.w, slot(&mut f.formulas, "w"), 54.0, unit);
+    labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.h, slot(&mut f.formulas, "h"), 54.0, unit);
+    labelled_formula(ui, crate::i18n::tr("Rounded corners"), 54.0, &mut f.corner, slot(&mut f.formulas, "corner"), 54.0, unit);
+}
+
+fn polygon_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+    ui.horizontal(|ui| {
+        ui.label(crate::i18n::tr("Sides"));
+        count_box(ui, &mut f.sides, 54.0);
+    });
+    // The length of one side, which sets the radius for the number of sides.
+    let mut side = DrawForm::side_of(f.r, f.sides);
+    if labelled(ui, crate::i18n::tr("Side length"), 54.0, &mut side, 54.0, unit) && side > 0.0 {
+        f.r = DrawForm::radius_for_side(side, f.sides);
+        f.formulas.remove("r");
+    }
+}
+
+fn star_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Tips at"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+    labelled_formula(ui, crate::i18n::tr("Hollows at"), 54.0, &mut f.inner, slot(&mut f.formulas, "inner"), 54.0, unit);
+    ui.horizontal(|ui| {
+        ui.label(crate::i18n::tr("Points"));
+        count_box(ui, &mut f.sides, 54.0);
+    });
+}
+
+fn spiral_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+    labelled_formula(ui, crate::i18n::tr("Turns"), 54.0, &mut f.turns, slot(&mut f.formulas, "turns"), 54.0, "");
+}
+
+fn arc_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    labelled_formula(ui, crate::i18n::tr("Radius"), 54.0, &mut f.r, slot(&mut f.formulas, "r"), 54.0, unit);
+    let degrees = crate::i18n::tr("degrees");
+    labelled_formula(ui, crate::i18n::tr("Starts at angle"), 54.0, &mut f.start, slot(&mut f.formulas, "start"), 54.0, degrees);
+    labelled_formula(ui, crate::i18n::tr("Goes round"), 54.0, &mut f.sweep, slot(&mut f.formulas, "sweep"), 54.0, degrees);
+}
+
+/// The button that fits the text into the chosen shape, and the share of it the text fills.
+fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)>) {
+    ui.horizontal(|ui| {
+        let fit = ui
+            .add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape")))
+            .on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));
+        number(ui, &mut f.fill_percent, 40.0);
+        ui.label("%");
+        if fit.clicked() {
+            let layout = crate::fonts::BoxLayout {
+                percent: f.fill_percent,
+                margin: f.text_margin,
+                spread_letters: f.spread_letters,
+                centre_across: false,
+            };
+            if let Some((at, height, spacing)) =
+                target.and_then(|(lo, hi)| crate::fonts::lay_out_in_box(&f.text, &f.text_style, lo, hi, &layout))
+            {
+                f.c = at;
+                f.text_height = height;
+                f.text_style.spacing = spacing;
+            }
+        }
+    });
+}
+
+fn text_margin_pills(ui: &mut Ui, f: &mut DrawForm) {
+    use crate::fonts::Margin;
+    let margins = [Margin::None, Margin::Normal, Margin::Wide];
+    let at = margins.iter().position(|m| *m == f.text_margin).unwrap_or(1);
+    if let Some(k) = pictured_pills(
+        ui,
+        &[
+            (Some(Pic::MarginNone), crate::i18n::tr("None")),
+            (Some(Pic::MarginNormal), crate::i18n::tr("Normal")),
+            (Some(Pic::MarginWide), crate::i18n::tr("Wide")),
+        ],
+        at,
+    ) {
+        f.text_margin = margins[k];
+    }
+}
+
+/// What the form says about changing shapes, and about leaving it.
+fn draw_form_hint(ui: &mut Ui, editing: bool) {
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+        icons::paint(ui.painter(), r, Icon::Select, true);
+        let hint = if editing {
+            crate::i18n::tr("Changes go to the selected shape. Draw on the sheet for a new one.")
+        } else {
+            crate::i18n::tr("Shift-click a shape to change it here.")
+        };
+        ui.vertical(|ui| {
+            ui.add(egui::Label::new(RichText::new(hint).size(11.5).color(MUTED())).wrap());
+            ui.add(
+                egui::Label::new(RichText::new(crate::i18n::tr("A right click on the sheet leaves the form.")).size(11.5).color(MUTED()))
+                    .wrap(),
+            );
+        });
+    });
 }
 
 pub(crate) fn duration(seconds: f64) -> String {
