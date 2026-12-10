@@ -8,7 +8,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 **Drawings from other programs.**
 - A DXF comes in at its real size: the unit its file gives (inches, centimetres, metres...) is read
-  and converted. When a DXF or an SVG doesn't say its size, a window says how it was taken and
+  and converted. When a DXF or an SVG doesn't say its size, or is in another
+  unit than the job, a window says how it was taken and
   lets it be counted another way.
 - SVG: the 72 dots an inch of Adobe Illustrator and the 90 of older Inkscape are recognised, and
   copies, frames within the drawing, style sheets, sizes in mm or %, and packed files (.svgz) are read.
@@ -18,7 +19,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   packed files are read, and a locked file or one saved without its PDF part says so.
 - Circuit boards: repeated holes, places counted one from the last and rounded slots of drill files,
   boards repeated on a panel, and tracks drawn with a square pen come in right. Drill files named
-  .txt or .tap are recognised.
+  .txt or .tap are recognised, and those in the old code of punched tapes are read.
 - 3D models in 3MF come in, as STL and OBJ do.
 - A .crv3d project in inches, rotary or with a 3D model says what didn't come in as it was.
 - What is left out of a file (texts, hatchings, dimensions, hidden shapes...) is said, with how many.

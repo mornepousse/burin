@@ -214,3 +214,19 @@ fn pads_turned_holed_and_unknown() {
 fn drill_files_are_known_by_what_is_in_them() {
     assert!(is_drill_text("; made by hand\nM48\nMETRIC\n") && !is_drill_text("G21\nM48\n"));
 }
+
+#[test]
+fn a_drill_file_in_the_code_of_punched_tapes_is_read() {
+    // "M48", "T2C0.1", "%", "T2", "X-100Y200" (inches and ten-thousandths of one).
+    let tape = [
+        &[0, 0, 0x54, 0x04, 0x08, 0x80, 0x23, 0x02, 0x73, 0x20, 0x6B, 0x01, 0x80, 0x0B, 0x80, 0x23, 0x02, 0x80][..],
+        &[0x37, 0x40, 0x01, 0x20, 0x20, 0x38, 0x02, 0x20, 0x20, 0x80],
+    ];
+    let text = text_of(&tape.concat());
+    assert_eq!(text, "M48\nT2C0.1\n%\nT2\nX-100Y200\n");
+    let board = read("plate.drl", &text, 1.0);
+    let (lo, hi) = crate::geom::bbox(&board.objects[0].1).unwrap();
+    assert!(((lo[0] + hi[0]) / 2.0 + 0.254).abs() < 1e-3 && ((lo[1] + hi[1]) / 2.0 - 0.508).abs() < 1e-3, "{lo:?} {hi:?}");
+    // A plain file is left as it is.
+    assert_eq!(text_of(b"M48\nMETRIC\n"), "M48\nMETRIC\n");
+}

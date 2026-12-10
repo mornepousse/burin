@@ -95,7 +95,7 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
     let metric = units == Units::Mm;
     let per_inch = if metric { 25.4 } else { 1.0 };
     let name = path.to_string_lossy();
-    let as_board = || String::from_utf8_lossy(bytes);
+    let as_board = || pcbin::text_of(bytes);
     if pcbin::is_board_file(&name) || pcbin::is_drill_text(&as_board()) {
         return Ok(read_board(pcbin::read(&name, &as_board(), per_inch / 25.4)));
     }

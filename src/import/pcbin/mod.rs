@@ -13,6 +13,7 @@ mod drill;
 mod gerber;
 mod loops;
 mod macro_sum;
+mod tape;
 
 /// Endings drill files use.
 pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd", "ncd"];
@@ -36,6 +37,11 @@ pub struct Board {
 pub fn is_board_file(name: &str) -> bool {
     let e = ending(name);
     DRILL_ENDINGS.contains(&e.as_str()) || GERBER_ENDINGS.contains(&e.as_str())
+}
+
+/// The text of a board file's bytes, whichever code they are in.
+pub fn text_of(bytes: &[u8]) -> String {
+    tape::decoded(bytes).unwrap_or_else(|| super::text::decoded(bytes))
 }
 
 /// Whether a file begins as a drill file does, whatever it is called.

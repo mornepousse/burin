@@ -9,10 +9,11 @@ pub(super) fn unsaved(app: &mut App) {
     app.leave_for(form_types::Leave::New);
 }
 
-/// A drawing imported from a file in inches, with words and hatchings in it.
+/// A drawing imported from a file in inches into a job in millimetres, with words and hatchings in it.
 pub(super) fn import(app: &mut App) {
     app.load_sample();
     app.view3d = false;
+    app.doc.set_units(Units::Mm);
     let dir = std::env::temp_dir().join("burin-sample-import");
     let _ = std::fs::create_dir_all(&dir);
     let header = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
