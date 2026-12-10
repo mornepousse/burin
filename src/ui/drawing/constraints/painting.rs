@@ -76,37 +76,60 @@ impl App {
     /// Draws the rules' small labels, and highlights what is being picked.
     pub(in crate::ui::drawing) fn paint_constraints(&self, painter: &egui::Painter) {
         let accent = Stroke::new(2.5, theme::ACCENT);
-        let highlight = |e: Elem| {
-            match e {
-                Elem::Node { .. } | Elem::Centre { .. } => {
-                    if let Some(p) = self.element_point(e) {
-                        painter.circle_filled(self.to_screen(p), 5.0, theme::ACCENT);
-                    }
-                }
-                Elem::Seg { .. } => {
-                    if let Some((a, b)) = self.seg_points(e) {
-                        painter.line_segment([self.to_screen(a), self.to_screen(b)], accent);
-                    }
-                }
-                Elem::Round { v } => {
-                    if let Some((c, r)) = self.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
-                        painter.circle_stroke(self.to_screen(c), r as f32 * self.view2d.scale, accent);
-                    }
-                }
-            };
-        };
         if let Some(e) = self.rules.hover_elem {
-            highlight(e);
+            self.highlight_element(painter, e, accent);
         }
         for e in &self.rules.picks {
-            highlight(*e);
+            self.highlight_element(painter, *e, accent);
         }
         if !self.rules.shown {
             return;
         }
-        let conflict = self.rules.conflict;
-        let dim_colour = if conflict { Color32::from_rgb(200, 50, 40) } else { Color32::from_rgb(28, 92, 196) };
         let lit_rule = self.rules.hover.or(self.rules.selected);
+        self.paint_rule_dimensions(painter, lit_rule);
+        // What the rule under the pointer or chosen in the list holds on to.
+        if let Some(rule) = lit_rule.and_then(|i| self.doc.constraints.get(i)) {
+            let lit = Stroke::new(2.5, theme::PICK);
+            for e in &rule.items {
+                self.highlight_element(painter, *e, lit);
+            }
+        }
+        self.paint_rule_chips(painter, lit_rule);
+        if let Some(i) = self.rules.hover {
+            let name = self.doc.constraints.get(i).map_or("", |c| c.kind.name());
+            if let Some((_, r)) = self.rule_chips().into_iter().find(|(n, _)| *n == i) {
+                let galley = painter.layout_no_wrap(name.to_string(), FontId::proportional(12.0), Color32::WHITE);
+                let tip = Rect::from_min_size(r.right_top() + vec2(4.0, -2.0), galley.size() + vec2(8.0, 4.0));
+                painter.rect_filled(tip, 3.0, theme::PANEL());
+                painter.galley(tip.min + vec2(4.0, 2.0), galley, Color32::WHITE);
+            }
+        }
+    }
+
+    /// Lights one thing a rule holds: a point as a dot, a line or a circle drawn over in `stroke`.
+    fn highlight_element(&self, painter: &egui::Painter, e: Elem, stroke: Stroke) {
+        match e {
+            Elem::Node { .. } | Elem::Centre { .. } => {
+                if let Some(p) = self.element_point(e) {
+                    painter.circle_filled(self.to_screen(p), 5.0, stroke.color);
+                }
+            }
+            Elem::Seg { .. } => {
+                if let Some((a, b)) = self.seg_points(e) {
+                    painter.line_segment([self.to_screen(a), self.to_screen(b)], stroke);
+                }
+            }
+            Elem::Round { v } => {
+                if let Some((c, r)) = self.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
+                    painter.circle_stroke(self.to_screen(c), r as f32 * self.view2d.scale, stroke);
+                }
+            }
+        }
+    }
+
+    /// The dimensions: their lines and their value on a small ground, red when the rules disagree.
+    fn paint_rule_dimensions(&self, painter: &egui::Painter, lit_rule: Option<usize>) {
+        let dim_colour = if self.rules.conflict { Color32::from_rgb(200, 50, 40) } else { Color32::from_rgb(28, 92, 196) };
         for (i, c) in self.doc.constraints.iter().enumerate() {
             if c.kind.has_value() {
                 if let Some(parts) = self.dim_parts(c) {
@@ -121,33 +144,14 @@ impl App {
                 }
             }
         }
-        // What the rule under the pointer or chosen in the list holds on to.
-        if let Some(rule) = lit_rule.and_then(|i| self.doc.constraints.get(i)) {
-            let lit = Stroke::new(2.5, theme::PICK);
-            for e in &rule.items {
-                match *e {
-                    Elem::Node { .. } | Elem::Centre { .. } => {
-                        if let Some(p) = self.element_point(*e) {
-                            painter.circle_filled(self.to_screen(p), 5.0, theme::PICK);
-                        }
-                    }
-                    Elem::Seg { .. } => {
-                        if let Some((a, b)) = self.seg_points(*e) {
-                            painter.line_segment([self.to_screen(a), self.to_screen(b)], lit);
-                        }
-                    }
-                    Elem::Round { v } => {
-                        if let Some((c, r)) = self.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
-                            painter.circle_stroke(self.to_screen(c), r as f32 * self.view2d.scale, lit);
-                        }
-                    }
-                }
-            }
-        }
+    }
+
+    /// The relations' badges, each with its picture.
+    fn paint_rule_chips(&self, painter: &egui::Painter, lit_rule: Option<usize>) {
         for (i, r) in self.rule_chips() {
             let Some(rule) = self.doc.constraints.get(i) else { continue };
             let on = lit_rule == Some(i);
-            let fill = if conflict {
+            let fill = if self.rules.conflict {
                 Color32::from_rgb(170, 46, 38)
             } else if on {
                 theme::PICK
@@ -156,15 +160,6 @@ impl App {
             };
             painter.rect_filled(r, 4.0, fill);
             icons::paint(painter, r.shrink(2.0), relation_icon(rule.kind), true);
-        }
-        if let Some(i) = self.rules.hover {
-            let name = self.doc.constraints.get(i).map_or("", |c| c.kind.name());
-            if let Some((_, r)) = self.rule_chips().into_iter().find(|(n, _)| *n == i) {
-                let galley = painter.layout_no_wrap(name.to_string(), FontId::proportional(12.0), Color32::WHITE);
-                let tip = Rect::from_min_size(r.right_top() + vec2(4.0, -2.0), galley.size() + vec2(8.0, 4.0));
-                painter.rect_filled(tip, 3.0, theme::PANEL());
-                painter.galley(tip.min + vec2(4.0, 2.0), galley, Color32::WHITE);
-            }
         }
     }
 }
