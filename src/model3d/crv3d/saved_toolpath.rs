@@ -44,6 +44,105 @@ struct Group {
     end: usize,
 }
 
+/// A project's toolpath stream: its groups of moves, where each toolpath's settings start (its
+/// `ToolpathType`), and which settings go with each group and whether they follow it.
+struct Stream<'a> {
+    d: &'a [u8],
+    groups: Vec<Group>,
+    heads: Vec<usize>,
+    owner: Vec<Option<usize>>,
+    follows: Vec<bool>,
+}
+
+impl<'a> Stream<'a> {
+    fn of(d: &'a [u8]) -> Stream<'a> {
+        let groups = find_groups(d);
+        let label: Vec<u8> = "ToolpathType".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+        let heads: Vec<usize> =
+            d.windows(label.len()).enumerate().filter(|(_, w)| *w == label.as_slice()).map(|(i, _)| i.saturating_sub(4)).collect();
+        let (owner, follows) = settings_owners(d, &groups, &heads);
+        Stream { d, groups, heads, owner, follows }
+    }
+
+    /// The settings of the group numbered `k`.
+    fn settings_of(&self, k: usize) -> Vec<(String, Setting)> {
+        let (d, groups, heads) = (self.d, &self.groups, &self.heads);
+        let g = &groups[k];
+        let next = groups.get(k + 1).map_or(d.len(), |n| n.start);
+        self.owner[k].map_or_else(Vec::new, |index| {
+            // Some settings, the name among them, come just ahead of the type.
+            if self.follows[k] {
+                return read_settings(&d[g.end..next]);
+            }
+            let head = heads[index];
+            let mut found = read_settings(&d[head..next.min(head + 40_000)]);
+            // Nearest first, and only back to where the toolpath before it ended.
+            let back = if k > 0 { groups[k - 1].end.min(head) } else { head.saturating_sub(40_000) };
+            let mut earlier = read_settings(&d[back.max(head.saturating_sub(40_000))..head]);
+            earlier.reverse();
+            found.extend(earlier);
+            found
+        })
+    }
+
+    /// The shapes the group numbered `k` was made from.
+    fn sources_of(&self, k: usize) -> Vec<[u8; 16]> {
+        let (groups, heads) = (&self.groups, &self.heads);
+        let g = &groups[k];
+        if g.sources.is_empty() && !self.follows[k] {
+            let back = if k > 0 { groups[k - 1].end } else { 0 };
+            self.owner[k].map_or_else(Vec::new, |index| sources_ahead_of(self.d, back.min(heads[index]), heads[index]))
+        } else {
+            g.sources.clone()
+        }
+    }
+
+    /// The toolpath that starts with the group numbered `k`, cut with `tool`: the `nth` of the stream.
+    fn toolpath(&self, k: usize, tool: Option<SavedTool>, nth: usize) -> SavedToolpath {
+        let g = &self.groups[k];
+        let settings = self.settings_of(k);
+        let find = |tail: &str| settings.iter().find(|(n, _)| n.ends_with(tail)).map(|(_, v)| v);
+        let number = |tail: &str| match find(tail) {
+            Some(Setting::Number(v)) => *v,
+            _ => 0.0,
+        };
+        let name = match find("ToolpathName") {
+            Some(Setting::Text(t)) => t.clone(),
+            _ => format!("Toolpath {nth}"),
+        };
+        let kind = match find("ToolpathType") {
+            Some(Setting::Text(t)) => t.clone(),
+            _ => String::new(),
+        };
+        let uses_dwell = !matches!(find("UseDwell"), Some(Setting::Flag(false)));
+        let notes = match find("ToolpathNotes") {
+            Some(Setting::Text(t)) => t.clone(),
+            _ => String::new(),
+        };
+        let home = g.stored.moves.first().map_or([0.0; 3], |m| m.0);
+        let (safe_z, plunge_gap) = read_heights(self.d, g.start, home).unwrap_or((5.0, 1.0));
+        let options = read_options(&settings, &kind);
+        SavedToolpath {
+            notes,
+            name,
+            kind,
+            options,
+            tool,
+            start_depth: number("StartDepth"),
+            cut_depth: number("CutDepth"),
+            allowance: own_allowance(&settings),
+            dwell: if uses_dwell { g.stored.dwell } else { 0.0 },
+            passes: listed_passes(&settings, number("CutDepth")),
+            sources: self.sources_of(k),
+            moves: g.stored.moves.clone(),
+            steps: g.stored.steps.clone(),
+            safe_z,
+            plunge_gap,
+            home,
+        }
+    }
+}
+
 /// Height, gap and home. They sit just before a group of moves, ahead of `at`,
 /// and the home position is the one the moves start from.
 fn read_heights(d: &[u8], at: usize, home: [f64; 3]) -> Option<(f64, f64)> {
@@ -109,12 +208,31 @@ fn find_groups(d: &[u8]) -> Vec<Group> {
 /// Every toolpath in a project's toolpath stream. Most are one group of moves with their
 /// settings after them. A pocket or V-carve has its settings first, then several groups.
 pub(super) fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
-    let groups = find_groups(d);
-    let label: Vec<u8> = "ToolpathType".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-    let heads: Vec<usize> =
-        d.windows(label.len()).enumerate().filter(|(_, w)| *w == label.as_slice()).map(|(i, _)| i.saturating_sub(4)).collect();
-    // Which settings go with each group. A group's own settings follow it directly. Settings
-    // with a tool between them and the group belong to the toolpath that starts there.
+    let stream = Stream::of(d);
+    let mut out: Vec<SavedToolpath> = Vec::new();
+    let mut seen: Vec<Option<usize>> = Vec::new();
+    let mut before = 0;
+    for (k, g) in stream.groups.iter().enumerate() {
+        let tool = read_tool(&d[before..g.start]);
+        before = g.end;
+        // Further groups of the same toolpath carry on from the one before.
+        if k > 0 && stream.owner[k].is_some() && seen.last() == Some(&stream.owner[k]) {
+            if let Some(last) = out.last_mut() {
+                carry_on(last, g);
+                continue;
+            }
+        }
+        seen.push(stream.owner[k]);
+        let nth = out.len() + 1;
+        out.push(stream.toolpath(k, tool, nth));
+    }
+    out
+}
+
+/// Which settings go with each group, and whether they follow it. A group's own settings
+/// follow it directly. Settings with a tool between them and the group belong to the toolpath
+/// that starts there.
+fn settings_owners(d: &[u8], groups: &[Group], heads: &[usize]) -> (Vec<Option<usize>>, Vec<bool>) {
     let mut owner: Vec<Option<usize>> = Vec::with_capacity(groups.len());
     let mut follows: Vec<bool> = Vec::with_capacity(groups.len());
     for (k, g) in groups.iter().enumerate() {
@@ -127,103 +245,43 @@ pub(super) fn read_toolpaths(d: &[u8]) -> Vec<SavedToolpath> {
         let earlier = heads.iter().rposition(|h| *h < g.start).filter(|i| !claimed(*i));
         owner.push(after.or(earlier));
     }
-    let mut out: Vec<SavedToolpath> = Vec::new();
-    let mut seen: Vec<Option<usize>> = Vec::new();
-    let mut before = 0;
-    for (k, g) in groups.iter().enumerate() {
-        let tool = read_tool(&d[before..g.start]);
-        before = g.end;
-        // Further groups of the same toolpath carry on from the one before.
-        if k > 0 && owner[k].is_some() && seen.last() == Some(&owner[k]) {
-            if let Some(last) = out.last_mut() {
-                let trim = |moves: &[([f64; 3], bool)]| moves[1..moves.len().saturating_sub(1).max(1)].to_vec();
-                last.moves.pop();
-                last.steps.pop();
-                last.moves.extend(trim(&g.stored.moves));
-                last.moves.extend(g.stored.moves.last().copied());
-                if g.stored.steps.len() > 1 {
-                    last.steps.extend_from_slice(&g.stored.steps[1..]);
-                }
-                last.sources.extend_from_slice(&g.sources);
-                last.dwell = last.dwell.max(g.stored.dwell);
-                continue;
-            }
-        }
-        seen.push(owner[k]);
-        let next = groups.get(k + 1).map_or(d.len(), |n| n.start);
-        let settings = owner[k].map_or_else(Vec::new, |index| {
-            // Some settings, the name among them, come just ahead of the type.
-            if follows[k] {
-                return read_settings(&d[g.end..next]);
-            }
-            let head = heads[index];
-            let mut found = read_settings(&d[head..next.min(head + 40_000)]);
-            // Nearest first, and only back to where the toolpath before it ended.
-            let back = if k > 0 { groups[k - 1].end.min(head) } else { head.saturating_sub(40_000) };
-            let mut earlier = read_settings(&d[back.max(head.saturating_sub(40_000))..head]);
-            earlier.reverse();
-            found.extend(earlier);
-            found
-        });
-        let find = |tail: &str| settings.iter().find(|(n, _)| n.ends_with(tail)).map(|(_, v)| v);
-        let number = |tail: &str| match find(tail) {
-            Some(Setting::Number(v)) => *v,
-            _ => 0.0,
-        };
-        let name = match find("ToolpathName") {
-            Some(Setting::Text(t)) => t.clone(),
-            _ => format!("Toolpath {}", out.len() + 1),
-        };
-        let kind = match find("ToolpathType") {
-            Some(Setting::Text(t)) => t.clone(),
-            _ => String::new(),
-        };
-        let uses_dwell = !matches!(find("UseDwell"), Some(Setting::Flag(false)));
-        let notes = match find("ToolpathNotes") {
-            Some(Setting::Text(t)) => t.clone(),
-            _ => String::new(),
-        };
-        let home = g.stored.moves.first().map_or([0.0; 3], |m| m.0);
-        let (safe_z, plunge_gap) = read_heights(d, g.start, home).unwrap_or((5.0, 1.0));
-        let options = read_options(&settings, &kind);
-        out.push(SavedToolpath {
-            notes,
-            name,
-            kind,
-            options,
-            tool,
-            start_depth: number("StartDepth"),
-            cut_depth: number("CutDepth"),
-            // The last pass has an allowance of its own, written first.
-            allowance: settings
-                .iter()
-                .find_map(|(n, v)| match v {
-                    Setting::Number(a) if n.ends_with("Allowance") && !n.starts_with("lpa") && !n.contains("Raster") => Some(*a),
-                    _ => None,
-                })
-                .unwrap_or(0.0),
-            dwell: if uses_dwell { g.stored.dwell } else { 0.0 },
-            passes: settings
-                .iter()
-                .find_map(|(_, v)| match v {
-                    Setting::Text(t) => pass_list(t, number("CutDepth")),
-                    _ => None,
-                })
-                .unwrap_or_default(),
-            sources: if g.sources.is_empty() && !follows[k] {
-                let back = if k > 0 { groups[k - 1].end } else { 0 };
-                owner[k].map_or_else(Vec::new, |index| sources_ahead_of(d, back.min(heads[index]), heads[index]))
-            } else {
-                g.sources.clone()
-            },
-            moves: g.stored.moves.clone(),
-            steps: g.stored.steps.clone(),
-            safe_z,
-            plunge_gap,
-            home,
-        });
+    (owner, follows)
+}
+
+/// A further group of the same toolpath carries on from the one before.
+fn carry_on(last: &mut SavedToolpath, g: &Group) {
+    let trim = |moves: &[([f64; 3], bool)]| moves[1..moves.len().saturating_sub(1).max(1)].to_vec();
+    last.moves.pop();
+    last.steps.pop();
+    last.moves.extend(trim(&g.stored.moves));
+    last.moves.extend(g.stored.moves.last().copied());
+    if g.stored.steps.len() > 1 {
+        last.steps.extend_from_slice(&g.stored.steps[1..]);
     }
-    out
+    last.sources.extend_from_slice(&g.sources);
+    last.dwell = last.dwell.max(g.stored.dwell);
+}
+
+/// A toolpath's own allowance. The last pass has an allowance of its own, written first.
+fn own_allowance(settings: &[(String, Setting)]) -> f64 {
+    settings
+        .iter()
+        .find_map(|(n, v)| match v {
+            Setting::Number(a) if n.ends_with("Allowance") && !n.starts_with("lpa") && !n.contains("Raster") => Some(*a),
+            _ => None,
+        })
+        .unwrap_or(0.0)
+}
+
+/// The depth of each pass, when the settings list them down to the depth `cut`.
+fn listed_passes(settings: &[(String, Setting)], cut: f64) -> Vec<f64> {
+    settings
+        .iter()
+        .find_map(|(_, v)| match v {
+            Setting::Text(t) => pass_list(t, cut),
+            _ => None,
+        })
+        .unwrap_or_default()
 }
 
 /// Reads a list of pass depths such as "3.45;6.9;10.35;13.8;". Only one that goes down in steps

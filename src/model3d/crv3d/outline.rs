@@ -6,6 +6,15 @@ use crate::geom::{bow_points, Path, P};
 /// An outline, where it ends in the file, and where each of its pieces starts and ends.
 type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
 
+/// The head of one piece of an outline: its kind (0 a line, 1 an arc, 2 a curve), the flag older
+/// files tell lines from arcs by, and its two ends.
+struct PieceHead {
+    kind: u8,
+    flag: u32,
+    a: P,
+    b: P,
+}
+
 /// How many steps a cubic curve is drawn in: more the more it bends, and enough that each strays
 /// no more than `sag` from the curve (`geom::arc_sag` of the job's unit; steps of 1/n stray at most 3/4 × the larger second
 /// difference of its points / n²; on the foot supports a 110 mm gentle side in the old 64 steps
@@ -58,66 +67,16 @@ pub(super) fn outline_spans_at(d: &[u8], at: usize) -> Option<OutlineSpans> {
     let mut q = at + 30;
     let mut pts: Vec<P> = Vec::new();
     let mut spans: Vec<(usize, usize)> = Vec::new();
-    let point = |q: usize| -> Option<P> {
-        let (x, y) = (f64_at(d, q)?, f64_at(d, q + 8)?);
-        (x.is_finite() && y.is_finite() && x.abs() < 1e8 && y.abs() < 1e8).then_some([x, y])
-    };
     for _ in 0..count {
-        // Older files name each piece by its class, newer ones by one byte.
-        let kind = if version >= 5 {
-            q += 1;
-            *d.get(q - 1)?
-        } else {
-            let tag = u16_at(d, q)?;
-            q += if tag == 0xFFFF { 6 + u16_at(d, q + 4)? as usize } else { 2 };
-            2
-        };
-        if u32_at(d, q)? != 2 {
-            return None;
-        }
-        let flag = u32_at(d, q + 4)?;
-        let (a, b) = (point(q + 8)?, point(q + 32)?);
-        q += 56;
-        if u32_at(d, q)? != 1 {
-            return None;
-        }
-        q += 4;
+        let (piece, after) = piece_head(d, q, version)?;
         match pts.last() {
-            None => pts.push(a),
-            Some(l) if (l[0] - a[0]).hypot(l[1] - a[1]) > 0.05 => return None,
+            None => pts.push(piece.a),
+            Some(l) if (l[0] - piece.a[0]).hypot(l[1] - piece.a[1]) > 0.05 => return None,
             _ => {}
         }
         let first = pts.len() - 1;
-        // Old files say straight or curved by the flag instead.
-        let arc = if version >= 5 { kind == 1 } else { flag == 0 };
-        match (kind, arc) {
-            (_, true) => {
-                let bulge = f64_at(d, q)?;
-                q += 8;
-                if !bulge.is_finite() {
-                    return None;
-                }
-                // A project of this kind opens as a job in millimetres.
-                pts.extend(bow_points(a, b, bulge, crate::geom::ARC_SAG_MM));
-            }
-            (2, false) if version >= 5 => {
-                let (c1, c2) = (point(q)?, point(q + 16)?);
-                q += 32;
-                let steps = bezier_steps(a, c1, c2, b, crate::geom::ARC_SAG_MM);
-                for i in 1..steps {
-                    let t = i as f64 / steps as f64;
-                    let u = 1.0 - t;
-                    let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
-                    pts.push([
-                        w[0] * a[0] + w[1] * c1[0] + w[2] * c2[0] + w[3] * b[0],
-                        w[0] * a[1] + w[1] * c1[1] + w[2] * c2[1] + w[3] * b[1],
-                    ]);
-                }
-            }
-            (0, false) | (2, false) => {}
-            _ => return None,
-        }
-        pts.push(b);
+        q = piece_points(d, after, version, &piece, &mut pts)?;
+        pts.push(piece.b);
         spans.push((first, pts.len() - 1));
     }
     let meets = (pts[0][0] - pts[pts.len() - 1][0]).hypot(pts[0][1] - pts[pts.len() - 1][1]) < 1e-3;
@@ -126,6 +85,72 @@ pub(super) fn outline_spans_at(d: &[u8], at: usize) -> Option<OutlineSpans> {
         return Some((Path::closed(pts), q, spans));
     }
     Some((Path::open(pts), q, spans))
+}
+
+/// A point written at `q` as two numbers, when they can be a place on a job.
+fn point_at(d: &[u8], q: usize) -> Option<P> {
+    let (x, y) = (f64_at(d, q)?, f64_at(d, q + 8)?);
+    (x.is_finite() && y.is_finite() && x.abs() < 1e8 && y.abs() < 1e8).then_some([x, y])
+}
+
+/// The head of the piece of an outline written at `q`, and where the piece's own data starts.
+fn piece_head(d: &[u8], mut q: usize, version: u32) -> Option<(PieceHead, usize)> {
+    // Older files name each piece by its class, newer ones by one byte.
+    let kind = if version >= 5 {
+        q += 1;
+        *d.get(q - 1)?
+    } else {
+        let tag = u16_at(d, q)?;
+        q += if tag == 0xFFFF { 6 + u16_at(d, q + 4)? as usize } else { 2 };
+        2
+    };
+    if u32_at(d, q)? != 2 {
+        return None;
+    }
+    let flag = u32_at(d, q + 4)?;
+    let (a, b) = (point_at(d, q + 8)?, point_at(d, q + 32)?);
+    q += 56;
+    if u32_at(d, q)? != 1 {
+        return None;
+    }
+    q += 4;
+    Some((PieceHead { kind, flag, a, b }, q))
+}
+
+/// The points of a piece between its two ends, read from its own data at `q` and put after
+/// `pts`: none for a line, those of an arc or of a curve. Gives where the piece ends.
+fn piece_points(d: &[u8], mut q: usize, version: u32, piece: &PieceHead, pts: &mut Vec<P>) -> Option<usize> {
+    let (a, b) = (piece.a, piece.b);
+    // Old files say straight or curved by the flag instead.
+    let arc = if version >= 5 { piece.kind == 1 } else { piece.flag == 0 };
+    match (piece.kind, arc) {
+        (_, true) => {
+            let bulge = f64_at(d, q)?;
+            q += 8;
+            if !bulge.is_finite() {
+                return None;
+            }
+            // A project of this kind opens as a job in millimetres.
+            pts.extend(bow_points(a, b, bulge, crate::geom::ARC_SAG_MM));
+        }
+        (2, false) if version >= 5 => {
+            let (c1, c2) = (point_at(d, q)?, point_at(d, q + 16)?);
+            q += 32;
+            let steps = bezier_steps(a, c1, c2, b, crate::geom::ARC_SAG_MM);
+            for i in 1..steps {
+                let t = i as f64 / steps as f64;
+                let u = 1.0 - t;
+                let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+                pts.push([
+                    w[0] * a[0] + w[1] * c1[0] + w[2] * c2[0] + w[3] * b[0],
+                    w[0] * a[1] + w[1] * c1[1] + w[2] * c2[1] + w[3] * b[1],
+                ]);
+            }
+        }
+        (0, false) | (2, false) => {}
+        _ => return None,
+    }
+    Some(q)
 }
 
 /// The tabs put on a shape, read after its outline: the outline ends at `end`, then come a mark
