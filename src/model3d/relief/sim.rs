@@ -8,6 +8,20 @@ const THROUGH: f32 = 1e-4;
 /// How far, in cells, the slope standing for a wall can reach.
 const WALL_CELLS: usize = 3;
 
+/// What one move's stamps of the tool on the grid share, worked out once for the move.
+struct Stamp {
+    /// The grid's spacing, in job units, and the same as the cutter keeps it.
+    cell: f64,
+    cell32: f32,
+    /// The underside of the material: nothing is cut below it.
+    floor: f32,
+    /// How far from its centre the tool marks the grid, and that squared.
+    outer: f64,
+    outer2: f32,
+    /// The toolpath the cells it lowers are put down to.
+    tag: u8,
+}
+
 /// The material surface while carving: 0 at the top, negative where cut.
 #[derive(Clone, Debug)]
 pub struct Sim {
@@ -33,21 +47,17 @@ impl Sim {
     /// Cuts along a straight move and records which toolpath touched each cell.
     pub fn cut_move(&mut self, cutter: &Cutter, tags: &mut [u8], a: [f64; 3], b: [f64; 3], tag: u8) {
         if a[2] < 0.0 || b[2] < 0.0 {
-            let tool = match self.tools.iter().rposition(|t| t.made_from == cutter.made_from) {
-                Some(i) => i,
-                None => {
-                    self.tools.push(cutter.clone());
-                    self.tools.len() - 1
-                }
-            };
-            self.moves.push(CutMove { a: a.map(|v| v as f32), b: b.map(|v| v as f32), tool: tool as u16 });
+            self.keep_move(cutter, a, b);
         }
-        let g = &mut self.grid;
-        let cell = g.cell;
-        let floor = -self.thickness;
-        let outer = cutter.outer() as f64;
-        let outer2 = cutter.outer() * cutter.outer();
-        let cell32 = cutter.cell;
+        let cell = self.grid.cell;
+        let stamp = Stamp {
+            cell,
+            floor: -self.thickness,
+            outer: cutter.outer() as f64,
+            outer2: cutter.outer() * cutter.outer(),
+            cell32: cutter.cell,
+            tag,
+        };
         let len = (b[0] - a[0]).hypot(b[1] - a[1]);
         // Under a cell at a time: the small scallops between stops are far finer than the grid.
         let steps = ((len / (cell * 0.75)).ceil() as usize).max(1);
@@ -64,42 +74,60 @@ impl Sim {
             if z >= 0.0 {
                 continue;
             }
-            let z = z as f32;
-            let lowest = z.max(floor);
-            let range = |v: f64, n: usize| {
-                let from = ((v - outer) / cell).ceil().max(0.0) as usize;
-                let to = ((v + outer) / cell).floor();
-                (from, if to < 0.0 { None } else { Some((to as usize).min(n - 1)) })
-            };
-            let ((x0, x1), (y0, y1)) = (range(x, g.nx), range(y, g.ny));
-            let (Some(x1), Some(y1)) = (x1, y1) else { continue };
-            // Where the tool is, in cells; distances stay small and exact enough for 32 bits.
-            let (fx, fy) = ((x / cell) as f32, (y / cell) as f32);
-            for iy in y0..=y1 {
-                let dy = (iy as f32 - fy) * cell32;
-                for ix in x0..=x1 {
-                    let at = iy * g.nx + ix;
-                    // Already as low as this tool can go: the common case, and the quickest.
-                    if g.data[at] <= lowest {
-                        continue;
-                    }
-                    let dx = (ix as f32 - fx) * cell32;
-                    let r2 = dx * dx + dy * dy;
-                    if r2 > outer2 {
-                        continue;
-                    }
-                    let (wanted, wall) = cutter.height(r2.sqrt(), z);
-                    let wanted = wanted.max(floor);
-                    // A wall can pass here without lowering this cell, beside a level almost as deep.
-                    if wall == WALL && cutter.flat {
-                        self.walls[at] = WALL;
-                    }
-                    if wanted < g.data[at] {
-                        g.data[at] = wanted;
-                        self.walls[at] = wall;
-                        if let Some(t) = tags.get_mut(at) {
-                            *t = tag;
-                        }
+            self.stamp_at(cutter, &stamp, tags, [x, y], z as f32);
+        }
+    }
+
+    /// Keeps a cutting move, with its tool, for the walls to be worked out from exactly.
+    fn keep_move(&mut self, cutter: &Cutter, a: [f64; 3], b: [f64; 3]) {
+        let tool = match self.tools.iter().rposition(|t| t.made_from == cutter.made_from) {
+            Some(i) => i,
+            None => {
+                self.tools.push(cutter.clone());
+                self.tools.len() - 1
+            }
+        };
+        self.moves.push(CutMove { a: a.map(|v| v as f32), b: b.map(|v| v as f32), tool: tool as u16 });
+    }
+
+    /// Lowers the cells under the tool standing at `(x, y)` with its tip at `z`.
+    fn stamp_at(&mut self, cutter: &Cutter, stamp: &Stamp, tags: &mut [u8], [x, y]: [f64; 2], z: f32) {
+        let g = &mut self.grid;
+        let (cell, floor, outer) = (stamp.cell, stamp.floor, stamp.outer);
+        let lowest = z.max(floor);
+        let range = |v: f64, n: usize| {
+            let from = ((v - outer) / cell).ceil().max(0.0) as usize;
+            let to = ((v + outer) / cell).floor();
+            (from, if to < 0.0 { None } else { Some((to as usize).min(n - 1)) })
+        };
+        let ((x0, x1), (y0, y1)) = (range(x, g.nx), range(y, g.ny));
+        let (Some(x1), Some(y1)) = (x1, y1) else { return };
+        // Where the tool is, in cells; distances stay small and exact enough for 32 bits.
+        let (fx, fy) = ((x / cell) as f32, (y / cell) as f32);
+        for iy in y0..=y1 {
+            let dy = (iy as f32 - fy) * stamp.cell32;
+            for ix in x0..=x1 {
+                let at = iy * g.nx + ix;
+                // Already as low as this tool can go: the common case, and the quickest.
+                if g.data[at] <= lowest {
+                    continue;
+                }
+                let dx = (ix as f32 - fx) * stamp.cell32;
+                let r2 = dx * dx + dy * dy;
+                if r2 > stamp.outer2 {
+                    continue;
+                }
+                let (wanted, wall) = cutter.height(r2.sqrt(), z);
+                let wanted = wanted.max(floor);
+                // A wall can pass here without lowering this cell, beside a level almost as deep.
+                if wall == WALL && cutter.flat {
+                    self.walls[at] = WALL;
+                }
+                if wanted < g.data[at] {
+                    g.data[at] = wanted;
+                    self.walls[at] = wall;
+                    if let Some(t) = tags.get_mut(at) {
+                        *t = stamp.tag;
                     }
                 }
             }
