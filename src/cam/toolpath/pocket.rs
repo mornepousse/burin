@@ -466,6 +466,8 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
     let cut_from = e.moves.len();
     let mut spots: Option<Vec<P>> = None;
     let mut adaptive: Option<Vec<(Vec<P>, bool)>> = None;
+    // With ramping on, where an adaptive pocket's first cut comes down and how wide a helix fits there.
+    let entry = (op.adaptive && op.ramp && !op.rest_only).then(|| adaptive_helix(&field, &op.paths, op.tool.dia / 2.0, radius));
     for z in &zs {
         let depth_from = e.moves.len();
         if op.rest_only {
@@ -488,12 +490,12 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
                 cut_spots(e, rest, *z, &field, radius);
             }
         } else if op.adaptive {
-            let helix = if op.ramp { adaptive_helix(&field, op.tool.dia / 2.0, radius) } else { 0.0 };
-            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, op.tool.dia / 2.0, radius, step, op.climb, helix));
+            let helix = entry.map_or(0.0, |(_, r)| r);
+            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, op.tool.dia / 2.0, radius, step, op.climb, entry));
             for (k, (pts, stay_down)) in paths.iter().enumerate() {
                 let Some(first) = pts.first() else { continue };
                 if k == 0 && helix > field.cell {
-                    // With ramping on, the first cut comes down in a helix rather than straight.
+                    // The first cut then comes down in that helix rather than straight.
                     helix_down(e, op, *first, helix, previous, *z);
                 } else if *stay_down && k > 0 && (e.last()[2] - *z).abs() < crate::geom::SAME {
                     e.join(first[0], first[1], *z);
@@ -1025,10 +1027,63 @@ pub(super) fn leftovers(field: &Field, tool: f64, centre_at: f64, allowance: f64
 /// the pocket is too tight round its deepest point. Burin's choice.
 pub const ADAPTIVE_HELIX_SHARE: f64 = 0.5;
 
-pub(super) fn adaptive_helix(field: &Field, tool: f64, centre_at: f64) -> f64 {
-    // The deepest point: the most room, and where the adaptive paths start.
-    let deepest = field.d.iter().copied().fold(0.0f32, f32::max) as f64;
-    (tool * ADAPTIVE_HELIX_SHARE).min(deepest - centre_at).max(0.0)
+/// The middle and the radius of the helix an adaptive pocket comes down in. The middle is where
+/// the adaptive paths start, the deepest point of their grid, when the whole helix fits round it.
+/// When it doesn't, the middle moves to where there is more room, as far as it needs to (in a
+/// slot, onto the slot's middle line), and the helix is as small as the room left there. The room
+/// is measured on the shapes themselves, so that the cutter's middle stays `centre_at` from every
+/// wall and island all the way round. A radius of nothing when no helix fits.
+pub(super) fn adaptive_helix(field: &Field, shapes: &[Path], tool: f64, centre_at: f64) -> (P, f64) {
+    let walls: Vec<&Path> = shapes.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+    // How far the nearest wall is; less than nothing outside the pocket.
+    let room = |q: P| -> f64 {
+        if !inside_even_odd(walls.iter().copied(), q) {
+            return -1.0;
+        }
+        walls.iter().map(|p| distance_to_path(q, p)).fold(f64::MAX, f64::min)
+    };
+    let wanted = tool * ADAPTIVE_HELIX_SHARE;
+    let (cell, nx, ny) = Stock::grid(field, tool);
+    let mut p = deepest_on(field, cell, nx, ny);
+    let mut d = room(p);
+    // Each stride is shorter than the cutter's radius, the least there is to a wall from where
+    // the cutter may be: the middle can't step over a wall into another part of the pocket.
+    let mut stride = field.cell.min(centre_at / 2.0);
+    let finest = stride * 1e-4;
+    let mut tries = 0;
+    while d < centre_at + wanted && stride > finest && tries < 10_000 {
+        tries += 1;
+        let moved = (0..8)
+            .map(|k| {
+                let a = std::f64::consts::TAU * k as f64 / 8.0;
+                let q = [p[0] + stride * a.cos(), p[1] + stride * a.sin()];
+                (q, room(q))
+            })
+            .filter(|(_, dq)| *dq > d)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match moved {
+            Some((q, dq)) => (p, d) = (q, dq),
+            None => stride *= 0.5,
+        }
+    }
+    (p, wanted.min(d - centre_at).max(0.0))
+}
+
+/// Where the pocket is deepest, among the points of a grid of `nx` by `ny` cells of size `cell`
+/// laid over the field from its corner.
+fn deepest_on(field: &Field, cell: f64, nx: usize, ny: usize) -> P {
+    let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
+    for iy in 0..ny {
+        for ix in 0..nx {
+            let p = [field.x0 + ix as f64 * cell, field.y0 + iy as f64 * cell];
+            let f = field.sample(p[0], p[1]);
+            if f > best {
+                best = f;
+                start = p;
+            }
+        }
+    }
+    start
 }
 
 /// Comes down round a circle from `from` to `z`, over the ramp's length (once round when it has
@@ -1062,8 +1117,16 @@ pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
 /// path, keeping the material on its right for climb cutting (left for conventional). When
 /// nothing is left within reach it goes on to the nearest place where material starts. Returns
 /// the paths in order, each with whether the way to it from the end of the one before stays in
-/// cleared ground.
-pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64, climb: bool, helix: f64) -> Vec<(Vec<P>, bool)> {
+/// cleared ground. `entry` is the middle and the radius of the helix the first cut comes down in
+/// (`adaptive_helix`); with none the first cut starts where the grid is deepest.
+pub(super) fn adaptive_paths(
+    field: &Field,
+    tool: f64,
+    centre_at: f64,
+    load: f64,
+    climb: bool,
+    entry: Option<(P, f64)>,
+) -> Vec<(Vec<P>, bool)> {
     let Some(mut stock) = Stock::new(field, tool, centre_at) else { return Vec::new() };
     let cell = stock.cell;
     let step = (tool / 4.0).max(cell);
@@ -1072,11 +1135,11 @@ pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64
     let side = if climb { -1.0 } else { 1.0 };
     let mut out: Vec<(Vec<P>, bool)> = Vec::new();
     // Start where the pocket is deepest: the most room around the first cut.
-    let mut p = stock.deepest();
+    let mut p = entry.map_or_else(|| stock.deepest(), |(middle, _)| middle);
     let mut heading = 0.0f64;
     stock.clear(p);
     // A helix down has already cleared the ring round the start.
-    if helix > 0.0 {
+    if let Some((_, helix)) = entry.filter(|(_, helix)| *helix > 0.0) {
         stock.clear_circle(p, helix);
     }
     let mut path = vec![p];
@@ -1159,12 +1222,7 @@ impl<'a> Stock<'a> {
     /// The material at the start: whatever a centre the cutter may reach can touch. None when
     /// the cutter can go nowhere.
     fn new(field: &'a Field, tool: f64, centre_at: f64) -> Option<Self> {
-        let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
-        let mut cell = field.cell.max(tool / 6.0);
-        while (width / cell) * (height / cell) > 3.0e6 {
-            cell *= 1.25;
-        }
-        let (nx, ny) = ((width / cell) as usize + 1, (height / cell) as usize + 1);
+        let (cell, nx, ny) = Self::grid(field, tool);
         let mut stock = Self { field, centre_at, cell, nx, ny, disc: Vec::new(), material: Vec::new(), left: 0 };
         // Material: whatever a centre the cutter may reach can touch.
         let reach: Vec<bool> = (0..nx * ny).map(|i| stock.allowed(stock.at(i % nx, i / nx))).collect();
@@ -1180,6 +1238,16 @@ impl<'a> Stock<'a> {
             (-c..=c).flat_map(|y| (-c..=c).map(move |x| (x, y))).filter(|(x, y)| ((x * x + y * y) as f64) <= r_cells * r_cells).collect()
         };
         Some(stock)
+    }
+
+    /// The grid the material is kept on: the size of its cells and how many there are each way.
+    fn grid(field: &Field, tool: f64) -> (f64, usize, usize) {
+        let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
+        let mut cell = field.cell.max(tool / 6.0);
+        while (width / cell) * (height / cell) > 3.0e6 {
+            cell *= 1.25;
+        }
+        (cell, (width / cell) as usize + 1, (height / cell) as usize + 1)
     }
 
     fn at(&self, ix: usize, iy: usize) -> P {
@@ -1240,18 +1308,7 @@ impl<'a> Stock<'a> {
 
     /// Where the pocket is deepest, among the grid's points.
     fn deepest(&self) -> P {
-        let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
-        for iy in 0..self.ny {
-            for ix in 0..self.nx {
-                let p = self.at(ix, iy);
-                let f = self.field.sample(p[0], p[1]);
-                if f > best {
-                    best = f;
-                    start = p;
-                }
-            }
-        }
-        start
+        deepest_on(self.field, self.cell, self.nx, self.ny)
     }
 
     /// The next step from `p`: turning from the cleared side towards the material until the

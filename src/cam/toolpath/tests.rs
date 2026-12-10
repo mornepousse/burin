@@ -4043,7 +4043,7 @@ fn an_adaptive_pocket_on_a_very_fine_field_works_on_a_coarser_grid() {
     let field = Field::build(&square, 1.0, 1800).unwrap();
     assert!(field.nx * field.ny > 3_000_000, "{} cells", field.nx * field.ny);
     let tool = 0.01;
-    let paths = adaptive_paths(&field, tool, tool, 0.008, true, 0.0);
+    let paths = adaptive_paths(&field, tool, tool, 0.008, true, None);
     let pts = &paths[0].0;
     assert!(pts.len() > 10, "{}", pts.len());
     for w in pts.windows(2) {
@@ -4058,7 +4058,7 @@ fn an_adaptive_pocket_on_a_very_fine_field_works_on_a_coarser_grid() {
 fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2, 0.0))]);
     o.adaptive = true;
-    assert!(adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, 0.0).is_empty());
+    assert!(adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, None).is_empty());
     assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
     // With an allowance that leaves no room either.
     o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))];
@@ -4072,7 +4072,7 @@ fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
 fn an_adaptive_pocket_with_nothing_left_after_the_plunge_stops_there() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(circle([5.0, 5.0], 0.135))]);
     o.adaptive = true;
-    let paths = adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, 0.0);
+    let paths = adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, None);
     assert_eq!(paths.iter().map(|p| p.0.len()).collect::<Vec<_>>(), vec![1], "one place to come down at");
     assert!((paths[0].0[0][0] - 5.0).hypot(paths[0].0[0][1] - 5.0) <= 0.01 + 1e-9);
     let moves = safe(&o);
@@ -4094,7 +4094,7 @@ fn an_adaptive_pocket_lifts_to_go_round_an_island_and_carries_on() {
     let mut o = op(OpKind::Pocket, shapes);
     (o.adaptive, o.tool.pass_depth, o.cut_depth) = (true, 10.0, 0.25);
     let field = pocket_field(&o);
-    let paths = adaptive_paths(&field, 0.125, 0.125, step_of(&o), o.climb, 0.0);
+    let paths = adaptive_paths(&field, 0.125, 0.125, step_of(&o), o.climb, None);
     let lifted: Vec<&Vec<P>> = paths.iter().skip(1).filter(|(_, stay_down)| !stay_down).map(|(pts, _)| pts).collect();
     assert!(!lifted.is_empty(), "some stretch is reached by lifting");
     assert!(
@@ -4124,8 +4124,8 @@ fn an_adaptive_pocket_comes_down_in_a_smaller_helix_where_it_is_tight() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))]);
     (o.adaptive, o.ramp, o.tool.pass_depth, o.cut_depth) = (true, true, 10.0, 0.25);
     // 0.15 from each wall at the most, the cutter's middle 0.125 from them: 0.025 of room.
-    let helix = adaptive_helix(&pocket_field(&o), 0.125, 0.125);
-    assert!(helix > 0.015 && helix <= 0.025 + 1e-9, "{helix}");
+    let (middle, helix) = adaptive_helix(&pocket_field(&o), &o.paths, 0.125, 0.125);
+    assert!((helix - 0.025).abs() < 1e-6 && (middle[1] - 5.0).abs() < 1e-6, "{helix} round {middle:?}");
     let moves = safe(&o);
     let down: Vec<[f64; 3]> = cuts(&moves).into_iter().take_while(|p| p[2] > -0.25 + 1e-9).collect();
     assert!(down.len() >= 12, "down round a helix: {} moves", down.len());
@@ -4137,20 +4137,189 @@ fn an_adaptive_pocket_comes_down_in_a_smaller_helix_where_it_is_tight() {
     assert!((hi - lo - 2.0 * helix).abs() < 1e-3, "a circle of that radius: {} across", hi - lo);
     // A slot just the tool's width: no helix, a plunge.
     o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2505, 0.0))];
-    assert!(adaptive_helix(&pocket_field(&o), 0.125, 0.125) < pocket_field(&o).cell);
+    assert!(adaptive_helix(&pocket_field(&o), &o.paths, 0.125, 0.125).1 < pocket_field(&o).cell);
     let moves = safe(&o);
     assert_eq!(plunges(&moves), 1, "straight down, once");
 }
 
 /// The helix down must leave the cutter clear of the walls like every other cut.
 #[test]
-#[ignore = "shows a bug: in a tight slot the helix down is centred on a grid point off the slot's middle and cuts into the wall"]
 fn an_adaptive_pocket_helix_stays_clear_of_the_walls() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))]);
     (o.adaptive, o.ramp, o.tool.pass_depth, o.cut_depth) = (true, true, 10.0, 0.25);
     for p in cuts(&safe(&o)).iter().filter(|p| p[2] < 0.0) {
         assert!((p[1] - 5.0).abs() <= 0.025 + 1e-3 && (p[0] - 5.0).abs() <= 1.375 + 1e-3, "{p:?} is nearer a wall than the tool's radius");
     }
+}
+
+/// How far a cut in the material comes short of keeping the tool's middle `clear` from every wall
+/// and island of `shapes`, at its worst place: measured on the shapes themselves, all along the
+/// move. Nothing for a fast move and for a cut above the material.
+fn wall_shortfall(a: [f64; 3], b: &Move, shapes: &[Path], clear: f64) -> f64 {
+    if b.rapid || a[2].min(b.p[2]) > -1e-9 {
+        return 0.0;
+    }
+    let room = |q: P| {
+        let d = shapes.iter().filter(|s| s.closed).map(|s| distance_to_path(q, s)).fold(f64::MAX, f64::min);
+        if crate::geom::inside_even_odd(shapes, q) {
+            d
+        } else {
+            -d
+        }
+    };
+    let n = (((b.p[0] - a[0]).hypot(b.p[1] - a[1]) / (clear / 64.0)).ceil() as usize).clamp(1, 4000);
+    (0..=n)
+        .map(|k| {
+            let t = k as f64 / n as f64;
+            clear - room([a[0] + (b.p[0] - a[0]) * t, a[1] + (b.p[1] - a[1]) * t])
+        })
+        .fold(0.0, f64::max)
+}
+
+/// What an adaptive pocket coming down in a helix does wrong, in words; nothing when it is safe
+/// to run and keeps off its walls and islands:
+/// - everything `faults` looks for;
+/// - the helix is the widest that fits where it is, measured on the shapes themselves, and the
+///   toolpath comes down in it at every depth, or straight down when none fits (and in a slot so
+///   tight that no point of the adaptive grid is in reach, which only the pass round the wall cuts);
+/// - every cut of the helix leaves the tool's middle its radius and the allowance from every wall;
+/// - every other cut going down does, within the toolpath's tolerance;
+/// - every other cut does within a hundredth of the tool's radius (see
+///   `an_adaptive_step_does_not_cut_across_the_corner_of_an_island`).
+fn helix_faults(o: &Op) -> Vec<String> {
+    let (d, clear) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance);
+    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let field = pocket_field(o);
+    let (middle, r) = adaptive_helix(&field, &o.paths, d / 2.0, clear);
+    let room = o.paths.iter().map(|s| distance_to_path(middle, s)).fold(f64::MAX, f64::min) - clear;
+    if !crate::geom::inside_even_odd(&o.paths, middle) || r > room.max(0.0) + 1e-12 || r < room.min(d / 4.0) - 1e-12 {
+        out.push(format!("a helix of {r} round {middle:?}, where there is room for one of {room}"));
+    }
+    let in_helix = |p: [f64; 3]| (p[0] - middle[0]).hypot(p[1] - middle[1]) <= r + 1e-9;
+    let mut round = 0;
+    for (i, w) in moves.windows(2).enumerate() {
+        let (a, b) = (w[0].p, &w[1]);
+        let down = b.p[2] < a[2] - 1e-9;
+        let (limit, what) = match (in_helix(a) && in_helix(b.p), down) {
+            (true, _) => (1e-9, "in the helix"),
+            (_, true) => (toolpath_tolerance(o), "going down"),
+            _ => (d / 200.0, "at depth"),
+        };
+        round += usize::from(!b.rapid && down && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9);
+        let short = wall_shortfall(a, b, &o.paths, clear);
+        if short > limit {
+            out.push(format!("move {}: the cut {what} from {a:?} to {:?} is {short} nearer a wall than it may be", i + 1, b.p));
+        }
+    }
+    let depths = depths(o).len();
+    let helix = r > field.cell && !adaptive_paths(&field, d / 2.0, clear, step_of(o), o.climb, Some((middle, r))).is_empty();
+    if helix && round < 12 * depths {
+        out.push(format!("{round} moves down round a helix of {r}, at {depths} depths"));
+    }
+    if !helix && (round > 0 || plunges(&moves) < depths) {
+        out.push(format!("no helix, yet {round} moves go down sideways and {} straight", plunges(&moves)));
+    }
+    out
+}
+
+/// An adaptive pocket of these shapes coming down in a helix, in inches or in millimetres. The
+/// shapes are given for a tool 1 across; `leave` is the allowance, as a share of the tool's size.
+fn helix_pocket(metric: bool, leave: f64, shapes: &[Vec<P>]) -> Op {
+    let t = tool_near(ToolKind::EndMill, if metric { 6.0 } else { 0.25 }, metric);
+    let d = t.dia;
+    let sized = shapes.iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
+    let mut o = blank_op(OpKind::Pocket, "t".into(), t, d, sized);
+    (o.adaptive, o.ramp, o.tool.pass_depth, o.allowance) = (true, true, d / 2.0, leave * d);
+    o
+}
+
+/// A slot 12 long and `wide` across, level, with a nick `nick` deep under one end that the tool
+/// can't enter. The grid of a pocket starts from the lowest point of its shapes, so the nick
+/// moves the slot against the grid: a twelfth of the tool's size is one cell of the adaptive grid.
+fn nicked_slot(wide: f64, nick: f64) -> Vec<P> {
+    let (x0, x1, y0, y1) = (14.0, 26.0, 20.0 - wide / 2.0, 20.0 + wide / 2.0);
+    if nick <= 0.0 {
+        return vec![[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    }
+    vec![[x0, y0], [x0 + 1.0, y0], [x0 + 1.0, y0 - nick], [x0 + 1.3, y0 - nick], [x0 + 1.3, y0], [x1, y0], [x1, y1], [x0, y1]]
+}
+
+/// The same slot with no nick, turned about its middle.
+fn turned_slot(wide: f64, angle: f64) -> Vec<P> {
+    let (s, c) = angle.sin_cos();
+    nicked_slot(wide, 0.0)
+        .iter()
+        .map(|p| [20.0 + (p[0] - 20.0) * c - (p[1] - 20.0) * s, 20.0 + (p[0] - 20.0) * s + (p[1] - 20.0) * c])
+        .collect()
+}
+
+/// Slots from just wider than the tool to wide enough for the whole helix, level and turned,
+/// wherever they lie on the grid, in inches and in millimetres, with and without an allowance:
+/// the helix down is on the slot's middle line and as wide as the slot leaves room for, and no
+/// cut of it comes nearer a wall than the tool's radius and the allowance.
+#[test]
+fn an_adaptive_pocket_helix_fits_slots_of_any_width_anywhere_on_the_grid() {
+    let mut off_the_middle = 0.0f64;
+    for metric in [false, true] {
+        for (wide, leave) in [(1.03, 0.0), (1.08, 0.0), (1.2, 0.0), (1.45, 0.0), (1.7, 0.0), (1.1, 0.04), (1.3, 0.05)] {
+            for part in [0.0, 0.3, 0.55, 0.8] {
+                let level = helix_pocket(metric, leave, &[nicked_slot(wide, part / 12.0)]);
+                let found = helix_faults(&level);
+                assert!(found.is_empty(), "metric {metric}, {wide} wide, leaving {leave}, nick {part}: {}", found[0]);
+                // On the middle line, with the room there is across the slot; over the nick there
+                // is a little more, when the helix happens to be there.
+                let d = level.tool.dia;
+                let field = pocket_field(&level);
+                let (middle, r) = adaptive_helix(&field, &level.paths, d / 2.0, d / 2.0 + leave * d);
+                let fits = ((wide - 1.0) / 2.0 - leave).min(0.25) * d;
+                let over_the_nick = part > 0.0 && (middle[0] - 15.15 * d).abs() < 0.5 * d;
+                assert!(r > fits - 1e-5 * d, "metric {metric}, {wide} wide, nick {part}: a helix of {r}, {fits} fits");
+                assert!(over_the_nick || r < fits + 1e-9 * d, "metric {metric}, {wide} wide, nick {part}: a helix of {r}, {fits} fits");
+                assert!(over_the_nick || fits >= 0.25 * d || (middle[1] - 20.0 * d).abs() < 1e-5 * d, "{middle:?} is off the middle line");
+                // Where the grid alone would have put it.
+                if let Some((grid, _)) = adaptive_paths(&field, d / 2.0, d / 2.0 + leave * d, step_of(&level), true, None).first() {
+                    off_the_middle = off_the_middle.max((grid[0][1] - 20.0 * d).abs() / d);
+                }
+            }
+            for angle in [0.4, 1.1] {
+                let found = helix_faults(&helix_pocket(metric, leave, &[turned_slot(wide, angle)]));
+                assert!(found.is_empty(), "metric {metric}, {wide} wide, leaving {leave}, turned {angle}: {}", found[0]);
+            }
+        }
+    }
+    // The slots tried do lie off the grid: its deepest point is up to half a cell from the middle.
+    assert!(off_the_middle > 0.03, "the grid's deepest point is {off_the_middle} of the tool's size off the middle at most");
+}
+
+/// The same round an island: a channel of one width all round a rectangle and round a circle.
+#[test]
+fn an_adaptive_pocket_helix_stays_clear_of_an_island() {
+    for metric in [false, true] {
+        for (wide, leave) in [(1.08, 0.0), (1.2, 0.0), (1.6, 0.0), (1.3, 0.05)] {
+            for part in [0.0, 0.4] {
+                let grow = part / 12.0;
+                let boxed = [rect([20.0, 20.0], 8.0 + grow, 6.0, 0.0), rect([20.0, 20.0], 8.0 + grow - 2.0 * wide, 6.0 - 2.0 * wide, 0.0)];
+                let ring = [circle([20.0, 20.0], 3.0 + grow), circle([20.0, 20.0], 3.0 + grow - wide)];
+                for (name, shapes) in [("a rectangle", boxed), ("a circle", ring)] {
+                    let found = helix_faults(&helix_pocket(metric, leave, &shapes));
+                    assert!(found.is_empty(), "metric {metric}, {wide} round {name}, leaving {leave}, grown {part}: {}", found[0]);
+                }
+            }
+        }
+    }
+}
+
+/// A step of an adaptive pocket ends where the tool may be, but the straight way there can pass
+/// nearer the corner of an island than the tool's radius.
+#[test]
+#[ignore = "shows a bug: a step of an adaptive pocket past the corner of an island cuts across it, deeper than the tolerance"]
+fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
+    let wide = 1.6;
+    let o =
+        helix_pocket(false, 0.01, &[rect([20.0, 20.0], 8.025, 6.0, 0.0), rect([20.0, 20.0], 8.025 - 2.0 * wide, 6.0 - 2.0 * wide, 0.0)]);
+    let moves = safe(&o);
+    let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, o.tool.dia / 2.0 + o.allowance)).fold(0.0, f64::max);
+    assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius and the allowance");
 }
 
 // ----- What is refused, and the smaller toolpaths' other ways -----
