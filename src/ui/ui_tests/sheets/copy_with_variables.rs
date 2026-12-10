@@ -211,7 +211,7 @@ fn plates_fill_a_text_in_a_group() {
     f.data = "Anna\nBo".into();
     (f.across, f.down, f.auto_count) = (2, 1, false);
     f.texts[0].2 = crate::ui::drawing::plates::Fill::Column(0);
-    a.make_plates(&f);
+    a.make_plates(&f).unwrap();
     let said: Vec<String> = texts(a).iter().filter_map(|v| v.words().map(str::to_string)).collect();
     assert_eq!(said, ["Anna", "Bo"]);
     let turned: Vec<bool> = a.doc.vectors.iter().map(|v| v.members_now().unwrap()[1].paths.len() > 1).collect();

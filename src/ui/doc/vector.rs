@@ -2,6 +2,7 @@
 
 use super::{is_zero, Prim};
 
+use crate::codes::Code;
 use crate::geom::{self, BoolOp, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
@@ -194,6 +195,14 @@ impl Vector {
             self.paths = on.paths();
         } else if self.prim.font().is_some() {
             self.prim = self.prim.with_font(font);
+            self.paths = self.prim.paths();
+        }
+    }
+
+    /// Changes the code it is, and draws it again where and how it stands.
+    pub(in crate::ui) fn change_code(&mut self, change: &dyn Fn(&mut Code)) {
+        if let Some(code) = self.prim.code_mut() {
+            change(code);
             self.paths = self.prim.paths();
         }
     }

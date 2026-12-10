@@ -1,5 +1,6 @@
 //! The values of the open plates form.
 
+use super::counted;
 use crate::formula::Separator;
 use crate::ui::app::*;
 
@@ -31,6 +32,9 @@ pub(crate) struct PlatesForm {
     /// The design's texts (by shape id, with what they say now) and what each becomes.
     pub texts: Vec<(u64, String, Fill)>,
     pub chosen_text: usize,
+    /// All the codes as large as the one of the longest text.
+    pub same_size: bool,
+    pub problem: Option<String>,
 }
 
 impl PlatesForm {
@@ -51,6 +55,8 @@ impl PlatesForm {
             titles: false,
             texts,
             chosen_text: 0,
+            same_size: true,
+            problem: None,
         }
     }
 
@@ -66,5 +72,15 @@ impl PlatesForm {
             (1..=width).map(|k| k.to_string()).collect()
         };
         (names, lines)
+    }
+
+    /// What the text of the shape `id` says on plate `k`; none for a shape without one.
+    pub(super) fn text_of(&self, id: u64, k: usize, rows: &[Vec<String>]) -> Option<String> {
+        let (_, now, fill) = self.texts.iter().find(|t| t.0 == id)?;
+        Some(match fill {
+            Fill::Same => now.clone(),
+            Fill::Column(c) => rows.get(k).and_then(|r| r.get(*c)).cloned().unwrap_or_default(),
+            Fill::Counter { start, step, digits, decimals } => counted(*start, *step, *digits, *decimals, k),
+        })
     }
 }

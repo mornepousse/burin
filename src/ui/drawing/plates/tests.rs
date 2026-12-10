@@ -20,6 +20,8 @@ fn counters_and_rows_read_as_asked() {
         titles: true,
         texts: Vec::new(),
         chosen_text: 0,
+        same_size: true,
+        problem: None,
     };
     let (names, rows) = f.rows();
     assert_eq!(names, ["Name", "Room"]);
@@ -42,6 +44,8 @@ fn plates_fill_the_sheet_from_the_top_left_within_the_margins() {
         titles: false,
         texts: Vec::new(),
         chosen_text: 0,
+        same_size: true,
+        problem: None,
     };
     let (across, down, spots) = layout([400.0, 400.0], [114.0, 98.0], &f, 13);
     assert_eq!((across, down), (3, 3), "as many as fit");

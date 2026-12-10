@@ -59,6 +59,9 @@ shops, industry, health and the post, 67 kinds in all, in a list with their pict
 **Texts filled in.**
 - Copy with variables: `A-{a:4}` writes the variable in four digits (A-0007), and `##column:4##` does
   the same with a column of data.
+- Codes are filled in like texts, by copies with variables and by plates. Every text is looked at first: when one can't
+  be a code, nothing is copied and its line is named. The codes of a series can all have the same size.
+- Copy with variables shows what the first and the last copy will say, and can fill in the original too.
 - Data for copies with variables and for plates is read as spreadsheets write it: a value in quotes
   can hold commas or several lines, and accents come out right whichever program saved the file.
 

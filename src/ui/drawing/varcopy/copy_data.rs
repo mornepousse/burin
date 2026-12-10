@@ -11,9 +11,9 @@ pub(super) struct CopyData {
 }
 
 impl CopyData {
-    /// The line of data of the copy `k`, when there is one.
-    pub(super) fn line(&self, k: usize) -> DataLine<'_> {
-        DataLine { data: self, line: self.lines.get(k) }
+    /// A line of the data, counted from 0, when there is one.
+    pub(super) fn line(&self, line: Option<usize>) -> DataLine<'_> {
+        DataLine { data: self, line: line.and_then(|k| self.lines.get(k)) }
     }
 
     /// Which column a `##name##` is filled from.

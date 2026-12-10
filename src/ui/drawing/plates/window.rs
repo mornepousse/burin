@@ -1,10 +1,11 @@
 //! The plates window: the sizes, and the data that fills the plates.
 
-use super::plates_form::{Fill, PlatesForm};
 use super::{counted, layout};
+use super::{Fill, PlatesForm};
 use crate::formula::{first_line, text_of_file, Separator};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::codes::series::one_size_box;
 use egui::{Align2, RichText};
 
 impl App {
@@ -28,10 +29,14 @@ impl App {
                     make = self.plates_data(&mut cols[1], &mut f);
                 });
             });
+        let mut made = false;
         if make {
-            self.make_plates(&f);
+            match self.make_plates(&f) {
+                Ok(()) => made = true,
+                Err(why) => f.problem = Some(why),
+            }
         }
-        if open && !make {
+        if open && !made {
             self.plates = Some(f);
         }
     }
@@ -133,6 +138,12 @@ impl App {
             plate_fill_fields(ui, fill, &names);
         }
         ui.add_space(8.0);
+        if self.codes_can_be_one_size() {
+            one_size_box(ui, &mut f.same_size);
+        }
+        if let Some(why) = &f.problem {
+            ui.label(RichText::new(why).color(crate::ui::theme::ERROR));
+        }
         if ui
             .add_enabled(
                 !self.selected.is_empty(),

@@ -6,6 +6,7 @@
 use crate::geom::{self, P};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::codes::series::{make_one_size, wrong_code};
 
 mod plates_form;
 #[cfg(test)]
@@ -33,60 +34,40 @@ impl App {
         across * down
     }
 
-    /// Lays the plates out and fills their texts.
-    pub(crate) fn make_plates(&mut self, f: &PlatesForm) {
+    /// Lays the plates out and fills their texts, or says why it can't.
+    pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
         let template: Vec<Vector> = self.chosen_vectors().cloned().collect();
-        let Some((lo, hi)) = geom::bbox(template.iter().flat_map(|v| v.paths.iter())) else { return };
+        let Some((lo, hi)) = geom::bbox(template.iter().flat_map(|v| v.paths.iter())) else { return Ok(()) };
         let plate = [hi[0] - lo[0], hi[1] - lo[1]];
         let count = self.plate_count(f, plate).min(2000);
-        let (_, rows) = f.rows();
         let (_, _, spots) = layout([self.doc.job.width, self.doc.job.height], plate, f, count);
         let sheets_needed = spots.iter().map(|s| s.1).max().unwrap_or(0) + self.doc.active_sheet as usize + 1;
         if sheets_needed > u8::MAX as usize {
-            self.status = tr("Too many plates for the sheets Burin can hold.").into();
-            return;
+            return Err(tr("Too many plates for the sheets Burin can hold.").into());
         }
+        let plates = filled_plates(f, &template, lo, &spots)?;
         self.checkpoint();
         while self.doc.sheet_count() < sheets_needed {
             self.doc.extra_sheets += 1;
         }
-        let text_of = |id: u64, k: usize| -> Option<String> {
-            let (_, now, fill) = f.texts.iter().find(|t| t.0 == id)?;
-            Some(match fill {
-                Fill::Same => now.clone(),
-                Fill::Column(c) => rows.get(k).and_then(|r| r.get(*c)).cloned().unwrap_or_default(),
-                Fill::Counter { start, step, digits, decimals } => counted(*start, *step, *digits, *decimals, k),
-            })
-        };
         let mut made = Vec::new();
-        for (k, (at, sheet)) in spots.iter().enumerate() {
-            let (dx, dy) = (at[0] - lo[0], at[1] - lo[1]);
-            for t in &template {
-                let mut v = t.clone();
-                v.settle_members();
-                // A text inside a group is filled in there.
-                v.each_mut(&mut |m| {
-                    if let Some(words) = text_of(m.id, k) {
-                        m.set_words(words);
-                    }
-                });
-                v.refresh_group_paths();
-                v.each_mut(&mut |m| m.shift(dx, dy));
-                v.sheet = self.doc.active_sheet + *sheet as u8;
-                if k > 0 {
-                    v.id = self.doc.new_id();
-                }
-                made.push(v.id);
-                match self.doc.vectors.iter_mut().find(|x| x.id == v.id) {
-                    Some(slot) if k == 0 => *slot = v,
-                    _ => self.doc.vectors.push(v),
-                }
+        for (n, mut v) in plates.into_iter().enumerate() {
+            let k = n / template.len();
+            v.sheet = self.doc.active_sheet + spots[k].1 as u8;
+            if k > 0 {
+                v.id = self.doc.new_id();
+            }
+            made.push(v.id);
+            match self.doc.vectors.iter_mut().find(|x| x.id == v.id) {
+                Some(slot) if k == 0 => *slot = v,
+                _ => self.doc.vectors.push(v),
             }
         }
         self.doc.sort_out_copied_pieces(&made);
         self.selected = made;
         self.status = tf!("{} plates made.", count);
         self.note_changed_shapes();
+        Ok(())
     }
 
     /// The size of the design chosen: the plate.
@@ -94,6 +75,38 @@ impl App {
         let template: Vec<&Vector> = self.chosen_vectors().collect();
         geom::bbox(template.iter().flat_map(|v| v.paths.iter())).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])
     }
+}
+
+/// The shapes of every plate, its texts filled and at its place: the design's bottom left goes
+/// from `from` to each of the `spots`.
+fn filled_plates(f: &PlatesForm, template: &[Vector], from: P, spots: &[(P, usize)]) -> Result<Vec<Vector>, String> {
+    let (_, rows) = f.rows();
+    let mut made = Vec::new();
+    for (k, (at, _)) in spots.iter().enumerate() {
+        for t in template {
+            let mut v = t.clone();
+            v.settle_members();
+            // A text inside a group is filled in there.
+            v.each_mut(&mut |m| {
+                if let Some(words) = f.text_of(m.id, k, &rows) {
+                    m.set_words(words);
+                }
+            });
+            v.refresh_group_paths();
+            v.each_mut(&mut |m| m.shift(at[0] - from[0], at[1] - from[1]));
+            if let Some(why) = wrong_code(&v) {
+                return Err(match rows.is_empty() {
+                    true => tf!("Plate {}: {}", k + 1, why),
+                    false => tf!("Line {} of the data: {}", k + 1 + usize::from(f.titles), why),
+                });
+            }
+            made.push(v);
+        }
+    }
+    if f.same_size {
+        make_one_size(&mut made, template.len());
+    }
+    Ok(made)
 }
 
 /// The counter's text for plate `k`.

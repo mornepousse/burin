@@ -5,6 +5,7 @@ use crate::formula::{read_data, text_of_file, DATA_MARK};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
+use crate::ui::drawing::codes::series::one_size_box;
 use egui::{Align2, RichText};
 
 impl App {
@@ -41,6 +42,12 @@ impl App {
                 ui.separator();
                 var_copy_data_fields(ui, &mut f, &data_names);
                 ui.separator();
+                ui.checkbox(&mut f.fill_original, tr("Fill in the original too"))
+                    .on_hover_text(tr("The shapes copied become the first of the series: no {a} or ##name## is left in them."));
+                if self.codes_can_be_one_size() {
+                    one_size_box(ui, &mut f.same_size);
+                }
+                self.var_copy_said(ui, &f);
                 var_copy_summary(ui, &f, has_data, &self.var_copy_warnings(&f));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
@@ -68,7 +75,7 @@ impl App {
     fn var_copy_how_many(&self, ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str, has_data: bool) {
         // The grid, with the very settings of Copies in a grid.
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
-        let shown_rows = if has_data { (App::var_copy_count(f) + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
+        let shown_rows = if has_data { (f.count() + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
         crate::ui::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
         ui.label(
             RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1])))
@@ -185,16 +192,15 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
 
 /// How many copies would be made, and what stands in the way of making them.
 fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings: &[String]) {
-    ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", App::var_copy_count(f))).strong());
-    if has_data {
-        ui.label(
-            RichText::new(tf!(
-                "One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.",
-                App::var_copy_count(f)
-            ))
-            .size(11.5)
-            .color(crate::ui::theme::MUTED()),
-        );
+    let small = |text: String| RichText::new(text).size(11.5).color(crate::ui::theme::MUTED());
+    ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", f.count())).strong());
+    if has_data && f.fill_original {
+        ui.label(small(tr("One for each line of data: the shapes copied take the first, their copies the rest.").into()));
+    } else if has_data {
+        ui.label(small(tf!(
+            "One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.",
+            f.count()
+        )));
     }
     // Nothing to vary: say so before copies come out all alike.
     if f.steps.iter().all(|(_, s)| s.abs() < crate::geom::NIL) && read_data(&f.data, f.titles).1.is_empty() {

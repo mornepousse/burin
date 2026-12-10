@@ -72,7 +72,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     f.margins = [10.0; 4];
     f.gaps = [5.0, 5.0];
     f.texts[0].2 = crate::ui::drawing::plates::Fill::Column(0);
-    a.make_plates(&f);
+    a.make_plates(&f).unwrap();
     h.run();
     let a = h.state();
     let texts: Vec<String> = a

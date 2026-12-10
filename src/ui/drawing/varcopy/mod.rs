@@ -8,9 +8,11 @@
 use crate::formula::{filled, placeholders, read_data, Variable, DATA_MARK};
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::codes::series::{make_one_size, wrong_code};
 use copy_data::{CopyData, DataLine};
 
 mod copy_data;
+mod said;
 mod var_copy_form;
 mod window;
 
@@ -54,19 +56,10 @@ impl App {
             steps,
             data: String::new(),
             titles: true,
+            same_size: true,
+            fill_original: false,
             problem: None,
         });
-    }
-
-    /// How many copies the form makes: the grid of columns and lines holds the shapes copied in its
-    /// first place, so the copies fill the rest; with data, one copy per line of it.
-    fn var_copy_count(f: &VarCopyForm) -> usize {
-        let (_, lines) = read_data(&f.data, f.titles);
-        if lines.is_empty() {
-            (f.cols.max(1) * f.rows.max(1)).saturating_sub(1)
-        } else {
-            lines.len()
-        }
     }
 
     /// What will keep the copies from differing as the form asks, if anything: marks nothing
@@ -126,15 +119,24 @@ impl App {
         }
         let (names, lines) = read_data(&f.data, f.titles);
         let data = CopyData { names, lines, data_names: self.data_names(), titles: f.titles };
-        let count = Self::var_copy_count(f);
-        if count == 0 {
+        let count = f.count();
+        if count == 0 && !f.fill_original {
             return Err(tr("One column and one line hold only the shapes copied: ask for more.").into());
         }
         if count > 2000 {
             return Err(tr("That makes more than 2000 copies.").into());
         }
-        let (made, contexts) = self.var_copy_shapes(f, &chosen, &data, count)?;
+        let (mut made, mut contexts) = self.var_copy_shapes(f, &chosen, &data, count)?;
         self.checkpoint();
+        if f.fill_original {
+            // The first ones made stand where the shapes copied are, and take their place.
+            contexts.remove(0);
+            for filled in made.drain(..chosen.len()) {
+                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == filled.id) {
+                    *v = filled;
+                }
+            }
+        }
         let (copies, new_rules) = match self.number_copies(made, &chosen, &contexts) {
             Ok(numbered) => numbered,
             Err(why) => {
@@ -159,16 +161,20 @@ impl App {
             let mut all: Vec<u64> = chosen.iter().map(|v| v.id).collect();
             all.extend(new_ids.iter().copied());
             self.keep_rules(|a| a.group_now(all));
-        } else {
+        } else if !new_ids.is_empty() {
             self.selected = new_ids;
         }
         self.dirty = true;
+        if f.fill_original {
+            self.note_changed_shapes();
+        }
         self.status = tf!("{} copies made.", count);
         Ok(count)
     }
 
     /// The shapes of every copy, each worked out with its own values and put at its place in the
-    /// grid, and the values each copy was worked out with.
+    /// grid, and the values each copy was worked out with; those of the shapes copied first when
+    /// they are to be filled in too.
     fn var_copy_shapes(
         &self,
         f: &VarCopyForm,
@@ -184,17 +190,24 @@ impl App {
         let (w, h) = if f.use_offset { (f.dx, f.dy) } else { (size[0] + f.dx, size[1] + f.dy) };
         let (w, h) = (if f.copy_left { -w } else { w }, if f.copy_down { -h } else { h });
         let mut made: Vec<Vector> = Vec::new();
-        let mut contexts = Vec::with_capacity(count);
-        for k in 0..count {
-            let context = stepped_context(&base, f, k);
-            contexts.push(context.clone());
-            // The grid's places after the first (the shapes copied), row by row.
-            let place = k + 1;
+        let mut contexts = Vec::with_capacity(count + 1);
+        // The grid's first place is that of the shapes copied.
+        for place in usize::from(!f.fill_original)..=count {
+            let source = f.source(place);
+            let context = stepped_context(&base, f, source.steps);
             let (row, col) = ((place / cols) as f64, (place % cols) as f64);
             let shift = [col * w + row * f.shift[0], row * h + col * f.shift[1]];
             for v in chosen {
-                made.push(self.copy_with_values(v, &context, data.line(k), shift)?);
+                let copy = self.copy_with_values(v, &context, data.line(source.line), shift)?;
+                if let Some(why) = wrong_code(&copy) {
+                    return Err(f.naming(source, data, &why));
+                }
+                made.push(copy);
             }
+            contexts.push(context);
+        }
+        if f.same_size {
+            make_one_size(&mut made, chosen.len());
         }
         Ok((made, contexts))
     }
@@ -202,15 +215,6 @@ impl App {
     /// One shape of a copy: worked out with the copy's values, its texts filled from the copy's
     /// line of data, and moved by `shift`.
     fn copy_with_values(&self, v: &Vector, context: &crate::formula::Context, line: DataLine, shift: [f64; 2]) -> Result<Vector, String> {
-        // {a}: a variable's value; ##name##: the column of that name in this copy's line of data.
-        let variable = |name: &str| -> Option<String> {
-            context
-                .variables
-                .iter()
-                .find(|v| v.name == name)
-                .map(|v| crate::cam::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
-        };
-        let column = |name: &str| -> Option<String> { line.column(name) };
         let mut c = v.clone();
         // Each shape of it, those inside groups too, where the group is now: shapes drawn with
         // sums worked out with this copy's values, texts filled from its line of data and its
@@ -219,7 +223,7 @@ impl App {
         let mut refilled = false;
         c.each_mut(&mut |m: &mut Vector| {
             let Some(words) = m.words() else { return };
-            let now = filled(&filled(words, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
+            let now = filled_in(words, context, line);
             if now != words {
                 m.set_words(now);
                 refilled = true;
@@ -276,16 +280,29 @@ impl App {
     }
 }
 
-/// The values of the copy `k`: each variable moved on by its step, k + 1 times.
-fn stepped_context(base: &crate::formula::Context, f: &VarCopyForm, k: usize) -> crate::formula::Context {
-    // This copy's values: each variable moved on by its step, k times.
+/// A text with its marks filled: `{a}` by a variable's value, `##name##` by the column of that
+/// name in the copy's line of data.
+fn filled_in(words: &str, context: &crate::formula::Context, line: DataLine) -> String {
+    let variable = |name: &str| -> Option<String> {
+        context
+            .variables
+            .iter()
+            .find(|v| v.name == name)
+            .map(|v| crate::cam::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
+    };
+    let column = |name: &str| line.column(name);
+    filled(&filled(words, DATA_MARK, DATA_MARK, &column), "{", "}", &variable)
+}
+
+/// The values once each variable has moved on by its step, so many times.
+fn stepped_context(base: &crate::formula::Context, f: &VarCopyForm, steps: usize) -> crate::formula::Context {
     let mut context = base.clone();
     context.variables = base
         .variables
         .iter()
         .map(|v| Variable {
             name: v.name.clone(),
-            value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * (k + 1) as f64,
+            value: v.value + f.steps.iter().find(|(n, _)| *n == v.name).map_or(0.0, |s| s.1) * steps as f64,
         })
         .collect();
     context

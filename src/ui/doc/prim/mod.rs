@@ -132,6 +132,15 @@ impl Prim {
         }
     }
 
+    /// The code it is, to be changed.
+    pub(in crate::ui) fn code_mut(&mut self) -> Option<&mut Code> {
+        match self {
+            Prim::Placed { made, .. } => made.code_mut(),
+            Prim::Code { code, .. } => Some(code),
+            _ => None,
+        }
+    }
+
     /// The same text in another font; what isn't a text stays as it is.
     #[must_use]
     pub(in crate::ui) fn with_font(&self, font: &str) -> Prim {

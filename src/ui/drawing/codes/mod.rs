@@ -10,6 +10,7 @@ mod codes_state;
 mod contents;
 mod kind_list;
 mod pictures;
+pub(super) mod series;
 mod tool_row;
 
 pub(crate) use codes_state::CodesState;
