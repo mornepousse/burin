@@ -15,129 +15,171 @@ const TEXT_GAP_REACH: f32 = 4.0;
 impl App {
     pub(super) fn handle_select(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         if let Some(p) = response.hover_pos() {
-            // By the way the handle goes: across, up to the right, up, up to the left.
-            let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
-            if let Some(h) = self.handle_points().iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
-                let way = (-h.out.y).atan2(h.out.x).to_degrees().rem_euclid(180.0);
-                response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
-            } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
-                response.ctx.set_cursor_icon(egui::CursorIcon::Alias);
-            } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
-                response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
-            } else if let Some((_, gap)) = self.text_gap_under(p) {
-                // Between letters or lines of the chosen text: a click there moves them.
-                self.status = crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
-                response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) {
-                    ResizeHorizontal
-                } else {
-                    ResizeVertical
-                });
-            }
+            self.select_cursor(response, p);
         }
-        // A double click on a text on a curve opens its settings.
-        if response.double_clicked() && !shift {
-            let hit = pointer.and_then(|p| self.pick(p));
-            if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
-                self.open_curve_text(id);
-                return;
-            }
-        }
-        // A double click takes in the whole of a piece, without choosing it from the buttons.
-        if response.double_clicked() && !shift && !self.adjust_piece {
-            let hit = pointer.and_then(|p| self.pick(p)).filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
-            if let Some(id) = hit {
-                self.selected = vec![id];
-                self.select_piece();
-                self.handles_on = None;
-                return;
-            }
+        if response.double_clicked() && !shift && self.select_double_click(pointer) {
+            return;
         }
         if response.clicked() {
-            if let Some((id, gap)) = pointer.and_then(|p| self.text_gap_under(p)) {
-                let keys = response.ctx.input(|i| i.modifiers);
-                self.move_text_gap(id, gap, shift, keys.command, keys.alt);
-                return;
-            }
-            let hit = pointer.and_then(|p| self.pick(p));
-            match (hit, shift) {
-                (Some(id), true) => {
-                    self.handles_on = None;
-                    if let Some(i) = self.selected.iter().position(|s| *s == id) {
-                        self.selected.remove(i);
-                    } else {
-                        self.selected.push(id);
-                    }
-                }
-                // A click on what's already selected changes between just moving it and resizing it.
-                (Some(id), false) if self.selected.contains(&id) => {
-                    let shown = self.handles_on.as_deref() == Some(self.selected.as_slice());
-                    self.handles_on = (!shown).then(|| self.selected.clone());
-                    if !self.keep_rotate_centre {
-                        self.set_rotation_centre(None);
-                    }
-                }
-                (Some(id), false) => {
-                    self.handles_on = None;
-                    self.selected = vec![id];
-                }
-                (None, false) => {
-                    self.handles_on = None;
-                    self.selected.clear();
-                }
-                (None, true) => {}
-            }
+            self.select_click(response, pointer, shift);
             return;
         }
         if let Some(p) = press {
-            // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
-            // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-            let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
-            if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
-                self.checkpoint();
-                let orig = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
-                let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
-                // The first four handles are the corners.
-                self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
-            } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
-                self.checkpoint();
-                let moving = self.moving_ids();
-                let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
-                self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), so_far: 0.0, orig };
-            } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
-                self.view2d.drag = Drag::RotateCentre;
-            } else {
-                // Dragging from inside a shape that isn't selected draws a box, so the shapes
-                // within a panel can be selected without moving the panel.
-                let hit = self.pick_edge(p).or_else(|| self.pick(p).filter(|id| self.selected.contains(id)));
-                match hit {
-                    // A shape not selected yet is only selected by the first press, even if the
-                    // pointer then moves: it takes a second press to move it, so a shape isn't
-                    // moved by mistake while choosing it (seen by the person).
-                    Some(id) if !self.selected.contains(&id) => {
-                        self.handles_on = None;
-                        self.selected = vec![id];
-                        self.view2d.drag = Drag::None;
-                    }
-                    // Selected but without its handles (the first mode): no move either. The
-                    // inside of the selection is offered to drag only with the select
-                    // tool's handles on.
-                    Some(_) if self.handles_on.as_deref() != Some(self.selected.as_slice()) => {
-                        self.view2d.drag = Drag::None;
-                    }
-                    Some(_) => {
-                        self.checkpoint();
-                        // Where it was grabbed, as it is: the selection's own points do the catching.
-                        let at = self.to_world(p);
-                        self.view2d.drag = Drag::Move { last: at, start: at };
-                    }
-                    None => self.view2d.drag = Drag::Box(p),
-                }
-            }
+            self.begin_select_drag(p);
         }
         if self.typed_value(&response.ctx) {
             return;
         }
         let Some(p) = pointer else { return };
+        self.follow_select_drag(response, p, shift);
+        if response.drag_stopped() {
+            if let Drag::Box(start) = self.view2d.drag {
+                self.handles_on = None;
+                let ids = self.box_picks(self.to_world(start), self.to_world(p), box_touches(start, p));
+                if !shift {
+                    self.selected.clear();
+                }
+                for id in ids {
+                    if !self.selected.contains(&id) {
+                        self.selected.push(id);
+                    }
+                }
+            }
+            self.view2d.drag = Drag::None;
+        }
+    }
+
+    /// The pointer's picture over a handle, and what a click between a text's letters would do.
+    fn select_cursor(&mut self, response: &egui::Response, p: Pos2) {
+        // By the way the handle goes: across, up to the right, up, up to the left.
+        let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
+        if let Some(h) = self.handle_points().iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
+            let way = (-h.out.y).atan2(h.out.x).to_degrees().rem_euclid(180.0);
+            response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
+        } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
+            response.ctx.set_cursor_icon(egui::CursorIcon::Alias);
+        } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+            response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
+        } else if let Some((_, gap)) = self.text_gap_under(p) {
+            // Between letters or lines of the chosen text: a click there moves them.
+            self.status = crate::i18n::tr("Click: closer. Shift: apart. Ctrl: a bigger step. Alt: all the letters of the line.").into();
+            response.ctx.set_cursor_icon(if matches!(gap, crate::fonts::TextGap::Letter(_)) { ResizeHorizontal } else { ResizeVertical });
+        }
+    }
+
+    /// A double click without Shift. True when it was taken.
+    fn select_double_click(&mut self, pointer: Option<Pos2>) -> bool {
+        // A double click on a text on a curve opens its settings.
+        let hit = pointer.and_then(|p| self.pick(p));
+        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
+            self.open_curve_text(id);
+            return true;
+        }
+        // A double click takes in the whole of a piece, without choosing it from the buttons.
+        if !self.adjust_piece {
+            let hit = pointer.and_then(|p| self.pick(p)).filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.piece.is_some()));
+            if let Some(id) = hit {
+                self.selected = vec![id];
+                self.select_piece();
+                self.handles_on = None;
+                return true;
+            }
+        }
+        false
+    }
+
+    /// A click: between a text's letters it moves them; elsewhere it chooses what is under it.
+    fn select_click(&mut self, response: &egui::Response, pointer: Option<Pos2>, shift: bool) {
+        if let Some((id, gap)) = pointer.and_then(|p| self.text_gap_under(p)) {
+            let keys = response.ctx.input(|i| i.modifiers);
+            self.move_text_gap(id, gap, shift, keys.command, keys.alt);
+            return;
+        }
+        let hit = pointer.and_then(|p| self.pick(p));
+        match (hit, shift) {
+            (Some(id), true) => {
+                self.handles_on = None;
+                if let Some(i) = self.selected.iter().position(|s| *s == id) {
+                    self.selected.remove(i);
+                } else {
+                    self.selected.push(id);
+                }
+            }
+            // A click on what's already selected changes between just moving it and resizing it.
+            (Some(id), false) if self.selected.contains(&id) => {
+                let shown = self.handles_on.as_deref() == Some(self.selected.as_slice());
+                self.handles_on = (!shown).then(|| self.selected.clone());
+                if !self.keep_rotate_centre {
+                    self.set_rotation_centre(None);
+                }
+            }
+            (Some(id), false) => {
+                self.handles_on = None;
+                self.selected = vec![id];
+            }
+            (None, false) => {
+                self.handles_on = None;
+                self.selected.clear();
+            }
+            (None, true) => {}
+        }
+    }
+
+    /// A press: on a handle it starts resizing or turning, on the selection moving it, elsewhere a box.
+    fn begin_select_drag(&mut self, p: Pos2) {
+        // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
+        // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
+        let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
+        if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
+            self.checkpoint();
+            let orig = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
+            let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
+            // The first four handles are the corners.
+            self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
+        } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
+            self.checkpoint();
+            let moving = self.moving_ids();
+            let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
+            self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), so_far: 0.0, orig };
+        } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+            self.view2d.drag = Drag::RotateCentre;
+        } else {
+            self.press_off_the_handles(p);
+        }
+    }
+
+    /// A press away from the handles: it chooses a shape, starts moving the selection, or starts a box.
+    fn press_off_the_handles(&mut self, p: Pos2) {
+        // Dragging from inside a shape that isn't selected draws a box, so the shapes
+        // within a panel can be selected without moving the panel.
+        let hit = self.pick_edge(p).or_else(|| self.pick(p).filter(|id| self.selected.contains(id)));
+        match hit {
+            // A shape not selected yet is only selected by the first press, even if the
+            // pointer then moves: it takes a second press to move it, so a shape isn't
+            // moved by mistake while choosing it (seen by the person).
+            Some(id) if !self.selected.contains(&id) => {
+                self.handles_on = None;
+                self.selected = vec![id];
+                self.view2d.drag = Drag::None;
+            }
+            // Selected but without its handles (the first mode): no move either. The
+            // inside of the selection is offered to drag only with the select
+            // tool's handles on.
+            Some(_) if self.handles_on.as_deref() != Some(self.selected.as_slice()) => {
+                self.view2d.drag = Drag::None;
+            }
+            Some(_) => {
+                self.checkpoint();
+                // Where it was grabbed, as it is: the selection's own points do the catching.
+                let at = self.to_world(p);
+                self.view2d.drag = Drag::Move { last: at, start: at };
+            }
+            None => self.view2d.drag = Drag::Box(p),
+        }
+    }
+
+    /// The drag under way follows the pointer: moving, resizing, turning, or placing the turning centre.
+    fn follow_select_drag(&mut self, response: &egui::Response, p: Pos2, shift: bool) {
         match self.view2d.drag.clone() {
             Drag::Move { last, start } => {
                 let raw = self.to_world(p);
@@ -175,21 +217,6 @@ impl App {
                 self.set_rotation_centre(Some(at));
             }
             _ => {}
-        }
-        if response.drag_stopped() {
-            if let Drag::Box(start) = self.view2d.drag {
-                self.handles_on = None;
-                let ids = self.box_picks(self.to_world(start), self.to_world(p), box_touches(start, p));
-                if !shift {
-                    self.selected.clear();
-                }
-                for id in ids {
-                    if !self.selected.contains(&id) {
-                        self.selected.push(id);
-                    }
-                }
-            }
-            self.view2d.drag = Drag::None;
         }
     }
 
