@@ -28,17 +28,7 @@ impl App {
         self.sheets_bar(ui);
         let active = self.doc.active_layer;
         let count = self.doc.layers.len();
-        ui.horizontal(|ui| {
-            bold(ui, tr("Layers List"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if icon_button(ui, Icon::Down, tr("Move layer down"), active + 1 < count, false).clicked() {
-                    self.move_layer(active, active + 1);
-                }
-                if icon_button(ui, Icon::Up, tr("Move layer up"), active > 0, false).clicked() {
-                    self.move_layer(active, active - 1);
-                }
-            });
-        });
+        self.layers_head(ui, active, count);
         ui.separator();
         let holds = self.shapes_per_layer();
         let mut wanted = None;
@@ -52,6 +42,32 @@ impl App {
             ui.checkbox(&mut self.shown.full_layers_only, tr("Leave out the empty layers"));
         }
         ui.add_space(6.0);
+        self.add_and_fill_layer_buttons(ui);
+        if count > 1 {
+            self.delete_several_menu(ui, count, &holds, &mut wanted);
+        }
+        note(ui, tr("Drag a layer by its dots to move it in the list. A right click on it duplicates or deletes it."));
+        self.do_wanted(wanted);
+        self.pieces_section(ui);
+    }
+
+    /// The list's title, with the buttons that move the active layer up and down.
+    fn layers_head(&mut self, ui: &mut Ui, active: usize, count: usize) {
+        ui.horizontal(|ui| {
+            bold(ui, tr("Layers List"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if icon_button(ui, Icon::Down, tr("Move layer down"), active + 1 < count, false).clicked() {
+                    self.move_layer(active, active + 1);
+                }
+                if icon_button(ui, Icon::Up, tr("Move layer up"), active > 0, false).clicked() {
+                    self.move_layer(active, active - 1);
+                }
+            });
+        });
+    }
+
+    /// The buttons that add a layer and put the selection on the active one.
+    fn add_and_fill_layer_buttons(&mut self, ui: &mut Ui) {
         if wide(ui, tr("Add New Layer ..."), ui.available_width() - 16.0).clicked() {
             self.checkpoint();
             let n = self.doc.layers.len() + 1;
@@ -66,23 +82,28 @@ impl App {
                 v.layer = layer;
             }
         }
-        if count > 1 {
-            ui.menu_button(tr("Delete several layers"), |ui| {
-                let pick = |f: &dyn Fn(usize) -> bool| (0..count).filter(|i| f(*i)).collect::<Vec<usize>>();
-                let (empty, hidden, seen) =
-                    (pick(&|i| holds[i] == 0), pick(&|i| !self.doc.layers[i].visible), pick(&|i| self.doc.layers[i].visible));
-                for (icon, label, which) in [
-                    (Icon::Layer, tr("Delete the empty layers"), empty),
-                    (Icon::EyeOff, tr("Delete the hidden layers and their shapes"), hidden),
-                    (Icon::Eye, tr("Delete the layers shown and their shapes"), seen),
-                ] {
-                    if pictured_row(ui, icon, label, String::new(), !which.is_empty()) {
-                        wanted = Some(Wanted::Delete(which));
-                    }
+    }
+
+    /// The menu that deletes several layers at once: the empty ones, the hidden ones, or those shown.
+    fn delete_several_menu(&self, ui: &mut Ui, count: usize, holds: &[usize], wanted: &mut Option<Wanted>) {
+        ui.menu_button(tr("Delete several layers"), |ui| {
+            let pick = |f: &dyn Fn(usize) -> bool| (0..count).filter(|i| f(*i)).collect::<Vec<usize>>();
+            let (empty, hidden, seen) =
+                (pick(&|i| holds[i] == 0), pick(&|i| !self.doc.layers[i].visible), pick(&|i| self.doc.layers[i].visible));
+            for (icon, label, which) in [
+                (Icon::Layer, tr("Delete the empty layers"), empty),
+                (Icon::EyeOff, tr("Delete the hidden layers and their shapes"), hidden),
+                (Icon::Eye, tr("Delete the layers shown and their shapes"), seen),
+            ] {
+                if pictured_row(ui, icon, label, String::new(), !which.is_empty()) {
+                    *wanted = Some(Wanted::Delete(which));
                 }
-            });
-        }
-        note(ui, tr("Drag a layer by its dots to move it in the list. A right click on it duplicates or deletes it."));
+            }
+        });
+    }
+
+    /// Does what was asked of a layer while the list was drawn.
+    fn do_wanted(&mut self, wanted: Option<Wanted>) {
         match wanted {
             Some(Wanted::Move(from, to)) => self.move_layer(from, to),
             Some(Wanted::Duplicate(i)) => self.duplicate_layer(i),
@@ -94,7 +115,6 @@ impl App {
             Some(Wanted::Delete(which)) => self.delete_layers(&which),
             None => {}
         }
-        self.pieces_section(ui);
     }
 
     /// One layer's line in the list, which holds `shapes` shapes.
@@ -113,16 +133,7 @@ impl App {
                 }
                 whole |= eye;
                 ui.color_edit_button_srgb(&mut self.doc.layers[i].color).on_hover_text(tr("Line colour"));
-                let locked = self.doc.layers[i].locked;
-                let tip = tf!("Lock {}", self.doc.layers[i].name);
-                let lock = icon_button(ui, if locked { Icon::Locked } else { Icon::Unlocked }, &tip, true, locked);
-                if lock.clicked() {
-                    self.doc.layers[i].locked = !locked;
-                    if !locked {
-                        let in_layer: Vec<u64> = self.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
-                        self.selected.retain(|s| !in_layer.contains(s));
-                    }
-                }
+                let lock = self.layer_lock_button(ui, i);
                 whole |= lock;
                 whole |= ui.radio_value(&mut self.doc.active_layer, i, "").on_hover_text(tr("Draw on this layer"));
                 // All the room left in the row, keeping some for the delete button. A longer name shows when pointed at.
@@ -137,33 +148,26 @@ impl App {
                     whole |= bin;
                 }
                 whole.context_menu(|ui| {
-                    if pictured_row(ui, Icon::Duplicate, tr("Duplicate the layer and its shapes"), String::new(), true) {
-                        *wanted = Some(Wanted::Duplicate(i));
-                    }
-                    if pictured_row(ui, Icon::Select, tr("Select its shapes"), String::new(), shapes > 0) {
-                        *wanted = Some(Wanted::Choose(i));
-                    }
-                    ui.separator();
-                    if pictured_row(ui, Icon::Delete, tr("Delete the layer, keeping its shapes"), String::new(), count > 1) {
-                        *wanted = Some(Wanted::Remove(i));
-                    }
-                    if pictured_row(ui, Icon::Trash, tr("Delete the layer and its shapes"), String::new(), count > 1) {
-                        *wanted = Some(Wanted::Delete(vec![i]));
-                    }
+                    layer_menu_rows(ui, i, shapes, count, wanted);
                 });
             })
             .response;
-        // Another layer dragged over it: a line where it would go, above or below.
-        let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-        if row.dnd_hover_payload::<LayerDrag>().is_some_and(|d| d.0 != i) {
-            let y = if below { row.rect.bottom() } else { row.rect.top() };
-            ui.painter().line_segment([egui::pos2(row.rect.left(), y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, theme::ACCENT));
+        layer_drop(ui, &row, i, wanted);
+    }
+
+    /// The padlock of a layer; locking it takes its shapes out of the selection.
+    fn layer_lock_button(&mut self, ui: &mut Ui, i: usize) -> egui::Response {
+        let locked = self.doc.layers[i].locked;
+        let tip = tf!("Lock {}", self.doc.layers[i].name);
+        let lock = icon_button(ui, if locked { Icon::Locked } else { Icon::Unlocked }, &tip, true, locked);
+        if lock.clicked() {
+            self.doc.layers[i].locked = !locked;
+            if !locked {
+                let in_layer: Vec<u64> = self.doc.vectors.iter().filter(|v| v.layer == i).map(|v| v.id).collect();
+                self.selected.retain(|s| !in_layer.contains(s));
+            }
         }
-        if let Some(d) = row.dnd_release_payload::<LayerDrag>() {
-            // Taken out of the list first, what's after it moves up by one.
-            let to = i + usize::from(below);
-            *wanted = Some(Wanted::Move(d.0, if d.0 < to { to - 1 } else { to }));
-        }
+        lock
     }
 
     /// How many shapes each layer holds, those in groups too.
@@ -283,6 +287,38 @@ impl App {
         self.selected = copies.iter().filter(|v| self.can_be_selected(v)).map(|v| v.id).collect();
         self.handles_on = None;
         self.doc.vectors.extend(copies);
+    }
+}
+
+/// What a right click on a layer offers: duplicate it, select its shapes, delete it with or without them.
+fn layer_menu_rows(ui: &mut Ui, i: usize, shapes: usize, count: usize, wanted: &mut Option<Wanted>) {
+    if pictured_row(ui, Icon::Duplicate, tr("Duplicate the layer and its shapes"), String::new(), true) {
+        *wanted = Some(Wanted::Duplicate(i));
+    }
+    if pictured_row(ui, Icon::Select, tr("Select its shapes"), String::new(), shapes > 0) {
+        *wanted = Some(Wanted::Choose(i));
+    }
+    ui.separator();
+    if pictured_row(ui, Icon::Delete, tr("Delete the layer, keeping its shapes"), String::new(), count > 1) {
+        *wanted = Some(Wanted::Remove(i));
+    }
+    if pictured_row(ui, Icon::Trash, tr("Delete the layer and its shapes"), String::new(), count > 1) {
+        *wanted = Some(Wanted::Delete(vec![i]));
+    }
+}
+
+/// Another layer dragged over this one: a line where it would go, above or below, and the move when it's let go.
+fn layer_drop(ui: &Ui, row: &egui::Response, i: usize, wanted: &mut Option<Wanted>) {
+    // Another layer dragged over it: a line where it would go, above or below.
+    let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
+    if row.dnd_hover_payload::<LayerDrag>().is_some_and(|d| d.0 != i) {
+        let y = if below { row.rect.bottom() } else { row.rect.top() };
+        ui.painter().line_segment([egui::pos2(row.rect.left(), y), egui::pos2(row.rect.right(), y)], Stroke::new(2.0, theme::ACCENT));
+    }
+    if let Some(d) = row.dnd_release_payload::<LayerDrag>() {
+        // Taken out of the list first, what's after it moves up by one.
+        let to = i + usize::from(below);
+        *wanted = Some(Wanted::Move(d.0, if d.0 < to { to - 1 } else { to }));
     }
 }
 
