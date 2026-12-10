@@ -22,6 +22,10 @@ pub struct TextStyle {
     pub bold: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub italic: bool,
+    /// How thick the strokes are, as fonts say it, for a font that comes in several weights; none
+    /// asked for at 0, when `bold` says it.
+    #[serde(default, skip_serializing_if = "is_none_asked")]
+    pub weight: u16,
     #[serde(default)]
     pub align: TextAlign,
     /// How far apart the letters are, as a share of their own widths: 1 as the font has them, which is
@@ -69,6 +73,7 @@ impl Default for TextStyle {
             font: String::new(),
             bold: false,
             italic: false,
+            weight: 0,
             align: TextAlign::Left,
             spacing: 1.0,
             line_spacing: LINE_GAP,
@@ -84,6 +89,9 @@ fn one() -> f64 {
 }
 fn is_one(v: &f64) -> bool {
     *v == 1.0
+}
+fn is_none_asked(weight: &u16) -> bool {
+    *weight == 0
 }
 fn line_gap() -> f64 {
     LINE_GAP

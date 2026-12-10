@@ -33,13 +33,21 @@ type Preview = Option<(egui::TextureHandle, bool)>;
 /// The font, bold, italic and alignment of a text. True if any changed.
 pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     let before = style.clone();
+    let weights = family(&style.font).filter(|f| f.has_weights()).map_or_else(Vec::new, Family::weights);
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Font:"));
         open_font_list_if_asked(ui);
         font_box(ui, &mut style.font);
     });
+    if style.font != before.font {
+        take_weight(style);
+    }
     ui.horizontal(|ui| {
-        bold_button(ui, style);
+        if weights.is_empty() {
+            bold_button(ui, style);
+        } else {
+            weight_box(ui, style, &weights);
+        }
         ui.toggle_value(&mut style.italic, egui::RichText::new(crate::i18n::tr("Italic")).italics());
         ui.toggle_value(&mut style.vertical, crate::i18n::tr("Upright"))
             .on_hover_text(crate::i18n::tr("Letters one under another, each standing up, as with a font whose name starts with @"));
@@ -62,6 +70,54 @@ pub(super) fn font_box(ui: &mut egui::Ui, font: &mut String) {
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .selected_text(shown_name(font))
         .show_ui(ui, |ui| font_list(ui, font));
+}
+
+/// The family of this name, when the computer has it.
+fn family(name: &str) -> Option<&'static Family> {
+    families().iter().find(|f| f.name == name)
+}
+
+/// A font just chosen that comes in several weights is written in its plain one or its bold one.
+fn take_weight(style: &mut TextStyle) {
+    let several = family(&style.font).is_some_and(Family::has_weights);
+    if several {
+        style.weight = if style.bold || style.weight >= BOLD { BOLD } else { NORMAL };
+    } else {
+        style.bold |= style.weight >= BOLD;
+        style.weight = 0;
+    }
+}
+
+/// The weights of a font that comes in more than plain and bold.
+fn weight_box(ui: &mut egui::Ui, style: &mut TextStyle, weights: &[u16]) {
+    let now = match style.weight {
+        0 if style.bold => BOLD,
+        0 => NORMAL,
+        weight => weight,
+    };
+    egui::ComboBox::from_id_salt("text-weight").width(80.0).selected_text(weight_name(now)).show_ui(ui, |ui| {
+        for weight in weights {
+            if ui.selectable_label(style.weight == *weight, weight_name(*weight)).clicked() {
+                (style.weight, style.bold) = (*weight, false);
+            }
+        }
+    });
+}
+
+fn weight_name(weight: u16) -> String {
+    let name = match weight {
+        100 => "Thin",
+        200 => "Extra light",
+        300 => "Light weight",
+        400 => "Regular",
+        500 => "Medium",
+        600 => "Semi-bold",
+        700 => "Bold",
+        800 => "Extra bold",
+        900 => "Black",
+        other => return other.to_string(),
+    };
+    crate::i18n::tr(name).to_string()
 }
 
 /// The Bold button, greyed for a single-line font that has no bold: its lines have no thickness.
@@ -344,9 +400,7 @@ fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
     if let Some(t) = cached {
         return t;
     }
-    let family = families().iter().find(|f| f.name == font)?;
-    // Regular weight for each one (400).
-    let loaded = pick_face(family, false, false).and_then(|(face, _)| {
+    let loaded = face_of_weight(family(font)?, NORMAL, false).and_then(|(face, _)| {
         // Read for the picture only, not kept: going down the whole list mustn't keep every font in memory.
         let bytes = crate::platform::read(&face.path).ok()?;
         FontVec::try_from_vec_and_index(bytes, face.index).ok()

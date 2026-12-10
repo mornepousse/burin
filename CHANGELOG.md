@@ -54,6 +54,8 @@ included.
   fonts are missing and offers another in their place; such a text couldn't be changed at all before.
 - A font's file (TTF, OTF or WOFF) dropped on the window, imported or added from the list of fonts can
   be written with, without installing it.
+- A font that comes in several weights, or a variable one, is written in the one chosen, thin to
+  black. Only plain and bold could be had, and plain could be any of them.
 
 **Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
 scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,

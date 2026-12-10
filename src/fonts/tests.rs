@@ -178,6 +178,34 @@ fn a_symbol_fonts_letters_are_looked_for_where_windows_keeps_them() {
 }
 
 #[test]
+fn a_font_in_several_weights_is_written_in_the_one_asked() {
+    let dir = std::env::temp_dir().join(format!("burin-weights-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // The same font said to be thin, plain and black.
+    let ubuntu = epaint_default_fonts::UBUNTU_LIGHT;
+    let table = ubuntu.windows(4).position(|w| w == b"OS/2").unwrap();
+    let os2 = u32::from_be_bytes(ubuntu[table + 8..table + 12].try_into().unwrap()) as usize;
+    let said = |weights: &[u16]| {
+        for weight in weights {
+            let mut font = ubuntu.to_vec();
+            font[os2 + 4..os2 + 6].copy_from_slice(&weight.to_be_bytes());
+            std::fs::write(dir.join(format!("{weight}.ttf")), font).unwrap();
+        }
+        find_families(std::slice::from_ref(&dir))
+    };
+    let two = said(&[400, 700]);
+    assert!(!two[0].has_weights(), "bold or not says it all");
+    let four = said(&[100, 900]);
+    assert_eq!(four[0].weights(), [100, 400, 700, 900]);
+    assert!(four[0].has_weights());
+    for (asked, given) in [(100, "100.ttf"), (NORMAL, "400.ttf"), (500, "400.ttf"), (BOLD, "700.ttf"), (950, "900.ttf")] {
+        let (face, leans) = face_of_weight(&four[0], asked, true).unwrap();
+        assert!(face.path.ends_with(given) && leans, "{asked}: {face:?}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_font_added_from_its_file_can_be_written_with() {
     let dir = std::env::temp_dir().join(format!("burin-added-fonts-{}", std::process::id()));
     keep_added_fonts_in(dir.clone());

@@ -1,8 +1,8 @@
 //! The fonts installed on the computer: their families and faces, found once, and their bytes read once.
 
-use ab_glyph::FontVec;
+use ab_glyph::{FontVec, VariableFont};
+pub use face::{face_of_weight, pick_face, Face, Family, BOLD, NORMAL};
 use face::{faces_in, read_faces};
-pub use face::{pick_face, Face, Family};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
@@ -17,10 +17,10 @@ static FAMILIES: Mutex<Option<&'static [Family]>> = Mutex::new(None);
 /// The folder where Burin keeps the fonts added to it.
 static ADDED: OnceLock<PathBuf> = OnceLock::new();
 
-/// The faces whose bytes are already read, by file and face number.
+/// The faces whose bytes are already read, by file, face number and weight.
 static LOADED_FACES: OnceLock<Mutex<Loaded>> = OnceLock::new();
 
-type Loaded = HashMap<(PathBuf, u32), Arc<FontVec>>;
+type Loaded = HashMap<(PathBuf, u32, Option<u16>), Arc<FontVec>>;
 
 /// The fonts this computer has, by family, found once: those installed and those added to Burin.
 pub fn families() -> &'static [Family] {
@@ -55,7 +55,14 @@ pub fn add_font(name: &str, bytes: Vec<u8>) -> Result<String, String> {
     made.and_then(|()| crate::platform::write(&file, &bytes)).map_err(|e| tf!("The font {} could not be kept: {}", name, e))?;
     let mut all = families().to_vec();
     for (name, face) in faces {
-        join_family(&mut all, name, face);
+        match all.iter_mut().find(|f| f.name == name) {
+            Some(family) => family.add(face),
+            None => {
+                let mut family = Family { name, faces: Vec::new(), all: Vec::new() };
+                family.add(face);
+                all.push(family);
+            }
+        }
     }
     all.sort_by_key(|f| f.name.to_lowercase());
     *FAMILIES.lock().unwrap_or_else(PoisonError::into_inner) = Some(Vec::leak(all));
@@ -77,14 +84,12 @@ fn place_for(name: &str, bytes: &[u8]) -> Option<PathBuf> {
     (1..100).map(numbered).find(|file| crate::platform::read(file).map_or(true, |there| there == bytes))
 }
 
-/// Puts a face in its family, unless the family has one of that style.
-fn join_family(all: &mut Vec<Family>, name: String, face: Face) {
-    let at = all.iter().position(|f| f.name == name).unwrap_or_else(|| {
-        all.push(Family { name, faces: Vec::new() });
-        all.len() - 1
-    });
-    if !all[at].faces.iter().any(|f| f.bold == face.bold && f.italic == face.italic) {
-        all[at].faces.push(face);
+impl Family {
+    fn add(&mut self, face: Face) {
+        if !self.faces.iter().any(|f| f.bold == face.bold && f.italic == face.italic) {
+            self.faces.push(face.clone());
+        }
+        self.all.push(face);
     }
 }
 
@@ -114,17 +119,14 @@ pub(super) fn find_families(folders: &[PathBuf]) -> Vec<Family> {
     for dir in folders {
         collect_fonts(dir, 0, &mut files, &mut seen);
     }
-    let mut by_name: HashMap<String, Vec<Face>> = HashMap::new();
+    let mut by_name: HashMap<String, Family> = HashMap::new();
     for file in files {
         for (name, face) in read_faces(&file) {
-            let faces = by_name.entry(name).or_default();
-            if !faces.iter().any(|f| f.bold == face.bold && f.italic == face.italic) {
-                faces.push(face);
-            }
+            let empty = || Family { name: name.clone(), faces: Vec::new(), all: Vec::new() };
+            by_name.entry(name.clone()).or_insert_with(empty).add(face);
         }
     }
-    let mut families: Vec<Family> =
-        by_name.into_iter().filter(|(n, _)| !n.starts_with('.')).map(|(name, faces)| Family { name, faces }).collect();
+    let mut families: Vec<Family> = by_name.into_values().filter(|f| !f.name.starts_with('.')).collect();
     families.sort_by_key(|f| f.name.to_lowercase());
     families
 }
@@ -145,15 +147,19 @@ fn collect_fonts(dir: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>, se
     }
 }
 
-/// A face's bytes, read once.
-pub(super) fn loaded(face: &Face) -> Option<Arc<FontVec>> {
+/// A face's bytes, read once, drawn in a weight for a font that can be drawn in several.
+pub(super) fn loaded(face: &Face, weight: Option<u16>) -> Option<Arc<FontVec>> {
     let cache = LOADED_FACES.get_or_init(Default::default);
-    let key = (face.path.clone(), face.index);
+    let key = (face.path.clone(), face.index, weight);
     if let Some(f) = cache.lock().ok()?.get(&key) {
         return Some(f.clone());
     }
     let bytes = crate::platform::read(&face.path).ok()?;
-    let font = Arc::new(FontVec::try_from_vec_and_index(bytes, face.index).ok()?);
+    let mut font = FontVec::try_from_vec_and_index(bytes, face.index).ok()?;
+    if let Some(weight) = weight {
+        font.set_variation(b"wght", f32::from(weight));
+    }
+    let font = Arc::new(font);
     cache.lock().ok()?.insert(key, font.clone());
     Some(font)
 }

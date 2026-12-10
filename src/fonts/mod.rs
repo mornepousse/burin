@@ -14,8 +14,8 @@ use crate::geom::{Path, P};
 use ab_glyph::FontRef;
 pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
 pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
-use installed::loaded;
-pub use installed::{add_font, families, keep_added_fonts_in, pick_face, Face, Family};
+pub use installed::{add_font, face_of_weight, families, keep_added_fonts_in, Face, Family, BOLD, NORMAL};
+use installed::{loaded, pick_face};
 use outline::outlines;
 use single_line::single_line;
 pub use single_line::{is_single_line, single_line_font, SingleLineFont, SingleLineKind, SINGLE_LINE};
@@ -79,8 +79,13 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
         return single_line(text, height, origin, font, style, carets);
     }
     if let Some(family) = families().iter().find(|f| f.name == style.font) {
-        if let Some((face, lean)) = pick_face(family, style.bold, style.italic) {
-            if let Some(font) = loaded(&face) {
+        let weight = Some(style.weight).filter(|w| *w > 0);
+        let picked = match weight {
+            Some(weight) => face_of_weight(family, weight, style.italic),
+            None => pick_face(family, style.bold, style.italic),
+        };
+        if let Some((face, lean)) = picked {
+            if let Some(font) = loaded(&face, weight) {
                 return outlines(text, height, origin, font.as_ref(), lean, style, carets);
             }
         }
