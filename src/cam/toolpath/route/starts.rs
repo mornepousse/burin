@@ -148,33 +148,34 @@ fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
     {
         return;
     }
-    // Along the loop from its start to the point nearest `q`.
-    let along_to = |pts: &[P], q: P| {
-        let n = pts.len();
-        let (mut run, mut best) = (0.0, (f64::MAX, 0.0));
-        for i in 0..n {
-            let (a, b) = (pts[i], pts[(i + 1) % n]);
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy);
-            let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (len * len).max(1e-18)).clamp(0.0, 1.0);
-            let off = (a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]);
-            if off < best.0 {
-                best = (off, run + len * t);
-            }
-            run += len;
-        }
-        best.1
-    };
     // Both ends are as near the start: on two copies of one shape (the 80 cm plates' accessory
     // holes, 200 mm apart) a saved job starts one at each end, so the choice can't be told.
     for (first, second) in [(e1, e2), (e2, e1)] {
         let mut trial = pts.clone();
         start_loop_near_point(&mut trial, first);
-        if along_to(&trial, second) <= arc * 1.5 + d * 0.05 {
+        if distance_along_to(&trial, second) <= arc * 1.5 + d * 0.05 {
             *pts = trial;
             return;
         }
     }
+}
+
+/// How far along a closed loop, from its start, its point nearest `q` is.
+fn distance_along_to(pts: &[P], q: P) -> f64 {
+    let n = pts.len();
+    let (mut run, mut best) = (0.0, (f64::MAX, 0.0));
+    for i in 0..n {
+        let (a, b) = (pts[i], pts[(i + 1) % n]);
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let len = dx.hypot(dy);
+        let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (len * len).max(1e-18)).clamp(0.0, 1.0);
+        let off = (a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]);
+        if off < best.0 {
+            best = (off, run + len * t);
+        }
+        run += len;
+    }
+    best.1
 }
 
 /// A point on the box around a shape, counted round from the top left.
