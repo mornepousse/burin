@@ -1,7 +1,7 @@
 # Machine files to compare with
 
-`tests/reference.rs` makes ten invented jobs, writes each one as a machine file in seven
-ways (70 files), and compares every file byte for byte with the one kept here. A change that only moves
+`tests/reference.rs` makes seventeen invented jobs, writes ten of them as a machine file in seven
+ways and the other seven in one way (77 files), and compares every file byte for byte with the one kept here. A change that only moves
 code about (a split, a rename) must leave them all as they are.
 
 Each file is `<job>.<writer>.txt`:
@@ -18,6 +18,15 @@ Each file is `<job>.<writer>.txt`:
 | `pictures` | pictures carved with a V-bit: a picture as grooves and as pencil strokes, and the 3D model seen from above the same two ways |
 | `merged` | toolpaths with one tool merged into one: part by part, in the order they were picked, and one taken up again from its fifth cut |
 | `kept-arcs` | a path kept with its true arcs: a slot with round ends and a round hole |
+| `entries` | outlines: where they start, ramps and leads of every kind, tabs with ramps, the last pass |
+| `clearing` | areas where the passes leave corners, bends and narrow ends to clean; rows down a ramp; after two larger tools |
+| `flats` | V-carving to a flat bottom, with and without a clearing tool, with an end mill, with a ball nose |
+| `surfaces` | the 3D model region by region, in rings, inside shapes, after a larger tool |
+| `orders` | many holes, frames and lines, cut in every order |
+| `lines` | engraving filled with rings, flutes, a chamfer, a thread, a texture and a moulding in their less usual ways |
+| `parts` | toolpaths merged part by part in their own order, and by the shortest way |
+
+The last seven are there for the paths the tool takes, so only `own` writes them.
 
 | Writer | Is |
 |---|---|

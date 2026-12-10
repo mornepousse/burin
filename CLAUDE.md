@@ -54,7 +54,7 @@ states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function o
   G-code byte for byte, same saved files. One structure step per commit, never mixed with a
   new feature.
 - For anything touching the toolpaths or the writers of machine files (src/cam/): tests/reference.rs
-  compares the machine files of invented jobs byte for byte with the 70 kept in tests/golden/.
+  compares the machine files of invented jobs byte for byte with the 77 kept in tests/golden/.
   A structure change leaves them all as they are. When a change is meant to alter the G-code,
   write them again (`BURIN_GOLDEN_UPDATE=1 cargo test --release --test reference`), read the
   whole `git diff` of tests/golden/, and commit the files with the change, saying in the message

@@ -31,7 +31,7 @@ web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` an
 | `src/ui/files/` | New, open, save, import, print, templates, the copies kept in case of trouble | `project_io/mod.rs` |
 | `src/ui/ui_tests/` | Tests that click and drag in the real interface | `../ui_tests.rs` (helpers) |
 | `tests/` | Tests of the whole core: machine files compared with kept ones, damaged files | `reference.rs` |
-| `tests/golden/` | The 70 machine files the reference test compares with | `README.md` |
+| `tests/golden/` | The 77 machine files the reference test compares with | `README.md` |
 | `tests/damage/` | The ways of damaging a file, shared by the core's tests and the program's | `mod.rs` |
 | `assets/` | The post processors and fonts built into the program | |
 | `testdata/` | One invented project per released version | `README.md` |
@@ -71,7 +71,7 @@ program imports the core's modules at its root, so a core path reads the same in
 
 - Beside the code: a `mod tests` at the foot of a file tests that file, a tests.rs tests its folder.
   The toolpath engine's are in `src/cam/toolpath/tests/`.
-- `tests/reference.rs` writes the machine files of ten invented jobs in seven ways and compares
+- `tests/reference.rs` writes the machine files of 17 invented jobs, in one way or seven, and compares
   each byte for byte with the one kept in `tests/golden/`. It is what shows that a change of
   structure changed nothing, and what a change of the G-code is read from.
 - `tests/damaged.rs` gives every reader files cut short, changed at random and full of absurd
