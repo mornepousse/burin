@@ -472,192 +472,239 @@ impl Painter {
     /// Runs drawing commands. `postscript` skips what lies between braces (procedure
     /// definitions) and knows PostScript's and Illustrator's names for the same commands.
     fn run(&mut self, data: &[u8], postscript: bool, forms: &mut FindForm) {
-        let mut stack: Vec<f64> = Vec::new();
-        let mut last_name: Vec<u8> = Vec::new();
-        let mut braces = 0usize;
-        let mut i = 0;
-        let n = data.len();
-        while i < n {
-            let c = data[i];
-            match c {
-                b'%' => {
-                    while i < n && data[i] != b'\n' && data[i] != b'\r' {
-                        i += 1;
-                    }
-                    continue;
-                }
-                b'(' => {
-                    // A string: skipped, nested brackets and escapes too.
-                    let mut depth = 0;
-                    while i < n {
-                        match data[i] {
-                            b'\\' => i += 1,
-                            b'(' => depth += 1,
-                            b')' => {
-                                depth -= 1;
-                                if depth == 0 {
-                                    break;
-                                }
-                            }
-                            _ => {}
-                        }
-                        i += 1;
-                    }
-                    i += 1;
-                    stack.clear();
-                    continue;
-                }
-                b'<' if data.get(i + 1) == Some(&b'<') => {
-                    i += 2;
-                    continue;
-                }
-                b'>' if data.get(i + 1) == Some(&b'>') => {
-                    i += 2;
-                    continue;
-                }
-                b'<' => {
-                    while i < n && data[i] != b'>' {
-                        i += 1;
-                    }
-                    i += 1;
-                    continue;
-                }
-                b'{' => {
-                    braces += 1;
-                    i += 1;
-                    continue;
-                }
-                b'}' => {
-                    braces = braces.saturating_sub(1);
-                    i += 1;
-                    stack.clear();
-                    continue;
-                }
-                b'[' | b']' => {
-                    i += 1;
-                    continue;
-                }
-                b'/' => {
-                    let from = i;
-                    i += 1;
-                    while i < n && !is_delimiter(data[i]) {
-                        i += 1;
-                    }
-                    last_name = data[from..i].to_vec();
-                    continue;
-                }
-                _ if c.is_ascii_whitespace() => {
-                    i += 1;
-                    continue;
-                }
-                _ => {}
-            }
-            let from = i;
-            while i < n && !is_delimiter(data[i]) {
-                i += 1;
-            }
-            if i == from {
-                i += 1;
+        let mut text = Commands { data, i: 0, stack: Vec::new(), last_name: Vec::new(), braces: 0 };
+        while text.i < data.len() {
+            if text.skip() {
                 continue;
             }
-            let word = &data[from..i];
-            if let Some(v) = std::str::from_utf8(word).ok().and_then(|w| w.parse::<f64>().ok()) {
-                stack.push(v);
-                if stack.len() > 64 {
-                    stack.remove(0);
-                }
+            let Some(word) = text.word() else { continue };
+            if text.number(word) {
                 continue;
             }
-            if postscript && braces > 0 {
-                stack.clear();
+            if postscript && text.braces > 0 {
+                text.stack.clear();
                 continue;
             }
             // Inline pictures: skipped up to their end.
             if word == b"BI" {
-                if let Some(e) = find(data, b"EI", i) {
-                    i = e + 2;
+                if let Some(e) = find(data, b"EI", text.i) {
+                    text.i = e + 2;
                 }
-                stack.clear();
+                text.stack.clear();
                 continue;
             }
-            let take = |k: usize, stack: &Vec<f64>| -> Option<Vec<f64>> { (stack.len() >= k).then(|| stack[stack.len() - k..].to_vec()) };
-            match word {
-                b"q" | b"gsave" => self.saved.push(self.ctm),
-                b"Q" | b"grestore" => {
-                    if let Some(m) = self.saved.pop() {
-                        self.ctm = m;
-                    }
+            if !(self.transform(word, &text) || self.outline(word, &text) || self.painting(word)) {
+                self.form(word, &text.last_name, forms);
+            }
+            text.stack.clear();
+        }
+    }
+
+    /// The commands that keep, bring back and change the transform. False for any other.
+    fn transform(&mut self, word: &[u8], text: &Commands) -> bool {
+        match word {
+            b"q" | b"gsave" => self.saved.push(self.ctm),
+            b"Q" | b"grestore" => {
+                if let Some(m) = self.saved.pop() {
+                    self.ctm = m;
                 }
-                b"cm" | b"concat" => {
-                    if let Some(v) = take(6, &stack) {
-                        self.ctm = compose([v[0], v[1], v[2], v[3], v[4], v[5]], self.ctm);
-                    }
+            }
+            b"cm" | b"concat" => {
+                if let Some(v) = text.take(6) {
+                    self.ctm = compose([v[0], v[1], v[2], v[3], v[4], v[5]], self.ctm);
                 }
-                b"m" | b"moveto" => {
-                    if let Some(v) = take(2, &stack) {
-                        self.end_subpath(false);
-                        self.pen = [v[0], v[1]];
-                        self.start = self.pen;
-                    }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The commands that build the path: moves, lines, curves, rectangles. False for any other.
+    fn outline(&mut self, word: &[u8], text: &Commands) -> bool {
+        match word {
+            b"m" | b"moveto" => {
+                if let Some(v) = text.take(2) {
+                    self.end_subpath(false);
+                    self.pen = [v[0], v[1]];
+                    self.start = self.pen;
                 }
-                b"l" | b"L" | b"lineto" => {
-                    if let Some(v) = take(2, &stack) {
-                        self.line_to([v[0], v[1]]);
-                    }
+            }
+            b"l" | b"L" | b"lineto" => {
+                if let Some(v) = text.take(2) {
+                    self.line_to([v[0], v[1]]);
                 }
-                b"c" | b"C" | b"curveto" => {
-                    if let Some(v) = take(6, &stack) {
-                        self.curve_to([v[0], v[1]], [v[2], v[3]], [v[4], v[5]]);
-                    }
+            }
+            b"c" | b"C" | b"curveto" => {
+                if let Some(v) = text.take(6) {
+                    self.curve_to([v[0], v[1]], [v[2], v[3]], [v[4], v[5]]);
                 }
-                b"v" | b"V" => {
-                    if let Some(v) = take(4, &stack) {
-                        self.curve_to(self.pen, [v[0], v[1]], [v[2], v[3]]);
-                    }
+            }
+            b"v" | b"V" => {
+                if let Some(v) = text.take(4) {
+                    self.curve_to(self.pen, [v[0], v[1]], [v[2], v[3]]);
                 }
-                b"y" | b"Y" => {
-                    if let Some(v) = take(4, &stack) {
-                        self.curve_to([v[0], v[1]], [v[2], v[3]], [v[2], v[3]]);
-                    }
+            }
+            b"y" | b"Y" => {
+                if let Some(v) = text.take(4) {
+                    self.curve_to([v[0], v[1]], [v[2], v[3]], [v[2], v[3]]);
                 }
-                b"h" | b"closepath" => {
+            }
+            b"h" | b"closepath" => {
+                self.end_subpath(true);
+                self.pen = self.start;
+            }
+            b"re" => {
+                if let Some(v) = text.take(4) {
+                    self.end_subpath(false);
+                    let (x, y, w, h) = (v[0], v[1], v[2], v[3]);
+                    self.current = vec![self.place(x, y), self.place(x + w, y), self.place(x + w, y + h), self.place(x, y + h)];
                     self.end_subpath(true);
-                    self.pen = self.start;
+                    self.pen = [x, y];
+                    self.start = self.pen;
                 }
-                b"re" => {
-                    if let Some(v) = take(4, &stack) {
-                        self.end_subpath(false);
-                        let (x, y, w, h) = (v[0], v[1], v[2], v[3]);
-                        self.current = vec![self.place(x, y), self.place(x + w, y), self.place(x + w, y + h), self.place(x, y + h)];
-                        self.end_subpath(true);
-                        self.pen = [x, y];
-                        self.start = self.pen;
-                    }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The commands that paint the path, clip with it or drop it. False for any other.
+    fn painting(&mut self, word: &[u8]) -> bool {
+        match word {
+            b"W" | b"W*" | b"clip" | b"eoclip" => self.clipping = true,
+            b"S" | b"stroke" => self.paint(false, true),
+            b"s" => {
+                self.end_subpath(true);
+                self.paint(false, true);
+            }
+            b"f" | b"F" | b"f*" | b"fill" | b"eofill" | b"B" | b"B*" | b"b" | b"b*" => self.paint(true, true),
+            b"n" | b"N" | b"newpath" => self.paint(false, false),
+            _ => return false,
+        }
+        true
+    }
+
+    /// `Do`: the form called `name` drawn in place, under its own matrix and resources.
+    fn form(&mut self, word: &[u8], name: &[u8], forms: &mut FindForm) {
+        if word != b"Do" || self.depth >= DEEPEST_FORM {
+            return;
+        }
+        let res = self.resources.clone();
+        if let Some((content, m, inner)) = forms(name, &res) {
+            let (saved_ctm, saved_res) = (self.ctm, std::mem::replace(&mut self.resources, inner));
+            self.ctm = compose(m, self.ctm);
+            self.depth += 1;
+            self.run(&content, false, forms);
+            self.depth -= 1;
+            self.ctm = saved_ctm;
+            self.resources = saved_res;
+        }
+    }
+}
+
+/// Drawing commands being read: how far the reading is, the numbers waiting for their command,
+/// the last name met (the form a `Do` draws) and how many braces are open.
+struct Commands<'a> {
+    data: &'a [u8],
+    i: usize,
+    stack: Vec<f64>,
+    last_name: Vec<u8>,
+    braces: usize,
+}
+
+impl<'a> Commands<'a> {
+    /// Passes what stands at the reading place when it is neither a number nor a command: a
+    /// comment, a string, brackets, a name, a blank. False when it is none of these.
+    fn skip(&mut self) -> bool {
+        let (data, n) = (self.data, self.data.len());
+        let c = data[self.i];
+        match c {
+            b'%' => {
+                while self.i < n && data[self.i] != b'\n' && data[self.i] != b'\r' {
+                    self.i += 1;
                 }
-                b"W" | b"W*" | b"clip" | b"eoclip" => self.clipping = true,
-                b"S" | b"stroke" => self.paint(false, true),
-                b"s" => {
-                    self.end_subpath(true);
-                    self.paint(false, true);
+            }
+            b'(' => self.skip_string(),
+            b'<' if data.get(self.i + 1) == Some(&b'<') => self.i += 2,
+            b'>' if data.get(self.i + 1) == Some(&b'>') => self.i += 2,
+            b'<' => {
+                while self.i < n && data[self.i] != b'>' {
+                    self.i += 1;
                 }
-                b"f" | b"F" | b"f*" | b"fill" | b"eofill" | b"B" | b"B*" | b"b" | b"b*" => self.paint(true, true),
-                b"n" | b"N" | b"newpath" => self.paint(false, false),
-                b"Do" if self.depth < DEEPEST_FORM => {
-                    let res = self.resources.clone();
-                    if let Some((content, m, inner)) = forms(&last_name, &res) {
-                        let (saved_ctm, saved_res) = (self.ctm, std::mem::replace(&mut self.resources, inner));
-                        self.ctm = compose(m, self.ctm);
-                        self.depth += 1;
-                        self.run(&content, false, forms);
-                        self.depth -= 1;
-                        self.ctm = saved_ctm;
-                        self.resources = saved_res;
+                self.i += 1;
+            }
+            b'{' => {
+                self.braces += 1;
+                self.i += 1;
+            }
+            b'}' => {
+                self.braces = self.braces.saturating_sub(1);
+                self.i += 1;
+                self.stack.clear();
+            }
+            b'[' | b']' => self.i += 1,
+            b'/' => {
+                let from = self.i;
+                self.i += 1;
+                while self.i < n && !is_delimiter(data[self.i]) {
+                    self.i += 1;
+                }
+                self.last_name = data[from..self.i].to_vec();
+            }
+            _ if c.is_ascii_whitespace() => self.i += 1,
+            _ => return false,
+        }
+        true
+    }
+
+    /// A string: skipped, nested brackets and escapes too.
+    fn skip_string(&mut self) {
+        let mut depth = 0;
+        while self.i < self.data.len() {
+            match self.data[self.i] {
+                b'\\' => self.i += 1,
+                b'(' => depth += 1,
+                b')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
                     }
                 }
                 _ => {}
             }
-            stack.clear();
+            self.i += 1;
         }
+        self.i += 1;
+        self.stack.clear();
+    }
+
+    /// The word at the reading place, up to the next delimiter; none when a stray delimiter
+    /// stands there, which is passed.
+    fn word(&mut self) -> Option<&'a [u8]> {
+        let from = self.i;
+        while self.i < self.data.len() && !is_delimiter(self.data[self.i]) {
+            self.i += 1;
+        }
+        if self.i == from {
+            self.i += 1;
+            return None;
+        }
+        Some(&self.data[from..self.i])
+    }
+
+    /// Whether the word is a number: it then waits for its command, with the 63 before it at most.
+    fn number(&mut self, word: &[u8]) -> bool {
+        let Some(v) = std::str::from_utf8(word).ok().and_then(|w| w.parse::<f64>().ok()) else { return false };
+        self.stack.push(v);
+        if self.stack.len() > 64 {
+            self.stack.remove(0);
+        }
+        true
+    }
+
+    /// The last `k` numbers, when there are that many.
+    fn take(&self, k: usize) -> Option<Vec<f64>> {
+        (self.stack.len() >= k).then(|| self.stack[self.stack.len() - k..].to_vec())
     }
 }
 
