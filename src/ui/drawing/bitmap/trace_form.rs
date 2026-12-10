@@ -125,151 +125,10 @@ impl App {
         let has_bitmap = self.doc.bitmaps.get(self.pictures.active).is_some();
         title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
         let unit = self.doc.job.unit();
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, crate::i18n::tr("Bitmap"));
-            if self.doc.bitmaps.len() > 1 {
-                let names: Vec<String> = self.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
-                let shown = names.get(self.pictures.active).cloned().unwrap_or_default();
-                egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
-                    ui,
-                    |ui| {
-                        for (i, n) in names.iter().enumerate() {
-                            ui.selectable_value(&mut self.pictures.active, i, n.as_str());
-                        }
-                    },
-                );
-            } else if let Some(b) = self.doc.bitmaps.first() {
-                ui.add(egui::Label::new(b.name.as_str()).truncate());
-            }
-            ui.horizontal(|ui| {
-                if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new()
-                        .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
-                        .pick_file()
-                    {
-                        if let Err(e) = self.import_bitmap(&path) {
-                            self.message = Some(e);
-                        }
-                    }
-                }
-                if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
-                    self.checkpoint();
-                    self.doc.bitmaps.remove(self.pictures.active);
-                    self.pictures.active = 0;
-                    f.sorted = None;
-                }
-            });
-            let i = self.pictures.active;
-            let zero = self.doc.job.origin();
-            if let Some(b) = self.doc.bitmaps.get_mut(i) {
-                let was = (b.at, b.width, b.angle);
-                ui.horizontal(|ui| {
-                    labelled_from(ui, "X", 10.0, &mut b.at[0], zero[0], 52.0, "");
-                    labelled_from(ui, "Y", 10.0, &mut b.at[1], zero[1], 52.0, "");
-                });
-                labelled(ui, crate::i18n::tr("Width"), 34.0, &mut b.width, 60.0, unit);
-                b.width = b.width.max(1e-3);
-                labelled(ui, crate::i18n::tr("Turned by"), 34.0, &mut b.angle, 48.0, "°");
-                if was != (b.at, b.width, b.angle) {
-                    f.preview = Arc::new(Vec::new());
-                }
-            }
-        });
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, crate::i18n::tr("Type of tracing to use"));
-            ui.radio_value(&mut f.color, true, crate::i18n::tr("Color"));
-            ui.radio_value(&mut f.color, false, crate::i18n::tr("Black / White"));
-            if f.color {
-                bold(ui, crate::i18n::tr("Number of Colors"));
-                let mut n = f.colors as f32;
-                ui.spacing_mut().slider_width = 150.0;
-                slider_ends(ui, "Min", "Max");
-                if ui.add(egui::Slider::new(&mut n, 2.0..=16.0).step_by(1.0).fixed_decimals(0)).changed() {
-                    f.colors = n as usize;
-                }
-            } else {
-                bold(ui, crate::i18n::tr("Threshold"));
-                ui.spacing_mut().slider_width = 150.0;
-                slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr("Light"));
-                ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
-            }
-            bold(ui, crate::i18n::tr("Colors to fit vectors to ..."));
-            match &f.sorted {
-                Some(s) => {
-                    let palette = s.palette.clone();
-                    ui.horizontal_wrapped(|ui| {
-                        for (k, c) in palette.iter().enumerate() {
-                            let mut on = f.ticked.get(k).copied().unwrap_or(false);
-                            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                            ui.painter().rect_filled(r, 2.0, Color32::from_rgb(c[0], c[1], c[2]));
-                            ui.painter().rect_stroke(r, 2.0, egui::Stroke::new(1.0, theme::LINE()), egui::StrokeKind::Inside);
-                            if ui.checkbox(&mut on, "").changed() {
-                                if let Some(t) = f.ticked.get_mut(k) {
-                                    *t = on;
-                                }
-                                f.preview = Arc::new(Vec::new());
-                            }
-                        }
-                    });
-                }
-                None => {
-                    bold(ui, crate::i18n::tr("No bitmap selected"));
-                    ui.label(RichText::new(crate::i18n::tr("Import a picture to fit vectors to.")).color(theme::MUTED()));
-                }
-            }
-        });
+        card(ui, |ui| self.trace_bitmap_card(ui, &mut f, has_bitmap, unit));
+        card(ui, |ui| trace_colors_card(ui, &mut f));
         let before = (f.corner, f.noise, f.group);
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            ui.spacing_mut().slider_width = 130.0;
-            ui.horizontal(|ui| {
-                bold(ui, crate::i18n::tr("Corner Fit"));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(crate::i18n::tr("Default Corner Fit")).clicked() {
-                        f.corner = DEFAULT_CORNER;
-                    }
-                });
-            });
-            slider_ends(ui, crate::i18n::tr("Loose"), crate::i18n::tr("Tight"));
-            ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
-            ui.separator();
-            ui.horizontal(|ui| {
-                bold(ui, crate::i18n::tr("Noise Filter"));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(crate::i18n::tr("Default Noise")).clicked() {
-                        f.noise = DEFAULT_NOISE;
-                    }
-                });
-            });
-            slider_ends(ui, crate::i18n::tr("1 Pixel"), crate::i18n::tr("10 Pixels"));
-            ui.add(egui::Slider::new(&mut f.noise, 1.0..=10.0).step_by(1.0).fixed_decimals(0));
-            ui.separator();
-            let i = self.pictures.active;
-            ui.horizontal(|ui| {
-                bold(ui, crate::i18n::tr("Bitmap"));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
-                        if let Some(b) = self.doc.bitmaps.get_mut(i) {
-                            b.fade = DEFAULT_FADE;
-                        }
-                    }
-                });
-            });
-            slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
-            let mut fade = self.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
-            if ui
-                .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
-                .changed()
-            {
-                if let Some(b) = self.doc.bitmaps.get_mut(i) {
-                    b.fade = fade;
-                }
-            }
-            ui.separator();
-            ui.checkbox(&mut f.group, crate::i18n::tr("Group vectors"));
-        });
+        card(ui, |ui| self.trace_fit_card(ui, &mut f, has_bitmap));
         if before.0 != f.corner || before.1 != f.noise {
             f.preview = Arc::new(Vec::new());
         }
@@ -278,20 +137,7 @@ impl App {
             f.preview = Arc::new(self.traced_loops(&f).into_iter().flatten().collect());
             self.status = tf!("{} outlines would be made.", f.preview.len());
         }
-        let mut close = false;
-        let mut apply = false;
-        ui.horizontal(|ui| {
-            close = wide(ui, crate::i18n::tr("Close"), 74.0).clicked();
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            apply = ui
-                .add_enabled(
-                    ready,
-                    egui::Button::new(RichText::new(crate::i18n::tr("Apply")).color(theme::ON_ACCENT).strong())
-                        .fill(theme::ACCENT)
-                        .min_size(vec2(74.0, 22.0)),
-                )
-                .clicked();
-        });
+        let (close, apply) = close_and_apply(ui, ready);
         if apply && self.apply_trace(&f) > 0 {
             f.preview = Arc::new(Vec::new());
         }
@@ -303,6 +149,206 @@ impl App {
             self.left = LeftForm::Trace(Box::new(f));
         }
     }
+
+    /// The first card of the trace form: which picture, bringing one in or taking it away, and where it lies.
+    fn trace_bitmap_card(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool, unit: &str) {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        bold(ui, crate::i18n::tr("Bitmap"));
+        self.traced_bitmap_choice(ui);
+        self.import_or_remove_bitmap(ui, f, has_bitmap);
+        let i = self.pictures.active;
+        let zero = self.doc.job.origin();
+        if let Some(b) = self.doc.bitmaps.get_mut(i) {
+            let was = (b.at, b.width, b.angle);
+            ui.horizontal(|ui| {
+                labelled_from(ui, "X", 10.0, &mut b.at[0], zero[0], 52.0, "");
+                labelled_from(ui, "Y", 10.0, &mut b.at[1], zero[1], 52.0, "");
+            });
+            labelled(ui, crate::i18n::tr("Width"), 34.0, &mut b.width, 60.0, unit);
+            b.width = b.width.max(1e-3);
+            labelled(ui, crate::i18n::tr("Turned by"), 34.0, &mut b.angle, 48.0, "°");
+            if was != (b.at, b.width, b.angle) {
+                f.preview = Arc::new(Vec::new());
+            }
+        }
+    }
+
+    /// Which of the job's pictures is traced: a list when there are several, else its name.
+    fn traced_bitmap_choice(&mut self, ui: &mut Ui) {
+        if self.doc.bitmaps.len() > 1 {
+            let names: Vec<String> = self.doc.bitmaps.iter().map(|b| b.name.clone()).collect();
+            let shown = names.get(self.pictures.active).cloned().unwrap_or_default();
+            egui::ComboBox::from_id_salt("bitmap_choice").selected_text(shown).width(ui.available_width() - 8.0).truncate().show_ui(
+                ui,
+                |ui| {
+                    for (i, n) in names.iter().enumerate() {
+                        ui.selectable_value(&mut self.pictures.active, i, n.as_str());
+                    }
+                },
+            );
+        } else if let Some(b) = self.doc.bitmaps.first() {
+            ui.add(egui::Label::new(b.name.as_str()).truncate());
+        }
+    }
+
+    /// The buttons that bring a picture in from a file and take the traced one away.
+    fn import_or_remove_bitmap(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
+        ui.horizontal(|ui| {
+            if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
+                if let Some(path) = crate::platform::FileDialog::new()
+                    .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
+                    .pick_file()
+                {
+                    if let Err(e) = self.import_bitmap(&path) {
+                        self.message = Some(e);
+                    }
+                }
+            }
+            if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Remove"))).clicked() {
+                self.checkpoint();
+                self.doc.bitmaps.remove(self.pictures.active);
+                self.pictures.active = 0;
+                f.sorted = None;
+            }
+        });
+    }
+
+    /// The last card of the trace form: how closely to follow corners, the noise ignored, the
+    /// picture's fading, and whether the outlines are grouped.
+    fn trace_fit_card(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        ui.spacing_mut().slider_width = 130.0;
+        corner_fit_fields(ui, f);
+        ui.separator();
+        noise_filter_fields(ui, f);
+        ui.separator();
+        self.bitmap_fading_fields(ui, has_bitmap);
+        ui.separator();
+        ui.checkbox(&mut f.group, crate::i18n::tr("Group vectors"));
+    }
+
+    /// How faded the traced picture is shown, and the button that puts it back as it starts.
+    fn bitmap_fading_fields(&mut self, ui: &mut Ui, has_bitmap: bool) {
+        let i = self.pictures.active;
+        ui.horizontal(|ui| {
+            bold(ui, crate::i18n::tr("Bitmap"));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
+                    if let Some(b) = self.doc.bitmaps.get_mut(i) {
+                        b.fade = DEFAULT_FADE;
+                    }
+                }
+            });
+        });
+        slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
+        let mut fade = self.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
+        if ui
+            .add_enabled(has_bitmap, egui::Slider::new(&mut fade, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)))
+            .changed()
+        {
+            if let Some(b) = self.doc.bitmaps.get_mut(i) {
+                b.fade = fade;
+            }
+        }
+    }
+}
+
+/// The second card of the trace form: colour or black and white, and the colours to trace.
+fn trace_colors_card(ui: &mut Ui, f: &mut TraceForm) {
+    ui.spacing_mut().item_spacing.y = 3.0;
+    bold(ui, crate::i18n::tr("Type of tracing to use"));
+    ui.radio_value(&mut f.color, true, crate::i18n::tr("Color"));
+    ui.radio_value(&mut f.color, false, crate::i18n::tr("Black / White"));
+    if f.color {
+        bold(ui, crate::i18n::tr("Number of Colors"));
+        let mut n = f.colors as f32;
+        ui.spacing_mut().slider_width = 150.0;
+        slider_ends(ui, "Min", "Max");
+        if ui.add(egui::Slider::new(&mut n, 2.0..=16.0).step_by(1.0).fixed_decimals(0)).changed() {
+            f.colors = n as usize;
+        }
+    } else {
+        bold(ui, crate::i18n::tr("Threshold"));
+        ui.spacing_mut().slider_width = 150.0;
+        slider_ends(ui, crate::i18n::tr("Dark"), crate::i18n::tr("Light"));
+        ui.add(egui::Slider::new(&mut f.threshold, 0.02..=0.98).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
+    }
+    bold(ui, crate::i18n::tr("Colors to fit vectors to ..."));
+    match &f.sorted {
+        Some(s) => {
+            let palette = s.palette.clone();
+            traced_color_ticks(ui, f, &palette);
+        }
+        None => {
+            bold(ui, crate::i18n::tr("No bitmap selected"));
+            ui.label(RichText::new(crate::i18n::tr("Import a picture to fit vectors to.")).color(theme::MUTED()));
+        }
+    }
+}
+
+/// A tick box beside each colour the picture was sorted into: the ticked ones are traced.
+fn traced_color_ticks(ui: &mut Ui, f: &mut TraceForm, palette: &[[u8; 3]]) {
+    ui.horizontal_wrapped(|ui| {
+        for (k, c) in palette.iter().enumerate() {
+            let mut on = f.ticked.get(k).copied().unwrap_or(false);
+            let (r, _) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
+            ui.painter().rect_filled(r, 2.0, Color32::from_rgb(c[0], c[1], c[2]));
+            ui.painter().rect_stroke(r, 2.0, egui::Stroke::new(1.0, theme::LINE()), egui::StrokeKind::Inside);
+            if ui.checkbox(&mut on, "").changed() {
+                if let Some(t) = f.ticked.get_mut(k) {
+                    *t = on;
+                }
+                f.preview = Arc::new(Vec::new());
+            }
+        }
+    });
+}
+
+/// How closely the trace follows the picture's corners, with the button that puts it back as it starts.
+fn corner_fit_fields(ui: &mut Ui, f: &mut TraceForm) {
+    ui.horizontal(|ui| {
+        bold(ui, crate::i18n::tr("Corner Fit"));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.button(crate::i18n::tr("Default Corner Fit")).clicked() {
+                f.corner = DEFAULT_CORNER;
+            }
+        });
+    });
+    slider_ends(ui, crate::i18n::tr("Loose"), crate::i18n::tr("Tight"));
+    ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
+}
+
+/// The size of the patches a trace ignores, with the button that puts it back as it starts.
+fn noise_filter_fields(ui: &mut Ui, f: &mut TraceForm) {
+    ui.horizontal(|ui| {
+        bold(ui, crate::i18n::tr("Noise Filter"));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.button(crate::i18n::tr("Default Noise")).clicked() {
+                f.noise = DEFAULT_NOISE;
+            }
+        });
+    });
+    slider_ends(ui, crate::i18n::tr("1 Pixel"), crate::i18n::tr("10 Pixels"));
+    ui.add(egui::Slider::new(&mut f.noise, 1.0..=10.0).step_by(1.0).fixed_decimals(0));
+}
+
+/// The Close and Apply buttons at the foot of the trace form: which was clicked.
+fn close_and_apply(ui: &mut Ui, ready: bool) -> (bool, bool) {
+    let mut close = false;
+    let mut apply = false;
+    ui.horizontal(|ui| {
+        close = wide(ui, crate::i18n::tr("Close"), 74.0).clicked();
+        ui.add_space((ui.available_width() - 80.0).max(0.0));
+        apply = ui
+            .add_enabled(
+                ready,
+                egui::Button::new(RichText::new(crate::i18n::tr("Apply")).color(theme::ON_ACCENT).strong())
+                    .fill(theme::ACCENT)
+                    .min_size(vec2(74.0, 22.0)),
+            )
+            .clicked();
+    });
+    (close, apply)
 }
 
 /// The small words at each end of a slider.
