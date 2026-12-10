@@ -1,0 +1,125 @@
+//! Making shapes from the open form: a drawn shape, a line, a 3D shape.
+
+use crate::geom::Path;
+use crate::model3d::relief::Component;
+use crate::ui::app::*;
+
+impl App {
+    pub(crate) fn apply_draw(&mut self) {
+        let LeftForm::Draw(form) = &self.left else { return };
+        let form = form.clone();
+        if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
+            self.finish_line(false);
+            return;
+        }
+        let Some(prim) = form.prim() else { return };
+        let paths = prim.paths();
+        if paths.is_empty() {
+            self.status = crate::i18n::tr("Type some text first.").into();
+            return;
+        }
+        self.checkpoint();
+        let existing = form.editing.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id));
+        let id = match existing.and_then(|id| self.doc.vectors.iter_mut().find(|v| v.id == id)) {
+            Some(v) => {
+                v.paths = paths.clone();
+                v.prim = prim;
+                v.id
+            }
+            None => self.doc.add_vector(paths.clone(), prim),
+        };
+        // The sums it was typed with stay with it, so a variable changed later redraws it.
+        let sums: std::collections::BTreeMap<String, String> =
+            form.formulas.iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| (k.clone(), v.clone())).collect();
+        if sums.is_empty() {
+            self.doc.shape_formulas.remove(&id);
+        } else {
+            self.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
+        }
+        self.selected = vec![id];
+        if let LeftForm::Draw(f) = &mut self.left {
+            f.editing = Some(id);
+        }
+        if existing.is_none() {
+            return;
+        }
+        // A rule on the shape has the last word; say so rather than quietly undoing the typing.
+        let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == id));
+        if ruled {
+            self.maintain_constraints();
+        }
+        let now = self.doc.vectors.iter().find(|v| v.id == id).cloned();
+        if let Some(v) = now.filter(|v| ruled && v.paths != paths) {
+            if let LeftForm::Draw(f) = &mut self.left {
+                f.load_shape(&v);
+            }
+            self.status = crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
+        }
+    }
+
+    /// Turns the clicked points of the line tools into a shape.
+    pub(crate) fn finish_line(&mut self, close: bool) {
+        let LeftForm::Draw(form) = &mut self.left else { return };
+        let pts = std::mem::take(&mut form.points);
+        let curve = form.kind == DrawKind::Curve;
+        let bent = self.bent_line(&pts).filter(|_| !curve);
+        self.line_tool.bends.clear();
+        self.line_tool.pulling = false;
+        if pts.len() < 2 {
+            return;
+        }
+        self.checkpoint();
+        let id = if let Some(anchors) = bent {
+            let prim = Prim::Bezier { anchors, closed: close };
+            self.doc.add_vector(prim.paths(), prim)
+        } else if curve {
+            // A curve keeps its clicked points as anchors with handles, for the node tool.
+            let prim = Prim::Bezier { anchors: crate::bezier::through(&pts, close), closed: close };
+            self.doc.add_vector(prim.paths(), prim)
+        } else {
+            self.doc.add_vector(vec![Path { pts, closed: close }], Prim::Free)
+        };
+        self.selected = vec![id];
+    }
+
+    pub(crate) fn add_component(&mut self, form: ShapeForm) {
+        if let Some(i) = form.editing.filter(|i| *i < self.doc.components.len()) {
+            self.checkpoint();
+            let c = &mut self.doc.components[i];
+            form.give(c);
+        } else {
+            let cut = self.cut_ids();
+            let paths: Vec<Path> = self
+                .doc
+                .vectors
+                .iter()
+                .filter(|v| cut.contains(&v.id))
+                .flat_map(|v| v.paths.iter().cloned())
+                .filter(|p| p.closed)
+                .collect();
+            if paths.is_empty() {
+                self.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
+                return;
+            }
+            self.checkpoint();
+            let n = self.doc.components.len() + 1;
+            self.doc.components.push(Component {
+                name: tf!("Shape {n}"),
+                paths,
+                profile: form.profile,
+                height: form.height,
+                base: form.base,
+                combine: form.combine,
+                visible: true,
+                surface: None,
+                whole: false,
+                shaping: form.shaping.boxed(),
+                ..Default::default()
+            });
+            self.selected_comp = Some(n - 1);
+        }
+        self.model_dirty = true;
+        self.carve.sim = None;
+        self.view3d = true;
+    }
+}

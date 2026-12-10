@@ -1,0 +1,77 @@
+//! Copying the selected shapes and pasting them back.
+
+use crate::geom::Path;
+use crate::ui::app::*;
+
+impl App {
+    /// Keeps the selected shapes for pasting, and puts them on the computer's clipboard too, as an
+    /// SVG drawing at their real size. Two reasons: on a computer the window library only passes
+    /// Ctrl+V on when that clipboard holds text, so with nothing there pasting did nothing (the
+    /// person's report); and the shapes can then be pasted into a drawing program. Burin's own.
+    pub(crate) fn copy_selected(&mut self) {
+        self.clipboard = self.chosen_vectors().cloned().collect();
+        if self.clipboard.is_empty() {
+            return;
+        }
+        let paths: Vec<Path> = self.clipboard.iter().flat_map(|v| v.paths.iter().cloned()).collect();
+        let unit = if self.doc.job.units == Units::Mm { "mm" } else { "in" };
+        let svg = crate::export::svg_text(&paths, self.doc.job.width, self.doc.job.height, unit);
+        self.clipboard_sent = Some(svg.clone());
+        self.clipboard_out = Some(svg);
+    }
+
+    /// Ctrl+V with what the computer's clipboard holds: an SVG drawing another program put there
+    /// comes in as shapes, selected, where it was drawn; anything else (Burin's own copy, other
+    /// text, a picture, nothing) pastes the shapes Burin copied.
+    pub(crate) fn paste_from(&mut self, text: Option<String>) {
+        let foreign_svg = text.filter(|t| Some(t) != self.clipboard_sent.as_ref() && t.contains("<svg"));
+        let Some(svg) = foreign_svg else {
+            self.paste();
+            return;
+        };
+        let per_inch = if self.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
+        match crate::import::svg::read(&svg, per_inch) {
+            Ok(d) if !d.objects.is_empty() => {
+                self.checkpoint();
+                self.selected.clear();
+                for paths in d.objects {
+                    let id = self.doc.add_vector(paths, Prim::Free);
+                    self.selected.push(id);
+                }
+                self.view3d = false;
+                self.handles_on = Some(self.selected.clone());
+                self.status = tf!("Pasted {} shapes from the clipboard's drawing.", self.selected.len());
+            }
+            _ => self.paste(),
+        }
+    }
+
+    pub(crate) fn paste(&mut self) {
+        if self.clipboard.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        // The copy goes exactly where the original is, to be moved from there by a known
+        // distance (the person's way: copy, paste, move in relative).
+        let items = self.clipboard.clone();
+        self.selected.clear();
+        let mut pairs = Vec::new();
+        for mut v in items {
+            let original = v.id;
+            v.id = self.doc.new_id();
+            pairs.push((original, v.id));
+            v.layer = self.doc.active_layer;
+            // Pasted onto the sheet and side showing, wherever it was copied from.
+            v.sheet = self.doc.active_sheet;
+            v.face = self.doc.active_face;
+            self.selected.push(v.id);
+            self.doc.vectors.push(v);
+        }
+        let pasted = self.selected.clone();
+        self.doc.sort_out_copied_pieces(&pasted);
+        self.doc.join_copies_to_toolpaths(&pairs);
+        // The copy comes selected with its handles showing, ready to be moved or sized, as the
+        // second click on a shape gives (seen by the person).
+        self.handles_on = Some(self.selected.clone());
+    }
+}
