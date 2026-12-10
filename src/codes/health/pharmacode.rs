@@ -38,6 +38,6 @@ fn two_tracks(number: u32) -> Drawing {
         left = (left - bar) / 3;
     }
     bars.reverse();
-    let dark = |c: usize, r: usize| c % 2 == 0 && (bars[c / 2] == 3 || bars[c / 2] == if r == 0 { 2 } else { 1 });
+    let dark = |c: usize, r: usize| c.is_multiple_of(2) && (bars[c / 2] == 3 || bars[c / 2] == if r == 0 { 2 } else { 1 });
     Drawing::Rows(Cells::new(bars.len() * 2 - 1, 2, dark), vec![RowHeight::Share(0.5); 2])
 }

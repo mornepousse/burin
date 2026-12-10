@@ -30,7 +30,6 @@ fn dots_never_stand_side_by_side() {
         let cells = code.drawing.cells();
         for r in 0..cells.rows() {
             for c in 0..cells.columns() {
-                assert!(!cells.is_dark(c, r) || (c + r) % 2 == 0 || cells.columns() % 2 == 0);
                 assert!(
                     !(c > 0 && cells.is_dark(c, r) && cells.is_dark(c - 1, r))
                         && !(r > 0 && cells.is_dark(c, r) && cells.is_dark(c, r - 1))

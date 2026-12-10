@@ -12,6 +12,8 @@ pub use code_options::{CodeOptions, Correction};
 pub use code_shapes::CodeShapes;
 pub use symbol::Symbol;
 
+pub mod contents;
+
 mod bars;
 mod catalogue;
 mod cells;
