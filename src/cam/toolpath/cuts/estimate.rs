@@ -7,6 +7,9 @@ const TIME_ALLOWANCE: f64 = 2.0;
 /// The speed of fast moves it assumes unless told otherwise, in millimetres a minute (100 a second).
 pub const RAPID_RATE_MM: f64 = 6000.0;
 
+/// A move as the estimate takes it: its length, its top speed (a second) and its direction.
+type Leg = (f64, f64, [f64; 3]);
+
 /// Estimated machining time, in seconds: cuts, plunges and lifts with the allowance, then fast moves
 /// and pauses as they are. Lifts go at the fast rate.
 pub fn estimate_seconds(moves: &[Move], tool: &Tool, rapid_rate: f64, dwell: f64) -> f64 {
@@ -54,9 +57,37 @@ pub fn estimate_moving(
     if accel <= 0.0 {
         return estimate_with(moves, tool, rapid_rate, dwell, slow);
     }
+    let (legs, stops, paused) = legs_of(moves, tool, rapid_rate, max_feed, dwell, slow);
+    if legs.is_empty() {
+        return paused;
+    }
+    let joint = joint_speeds(&legs, &stops, accel);
+    let mut time = paused;
+    for (i, (length, top, _)) in legs.iter().enumerate() {
+        let (u, w) = (joint[i], joint[i + 1]);
+        let peak = ((2.0 * accel * length + u * u + w * w) / 2.0).sqrt();
+        time += if peak <= *top {
+            (2.0 * peak - u - w) / accel
+        } else {
+            let up = (top * top - u * u) / (2.0 * accel);
+            let down = (top * top - w * w) / (2.0 * accel);
+            (top - u) / accel + (top - w) / accel + (length - up - down).max(0.0) / top
+        };
+    }
+    time
+}
+
+/// Each move that goes somewhere as a leg, whether the tool pauses at its end, and the pauses' time in all.
+fn legs_of(
+    moves: &[Move],
+    tool: &Tool,
+    rapid_rate: f64,
+    max_feed: f64,
+    dwell: f64,
+    slow: Option<&SlowMoves>,
+) -> (Vec<Leg>, Vec<bool>, f64) {
     let cap = |r: f64| if max_feed > 0.0 { r.min(max_feed) } else { r };
-    // Each move: its length, its top speed (a second) and its direction.
-    let mut legs: Vec<(f64, f64, [f64; 3])> = Vec::new();
+    let mut legs: Vec<Leg> = Vec::new();
     let mut paused = 0.0;
     let mut stops: Vec<bool> = Vec::new();
     for (i, w) in moves.windows(2).enumerate() {
@@ -81,10 +112,13 @@ pub fn estimate_moving(
         legs.push((length, rate.max(1e-4) / 60.0, [d[0] / length, d[1] / length, d[2] / length]));
         stops.push(pause);
     }
+    (legs, stops, paused)
+}
+
+/// The speed at each joint between legs, and at both ends: no more than the turn allows, nor than
+/// can be reached speeding up from the start, then slowing down to each stop.
+fn joint_speeds(legs: &[Leg], stops: &[bool], accel: f64) -> Vec<f64> {
     let n = legs.len();
-    if n == 0 {
-        return paused;
-    }
     // The fastest speed through each joint: the slower leg's, less as the turn sharpens.
     let mut joint = vec![0.0; n + 1];
     for i in 1..n {
@@ -101,17 +135,5 @@ pub fn estimate_moving(
     for i in (0..n).rev() {
         joint[i] = joint[i].min((joint[i + 1] * joint[i + 1] + 2.0 * accel * legs[i].0).sqrt());
     }
-    let mut time = paused;
-    for (i, (length, top, _)) in legs.iter().enumerate() {
-        let (u, w) = (joint[i], joint[i + 1]);
-        let peak = ((2.0 * accel * length + u * u + w * w) / 2.0).sqrt();
-        time += if peak <= *top {
-            (2.0 * peak - u - w) / accel
-        } else {
-            let up = (top * top - u * u) / (2.0 * accel);
-            let down = (top * top - w * w) / (2.0 * accel);
-            (top - u) / accel + (top - w) / accel + (length - up - down).max(0.0) / top
-        };
-    }
-    time
+    joint
 }
