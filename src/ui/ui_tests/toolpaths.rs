@@ -606,7 +606,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
 
 #[test]
 fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
-    use crate::ui::recalc::{Finish, Message};
+    use crate::ui::toolpaths::recalc::{Finish, Message};
     let (mut h, _) = profile_of_square();
     let op = h.state().doc.toolpaths[0].op.clone();
     let x = square_left(&h);
@@ -651,7 +651,7 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
 
 #[test]
 fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
-    use crate::ui::recalc::Finish;
+    use crate::ui::toolpaths::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     let send = hold_recalc(
@@ -666,7 +666,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     assert!(h.state().recalc.is_none());
     assert!(std::sync::Arc::ptr_eq(&before, &h.state().doc.toolpaths[0].moves));
     assert!(h.state().status.contains("Stopped"), "{}", h.state().status);
-    assert!(send.send(crate::ui::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
+    assert!(send.send(crate::ui::toolpaths::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
     // A box names the toolpaths left unrecalculated.
     let told = h.state().message.clone().unwrap_or_default();
     assert!(told.contains("cancelled") && told.contains("Contour 1") && told.contains("Trous"), "{told}");
@@ -682,7 +682,7 @@ fn recalculating_with_no_toolpaths_says_so() {
 
 #[test]
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
-    use crate::ui::recalc::Finish;
+    use crate::ui::toolpaths::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     h.state_mut().selected_tp = Some(0);
@@ -851,7 +851,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     assert!(crate::cam::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
     assert!(!h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
     // Looked over, it says the material held it back.
-    let found = crate::ui::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
+    let found = crate::ui::toolpaths::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
     assert!(found.iter().any(|f| f.text.contains("not thick enough")), "{found:?}");
 }
 
@@ -2026,7 +2026,7 @@ fn the_route_between_parts_is_short() {
             [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
         })
         .collect();
-    let order = crate::ui::tpgroups::route(&spots, &spots, [150.0, 100.0]);
+    let order = crate::ui::toolpaths::tpgroups::route(&spots, &spots, [150.0, 100.0]);
     let mut seen = order.clone();
     seen.sort_unstable();
     assert_eq!(seen, (0..n).collect::<Vec<_>>());
@@ -2070,8 +2070,8 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
     assert!(!h.state().fits_group(other, &g));
     h.state_mut().put_in_group(other, Some(g.clone()));
-    h.state_mut().drop_toolpath(other, crate::ui::tpgroups::TpDrop::Group(g.clone()));
-    h.state_mut().drop_toolpath(other, crate::ui::tpgroups::TpDrop::Row { target: 0, after: true });
+    h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Group(g.clone()));
+    h.state_mut().drop_toolpath(other, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: 0, after: true });
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
     assert!(h.state().doc.toolpaths[other].group.is_none());
     assert!(h.state().status.contains("same tool only"), "{}", h.state().status);
@@ -2163,9 +2163,9 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     assert!(with_zone >= h.state().toolpath_seconds(&t, rapid));
     // A zone over the cut itself: pointed out before cutting.
     h.state_mut().doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect(start[..2].try_into().unwrap(), 0.2, 0.2, 0.0))];
-    let found = crate::ui::checks::check_all(h.state(), None);
+    let found = crate::ui::toolpaths::checks::check_all(h.state(), None);
     assert!(
-        found.iter().any(|f| f.level == crate::ui::checks::Level::Danger && f.text.contains("no-go zone")),
+        found.iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger && f.text.contains("no-go zone")),
         "{:?}",
         found.iter().map(|f| &f.text).collect::<Vec<_>>()
     );

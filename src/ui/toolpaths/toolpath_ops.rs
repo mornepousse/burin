@@ -198,8 +198,8 @@ impl App {
         if !clear_ops.is_empty() && (op.kind == OpKind::Pocket || op.kind.uses_model()) {
             main.rest_only = true;
         }
-        let tasks: Vec<crate::ui::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
-        self.run_tasks(tasks, crate::ui::recalc::Finish::Calculate { form: op, editing, tab }, background);
+        let tasks: Vec<crate::ui::toolpaths::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
+        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::Calculate { form: op, editing, tab }, background);
     }
 
     /// Puts newly calculated toolpaths in the list and shows them.
@@ -295,7 +295,7 @@ impl App {
             return;
         }
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::ui::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
+        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
     }
 
     pub fn duplicate_toolpath(&mut self) {

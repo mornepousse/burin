@@ -243,14 +243,15 @@ impl App {
                 }
                 let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
                 let loops = self.zone_loops(dia);
-                let mut moves = crate::ui::nogo::detour(&routes[k].0, &loops);
+                let mut moves = crate::ui::toolpaths::nogo::detour(&routes[k].0, &loops);
                 if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
                     if first.rapid {
                         let z = prev.p[2].max(first.p[2]);
-                        let link: Vec<Move> = crate::ui::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
-                            .into_iter()
-                            .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
-                            .collect();
+                        let link: Vec<Move> =
+                            crate::ui::toolpaths::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                                .into_iter()
+                                .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
+                                .collect();
                         moves.splice(0..0, link);
                     }
                 }

@@ -4,11 +4,11 @@ use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::model3d::relief::ToolKind;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
-use crate::ui::op_cards::{
-    drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
-};
 use crate::ui::panels::note;
 use crate::ui::theme;
+use crate::ui::toolpaths::op_cards::{
+    drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
+};
 use crate::ui::{bold, card, icon_button, labelled, labelled_formula, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -404,7 +404,7 @@ impl App {
             let (select, edit) = tool_card(ui, &op.tool);
             // The machine in use says when this tool's rates are past it, as the checks will.
             if let Some(m) = self.machine_in_use() {
-                for said in crate::ui::machines::tool_fits(m, &op.tool) {
+                for said in crate::ui::toolpaths::machines::tool_fits(m, &op.tool) {
                     ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
                 }
             }

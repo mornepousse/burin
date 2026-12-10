@@ -1423,13 +1423,13 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             app.new_file();
             app.confirm_job();
             circle(app);
-            let (send, messages) = std::sync::mpsc::channel::<recalc::Message>();
+            let (send, messages) = std::sync::mpsc::channel::<toolpaths::recalc::Message>();
             let names = ["Outline 1", "Pocket 2", "Drilling 3"];
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(120));
                 drop(send);
             });
-            app.recalc = Some(recalc::Running {
+            app.recalc = Some(toolpaths::recalc::Running {
                 total: names.len(),
                 results: Vec::new(),
                 current: names[1].into(),
@@ -1541,8 +1541,8 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             op.selector = None;
             op.paths.clear();
             op.source.clear();
-            app.tp_tools.template_waiting = Some(templates::Waiting {
-                items: vec![templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
+            app.tp_tools.template_waiting = Some(toolpaths::templates::Waiting {
+                items: vec![toolpaths::templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
                 missing: vec!["Outlines".into()],
             });
         }
@@ -2013,10 +2013,10 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             app.set_persona(app::Persona::Machining);
             app.right_open = true;
             app.right = RightMode::Machines;
-            let mut m = machines::MachineProfile::new("Atelier 600", &app.post_name(1));
+            let mut m = toolpaths::machines::MachineProfile::new("Atelier 600", &app.post_name(1));
             m.travel = [600.0, 400.0, 90.0];
             m.notes = "Broche 2,2 kW".into();
-            let mut small = machines::MachineProfile::new("3018", &app.post_name(0));
+            let mut small = toolpaths::machines::MachineProfile::new("3018", &app.post_name(0));
             (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) =
                 ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
             app.machines.list = vec![m, small];
@@ -2026,8 +2026,8 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
                 app.open_machine_setup();
                 if state == "machinesetup2" {
                     let model = cam::machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
-                    let machine = model.map(machinesetup::profile_of);
-                    app.machines.setup = Some(machinesetup::MachineSetup { machine, ..Default::default() });
+                    let machine = model.map(toolpaths::machinesetup::profile_of);
+                    app.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });
                 }
             }
             if state == "savemachine" {

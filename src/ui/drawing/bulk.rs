@@ -161,7 +161,7 @@ impl App {
     }
 
     /// The toolpaths whose shapes have changed, each with its settings and its shapes as they are now.
-    pub(crate) fn follow_tasks(&mut self) -> Vec<crate::ui::recalc::Task> {
+    pub(crate) fn follow_tasks(&mut self) -> Vec<crate::ui::toolpaths::recalc::Task> {
         // Shapes chosen by filter are chosen afresh, in case the drawing has changed.
         let chosen: Vec<(usize, Vec<u64>)> = self
             .doc

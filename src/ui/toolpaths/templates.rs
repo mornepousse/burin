@@ -44,16 +44,16 @@ fn layers_wanted(item: &Item) -> impl Iterator<Item = &String> {
 #[derive(Default)]
 pub struct ToolpathToolsState {
     /// The V-carve inlay's window, while open.
-    pub inlay: Option<crate::ui::inlay::InlayForm>,
+    pub inlay: Option<crate::ui::toolpaths::inlay::InlayForm>,
     /// The form for merging the visible toolpaths, and what it was last set to.
-    pub merge: Option<crate::ui::merge::MergeForm>,
+    pub merge: Option<crate::ui::toolpaths::merge::MergeForm>,
     /// The window copying the visible toolpaths in a grid, while open.
-    pub array: Option<crate::ui::toolpath_array::ArrayForm>,
-    pub merge_choices: crate::ui::merge::MergeChoices,
+    pub array: Option<crate::ui::toolpaths::toolpath_array::ArrayForm>,
+    pub merge_choices: crate::ui::toolpaths::merge::MergeChoices,
     /// A template waiting for a decision on the layers it needs.
-    pub template_waiting: Option<crate::ui::templates::Waiting>,
+    pub template_waiting: Option<crate::ui::toolpaths::templates::Waiting>,
     /// A template's toolpaths waiting for the answer: every sheet, or this one.
-    pub template_sheets: Option<Vec<crate::ui::templates::Item>>,
+    pub template_sheets: Option<Vec<crate::ui::toolpaths::templates::Item>>,
 }
 
 impl App {

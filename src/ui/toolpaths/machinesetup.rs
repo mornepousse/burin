@@ -6,8 +6,8 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
 use crate::ui::icons::Icon;
-use crate::ui::machines::MachineProfile;
 use crate::ui::theme;
+use crate::ui::toolpaths::machines::MachineProfile;
 use egui::RichText;
 
 /// The window, while open.
@@ -156,7 +156,7 @@ impl App {
             crate::ui::labelled(ui, tr("to"), 16.0, &mut m.spindle[1], 56.0, tr("rpm"));
         });
         ui.checkbox(&mut m.tool_changer, tr("Changes tools by itself"));
-        for said in crate::ui::machines::profile_problems(m) {
+        for said in crate::ui::toolpaths::machines::profile_problems(m) {
             ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
         }
         let mut back = false;

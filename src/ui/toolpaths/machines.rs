@@ -127,13 +127,13 @@ pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
 #[derive(Default)]
 pub struct MachinesState {
     /// The CNC machines kept on this computer, the one in use and the one whose form is open.
-    pub list: Vec<crate::ui::machines::MachineProfile>,
+    pub list: Vec<crate::ui::toolpaths::machines::MachineProfile>,
     pub chosen: Option<usize>,
     pub edit: Option<usize>,
     /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
     pub picking: bool,
     /// The window that sets up a machine, while open.
-    pub setup: Option<crate::ui::machinesetup::MachineSetup>,
+    pub setup: Option<crate::ui::toolpaths::machinesetup::MachineSetup>,
 }
 
 impl App {

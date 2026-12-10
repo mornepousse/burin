@@ -442,7 +442,9 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks.accepted && crate::ui::checks::check_all(self, None).iter().any(|f| f.level == crate::ui::checks::Level::Danger) {
+        if !self.checks.accepted
+            && crate::ui::toolpaths::checks::check_all(self, None).iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger)
+        {
             let wording = crate::i18n::tr(
                 "Check Before Cutting found something dangerous in these toolpaths: look at \
                 it there (Toolpaths menu) before saving them.",
@@ -520,7 +522,9 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks.accepted && crate::ui::checks::check_all(self, only).iter().any(|f| f.level == crate::ui::checks::Level::Danger) {
+        if !self.checks.accepted
+            && crate::ui::toolpaths::checks::check_all(self, only).iter().any(|f| f.level == crate::ui::toolpaths::checks::Level::Danger)
+        {
             self.checks.for_save = Some(only);
             self.checks.open = true;
             return;

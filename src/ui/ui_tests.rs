@@ -200,9 +200,12 @@ fn wait_for_recalc(h: &mut Harness<'static, App>) {
 }
 
 /// Work that is under way and goes no further until the sender says so.
-fn hold_recalc(h: &mut Harness<'static, App>, finish: crate::ui::recalc::Finish) -> std::sync::mpsc::Sender<crate::ui::recalc::Message> {
+fn hold_recalc(
+    h: &mut Harness<'static, App>,
+    finish: crate::ui::toolpaths::recalc::Finish,
+) -> std::sync::mpsc::Sender<crate::ui::toolpaths::recalc::Message> {
     let (send, messages) = std::sync::mpsc::channel();
-    h.state_mut().recalc = Some(crate::ui::recalc::Running {
+    h.state_mut().recalc = Some(crate::ui::toolpaths::recalc::Running {
         total: 3,
         results: Vec::new(),
         current: "Contour 1".into(),

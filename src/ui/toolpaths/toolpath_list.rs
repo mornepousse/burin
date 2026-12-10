@@ -132,7 +132,7 @@ impl App {
                         .line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
                 }
                 if let Some(src) = rest.dnd_release_payload::<usize>() {
-                    self.tp_list.drop = Some((*src, crate::ui::tpgroups::TpDrop::End));
+                    self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
                 }
             });
             if let Some((src, drop)) = self.tp_list.drop.take() {
@@ -270,7 +270,7 @@ impl App {
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
             let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-            self.tp_list.drop = Some((*src, crate::ui::tpgroups::TpDrop::Row { target: i, after: below }));
+            self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::Row { target: i, after: below }));
         }
     }
 

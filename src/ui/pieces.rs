@@ -199,7 +199,7 @@ impl App {
         let tasks: Vec<_> = self.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
         let background = self.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::ui::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
+        self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
     }
 
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.

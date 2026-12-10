@@ -113,7 +113,7 @@ pub struct ToolpathListState {
     pub placing_tabs: bool,
     /// The deepest cut, while the warning about going through the material is up.
     pub through_warning: Option<f64>,
-    pub passes_dialog: Option<crate::ui::opdialogs::PassesDialog>,
+    pub passes_dialog: Option<crate::ui::toolpaths::opdialogs::PassesDialog>,
     pub selector_dialog: Option<crate::cam::toolpath::VectorFilter>,
     pub edit_passes: bool,
     /// Toolpath groups folded away in the list.
@@ -123,7 +123,7 @@ pub struct ToolpathListState {
     /// A sheet being renamed from its tab: which, and the name being typed.
     pub sheet_rename: Option<(usize, String)>,
     /// A toolpath dropped in the list this frame, moved once the list is drawn.
-    pub drop: Option<(usize, crate::ui::tpgroups::TpDrop)>,
+    pub drop: Option<(usize, crate::ui::toolpaths::tpgroups::TpDrop)>,
     /// The optimised groups' order last worked out, by what it was worked out from.
     pub optimized: std::cell::RefCell<Option<OptimizedOrder>>,
 }

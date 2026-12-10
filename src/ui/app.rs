@@ -9,7 +9,7 @@ pub use crate::ui::app_state::*;
 pub use crate::ui::doc::*;
 pub use crate::ui::form_types::*;
 pub use crate::ui::settings_io::*;
-pub use crate::ui::toolpath_ops::*;
+pub use crate::ui::toolpaths::toolpath_ops::*;
 // Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
 // every path that once worked still does.
 #[allow(unused_imports)]
@@ -71,7 +71,7 @@ pub struct App {
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
     /// The CNC machines kept on this computer.
-    pub machines: crate::ui::machines::MachinesState,
+    pub machines: crate::ui::toolpaths::machines::MachinesState,
     /// How machine files are written.
     pub output: OutputState,
     /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
@@ -86,7 +86,7 @@ pub struct App {
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
     pub rules: crate::ui::drawing::constraints::RulesState,
     /// The toolpaths being worked out, while the progress bar is up.
-    pub recalc: Option<crate::ui::recalc::Running>,
+    pub recalc: Option<crate::ui::toolpaths::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
     /// been shown: the browser has one thread, so it opens them on the frame after the note.
     pub web_opening: Vec<PathBuf>,
@@ -109,7 +109,7 @@ pub struct App {
     /// An arrow key is moving the selection: one step of undo, and toolpaths wait for the end.
     pub nudging: bool,
     /// The toolpaths whose shapes or material have changed since they were calculated.
-    pub stale: crate::ui::recalc::StaleState,
+    pub stale: crate::ui::toolpaths::recalc::StaleState,
     /// The selection whose resizing handles are showing, after a click on what was already selected.
     pub handles_on: Option<Vec<u64>>,
     /// Moving a shape of a piece leaves the rest of the piece where it is.
@@ -129,7 +129,7 @@ pub struct App {
     /// The no-go zones' window.
     pub no_go_open: bool,
     /// The windows that work on toolpaths already made: merging, copying, templates.
-    pub tp_tools: crate::ui::templates::ToolpathToolsState,
+    pub tp_tools: crate::ui::toolpaths::templates::ToolpathToolsState,
     pub show_advanced: bool,
     pub message: Option<String>,
     /// Waiting for an answer about unsaved work before doing this.
@@ -195,7 +195,7 @@ pub struct App {
     pub backup_settings: crate::ui::backups::Settings,
     pub backups_open: bool,
     /// The look over the toolpaths before cutting.
-    pub checks: crate::ui::checks::ChecksState,
+    pub checks: crate::ui::toolpaths::checks::ChecksState,
     /// The Fit Curves window.
     pub curve_fit: crate::ui::drawing::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
@@ -207,7 +207,7 @@ pub struct App {
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop.
-    pub resume: crate::ui::checks::ResumeState,
+    pub resume: crate::ui::toolpaths::checks::ResumeState,
     /// A value typed while dragging, made exact with Enter.
     pub typed: String,
     pub recent_wanted: Option<PathBuf>,

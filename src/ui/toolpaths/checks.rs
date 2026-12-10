@@ -257,7 +257,7 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
             .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i))
             .map(|(_, t)| t)
         {
-            if crate::ui::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
+            if crate::ui::toolpaths::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
                 out.push(Finding {
                     level: Level::Danger,
                     toolpath: t.op.name.clone(),

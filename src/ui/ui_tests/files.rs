@@ -2884,7 +2884,7 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     h.state_mut().machines.list[0].travel[0] = width * mm / 2.0;
     h.run();
     h.get_by_label_contains("past the machine's");
-    let found = crate::ui::checks::check_all(h.state(), None);
+    let found = crate::ui::toolpaths::checks::check_all(h.state(), None);
     assert!(found.iter().any(|f| f.text.contains("past the machine's")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
     // The file form chooses either a post processor or a machine: here the machine, with its post.
     h.state_mut().right = RightMode::Save;
@@ -3107,7 +3107,7 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     tool.feed = 99.0;
     crate::cam::rates::keep_for(&mut tool, crate::cam::rates::Material::Mdf, Some("Big router"));
     tool.feed = 11.0;
-    h.state_mut().machines.list.push(crate::ui::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
+    h.state_mut().machines.list.push(crate::ui::toolpaths::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
     h.state_mut().machines.chosen = Some(0);
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
