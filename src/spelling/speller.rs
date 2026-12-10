@@ -46,48 +46,11 @@ impl Speller {
         let encoding = encoding_of(aff);
         let (aff, dic) = (text_of(aff, &encoding)?, text_of(dic, &encoding)?);
         let mut out = Speller::default();
-        let mut flags = Flags { kind: FlagKind::Letter, sets: Vec::new() };
-        // How flags are written comes first, wherever it's said.
-        for line in aff.lines() {
-            match line.split_whitespace().collect::<Vec<_>>().as_slice() {
-                ["FLAG", "long", ..] => flags.kind = FlagKind::Two,
-                ["FLAG", "num", ..] => flags.kind = FlagKind::Number,
-                _ => {}
-            }
-        }
-        // The first of these only says how many follow.
-        let sets: Vec<Vec<Flag>> = aff
-            .lines()
-            .filter_map(|l| l.strip_prefix("AF "))
-            .skip(1)
-            .map(|l| flags.plain(l.split_whitespace().next().unwrap_or("")))
-            .collect();
-        flags.sets = sets;
+        let flags = flags_of(&aff);
         let mut crossing: HashMap<(bool, Flag), bool> = HashMap::new();
         for line in aff.lines() {
             let parts: Vec<&str> = line.split_whitespace().collect();
-            match parts.as_slice() {
-                ["TRY", letters, ..] => out.letters = letters.chars().take(60).collect(),
-                ["REP", from, to, ..] => out.slips.push((from.to_string(), to.replace('_', " "))),
-                ["NEEDAFFIX" | "PSEUDOROOT" | "ONLYINCOMPOUND", f, ..] => out.unfinished.extend(flags.plain(f).first()),
-                ["FORBIDDENWORD", f, ..] => out.forbidden = flags.plain(f).first().copied(),
-                [end @ ("SFX" | "PFX"), name, rest @ ..] => {
-                    let ending = *end == "SFX";
-                    let Some(flag) = flags.plain(name).first().copied() else { continue };
-                    let Some(crosses) = crossing.get(&(ending, flag)).copied() else {
-                        // The line that says how many lines there are for this one.
-                        crossing.insert((ending, flag), rest.first() == Some(&"Y"));
-                        continue;
-                    };
-                    let [strip, add, rest @ ..] = rest else { continue };
-                    let (add, then) = add.split_once('/').map_or((*add, Vec::new()), |(a, f)| (a, flags.read(f)));
-                    let nothing = |t: &str| if t == "0" { String::new() } else { t.replace('’', "'") };
-                    let affix = Affix { flag, strip: nothing(strip), when: condition(rest.first().copied().unwrap_or(".")), crosses, then };
-                    let list = if ending { &mut out.endings } else { &mut out.beginnings };
-                    list.entry(nothing(add)).or_default().push(affix);
-                }
-                _ => {}
-            }
+            out.rule(&parts, &flags, &mut crossing);
         }
         // The first line only says how many words there are.
         for line in dic.lines().skip(1) {
@@ -102,6 +65,36 @@ impl Speller {
             return Err(crate::i18n::tr("There are no words in this dictionary.").to_string());
         }
         Ok(out)
+    }
+
+    /// One line of the rules file, split in its words: the language's letters, a usual slip, a
+    /// flag that marks words, or an affix.
+    fn rule(&mut self, parts: &[&str], flags: &Flags, crossing: &mut HashMap<(bool, Flag), bool>) {
+        match parts {
+            ["TRY", letters, ..] => self.letters = letters.chars().take(60).collect(),
+            ["REP", from, to, ..] => self.slips.push((from.to_string(), to.replace('_', " "))),
+            ["NEEDAFFIX" | "PSEUDOROOT" | "ONLYINCOMPOUND", f, ..] => self.unfinished.extend(flags.plain(f).first()),
+            ["FORBIDDENWORD", f, ..] => self.forbidden = flags.plain(f).first().copied(),
+            [end @ ("SFX" | "PFX"), name, rest @ ..] => self.affix_rule(*end == "SFX", name, rest, flags, crossing),
+            _ => {}
+        }
+    }
+
+    /// A line about an ending (or a beginning) called `name`: the first such line says whether it
+    /// goes with one at the other end, each following one is an affix.
+    fn affix_rule(&mut self, ending: bool, name: &str, rest: &[&str], flags: &Flags, crossing: &mut HashMap<(bool, Flag), bool>) {
+        let Some(flag) = flags.plain(name).first().copied() else { return };
+        let Some(crosses) = crossing.get(&(ending, flag)).copied() else {
+            // The line that says how many lines there are for this one.
+            crossing.insert((ending, flag), rest.first() == Some(&"Y"));
+            return;
+        };
+        let [strip, add, rest @ ..] = rest else { return };
+        let (add, then) = add.split_once('/').map_or((*add, Vec::new()), |(a, f)| (a, flags.read(f)));
+        let nothing = |t: &str| if t == "0" { String::new() } else { t.replace('’', "'") };
+        let affix = Affix { flag, strip: nothing(strip), when: condition(rest.first().copied().unwrap_or(".")), crosses, then };
+        let list = if ending { &mut self.endings } else { &mut self.beginnings };
+        list.entry(nothing(add)).or_default().push(affix);
     }
 
     /// Whether a word of the list takes all of these affixes.
@@ -202,46 +195,10 @@ impl Speller {
                 out.push(try_it);
             }
         };
-        let with = |k: usize, upto: usize, put: &[char]| -> String { letters[..k].iter().chain(put).chain(&letters[upto..]).collect() };
         let n = letters.len();
-        // The same letters with other accents.
-        for (k, letter) in letters.iter().enumerate() {
-            for c in self.letters.iter().filter(|c| bare(**c) == bare(*letter)) {
-                offer(with(k, k + 1, &[*c]));
-            }
-        }
-        for (from, to) in &self.slips {
-            let (start, end) = (from.starts_with('^'), from.ends_with('$'));
-            let from = from.trim_start_matches('^').trim_end_matches('$');
-            if from.is_empty() {
-                continue;
-            }
-            for (k, _) in low.match_indices(from) {
-                if (!start || k == 0) && (!end || k + from.len() == low.len()) {
-                    offer(format!("{}{to}{}", &low[..k], &low[k + from.len()..]));
-                }
-            }
-        }
-        for k in 1..n {
-            offer(with(k - 1, k + 1, &[letters[k], letters[k - 1]]));
-        }
-        for k in 0..n {
-            offer(with(k, k + 1, &[]));
-        }
-        for k in 0..=n {
-            for c in self.letters.iter().filter(|c| !c.is_uppercase()) {
-                offer(with(k, k, &[*c]));
-            }
-        }
-        for k in 0..n {
-            for c in self.letters.iter().filter(|c| !c.is_uppercase()) {
-                offer(with(k, k + 1, &[*c]));
-            }
-        }
-        // Two words run together.
-        for k in 2..n.saturating_sub(1) {
-            offer(with(k, k, &[' ']));
-        }
+        self.other_accents(&letters, &mut offer);
+        self.usual_slips(&low, &mut offer);
+        self.small_changes(&letters, &mut offer);
         let shout = n > 1 && !word.chars().any(char::is_lowercase);
         let name = word.chars().next().is_some_and(char::is_uppercase);
         let like = |w: String| {
@@ -255,6 +212,79 @@ impl Speller {
         };
         out.into_iter().map(like).collect()
     }
+
+    /// Offers the same letters with other accents.
+    fn other_accents(&self, letters: &[char], offer: &mut dyn FnMut(String)) {
+        for (k, letter) in letters.iter().enumerate() {
+            for c in self.letters.iter().filter(|c| bare(**c) == bare(*letter)) {
+                offer(spliced(letters, k, k + 1, &[*c]));
+            }
+        }
+    }
+
+    /// Offers the word with what is often written by mistake put right.
+    fn usual_slips(&self, low: &str, offer: &mut dyn FnMut(String)) {
+        for (from, to) in &self.slips {
+            let (start, end) = (from.starts_with('^'), from.ends_with('$'));
+            let from = from.trim_start_matches('^').trim_end_matches('$');
+            if from.is_empty() {
+                continue;
+            }
+            for (k, _) in low.match_indices(from) {
+                if (!start || k == 0) && (!end || k + from.len() == low.len()) {
+                    offer(format!("{}{to}{}", &low[..k], &low[k + from.len()..]));
+                }
+            }
+        }
+    }
+
+    /// Offers the word with two letters swapped, one letter less, one more, one changed, and cut in two.
+    fn small_changes(&self, letters: &[char], offer: &mut dyn FnMut(String)) {
+        let n = letters.len();
+        for k in 1..n {
+            offer(spliced(letters, k - 1, k + 1, &[letters[k], letters[k - 1]]));
+        }
+        for k in 0..n {
+            offer(spliced(letters, k, k + 1, &[]));
+        }
+        for k in 0..=n {
+            for c in self.letters.iter().filter(|c| !c.is_uppercase()) {
+                offer(spliced(letters, k, k, &[*c]));
+            }
+        }
+        for k in 0..n {
+            for c in self.letters.iter().filter(|c| !c.is_uppercase()) {
+                offer(spliced(letters, k, k + 1, &[*c]));
+            }
+        }
+        // Two words run together.
+        for k in 2..n.saturating_sub(1) {
+            offer(spliced(letters, k, k, &[' ']));
+        }
+    }
+}
+
+/// The letters with those from `k` up to `upto` replaced by `put`.
+fn spliced(letters: &[char], k: usize, upto: usize, put: &[char]) -> String {
+    letters[..k].iter().chain(put).chain(&letters[upto..]).collect()
+}
+
+/// How flags are written, and the sets of flags said by their number, from the rules file.
+fn flags_of(aff: &str) -> Flags {
+    let mut flags = Flags { kind: FlagKind::Letter, sets: Vec::new() };
+    // How flags are written comes first, wherever it's said.
+    for line in aff.lines() {
+        match line.split_whitespace().collect::<Vec<_>>().as_slice() {
+            ["FLAG", "long", ..] => flags.kind = FlagKind::Two,
+            ["FLAG", "num", ..] => flags.kind = FlagKind::Number,
+            _ => {}
+        }
+    }
+    // The first of these only says how many follow.
+    let sets: Vec<Vec<Flag>> =
+        aff.lines().filter_map(|l| l.strip_prefix("AF ")).skip(1).map(|l| flags.plain(l.split_whitespace().next().unwrap_or(""))).collect();
+    flags.sets = sets;
+    flags
 }
 
 /// The text of a dictionary's file, by the encoding its first lines give.
