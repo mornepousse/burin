@@ -1,0 +1,118 @@
+//! Fonts for text shapes: the one built into Burin, the fonts installed on the computer, and single-line
+//! fonts for engraving.
+//!
+//! A text's form keeps its font's name, bold, italic, whether it is a TrueType font
+//! (on at first) and how it is justified (the first choice at first); a name starting with `@`
+//! is a font for upright writing. Besides the computer's TrueType fonts there is a kind for single-line
+//! engraving. A text's font is saved with its name and six numbers (version 3).
+//!
+//! Burin's single-line fonts are the Hershey fonts, made by Dr. A. V. Hershey at the U. S. National Bureau of
+//! Standards, in the format of James Hurt, Cognition, Inc. (see `assets/fonts/HERSHEY-NOTICE.txt`).
+
+use crate::geom::{Path, P};
+use ab_glyph::FontRef;
+pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
+pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
+use installed::loaded;
+pub use installed::{families, pick_face, Face, Family};
+use outline::outlines;
+pub use single_line::{is_single_line, parse_jhf, single_line, Stroked, SINGLE_LINE};
+pub use text_style::{TextAlign, TextStyle};
+
+mod box_layout;
+mod gaps;
+mod installed;
+mod outline;
+mod single_line;
+mod text_style;
+
+/// How much an italic made from an upright face leans: x moves by this much for each unit up.
+const SLANT: f64 = 0.2;
+
+/// How far down the next letter of an upright text goes, in capital heights, before the letter
+/// spacing: about a font's whole height, top of the tallest letter to the bottom of the lowest.
+const UPRIGHT_ADVANCE: f64 = 1.4;
+
+/// What the font list says for a font's name.
+pub fn shown_name(font: &str) -> String {
+    if font.is_empty() {
+        crate::i18n::tr("Burin (built in)").to_string()
+    } else if is_single_line(font) {
+        tf!("{} (single line)", font)
+    } else {
+        font.to_string()
+    }
+}
+
+/// The letters of `text` moved to where a font of symbols keeps them.
+pub fn symbol_text(text: &str) -> String {
+    text.chars().filter_map(|c| if c.is_ascii() { char::from_u32(0xF000 + c as u32) } else { Some(c) }).collect()
+}
+
+/// The letters of `text` as paths; `height` is the capital height and `origin` the start of the first
+/// baseline (or its middle or end, as the text is aligned). A font this computer doesn't have is
+/// written in Burin's own.
+pub fn text_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
+    laid_out(text, height, origin, style, &mut Vec::new())
+}
+
+/// Where each letter of a text goes, for clicking between letters and lines.
+pub fn letter_carets(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Caret> {
+    let mut carets = Vec::new();
+    laid_out(text, height, origin, style, &mut carets);
+    carets
+}
+
+fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut Vec<Caret>) -> Vec<Path> {
+    if style.vertical || style.font.starts_with('@') {
+        return upright_paths(text, height, origin, style);
+    }
+    if let Some((_, upright, bold)) = SINGLE_LINE.iter().find(|(name, ..)| *name == style.font) {
+        let glyphs = parse_jhf(if style.bold { bold } else { upright });
+        return single_line(text, height, origin, &glyphs, style.italic, style, carets);
+    }
+    if let Some(family) = families().iter().find(|f| f.name == style.font) {
+        if let Some((face, lean)) = pick_face(family, style.bold, style.italic) {
+            if let Some(font) = loaded(&face) {
+                return outlines(text, height, origin, font.as_ref(), lean, style, carets);
+            }
+        }
+    }
+    match FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT) {
+        Ok(font) => outlines(text, height, origin, &font, style.italic, style, carets),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// Upright writing: each letter standing up, centred on its column, one under the other from the
+/// origin down; each line of the text is a column, the next to the left of it.
+fn upright_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
+    let letter =
+        TextStyle { font: style.font.trim_start_matches('@').to_string(), vertical: false, align: TextAlign::Centre, ..style.clone() };
+    let down = height * UPRIGHT_ADVANCE * style.spacing;
+    let across = height * style.line_spacing;
+    let mut paths = Vec::new();
+    for (column, line) in text.split('\n').enumerate() {
+        let x = origin[0] - column as f64 * across;
+        for (i, ch) in line.chars().enumerate() {
+            if ch.is_whitespace() {
+                continue;
+            }
+            let at = [x, origin[1] - i as f64 * down];
+            paths.extend(text_paths(&ch.to_string(), height, at, &letter));
+        }
+    }
+    paths
+}
+
+/// Where each line starts, for its width.
+fn line_start(align: TextAlign, width: f64) -> f64 {
+    match align {
+        TextAlign::Left => 0.0,
+        TextAlign::Centre => -width / 2.0,
+        TextAlign::Right => -width,
+    }
+}
+
+#[cfg(test)]
+mod tests;

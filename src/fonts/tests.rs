@@ -1,0 +1,197 @@
+//! Tests of the fonts.
+
+/// Clicking between letters moves the letter after the gap by 0.05 of its advance (0.2 with
+/// Ctrl), closer or apart; between lines by 0.05 of the height, never closer than one height.
+#[test]
+fn clicks_between_letters_and_lines() {
+    let mut style = TextStyle::default();
+    let text = "WAV\nWAV";
+    let before = letter_carets(text, 1.0, [0.0, 0.0], &style);
+    let a = before.iter().find(|c| c.index == 1).copied().unwrap();
+    assert!(adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), false, false));
+    let after = letter_carets(text, 1.0, [0.0, 0.0], &style);
+    let moved = after.iter().find(|c| c.index == 1).unwrap().x - a.x;
+    assert!((moved + a.advance * KERN_STEP).abs() < SAME, "{moved}");
+    let v = after.iter().find(|c| c.index == 2).unwrap().x - before.iter().find(|c| c.index == 2).unwrap().x;
+    assert!((v - moved).abs() < SAME, "the rest of the line follows");
+    assert_eq!(after.iter().find(|c| c.index == 5).unwrap().x, before.iter().find(|c| c.index == 5).unwrap().x, "the other line doesn't");
+    // Apart with Shift puts it back; Ctrl moves by 0.2.
+    adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), true, false);
+    assert!(style.letter_gaps.is_empty());
+    adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), true, true);
+    assert!((style.letter_gaps[1] * 1.0 - a.advance * KERN_STEP_COARSE).abs() < SAME);
+    // However many clicks, a letter keeps 10% of its advance, then goes back to -0.1 of it.
+    for _ in 0..40 {
+        adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), false, true);
+    }
+    let total = a.kern + style.letter_gaps[1];
+    assert!(total + a.advance >= a.advance * LEAST_ADVANCE_SHARE - SAME, "{total}");
+    // Lines: closer by 0.05 of the height, never under one height apart.
+    let base1 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
+    adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(1), false, false);
+    let base2 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
+    assert!((base2 - base1 - KERN_STEP).abs() < SAME, "the second line comes up");
+    for _ in 0..40 {
+        adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(1), false, true);
+    }
+    let base3 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
+    assert!((base3 + 1.0).abs() < SAME, "one height apart at the closest: {base3}");
+    assert!(!adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(0), false, false), "the first line doesn't move");
+}
+
+/// Upright writing puts the letters one under another, each standing up, and a font whose
+/// name starts with @ does it too.
+#[test]
+fn upright_text_goes_down_the_page() {
+    let flat = text_paths("AB", 1.0, [0.0, 0.0], &TextStyle::default());
+    let up = text_paths("AB", 1.0, [0.0, 0.0], &TextStyle { vertical: true, ..Default::default() });
+    let (a, b) = crate::geom::bbox(&flat).unwrap();
+    let (c, d) = crate::geom::bbox(&up).unwrap();
+    assert!(b[0] - a[0] > d[0] - c[0], "narrower: one letter wide");
+    assert!(d[1] - c[1] > (b[1] - a[1]) * 1.8, "taller: two letters high");
+    assert!(d[1] <= 1.05 && c[1] < -1.0, "the second letter goes below the first");
+    let at = text_paths("AB", 1.0, [0.0, 0.0], &TextStyle { font: "@".into(), ..Default::default() });
+    assert_eq!(crate::geom::bbox(&at), crate::geom::bbox(&up));
+    // Two lines are two columns, the second to the left.
+    let two = text_paths("A\nB", 1.0, [0.0, 0.0], &TextStyle { vertical: true, ..Default::default() });
+    let (e, _) = crate::geom::bbox(&two).unwrap();
+    assert!(e[0] < c[0] - 1.0);
+}
+
+use super::gaps::{KERN_STEP, KERN_STEP_COARSE, LEAST_ADVANCE_SHARE};
+use super::installed::find_families;
+use super::text_style::LINE_GAP;
+use super::*;
+use crate::geom::{NEAR, SAME};
+use ab_glyph::Font;
+
+fn bounds(paths: &[Path]) -> ([f64; 2], [f64; 2]) {
+    crate::geom::bbox(paths.iter()).unwrap()
+}
+
+#[test]
+fn a_single_line_font_draws_open_strokes_at_the_height_asked() {
+    let style = TextStyle { font: "Single Line Sans".into(), ..Default::default() };
+    let paths = text_paths("HI", 10.0, [0.0, 0.0], &style);
+    assert!(!paths.is_empty() && paths.iter().all(|p| !p.closed), "lines for the tool to follow");
+    let (lo, hi) = bounds(&paths);
+    assert!((hi[1] - lo[1] - 10.0).abs() < SAME && lo[1].abs() < SAME, "a capital is 10 high on the baseline: {lo:?} {hi:?}");
+    // Every letter of the alphabet has strokes.
+    let glyphs = parse_jhf(SINGLE_LINE[0].1);
+    assert_eq!(glyphs.len(), 96, "the space to the last of the 96 printable places");
+    for ch in ('A'..='Z').chain('a'..='z').chain('0'..='9') {
+        assert!(!glyphs[ch as usize - 32].strokes.is_empty(), "{ch}");
+    }
+}
+
+#[test]
+fn text_lines_up_on_its_point_as_aligned() {
+    let left = text_paths("Wood", 1.0, [5.0, 0.0], &TextStyle::default());
+    let centre = text_paths("Wood", 1.0, [5.0, 0.0], &TextStyle { align: TextAlign::Centre, ..Default::default() });
+    let right = text_paths("Wood", 1.0, [5.0, 0.0], &TextStyle { align: TextAlign::Right, ..Default::default() });
+    assert!(bounds(&left).0[0] >= 5.0 - 0.1);
+    let (lo, hi) = bounds(&centre);
+    assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < 0.1, "centred: {lo:?} {hi:?}");
+    assert!(bounds(&right).1[0] <= 5.0 + SAME);
+}
+
+#[test]
+fn italic_leans_the_letters() {
+    let upright = text_paths("I", 1.0, [0.0, 0.0], &TextStyle { font: "Single Line Sans".into(), ..Default::default() });
+    let leaning = text_paths("I", 1.0, [0.0, 0.0], &TextStyle { font: "Single Line Sans".into(), italic: true, ..Default::default() });
+    let top = |p: &[Path]| p.iter().flat_map(|p| p.pts.iter()).max_by(|a, b| a[1].total_cmp(&b[1])).copied().unwrap();
+    assert!((top(&leaning)[0] - top(&upright)[0] - SLANT).abs() < SAME);
+}
+
+#[test]
+fn text_fitted_to_a_box_fills_it_one_way_and_sits_in_the_middle() {
+    let style = TextStyle::default();
+    let (at, height) = fit_in_box("Wood", &style, [0.0, 0.0], [10.0, 4.0], 100.0).unwrap();
+    let (lo, hi) = bounds(&text_paths("Wood", height, at, &style));
+    assert!((hi[0] - lo[0] - 10.0).abs() < NEAR || (hi[1] - lo[1] - 4.0).abs() < NEAR, "fills the box one way: {lo:?} {hi:?}");
+    assert!(lo[0] >= -NEAR && hi[0] <= 10.0 + NEAR && lo[1] >= -NEAR && hi[1] <= 4.0 + NEAR, "and stays inside");
+    assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < NEAR && ((lo[1] + hi[1]) / 2.0 - 2.0).abs() < NEAR, "centred");
+    let (_, half) = fit_in_box("Wood", &style, [0.0, 0.0], [10.0, 4.0], 50.0).unwrap();
+    assert!((half - height / 2.0).abs() < SAME);
+    assert!(fit_in_box("", &style, [0.0, 0.0], [10.0, 4.0], 100.0).is_none());
+}
+
+#[test]
+fn a_text_laid_out_in_a_box_keeps_its_margin_and_can_spread_its_letters() {
+    let style = TextStyle::default();
+    let layout = |margin, spread| BoxLayout { percent: 100.0, margin, spread_letters: spread, centre_across: false };
+    // A wide box: the height decides. A normal margin is a tenth of the width each side.
+    let (at, height, spacing) = lay_out_in_box("Wood", &style, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Normal, false)).unwrap();
+    let (lo, hi) = bounds(&text_paths("Wood", height, at, &style));
+    assert!((lo[0] - 2.0).abs() < NEAR, "starts at the margin: {lo:?}");
+    assert!((hi[1] - lo[1] - 4.0 * 0.8).abs() < NEAR, "fills the room left up and down: {lo:?} {hi:?}");
+    assert!(((lo[1] + hi[1]) / 2.0 - 2.0).abs() < NEAR, "centred up and down");
+    assert_eq!(spacing, 1.0);
+    // Spread: the same height, the letters further apart until the word reaches the right margin.
+    let (at2, height2, spacing2) = lay_out_in_box("Wood", &style, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Normal, true)).unwrap();
+    assert!((height2 - height).abs() < SAME && spacing2 > 1.0);
+    let spread = TextStyle { spacing: spacing2, ..style.clone() };
+    let (lo, hi) = bounds(&text_paths("Wood", height2, at2, &spread));
+    assert!((lo[0] - 2.0).abs() < NEAR && (hi[0] - 18.0).abs() < 1e-3, "{lo:?} {hi:?}");
+    // Right aligned: it ends at the right margin. A wide margin is a fifth.
+    let right = TextStyle { align: TextAlign::Right, ..style.clone() };
+    let (at3, height3, _) = lay_out_in_box("Wood", &right, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Wide, false)).unwrap();
+    let (_, hi) = bounds(&text_paths("Wood", height3, at3, &right));
+    assert!((hi[0] - 16.0).abs() < NEAR, "{hi:?}");
+}
+
+#[test]
+fn letters_and_lines_spread_as_asked() {
+    let plain = TextStyle { font: "Single Line Sans".into(), ..Default::default() };
+    let wide = TextStyle { spacing: 1.5, ..plain.clone() };
+    let w = |style: &TextStyle| {
+        let (lo, hi) = bounds(&text_paths("HHHH", 1.0, [0.0, 0.0], style));
+        hi[0] - lo[0]
+    };
+    assert!(w(&wide) > w(&plain) * 1.2, "{} {}", w(&wide), w(&plain));
+    let two = |style: &TextStyle| {
+        let (lo, hi) = bounds(&text_paths("H\nH", 1.0, [0.0, 0.0], style));
+        hi[1] - lo[1]
+    };
+    assert!((two(&plain) - (1.0 + LINE_GAP)).abs() < SAME);
+    assert!((two(&TextStyle { line_spacing: 2.0, ..plain.clone() }) - 3.0).abs() < SAME);
+    // Left as they are, they aren't written in the file.
+    let text = serde_json::to_string(&TextStyle::default()).unwrap();
+    assert!(!text.contains("spacing"), "{text}");
+    let back: TextStyle = serde_json::from_str("{}").unwrap();
+    assert_eq!(back, TextStyle::default());
+}
+
+#[test]
+fn the_fonts_kerning_brings_pairs_together() {
+    let font = FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT).unwrap();
+    let kern = font.kern_unscaled(font.glyph_id('A'), font.glyph_id('V'));
+    let together = |a: &str| {
+        let (lo, hi) = bounds(&text_paths(a, 1.0, [0.0, 0.0], &TextStyle::default()));
+        hi[0] - lo[0]
+    };
+    // Only fonts with kerning pairs move: the built-in one's are taken as it has them.
+    if kern < 0.0 {
+        assert!(together("AV") < together("AA") + SAME);
+    }
+    assert!(together("AV") > 0.0);
+}
+
+#[test]
+fn a_symbol_fonts_letters_are_looked_for_where_windows_keeps_them() {
+    assert_eq!(symbol_text("Ab"), "\u{F041}\u{F062}");
+    assert_eq!(symbol_text("é"), "é", "only plain letters move");
+}
+
+#[test]
+fn a_font_files_family_and_style_are_read_from_its_tables() {
+    let dir = std::env::temp_dir().join(format!("burin-fonts-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("ubuntu.ttf"), epaint_default_fonts::UBUNTU_LIGHT).unwrap();
+    std::fs::write(dir.join("notes.txt"), "not a font").unwrap();
+    let found = find_families(std::slice::from_ref(&dir));
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].name.starts_with("Ubuntu"), "{}", found[0].name);
+    assert!(!found[0].faces[0].italic);
+    let _ = std::fs::remove_dir_all(&dir);
+}
