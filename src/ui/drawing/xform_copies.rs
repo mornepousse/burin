@@ -2,7 +2,7 @@
 
 use crate::cam::toolpath::{self};
 use crate::ui::app::*;
-use crate::ui::drawing::nesting::OnSheet;
+use crate::ui::drawing::types::OnSheet;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
 use crate::ui::theme;

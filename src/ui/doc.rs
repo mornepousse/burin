@@ -533,7 +533,7 @@ pub struct Doc {
     pub constraints: Vec<crate::ui::drawing::constraints::Constraint>,
     /// Lines across the job to draw against.
     #[serde(default)]
-    pub guides: Vec<crate::ui::drawing::snap::Guide>,
+    pub guides: Vec<crate::ui::drawing::types::Guide>,
     /// The material being cut (a key of `rates::MATERIALS`): tools with rates of their own for it
     /// take them when chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]

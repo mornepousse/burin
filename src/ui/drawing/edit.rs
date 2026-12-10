@@ -4,6 +4,7 @@ use crate::corners::{corner_points, round_corner};
 use crate::geom::{self, join_paths, lerp, Path, P};
 use crate::ui::app::*;
 use crate::ui::drawing::turnedbox::TurnedBox;
+use crate::ui::drawing::types::{DimKind, Edge, Issue, IssueKind};
 
 // Worked out in the core; other parts of the program still ask for these here.
 pub use crate::corners::FilletKind;
@@ -11,36 +12,6 @@ pub(crate) use crate::geom::segment_cross;
 
 /// The most problems the vector validator lists before it stops looking, as a count.
 const LIMIT: usize = 200;
-
-/// A problem found by the vector validator, with where it is.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum IssueKind {
-    ZeroLength,
-    Overlap,
-    Intersection,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Issue {
-    pub kind: IssueKind,
-    pub at: P,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum DimKind {
-    Length,
-    Vertical,
-    Horizontal,
-}
-
-/// Which way an edge alignment goes.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Edge {
-    Left,
-    Right,
-    Top,
-    Bottom,
-}
 
 /// Shapes that move as one, with the box around them.
 pub(crate) struct Block {
@@ -55,7 +26,7 @@ struct TrimTarget {
     pi: usize,
     closed: bool,
     segs: Vec<(P, P)>,
-    crossings: Vec<(f64, crate::ui::drawing::constraints::Elem)>,
+    crossings: Vec<(f64, crate::ui::drawing::types::Elem)>,
     cuts: Vec<f64>,
     click: f64,
 }
@@ -812,7 +783,7 @@ impl App {
         let (_, vi, pi, si) = best?;
         let path = self.doc.vectors[vi].paths[pi].clone();
         // Every other line, with what a rule would call it.
-        let mut others: Vec<(P, P, crate::ui::drawing::constraints::Elem)> = Vec::new();
+        let mut others: Vec<(P, P, crate::ui::drawing::types::Elem)> = Vec::new();
         for (ovi, v) in self.doc.vectors.iter().enumerate() {
             if !self.doc.shows(v) {
                 continue;
@@ -824,9 +795,9 @@ impl App {
                 }
                 for (osi, (c, d)) in p.segments().enumerate() {
                     let e = if whole {
-                        crate::ui::drawing::constraints::Elem::Round { v: v.id }
+                        crate::ui::drawing::types::Elem::Round { v: v.id }
                     } else {
-                        crate::ui::drawing::constraints::Elem::Seg { v: v.id, path: opi, seg: osi }
+                        crate::ui::drawing::types::Elem::Seg { v: v.id, path: opi, seg: osi }
                     };
                     others.push((c, d, e));
                 }
@@ -834,7 +805,7 @@ impl App {
         }
         let segs: Vec<(P, P)> = path.segments().collect();
         // Position along the line of every crossing, as segment index plus fraction.
-        let mut crossings: Vec<(f64, crate::ui::drawing::constraints::Elem)> = Vec::new();
+        let mut crossings: Vec<(f64, crate::ui::drawing::types::Elem)> = Vec::new();
         for (i, (a, b)) in segs.iter().enumerate() {
             for (c, d, e) in &others {
                 if let Some(t) = segment_cross(*a, *b, *c, *d) {

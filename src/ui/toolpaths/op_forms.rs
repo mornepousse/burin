@@ -3,7 +3,7 @@
 use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::model3d::relief::ToolKind;
 use crate::ui::app::*;
-use crate::ui::drawing::bulk::Class;
+use crate::ui::drawing::types::Class;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;

@@ -335,9 +335,9 @@ fn a_component_bends_inside_an_envelope() {
     app.selected_comp = Some(1);
     app.start_xform(crate::ui::app::Xform::Distort);
     app.selected_comp = Some(1);
-    assert!(app.envelope_check(crate::ui::drawing::distort::EnvelopeKind::BoundingBox).is_ok());
+    assert!(app.envelope_check(crate::ui::drawing::types::EnvelopeKind::BoundingBox).is_ok());
     let before = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
-    assert!(app.apply_envelope(crate::ui::drawing::distort::EnvelopeKind::BoundingBox));
+    assert!(app.apply_envelope(crate::ui::drawing::types::EnvelopeKind::BoundingBox));
     let same = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((same.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "a new envelope leaves it where it was");
     // Pulling the top right corner out to the right: the disc reaches further that way.

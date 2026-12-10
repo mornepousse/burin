@@ -75,10 +75,10 @@ impl App {
     pub(crate) fn enter_applies(&self, ui: &Ui) -> bool {
         if matches!(
             self.view2d.drag,
-            crate::ui::drawing::canvas::Drag::Move { .. }
-                | crate::ui::drawing::canvas::Drag::Rotate { .. }
-                | crate::ui::drawing::canvas::Drag::Scale { .. }
-                | crate::ui::drawing::canvas::Drag::Node { .. }
+            crate::ui::drawing::types::Drag::Move { .. }
+                | crate::ui::drawing::types::Drag::Rotate { .. }
+                | crate::ui::drawing::types::Drag::Scale { .. }
+                | crate::ui::drawing::types::Drag::Node { .. }
         ) {
             return false;
         }

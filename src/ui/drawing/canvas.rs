@@ -2,8 +2,8 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
-use crate::ui::drawing::constraints::Want;
 use crate::ui::drawing::turnedbox::{spun, TurnedBox};
+use crate::ui::drawing::types::{Drag, Want};
 use crate::ui::theme;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
@@ -58,89 +58,6 @@ pub struct TrimStroke {
     pub trimmed: usize,
 }
 
-#[derive(Clone, Debug, Default)]
-pub enum Drag {
-    #[default]
-    None,
-    Box(Pos2),
-    Move {
-        last: P,
-        start: P,
-    },
-    /// `corner` by which handle it is (corners are types 6 to 9).
-    /// `out`: how far the handle is drawn from its own place, taken off the pointer while dragging.
-    Scale {
-        anchor: P,
-        middle: P,
-        start: P,
-        corner: bool,
-        out: Vec2,
-        /// How far the box it's a handle of is turned: the three places are as if it wasn't.
-        angle: f64,
-        orig: Vec<(u64, Vec<Path>)>,
-    },
-    Rotate {
-        centre: P,
-        start: P,
-        /// How far it has been turned yet, in degrees.
-        so_far: f64,
-        orig: Vec<(u64, Vec<Path>)>,
-    },
-    RotateCentre,
-    /// `start`: where the point was when the drag began, for values typed during it.
-    Node {
-        id: u64,
-        path: usize,
-        index: usize,
-        start: P,
-    },
-    /// An anchor (`part` 0) or one of its handles (1 back, 2 on) of a curve being dragged.
-    Handle {
-        id: u64,
-        anchor: usize,
-        part: u8,
-    },
-    Draw {
-        start: P,
-    },
-    /// A rectangle's corner being rounded: `radius` it had at `start`; `changed` once it has moved.
-    Corner {
-        id: u64,
-        corner: usize,
-        start: P,
-        radius: f64,
-        changed: bool,
-    },
-    /// A handle of a dimension.
-    Dimension(Box<crate::ui::drawing::dimhandle::Pull>),
-    /// A text slid along its curve.
-    CurveText(u64),
-    Measure {
-        start: P,
-    },
-    Zoom(Pos2),
-    DimLabel {
-        index: usize,
-        last: Pos2,
-    },
-    Envelope(usize),
-    Guide(usize),
-    Sketch {
-        elem: crate::ui::drawing::constraints::Elem,
-        last: P,
-    },
-    /// A tab of the toolpath form being slid along its shape.
-    Tab(usize),
-    /// A stretch of line dragged whole with the node tool, from `start`; `from` is the shape as it was.
-    Stretch {
-        stretch: crate::ui::drawing::nodes::Stretch,
-        start: P,
-        from: Box<(Prim, Vec<Path>)>,
-    },
-    /// A box drawn with the node tool to pick the curve points inside it.
-    NodeBox(Pos2),
-}
-
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
 pub struct View2dState {
     /// The pointer catches on what is drawn.
@@ -156,7 +73,7 @@ pub struct View2dState {
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,
     pub grid: bool,
-    pub drag: crate::ui::drawing::canvas::Drag,
+    pub drag: crate::ui::drawing::types::Drag,
     pub cursor: Option<P>,
     pub guides_locked: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
@@ -178,7 +95,7 @@ impl Default for View2dState {
             snap: false,
             grid_spacing: 0.0,
             grid: false,
-            drag: crate::ui::drawing::canvas::Drag::None,
+            drag: crate::ui::drawing::types::Drag::None,
             cursor: None,
             guides_locked: false,
             lens: None,
@@ -679,7 +596,7 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.shown.guides = true;
-                self.doc.guides.push(crate::ui::drawing::snap::Guide::straight(vertical, -1e6));
+                self.doc.guides.push(crate::ui::drawing::types::Guide::straight(vertical, -1e6));
                 self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }
@@ -1793,9 +1710,9 @@ impl App {
     fn paint_issues(&self, painter: &egui::Painter) {
         for issue in &self.issues {
             let colour = match issue.kind {
-                crate::ui::drawing::edit::IssueKind::ZeroLength => theme::RAPID,
-                crate::ui::drawing::edit::IssueKind::Overlap => theme::WARNING,
-                crate::ui::drawing::edit::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
+                crate::ui::drawing::types::IssueKind::ZeroLength => theme::RAPID,
+                crate::ui::drawing::types::IssueKind::Overlap => theme::WARNING,
+                crate::ui::drawing::types::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
             let at = self.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);

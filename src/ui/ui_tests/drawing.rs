@@ -3,10 +3,11 @@
 use super::*;
 use crate::cam::toolpath::{move_kind, Move, MoveKind};
 use crate::geom::{circle, ellipse, rect, Path};
-use crate::ui::drawing::canvas::{keep_proportions, turned_degrees, Drag};
-use crate::ui::drawing::constraints::{DimMode, Elem, Kind};
+use crate::ui::drawing::canvas::{keep_proportions, turned_degrees};
+use crate::ui::drawing::constraints::Kind;
 use crate::ui::drawing::dimhandle::Grip;
 use crate::ui::drawing::edit::FilletKind;
+use crate::ui::drawing::types::{DimMode, Drag, Elem};
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 
@@ -1638,7 +1639,7 @@ fn ctrl_shift_v_makes_a_mirrored_copy_about_the_job_centre() {
 #[test]
 fn locked_guides_stay_where_they_are() {
     let mut h = job_with_square([1.0, 1.0]);
-    h.state_mut().doc.guides.push(crate::ui::drawing::snap::Guide::straight(true, 6.0));
+    h.state_mut().doc.guides.push(crate::ui::drawing::types::Guide::straight(true, 6.0));
     h.run();
     let at = h.state().to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
@@ -1651,7 +1652,7 @@ fn a_whole_piece_is_aligned_once_and_keeps_its_shape() {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
     let apart = left_of(&h, hole) - left_of(&h, outline);
     h.state_mut().selected = vec![outline, hole, beside];
-    h.state_mut().align_to_last_edge(crate::ui::drawing::edit::Edge::Left, true);
+    h.state_mut().align_to_last_edge(crate::ui::drawing::types::Edge::Left, true);
     h.run();
     let target = left_of(&h, beside);
     assert!((left_of(&h, outline) - target).abs() < 1e-9, "the piece's own left side reaches it");
@@ -1664,7 +1665,7 @@ fn a_shape_is_aligned_alone_to_another_of_its_piece() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     let before = box_of(&h, outline);
     h.state_mut().selected = vec![hole, outline];
-    h.state_mut().align_to_last_edge(crate::ui::drawing::edit::Edge::Left, true);
+    h.state_mut().align_to_last_edge(crate::ui::drawing::types::Edge::Left, true);
     h.run();
     assert_eq!(box_of(&h, outline), before, "the outline stays");
     assert!((left_of(&h, hole) - before.0[0]).abs() < 1e-9);
@@ -2735,8 +2736,8 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let px = 1.0 / h.state().view2d.scale as f64;
     let corner = [cx - w / 8.0, cy - ht / 8.0];
     // Dragged, a guide catches on the shape's corner as it goes near it.
-    h.state_mut().doc.guides.push(crate::ui::drawing::snap::Guide::straight(true, w * 0.1));
-    h.state_mut().view2d.drag = crate::ui::drawing::canvas::Drag::Guide(0);
+    h.state_mut().doc.guides.push(crate::ui::drawing::types::Guide::straight(true, w * 0.1));
+    h.state_mut().view2d.drag = crate::ui::drawing::types::Drag::Guide(0);
     let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
     let view = h.state().view2d.rect;
     h.state_mut().drag_guide(0, Some(near), true, view);
@@ -2769,7 +2770,7 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     assert!(g.distance(hit.at) < 1e-9);
     // Back to upright: a plain guide again, at the same X.
     h.state_mut().doc.guides[0].set_angle(90.0);
-    let mut plain = crate::ui::drawing::snap::Guide::straight(true, corner[0]);
+    let mut plain = crate::ui::drawing::types::Guide::straight(true, corner[0]);
     plain.pivot = ht * 0.2;
     assert_eq!(h.state().doc.guides[0], plain);
     // Delete from the window's own button; it can be undone.
@@ -2783,8 +2784,8 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     assert_eq!(h.state().doc.guides.len(), 1);
     assert_eq!(h.state().guide_form, Some(0));
     // An old file's guide (no angle) is still a plain one.
-    let old: crate::ui::drawing::snap::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
-    assert_eq!(old, crate::ui::drawing::snap::Guide::straight(false, 3.5));
+    let old: crate::ui::drawing::types::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
+    assert_eq!(old, crate::ui::drawing::types::Guide::straight(false, 3.5));
 }
 
 /// The person's requests: a right click leaves a shape's form; a dimension typed with a variable
@@ -3428,7 +3429,7 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
 fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
     let f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Dimension, &h.state().doc.job);
-    h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::ui::drawing::edit::DimKind::Length, &f);
+    h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::ui::drawing::types::DimKind::Length, &f);
     h.run();
     let grip = |h: &Harness<'static, App>, g: Grip| h.state().dimension_handles().into_iter().find(|(k, _)| *k == g).unwrap().1;
     let line = |h: &Harness<'static, App>| h.state().doc.vectors[1].paths[2].pts.clone();

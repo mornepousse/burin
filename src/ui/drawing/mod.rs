@@ -28,6 +28,7 @@ pub mod selection_edit;
 pub mod snap;
 pub mod spellcheck;
 pub mod turnedbox;
+pub mod types;
 pub mod varcopy;
 pub mod wavetexture;
 pub mod xform_bulk;

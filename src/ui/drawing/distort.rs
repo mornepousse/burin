@@ -6,20 +6,13 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::*;
+use crate::ui::drawing::types::EnvelopeKind;
 
 /// The Distort Selected Component command.
 pub const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 
 /// How many divisions each way the lattice a component is bent through has.
 pub const LATTICE: usize = 100;
-
-/// How the envelope around the shapes is defined.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum EnvelopeKind {
-    BoundingBox,
-    OneCurve,
-    TwoCurves,
-}
 
 /// A distortion in progress: the shapes as they were and the box they came from.
 #[derive(Clone, Debug)]

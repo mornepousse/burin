@@ -5,7 +5,7 @@ use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::ui::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};
 use crate::ui::card;
-use crate::ui::drawing::canvas::Drag;
+use crate::ui::drawing::types::Drag;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;

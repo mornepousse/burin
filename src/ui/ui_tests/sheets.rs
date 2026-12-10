@@ -1,8 +1,7 @@
 //! Sheets, layers, nesting and copies.
 
 use super::*;
-use crate::ui::drawing::constraints::{DimMode, Elem};
-use crate::ui::drawing::nesting::OnSheet;
+use crate::ui::drawing::types::{DimMode, Elem, OnSheet};
 
 /// A job with squares of these sizes, all chosen, about to be nested.
 fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
@@ -929,7 +928,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         assert_eq!(h.state().selected.len(), 3);
         // On a new sheet.
         let f = crate::ui::app::XformForm {
-            nest: crate::ui::drawing::nesting::Where { sheet: OnSheet::New, ..Default::default() },
+            nest: crate::ui::drawing::types::Where { sheet: OnSheet::New, ..Default::default() },
             ..nest_form_like(&h)
         };
         h.state_mut().left = LeftForm::Xform(f);

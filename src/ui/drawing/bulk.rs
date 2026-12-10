@@ -1,38 +1,9 @@
 //! Finding shapes that are alike, and changing them all at once.
 
-use crate::cam::toolpath;
 use crate::geom::{self, as_circle, is_rectangle, Path};
 use crate::ui::app::*;
 use crate::ui::drawing::edit::anchor_point;
-
-/// What a shape is, judged from its geometry so imported or scaled shapes count too.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Class {
-    Circle { d: f64 },
-    Rectangle { w: f64, h: f64 },
-    Other { w: f64, h: f64 },
-}
-
-impl Class {
-    pub fn same_as(&self, other: &Class, tol: f64) -> bool {
-        let near = |a: f64, b: f64| (a - b).abs() <= tol;
-        match (self, other) {
-            (Class::Circle { d: a }, Class::Circle { d: b }) => near(*a, *b),
-            (Class::Rectangle { w: a, h: b }, Class::Rectangle { w: c, h: d })
-            | (Class::Other { w: a, h: b }, Class::Other { w: c, h: d }) => near(*a, *c) && near(*b, *d),
-            _ => false,
-        }
-    }
-
-    pub fn describe(&self, unit: &str) -> String {
-        let n = |v: f64| toolpath::trim((v * 10_000.0).round() / 10_000.0);
-        match self {
-            Class::Circle { d } => tf!("Circle, diameter {} {unit}", n(*d)),
-            Class::Rectangle { w, h } => tf!("Rectangle {} x {} {unit}", n(*w), n(*h)),
-            Class::Other { w, h } => tf!("Shape {} x {} {unit}", n(*w), n(*h)),
-        }
-    }
-}
+use crate::ui::drawing::types::Class;
 
 /// A set of alike shapes on the sheet.
 #[derive(Clone, Debug)]
@@ -196,7 +167,7 @@ impl App {
     /// once the change is over, and says so.
     pub fn note_changed_shapes(&mut self) {
         self.doc.tidy_pieces();
-        let dragging = !matches!(self.view2d.drag, crate::ui::drawing::canvas::Drag::None);
+        let dragging = !matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {
             return;
         }
@@ -236,6 +207,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cam::toolpath;
     use crate::geom::P;
     use crate::geom::{circle, rect};
     use crate::ui::ui_tests::new_job as app;

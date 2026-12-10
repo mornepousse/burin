@@ -9,7 +9,8 @@ use super::*;
 use crate::{cam, export, fonts, formula, geom, model3d};
 use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
 use cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
-use drawing::constraints::{DimMode, Elem, Kind};
+use drawing::constraints::Kind;
+use drawing::types::{DimMode, Elem};
 
 /// The text of a small post processor, as its file holds it, for the screen that lists them.
 const DEMO: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
@@ -445,7 +446,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.selected = vec![word];
             app.start_xform(app::Xform::Distort);
             if state == "distorted" {
-                app.apply_envelope(drawing::distort::EnvelopeKind::BoundingBox);
+                app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
                 let c = app.envelope.as_ref().unwrap().corners;
                 app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
                 app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
@@ -573,7 +574,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             );
             let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
             (f.size, f.distance) = (0.35, 0.8);
-            app.add_dimension([2.0, 6.5], [6.0, 6.5], drawing::edit::DimKind::Length, &f);
+            app.add_dimension([2.0, 6.5], [6.0, 6.5], drawing::types::DimKind::Length, &f);
         }
         // A text on an arch, slid along it, its settings open.
         "text-on-curve" => {
@@ -736,8 +737,8 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.left = LeftForm::None;
             let (w, h) = (app.doc.job.width, app.doc.job.height);
             app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
-            app.doc.guides.push(drawing::snap::Guide::straight(false, h / 3.0));
-            let mut g = drawing::snap::Guide::straight(true, w / 3.0);
+            app.doc.guides.push(drawing::types::Guide::straight(false, h / 3.0));
+            let mut g = drawing::types::Guide::straight(true, w / 3.0);
             g.pivot = h / 3.0;
             g.set_angle(60.0);
             app.doc.guides.push(g);
@@ -837,7 +838,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.shown.drawing3d = true;
             app.shown.flat = true;
             app.right = RightMode::List;
-            app.doc.guides.push(drawing::snap::Guide::straight(true, 2.0));
+            app.doc.guides.push(drawing::types::Guide::straight(true, 2.0));
             app.selected = app.doc.vectors.first().map(|v| v.id).into_iter().collect();
             app.handles_on = Some(app.selected.clone());
             app.doc.toolpaths.clear();
@@ -1183,7 +1184,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.selected_comp = Some(1);
             app.start_xform(app::Xform::Distort);
             app.selected_comp = Some(1);
-            app.apply_envelope(drawing::distort::EnvelopeKind::BoundingBox);
+            app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
             if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
                 app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
             }

@@ -6,7 +6,7 @@
 use crate::geom::as_circle;
 use crate::geom::{self, Path, P};
 use crate::ui::app::*;
-use crate::ui::drawing::canvas::Drag;
+use crate::ui::drawing::types::{DimMode, Drag, Elem, Want};
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme;
 use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};
@@ -32,36 +32,6 @@ pub const RELATIONS: [Kind; 14] = [
     Kind::Fixed,
 ];
 const CENTRE: usize = usize::MAX;
-
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Elem {
-    Node { v: u64, path: usize, node: usize },
-    Centre { v: u64 },
-    Seg { v: u64, path: usize, seg: usize },
-    Round { v: u64 },
-}
-
-impl Elem {
-    pub fn vector_id(self) -> u64 {
-        self.vector()
-    }
-
-    /// The same element of another shape (a copy of this one's).
-    pub fn on_vector(self, to: u64) -> Elem {
-        match self {
-            Elem::Node { path, node, .. } => Elem::Node { v: to, path, node },
-            Elem::Centre { .. } => Elem::Centre { v: to },
-            Elem::Seg { path, seg, .. } => Elem::Seg { v: to, path, seg },
-            Elem::Round { .. } => Elem::Round { v: to },
-        }
-    }
-
-    fn vector(self) -> u64 {
-        match self {
-            Elem::Node { v, .. } | Elem::Centre { v } | Elem::Seg { v, .. } | Elem::Round { v } => v,
-        }
-    }
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Kind {
@@ -208,25 +178,6 @@ impl Kind {
             _ => None,
         }
     }
-}
-
-/// Which way a dimension between two points is measured.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum DimMode {
-    Smart,
-    Horizontal,
-    Vertical,
-}
-
-/// What a click may land on.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Want {
-    Point,
-    Line,
-    Circle,
-    LineOrCircle,
-    PointOrLine,
-    Any,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -671,15 +622,15 @@ pub struct DimEdit {
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
     pub just_made: bool,
-    pub anchor: Option<crate::ui::drawing::constraints::Elem>,
+    pub anchor: Option<crate::ui::drawing::types::Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }
 
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
 pub struct RulesState {
-    pub picks: Vec<crate::ui::drawing::constraints::Elem>,
-    pub hover_elem: Option<crate::ui::drawing::constraints::Elem>,
+    pub picks: Vec<crate::ui::drawing::types::Elem>,
+    pub hover_elem: Option<crate::ui::drawing::types::Elem>,
     /// The rule under the pointer, on the sheet or in the list.
     pub hover: Option<usize>,
     pub selected: Option<usize>,

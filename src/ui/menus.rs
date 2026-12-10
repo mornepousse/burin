@@ -6,7 +6,7 @@ use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::model3d::solid::{band, loops_of, overlay, Removal};
 use crate::ui::app::*;
-use crate::ui::drawing::edit::Edge;
+use crate::ui::drawing::types::Edge;
 use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use egui::Ui;

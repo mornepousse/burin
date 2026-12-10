@@ -80,7 +80,7 @@ pub struct App {
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::model::viewprefs::ShownState,
-    pub issues: Vec<crate::ui::drawing::edit::Issue>,
+    pub issues: Vec<crate::ui::drawing::types::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
@@ -119,7 +119,7 @@ pub struct App {
     /// The Copy with Variables window, while open.
     pub var_copy: Option<crate::ui::drawing::varcopy::VarCopyForm>,
     /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<(u64, P, crate::ui::drawing::constraints::Elem)>,
+    pub trim_ends: Vec<(u64, P, crate::ui::drawing::types::Elem)>,
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
     pub pictures: crate::ui::drawing::bitmap::PicturesState,

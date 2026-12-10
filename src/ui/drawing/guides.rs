@@ -5,7 +5,7 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
-use crate::ui::drawing::snap::Guide;
+use crate::ui::drawing::types::Guide;
 use crate::ui::icons::Icon;
 use egui::{Align2, RichText};
 

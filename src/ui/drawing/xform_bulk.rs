@@ -1,8 +1,8 @@
 //! The distort and bulk transform forms, and joining open paths back together.
 
 use crate::ui::app::*;
-use crate::ui::drawing::bulk::{classify, Class};
-use crate::ui::drawing::distort::EnvelopeKind;
+use crate::ui::drawing::bulk::classify;
+use crate::ui::drawing::types::{Class, EnvelopeKind};
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::theme;

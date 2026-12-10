@@ -4,36 +4,11 @@ use crate::cam::nest::{self, sort_tallest_first, turned, BoxPart, Settings, Shap
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
 use crate::ui::drawing::edit::Block;
+use crate::ui::drawing::types::OnSheet;
 
 /// The turn step the nest form starts with, 45 degrees, with turning and part in part ticked,
 /// before the saved values are read.
 pub const NEST_FORM_STEP: f64 = 45.0;
-
-/// The sheet nesting lays the parts out on.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum OnSheet {
-    /// The one showing.
-    #[default]
-    Shown,
-    Number(usize),
-    New,
-}
-
-/// Where nesting lays the parts out.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Where {
-    pub sheet: OnSheet,
-    /// Keeps clear of the shapes that are on the sheet already.
-    pub around: bool,
-    /// The 3D shapes a part holds, and what's drawn on the other face of it, go along with it.
-    pub along: bool,
-}
-
-impl Default for Where {
-    fn default() -> Self {
-        Where { sheet: OnSheet::Shown, around: false, along: true }
-    }
-}
 
 /// The sheet being filled: which of the job's, and its room.
 struct Space {
