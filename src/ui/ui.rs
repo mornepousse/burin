@@ -1924,6 +1924,35 @@ impl App {
 
     pub fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        self.frame_setup(ui, &ctx);
+        self.follow_folders();
+        self.dialog_windows(&ctx);
+        self.frame_bookkeeping(&ctx);
+        self.keep_wave_preview();
+        self.busy_apply_step(&ctx);
+        if let Some(text) = self.clipboard_out.take() {
+            ctx.copy_text(text);
+        }
+        self.poll_solidcraft();
+        if self.solidcraft_job.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        self.keyboard(ui);
+        self.maintain_constraints();
+        self.play_preview(ui);
+        self.layout_panels(ui, &ctx);
+        self.windows(ui);
+        // Last, so that a shape let go this frame counts at once, whatever is on the screen.
+        self.note_changed_shapes();
+        // Started just now, by the shape let go or a button above.
+        if self.recalc.is_some() {
+            ui.ctx().request_repaint();
+        }
+    }
+
+    /// What each frame starts with: the list height, the job's limits, a trouble found in the
+    /// settings, the font list, and a close asked for while work is unsaved.
+    fn frame_setup(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         // Drop-down lists go as far down as the window lets them.
         let tall = list_height(ui.max_rect().height());
         ui.spacing_mut().combo_height = tall;
@@ -1949,59 +1978,73 @@ impl App {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             self.leave = Some(Leave::Close);
         }
-        self.follow_folders();
-        self.leave_window(&ctx);
-        self.preferences_window(&ctx);
-        self.merge_window(&ctx);
-        self.array_window(&ctx);
-        self.guide_window(&ctx);
-        self.var_copy_window(&ctx);
-        self.rules_window(&ctx);
-        self.template_window(&ctx);
-        self.support_window(&ctx);
-        self.help_window(&ctx);
-        self.scale_z_window(&ctx);
-        self.smooth_window(&ctx);
-        self.offset_model_window(&ctx);
-        self.texture_area_window(&ctx);
-        self.sculpt_window(&ctx);
-        self.replace_below_window(&ctx);
-        self.emboss_window(&ctx);
-        self.sweep_window(&ctx);
-        self.extrude_window(&ctx);
-        self.slice_model_window(&ctx);
-        self.draft_model_window(&ctx);
-        self.turn_spin_window(&ctx);
-        self.variables_window(&ctx);
-        self.print_setup_window(&ctx);
-        self.notes_window(&ctx);
-        self.backups_window(&ctx);
-        self.checks_window(&ctx);
-        self.resume_window(&ctx);
-        self.curve_fit_window(&ctx);
-        self.plates_window(&ctx);
-        self.machine_setup_window(&ctx);
-        self.feedback_window(&ctx);
-        self.crash_window(&ctx);
-        self.after_crash_window(&ctx);
-        self.palette_window(&ctx);
+    }
+
+    /// The windows that open over the work, each when it has been asked for.
+    fn dialog_windows(&mut self, ctx: &egui::Context) {
+        self.leave_window(ctx);
+        self.preferences_window(ctx);
+        self.merge_window(ctx);
+        self.array_window(ctx);
+        self.guide_window(ctx);
+        self.var_copy_window(ctx);
+        self.rules_window(ctx);
+        self.template_window(ctx);
+        self.support_window(ctx);
+        self.help_window(ctx);
+        self.scale_z_window(ctx);
+        self.smooth_window(ctx);
+        self.offset_model_window(ctx);
+        self.texture_area_window(ctx);
+        self.sculpt_window(ctx);
+        self.replace_below_window(ctx);
+        self.emboss_window(ctx);
+        self.sweep_window(ctx);
+        self.extrude_window(ctx);
+        self.slice_model_window(ctx);
+        self.draft_model_window(ctx);
+        self.turn_spin_window(ctx);
+        self.variables_window(ctx);
+        self.print_setup_window(ctx);
+        self.notes_window(ctx);
+        self.backups_window(ctx);
+        self.checks_window(ctx);
+        self.resume_window(ctx);
+        self.curve_fit_window(ctx);
+        self.plates_window(ctx);
+        self.machine_setup_window(ctx);
+        self.feedback_window(ctx);
+        self.crash_window(ctx);
+        self.after_crash_window(ctx);
+        self.palette_window(ctx);
+    }
+
+    /// The checks and background work that go with every frame.
+    fn frame_bookkeeping(&mut self, ctx: &egui::Context) {
         self.follow_curves();
         self.keep_recovery();
-        self.files_dropped(&ctx);
-        self.opening_window(&ctx);
+        self.files_dropped(ctx);
+        self.opening_window(ctx);
         crate::crash::set_job(
             self.doc.vectors.len(),
             self.doc.toolpaths.len(),
             self.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),
         );
-        self.recalc_question(&ctx);
+        self.recalc_question(ctx);
         self.poll_recalc();
+    }
+
+    fn keep_wave_preview(&mut self) {
         // The texture form shows its lines on the sheet as its settings change.
         if matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::WaveTexture) {
             let _ = self.wave_preview_lines();
         } else {
             self.wave_preview = None;
         }
+    }
+
+    /// A form applied a frame late, so that "Working it out..." shows first.
+    fn busy_apply_step(&mut self, ctx: &egui::Context) {
         match self.busy_apply {
             Some(0) => {
                 self.busy_apply = None;
@@ -2014,7 +2057,7 @@ impl App {
                     .order(egui::Order::Foreground)
                     .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                     .interactable(false)
-                    .show(&ctx, |ui| {
+                    .show(ctx, |ui| {
                         egui::Frame::popup(ui.style()).show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 ui.spinner();
@@ -2026,15 +2069,10 @@ impl App {
             }
             None => {}
         }
-        if let Some(text) = self.clipboard_out.take() {
-            ctx.copy_text(text);
-        }
-        self.poll_solidcraft();
-        if self.solidcraft_job.is_some() {
-            ctx.request_repaint_after(std::time::Duration::from_millis(200));
-        }
-        self.keyboard(ui);
-        self.maintain_constraints();
+    }
+
+    /// Plays the carving a little at a time.
+    fn play_preview(&mut self, ui: &mut Ui) {
         if self.carve.anim.playing {
             let total: usize = self.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| t.moves.len()).sum();
             let mut left = if self.carve.anim.rush { usize::MAX } else { 1 + (self.carve.speed.powi(4) * total as f32 / 45.0) as usize };
@@ -2055,7 +2093,10 @@ impl App {
             self.bump_surface();
             ui.ctx().request_repaint();
         }
+    }
 
+    /// The menu bar, the status bar, the side panels and the drawing.
+    fn layout_panels(&mut self, ui: &mut Ui, ctx: &egui::Context) {
         egui::Panel::top("menu")
             .exact_size(34.0)
             .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(8, 3)))
@@ -2071,14 +2112,7 @@ impl App {
             self.left_panel(ui);
             self.right_panel(ui);
             egui::CentralPanel::default().frame(Frame::new().fill(WORKSPACE())).show(ui, |ui| self.centre(ui));
-            self.inspector(&ctx);
-        }
-        self.windows(ui);
-        // Last, so that a shape let go this frame counts at once, whatever is on the screen.
-        self.note_changed_shapes();
-        // Started just now, by the shape let go or a button above.
-        if self.recalc.is_some() {
-            ui.ctx().request_repaint();
+            self.inspector(ctx);
         }
     }
 
