@@ -1,0 +1,54 @@
+//! 2D geometry: shapes as polylines, distance fields, booleans, text outlines, DXF.
+
+pub use bows::{arc_sag, ARC_SAG_MM};
+pub(crate) use bows::{bow_points, unbow};
+pub use combine::{boolean, letters_welded, BoolOp};
+pub use crossing::{segment_cross, segment_meets_box};
+pub use dragging::{keep_proportions, turned_degrees};
+pub(crate) use dxf::dxf_spline;
+pub use dxf::{dxf_read, dxf_write};
+pub use field::Field;
+pub(crate) use measure::length_through;
+pub use measure::{
+    area_of, bbox, dist2_seg, inside_even_odd, is_nought, lerp, nice_step, polyline_length, sane, signed_area, tab_direction,
+};
+pub use path::Path;
+pub use recognise::{as_circle, as_ellipse, is_rectangle, same_line};
+pub(crate) use shapes::arc_through;
+pub use shapes::{arc, circle, ellipse, polygon, rect, smooth_curve, spiral, star, text_paths};
+pub use tidy::join_paths;
+pub(crate) use tidy::simplify_loop;
+
+mod bows;
+mod combine;
+mod crossing;
+mod dragging;
+mod dxf;
+mod field;
+mod measure;
+mod path;
+mod recognise;
+mod shapes;
+mod tidy;
+
+/// A whole turn, in radians.
+const TAU: f64 = std::f64::consts::TAU;
+
+/// The farthest a point of a shape may be from zero, in any unit: ten kilometres in millimetres.
+/// Damaged files can hold infinite or absurd numbers; such shapes are left out where files come in.
+pub const FARTHEST: f64 = 1e7;
+
+/// Nothing but what rounding leaves: two points this near are one, a length or an area below it is
+/// none, a number this far past another hasn't passed it.
+pub const SAME: f64 = 1e-9;
+/// Closer than any machine goes or anyone draws: places, depths and sizes this near count as equal.
+pub const NEAR: f64 = 1e-6;
+/// What a length that may be zero is kept above to divide by it.
+pub const NIL: f64 = 1e-12;
+/// No unit: the share of a size, or of a place from 0 to 1 along a piece, that rounding may leave.
+pub(crate) const ROUNDING: f64 = 1e-9;
+
+pub type P = [f64; 2];
+
+#[cfg(test)]
+mod tests;
