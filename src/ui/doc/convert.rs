@@ -17,6 +17,16 @@ impl Doc {
             return;
         }
         let k = if units == Units::Mm { 25.4 } else { 1.0 / 25.4 };
+        self.convert_jobs(units, k);
+        self.convert_guides_and_pictures(k);
+        self.convert_shapes(k);
+        self.convert_model(k);
+        self.convert_toolpaths(k, units == Units::Mm);
+        self.convert_machine(k);
+    }
+
+    /// Every sheet's material: its unit, sizes, origin and picture.
+    fn convert_jobs(&mut self, units: Units, k: f64) {
         for j in std::iter::once(&mut self.job).chain(self.sheet_jobs.iter_mut()) {
             j.units = units;
             j.width *= k;
@@ -28,6 +38,9 @@ impl Doc {
                 p.wide *= k;
             }
         }
+    }
+
+    fn convert_guides_and_pictures(&mut self, k: f64) {
         for g in &mut self.guides {
             g.at *= k;
             g.pivot *= k;
@@ -36,18 +49,20 @@ impl Doc {
             b.at = [b.at[0] * k, b.at[1] * k];
             b.width *= k;
         }
-        let scale_paths = |paths: &mut Vec<Path>| {
-            for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                p[0] *= k;
-                p[1] *= k;
-            }
-        };
+    }
+
+    /// The shapes, which become plain lines.
+    fn convert_shapes(&mut self, k: f64) {
         for v in &mut self.vectors {
-            scale_paths(&mut v.paths);
+            scale_paths(&mut v.paths, k);
             v.prim = Prim::Free;
         }
+    }
+
+    /// The 3D model's components and the outlines its levels are clipped to.
+    fn convert_model(&mut self, k: f64) {
         for c in &mut self.components {
-            scale_paths(&mut c.paths);
+            scale_paths(&mut c.paths, k);
             c.height *= k;
             c.base *= k;
             if let Some(limit) = c.shaping.as_mut().and_then(|s| s.limit.as_mut()) {
@@ -59,34 +74,26 @@ impl Doc {
             }
         }
         for clip in self.levels.iter_mut().filter_map(|l| l.clip.as_mut()) {
-            scale_paths(&mut clip.paths);
+            scale_paths(&mut clip.paths, k);
         }
-        let metric = units == Units::Mm;
+    }
+
+    /// The toolpaths' settings and their moves, kept ones included.
+    fn convert_toolpaths(&mut self, k: f64, metric: bool) {
         for tp in &mut self.toolpaths {
             tp.op.change_units(k, metric);
-            tp.moves =
-                Arc::new(tp.moves.iter().map(|m| Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }).collect());
+            tp.moves = Arc::new(tp.moves.iter().map(|m| scaled_move(m, k)).collect());
             if tp.kept_moves.is_some() {
                 tp.kept_moves = Some(tp.moves.clone());
             }
             if let Some(steps) = &tp.kept_steps {
-                tp.kept_steps = Some(Arc::new(
-                    steps
-                        .iter()
-                        .map(|s| match s {
-                            Step::Straight(m) => {
-                                Step::Straight(Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join })
-                            }
-                            Step::Arc { end, centre, counter_clockwise } => Step::Arc {
-                                end: [end[0] * k, end[1] * k, end[2] * k],
-                                centre: [centre[0] * k, centre[1] * k],
-                                counter_clockwise: *counter_clockwise,
-                            },
-                        })
-                        .collect(),
-                ));
+                tp.kept_steps = Some(Arc::new(steps.iter().map(|s| scaled_step(s, k)).collect()));
             }
         }
+    }
+
+    /// The heights fast moves travel at and the home position.
+    fn convert_machine(&mut self, k: f64) {
         let (m, home) = (self.machine, self.machine.home());
         self.machine = m
             .with_safe_z(m.safe_z() * k)
@@ -94,5 +101,27 @@ impl Doc {
             .with_gap_above(m.gap_above() * k)
             .with_gap_below(m.gap_below().map(|g| g * k))
             .with_home([home[0] * k, home[1] * k, home[2] * k]);
+    }
+}
+
+fn scale_paths(paths: &mut [Path], k: f64) {
+    for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+        p[0] *= k;
+        p[1] *= k;
+    }
+}
+
+fn scaled_move(m: &Move, k: f64) -> Move {
+    Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }
+}
+
+fn scaled_step(s: &Step, k: f64) -> Step {
+    match s {
+        Step::Straight(m) => Step::Straight(scaled_move(m, k)),
+        Step::Arc { end, centre, counter_clockwise } => Step::Arc {
+            end: [end[0] * k, end[1] * k, end[2] * k],
+            centre: [centre[0] * k, centre[1] * k],
+            counter_clockwise: *counter_clockwise,
+        },
     }
 }
