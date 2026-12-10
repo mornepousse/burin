@@ -1,0 +1,147 @@
+//! The panel of the node tool.
+
+use super::joints;
+use crate::bezier::Kind;
+use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
+
+impl App {
+    pub(crate) fn nodes_panel(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+            crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
+            crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
+        });
+        ui.label(
+            egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles."))
+                .color(crate::ui::theme::MUTED()),
+        );
+        ui.add_space(6.0);
+        let picked = self.live_picked_nodes().len();
+        ui.label(egui::RichText::new(tr("Kind of point")).strong());
+        let current = self.picked_kind();
+        let mut chosen = None;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            for (kind, icon, name, tip) in [
+                (Kind::Sharp, Icon::NodeSharp, tr("Sharp point"), tr("A corner: the lines meet straight at the point.")),
+                (Kind::Smooth, Icon::NodeSmooth, tr("Smooth point"), tr("The line goes through without a bend: its handles stay in line.")),
+                (Kind::Smart, Icon::NodeSmart, tr("Smart point"), tr("Smooth, its handles set by themselves from the points beside it.")),
+            ] {
+                if kind_tile(ui, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
+                    chosen = Some(kind);
+                }
+            }
+        });
+        if let Some(kind) = chosen {
+            self.set_picked_kind(kind);
+        }
+        let note = match picked {
+            0 => tr("No point picked.").to_string(),
+            1 => tr("1 point picked.").to_string(),
+            n => tr("{n} points picked.").replace("{n}", &n.to_string()),
+        };
+        ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
+        ui.add_space(4.0);
+        ui.label(
+            egui::RichText::new(tr(
+                "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
+            ))
+            .size(12.0)
+            .color(crate::ui::theme::MUTED()),
+        );
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("Points of the line")).strong());
+        ui.label(
+            egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
+                .size(12.0)
+                .color(crate::ui::theme::MUTED()),
+        );
+        ui.label(
+            egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
+                .size(12.0)
+                .color(crate::ui::theme::MUTED()),
+        );
+        ui.label(
+            egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
+                .size(12.0)
+                .color(crate::ui::theme::MUTED()),
+        );
+        ui.horizontal_wrapped(|ui| {
+            if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
+                self.delete_picked_nodes();
+            }
+            if crate::ui::worded_button(ui, picked == 1, Icon::Trim, tr("Cut at the point"))
+                .on_hover_text(tr("A closed line opens at the picked point; an open one becomes two."))
+                .clicked()
+            {
+                self.break_at_picked_node();
+            }
+            let curves = self
+                .chosen_vectors()
+                .filter_map(|v| if let Prim::Bezier { closed, .. } = &v.prim { Some(*closed) } else { None })
+                .collect::<Vec<_>>();
+            let label = if !curves.is_empty() && curves.iter().all(|c| *c) { tr("Open the line") } else { tr("Close the line") };
+            if crate::ui::worded_button(ui, !curves.is_empty(), Icon::Close, label).clicked() {
+                self.toggle_closed_curves();
+            }
+            let convertible = !self.convertible_to_curves().is_empty();
+            if crate::ui::worded_button(ui, convertible, Icon::Curve, tr("Make it a curve with points"))
+                .on_hover_text(tr("A rectangle, a circle or a line becomes a curve with points, to move, add or take away."))
+                .clicked()
+            {
+                self.convert_to_curves();
+            }
+        });
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
+        let ends = self.ends_to_join().is_some();
+        let mut joint = None;
+        ui.horizontal_wrapped(|ui| {
+            for (how, icon, name) in joints() {
+                if crate::ui::worded_button(ui, ends, icon, name)
+                    .on_hover_text(tr("Pick the two ends first: click one, then the other with Shift."))
+                    .on_disabled_hover_text(tr("Pick the two ends first: click one, then the other with Shift."))
+                    .clicked()
+                {
+                    joint = Some(how);
+                }
+            }
+        });
+        if let Some(how) = joint {
+            self.join_ends(how);
+        }
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                self.leave_nodes();
+            }
+        });
+    }
+}
+
+/// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.
+fn kind_tile(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(78.0, 58.0), if enabled { Sense::click() } else { Sense::hover() });
+    let p = ui.painter();
+    let fill = if active {
+        crate::ui::theme::ACCENT_SOFT()
+    } else if enabled && resp.hovered() {
+        crate::ui::theme::BUTTON_HOVER()
+    } else {
+        crate::ui::theme::BUTTON()
+    };
+    p.rect_filled(rect, 7.0, fill);
+    if active {
+        p.rect_stroke(rect, 7.0, Stroke::new(1.2, crate::ui::theme::ACCENT), StrokeKind::Inside);
+    }
+    let pic = egui::Rect::from_center_size(rect.center_top() + vec2(0.0, 20.0), vec2(28.0, 28.0));
+    crate::ui::icons::paint(p, pic, icon, enabled);
+    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
+    p.text(rect.center_bottom() - vec2(0.0, 10.0), Align2::CENTER_CENTER, name, FontId::proportional(12.0), colour);
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
+    resp.on_hover_text(tip)
+}
