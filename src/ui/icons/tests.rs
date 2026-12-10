@@ -32,6 +32,7 @@ fn every_icon_stays_in_its_square() {
             Curve,
             Spiral,
             Text,
+            SingleLineText,
             Measure,
             Move,
             Scale,

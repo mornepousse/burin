@@ -1,0 +1,182 @@
+The single-line fonts in this folder
+====================================
+
+Each is a font made by someone else, put by Burin (convert.py) into a format of its own: the same
+lines, with the letters Burin needs that a font lacks built from its other letters when it is read.
+Each stays under the licence it came with, given below.
+
+
+1. Hershey fonts (the notice is in ../HERSHEY-NOTICE.txt)
+---------------------------------------------------------
+
+Roman (roman, roman-bold, roman-italic, roman-bold-italic), Cursive, Double Script, Gothic English,
+Gothic German, Gothic Italian: the Hershey Fonts, originally created by Dr. A. V. Hershey while
+working at the U. S. National Bureau of Standards, in the format of James Hurt, Cognition, Inc.
+
+
+2. NewStroke
+------------
+
+newstroke: the NewStroke font by Vladimir Uryvaev (http://vovanium.ru/sledy/newstroke/en), released
+under CC0 1.0: no rights reserved (http://creativecommons.org/publicdomain/zero/1.0/).
+
+
+3. Fonts under the SIL Open Font License, version 1.1
+-----------------------------------------------------
+
+The licence's text is at the end. In Burin these fonts are modified versions (their format is another
+one), and none uses a name its authors have reserved.
+
+Relief, and Stencil made from it
+    Copyright 2022 The Relief SingleLine Project Authors (https://github.com/isdat-type/Relief-SingleLine)
+
+Drafting, Drafting Narrow, Drafting Wide
+    Copyright (c) 2017, Darren Embry (https://webonastick.com/),
+    with Reserved Font Name Routed Gothic.
+
+Gost (from lc_opengost-br) and Gost Narrow (from lc_opengost-ar)
+    Copyright (c) 2014, stranger573, with Reserved Font Name lc_opengost-br.
+    Copyright (c) 2014, stranger573, with Reserved Font Name lc_opengost-ar.
+
+Twin Sans
+    Created by Keith Packard (https://keithp.com), prepared in 2023. A derivative of Hershey Sans.
+
+The EMS fonts, created by Sheldon B. Michaels, SVG font conversion by Windell H. Oskay
+(https://gitlab.com/oskay/svg-fonts). Each is a derivative of a font under the same licence:
+
+Allure, from Allura, by Rob Leuschke, TypeSETit
+    Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)
+Bird, from Bilbo, by Rob Leuschke, TypeSETit
+    Copyright 2011 The Bilbo Project Authors (https://github.com/googlefonts/bilbo)
+Capitol, from Sacramento
+    Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Names 'Sacramento'
+Casual Hand, from Covered By Your Grace
+    Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+Decorous Script, from Petit Formal Script
+    Copyright (c) 2011, Pablo Impallari (www.impallari.com),
+    Copyright (c) 2011, Brenda Gallo,
+    Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com),
+    with Reserved Font Name Petit Formal Script
+Delight, from Delius
+    Copyright (c) 2010, 2011, Natalia Raices,
+    Copyright (c) 2011, Igino Marini (www.ikern.com),
+    with Reserved Font Names "Delia", "Delia Unicase", "Delius" and "Delius Unicase"
+Elfin, from Mountains of Christmas, by Crystal Kluge, Tart Workshop
+    Copyright (c) 2010 2011, Font Diner, Inc DBA Tart Workshop,
+    with Reserved Font Name "Mountains of Christmas"
+    (under the SIL OFL by the font's own words; also given out under the Apache License, version 2.0)
+Felix, from Felipa
+    Copyright (c) 2011 Fontstage, with Reserved Font Names 'Felipa'
+Herculean, from Poiret One, by Denis Masharov
+    Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+Invite, from Tangerine
+    Copyright (c) 2010, Toshi Omagari
+Little Princess, from Princess Sofia, by Crystal Kluge, Tart Workshop
+    Copyright (c) 2011, Font Diner (www.fontdiner.com), with Reserved Font Name "Princess Sofia"
+Misty Night, from Foglihten No03, by Grzegorz L, GLUK fonts (http://www.glukfonts.pl)
+Neato, from Bad Script, by Roman Shchyukin, Gaslight
+    Copyright 2011 The Bad Script Project Authors (https://github.com/alexeiva/badscript)
+Nixish (nixish, nixish-italic), from Nixie One
+    Copyright (c) 2011 by Jovanny Lemonad (http://www.jovanny.ru)
+Osmotron, from Orbitron, by Matt McInerney, the League of Moveable Type
+    Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron),
+    with Reserved Font Name: "Orbitron"
+Pancakes, from Short Stack, by James Grieshaber, Typeco
+    Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Short Stack"
+Pepita, from Pecita
+    Copyright (c) 2009-2016 by Philippe Cochy (http://pecita.eu), with Reserved Font Name Pecita
+Qwandry, from Qwigley, by Rob Leuschke, TypeSETit
+    Copyright 2011 The Qwigley Project Authors (https://github.com/googlefonts/qwigley)
+Readability (readability, readability-italic), from Source Sans Pro, by Paul D. Hunt, Adobe
+    Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+Swiss, from Italianno, by Rob Leuschke, TypeSETit
+    Copyright 2009 The Italianno Project Authors (https://github.com/googlefonts/italianno)
+Tech, from Architects Daughter
+    Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.

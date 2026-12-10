@@ -359,6 +359,8 @@ impl App {
             ui.hyperlink_to("burin.cc", "https://burin.cc");
             ui.add_space(4.0);
             ui.label(crate::i18n::tr("Check every machine file in a simulator or above the material before cutting."));
+            ui.add_space(4.0);
+            font_licences(ui);
         });
         self.about_open = open;
     }
@@ -379,6 +381,22 @@ impl App {
             );
         }
     }
+}
+
+/// Where Burin's fonts come from and their licences, which must go with them.
+fn font_licences(ui: &mut egui::Ui) {
+    ui.collapsing(crate::i18n::tr("Licences of the fonts"), |ui| {
+        egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+            for text in [
+                include_str!("../../assets/fonts/single-line/LICENCES.txt"),
+                include_str!("../../assets/fonts/HERSHEY-NOTICE.txt"),
+                include_str!("../../assets/fonts/NOTO-OFL.txt"),
+            ] {
+                ui.label(RichText::new(text).monospace().size(10.0));
+                ui.separator();
+            }
+        });
+    });
 }
 
 /// The two halves of the view area, the first one for the view in use, with a small gap between.

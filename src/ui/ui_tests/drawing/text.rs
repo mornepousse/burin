@@ -98,14 +98,54 @@ fn the_last_fonts_chosen_head_the_list() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Draw text");
-    h.state_mut().open_font_list = Some(String::new());
+    h.state_mut().open_font_list = Some("Script".into());
     h.run();
     assert!(h.query_by_label("Recently used").is_none());
-    click(&mut h, "Single Line Script (single line)");
-    h.state_mut().open_font_list = Some(String::new());
+    click(&mut h, "Script (single line)");
+    h.state_mut().open_font_list = Some("Script".into());
     h.run();
     h.get_by_label("Recently used");
-    assert_eq!(h.get_all_by_label("Single Line Script (single line)").count(), 2, "among the last ones, and in its place");
+    assert_eq!(h.get_all_by_label("Script (single line)").count(), 2, "among the last ones, and in its place");
+}
+
+/// The list of fonts shows only the single-line ones when asked, and a click on one takes it and
+/// shuts the list.
+#[test]
+fn the_font_list_can_show_only_the_single_line_fonts() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    click(&mut h, "Draw text");
+    h.state_mut().open_font_list = Some(String::new());
+    h.run();
+    let in_list = |h: &Harness<'static, App>| h.query_all_by_label("Burin (built in)").count();
+    let with_all = in_list(&h);
+    click(&mut h, "Single line");
+    assert_eq!(in_list(&h), with_all - 1, "the list stays open, without Burin's own font");
+    h.get_by_label("Single line: Gothic");
+    click(&mut h, "Relief (single line)");
+    let LeftForm::Draw(f) = &h.state().left else { panic!("the text form is open") };
+    assert_eq!(f.text_style.font, "Single Line Relief");
+    assert!(h.query_by_label("Single line: Gothic").is_none(), "the list is shut");
+    // It has no bold: the button is grey.
+    assert!(h.get_by_label("Bold").accesskit_node().is_disabled());
+}
+
+/// The tool follows the lines of a joined hand with accents, at the size asked.
+#[test]
+fn a_script_with_accents_is_engraved() {
+    let mut h = job_with_square([8.0, 8.0]);
+    let style = crate::fonts::TextStyle { font: "Single Line Allure".into(), ..Default::default() };
+    let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Héçœ".into(), style };
+    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    let (lo, hi) = box_of(&h, id);
+    h.state_mut().selected = vec![id];
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
+    h.state_mut().calculate_op();
+    h.run();
+    let tp = h.state().doc.toolpaths.last().expect("a toolpath");
+    let across = tp.moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold((f64::MAX, f64::MIN), |(l, r), x| (l.min(x), r.max(x)));
+    assert!((across.0 - lo[0]).abs() < 0.01 && (across.1 - hi[0]).abs() < 0.01, "from end to end: {across:?} {lo:?} {hi:?}");
 }
 
 /// The person's request: Convert Text to Curves. Each letter becomes a shape of its own with its

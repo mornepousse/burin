@@ -46,6 +46,11 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - Plates from data also fill in the texts inside a group.
 - A sum typed for a shape's size is kept when the shape is put in a group.
 
+**Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
+scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,
+each name drawn in its font. French accents, œ, « », € and ° work in all of them, the two old ones
+included.
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**

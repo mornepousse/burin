@@ -9,7 +9,10 @@ for name, version, licence in sorted((p["name"], p["version"], p.get("license") 
     print(f"{name} {version}: {licence}")
 
 # The single-line fonts carry their notice, which must go with them.
-print("\nSingle-line fonts (assets/fonts/*.jhf): the Hershey fonts.\n")
+print("\nSingle-line fonts (assets/fonts/single-line/).\n")
+with open("assets/fonts/single-line/LICENCES.txt", encoding="utf-8") as notice:
+    print(notice.read())
+print("\nSingle-line fonts (assets/fonts/*.jhf, and some of assets/fonts/single-line/): the Hershey fonts.\n")
 with open("assets/fonts/HERSHEY-NOTICE.txt", encoding="utf-8") as notice:
     print(notice.read())
 

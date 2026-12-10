@@ -134,6 +134,12 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
             g.p.text(g.at(-4.5, 1.0), Align2::CENTER_CENTER, "A", FontId::proportional(20.0 * g.s), g.tone(TEAL));
             g.p.text(g.at(5.0, 3.0), Align2::CENTER_CENTER, "a", FontId::proportional(14.0 * g.s), g.tone(BLACK));
         }
+        Icon::SingleLineText => {
+            // An A drawn in three strokes, with the tool's point on the last.
+            g.line(&[(-8.0, 9.0), (0.0, -9.0), (8.0, 9.0)], BLACK, 1.4);
+            g.line(&[(-5.0, 3.0), (5.0, 3.0)], TEAL, 1.6);
+            g.handle(5.0, 3.0);
+        }
         Icon::Measure => {
             // A ruler laid across, with its marks.
             let r = [(-10.0, 1.0), (10.0, 1.0), (10.0, 7.0), (-10.0, 7.0)];

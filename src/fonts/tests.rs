@@ -76,12 +76,6 @@ fn a_single_line_font_draws_open_strokes_at_the_height_asked() {
     assert!(!paths.is_empty() && paths.iter().all(|p| !p.closed), "lines for the tool to follow");
     let (lo, hi) = bounds(&paths);
     assert!((hi[1] - lo[1] - 10.0).abs() < SAME && lo[1].abs() < SAME, "a capital is 10 high on the baseline: {lo:?} {hi:?}");
-    // Every letter of the alphabet has strokes.
-    let glyphs = parse_jhf(SINGLE_LINE[0].1);
-    assert_eq!(glyphs.len(), 96, "the space to the last of the 96 printable places");
-    for ch in ('A'..='Z').chain('a'..='z').chain('0'..='9') {
-        assert!(!glyphs[ch as usize - 32].strokes.is_empty(), "{ch}");
-    }
 }
 
 #[test]

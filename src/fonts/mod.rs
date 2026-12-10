@@ -6,8 +6,9 @@
 //! is a font for upright writing. Besides the computer's TrueType fonts there is a kind for single-line
 //! engraving. A text's font is saved with its name and six numbers (version 3).
 //!
-//! Burin's single-line fonts are the Hershey fonts, made by Dr. A. V. Hershey at the U. S. National Bureau of
-//! Standards, in the format of James Hurt, Cognition, Inc. (see `assets/fonts/HERSHEY-NOTICE.txt`).
+//! Some of Burin's single-line fonts are the Hershey fonts, made by Dr. A. V. Hershey at the U. S. National Bureau of
+//! Standards, in the format of James Hurt, Cognition, Inc. (see `assets/fonts/HERSHEY-NOTICE.txt`); where the others
+//! come from is in `assets/fonts/single-line/LICENCES.txt`.
 
 use crate::geom::{Path, P};
 use ab_glyph::FontRef;
@@ -16,7 +17,8 @@ pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
 use installed::loaded;
 pub use installed::{families, pick_face, Face, Family};
 use outline::outlines;
-pub use single_line::{is_single_line, parse_jhf, single_line, Stroked, SINGLE_LINE};
+use single_line::single_line;
+pub use single_line::{is_single_line, single_line_font, SingleLineFont, SingleLineKind, SINGLE_LINE};
 pub use text_style::{TextAlign, TextStyle};
 
 mod box_layout;
@@ -37,8 +39,8 @@ const UPRIGHT_ADVANCE: f64 = 1.4;
 pub fn shown_name(font: &str) -> String {
     if font.is_empty() {
         crate::i18n::tr("Burin (built in)").to_string()
-    } else if is_single_line(font) {
-        tf!("{} (single line)", font)
+    } else if let Some(font) = single_line_font(font) {
+        tf!("{} (single line)", font.label())
     } else {
         font.to_string()
     }
@@ -67,9 +69,8 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
     if style.vertical || style.font.starts_with('@') {
         return upright_paths(text, height, origin, style);
     }
-    if let Some((_, upright, bold)) = SINGLE_LINE.iter().find(|(name, ..)| *name == style.font) {
-        let glyphs = parse_jhf(if style.bold { bold } else { upright });
-        return single_line(text, height, origin, &glyphs, style.italic, style, carets);
+    if let Some(font) = single_line_font(&style.font) {
+        return single_line(text, height, origin, font, style, carets);
     }
     if let Some(family) = families().iter().find(|f| f.name == style.font) {
         if let Some((face, lean)) = pick_face(family, style.bold, style.italic) {

@@ -106,6 +106,7 @@ pub(in crate::ui) enum Icon {
     Folder,
     Sample,
     TextCurve,
+    SingleLineText,
     Dimension,
     Trim,
     Fillet,

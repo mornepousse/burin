@@ -2,9 +2,10 @@
 //! alignment. The fonts themselves, and the shapes of the letters, are in fonts.rs.
 
 use crate::fonts::*;
+use crate::ui::icons::Icon;
+use crate::ui::illustrations::Pic;
 use ab_glyph::{Font, FontVec, ScaleFont};
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
 
 /// How many recently chosen fonts head the list.
 const MOST_RECENT: usize = 5;
@@ -14,6 +15,9 @@ const RECENT_FILE: &str = "recent-fonts.txt";
 
 /// Set in the context's data to open the font list at the next frame.
 pub(crate) const OPEN_FONT_LIST: &str = "open-font-list";
+
+/// How tall the list of fonts gets, in points.
+const LIST_HEIGHT: f32 = 420.0;
 
 /// How tall a font's name is drawn in the list, in points.
 const PREVIEW_SIZE: f32 = 18.0;
@@ -32,12 +36,15 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Font:"));
         open_font_list_if_asked(ui);
-        egui::ComboBox::from_id_salt("text-font").width(150.0).selected_text(shown_name(&style.font)).show_ui(ui, |ui| {
-            font_list(ui, style);
-        });
+        egui::ComboBox::from_id_salt("text-font")
+            .width(150.0)
+            .height(LIST_HEIGHT)
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .selected_text(shown_name(&style.font))
+            .show_ui(ui, |ui| font_list(ui, style));
     });
     ui.horizontal(|ui| {
-        ui.toggle_value(&mut style.bold, crate::i18n::tr("Bold"));
+        bold_button(ui, style);
         ui.toggle_value(&mut style.italic, egui::RichText::new(crate::i18n::tr("Italic")).italics());
         ui.toggle_value(&mut style.vertical, crate::i18n::tr("Upright"))
             .on_hover_text(crate::i18n::tr("Letters one under another, each standing up, as with a font whose name starts with @"));
@@ -52,6 +59,14 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     *style != before
 }
 
+/// The Bold button, greyed for a single-line font that has no bold: its lines have no thickness.
+fn bold_button(ui: &mut egui::Ui, style: &mut TextStyle) {
+    let can = single_line_font(&style.font).is_none_or(|f| f.has_bold());
+    ui.add_enabled_ui(can, |ui| ui.toggle_value(&mut style.bold, crate::i18n::tr("Bold")))
+        .inner
+        .on_disabled_hover_text(crate::i18n::tr("This font is drawn with lines, which have no thickness: it has no bold."));
+}
+
 /// Opens the list of fonts when a screen of the known states asked for it.
 fn open_font_list_if_asked(ui: &mut egui::Ui) {
     // A screen of the known states can ask for the list to be open.
@@ -62,17 +77,21 @@ fn open_font_list_if_asked(ui: &mut egui::Ui) {
     }
 }
 
-/// The list of fonts: a search box, those used lately, Burin's own, then the computer's.
+/// The list of fonts: a search box, all of them or only the single-line ones, those used lately,
+/// Burin's own, the computer's, then the single-line ones.
 fn font_list(ui: &mut egui::Ui, style: &mut TextStyle) {
     let filter_id = egui::Id::unique("text-font-filter");
     let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
     ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));
     ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
-    let wanted = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter.to_lowercase());
+    let only_lines = lines_only_pills(ui, is_single_line(&style.font));
+    let filter = filter.to_lowercase();
+    let wanted = |name: &str| filter.is_empty() || shown_name(name).to_lowercase().contains(&filter);
     let was = style.font.clone();
-    let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(|f| wanted(f)).collect();
+    let of_kind = |name: &String| wanted(name) && (!only_lines || is_single_line(name));
+    let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(of_kind).collect();
     if !recent.is_empty() {
-        ui.label(egui::RichText::new(crate::i18n::tr("Recently used")).size(11.0).color(crate::ui::theme::MUTED()));
+        list_heading(ui, crate::i18n::tr("Recently used"));
         ui.push_id("recent-fonts", |ui| {
             for font in &recent {
                 font_row(ui, &mut style.font, font);
@@ -80,22 +99,51 @@ fn font_list(ui: &mut egui::Ui, style: &mut TextStyle) {
         });
         ui.separator();
     }
-    font_row(ui, &mut style.font, "");
-    for (name, ..) in SINGLE_LINE {
-        if wanted(name) {
-            font_row(ui, &mut style.font, name);
+    if !only_lines {
+        font_row(ui, &mut style.font, "");
+        for family in families().iter().filter(|f| wanted(&f.name)) {
+            font_row(ui, &mut style.font, &family.name);
         }
     }
-    let installed = families();
-    if !installed.is_empty() {
-        ui.separator();
-    }
-    for family in installed.iter().filter(|f| wanted(&f.name)) {
-        font_row(ui, &mut style.font, &family.name);
-    }
+    single_line_rows(ui, style, wanted);
     if style.font != was {
         note_recent_font(ui.ctx(), &style.font);
     }
+}
+
+/// All the fonts, or only those drawn with lines: the two buttons over the list. True for the second,
+/// which is so at first when the text's font is one of them.
+fn lines_only_pills(ui: &mut egui::Ui, at_first: bool) -> bool {
+    let id = egui::Id::unique("text-font-lines-only");
+    let mut only_lines = ui.data_mut(|d| d.get_temp(id)).unwrap_or(at_first);
+    let choices = [
+        (Some(Pic::Icon(Icon::Text)), crate::i18n::tr("All fonts")),
+        (Some(Pic::Icon(Icon::SingleLineText)), crate::i18n::tr("Single line")),
+    ];
+    if let Some(chosen) = crate::ui::pictured_pills(ui, &choices, usize::from(only_lines)) {
+        only_lines = chosen == 1;
+        ui.data_mut(|d| d.insert_temp(id, only_lines));
+    }
+    only_lines
+}
+
+/// The single-line fonts, those of each look under its name.
+fn single_line_rows(ui: &mut egui::Ui, style: &mut TextStyle, wanted: impl Fn(&str) -> bool) {
+    for kind in SingleLineKind::ALL {
+        let fonts: Vec<&SingleLineFont> = SINGLE_LINE.iter().filter(|f| f.kind == kind && wanted(f.name)).collect();
+        if !fonts.is_empty() {
+            ui.add_space(4.0);
+            list_heading(ui, &tf!("Single line: {}", kind.title()));
+            for font in fonts {
+                font_row(ui, &mut style.font, font.name);
+            }
+        }
+    }
+}
+
+/// The name of a part of the list.
+fn list_heading(ui: &mut egui::Ui, text: &str) {
+    ui.label(egui::RichText::new(text).size(11.0).color(crate::ui::theme::MUTED()));
 }
 
 /// How far apart the letters and the lines of a text are.
@@ -211,6 +259,7 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, *chosen == font, shown_name(font)));
     if response.clicked() {
         *chosen = font.to_string();
+        ui.close();
     }
     if !ui.is_rect_visible(rect) {
         return;
@@ -221,9 +270,8 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
     }
     let colour = visuals.text_color();
     let left = rect.left() + 6.0;
-    if let Some((_, upright, _)) = SINGLE_LINE.iter().find(|(name, ..)| *name == font) {
-        // Lines, as the tool will follow them.
-        paint_single_line_name(ui, rect, left, font, upright, colour);
+    if let Some(font) = single_line_font(font) {
+        paint_single_line_name(ui, rect, left, font, colour);
         return;
     }
     let texture = if font.is_empty() { None } else { preview_texture(ui.ctx(), font) };
@@ -231,13 +279,17 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
 }
 
 /// A single-line font's name drawn in its own lines, as the tool will follow them.
-fn paint_single_line_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, upright: &'static str, colour: egui::Color32) {
-    let glyphs = single_glyphs(upright);
+fn paint_single_line_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &SingleLineFont, colour: egui::Color32) {
     let base = rect.center().y + PREVIEW_SIZE * 0.4;
-    for path in single_line(font, f64::from(PREVIEW_SIZE * 0.7), [0.0, 0.0], glyphs, false, &TextStyle::default(), &mut Vec::new()) {
-        let pts: Vec<egui::Pos2> =
-            path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).filter(|p| p.x < rect.right() - 4.0).collect();
-        ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.2, colour)));
+    let style = TextStyle { font: font.name.to_string(), ..Default::default() };
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    for path in text_paths(font.label(), f64::from(PREVIEW_SIZE * 0.7), [0.0, 0.0], &style) {
+        let mut pts: Vec<egui::Pos2> = path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).collect();
+        // Steps finer than the screen's dots blot the line.
+        let last = pts.last().copied();
+        pts.dedup_by(|b, a| a.distance(*b) < 0.8);
+        pts.extend(last.filter(|end| pts.last() != Some(end)));
+        painter.add(egui::Shape::line(pts, egui::Stroke::new(1.2, colour)));
     }
 }
 
@@ -273,15 +325,6 @@ fn paint_font_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, colou
             );
         }
     }
-}
-
-/// The single-line letters of a font's drawing, read once.
-fn single_glyphs(src: &'static str) -> &'static [Stroked] {
-    static READ: OnceLock<Mutex<HashMap<usize, &'static [Stroked]>>> = OnceLock::new();
-    let key = src.as_ptr() as usize;
-    let map = READ.get_or_init(Default::default);
-    let mut map = map.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    map.entry(key).or_insert_with(|| Box::leak(parse_jhf(src).into_boxed_slice()))
 }
 
 fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
