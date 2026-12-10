@@ -3,6 +3,7 @@
 use super::grid::middle_reach;
 use super::types::{RingPass, RingPasses, Walk};
 use super::*;
+use std::collections::HashSet;
 
 /// What carving a prism takes: its settings, the distance field of its shapes, and the tool's
 /// shape (its radius, the tangent of half its angle, a ball nose or not), the deepest it may go and
@@ -79,6 +80,34 @@ impl Carve<'_> {
         // outline, and on the 100 plate nowhere; the person's test without a clearing tool climbs
         // into every corner up to the surface.
         let no_corners = self.op.clearance_tool.is_some() && self.op.flat_depth > 0.0 && capped;
+        let seen_cell = self.field.cell * 1.5;
+        let mut seen: HashSet<(i64, i64)> = HashSet::new();
+        for outline in self.outlines_and_holes() {
+            let middle = onto_middle_line(self.field, &outline);
+            if let Some(plunge) = self.round_hole_plunge(&middle) {
+                walks.push((Vec::new(), Some(plunge)));
+                continue;
+            }
+            // Only the middle line's parts no further in than the full depth's offset (the pass's offset
+            // is the walk's limit): wider parts are
+            // the rings'. Uncapped, that is the whole line.
+            let limit = self.offset_at(full) + self.op.allowance + self.field.cell * 0.5;
+            let mut runs = self.walked_runs(&middle, limit);
+            // A corner's piece goes out to the outline and comes back where it left; a neck's runs
+            // from one flat part to the other.
+            let into_corner = |r: &Vec<P>| {
+                r.iter().any(|q| self.field.sample(q[0], q[1]) < self.field.cell * 2.0)
+                    && (r[0][0] - r[r.len() - 1][0]).hypot(r[0][1] - r[r.len() - 1][1]) < limit
+            };
+            runs.retain(|r| r.len() >= 2 && !(no_corners && into_corner(r)));
+            drop_walked(&mut runs, &mut seen, seen_cell);
+            walks.push((self.chained(runs), None));
+        }
+        walks
+    }
+
+    /// The outlines' rings just inside the shapes, then the rings round the holes in them.
+    fn outlines_and_holes(&self) -> Vec<Vec<P>> {
         // The outlines, then the holes in them: a neck between two holes of a letter (an 8's waist)
         // is only seen from the holes. Pieces already walked from another outline aren't walked again.
         let mut outlines_and_holes = self.roots(self.field.cell * 0.5);
@@ -87,101 +116,81 @@ impl Carve<'_> {
                 outlines_and_holes.push(ring);
             }
         }
-        let seen_cell = self.field.cell * 1.5;
-        let mut seen: std::collections::HashSet<(i64, i64)> = std::collections::HashSet::new();
-        let key = |q: &P| ((q[0] / seen_cell).floor() as i64, (q[1] / seen_cell).floor() as i64);
-        for outline in outlines_and_holes {
-            let middle = onto_middle_line(self.field, &outline);
-            let (lo, hi) = middle.iter().fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| {
-                ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])])
-            });
-            if (hi[0] - lo[0]).max(hi[1] - lo[1]) <= self.field.cell * 2.0 {
-                // A round hole's middle is a point: a plunge there.
-                walks.push((Vec::new(), Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
-                continue;
-            }
-            // Only the middle line's parts no further in than the full depth's offset (the pass's offset
-            // is the walk's limit): wider parts are
-            // the rings'. Uncapped, that is the whole line.
-            let limit = self.offset_at(full) + self.op.allowance + self.field.cell * 0.5;
-            let walked = |q: &P| self.field.sample(q[0], q[1]) <= limit;
-            let mut pts = middle.clone();
-            if let Some(out) = pts.iter().position(|q| !walked(q)) {
-                pts.rotate_left(out);
-            } else {
-                pts.push(pts[0]);
-            }
-            let mut runs: Vec<Vec<P>> = vec![Vec::new()];
-            for q in pts {
-                if walked(&q) {
-                    // `runs` starts with one run and is only ever added to here.
-                    runs.last_mut().unwrap().push(q);
-                } else if runs.last().is_some_and(|r| !r.is_empty()) {
-                    runs.push(Vec::new());
-                }
-            }
-            // A corner's piece goes out to the outline and comes back where it left; a neck's runs
-            // from one flat part to the other.
-            let into_corner = |r: &Vec<P>| {
-                r.iter().any(|q| self.field.sample(q[0], q[1]) < self.field.cell * 2.0)
-                    && (r[0][0] - r[r.len() - 1][0]).hypot(r[0][1] - r[r.len() - 1][1]) < limit
-            };
-            runs.retain(|r| r.len() >= 2 && !(no_corners && into_corner(r)));
-            // Most of a piece where pieces already go: walked already.
-            runs.retain(|r| {
-                let near = |q: &P| {
-                    let (i, j) = key(q);
-                    (-1..=1).any(|a| (-1..=1).any(|b| seen.contains(&(i + a, j + b))))
-                };
-                r.iter().filter(|q| near(q)).count() * 5 < r.len() * 4
-            });
-            for r in &runs {
-                for q in r {
-                    seen.insert(key(q));
-                }
-            }
-            // Pieces whose ends are within ten times the tolerance are one cut (the
-            // tolerance times 10.0): the tool goes on, without lifting.
-            let close = |a: &P, b: &P| (a[0] - b[0]).hypot(a[1] - b[1]) <= self.join;
-            let mut chains: Vec<Vec<P>> = Vec::new();
-            while let Some(mut chain) = runs.pop() {
-                loop {
-                    // Empty runs were dropped before chaining, and chains only grow, so none is empty.
-                    let end = *chain.last().unwrap();
-                    let Some((k, flip)) = runs.iter().enumerate().find_map(|(k, r)| {
-                        if close(&end, &r[0]) {
-                            Some((k, false))
-                        } else if close(&end, r.last().unwrap()) {
-                            Some((k, true))
-                        } else {
-                            None
-                        }
-                    }) else {
-                        let start = chain[0];
-                        match runs.iter().position(|r| close(&start, r.last().unwrap()) || close(&start, &r[0])) {
-                            Some(k) => {
-                                let mut r = runs.swap_remove(k);
-                                if close(&start, &r[0]) {
-                                    r.reverse();
-                                }
-                                r.extend(chain);
-                                chain = r;
-                                continue;
-                            }
-                            None => break,
-                        }
-                    };
-                    let mut r = runs.swap_remove(k);
-                    if flip {
-                        r.reverse();
-                    }
-                    chain.extend(r);
-                }
-                chains.push(chain);
-            }
-            walks.push((chains, None));
+        outlines_and_holes
+    }
+
+    /// Where the tool plunges when an outline's middle line is no more than a point.
+    fn round_hole_plunge(&self, middle: &[P]) -> Option<P> {
+        let (lo, hi) = middle
+            .iter()
+            .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]));
+        // A round hole's middle is a point: a plunge there.
+        ((hi[0] - lo[0]).max(hi[1] - lo[1]) <= self.field.cell * 2.0).then(|| [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])
+    }
+
+    /// The stretches of a middle line that are walked: those no further from the outline than `limit`.
+    fn walked_runs(&self, middle: &[P], limit: f64) -> Vec<Vec<P>> {
+        let walked = |q: &P| self.field.sample(q[0], q[1]) <= limit;
+        let mut pts = middle.to_vec();
+        if let Some(out) = pts.iter().position(|q| !walked(q)) {
+            pts.rotate_left(out);
+        } else {
+            pts.push(pts[0]);
         }
-        walks
+        let mut runs: Vec<Vec<P>> = vec![Vec::new()];
+        for q in pts {
+            if walked(&q) {
+                // `runs` starts with one run and is only ever added to here.
+                runs.last_mut().unwrap().push(q);
+            } else if runs.last().is_some_and(|r| !r.is_empty()) {
+                runs.push(Vec::new());
+            }
+        }
+        runs
+    }
+
+    /// The pieces joined end to end where their ends are near enough to be one cut.
+    fn chained(&self, mut runs: Vec<Vec<P>>) -> Vec<Vec<P>> {
+        // Pieces whose ends are within ten times the tolerance are one cut (the
+        // tolerance times 10.0): the tool goes on, without lifting.
+        let close = |a: &P, b: &P| (a[0] - b[0]).hypot(a[1] - b[1]) <= self.join;
+        let mut chains: Vec<Vec<P>> = Vec::new();
+        while let Some(mut chain) = runs.pop() {
+            loop {
+                // Empty runs were dropped before chaining, and chains only grow, so none is empty.
+                let end = *chain.last().unwrap();
+                let Some((k, flip)) = runs.iter().enumerate().find_map(|(k, r)| {
+                    if close(&end, &r[0]) {
+                        Some((k, false))
+                    } else if close(&end, r.last().unwrap()) {
+                        Some((k, true))
+                    } else {
+                        None
+                    }
+                }) else {
+                    let start = chain[0];
+                    match runs.iter().position(|r| close(&start, r.last().unwrap()) || close(&start, &r[0])) {
+                        Some(k) => {
+                            let mut r = runs.swap_remove(k);
+                            if close(&start, &r[0]) {
+                                r.reverse();
+                            }
+                            r.extend(chain);
+                            chain = r;
+                            continue;
+                        }
+                        None => break,
+                    }
+                };
+                let mut r = runs.swap_remove(k);
+                if flip {
+                    r.reverse();
+                }
+                chain.extend(r);
+            }
+            chains.push(chain);
+        }
+        chains
     }
 
     /// The rings at each pass depth, then at the full depth where the tool can't reach the middle.
@@ -392,6 +401,25 @@ impl Carve<'_> {
                 }
             }
             e.retract();
+        }
+    }
+}
+
+/// Drops the pieces that mostly go where pieces of another outline already went (`seen`, in
+/// squares `seen_cell` wide), and marks where the pieces kept go.
+fn drop_walked(runs: &mut Vec<Vec<P>>, seen: &mut HashSet<(i64, i64)>, seen_cell: f64) {
+    let key = |q: &P| ((q[0] / seen_cell).floor() as i64, (q[1] / seen_cell).floor() as i64);
+    // Most of a piece where pieces already go: walked already.
+    runs.retain(|r| {
+        let near = |q: &P| {
+            let (i, j) = key(q);
+            (-1..=1).any(|a| (-1..=1).any(|b| seen.contains(&(i + a, j + b))))
+        };
+        r.iter().filter(|q| near(q)).count() * 5 < r.len() * 4
+    });
+    for r in runs.iter() {
+        for q in r {
+            seen.insert(key(q));
         }
     }
 }
