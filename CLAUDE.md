@@ -32,8 +32,8 @@ states are in `open_state` (src/ui/states.rs).
   toolpaths/, model/ and files/; what the whole window leans on (`App`, menus, widgets,
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
   subject.
-- A module's path is its file's path: src/cam/toolpath.rs is `crate::cam::toolpath`,
-  src/ui/drawing/canvas.rs is `crate::ui::drawing::canvas`. The program imports the core's
+- A module's path is its file's path: src/cam/toolpath.rs is `crate::cam::toolpath` (its parts
+  are the files of src/cam/toolpath/), src/ui/drawing/canvas.rs is `crate::ui::drawing::canvas`. The program imports the core's
   modules at its root, so `crate::geom` and `crate::cam::toolpath` read the same in both crates;
   tests in tests/ write `burin::cam::toolpath`. A new file is named in its folder's mod.rs
   (src/ui/mod.rs is also the window's frame). No `#[path]`, except the one in
@@ -41,6 +41,8 @@ states are in `open_state` (src/ui/states.rs).
 - The interface tests sit in src/ui/ui_tests/, one file per subject (drawing, toolpaths,
   preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
   stay in src/ui/ui_tests.rs. A new test goes in its subject's file, a new helper in the parent.
+  Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of the whole core are in
+  tests/: reference.rs (machine files) and damaged.rs (damaged files).
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
   program's tests run. Helpers both need are compiled always (see `model3d::crv3d::tests`).
   So a guard that keeps tests from opening windows or starting programs belongs in the
@@ -51,8 +53,34 @@ states are in `open_state` (src/ui/states.rs).
 - Structure changes (moving, splitting, renaming) change no behaviour: same windows, same
   G-code byte for byte, same saved files. One structure step per commit, never mixed with a
   new feature.
-- For anything touching toolpath.rs: compare the G-code before and after on test jobs; it must
-  be identical.
+- For anything touching the toolpaths or the writers of machine files (src/cam/): tests/reference.rs
+  compares the machine files of invented jobs byte for byte with the 70 kept in tests/golden/.
+  A structure change leaves them all as they are. When a change is meant to alter the G-code,
+  write them again (`BURIN_GOLDEN_UPDATE=1 cargo test --release --test reference`), read the
+  whole `git diff` of tests/golden/, and commit the files with the change, saying in the message
+  what changed in them (see tests/golden/README.md).
+
+## How a file is laid out
+
+- One order in every file: the `//!` that says what the file is for, `use`, `mod`; constants
+  and statics; types, each followed by its `impl` blocks; functions; tests last. In an
+  interface file an `impl App { … }` block counts as functions. A private helper used by
+  exactly one function may sit right after it.
+- A constant is at the top of its file, with a `///` saying what it is and its unit. It is
+  declared inside a function only when it is local arithmetic. A constant several files of a
+  folder use lives in one place and is imported.
+- Nothing is declared inside a function body (`fn`, `struct`, `enum`, `use`), unless a tiny
+  helper, no more than a closure would be, is clearer there.
+- Types several files of a folder share live in that folder's types.rs, or in the file that
+  already plays that role (src/ui/form_types.rs for the interface's choices and forms). A type
+  that is the heart of one file stays in it.
+- Every item has the least visibility that compiles: private first, then `pub(super)`, then
+  `pub(crate)`, and `pub` only when the other crate needs it. A type that must hold to a rule
+  (`Machine`, `JobSize`) keeps its fields private and is read through its functions. No
+  `#[allow(dead_code)]` to keep unused code: remove it.
+- A name says what the thing is, in plain words: no `MOST`, `FAR` or `TABLE` at file level.
+- A new module is declared with an ordinary `mod` line in its folder's mod.rs; no `#[path]`
+  (the one exception is named above).
 
 ## Words
 
