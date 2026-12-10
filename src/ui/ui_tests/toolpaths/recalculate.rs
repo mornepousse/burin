@@ -255,3 +255,26 @@ fn the_toolpaths_of_one_piece_can_be_recalculated_from_the_list() {
     click(&mut h, "Recalculate for Piece 1");
     assert_eq!(h.state().stale.behind, [2]);
 }
+
+#[test]
+fn changing_the_unit_leaves_toolpaths_with_their_shapes() {
+    let mut h = harness();
+    let app = h.state_mut();
+    app.load_sample();
+    // A shape that keeps what it was drawn as: its lines are worked out again in each unit.
+    let circle = crate::ui::doc::Prim::Circle { c: [5.0, 5.0], r: 2.0 };
+    let id = app.doc.add_vector(circle.paths(), circle);
+    app.selected = vec![id];
+    app.start_op(crate::cam::toolpath::OpKind::Profile);
+    app.calculate_op();
+    assert!(app.follow_tasks().is_empty());
+    for units in [Units::Mm, Units::Inches, Units::Mm] {
+        app.doc.set_units(units);
+        assert!(app.follow_tasks().is_empty(), "nothing was changed by {units:?}");
+    }
+    // One that was behind still is.
+    app.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().place(&|p| [p[0] + 10.0, p[1]]);
+    assert_eq!(app.follow_tasks().len(), 1);
+    app.doc.set_units(Units::Inches);
+    assert_eq!(app.follow_tasks().len(), 1);
+}

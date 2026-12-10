@@ -8,6 +8,7 @@ use crate::cam::toolpath::Move;
 
 use crate::geom::Path;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 impl Doc {
@@ -17,12 +18,31 @@ impl Doc {
             return;
         }
         let k = if units == Units::Mm { 25.4 } else { 1.0 / 25.4 };
+        let in_step = self.toolpaths_in_step();
         self.convert_jobs(units, k);
         self.convert_guides_and_pictures(k);
         self.convert_shapes(k);
         self.convert_model(k);
         self.convert_toolpaths(k, units == Units::Mm);
         self.convert_machine(k);
+        self.keep_in_step(&in_step);
+    }
+
+    /// Which toolpaths were worked out on their shapes as they are now.
+    fn toolpaths_in_step(&self) -> Vec<bool> {
+        let shapes = self.current_paths();
+        self.toolpaths.iter().map(|t| t.op.paths == outlines_of(&t.op.source, &shapes)).collect()
+    }
+
+    /// Gives these toolpaths their shapes' lines in the new unit. A shape drawn afresh there
+    /// rounds a little differently, which would otherwise pass for a shape that was changed.
+    fn keep_in_step(&mut self, in_step: &[bool]) {
+        let shapes = self.current_paths();
+        for (tp, _) in self.toolpaths.iter_mut().zip(in_step).filter(|(t, same)| **same && !t.op.source.is_empty()) {
+            let paths = outlines_of(&tp.op.source, &shapes);
+            tp.op.tab_spots = crate::cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
+            tp.op.paths = paths;
+        }
     }
 
     /// Every sheet's material: its unit, sizes, origin and picture.
@@ -101,6 +121,11 @@ impl Doc {
             .with_gap_below(m.gap_below().map(|g| g * k))
             .with_home([home[0] * k, home[1] * k, home[2] * k]);
     }
+}
+
+/// The lines of these shapes, in this order.
+fn outlines_of(ids: &[u64], shapes: &HashMap<u64, Vec<Path>>) -> Vec<Path> {
+    ids.iter().filter_map(|id| shapes.get(id)).flatten().cloned().collect()
 }
 
 fn scale_paths(paths: &mut [Path], k: f64) {
