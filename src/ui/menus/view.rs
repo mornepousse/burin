@@ -1,0 +1,102 @@
+//! The View menu.
+
+use super::{entry, later};
+use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::keys::Action;
+use egui::Ui;
+
+impl App {
+    pub(super) fn view_menu(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
+        if ui.selectable_label(!self.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
+            self.view3d = false;
+            ui.close();
+        }
+        if ui.selectable_label(self.view3d, tr("3D View")).on_hover_text(keys.text(Action::View3d)).clicked() {
+            self.view3d = true;
+            ui.close();
+        }
+        ui.separator();
+        if entry(ui, "Zoom to job", true, Some(keys.text(Action::ZoomFit))) {
+            self.zoom_to_job();
+        }
+        if entry(ui, "Refresh 2D View", true, Some(keys.text(Action::Refresh))) {
+            ui.ctx().request_repaint();
+        }
+        ui.checkbox(&mut self.view2d.grid, tr("Show Grid"));
+        ui.horizontal(|ui| {
+            ui.label(tr("Grid Spacing")).on_hover_text(tr("0 follows the zoom."));
+            crate::ui::number(ui, &mut self.view2d.grid_spacing, 50.0);
+            self.view2d.grid_spacing = self.view2d.grid_spacing.max(0.0);
+            ui.label(self.doc.job.unit());
+        });
+        ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
+        ui.checkbox(&mut self.shown.toolpaths, tr("Show Toolpaths"));
+        ui.checkbox(&mut self.rules.shown, tr("Show the drawing constraints"));
+        ui.menu_button(tr("Guide Lines"), |ui| {
+            ui.checkbox(&mut self.shown.guides, tr("Show Guides"))
+                .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
+            if entry(ui, "Add a Guide...", true, None) {
+                self.add_guide();
+            }
+            if entry(ui, "Remove All Guides", !self.doc.guides.is_empty(), None) {
+                self.checkpoint();
+                self.doc.guides.clear();
+            }
+            if entry(ui, "Lock All Existing Guides", !self.view2d.guides_locked, None) {
+                self.view2d.guides_locked = true;
+            }
+            if entry(ui, "Unlock All Existing Guides", self.view2d.guides_locked, None) {
+                self.view2d.guides_locked = false;
+            }
+        });
+        ui.separator();
+        let kept = self.view_prefs();
+        ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
+        ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.modeling_plane, tr("Draw Modeling Plane"));
+        });
+        ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
+        ui.separator();
+        let two = self.doc.job.two_sided;
+        ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
+            let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
+            r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
+        });
+        later(ui, "Auto-Wrapping View");
+        later(ui, "Color Shaded View");
+        ui.checkbox(&mut self.shown.shaded_background, tr("Use Shaded Background"));
+        if self.view_prefs() != kept {
+            crate::ui::model::viewprefs::save(self.view_prefs());
+        }
+        ui.push_id(crate::ui::model::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.light_follows_viewer, tr("Light Follows Viewer"));
+        });
+        ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
+        });
+        ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
+        ui.separator();
+        if entry(ui, "Save Shaded Image", self.view3d, None) {
+            self.save_preview =
+                crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+        }
+        ui.separator();
+        let keys = self.keys;
+        for (command, label, tiling, action) in [
+            (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
+            (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
+        ] {
+            if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
+                self.tiled = Some(tiling);
+                self.view2d.auto_fit = true;
+            }
+        }
+        // One view at a time: Burin's views don't overlap, so this is the closest it has.
+        if ui.push_id(crate::ui::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.tiled.is_some(), None)).inner {
+            self.tiled = None;
+            self.view2d.auto_fit = true;
+        }
+    }
+}

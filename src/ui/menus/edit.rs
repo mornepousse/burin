@@ -1,0 +1,302 @@
+//! The Edit menu and its sub menus, and the selections only it makes.
+
+use super::entry;
+use crate::geom::{self, Path};
+use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::drawing::types::Edge;
+use crate::ui::keys::Action;
+use egui::Ui;
+
+impl App {
+    pub(in crate::ui) fn edit_menu(&mut self, ui: &mut Ui) {
+        let some = !self.selected.is_empty();
+        self.edit_clipboard_items(ui, some);
+        ui.separator();
+        ui.menu_button(tr("Selection"), |ui| self.selection_menu(ui, some));
+        ui.menu_button(tr("Align Selected Objects"), |ui| self.align_menu(ui, some));
+        ui.separator();
+        self.edit_group_items(ui);
+        ui.separator();
+        self.edit_tool_items(ui);
+        ui.separator();
+        self.edit_job_items(ui, some);
+        ui.separator();
+        self.edit_misc_items(ui);
+    }
+
+    /// Undo, redo, cut, copy, paste and delete.
+    fn edit_clipboard_items(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
+        if entry(ui, "Undo", !self.undo.is_empty(), Some(keys.text(Action::Undo))) {
+            self.do_undo();
+        }
+        if entry(ui, "Redo", !self.redo.is_empty(), Some(keys.text(Action::Redo))) {
+            self.do_redo();
+        }
+        ui.separator();
+        if entry(ui, "Cut", some, Some(keys.text(Action::Cut))) {
+            self.copy_selected();
+            self.delete_selected();
+        }
+        if entry(ui, "Copy", some, Some(keys.text(Action::Copy))) {
+            self.copy_selected();
+        }
+        if entry(ui, "Paste", !self.clipboard.is_empty(), Some(keys.text(Action::Paste))) {
+            self.paste();
+        }
+        if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {
+            self.delete_selected();
+        }
+    }
+
+    /// The Selection sub menu.
+    fn selection_menu(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
+        if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
+            self.select_all();
+        }
+        if entry(ui, "Select All Open Vectors", true, None) {
+            self.select_open();
+        }
+        if entry(ui, "Select All Duplicate Vectors", true, None) {
+            self.select_duplicates();
+        }
+        let adding = ui.input(|i| i.modifiers.shift);
+        if entry(ui, "Select All Vectors On Current Layer", true, None) {
+            self.select_on_active_layer(adding);
+        }
+        if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
+            let tol = self.default_similar_tolerance();
+            self.select_similar(tol);
+        }
+        if entry(ui, "Unselect All", some, None) {
+            self.selected.clear();
+            self.handles_on = None;
+        }
+        ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
+            .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
+    }
+
+    /// The Align Selected Objects sub menu.
+    fn align_menu(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
+        if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
+            self.align_selected(Some(0), Some(0));
+        }
+        if entry(ui, "Center Horizontally In Material", some, None) {
+            self.align_selected(Some(0), None);
+        }
+        if entry(ui, "Center Vertically In Material", some, None) {
+            self.align_selected(None, Some(0));
+        }
+        ui.separator();
+        // With Shift, the others move as one block instead of each on its own.
+        let together = ui.input(|i| i.modifiers.shift);
+        if entry(ui, "Center", some, None) {
+            self.align_to_last_center_as(true, true, together);
+        }
+        for (label, edge) in [("Left", Edge::Left), ("Right", Edge::Right), ("Top", Edge::Top), ("Bottom", Edge::Bottom)] {
+            if entry(ui, label, some, None) {
+                self.align_to_last_edge_as(edge, true, together);
+            }
+        }
+        if entry(ui, "Center Horizontally", some, None) {
+            self.align_to_last_center_as(true, false, together);
+        }
+        if entry(ui, "Center Vertically", some, None) {
+            self.align_to_last_center_as(false, true, together);
+        }
+        for (label, edge) in
+            [("Left To Right", Edge::Right), ("Right To Left", Edge::Left), ("Top To Bottom", Edge::Bottom), ("Bottom To Top", Edge::Top)]
+        {
+            if entry(ui, label, some, None) {
+                self.align_to_last_edge_as(edge, false, together);
+            }
+        }
+        ui.separator();
+        if entry(ui, "Alignment Tools", true, Some(keys.text(Action::AlignForm))) {
+            self.start_xform(Xform::Align);
+        }
+    }
+
+    /// Group and ungroup, text to curves, and the Pieces sub menu.
+    fn edit_group_items(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
+        if entry(ui, "Group", self.selected.len() > 1, Some(keys.text(Action::Group))) {
+            self.group_selected();
+        }
+        let apart = self.can_ungroup();
+        let ungroup_tip = format!(
+            "{}\n{}",
+            keys.text(Action::Ungroup),
+            tf!("Each shape goes back on its own layer. {}: they stay on the group's layer.", keys.text(Action::UngroupStay))
+        );
+        if entry(ui, "Ungroup", apart, Some(ungroup_tip)) {
+            self.ungroup_selected();
+        }
+        if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
+            self.ungroup_with(true, true);
+        }
+        let has_text = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Text { .. }));
+        if entry(
+            ui,
+            "Convert Text to Curves",
+            has_text,
+            Some(format!("\n{}", tr("Letters become shapes whose points can be edited; the text can no longer be retyped."))),
+        ) {
+            self.text_to_curves();
+        }
+        ui.menu_button(tr("Pieces"), |ui| {
+            let in_piece = self.selection_in_piece();
+            if entry(ui, "Make Piece", self.can_make_piece(), Some(keys.text(Action::MakePiece))) {
+                self.make_piece();
+            }
+            if entry(ui, "Select Piece", in_piece, Some(keys.text(Action::SelectPiece))) {
+                self.select_piece();
+            }
+            ui.checkbox(&mut self.adjust_piece, tr("Adjust Alone")).on_hover_text(keys.text(Action::AdjustPiece));
+            if entry(ui, "Release Piece", in_piece, Some(keys.text(Action::ReleasePiece))) {
+                self.release_piece();
+            }
+        });
+    }
+
+    /// The tools that work on the shapes: join, plates, curve fit, nest, modify several, constraints.
+    fn edit_tool_items(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
+        if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
+            self.start_xform(Xform::Join);
+        }
+        if entry(ui, "Plates from Data...", !self.selected.is_empty(), None) {
+            self.open_plates();
+        }
+        if entry(ui, "Curve Fit Vectors", true, None) {
+            self.curve_fit.open = true;
+        }
+        if entry(ui, "Nest Selected Objects", true, None) {
+            self.start_xform(Xform::Nest);
+        }
+        if entry(ui, "Modify Several Shapes...", true, None) {
+            self.start_xform(Xform::Bulk);
+        }
+        if entry(ui, "Drawing Constraints...", true, None) {
+            self.left_tab = LeftTab::Drawing;
+            self.start_constraint_form();
+        }
+    }
+
+    /// The job: stock, the two faces, and the zero.
+    fn edit_job_items(&mut self, ui: &mut Ui, some: bool) {
+        if entry(ui, "Stock & origin...", true, None) {
+            self.open_job_setup();
+        }
+        if entry(
+            ui,
+            "Swap the two faces",
+            self.doc.job.two_sided,
+            Some(format!("\n{}", tr("What is on the top goes to the bottom, and the other way round."))),
+        ) {
+            self.swap_faces();
+        }
+        if entry(ui, "Copy to the other face", self.doc.job.two_sided && some, None) {
+            self.copy_to_other_face();
+        }
+        if entry(ui, "Move X/Y Zero...", true, None) {
+            self.start_xform(Xform::Move);
+            if let LeftForm::Xform(f) = &mut self.left {
+                f.zero_only = true;
+            }
+        }
+    }
+
+    /// Notes, variables, snapping and preferences.
+    fn edit_misc_items(&mut self, ui: &mut Ui) {
+        if entry(ui, "Notes", true, None) {
+            self.notes_open = true;
+        }
+        let variables = ui.push_id(crate::formula::DOCUMENT_VARIABLES_COMMAND, |ui| entry(ui, "Document Variables...", true, None)).inner;
+        if variables {
+            self.open_variables();
+        }
+        if entry(ui, "Copy with Variables", !self.selected.is_empty(), None) {
+            self.open_var_copy();
+        }
+        ui.menu_button(tr("Snap Options"), |ui| {
+            ui.checkbox(&mut self.view2d.snap, tr("Snap to Grid"));
+            ui.checkbox(&mut self.view2d.snap_shapes, tr("Snap to Shapes")).on_hover_text(tr("Hold Alt to turn it off for a moment."));
+        });
+        if entry(ui, "Preferences...", true, None) {
+            self.prefs.open = true;
+        }
+    }
+
+    pub(in crate::ui) fn can_be_selected(&self, v: &Vector) -> bool {
+        self.doc.can_pick(v)
+    }
+
+    /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
+    /// and text don't count, nor layers that are hidden or locked.
+    pub(super) fn select_open(&mut self) {
+        let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
+        self.selected = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.can_be_selected(v) && !v.is_group() && !matches!(v.prim, Prim::Text { .. }))
+            .filter(|v| v.paths.iter().any(is_open))
+            .map(|v| v.id)
+            .collect();
+        self.handles_on = None;
+        if self.selected.is_empty() {
+            self.status = tr("No open vectors in design").into();
+        }
+    }
+
+    /// What's on the active layer, unless that's hidden or locked. With Shift, it adds to the selection.
+    pub(super) fn select_on_active_layer(&mut self, adding: bool) {
+        if !adding {
+            self.selected.clear();
+        }
+        let layer = self.doc.active_layer;
+        let found: Vec<u64> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| v.layer == layer && self.can_be_selected(v) && !self.selected.contains(&v.id))
+            .map(|v| v.id)
+            .collect();
+        self.selected.extend(found);
+        self.handles_on = None;
+    }
+
+    /// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
+    /// The first of each stays out, so deleting the selection leaves it.
+    pub(super) fn select_duplicates(&mut self) {
+        let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
+        let shapes: Vec<&Vector> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| self.doc.can_pick(v))
+            .filter(|v| !v.is_group() && !matches!(v.prim, Prim::Text { .. }))
+            .collect();
+        let mut found = Vec::new();
+        for (i, v) in shapes.iter().enumerate() {
+            let same = shapes[..i].iter().any(|w| {
+                !found.contains(&w.id)
+                    && v.paths.len() == w.paths.len()
+                    && !v.paths.is_empty()
+                    && v.paths.iter().zip(&w.paths).all(|(a, b)| geom::same_line(a, b, tol))
+            });
+            if same {
+                found.push(v.id);
+            }
+        }
+        if found.is_empty() {
+            self.status = tr("No duplicate vectors in design").into();
+        }
+        self.selected = found;
+        self.handles_on = None;
+    }
+}
