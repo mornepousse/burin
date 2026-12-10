@@ -94,6 +94,23 @@ impl App {
             self.local_files(ui);
             return;
         }
+        self.clip_folder_order(ui);
+        self.clip_folder_list(ui);
+        ui.add_space(theme::GAP_GROUP);
+        self.clip_folder_buttons(ui);
+        ui.separator();
+        self.reload_clip_folder();
+        if self.clipart.folder == 0 {
+            self.sample_clipart(ui);
+        } else if self.clipart.files.is_empty() && self.clipart.models.is_empty() {
+            note(ui, crate::i18n::tr("No DXF or 3D clipart files in this folder."));
+        } else {
+            self.folder_clipart(ui);
+        }
+    }
+
+    /// The folders' heading, with the arrows that move the chosen folder up and down the list.
+    fn clip_folder_order(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             bold(ui, crate::i18n::tr("Library Folders"));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -111,6 +128,10 @@ impl App {
                 }
             });
         });
+    }
+
+    /// The sample shapes and the folders, to choose one.
+    fn clip_folder_list(&mut self, ui: &mut Ui) {
         if ui.selectable_label(self.clipart.folder == 0, crate::i18n::tr("Sample Shapes")).clicked() {
             self.clipart.folder = 0;
         }
@@ -125,7 +146,10 @@ impl App {
                 self.clipart.folder = i + 1;
             }
         }
-        ui.add_space(theme::GAP_GROUP);
+    }
+
+    /// Removing the chosen folder and adding one.
+    fn clip_folder_buttons(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if ui.add_enabled(self.clipart.folder > 0, egui::Button::new(crate::i18n::tr("Remove Folder"))).clicked() {
                 self.clipart.folders.remove(self.clipart.folder - 1);
@@ -140,45 +164,46 @@ impl App {
                 }
             }
         });
-        ui.separator();
-        self.reload_clip_folder();
-        if self.clipart.folder == 0 {
-            for row in CLIPART.chunks(3) {
-                ui.horizontal(|ui| {
-                    for name in row {
-                        let shape = clipart_shape(name);
-                        if self.clip_tile(ui, crate::i18n::tr(name), &shape) {
-                            let size = self.doc.job.width.min(self.doc.job.height) * 0.3;
-                            self.insert_paths_centred(shape, Some(size));
-                        }
+    }
+
+    /// The shapes Burin comes with, three to a row.
+    fn sample_clipart(&mut self, ui: &mut Ui) {
+        for row in CLIPART.chunks(3) {
+            ui.horizontal(|ui| {
+                for name in row {
+                    let shape = clipart_shape(name);
+                    if self.clip_tile(ui, crate::i18n::tr(name), &shape) {
+                        let size = self.doc.job.width.min(self.doc.job.height) * 0.3;
+                        self.insert_paths_centred(shape, Some(size));
                     }
-                });
-            }
-        } else if self.clipart.files.is_empty() && self.clipart.models.is_empty() {
-            note(ui, crate::i18n::tr("No DXF or 3D clipart files in this folder."));
-        } else {
-            // 3D clipart first: each becomes a component in the middle of the job.
-            let models = self.clipart.models.clone();
-            for row in models.chunks(3) {
-                ui.horizontal(|ui| {
-                    for (name, cs) in row {
-                        let outline: Vec<geom::Path> = cs.iter().flat_map(|c| c.paths.iter().cloned()).collect();
-                        if self.clip_tile(ui, name, &outline) {
-                            self.insert_3d_clipart(cs.clone());
-                        }
+                }
+            });
+        }
+    }
+
+    /// What the chosen folder holds, three to a row.
+    fn folder_clipart(&mut self, ui: &mut Ui) {
+        // 3D clipart first: each becomes a component in the middle of the job.
+        let models = self.clipart.models.clone();
+        for row in models.chunks(3) {
+            ui.horizontal(|ui| {
+                for (name, cs) in row {
+                    let outline: Vec<geom::Path> = cs.iter().flat_map(|c| c.paths.iter().cloned()).collect();
+                    if self.clip_tile(ui, name, &outline) {
+                        self.insert_3d_clipart(cs.clone());
                     }
-                });
-            }
-            let files = self.clipart.files.clone();
-            for row in files.chunks(3) {
-                ui.horizontal(|ui| {
-                    for (name, paths) in row {
-                        if self.clip_tile(ui, name, paths) {
-                            self.insert_paths_centred(paths.clone(), None);
-                        }
+                }
+            });
+        }
+        let files = self.clipart.files.clone();
+        for row in files.chunks(3) {
+            ui.horizontal(|ui| {
+                for (name, paths) in row {
+                    if self.clip_tile(ui, name, paths) {
+                        self.insert_paths_centred(paths.clone(), None);
                     }
-                });
-            }
+                }
+            });
         }
     }
 
