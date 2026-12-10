@@ -1488,13 +1488,40 @@ impl App {
         self.cam.flat = self.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
+        self.paint_backdrop(&painter, rect);
+        self.view_input(ui, &response, rect);
+
+        let job = self.doc.job.clone();
+        let proj = Projection::new(self.cam, rect, job.width, job.height);
+        self.remove_loose_piece(&response, &proj);
+        self.update_picture(ui, &response, &proj, rect);
+        self.paint_picture(&painter, rect);
+        self.paint_stock_marks(&painter, &proj, &job);
+        self.paint_toolpaths_3d(&painter, &proj, rect);
+        self.paint_tool_3d(&painter, &proj, &job);
+
+        self.paint_drawing_in_3d(ui, &painter, rect, proj);
+        let busy = self.sculpt.is_some() || self.replace_below.is_some();
+        if busy || response.contains_pointer() || response.dragged() {
+            self.paint_live_help(&painter, rect);
+        }
+        self.paint_shape_handles(&painter, &proj);
+        self.paint_plane(&painter, &proj);
+        self.view_controls(ui, rect);
+    }
+
+    /// The backdrop: a gradient, or the plain top colour.
+    fn paint_backdrop(&self, painter: &egui::Painter, rect: Rect) {
         if self.shown.shaded_background {
-            Self::gradient_background(&painter, rect);
+            Self::gradient_background(painter, rect);
         } else {
             // Plain, both ends are painted with the top colour.
             painter.rect_filled(rect, 0.0, crate::theme::BACKDROP_TOP());
         }
+    }
 
+    /// What the mouse does in the view: sculpts, moves the plane or a shape, draws, turns, pans and zooms.
+    fn view_input(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::sculpt::SculptTool::Twiddle) && !alt;
@@ -1537,11 +1564,11 @@ impl App {
                     }
                 }
             }
-        } else if self.drag_plane(ui, &response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.drag_plane(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is the cutting plane's.
-        } else if self.drag_shape_handles(ui, &response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.drag_shape_handles(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is a shape's.
-        } else if self.draw_in_3d(ui, &response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+        } else if self.draw_in_3d(ui, response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
             self.turn_view(response.drag_delta());
@@ -1558,9 +1585,10 @@ impl App {
                 self.cam.zoom = (self.cam.zoom * (scroll * 0.002).exp()).clamp(0.2, 20.0);
             }
         }
+    }
 
-        let job = self.doc.job.clone();
-        let proj = Projection::new(self.cam, rect, job.width, job.height);
+    /// A double click removes the loose piece of waste under it.
+    fn remove_loose_piece(&mut self, response: &egui::Response, proj: &Projection) {
         if response.double_clicked() && self.replace_below.is_none() {
             if let Some(p) = response.interact_pointer_pos() {
                 let at = proj.unproject(p);
@@ -1573,7 +1601,10 @@ impl App {
                 }
             }
         }
+    }
 
+    /// Has the picture the view needs made, if the one showing is not it.
+    fn update_picture(&mut self, ui: &mut egui::Ui, response: &egui::Response, proj: &Projection, rect: Rect) {
         // Quick while the view moves or the tool cuts, then one sharp picture.
         let moving = response.dragged() || ui.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO) || self.carve.anim.playing;
         let key = self.image_key(rect, ui.ctx().pixels_per_point(), !moving);
@@ -1590,9 +1621,9 @@ impl App {
                     && m.baked_for.5 == wanted.5
             });
             if moving && !self.carve.anim.playing && same_surface && self.surface.in_background {
-                self.quick_picture(ui.ctx(), &proj, rect, key);
+                self.quick_picture(ui.ctx(), proj, rect, key);
             } else {
-                self.order_surface(ui.ctx(), &proj, rect, key);
+                self.order_surface(ui.ctx(), proj, rect, key);
             }
         }
         if self.surface.job.is_some() {
@@ -1601,6 +1632,10 @@ impl App {
         if moving {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(120));
         }
+    }
+
+    /// The last picture, and a word on it when a sharper one is taking a while.
+    fn paint_picture(&self, painter: &egui::Painter, rect: Rect) {
         if let Some(cache) = &self.surface.mesh {
             let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             painter.image(cache.texture.id(), rect, whole, Color32::WHITE);
@@ -1618,7 +1653,10 @@ impl App {
                 crate::theme::MUTED(),
             );
         }
+    }
 
+    /// The grid, the material's outline and the job's zero.
+    fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::app::Job) {
         // The grid lies on the top of the material.
         if self.view2d.grid {
             let (w, h) = (job.width, job.height);
@@ -1664,7 +1702,10 @@ impl App {
                 painter.line_segment([at, proj.project(end.0, end.1, end.2)], Stroke::new(2.0, colour));
             }
         }
+    }
 
+    /// The cutting paths.
+    fn paint_toolpaths_3d(&self, painter: &egui::Painter, proj: &Projection, rect: Rect) {
         // Cutting paths: blue where cutting, red where travelling, cyan going down, green coming up, purple across.
         if self.shown.toolpaths {
             let view = rect.expand(12.0);
@@ -1733,7 +1774,10 @@ impl App {
                 flush(&mut line, fast);
             }
         }
+    }
 
+    /// The tool where the animation has it.
+    fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::app::Job) {
         if self.shown.tool {
             if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = self.doc.toolpaths.get(index) {
@@ -1746,15 +1790,6 @@ impl App {
                 }
             }
         }
-
-        self.paint_drawing_in_3d(ui, &painter, rect, proj);
-        let busy = self.sculpt.is_some() || self.replace_below.is_some();
-        if busy || response.contains_pointer() || response.dragged() {
-            self.paint_live_help(&painter, rect);
-        }
-        self.paint_shape_handles(&painter, &proj);
-        self.paint_plane(&painter, &proj);
-        self.view_controls(ui, rect);
     }
 }
 
