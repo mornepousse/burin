@@ -1,18 +1,24 @@
 //! Reports of what went wrong, kept on this computer. Burin never sends one: the person reads it and
 //! decides (`feedback.rs`). They hold what helps to find the fault, never the job or its file names.
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::platform::Instant;
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::OnceLock;
 
+#[cfg(not(target_arch = "wasm32"))]
 const FORMAT: &str = "burin-crash/1";
 const MOST_KEPT: usize = 20;
 const MOST_DAYS: u64 = 90;
+#[cfg(not(target_arch = "wasm32"))]
 const MOST_PER_RUN: usize = 5;
 const RECENT_ACTIONS: usize = 32;
+#[cfg(not(target_arch = "wasm32"))]
 const MOST_FRAMES: usize = 40;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -102,12 +108,15 @@ impl Report {
 // ---- What's going on, for when something goes wrong ----
 
 static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+#[cfg(not(target_arch = "wasm32"))]
 static STARTED: OnceLock<Instant> = OnceLock::new();
 static SHAPES: AtomicUsize = AtomicUsize::new(0);
 static TOOLPATHS: AtomicUsize = AtomicUsize::new(0);
 static MOVES: AtomicU64 = AtomicU64::new(0);
+#[cfg(not(target_arch = "wasm32"))]
 static WRITTEN: AtomicUsize = AtomicUsize::new(0);
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn begin_session() {
     let _ = STARTED.set(Instant::now());
 }
@@ -128,6 +137,7 @@ pub fn set_job(shapes: usize, toolpaths: usize, moves: u64) {
     MOVES.store(moves, Ordering::Relaxed);
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn job_now() -> String {
     format!(
         "{} shapes, {} toolpaths, {} moves",
@@ -139,6 +149,7 @@ fn job_now() -> String {
 
 // ---- Keeping private things out ----
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The person's home folder says who they are, and it turns up in paths.
 pub fn without_home(text: &str) -> String {
     let mut out = text.to_string();
@@ -150,6 +161,7 @@ pub fn without_home(text: &str) -> String {
     out
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// A panic's backtrace with the machinery of panicking left out.
 fn clean_frames(raw: &str) -> Vec<String> {
     let mut frames: Vec<String> = Vec::new();
@@ -184,6 +196,7 @@ fn clean_frames(raw: &str) -> Vec<String> {
     frames
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The same fault gives the same mark, whatever numbers are in its message.
 pub fn signature(kind: &str, location: &str, message: &str) -> String {
     let mut hash: u32 = 0x811c9dc5;
@@ -214,6 +227,7 @@ pub fn stamp(seconds: u64) -> String {
 
 // ---- The folder of reports ----
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn folder() -> Option<PathBuf> {
     crate::settings::file("crashes")
 }
@@ -283,6 +297,7 @@ pub fn mark_seen(reports: &mut [Report]) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn base_report(kind: &str, message: String, location: String) -> Report {
     let recent = RECENT.try_lock().map(|r| r.iter().cloned().collect()).unwrap_or_default();
     Report {
@@ -301,6 +316,7 @@ fn base_report(kind: &str, message: String, location: String) -> Report {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Called as a panic happens. Nothing here may panic in turn.
 pub fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
     if WRITTEN.fetch_add(1, Ordering::Relaxed) >= MOST_PER_RUN {
@@ -315,11 +331,13 @@ pub fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
     save_in(&dir, report, crate::platform::seconds_now());
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn record_no_window(reasons: &[String]) {
     let Some(dir) = folder() else { return };
     save_in(&dir, base_report("no_window", reasons.join("\n"), String::new()), crate::platform::seconds_now());
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// What the last start's log says about how it ended, if it ended badly: it says so itself when it
 /// closes, so a log without that line belongs to a program that died. A panic was reported as it
 /// happened. Logs from another version aren't compared.
@@ -355,6 +373,7 @@ pub fn died_last_time(log: &str, version: &str) -> Option<Report> {
     })
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// To be called before the new log starts, and only by the one copy of the program running.
 pub fn check_last_run(log: &str) {
     if let (Some(dir), Some(report)) = (folder(), died_last_time(log, env!("CARGO_PKG_VERSION"))) {

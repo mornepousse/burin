@@ -4456,6 +4456,7 @@ impl App {
         self.bump_surface();
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     /// Carries the preview on to this share (0 to 1) of its moves, from wherever it is, and stops
     /// there with the tool shown: for a series of pictures of the carving under way.
     pub fn carve_to(&mut self, share: f64) {

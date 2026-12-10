@@ -1,11 +1,13 @@
 //! Starting the window on whatever the computer can do, and saying why when it can't: a released
 //! Windows program has no console, so anything not shown here would just look like nothing happening.
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The ways of drawing the window, tried in this order. Older graphics cards often have no Direct3D 12
 /// or recent OpenGL but do have older OpenGL; the last one needs no graphics card at all.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -15,6 +17,7 @@ pub enum Engine {
     Software,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Engine {
     pub fn word(self) -> &'static str {
         match self {
@@ -25,6 +28,7 @@ impl Engine {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// What to try: all of them, or only the one asked for on the command line.
 pub fn attempts(asked: Option<&str>) -> Vec<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
@@ -34,11 +38,13 @@ pub fn attempts(asked: Option<&str>) -> Vec<Engine> {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Written when the program closes normally: a log without it belongs to one that died.
 pub const CLOSED: &str = "Closed.";
 
 /// Another copy is running, and the log is that copy's.
 static SECOND_COPY: AtomicBool = AtomicBool::new(false);
+#[cfg(not(target_arch = "wasm32"))]
 /// Held while the program runs. The system lets it go however the program ends.
 static SESSION: Mutex<Option<std::fs::File>> = Mutex::new(None);
 static GRAPHICS: Mutex<String> = Mutex::new(String::new());
@@ -50,6 +56,7 @@ fn log_file() -> Option<PathBuf> {
     crate::settings::file("startup-log.txt")
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Whether this is the only copy running. If it isn't, it leaves the log and the reports alone.
 pub fn claim_session() -> bool {
     let Some(file) = crate::settings::file("session.lock") else { return true };
@@ -68,10 +75,12 @@ pub fn claim_session() -> bool {
     first
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn is_second_copy() -> bool {
     SECOND_COPY.load(Ordering::Relaxed)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn set_graphics(card: &str) {
     log(&format!("Graphics card: {card}"));
     if let Ok(mut g) = GRAPHICS.lock() {
@@ -107,6 +116,7 @@ pub fn drawing_name(card: &str, web: bool) -> String {
     "OpenGL".into()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The ways of drawing that stopped the program dead when it last started, read from the log it left.
 /// A driver can crash the whole program, leaving nothing to fall back from: the next start avoids it.
 /// A new version tries them all again.
@@ -136,6 +146,7 @@ pub fn stopped_before(log: &str, version: &str) -> Vec<Engine> {
     avoid
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// What the last start left behind, for choosing how to start now. To be read before `begin_log`.
 /// The way of drawing that was being tried when the program died while opening, whatever version
 /// wrote the log: the last "Trying:" with no "Drawing:" after it.
@@ -152,6 +163,7 @@ pub fn died_opening(log: &str) -> Option<Engine> {
     trying
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The ways of drawing that stopped the program dead while opening on this computer, kept across
 /// versions (a file of their own): a new version used to try them all again, so a driver that
 /// crashes one of them crashed the first start of every version (the person's Windows 10 with an
@@ -180,6 +192,7 @@ pub fn previous_log() -> String {
     log_file().and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// A new log for this start, naming the program and the system.
 pub fn begin_log() {
     let Some(file) = log_file() else { return };
@@ -295,6 +308,7 @@ mod native_crash {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Written straight away, so the last line tells how far it got even if the program dies suddenly.
 pub fn log(line: &str) {
     if let Some(mut f) = log_file().and_then(|file| std::fs::OpenOptions::new().append(true).create(true).open(file).ok()) {
@@ -302,6 +316,7 @@ pub fn log(line: &str) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Keeps the reason for a crash, which would otherwise go to a console nobody can see.
 pub fn log_panics() {
     let before = std::panic::take_hook();
@@ -312,6 +327,7 @@ pub fn log_panics() {
     }));
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     payload
         .downcast_ref::<&str>()
@@ -320,6 +336,7 @@ pub fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
         .unwrap_or_else(|| crate::i18n::tr("it stopped unexpectedly").to_string())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// The message for someone whose program didn't open, with what they can do and what to send on.
 pub fn failure_text(started: bool, reasons: &[String]) -> String {
     let where_to = log_file().map_or(String::new(), |f| tf!("\n\nThis is also saved in:\n{}", f.display()));

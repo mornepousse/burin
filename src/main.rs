@@ -1,8 +1,5 @@
 // A released Windows program opens its own window only, with no console behind it.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-// The web version leaves out crash reports, the ways of opening a window and the like: what only they
-// use would be flagged as unused there. The program for computers is still checked for it.
-#![cfg_attr(target_arch = "wasm32", allow(dead_code, unused_imports))]
 
 //! Burin: a desktop program for designing and carving with a CNC machine.
 
