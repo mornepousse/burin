@@ -14,10 +14,12 @@ use serde_json::{json, Value};
 pub(super) use installed::{command_line, program, write_design};
 
 mod curve;
+mod edge_net;
 mod installed;
 mod pieces;
 #[cfg(test)]
 mod tests;
+mod welding;
 
 /// The narrowest loop kept, on average (twice its area over its perimeter), in the drawing's
 /// units: narrower, it is a sliver left where two tool bands meet, which no one would draw and
@@ -33,87 +35,117 @@ pub(super) struct Part {
 
 /// The script building every part, lengths times `scale` (to millimetres).
 pub(super) fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
-    let mm = |v: f64| v * scale;
-    let through = |d: f64| d >= thickness - crate::geom::NEAR;
-    // Each depth something is cut to, shallowest first: one parameter each.
-    let mut depths: Vec<f64> =
-        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > crate::geom::NEAR && !through(*d)).collect();
+    let depths = cut_depths(parts, thickness);
+    let mut commands = parameter_commands(thickness, &depths, scale);
+    for part in parts {
+        part_commands(&mut commands, part, &depths, thickness, scale);
+    }
+    Value::Array(commands)
+}
+
+/// Whether a cut `d` deep goes right through the material.
+fn through(d: f64, thickness: f64) -> bool {
+    d >= thickness - crate::geom::NEAR
+}
+
+/// Each depth something is cut to, shallowest first: one parameter each.
+fn cut_depths(parts: &[Part], thickness: f64) -> Vec<f64> {
+    let mut depths: Vec<f64> = parts
+        .iter()
+        .flat_map(|p| p.removals.iter().map(|r| r.depth))
+        .filter(|d| *d > crate::geom::NEAR && !through(*d, thickness))
+        .collect();
     depths.sort_by(f64::total_cmp);
     depths.dedup_by(|a, b| (*a - *b).abs() < crate::geom::NEAR);
+    depths
+}
+
+/// The design's parameters: the thickness, then one for each depth.
+fn parameter_commands(thickness: f64, depths: &[f64], scale: f64) -> Vec<Value> {
+    let mm = |v: f64| v * scale;
     let mut commands =
         vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
     for (k, d) in depths.iter().enumerate() {
         commands.push(json!({"command": "parameters.add", "params": {"name": format!("depth_{}", k + 1), "expression": format!("{} mm", number(mm(*d)))}}));
     }
+    commands
+}
+
+/// One part's commands: its component, its outline extruded to the thickness, and each floor
+/// cut down to its depth. A part with nothing left of it adds nothing.
+fn part_commands(commands: &mut Vec<Value>, part: &Part, depths: &[f64], thickness: f64, scale: f64) {
+    let mm = |v: f64| v * scale;
     let point = |p: P| json!([number(mm(p[0])), number(mm(p[1]))]);
-    for part in parts {
-        let outline = loops_of(&part.outline);
-        let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth)).map(|r| &r.region));
-        let base = clean(if holes.is_empty() {
-            overlay(&outline, &[], OverlayRule::Subject)
-        } else {
-            overlay(&outline, &holes, OverlayRule::Difference)
-        });
-        if base.is_empty() {
-            continue;
-        }
-        let base_loops = loops_of(&base);
-        // The floors: each depth's face is what is cut to that depth and no deeper.
-        let covered = |d: f64| -> Vec<Vec<P>> {
-            let at: Vec<Vec<P>> =
-                union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth)).map(|r| &r.region));
-            if at.is_empty() {
-                at
-            } else {
-                loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect))
-            }
-        };
-        let floors: Vec<(usize, Shapes)> = depths
-            .iter()
-            .enumerate()
-            .filter_map(|(k, d)| {
-                let here = covered(*d);
-                if here.is_empty() {
-                    return None;
-                }
-                let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
-                let face = clean(if deeper.is_empty() {
-                    overlay(&here, &[], OverlayRule::Subject)
-                } else {
-                    overlay(&here, &deeper, OverlayRule::Difference)
-                });
-                (!face.is_empty()).then_some((k, face))
-            })
-            .collect();
-        // Every edge once, in pieces between the points where outlines meet, each piece drawn
-        // with the same curves in every sketch it bounds: a pocket's wall along the part's edge
-        // is then the very same surface as the edge, as when a person reuses one sketch.
-        let mut faces: Vec<&Shapes> = vec![&base];
-        faces.extend(floors.iter().map(|(_, f)| f));
-        let pieces = Pieces::of(&faces);
-        commands.push(json!({"command": "component.create", "params": {"name": part.name}}));
-        pieces.sketch(&mut commands, 0, scale);
-        commands.push(json!({"command": "solid.extrude", "params": {
-            "distance": "thickness",
-            "profiles": base.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
-            "operation": "new",
-            "name": "Outline",
-            "body_name": part.name,
-        }}));
-        for (f, (k, face)) in floors.iter().enumerate() {
-            pieces.sketch(&mut commands, f + 1, scale);
-            commands.push(json!({"command": "solid.extrude", "params": {
-                "distance": format!("depth_{}", k + 1),
-                "profiles": face.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
-                "operation": "cut",
-                "start_offset": "thickness",
-                "direction": "negative",
-                "name": format!("Cut {}", k + 1),
-                "targets": [part.name],
-            }}));
-        }
+    let base = part_base(part, thickness);
+    if base.is_empty() {
+        return;
     }
-    Value::Array(commands)
+    let floors = part_floors(part, &base, depths, thickness);
+    // Every edge once, in pieces between the points where outlines meet, each piece drawn
+    // with the same curves in every sketch it bounds: a pocket's wall along the part's edge
+    // is then the very same surface as the edge, as when a person reuses one sketch.
+    let mut faces: Vec<&Shapes> = vec![&base];
+    faces.extend(floors.iter().map(|(_, f)| f));
+    let pieces = Pieces::of(&faces);
+    commands.push(json!({"command": "component.create", "params": {"name": part.name}}));
+    pieces.sketch(commands, 0, scale);
+    commands.push(json!({"command": "solid.extrude", "params": {
+        "distance": "thickness",
+        "profiles": base.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
+        "operation": "new",
+        "name": "Outline",
+        "body_name": part.name,
+    }}));
+    for (f, (k, face)) in floors.iter().enumerate() {
+        pieces.sketch(commands, f + 1, scale);
+        commands.push(json!({"command": "solid.extrude", "params": {
+            "distance": format!("depth_{}", k + 1),
+            "profiles": face.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
+            "operation": "cut",
+            "start_offset": "thickness",
+            "direction": "negative",
+            "name": format!("Cut {}", k + 1),
+            "targets": [part.name],
+        }}));
+    }
+}
+
+/// The part's outline less what is cut right through it.
+fn part_base(part: &Part, thickness: f64) -> Shapes {
+    let outline = loops_of(&part.outline);
+    let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth, thickness)).map(|r| &r.region));
+    clean(if holes.is_empty() { overlay(&outline, &[], OverlayRule::Subject) } else { overlay(&outline, &holes, OverlayRule::Difference) })
+}
+
+/// The floors: each depth's face is what is cut to that depth and no deeper, with the number of its depth.
+fn part_floors(part: &Part, base: &Shapes, depths: &[f64], thickness: f64) -> Vec<(usize, Shapes)> {
+    let base_loops = loops_of(base);
+    let covered = |d: f64| -> Vec<Vec<P>> {
+        let at: Vec<Vec<P>> =
+            union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth, thickness)).map(|r| &r.region));
+        if at.is_empty() {
+            at
+        } else {
+            loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect))
+        }
+    };
+    depths
+        .iter()
+        .enumerate()
+        .filter_map(|(k, d)| {
+            let here = covered(*d);
+            if here.is_empty() {
+                return None;
+            }
+            let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
+            let face = clean(if deeper.is_empty() {
+                overlay(&here, &[], OverlayRule::Subject)
+            } else {
+                overlay(&here, &deeper, OverlayRule::Difference)
+            });
+            (!face.is_empty()).then_some((k, face))
+        })
+        .collect()
 }
 
 /// A point well inside one shape (its outline first, then its holes), to pick its region of a
