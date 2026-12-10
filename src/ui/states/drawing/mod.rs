@@ -2,10 +2,16 @@
 
 use super::samples::{self, demo_picture};
 use crate::ui::*;
-use crate::{cam, fonts, formula, geom, model3d};
+use crate::{cam, geom, model3d};
 use app::{DrawForm, DrawKind, LeftForm, Prim, RightMode};
 use drawing::constraints::Kind;
 use drawing::types::{DimMode, Elem};
+
+mod sketch;
+mod text;
+
+pub(super) use sketch::{anglearc, dimension_handles, sketch, varcopy, varshape};
+pub(super) use text::{distort, distorted, fonts, fonts_symbols, kerning, spelling, text_on_curve, textfit, upright};
 
 /// The shapes of the plate the similar-shapes, rules and 2D toolpath screens share, by number.
 struct HoledPlate {
@@ -87,14 +93,6 @@ pub(super) fn picturehandles(app: &mut App) {
     app.left = LeftForm::None;
 }
 
-pub(super) fn spelling(app: &mut App) {
-    app.new_file();
-    app.start_draw(app::DrawKind::Text);
-    if let LeftForm::Draw(f) = &mut app.left {
-        f.text = "Attelier de mennuiserie".into();
-    }
-}
-
 pub(super) fn turnedbox(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
@@ -160,89 +158,6 @@ pub(super) fn railsweep(app: &mut App) {
     app.left_tab = app::LeftTab::Modeling;
     app.view3d = true;
     app.cam = model::view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
-}
-
-pub(super) fn kerning(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    let mut style = fonts::TextStyle::default();
-    let text = "WAVE\nWOOD";
-    // A few clicks between the letters, as one would: W and A closer, A and V closer, the lines closer.
-    for gap in [fonts::TextGap::Letter(1), fonts::TextGap::Letter(1), fonts::TextGap::Letter(2), fonts::TextGap::Line(1)] {
-        fonts::adjust_gap(text, 1.4, [2.0, 6.0], &mut style, gap, false, true);
-    }
-    let plain = Prim::Text { at: [2.0, 9.0], height: 1.4, text: "WAVE".into(), style: fonts::TextStyle::default() };
-    app.doc.add_vector(plain.paths(), plain);
-    let prim = Prim::Text { at: [2.0, 6.0], height: 1.4, text: text.into(), style };
-    let id = app.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![id];
-}
-
-pub(super) fn upright(app: &mut App) {
-    app.new_file();
-    let prim = Prim::Text {
-        at: [5.0, 8.5],
-        height: 1.0,
-        text: "BOIS\nFER".into(),
-        style: fonts::TextStyle { vertical: true, ..Default::default() },
-    };
-    app.doc.add_vector(prim.paths(), prim);
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-    f.text = "BOIS\nFER".into();
-    f.text_style = fonts::TextStyle { vertical: true, ..Default::default() };
-    app.left = LeftForm::Draw(f);
-}
-
-pub(super) fn textfit(app: &mut App) {
-    app.new_file();
-    let plate = app.doc.add_vector(
-        vec![geom::Path::closed(geom::rect([5.0, 5.0], 8.0, 3.0, 0.4))],
-        Prim::Rect { c: [5.0, 5.0], w: 8.0, h: 3.0, corner: 0.4 },
-    );
-    app.selected = vec![plate];
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-    f.text = "Atelier".into();
-    f.fill_percent = 85.0;
-    if let Some((at, height)) = fonts::fit_in_box(&f.text, &f.text_style, [1.0, 3.5], [9.0, 6.5], f.fill_percent) {
-        f.c = at;
-        f.text_height = height;
-    }
-    app.left = LeftForm::Draw(f);
-}
-
-pub(super) fn fonts(app: &mut App) {
-    font_list(app, String::new());
-}
-
-pub(super) fn fonts_symbols(app: &mut App) {
-    font_list(app, "Awesome".into());
-}
-
-/// Lines of text in several fonts, the text form open, and the font list open on the fonts whose name holds `filter`.
-fn font_list(app: &mut App, filter: String) {
-    app.new_file();
-    let started = crate::platform::Instant::now();
-    let installed = fonts::families();
-    eprintln!("{} font families found in {:?}", installed.len(), started.elapsed());
-    let system = ["Acens", "DejaVu Serif", "DejaVu Sans"]
-        .iter()
-        .find(|n| installed.iter().any(|f| f.name == **n))
-        .map_or(String::new(), |n| n.to_string());
-    let lines = [
-        (8.0, fonts::TextStyle::default(), "Burin"),
-        (5.5, fonts::TextStyle { font: "Single Line Sans".into(), ..Default::default() }, "Single line"),
-        (3.0, fonts::TextStyle { font: "Single Line Script".into(), italic: false, ..Default::default() }, "Script"),
-        (0.8, fonts::TextStyle { font: system.clone(), bold: true, ..Default::default() }, "Bois & Fer"),
-    ];
-    for (y, style, text) in lines {
-        let prim = Prim::Text { at: [1.0, y], height: 1.2, text: text.into(), style };
-        app.doc.add_vector(prim.paths(), prim);
-    }
-    let mut f = DrawForm::new(DrawKind::Text, &app.doc.job);
-    f.text = "Bois & Fer".into();
-    app.open_font_list = Some(filter);
-    f.text_style = fonts::TextStyle { font: system, bold: true, ..Default::default() };
-    app.left = LeftForm::Draw(f);
 }
 
 pub(super) fn trim_before(app: &mut App) {
@@ -363,30 +278,6 @@ fn picture_to_trace(app: &mut App) {
     }
 }
 
-pub(super) fn distort(app: &mut App) {
-    word_to_distort(app);
-}
-
-pub(super) fn distorted(app: &mut App) {
-    let word = word_to_distort(app);
-    app.apply_envelope(drawing::types::EnvelopeKind::BoundingBox);
-    let c = app.envelope.as_ref().unwrap().corners;
-    app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
-    app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
-    app.selected = vec![word];
-}
-
-/// A word selected, the distort form open. Returns the word's number.
-fn word_to_distort(app: &mut App) -> u64 {
-    app.new_file();
-    app.left = LeftForm::None;
-    let text = Prim::Text { at: [2.2, 4.0], height: 1.6, text: "Burin".into(), style: Default::default() };
-    let word = app.doc.add_vector(text.paths(), text);
-    app.selected = vec![word];
-    app.start_xform(app::Xform::Distort);
-    word
-}
-
 pub(super) fn grid(app: &mut App) {
     circle_on_grid(app);
     app.view3d = false;
@@ -404,37 +295,6 @@ fn circle_on_grid(app: &mut App) {
     samples::circle(app);
     app.selected.clear();
     app.view2d.grid = true;
-}
-
-pub(super) fn sketch(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    app.right_open = false;
-    // Sized for the job's units, so it shows at a readable size.
-    let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
-    let plate = app.doc.add_vector(
-        vec![geom::Path::closed(geom::rect([5.0 * k, 5.0 * k], 7.0 * k, 5.0 * k, 0.0))],
-        Prim::Rect { c: [5.0 * k, 5.0 * k], w: 7.0 * k, h: 5.0 * k, corner: 0.0 },
-    );
-    let (c, r) = ([5.0 * k, 5.0 * k], 1.0 * k);
-    let hole = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
-    app.doc.new_construction = true;
-    let axis = app.doc.add_vector(vec![geom::Path::open(vec![[5.0 * k, 1.5 * k], [5.0 * k, 8.5 * k]])], Prim::Free);
-    app.doc.new_construction = false;
-    let side = |seg| Elem::Seg { v: plate, path: 0, seg };
-    app.add_constraint(Kind::Fixed, vec![Elem::Node { v: plate, path: 0, node: 0 }]);
-    app.make_dimension(&[side(0)], DimMode::Smart);
-    app.make_dimension(&[side(1)], DimMode::Smart);
-    app.make_dimension(&[Elem::Round { v: hole }], DimMode::Smart);
-    app.add_constraint(Kind::Vertical, vec![Elem::Seg { v: axis, path: 0, seg: 0 }]);
-    app.add_constraint(Kind::PointOnLine, vec![Elem::Centre { v: hole }, Elem::Seg { v: axis, path: 0, seg: 0 }]);
-    app.dim.edit = None;
-    app.selected.clear();
-    app.start_constraint_form();
-    app.rules.open = std::env::var_os("BURIN_RULES").is_some();
-    if app.rules.open {
-        app.selected = vec![plate];
-    }
 }
 
 pub(super) fn similar(app: &mut App) {
@@ -540,36 +400,6 @@ pub(super) fn handles(app: &mut App) {
     app.handles_on = Some(vec![id]);
 }
 
-pub(super) fn dimension_handles(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    app.screen = app::Screen::Work;
-    app.doc.add_vector(
-        vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
-        Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.0 },
-    );
-    let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
-    (f.size, f.distance) = (0.35, 0.8);
-    app.add_dimension([2.0, 6.5], [6.0, 6.5], drawing::types::DimKind::Length, &f);
-}
-
-/// A text on an arch, slid along it, its settings open.
-pub(super) fn text_on_curve(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    app.screen = app::Screen::Work;
-    let arch = geom::Path::open(geom::circle([6.0, 4.0], 4.0).into_iter().filter(|p| p[1] >= 4.0).collect());
-    let curve = app.doc.add_vector(vec![arch], Prim::Free);
-    let prim = Prim::Text { at: [1.0, 1.0], height: 1.0, text: "Burin".into(), style: Default::default() };
-    let text = app.doc.add_vector(prim.paths(), prim);
-    app.selected = vec![text, curve];
-    app.start_xform(app::Xform::TextOnCurve);
-    if let LeftForm::Xform(f) = &mut app.left {
-        f.curve_share = Some(0.4);
-    }
-    app.apply_xform();
-}
-
 pub(super) fn rotate(app: &mut App) {
     app.load_sample();
     app.view3d = false;
@@ -630,79 +460,6 @@ pub(super) fn shape_handles(app: &mut App) {
         model3d::shaping::Shaping { curve: Some(model3d::shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
     app.model_dirty = true;
     app.cam = model::view3d::Camera { zoom: 1.0, ..model::view3d::Camera::look(-30.0, 60.0) };
-}
-
-pub(super) fn varshape(app: &mut App) {
-    app.new_file();
-    let _ = app.set_variables(vec![
-        formula::Variable { name: "len".into(), value: 200.0 },
-        formula::Variable { name: "margin".into(), value: 40.0 },
-    ]);
-    app.start_draw(app::DrawKind::Rect);
-    if let LeftForm::Draw(f) = &mut app.left {
-        f.anchor = app::Datum::BottomLeft;
-        f.formulas.insert("w".into(), "{len}".into());
-        f.formulas.insert("h".into(), "{len}/2".into());
-        f.formulas.insert("x".into(), "{margin}".into());
-        f.formulas.insert("y".into(), "{margin}".into());
-        (f.w, f.h) = (200.0, 100.0);
-        f.c = [140.0, 90.0];
-    }
-    app.apply_draw();
-    let _ = app.set_variables(vec![
-        formula::Variable { name: "len".into(), value: 300.0 },
-        formula::Variable { name: "margin".into(), value: 40.0 },
-    ]);
-    let id = app.doc.vectors[0].id;
-    app.selected = vec![id];
-    app.start_draw(app::DrawKind::Rect);
-}
-
-pub(super) fn varcopy(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    let _ = app.set_variables(vec![formula::Variable { name: "a".into(), value: 40.0 }]);
-    let mut f = app::DrawForm::new(app::DrawKind::Rect, &app.doc.job);
-    (f.w, f.h, f.c) = (40.0, 30.0, [80.0, 300.0]);
-    f.formulas.insert("w".into(), "{a}".into());
-    app.left = LeftForm::Draw(f);
-    app.apply_draw();
-    app.left = LeftForm::None;
-    let rect = app.doc.vectors[0].id;
-    let label = Prim::Text { at: [62.0, 270.0], height: 10.0, text: "##nom## {a}".into(), style: Default::default() };
-    let text = app.doc.add_vector(label.paths(), label);
-    app.selected = vec![rect, text];
-    // Grouped, as a frame and its text often are (the person's report, picture 28).
-    app.group_selected();
-    app.open_var_copy();
-    if let Some(f) = app.var_copy.as_mut() {
-        f.steps = vec![("a".into(), 10.0)];
-        f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
-        (f.cols, f.rows, f.dx, f.dy, f.use_offset) = (3, 2, 110.0, 80.0, true);
-    }
-    if let Some(f) = app.var_copy.clone() {
-        let _ = app.make_var_copies(&f);
-    }
-    app.var_copy = app.var_copy.take();
-    app.open_var_copy();
-    if let Some(f) = app.var_copy.as_mut() {
-        f.steps = vec![("a".into(), 10.0)];
-        f.data = "nom;prenom\nMartin;Anne\nDurand;Paul\nPetit;Lea\n".into();
-    }
-}
-
-pub(super) fn anglearc(app: &mut App) {
-    app.new_file();
-    app.left = LeftForm::None;
-    let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
-    let a = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 6.0 * k], [9.0 * k, 6.0 * k]])], Prim::Free);
-    let b = app.doc.add_vector(vec![geom::Path::open(vec![[3.0 * k, 1.0 * k], [3.0 * k, 6.0 * k]])], Prim::Free);
-    let c = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [13.0 * k, 7.0 * k]])], Prim::Free);
-    let d = app.doc.add_vector(vec![geom::Path::open(vec![[10.0 * k, 2.0 * k], [14.0 * k, 2.5 * k]])], Prim::Free);
-    let seg = |v| Elem::Seg { v, path: 0, seg: 0 };
-    app.add_constraint(Kind::Angle, vec![seg(a), seg(b)]);
-    app.add_constraint(Kind::Angle, vec![seg(c), seg(d)]);
-    app.selected.clear();
 }
 
 pub(super) fn sketchcard(app: &mut App) {
