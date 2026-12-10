@@ -1,0 +1,98 @@
+//! Changing a project's unit, converting every stored length.
+
+use super::{Doc, Prim, Units};
+
+use crate::arcs::Step;
+
+use crate::cam::toolpath::Move;
+
+use crate::geom::Path;
+
+use std::sync::Arc;
+
+impl Doc {
+    /// Changes the unit of the job, converting every stored length.
+    pub(in crate::ui) fn set_units(&mut self, units: Units) {
+        if units == self.job.units {
+            return;
+        }
+        let k = if units == Units::Mm { 25.4 } else { 1.0 / 25.4 };
+        for j in std::iter::once(&mut self.job).chain(self.sheet_jobs.iter_mut()) {
+            j.units = units;
+            j.width *= k;
+            j.height *= k;
+            j.thickness *= k;
+            j.spoil_board *= k;
+            j.offset = [j.offset[0] * k, j.offset[1] * k];
+            if let Some(p) = &mut j.picture {
+                p.wide *= k;
+            }
+        }
+        for g in &mut self.guides {
+            g.at *= k;
+            g.pivot *= k;
+        }
+        for b in &mut self.bitmaps {
+            b.at = [b.at[0] * k, b.at[1] * k];
+            b.width *= k;
+        }
+        let scale_paths = |paths: &mut Vec<Path>| {
+            for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                p[0] *= k;
+                p[1] *= k;
+            }
+        };
+        for v in &mut self.vectors {
+            scale_paths(&mut v.paths);
+            v.prim = Prim::Free;
+        }
+        for c in &mut self.components {
+            scale_paths(&mut c.paths);
+            c.height *= k;
+            c.base *= k;
+            if let Some(limit) = c.shaping.as_mut().and_then(|s| s.limit.as_mut()) {
+                *limit *= k;
+            }
+            if let Some(map) = &mut c.surface {
+                map.at = [map.at[0] * k, map.at[1] * k];
+                map.width *= k;
+            }
+        }
+        for clip in self.levels.iter_mut().filter_map(|l| l.clip.as_mut()) {
+            scale_paths(&mut clip.paths);
+        }
+        let metric = units == Units::Mm;
+        for tp in &mut self.toolpaths {
+            tp.op.change_units(k, metric);
+            tp.moves =
+                Arc::new(tp.moves.iter().map(|m| Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }).collect());
+            if tp.kept_moves.is_some() {
+                tp.kept_moves = Some(tp.moves.clone());
+            }
+            if let Some(steps) = &tp.kept_steps {
+                tp.kept_steps = Some(Arc::new(
+                    steps
+                        .iter()
+                        .map(|s| match s {
+                            Step::Straight(m) => {
+                                Step::Straight(Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join })
+                            }
+                            Step::Arc { end, centre, counter_clockwise } => Step::Arc {
+                                end: [end[0] * k, end[1] * k, end[2] * k],
+                                centre: [centre[0] * k, centre[1] * k],
+                                counter_clockwise: *counter_clockwise,
+                            },
+                        })
+                        .collect(),
+                ));
+            }
+        }
+        let (m, home) = (self.machine, self.machine.home());
+        self.machine = m
+            .with_safe_z(m.safe_z() * k)
+            .with_plunge_gap(m.plunge_gap() * k)
+            .with_gap_above(m.gap_above() * k)
+            .with_gap_below(m.gap_below().map(|g| g * k))
+            .with_home([home[0] * k, home[1] * k, home[2] * k]);
+    }
+}
