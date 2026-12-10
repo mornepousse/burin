@@ -75,48 +75,12 @@ pub(super) fn restpocket(app: &mut App) {
 pub(super) fn pocketchain(app: &mut App) {
     app.new_file();
     app.left = LeftForm::None;
-    let shape = geom::Path::closed(vec![
-        [2.0, 2.0],
-        [7.0, 2.0],
-        [7.0, 6.0],
-        [6.0, 6.0],
-        [6.0, 8.5],
-        [5.5, 8.5],
-        [5.5, 6.0],
-        [3.6, 6.0],
-        [3.6, 8.5],
-        [3.4, 8.5],
-        [3.4, 6.0],
-        [2.0, 6.0],
-    ]);
+    let shape = room_with_two_slots();
     app.doc.add_vector(vec![shape.clone()], Prim::Free);
     let machine = app.doc.machine_on_job();
     let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
-    let mut small = cam::toolpath::default_tools()
-        .into_iter()
-        .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
-        .expect("an end mill in inches");
-    small.dia = 0.125;
-    small.name = "End Mill (1/8 inch)".into();
-    let (mut big, mut mid) = (small.clone(), small.clone());
-    (big.dia, big.name, mid.dia, mid.name) = (1.0, "End Mill (1 inch)".into(), 0.375, "End Mill (3/8 inch)".into());
-    let mut own = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
-    own.clearance_tool = Some(big.clone());
-    own.more_clearance = vec![mid.clone()];
-    let chain = own.clearing_chain();
-    let mut ops: Vec<cam::toolpath::Op> = chain
-        .iter()
-        .enumerate()
-        .map(|(k, t)| {
-            let mut o = own.clone();
-            (o.clearance_tool, o.more_clearance, o.tool, o.name) =
-                (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
-            if k > 0 {
-                (o.rest_only, o.clearance_tool) = (true, Some(chain[k - 1].clone()));
-            }
-            o
-        })
-        .collect();
+    let mut own = pocket_with_two_clearing_tools(shape);
+    let mut ops = clearing_steps(&own);
     own.rest_only = true;
     ops.push(own.clone());
     let made: Vec<(cam::toolpath::Op, std::sync::Arc<Vec<cam::toolpath::Move>>)> = ops
@@ -134,6 +98,60 @@ pub(super) fn pocketchain(app: &mut App) {
     app.cam = model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
     app.show_advanced = true;
     app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
+}
+
+/// A room with a wide slot and a narrow one going up from it.
+fn room_with_two_slots() -> geom::Path {
+    geom::Path::closed(vec![
+        [2.0, 2.0],
+        [7.0, 2.0],
+        [7.0, 6.0],
+        [6.0, 6.0],
+        [6.0, 8.5],
+        [5.5, 8.5],
+        [5.5, 6.0],
+        [3.6, 6.0],
+        [3.6, 8.5],
+        [3.4, 8.5],
+        [3.4, 6.0],
+        [2.0, 6.0],
+    ])
+}
+
+/// A pocket of this shape cut with a 1/8 inch end mill, cleared first by a 1 inch one, then a
+/// 3/8 inch one.
+fn pocket_with_two_clearing_tools(shape: geom::Path) -> cam::toolpath::Op {
+    let mut small = cam::toolpath::default_tools()
+        .into_iter()
+        .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
+        .expect("an end mill in inches");
+    small.dia = 0.125;
+    small.name = "End Mill (1/8 inch)".into();
+    let (mut big, mut mid) = (small.clone(), small.clone());
+    (big.dia, big.name, mid.dia, mid.name) = (1.0, "End Mill (1 inch)".into(), 0.375, "End Mill (3/8 inch)".into());
+    let mut own = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+    own.clearance_tool = Some(big.clone());
+    own.more_clearance = vec![mid.clone()];
+    own
+}
+
+/// One toolpath for each clearing tool of this pocket, each after the first cutting only what
+/// the one before left.
+fn clearing_steps(own: &cam::toolpath::Op) -> Vec<cam::toolpath::Op> {
+    let chain = own.clearing_chain();
+    chain
+        .iter()
+        .enumerate()
+        .map(|(k, t)| {
+            let mut o = own.clone();
+            (o.clearance_tool, o.more_clearance, o.tool, o.name) =
+                (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
+            if k > 0 {
+                (o.rest_only, o.clearance_tool) = (true, Some(chain[k - 1].clone()));
+            }
+            o
+        })
+        .collect()
 }
 
 pub(super) fn profile(app: &mut App) {
