@@ -274,6 +274,13 @@ enum PathLook {
     Plain,
 }
 
+/// Where the pointer is in this frame, shared by the steps of `handle_pointer`.
+struct PointerNow {
+    hover: Option<Pos2>,
+    pointer: Option<Pos2>,
+    press: Option<Pos2>,
+}
+
 impl App {
     pub fn to_screen(&self, p: P) -> Pos2 {
         if let Some(lens) = &self.view2d.lens {
@@ -756,12 +763,78 @@ impl App {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
         self.view2d.cursor = hover.map(|p| self.to_world(p));
+        self.zoom_with_wheel(hover, scroll);
+        if self.pan_with_drag(response) {
+            return;
+        }
+        if self.tool == Tool2::Pan {
+            return;
+        }
+        // A drag is only recognised after some movement, so its start is where the button went down.
+        let press = response.drag_started_by(egui::PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
+        let pointer = response.interact_pointer_pos().or(hover);
+        let now = PointerNow { hover, pointer, press };
+
+        if matches!(self.view2d.drag, Drag::Guide(_)) {
+            return;
+        }
+        if self.tp_list.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
+            self.place_tabs(response, press, pointer);
+            return;
+        }
+        if self.open_guide_on_double_click(response, &now) {
+            return;
+        }
+        if self.drag_dimension(response, pointer, press)
+            || self.drag_curve_text(response, pointer, press)
+            || self.drag_picture(response, pointer, press)
+        {
+            return;
+        }
+        if self.pick_up_guide(&now) {
+            return;
+        }
+        if self.handle_dimension_label(response, &now) {
+            return;
+        }
+        // Line tools add a point per click and finish on a double click.
+        if matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve)) {
+            self.handle_line_tool(ui, response, &now);
+            return;
+        }
+        if self.handle_xform_tool(ui, response, &now) {
+            return;
+        }
+        if self.drag_corners(response, pointer, press) {
+            return;
+        }
+        if matches!(&self.left, LeftForm::Draw(_)) {
+            self.handle_draw(response, pointer, press, modifiers.shift);
+            return;
+        }
+        if self.click_other_sheet(response, &now) {
+            return;
+        }
+        match self.tool {
+            Tool2::Measure => self.handle_measure(response, pointer, press),
+            Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
+            Tool2::ZoomBox => self.handle_zoom_box(response, pointer, press, rect),
+            Tool2::Nodes => self.handle_nodes(response, pointer, press),
+            Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
+        }
+    }
+
+    fn zoom_with_wheel(&mut self, hover: Option<Pos2>, scroll: f32) {
         if let Some(p) = hover {
             if scroll != 0.0 && self.view2d.lens.is_none() {
                 self.zoom_about(p, (scroll * 0.002).exp());
                 self.view2d.auto_fit = false;
             }
         }
+    }
+
+    /// The middle or right button (or the Pan tool's left one) drags the view. True when it did.
+    fn pan_with_drag(&mut self, response: &egui::Response) -> bool {
         if response.dragged_by(egui::PointerButton::Middle)
             || response.dragged_by(egui::PointerButton::Secondary)
             || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
@@ -770,48 +843,39 @@ impl App {
                 self.view2d.origin += response.drag_delta();
                 self.view2d.auto_fit = false;
             }
-            return;
+            return true;
         }
-        if self.tool == Tool2::Pan {
-            return;
-        }
-        // A drag is only recognised after some movement, so its start is where the button went down.
-        let press = response.drag_started_by(egui::PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
+        false
+    }
 
-        let pointer = response.interact_pointer_pos().or(hover);
-        if matches!(self.view2d.drag, Drag::Guide(_)) {
-            return;
-        }
-        if self.tp_list.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
-            self.place_tabs(response, press, pointer);
-            return;
-        }
-        // A double click on a guide opens its window, unless a tool or a shape comes first.
+    /// A double click on a guide opens its window, unless a tool or a shape comes first.
+    fn open_guide_on_double_click(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if response.double_clicked() && matches!(self.left, LeftForm::None) && self.tool == Tool2::Select {
-            if let Some(i) = pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.any_guide_at(p)) {
+            if let Some(i) = now.pointer.filter(|p| self.pick(*p).is_none()).and_then(|p| self.any_guide_at(p)) {
                 self.open_guide(i);
-                return;
+                return true;
             }
         }
-        if self.drag_dimension(response, pointer, press)
-            || self.drag_curve_text(response, pointer, press)
-            || self.drag_picture(response, pointer, press)
-        {
-            return;
-        }
-        // An existing guide can be picked up, unless a tool or a shape comes first.
-        if let Some(p) = press {
+        false
+    }
+
+    /// An existing guide can be picked up, unless a tool or a shape comes first.
+    fn pick_up_guide(&mut self, now: &PointerNow) -> bool {
+        if let Some(p) = now.press {
             let free = matches!(self.left, LeftForm::None) && self.tool == Tool2::Select && self.pick(p).is_none();
             if let Some(i) = self.guide_at(p).filter(|_| free) {
                 self.checkpoint();
                 self.view2d.drag = Drag::Guide(i);
-                return;
+                return true;
             }
         }
+        false
+    }
 
-        // Dimension labels: drag to place, double click to change the value.
+    /// Dimension labels: drag to place, click to change the value.
+    fn handle_dimension_label(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if let Drag::DimLabel { index, last } = self.view2d.drag {
-            if let Some(p) = pointer {
+            if let Some(p) = now.pointer {
                 let d = (p - last) / self.view2d.scale;
                 if let Some(c) = self.doc.constraints.get_mut(index) {
                     c.place[0] += d.x as f64;
@@ -822,212 +886,224 @@ impl App {
             if response.drag_stopped() {
                 self.view2d.drag = Drag::None;
             }
-            return;
+            return true;
         }
         let trimming = matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Trim);
-        if let Some(i) = press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
+        if let Some(i) = now.press.filter(|_| !trimming).and_then(|p| self.dim_at(p)) {
             // `i` was found from the press, so there is one.
-            self.view2d.drag = Drag::DimLabel { index: i, last: press.unwrap() };
-            return;
+            self.view2d.drag = Drag::DimLabel { index: i, last: now.press.unwrap() };
+            return true;
         }
         // A click on a dimension opens its value to change it.
         if (response.clicked() || response.double_clicked()) && !trimming {
-            if let Some(i) = pointer.and_then(|p| self.dim_at(p)) {
+            if let Some(i) = now.pointer.and_then(|p| self.dim_at(p)) {
                 self.open_dimension(i);
-                return;
+                return true;
             }
         }
+        false
+    }
 
-        // Line tools add a point per click and finish on a double click.
-        let line_tool = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
-        if line_tool {
-            if response.secondary_clicked() {
-                self.finish_line(false);
-                self.left = LeftForm::None;
-                return;
-            }
-            if ui.input(|i| i.key_pressed(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input() {
-                self.finish_line(false);
-                return;
-            }
-            let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
-            if self.pull_line_point(press, pointer, let_go) {
-                return;
-            }
-            if response.double_clicked() {
-                self.finish_line(false);
-            } else if response.clicked() {
-                if let Some(p) = pointer {
-                    let last = match &self.left {
-                        LeftForm::Draw(f) => f.points.last().copied(),
-                        _ => None,
-                    };
-                    let world = self.line_point(self.to_world(p), last).0;
-                    let first = match &self.left {
-                        LeftForm::Draw(f) => f.points.first().copied(),
-                        _ => None,
-                    };
-                    let count = match &self.left {
-                        LeftForm::Draw(f) => f.points.len(),
-                        _ => 0,
-                    };
-                    let closes = first.is_some_and(|f| count >= 3 && (self.to_screen(f) - p).length() < 8.0);
-                    if closes {
-                        self.finish_line(true);
-                    } else {
-                        self.add_line_point(world);
-                    }
+    /// Polyline and curve tools: a point per click, a double click or Enter-like key finishes.
+    fn handle_line_tool(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) {
+        let (press, pointer) = (now.press, now.pointer);
+        if response.secondary_clicked() {
+            self.finish_line(false);
+            self.left = LeftForm::None;
+            return;
+        }
+        if ui.input(|i| i.key_pressed(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input() {
+            self.finish_line(false);
+            return;
+        }
+        let let_go = response.drag_stopped() || !ui.input(|i| i.pointer.primary_down());
+        if self.pull_line_point(press, pointer, let_go) {
+            return;
+        }
+        if response.double_clicked() {
+            self.finish_line(false);
+        } else if response.clicked() {
+            if let Some(p) = pointer {
+                let last = match &self.left {
+                    LeftForm::Draw(f) => f.points.last().copied(),
+                    _ => None,
+                };
+                let world = self.line_point(self.to_world(p), last).0;
+                let first = match &self.left {
+                    LeftForm::Draw(f) => f.points.first().copied(),
+                    _ => None,
+                };
+                let count = match &self.left {
+                    LeftForm::Draw(f) => f.points.len(),
+                    _ => 0,
+                };
+                let closes = first.is_some_and(|f| count >= 3 && (self.to_screen(f) - p).length() < 8.0);
+                if closes {
+                    self.finish_line(true);
+                } else {
+                    self.add_line_point(world);
                 }
+            }
+        }
+    }
+
+    /// The transform forms that work on the drawing area (fillet, trim, distort, rules, dimension).
+    /// True when one of them took the pointer.
+    fn handle_xform_tool(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow) -> bool {
+        let LeftForm::Xform(f) = &self.left else { return false };
+        let f = f.clone();
+        let reach = (8.0 / self.view2d.scale) as f64;
+        match f.kind {
+            Xform::Fillet => {
+                self.handle_fillet(response, now, &f, reach);
+                true
+            }
+            Xform::Trim => {
+                self.handle_trim(ui, response, now, reach);
+                true
+            }
+            Xform::Distort if self.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
+                self.handle_distort(response, now);
+                true
+            }
+            Xform::Constraints => {
+                self.handle_rules(response, now, &f, reach);
+                true
+            }
+            Xform::Dimension => {
+                self.handle_dimension_tool(response, now, &f);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn handle_fillet(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm, reach: f64) {
+        if response.clicked() {
+            if let Some(p) = now.pointer {
+                let at = self.to_world(p);
+                // A corner rounded before: put back as it was, or rounded the new way.
+                if !self.refillet_at(at, reach, f.distance, f.fillet) {
+                    self.fillet_at(at, reach, f.distance, f.fillet);
+                }
+            }
+        }
+    }
+
+    fn handle_trim(&mut self, ui: &egui::Ui, response: &egui::Response, now: &PointerNow, reach: f64) {
+        let (down, shift) = ui.input(|i| (i.pointer.primary_down(), i.modifiers.shift));
+        if down && (self.trim_stroke.is_some() || response.is_pointer_button_down_on()) {
+            if let Some(p) = now.pointer {
+                self.continue_trim_stroke(p, shift);
+            }
+        } else if self.trim_stroke.is_some() {
+            self.finish_trim_stroke();
+        } else if response.clicked() {
+            // Pressed and released within one frame.
+            if let Some(p) = now.pointer {
+                let at = self.to_world(p);
+                self.trim_at(at, reach, shift);
+            }
+        }
+    }
+
+    fn handle_distort(&mut self, response: &egui::Response, now: &PointerNow) {
+        if let Some(p) = now.press {
+            let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
+            let hit = (0..4).find(|i| (self.to_screen(corners[*i]) - p).length() < 10.0);
+            if let Some(i) = hit {
+                self.view2d.drag = Drag::Envelope(i);
+            }
+        }
+        if let (Drag::Envelope(i), Some(p)) = (&self.view2d.drag, now.pointer) {
+            let (i, to) = (*i, self.snapped(self.to_world(p)));
+            self.move_envelope_corner(i, to);
+        }
+        if response.drag_stopped() {
+            self.view2d.drag = Drag::None;
+        }
+    }
+
+    fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm, reach: f64) {
+        use crate::constraints::Want;
+        let (hover, press, pointer) = (now.hover, now.press, now.pointer);
+        let want = match (f.smart, f.constraint) {
+            (false, Some(kind)) => kind.want(&self.rules.picks),
+            _ => Some(Want::Any),
+        };
+        self.rules.hover_elem = match (want, hover) {
+            (Some(w), Some(p)) => self.pick_element(self.to_world(p), reach, w),
+            _ => None,
+        };
+        // The rules' badges answer to the pointer first.
+        let chip_at = |app: &App, at: Pos2| app.rule_chips().into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
+        if self.rules.shown {
+            if let Some(i) = hover.and_then(|p| chip_at(self, p)) {
+                self.rules.hover = Some(i);
+                self.rules.hover_elem = None;
+            }
+        }
+        // Drag anything to see how the rules let it move.
+        if let Some(p) = press {
+            let at = self.to_world(p);
+            if let Some(e) = self.pick_element(at, reach, Want::Any) {
+                self.rules.selected = None;
+                self.begin_sketch_drag(e, self.snapped(at));
+            }
+        }
+        if let (Drag::Sketch { elem, last }, Some(p)) = (self.view2d.drag.clone(), pointer) {
+            let to = self.snapped(self.to_world(p));
+            if to != last {
+                self.sketch_drag(elem, last, to);
+                self.view2d.drag = Drag::Sketch { elem, last: to };
+            }
+            if response.drag_stopped() {
+                self.end_sketch_drag();
             }
             return;
         }
-
-        if let LeftForm::Xform(f) = &self.left {
-            let f = f.clone();
-            let reach = (8.0 / self.view2d.scale) as f64;
-            match f.kind {
-                Xform::Fillet => {
-                    if response.clicked() {
-                        if let Some(p) = pointer {
-                            let at = self.to_world(p);
-                            // A corner rounded before: put back as it was, or rounded the new way.
-                            if !self.refillet_at(at, reach, f.distance, f.fillet) {
-                                self.fillet_at(at, reach, f.distance, f.fillet);
-                            }
-                        }
-                    }
+        if response.clicked() {
+            if let Some(p) = pointer.filter(|p| self.dim_at(*p).is_none()) {
+                if let Some(i) = chip_at(self, p).filter(|_| self.rules.shown) {
+                    self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
                     return;
                 }
-                Xform::Trim => {
-                    let (down, shift) = ui.input(|i| (i.pointer.primary_down(), i.modifiers.shift));
-                    if down && (self.trim_stroke.is_some() || response.is_pointer_button_down_on()) {
-                        if let Some(p) = pointer {
-                            self.continue_trim_stroke(p, shift);
-                        }
-                    } else if self.trim_stroke.is_some() {
-                        self.finish_trim_stroke();
-                    } else if response.clicked() {
-                        // Pressed and released within one frame.
-                        if let Some(p) = pointer {
-                            let at = self.to_world(p);
-                            self.trim_at(at, reach, shift);
-                        }
-                    }
-                    return;
-                }
-                Xform::Distort if self.envelope.as_ref().is_some_and(|e| e.has_handles()) => {
-                    if let Some(p) = press {
-                        let Some(corners) = self.envelope.as_ref().map(|e| e.corners) else { return };
-                        let hit = (0..4).find(|i| (self.to_screen(corners[*i]) - p).length() < 10.0);
-                        if let Some(i) = hit {
-                            self.view2d.drag = Drag::Envelope(i);
-                        }
-                    }
-                    if let (Drag::Envelope(i), Some(p)) = (&self.view2d.drag, pointer) {
-                        let (i, to) = (*i, self.snapped(self.to_world(p)));
-                        self.move_envelope_corner(i, to);
-                    }
-                    if response.drag_stopped() {
-                        self.view2d.drag = Drag::None;
-                    }
-                    return;
-                }
-                Xform::Constraints => {
-                    use crate::constraints::Want;
-                    let want = match (f.smart, f.constraint) {
-                        (false, Some(kind)) => kind.want(&self.rules.picks),
-                        _ => Some(Want::Any),
-                    };
-                    self.rules.hover_elem = match (want, hover) {
-                        (Some(w), Some(p)) => self.pick_element(self.to_world(p), reach, w),
-                        _ => None,
-                    };
-                    // The rules' badges answer to the pointer first.
-                    let chip_at = |app: &App, at: Pos2| app.rule_chips().into_iter().find(|(_, r)| r.contains(at)).map(|(i, _)| i);
-                    if self.rules.shown {
-                        if let Some(i) = hover.and_then(|p| chip_at(self, p)) {
-                            self.rules.hover = Some(i);
-                            self.rules.hover_elem = None;
-                        }
-                    }
-                    // Drag anything to see how the rules let it move.
-                    if let Some(p) = press {
-                        let at = self.to_world(p);
-                        if let Some(e) = self.pick_element(at, reach, Want::Any) {
-                            self.rules.selected = None;
-                            self.begin_sketch_drag(e, self.snapped(at));
-                        }
-                    }
-                    if let (Drag::Sketch { elem, last }, Some(p)) = (self.view2d.drag.clone(), pointer) {
-                        let now = self.snapped(self.to_world(p));
-                        if now != last {
-                            self.sketch_drag(elem, last, now);
-                            self.view2d.drag = Drag::Sketch { elem, last: now };
-                        }
-                        if response.drag_stopped() {
-                            self.end_sketch_drag();
-                        }
-                        return;
-                    }
-                    if response.clicked() {
-                        if let Some(p) = pointer.filter(|p| self.dim_at(*p).is_none()) {
-                            if let Some(i) = chip_at(self, p).filter(|_| self.rules.shown) {
-                                self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
-                                return;
-                            }
-                            self.rules.selected = None;
-                            self.rules.note = None;
-                            let at = self.to_world(p);
-                            self.sketch_click(&f, at, reach);
-                        }
-                    }
-                    return;
-                }
-                Xform::Dimension => {
-                    if let Some(p) = press {
-                        self.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
-                    }
-                    if response.drag_stopped() {
-                        if let (Drag::Measure { start }, Some(p)) = (self.view2d.drag.clone(), pointer) {
-                            let end = self.snapped(self.to_world(p));
-                            self.add_dimension(start, end, f.dim, &f);
-                        }
-                        self.view2d.drag = Drag::None;
-                    }
-                    return;
-                }
-                _ => {}
+                self.rules.selected = None;
+                self.rules.note = None;
+                let at = self.to_world(p);
+                self.sketch_click(f, at, reach);
             }
         }
-        if self.drag_corners(response, pointer, press) {
-            return;
-        }
-        let is_draw = matches!(&self.left, LeftForm::Draw(_));
-        if is_draw {
-            self.handle_draw(response, pointer, press, modifiers.shift);
-            return;
-        }
+    }
 
-        // A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
+    fn handle_dimension_tool(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm) {
+        if let Some(p) = now.press {
+            self.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
+        }
+        if response.drag_stopped() {
+            if let (Drag::Measure { start }, Some(p)) = (self.view2d.drag.clone(), now.pointer) {
+                let end = self.snapped(self.to_world(p));
+                self.add_dimension(start, end, f.dim, f);
+            }
+            self.view2d.drag = Drag::None;
+        }
+    }
+
+    /// A click on a greyed sheet works on that sheet; the pointer shows it can be clicked.
+    fn click_other_sheet(&mut self, response: &egui::Response, now: &PointerNow) -> bool {
         if self.tool == Tool2::Select {
-            if let Some(k) = pointer.and_then(|p| self.sheet_at(p)) {
-                if self.pick(pointer.unwrap_or_default()).is_none() {
+            if let Some(k) = now.pointer.and_then(|p| self.sheet_at(p)) {
+                if self.pick(now.pointer.unwrap_or_default()).is_none() {
                     response.ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
                     if response.clicked() {
                         self.show_sheet(k);
                         self.status = tf!("Working on sheet {}.", k + 1);
-                        return;
+                        return true;
                     }
                 }
             }
         }
-        match self.tool {
-            Tool2::Measure => self.handle_measure(response, pointer, press),
-            Tool2::Pencil => self.handle_pencil(response, pointer, modifiers.alt),
-            Tool2::ZoomBox => self.handle_zoom_box(response, pointer, press, rect),
-            Tool2::Nodes => self.handle_nodes(response, pointer, press),
-            Tool2::Select | Tool2::Pan => self.handle_select(response, pointer, press, modifiers.shift),
-        }
+        false
     }
 
     fn handle_draw(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
