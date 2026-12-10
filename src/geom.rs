@@ -343,6 +343,26 @@ pub fn tab_direction(path: &Path, spot: P) -> Option<(f64, [f64; 2])> {
         .min_by(|a, b| a.0.total_cmp(&b.0))
 }
 
+/// Where segment a-b is crossed by segment c-d, as a share of the way along a-b.
+pub fn segment_cross(a: P, b: P, c: P, d: P) -> Option<f64> {
+    let (rx, ry) = (b[0] - a[0], b[1] - a[1]);
+    let (sx, sy) = (d[0] - c[0], d[1] - c[1]);
+    let denom = rx * sy - ry * sx;
+    if denom.abs() < NIL {
+        return None;
+    }
+    let t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denom;
+    let u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / denom;
+    // A line that only touches another (a T, an end on a line) counts, within a hair.
+    const HAIR: f64 = 1e-9;
+    ((-HAIR..=1.0 + HAIR).contains(&t) && (-HAIR..=1.0 + HAIR).contains(&u)).then_some(t.clamp(0.0, 1.0))
+}
+
+/// The point a share `t` of the way from `a` to `b`.
+pub fn lerp(a: P, b: P, t: f64) -> P {
+    [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+}
+
 /// A regular grid of signed distances: positive inside the shape, negative outside.
 #[derive(Clone, Debug)]
 pub struct Field {

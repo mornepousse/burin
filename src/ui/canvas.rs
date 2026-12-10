@@ -399,7 +399,7 @@ impl App {
         for v in self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)) {
             for path in &v.paths {
                 for (a, b) in path.segments() {
-                    if let Some(t) = crate::edit::segment_cross(from, to, a, b) {
+                    if let Some(t) = geom::segment_cross(from, to, a, b) {
                         crossed.push((t, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t]));
                     }
                 }

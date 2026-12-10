@@ -9,6 +9,7 @@ pub mod base64;
 pub mod bezier;
 #[path = "model3d/clip3d.rs"]
 pub mod clip3d;
+pub mod corners;
 #[path = "model3d/crv3d.rs"]
 pub mod crv3d;
 pub mod curvetext;
