@@ -976,6 +976,7 @@ fn arc_fit_path(path: &Path) -> Option<(P, f64)> {
         members: Vec::new(),
         dimension: None,
         on_curve: None,
+        turn: 0.0,
         piece: None,
         face: 0,
         sheet: 0,

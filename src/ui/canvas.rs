@@ -3,6 +3,7 @@
 use crate::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
 use crate::geom::{self, Path, P};
 use crate::theme;
+use crate::turnedbox::{spun, TurnedBox};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
 pub const MAGENTA: Color32 = crate::theme::PICK;
@@ -33,11 +34,15 @@ pub enum Drag {
         start: P,
         corner: bool,
         out: Vec2,
+        /// How far the box it's a handle of is turned: the three places are as if it wasn't.
+        angle: f64,
         orig: Vec<(u64, Vec<Path>)>,
     },
     Rotate {
         centre: P,
         start: P,
+        /// How far it has been turned yet, in degrees.
+        so_far: f64,
         orig: Vec<(u64, Vec<Path>)>,
     },
     RotateCentre,
@@ -548,17 +553,23 @@ impl App {
     /// The handles for resizing, each with the point that stays put: the corners, then the middles
     /// of the sides. Only once a click on the selection has asked for them.
     pub(crate) fn handle_rects(&self) -> Vec<(Pos2, P)> {
-        self.handle_points().into_iter().enumerate().map(|(i, (corner, anchor))| (self.to_screen(corner) + HANDLE_OUT[i], anchor)).collect()
+        self.handle_points().into_iter().map(|h| (self.to_screen(h.place) + h.out, h.anchor)).collect()
     }
 
-    /// The same handles in the drawing's own units: each one's place and the point that stays put.
-    pub(crate) fn handle_points(&self) -> Vec<(P, P)> {
+    /// The box the handles are on: turned, when the chosen shapes are.
+    fn handle_box(&self) -> Option<TurnedBox> {
         if self.handles_on.as_deref() != Some(self.selected.as_slice()) {
-            return Vec::new();
+            return None;
         }
-        let Some((lo, hi)) = self.selected_bbox() else { return Vec::new() };
-        let (mx, my) = ((lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0);
-        [
+        self.turned_box()
+    }
+
+    /// The same handles in the drawing's own units.
+    fn handle_points(&self) -> Vec<BoxHandle> {
+        let Some(b) = self.handle_box() else { return Vec::new() };
+        let (lo, hi) = (b.lo, b.hi);
+        let [mx, my] = b.middle();
+        let ends = [
             ([lo[0], lo[1]], [hi[0], hi[1]]),
             ([hi[0], lo[1]], [lo[0], hi[1]]),
             ([hi[0], hi[1]], [lo[0], lo[1]]),
@@ -567,8 +578,14 @@ impl App {
             ([hi[0], my], [lo[0], my]),
             ([mx, hi[1]], [mx, lo[1]]),
             ([lo[0], my], [hi[0], my]),
-        ]
-        .into()
+        ];
+        let seen = |(i, (start, anchor)): (usize, (P, P))| BoxHandle {
+            start,
+            anchor,
+            place: b.to_sheet(start),
+            out: spun_out(HANDLE_OUT[i], b.angle),
+        };
+        ends.into_iter().enumerate().map(seen).collect()
     }
 
     /// With one text chosen, the gap between its letters or lines under the pointer.
@@ -605,20 +622,10 @@ impl App {
 
     /// The handles for turning, a little beyond the corners.
     pub(crate) fn rotate_handles(&self) -> Vec<Pos2> {
-        if self.handles_on.as_deref() != Some(self.selected.as_slice()) {
-            return Vec::new();
-        }
-        let Some((lo, hi)) = self.selected_bbox() else { return Vec::new() };
+        let Some(b) = self.handle_box() else { return Vec::new() };
         let beyond = 17.0;
-        [
-            ([lo[0], lo[1]], vec2(-beyond, beyond)),
-            ([hi[0], lo[1]], vec2(beyond, beyond)),
-            ([hi[0], hi[1]], vec2(beyond, -beyond)),
-            ([lo[0], hi[1]], vec2(-beyond, -beyond)),
-        ]
-        .into_iter()
-        .map(|(corner, away)| self.to_screen(corner) + away)
-        .collect()
+        let aways = [vec2(-beyond, beyond), vec2(beyond, beyond), vec2(beyond, -beyond), vec2(-beyond, -beyond)];
+        b.corners().into_iter().zip(aways).map(|(corner, away)| self.to_screen(corner) + spun_out(away, b.angle)).collect()
     }
 
     /// What the selection turns about: the middle of what moves with it, unless it has been moved.
@@ -1365,11 +1372,11 @@ impl App {
     fn handle_select(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>, shift: bool) {
         if let Some(p) = response.hover_pos() {
             use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
-            // The sheet's Y goes up: its first corner is bottom left on the screen.
-            let icons =
-                [ResizeNeSw, ResizeNwSe, ResizeNeSw, ResizeNwSe, ResizeVertical, ResizeHorizontal, ResizeVertical, ResizeHorizontal];
-            if let Some(i) = self.handle_rects().iter().position(|(h, _)| (*h - p).length() < 7.0) {
-                response.ctx.set_cursor_icon(icons[i]);
+            // By the way the handle goes: across, up to the right, up, up to the left.
+            let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
+            if let Some(h) = self.handle_points().iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
+                let way = (-h.out.y).atan2(h.out.x).to_degrees().rem_euclid(180.0);
+                response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
             } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
                 response.ctx.set_cursor_icon(egui::CursorIcon::Alias);
             } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
@@ -1441,22 +1448,18 @@ impl App {
         if let Some(p) = press {
             // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
             // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-            let handle = self
-                .handle_points()
-                .into_iter()
-                .enumerate()
-                .find(|(i, (corner, _))| (self.to_screen(*corner) + HANDLE_OUT[*i] - p).length() < 7.0);
-            if let Some((index, (start, anchor))) = handle {
+            let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
+            if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
                 self.checkpoint();
                 let orig = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
-                let middle = self.selected_bbox().map_or(anchor, |(lo, hi)| [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
+                let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
                 // The first four handles are the corners.
-                self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out: HANDLE_OUT[index], orig };
+                self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
             } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
                 self.checkpoint();
                 let moving = self.moving_ids();
                 let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
-                self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
+                self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), so_far: 0.0, orig };
             } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
                 self.view2d.drag = Drag::RotateCentre;
             } else {
@@ -1504,31 +1507,24 @@ impl App {
                 self.translate_selected(delta[0] - applied[0], delta[1] - applied[1]);
                 self.view2d.drag = Drag::Move { last: [start[0] + delta[0], start[1] + delta[1]], start };
             }
-            Drag::Scale { anchor, middle, start, corner, out, orig } => {
+            Drag::Scale { anchor, middle, start, corner, out, angle, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 // With Shift it grows from its middle.
                 let anchor = if shift { middle } else { anchor };
-                let now = self.snapped(self.to_world(p - out));
+                let now = spun(self.snapped(self.to_world(p - out)), -angle);
                 let now = if corner && !alt { keep_proportions(start, now, anchor) } else { now };
                 // Each way stretches by how far the handle has gone from what stays put; a handle level with it
                 // (exactly: both are the drawing's own numbers) leaves that way alone.
                 let ratio = |n: f64, s: f64, a: f64| if s == a { 1.0 } else { (n - a) / (s - a) };
                 let (sx, sy) = (ratio(now[0], start[0], anchor[0]), ratio(now[1], start[1], anchor[1]));
-                for (id, paths) in &orig {
-                    if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
-                        v.paths = paths.clone();
-                        for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
-                            *q = [anchor[0] + (q[0] - anchor[0]) * sx, anchor[1] + (q[1] - anchor[1]) * sy];
-                        }
-                        v.prim = Prim::Free;
-                    }
-                }
+                self.stretch_from(&orig, anchor, [sx, sy], angle);
             }
-            Drag::Rotate { centre, start, orig } => {
+            Drag::Rotate { centre, start, so_far, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 let now = self.to_world(p);
                 let degrees = turned_degrees(centre, start, now, alt);
-                self.turn_from(&orig, centre, degrees);
+                self.turn_from(&orig, centre, degrees, so_far);
+                self.view2d.drag = Drag::Rotate { centre, start, so_far: degrees, orig };
                 self.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
@@ -1738,6 +1734,12 @@ impl App {
         self.paint_curve_text_handle(painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
+            // A turned box is drawn, as its handles alone don't tell how far it's turned.
+            if let Some(b) = self.handle_box().filter(TurnedBox::is_turned) {
+                let mut edge = b.corners().map(|c| self.to_screen(c)).to_vec();
+                edge.push(edge[0]);
+                painter.extend(Shape::dashed_line(&edge, Stroke::new(1.0, theme::PICK.gamma_multiply(0.6)), 3.0, 4.0));
+            }
             for (h, _) in self.handle_rects() {
                 let r = Rect::from_center_size(h, vec2(8.0, 8.0));
                 painter.rect_filled(r, 0.0, Color32::WHITE);
@@ -2415,7 +2417,7 @@ pub(crate) fn typed_numbers(text: &str) -> Option<Vec<f64>> {
 
 impl App {
     /// Puts the shapes back as they were, then turns them about `centre`.
-    pub(crate) fn turn_from(&mut self, orig: &[(u64, Vec<Path>)], centre: P, degrees: f64) {
+    pub(crate) fn turn_from(&mut self, orig: &[(u64, Vec<Path>)], centre: P, degrees: f64, so_far: f64) {
         let (s, k) = degrees.to_radians().sin_cos();
         for (id, paths) in orig {
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
@@ -2423,6 +2425,26 @@ impl App {
                 for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
                     let (x, y) = (q[0] - centre[0], q[1] - centre[1]);
                     *q = [centre[0] + x * k - y * s, centre[1] + x * s + y * k];
+                }
+                v.turn = crate::turnedbox::squared(v.turned() + degrees - so_far);
+                v.prim = Prim::Free;
+            }
+        }
+    }
+
+    /// Stretches shapes from how they were, each way of a box turned by `angle`; `anchor` is as if
+    /// the box stood straight.
+    fn stretch_from(&mut self, orig: &[(u64, Vec<Path>)], anchor: P, by: [f64; 2], angle: f64) {
+        let stretched = |p: P| {
+            let q = spun(p, -angle);
+            spun([anchor[0] + (q[0] - anchor[0]) * by[0], anchor[1] + (q[1] - anchor[1]) * by[1]], angle)
+        };
+        for (id, paths) in orig {
+            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
+                v.paths = paths.clone();
+                v.carry_turn(&stretched);
+                for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
+                    *q = stretched(*q);
                 }
                 v.prim = Prim::Free;
             }
@@ -2474,8 +2496,8 @@ impl App {
                 self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
                 self.status = tf!("Moved {}, {}", crate::toolpath::trim(wanted[0]), crate::toolpath::trim(wanted[1]));
             }
-            Drag::Rotate { centre, orig, .. } => {
-                self.turn_from(&orig, centre, values[0]);
+            Drag::Rotate { centre, so_far, orig, .. } => {
+                self.turn_from(&orig, centre, values[0], so_far);
                 self.status = tf!("Turned {:.1} degrees", values[0]);
             }
             Drag::Node { id, path, index, start } => {
@@ -2500,21 +2522,13 @@ impl App {
                 }
                 self.status = tf!("Moved the point to {}, {}", crate::toolpath::trim(wanted[0]), crate::toolpath::trim(wanted[1]));
             }
-            Drag::Scale { anchor, orig, .. } => {
+            Drag::Scale { anchor, angle, orig, .. } => {
                 let (sx, sy) = match values.as_slice() {
                     [x, y] => (x / 100.0, y / 100.0),
                     [p] => (p / 100.0, p / 100.0),
                     _ => (1.0, 1.0),
                 };
-                for (id, paths) in &orig {
-                    if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
-                        v.paths = paths.clone();
-                        for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
-                            *q = [anchor[0] + (q[0] - anchor[0]) * sx, anchor[1] + (q[1] - anchor[1]) * sy];
-                        }
-                        v.prim = Prim::Free;
-                    }
-                }
+                self.stretch_from(&orig, anchor, [sx, sy], angle);
                 self.status = tf!("Resized to {}%", crate::toolpath::trim(sx * 100.0));
             }
             _ => {}
@@ -2529,6 +2543,24 @@ impl App {
 /// `handle_points` (the sheet's Y goes up, the screen's down): they are drawn
 /// `HANDLE_GAP` pixels out from the box.
 const HANDLE_GAP: f32 = 8.0;
+
+/// A handle of the chosen shapes' box.
+#[derive(Clone, Copy)]
+struct BoxHandle {
+    /// Its place and the point that stays put, as if the box stood straight.
+    start: P,
+    anchor: P,
+    /// Its place on the sheet, and how far out from there it's drawn.
+    place: P,
+    out: Vec2,
+}
+
+/// A step on the screen, turned with the box it goes out from.
+fn spun_out(out: Vec2, degrees: f64) -> Vec2 {
+    let [x, y] = spun([out.x as f64, -out.y as f64], degrees);
+    vec2(x as f32, -y as f32)
+}
+
 const HANDLE_OUT: [Vec2; 8] = [
     Vec2::new(-HANDLE_GAP, HANDLE_GAP),
     Vec2::new(HANDLE_GAP, HANDLE_GAP),

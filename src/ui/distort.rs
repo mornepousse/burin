@@ -29,6 +29,8 @@ pub struct Envelope {
     /// Bottom left, bottom right, top right, top left.
     pub corners: [P; 4],
     curves: Option<(Vec<P>, Vec<P>)>,
+    /// How far the box is turned, in degrees.
+    angle: f64,
     /// A component being distorted, and its heights before.
     component: Option<(usize, crate::relief::Grid)>,
 }
@@ -58,6 +60,7 @@ fn at_fraction(route: &[P], t: f64) -> P {
 
 impl Envelope {
     fn map(&self, p: P) -> P {
+        let p = crate::turnedbox::spun(p, -self.angle);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {
@@ -281,8 +284,12 @@ impl App {
             .filter(|v| objects.contains(&v.id))
             .map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect()))
             .collect();
-        let corners = [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
-        let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, component };
+        // Round turned shapes, their own box.
+        let straight = crate::turnedbox::TurnedBox { angle: 0.0, lo, hi };
+        let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
+        let round = self.box_turned().filter(|_| own).unwrap_or(straight);
+        let (lo, hi, corners) = (round.lo, round.hi, round.corners());
+        let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
         self.keep_rules(|a| {
             a.checkpoint();
             a.envelope = Some(envelope);

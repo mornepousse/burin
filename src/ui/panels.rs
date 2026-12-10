@@ -1182,10 +1182,29 @@ impl App {
         });
     }
 
+    /// With turned shapes chosen: whether the form follows their own box, or the sheet.
+    fn own_box_choice(&mut self, ui: &mut Ui, f: &mut XformForm) {
+        use crate::ui::{icon_caps, worded_button};
+        let Some(b) = self.box_turned() else { return };
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            icon_caps(ui, Icon::Rotate, crate::i18n::tr("Turned shape"));
+            let turn = crate::toolpath::trim((b.angle * 10.0).round() / 10.0);
+            ui.checkbox(&mut f.own_box, tf!("Follow its turn ({turn}°)"));
+            if worded_button(ui, true, Icon::Rect, crate::i18n::tr("Straighten its box"))
+                .on_hover_text(crate::i18n::tr("The shape stays as it is; its handles are straight on the sheet again."))
+                .clicked()
+            {
+                self.straighten_box();
+            }
+        });
+    }
+
     /// The settings of Xform::Scale.
     fn xform_scale(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
         use crate::ui::icon_caps;
-        let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
+        self.own_box_choice(ui, f);
+        let size = self.box_for(f).map_or([0.0, 0.0], |b| [b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]]);
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             ui.horizontal(|ui| {
@@ -1258,6 +1277,7 @@ impl App {
         use crate::ui::{icon_caps, pic_button, Pic};
         *apply_label = None;
         let mut go: Option<(bool, Option<Edge>, bool)> = None;
+        self.own_box_choice(ui, f);
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Mirror, crate::i18n::tr("Flip in place"));
@@ -1286,7 +1306,10 @@ impl App {
             ui.checkbox(&mut f.copy, crate::i18n::tr("Keep the original and flip a copy"));
         });
         if let Some((h, edge, job)) = go {
-            self.mirror(h, edge, job, f.copy);
+            match self.box_turned().filter(|_| f.own_box && !job) {
+                Some(b) => self.mirror_in_box(b, h, edge, f.copy),
+                None => self.mirror(h, edge, job, f.copy),
+            }
         }
     }
 
@@ -1801,6 +1824,9 @@ impl App {
     fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
         use crate::distort::EnvelopeKind;
+        if f.envelope_kind == EnvelopeKind::BoundingBox && self.envelope.is_none() {
+            self.own_box_choice(ui, f);
+        }
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
             ui.label(crate::i18n::tr("Select the object to distort and (optionally) one or two open vectors to define the bottom and top of the initial distortion envelope."));

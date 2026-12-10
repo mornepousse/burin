@@ -223,6 +223,8 @@ mod thumbs;
 mod toolpath_array;
 #[path = "cam/tpgroups.rs"]
 mod tpgroups;
+#[path = "ui/turnedbox.rs"]
+mod turnedbox;
 #[path = "ui/ui.rs"]
 mod ui;
 #[cfg(test)]

@@ -25,6 +25,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - A text on a curve can be slid along it by a handle, changed, put on its other side or taken off it
   again, and follows the curve when that moves.
 - Text: Alt spaces a whole line, and the last fonts chosen head the list.
+- A turned shape keeps its own box: its handles, size, mirror and distortion follow its turn.
 
 **Projects.** Keep a project as a template and start others from it (File menu and start screen). The
 material's form has common sheet sizes, and keeps yours.

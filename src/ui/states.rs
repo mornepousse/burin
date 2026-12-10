@@ -211,6 +211,15 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.pictures.chosen = Some(0);
             app.left = LeftForm::None;
         }
+        "turnedbox" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let id = app.doc.add_vector(vec![geom::Path::closed(geom::rect([5.0, 5.0], 5.0, 2.5, 0.0))], Prim::Free);
+            app.selected = vec![id];
+            app.turn_selected(25.0);
+            app.handles_on = Some(vec![id]);
+            app.start_xform(app::Xform::Scale);
+        }
         "replacebelow" => {
             app.load_sample();
             app.selected_comp = Some(0);

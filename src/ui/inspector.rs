@@ -5,6 +5,7 @@
 use crate::app::*;
 use crate::i18n::tr;
 use crate::theme;
+use crate::turnedbox::TurnedBox;
 use egui::{pos2, RichText};
 
 /// The card's width, in points.
@@ -37,7 +38,11 @@ impl App {
         let at = pos2(self.view_rect.right() - CARD_W - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
         // Places counted from the job's zero, as on the rulers.
         let zero = self.doc.job.origin();
-        let (mut x, mut y, mut w, mut h) = (lo[0] - zero[0], lo[1] - zero[1], hi[0] - lo[0], hi[1] - lo[1]);
+        // The size is a turned shape's own, unless it brings the rest of a piece along.
+        let alone = self.moving_ids().len() == self.selected.len();
+        let sides = self.box_turned().filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
+        let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
+        let (mut x, mut y, mut w, mut h) = (lo[0] - zero[0], lo[1] - zero[1], long, tall);
         let layers: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = {
             let mut found = self.chosen_vectors().map(|v| v.layer);
@@ -75,10 +80,10 @@ impl App {
                     if crate::ui::number(ui, &mut h, 56.0) {
                         sized = true;
                         if keep_ratio && h_before > crate::geom::SAME {
-                            w = (hi[0] - lo[0]) * h / h_before;
+                            w = long * h / h_before;
                         }
-                    } else if sized && keep_ratio && (hi[0] - lo[0]) > crate::geom::SAME {
-                        h = (hi[1] - lo[1]) * w / (hi[0] - lo[0]);
+                    } else if sized && keep_ratio && long > crate::geom::SAME {
+                        h = tall * w / long;
                     }
                     ui.end_row();
                 });
@@ -132,9 +137,10 @@ impl App {
             self.dirty = true;
         }
         if sized {
-            let sx = if hi[0] - lo[0] > crate::geom::SAME && w > crate::geom::SAME { w / (hi[0] - lo[0]) } else { 1.0 };
-            let sy = if hi[1] - lo[1] > crate::geom::SAME && h > crate::geom::SAME { h / (hi[1] - lo[1]) } else { 1.0 };
-            self.map_moving(|p| [lo[0] + (p[0] - lo[0]) * sx, lo[1] + (p[1] - lo[1]) * sy]);
+            let sx = if long > crate::geom::SAME && w > crate::geom::SAME { w / long } else { 1.0 };
+            let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
+            let at = sides.lo;
+            self.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
             self.dirty = true;
         }
         if let Some(l) = layer.filter(|l| Some(*l) != shared_layer) {

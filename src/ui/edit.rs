@@ -2,6 +2,7 @@
 
 use crate::app::*;
 use crate::geom::{self, arc_through, join_paths, Path, P};
+use crate::turnedbox::TurnedBox;
 
 /// A problem found by the vector validator, with where it is.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -134,6 +135,7 @@ impl App {
             v.id = self.doc.new_id();
             pairs.push((original, v.id));
             let before = v.paths.clone();
+            v.carry_turn(&f);
             for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                 *p = f(*p);
             }
@@ -147,6 +149,15 @@ impl App {
         self.doc.sort_out_copied_pieces(&made);
         self.doc.join_copies_to_toolpaths(&pairs);
         made
+    }
+
+    /// The box a form works in: turned like the chosen shapes, unless the form says not to.
+    pub(crate) fn box_for(&self, f: &XformForm) -> Option<TurnedBox> {
+        if f.own_box {
+            self.turned_box()
+        } else {
+            self.selected_bbox().map(|(lo, hi)| TurnedBox { angle: 0.0, lo, hi })
+        }
     }
 
     pub fn apply_xform(&mut self) {
@@ -172,10 +183,11 @@ impl App {
                 self.checkpoint();
                 let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
                 for id in self.selected.clone() {
-                    let Some((a, b)) = self.doc.vectors.iter().find(|v| v.id == id).and_then(|v| geom::bbox(&v.paths)) else { continue };
-                    let own = anchor_point(a, b, f.anchor);
                     let keep = std::mem::replace(&mut self.selected, vec![id]);
-                    self.map_selected(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]);
+                    if let Some(b) = self.box_for(&f) {
+                        let own = anchor_point(b.lo, b.hi, f.anchor);
+                        self.map_selected(b.along(|p| [own[0] + (p[0] - own[0]) * sx, own[1] + (p[1] - own[1]) * sy]));
+                    }
                     self.selected = keep;
                 }
             }
@@ -196,7 +208,10 @@ impl App {
             Xform::Scale => {
                 self.checkpoint();
                 let (sx, sy) = (f.sx / 100.0, if f.keep_ratio { f.sx } else { f.sy } / 100.0);
-                self.map_selected(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]);
+                if let Some(b) = self.box_for(&f) {
+                    let at = anchor_point(b.lo, b.hi, f.anchor);
+                    self.map_selected(b.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
+                }
             }
             Xform::Rotate => {
                 self.checkpoint();
@@ -451,6 +466,7 @@ impl App {
                     members: Vec::new(),
                     dimension: None,
                     on_curve: None,
+                    turn: 0.0,
                     piece: None,
                     face: self.doc.active_face,
                     sheet: self.doc.active_sheet,
@@ -467,9 +483,14 @@ impl App {
                 pairs.push((v.id, copy.id));
                 copy.layer = layer;
                 copy.prim = Prim::Free;
-                for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                let place = |p: P| {
                     let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
-                    *p = [at[0] + x * c - y * s, at[1] + x * s + y * c];
+                    [at[0] + x * c - y * s, at[1] + x * s + y * c]
+                };
+                copy.turn = crate::turnedbox::squared(v.turned());
+                copy.carry_turn(&place);
+                for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                    *p = place(*p);
                 }
                 made.push(copy.id);
                 now.push(copy.id);
@@ -499,6 +520,25 @@ impl App {
         if copy {
             let made = self.copy_selection(flip, false);
             self.selected = made;
+        } else {
+            self.map_moving(flip);
+        }
+    }
+
+    /// Mirrors the chosen shapes within their own turned box, about its middle or one of its edges.
+    pub fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
+        self.checkpoint();
+        let line = match edge {
+            Some(Edge::Left) => b.lo[0],
+            Some(Edge::Right) => b.hi[0],
+            Some(Edge::Top) => b.hi[1],
+            Some(Edge::Bottom) => b.lo[1],
+            None if horizontal => b.middle()[0],
+            None => b.middle()[1],
+        };
+        let flip = b.along(move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] });
+        if copy {
+            self.selected = self.copy_selection(flip, false);
         } else {
             self.map_moving(flip);
         }
@@ -1047,6 +1087,7 @@ impl App {
             members: Vec::new(),
             dimension: Some(Box::new(mark)),
             on_curve: None,
+            turn: 0.0,
             piece: None,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,

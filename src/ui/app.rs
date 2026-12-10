@@ -357,6 +357,9 @@ pub struct Vector {
     /// When this is a text set along a curve: which, and how.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_curve: Option<Box<crate::curvetext::CurveText>>,
+    /// How far its box is turned (`turnedbox.rs`), in degrees.
+    #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
+    pub turn: f64,
 }
 
 fn is_zero(v: &u8) -> bool {
@@ -398,6 +401,8 @@ impl Vector {
         }
         let mut at = 0;
         let mut out = Vec::with_capacity(self.members.len());
+        // How far the group was turned since it was made.
+        let since = self.turn - crate::turnedbox::shared_turn(self.members.iter());
         for member in &self.members {
             let lines = &self.paths[at..at + member.line_count()];
             at += lines.len();
@@ -405,6 +410,7 @@ impl Vector {
             if member.paths != lines {
                 member.prim = member.prim.following(&member.paths, lines);
                 member.paths = lines.to_vec();
+                member.turn = crate::turnedbox::squared(member.turn + since);
             }
             out.push(member);
         }
@@ -904,6 +910,7 @@ impl Doc {
             members: Vec::new(),
             dimension: None,
             on_curve: None,
+            turn: 0.0,
             piece: None,
             face: self.active_face,
             sheet: self.active_sheet,
@@ -1336,6 +1343,8 @@ pub struct XformForm {
     pub sx: f64,
     pub sy: f64,
     pub keep_ratio: bool,
+    /// Sizing, mirroring and distorting follow the box of a turned shape.
+    pub own_box: bool,
     pub angle: f64,
     pub pivot: P,
     pub distance: f64,
@@ -1429,6 +1438,7 @@ impl XformForm {
             sx: 100.0,
             sy: 100.0,
             keep_ratio: true,
+            own_box: true,
             angle: if kind == Xform::CircularCopy { 360.0 } else { 0.0 },
             pivot: [job.width / 2.0, job.height / 2.0],
             distance: match kind {
@@ -3111,6 +3121,7 @@ impl App {
 
     pub fn map_selected(&mut self, f: impl Fn(P) -> P) {
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
+            v.carry_turn(&f);
             // A curve keeps its anchors and handles, moved the same way.
             if matches!(v.prim, Prim::Bezier { .. }) {
                 v.prim = v.prim.mapped(&f);
@@ -3259,6 +3270,7 @@ impl App {
         let id = self.doc.new_id();
         let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
         let construction = members.iter().all(|m| m.construction);
+        let turn = crate::turnedbox::shared_turn(members.iter());
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
         self.doc.vectors.push(Vector {
             id,
@@ -3269,6 +3281,7 @@ impl App {
             members,
             dimension: None,
             on_curve: None,
+            turn,
             piece,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,
@@ -3385,6 +3398,7 @@ impl App {
                     members: Vec::new(),
                     dimension: None,
                     on_curve: None,
+                    turn: 0.0,
                     piece: None,
                     face: group.face,
                     sheet: group.sheet,
@@ -4876,6 +4890,7 @@ fn saved_group(doc: &mut Doc, by_mark: &std::collections::HashMap<[u8; 16], u64>
         sheet: 0,
         dimension: None,
         on_curve: None,
+        turn: 0.0,
     })
 }
 

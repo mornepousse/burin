@@ -1528,8 +1528,9 @@ fn a_turned_square_can_be_resized_by_its_handles() {
     let centre = h.state().to_screen(h.state().rotation_centre().unwrap());
     drag(&mut h, turn, centre + (turn - centre).rot90() * 0.3 + (turn - centre) * 0.7);
     let size = |h: &Harness<'static, App>| {
-        let (a, b) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
-        (b[0] - a[0], b[1] - a[1])
+        // Its own width and height: the handles follow its turn.
+        let b = h.state().turned_box().unwrap();
+        (b.hi[0] - b.lo[0], b.hi[1] - b.lo[1])
     };
     for k in 0..8 {
         h.state_mut().selected = vec![id];
@@ -1964,7 +1965,7 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     let orig = vec![(id, h.state().doc.vectors[0].paths.clone())];
     let (lo, hi) = crate::geom::bbox(&orig[0].1).unwrap();
     let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
+    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], so_far: 0.0, orig: orig.clone() };
     h.input_mut().events.push(egui::Event::Text("90".into()));
     h.key_press(egui::Key::Num9);
     h.run();
@@ -3554,4 +3555,48 @@ fn a_picture_is_moved_sized_and_turned_by_its_handles() {
     h.key_press(egui::Key::Delete);
     h.run();
     assert!(h.state().doc.bitmaps.is_empty());
+}
+
+#[test]
+fn a_turned_shape_keeps_its_own_box() {
+    let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 4.0, h: 2.0, corner: 0.0 });
+    h.state_mut().turn_selected(30.0);
+    h.state_mut().handles_on = Some(vec![id]);
+    h.run();
+    let size = |h: &Harness<'static, App>| {
+        let b = h.state().turned_box().unwrap();
+        (b.angle.round(), ((b.hi[0] - b.lo[0]) * 1e4).round() / 1e4, ((b.hi[1] - b.lo[1]) * 1e4).round() / 1e4)
+    };
+    assert_eq!(size(&h), (30.0, 4.0, 2.0));
+    // Its right side pulled out along its own turn: longer, and still a rectangle.
+    let (at, _) = h.state().handle_rects()[5];
+    let out = egui::vec2(30f32.to_radians().cos(), -30f32.to_radians().sin());
+    drag(&mut h, at, at + out * 60.0);
+    let (angle, w, tall) = size(&h);
+    assert!(angle == 30.0 && w > 4.1 && tall == 2.0, "{angle} {w} {tall}");
+    let p = h.state().doc.vectors[0].paths[0].pts.clone();
+    let side = |a: usize, b: usize| [p[b][0] - p[a][0], p[b][1] - p[a][1]];
+    let (u, v) = (side(0, 1), side(1, 2));
+    assert!((u[0] * v[0] + u[1] * v[1]).abs() < 1e-6, "its corners are square");
+
+    // The size form gives the rectangle's own width, and mirrors within the box.
+    let a = h.state_mut();
+    let mut f = crate::app::XformForm::new(Xform::Scale, &a.doc.job);
+    (f.sx, f.sy, f.keep_ratio) = (50.0, 100.0, false);
+    a.left = LeftForm::Xform(f);
+    a.apply_xform();
+    let half = size(&h);
+    assert!(half.0 == 30.0 && (half.1 - w / 2.0).abs() < 1e-3 && half.2 == 2.0, "{half:?}");
+    let b = h.state().box_turned().unwrap();
+    h.state_mut().mirror_in_box(b, true, None, false);
+    assert_eq!(size(&h), half);
+    // It's kept in the project, and can be set straight.
+    let again = crate::app::Doc::from_text(&h.state().doc.to_text().unwrap()).unwrap();
+    assert!((again.vectors[0].turn - 30.0).abs() < 1e-6);
+    h.state_mut().straighten_box();
+    assert_eq!(size(&h).0, 0.0);
+    // Stretched along the sheet instead it slants: its box is the sheet's again.
+    h.state_mut().doc.vectors[0].turn = 30.0;
+    h.state_mut().map_selected(|p| [p[0] * 2.0, p[1]]);
+    assert_eq!(h.state().doc.vectors[0].turn, 0.0);
 }
