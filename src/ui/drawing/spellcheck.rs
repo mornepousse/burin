@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 const SETTING: &str = "spelling.json";
+
 /// How many wrong words are listed.
 const SHOWN: usize = 4;
 
@@ -36,15 +37,6 @@ pub struct Spelling {
     pub book: Option<(PathBuf, Result<Speller, String>)>,
     /// What was proposed for the words already looked up.
     looked_up: HashMap<String, Option<Vec<String>>>,
-}
-
-/// The dictionary for a language among those there are: the commonest country's first.
-fn fitting(found: &[(String, PathBuf)], language: Lang) -> Option<PathBuf> {
-    let wanted: &[&str] = match language {
-        Lang::French => &["fr_FR", "fr"],
-        Lang::English => &["en_US", "en_GB", "en"],
-    };
-    wanted.iter().find_map(|w| found.iter().find(|(n, _)| n.starts_with(w))).map(|(_, p)| p.clone())
 }
 
 impl Spelling {
@@ -173,6 +165,15 @@ impl App {
             }
         });
     }
+}
+
+/// The dictionary for a language among those there are: the commonest country's first.
+fn fitting(found: &[(String, PathBuf)], language: Lang) -> Option<PathBuf> {
+    let wanted: &[&str] = match language {
+        Lang::French => &["fr_FR", "fr"],
+        Lang::English => &["en_US", "en_GB", "en"],
+    };
+    wanted.iter().find_map(|w| found.iter().find(|(n, _)| n.starts_with(w))).map(|(_, p)| p.clone())
 }
 
 #[cfg(test)]

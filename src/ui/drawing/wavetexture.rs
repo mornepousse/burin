@@ -5,6 +5,11 @@
 
 use crate::geom::{inside_even_odd, Path, P};
 
+/// The most lines made, and points per line: past these the gap or the wave is too small for the
+/// area, and the result would only be slow.
+const MOST_LINES: usize = 4000;
+const MOST_POINTS: usize = 4000;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct WaveSettings {
     /// The lines' direction, in degrees (0: they run across the sheet, along X, and swing up and
@@ -33,11 +38,6 @@ impl Dice {
         (self.0 >> 11) as f64 / (1u64 << 53) as f64
     }
 }
-
-/// The most lines made, and points per line: past these the gap or the wave is too small for the
-/// area, and the result would only be slow.
-const MOST_LINES: usize = 4000;
-const MOST_POINTS: usize = 4000;
 
 /// The wavy lines filling `area` (closed loops, read even-odd), clipped to it.
 pub fn lines(area: &[Path], s: WaveSettings) -> Vec<Path> {

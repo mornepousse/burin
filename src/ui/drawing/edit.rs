@@ -39,6 +39,41 @@ pub enum Edge {
     Bottom,
 }
 
+/// Shapes that move as one, with the box around them.
+pub(crate) struct Block {
+    pub ids: Vec<u64>,
+    pub lo: P,
+    pub hi: P,
+}
+
+/// The line a trim works on and where it is crossed.
+struct TrimTarget {
+    vi: usize,
+    pi: usize,
+    closed: bool,
+    segs: Vec<(P, P)>,
+    crossings: Vec<(f64, crate::ui::drawing::constraints::Elem)>,
+    cuts: Vec<f64>,
+    click: f64,
+}
+
+impl TrimTarget {
+    fn point_at(&self, pos: f64) -> P {
+        let i = (pos.floor().max(0.0) as usize).min(self.segs.len() - 1);
+        lerp(self.segs[i].0, self.segs[i].1, pos - i as f64)
+    }
+}
+
+/// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
+struct FilletPlan {
+    vi: usize,
+    pi: usize,
+    pts: Vec<P>,
+    arc: Vec<P>,
+    start: P,
+    end: P,
+}
+
 pub fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
     match anchor {
         Datum::BottomLeft => lo,
@@ -51,28 +86,6 @@ pub fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
         Datum::Top => [(lo[0] + hi[0]) / 2.0, hi[1]],
         Datum::Bottom => [(lo[0] + hi[0]) / 2.0, lo[1]],
     }
-}
-
-/// The point and direction `s` along a polyline.
-fn along(pts: &[P], s: f64) -> (P, P) {
-    let mut left = s.max(0.0);
-    for w in pts.windows(2) {
-        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-        if left <= d || std::ptr::eq(w.as_ptr(), pts[pts.len() - 2..].as_ptr()) {
-            let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(crate::geom::NIL);
-            return (lerp(w[0], w[1], t), [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
-        }
-        left -= d;
-    }
-    (pts[0], [1.0, 0.0])
-}
-
-/// Shapes that move as one, with the box around them.
-pub(crate) struct Block {
-    pub ids: Vec<u64>,
-    pub lo: P,
-    pub hi: P,
 }
 
 impl App {
@@ -1078,6 +1091,21 @@ impl App {
     }
 }
 
+/// The point and direction `s` along a polyline.
+fn along(pts: &[P], s: f64) -> (P, P) {
+    let mut left = s.max(0.0);
+    for w in pts.windows(2) {
+        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        if left <= d || std::ptr::eq(w.as_ptr(), pts[pts.len() - 2..].as_ptr()) {
+            let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
+            let k = d.max(crate::geom::NIL);
+            return (lerp(w[0], w[1], t), [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
+        }
+        left -= d;
+    }
+    (pts[0], [1.0, 0.0])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1487,34 +1515,6 @@ mod tests {
         let (lo, hi) = geom::bbox(&a.doc.vectors.iter().find(|v| v.id == two).unwrap().paths).unwrap();
         assert!(((lo[0] + hi[0]) / 2.0 - 8.0).abs() < 1e-9, "turned about its own centre");
     }
-}
-
-/// The line a trim works on and where it is crossed.
-struct TrimTarget {
-    vi: usize,
-    pi: usize,
-    closed: bool,
-    segs: Vec<(P, P)>,
-    crossings: Vec<(f64, crate::ui::drawing::constraints::Elem)>,
-    cuts: Vec<f64>,
-    click: f64,
-}
-
-impl TrimTarget {
-    fn point_at(&self, pos: f64) -> P {
-        let i = (pos.floor().max(0.0) as usize).min(self.segs.len() - 1);
-        lerp(self.segs[i].0, self.segs[i].1, pos - i as f64)
-    }
-}
-
-/// A fillet worked out: the path's new points, the arc alone, and where it starts and ends.
-struct FilletPlan {
-    vi: usize,
-    pi: usize,
-    pts: Vec<P>,
-    arc: Vec<P>,
-    start: P,
-    end: P,
 }
 
 #[cfg(test)]

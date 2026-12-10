@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 /// What the pointer caught on.
 /// A line's direction is held at multiples of this many degrees...
 pub const LINE_ANGLE_STEP: f64 = 15.0;
+
 /// ...when within this many degrees of one.
 pub const LINE_ANGLE_CATCH: f64 = 3.0;
 
@@ -60,10 +61,6 @@ pub struct Guide {
     /// A locked guide stays where it is: it can't be dragged.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub locked: bool,
-}
-
-fn is_nothing(v: &f64) -> bool {
-    *v == 0.0
 }
 
 impl Guide {
@@ -147,84 +144,6 @@ impl Guide {
         let (a, b) = (o - d * reach, o + d * reach);
         Some([a, b])
     }
-}
-
-/// A point on the circle `c`, `r` from it, at each quarter turn.
-fn quarters(c: P, rx: f64, ry: f64) -> [P; 4] {
-    [[c[0] + rx, c[1]], [c[0], c[1] + ry], [c[0] - rx, c[1]], [c[0], c[1] - ry]]
-}
-
-fn path_points(path: &Path, long_enough: f64, out: &mut Vec<(P, SnapKind)>) {
-    if let Some((c, r)) = crate::geom::as_circle(path) {
-        out.push((c, SnapKind::Center));
-        out.extend(quarters(c, r, r).map(|q| (q, SnapKind::Point)));
-        return;
-    }
-    let n = path.pts.len();
-    if n < 2 {
-        return;
-    }
-    // Curves are drawn as many small sides: only real corners count as points.
-    for i in 0..n {
-        let ends = !path.closed && (i == 0 || i + 1 == n);
-        if !ends {
-            let (a, p, b) = (path.pts[(i + n - 1) % n], path.pts[i], path.pts[(i + 1) % n]);
-            let (ux, uy, vx, vy) = (p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]);
-            let turn = (ux * vy - uy * vx).atan2(ux * vx + uy * vy).abs();
-            if turn < 20f64.to_radians() {
-                continue;
-            }
-        }
-        out.push((path.pts[i], SnapKind::Point));
-    }
-    for (a, b) in path.segments() {
-        if (a[0] - b[0]).hypot(a[1] - b[1]) >= long_enough {
-            out.push(([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0], SnapKind::Middle));
-        }
-    }
-}
-
-/// The spots of a shape worth catching on.
-fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
-    let mut out = Vec::new();
-    match &v.prim {
-        Prim::Text { at, .. } => {
-            out.push((*at, SnapKind::Point));
-            return out;
-        }
-        Prim::Ellipse { c, rx, ry } => {
-            out.push((*c, SnapKind::Center));
-            out.extend(quarters(*c, *rx, *ry).map(|q| (q, SnapKind::Point)));
-            return out;
-        }
-        Prim::Rect { c, .. } | Prim::Polygon { c, .. } | Prim::Star { c, .. } | Prim::Spiral { c, .. } | Prim::Arc { c, .. } => {
-            out.push((*c, SnapKind::Center));
-        }
-        _ => {}
-    }
-    for p in &v.paths {
-        path_points(p, long_enough, &mut out);
-    }
-    out
-}
-
-/// Where two segments cross, if they do.
-fn crossing(a: (P, P), b: (P, P)) -> Option<P> {
-    let (r, s) = ([a.1[0] - a.0[0], a.1[1] - a.0[1]], [b.1[0] - b.0[0], b.1[1] - b.0[1]]);
-    let under = r[0] * s[1] - r[1] * s[0];
-    if under.abs() < crate::geom::NIL {
-        return None;
-    }
-    let (qx, qy) = (b.0[0] - a.0[0], b.0[1] - a.0[1]);
-    let t = (qx * s[1] - qy * s[0]) / under;
-    let u = (qx * r[1] - qy * r[0]) / under;
-    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then(|| [a.0[0] + r[0] * t, a.0[1] + r[1] * t])
-}
-
-fn nearest_on(p: P, a: P, b: P) -> P {
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
-    [a[0] + dx * t, a[1] + dy * t]
 }
 
 impl App {
@@ -581,6 +500,88 @@ impl App {
             }
         }
     }
+}
+
+fn is_nothing(v: &f64) -> bool {
+    *v == 0.0
+}
+
+/// A point on the circle `c`, `r` from it, at each quarter turn.
+fn quarters(c: P, rx: f64, ry: f64) -> [P; 4] {
+    [[c[0] + rx, c[1]], [c[0], c[1] + ry], [c[0] - rx, c[1]], [c[0], c[1] - ry]]
+}
+
+fn path_points(path: &Path, long_enough: f64, out: &mut Vec<(P, SnapKind)>) {
+    if let Some((c, r)) = crate::geom::as_circle(path) {
+        out.push((c, SnapKind::Center));
+        out.extend(quarters(c, r, r).map(|q| (q, SnapKind::Point)));
+        return;
+    }
+    let n = path.pts.len();
+    if n < 2 {
+        return;
+    }
+    // Curves are drawn as many small sides: only real corners count as points.
+    for i in 0..n {
+        let ends = !path.closed && (i == 0 || i + 1 == n);
+        if !ends {
+            let (a, p, b) = (path.pts[(i + n - 1) % n], path.pts[i], path.pts[(i + 1) % n]);
+            let (ux, uy, vx, vy) = (p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]);
+            let turn = (ux * vy - uy * vx).atan2(ux * vx + uy * vy).abs();
+            if turn < 20f64.to_radians() {
+                continue;
+            }
+        }
+        out.push((path.pts[i], SnapKind::Point));
+    }
+    for (a, b) in path.segments() {
+        if (a[0] - b[0]).hypot(a[1] - b[1]) >= long_enough {
+            out.push(([(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0], SnapKind::Middle));
+        }
+    }
+}
+
+/// The spots of a shape worth catching on.
+fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
+    let mut out = Vec::new();
+    match &v.prim {
+        Prim::Text { at, .. } => {
+            out.push((*at, SnapKind::Point));
+            return out;
+        }
+        Prim::Ellipse { c, rx, ry } => {
+            out.push((*c, SnapKind::Center));
+            out.extend(quarters(*c, *rx, *ry).map(|q| (q, SnapKind::Point)));
+            return out;
+        }
+        Prim::Rect { c, .. } | Prim::Polygon { c, .. } | Prim::Star { c, .. } | Prim::Spiral { c, .. } | Prim::Arc { c, .. } => {
+            out.push((*c, SnapKind::Center));
+        }
+        _ => {}
+    }
+    for p in &v.paths {
+        path_points(p, long_enough, &mut out);
+    }
+    out
+}
+
+/// Where two segments cross, if they do.
+fn crossing(a: (P, P), b: (P, P)) -> Option<P> {
+    let (r, s) = ([a.1[0] - a.0[0], a.1[1] - a.0[1]], [b.1[0] - b.0[0], b.1[1] - b.0[1]]);
+    let under = r[0] * s[1] - r[1] * s[0];
+    if under.abs() < crate::geom::NIL {
+        return None;
+    }
+    let (qx, qy) = (b.0[0] - a.0[0], b.0[1] - a.0[1]);
+    let t = (qx * s[1] - qy * s[0]) / under;
+    let u = (qx * r[1] - qy * r[0]) / under;
+    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then(|| [a.0[0] + r[0] * t, a.0[1] + r[1] * t])
+}
+
+fn nearest_on(p: P, a: P, b: P) -> P {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let t = (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
+    [a[0] + dx * t, a[1] + dy * t]
 }
 
 #[cfg(test)]

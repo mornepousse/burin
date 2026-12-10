@@ -4,6 +4,46 @@
 use crate::geom::{self, P};
 use crate::ui::app::{App, Prim, Vector};
 
+/// The box round some shapes, turned the way they are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TurnedBox {
+    /// In degrees.
+    pub angle: f64,
+    /// Its corners, as they'd be without the turn (`straight`).
+    pub lo: P,
+    pub hi: P,
+}
+
+impl TurnedBox {
+    pub fn is_turned(&self) -> bool {
+        self.angle != 0.0
+    }
+
+    /// From the sheet to where the box is straight.
+    pub fn straight(self, p: P) -> P {
+        spun(p, -self.angle)
+    }
+
+    pub fn on_sheet(self, p: P) -> P {
+        spun(p, self.angle)
+    }
+
+    pub fn middle(&self) -> P {
+        [(self.lo[0] + self.hi[0]) / 2.0, (self.lo[1] + self.hi[1]) / 2.0]
+    }
+
+    /// Its corners on the sheet, from the bottom left one anticlockwise.
+    pub fn corners(&self) -> [P; 4] {
+        let (lo, hi) = (self.lo, self.hi);
+        [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|p| self.on_sheet(p))
+    }
+
+    /// What moves a point of the sheet the way `f` does where the box is straight.
+    pub fn along(self, f: impl Fn(P) -> P) -> impl Fn(P) -> P {
+        move |p| self.on_sheet(f(self.straight(p)))
+    }
+}
+
 /// A turn, as the box sees it: a quarter turn changes nothing, so from -45 to 45 degrees.
 pub fn squared(degrees: f64) -> f64 {
     if !degrees.is_finite() {
@@ -52,46 +92,6 @@ pub fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
         first
     } else {
         0.0
-    }
-}
-
-/// The box round some shapes, turned the way they are.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TurnedBox {
-    /// In degrees.
-    pub angle: f64,
-    /// Its corners, as they'd be without the turn (`straight`).
-    pub lo: P,
-    pub hi: P,
-}
-
-impl TurnedBox {
-    pub fn is_turned(&self) -> bool {
-        self.angle != 0.0
-    }
-
-    /// From the sheet to where the box is straight.
-    pub fn straight(self, p: P) -> P {
-        spun(p, -self.angle)
-    }
-
-    pub fn on_sheet(self, p: P) -> P {
-        spun(p, self.angle)
-    }
-
-    pub fn middle(&self) -> P {
-        [(self.lo[0] + self.hi[0]) / 2.0, (self.lo[1] + self.hi[1]) / 2.0]
-    }
-
-    /// Its corners on the sheet, from the bottom left one anticlockwise.
-    pub fn corners(&self) -> [P; 4] {
-        let (lo, hi) = (self.lo, self.hi);
-        [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|p| self.on_sheet(p))
-    }
-
-    /// What moves a point of the sheet the way `f` does where the box is straight.
-    pub fn along(self, f: impl Fn(P) -> P) -> impl Fn(P) -> P {
-        move |p| self.on_sheet(f(self.straight(p)))
     }
 }
 

@@ -12,6 +12,25 @@ use egui::{pos2, vec2, Color32, FontId, Rect, Stroke};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// The rules offered as relations; dimensions have their own tool.
+pub const RELATIONS: [Kind; 14] = [
+    Kind::Coincident,
+    Kind::Horizontal,
+    Kind::Vertical,
+    Kind::Parallel,
+    Kind::Perpendicular,
+    Kind::Equal,
+    Kind::Collinear,
+    Kind::Tangent,
+    Kind::Concentric,
+    Kind::Midpoint,
+    Kind::PointOnLine,
+    Kind::PointOnCircle,
+    Kind::Symmetric,
+    Kind::Fixed,
+];
+const CENTRE: usize = usize::MAX;
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Elem {
     Node { v: u64, path: usize, node: usize },
@@ -67,43 +86,6 @@ pub enum Kind {
     Radius,
     /// Holds a fillet's two ends the same distance apart, so the rounded corner keeps its size.
     Keep,
-}
-
-/// The rules offered as relations; dimensions have their own tool.
-pub const RELATIONS: [Kind; 14] = [
-    Kind::Coincident,
-    Kind::Horizontal,
-    Kind::Vertical,
-    Kind::Parallel,
-    Kind::Perpendicular,
-    Kind::Equal,
-    Kind::Collinear,
-    Kind::Tangent,
-    Kind::Concentric,
-    Kind::Midpoint,
-    Kind::PointOnLine,
-    Kind::PointOnCircle,
-    Kind::Symmetric,
-    Kind::Fixed,
-];
-
-/// Which way a dimension between two points is measured.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum DimMode {
-    Smart,
-    Horizontal,
-    Vertical,
-}
-
-/// What a click may land on.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Want {
-    Point,
-    Line,
-    Circle,
-    LineOrCircle,
-    PointOrLine,
-    Any,
 }
 
 impl Kind {
@@ -226,6 +208,25 @@ impl Kind {
     }
 }
 
+/// Which way a dimension between two points is measured.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DimMode {
+    Smart,
+    Horizontal,
+    Vertical,
+}
+
+/// What a click may land on.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Want {
+    Point,
+    Line,
+    Circle,
+    LineOrCircle,
+    PointOrLine,
+    Any,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Constraint {
     pub kind: Kind,
@@ -240,239 +241,6 @@ pub struct Constraint {
     /// variable changes the dimension.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub formula: String,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Body {
-    Round,
-    /// Open arcs of one circle: a centre, a radius and the two ends of each arc.
-    Arc,
-    Nodes,
-    Rigid,
-}
-
-pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
-    use crate::ui::icons::Icon;
-    match kind {
-        Kind::Coincident => Icon::RCoincident,
-        Kind::Horizontal => Icon::RHorizontal,
-        Kind::Vertical => Icon::RVertical,
-        Kind::Parallel => Icon::RParallel,
-        Kind::Perpendicular => Icon::RPerpendicular,
-        Kind::Equal => Icon::REqual,
-        Kind::Collinear => Icon::RCollinear,
-        Kind::Tangent => Icon::RTangent,
-        Kind::Concentric => Icon::RConcentric,
-        Kind::Midpoint => Icon::RMidpoint,
-        Kind::PointOnLine | Kind::PointOnCircle => Icon::RPointOn,
-        Kind::Symmetric => Icon::RSymmetric,
-        Kind::Fixed => Icon::RFixed,
-        Kind::Angle => Icon::RAngle,
-        _ => Icon::RDimension,
-    }
-}
-
-/// The centre and radius when a shape is made only of open arcs of one circle.
-pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
-    let first = v.paths.first()?;
-    if first.closed || first.pts.len() < 6 {
-        return None;
-    }
-    let (a, b, c) = (first.pts[0], first.pts[first.pts.len() / 2], first.pts[first.pts.len() - 1]);
-    let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-    if d.abs() < crate::geom::SAME {
-        return None;
-    }
-    let (sa, sb, sc) = (a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]);
-    let centre = [
-        (sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1])) / d,
-        (sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])) / d,
-    ];
-    let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
-    let round = v.paths.iter().all(|p| {
-        !p.closed && p.pts.len() >= 2 && p.pts.iter().all(|q| ((q[0] - centre[0]).hypot(q[1] - centre[1]) - r).abs() <= r * 0.004)
-    });
-    round.then_some((centre, r))
-}
-
-/// The centre and radius of a shape that is a circle, or arcs of one.
-pub fn round_shape(v: &Vector) -> Option<(P, f64)> {
-    if let [only] = v.paths.as_slice() {
-        if let Some(found) = as_circle(only) {
-            return Some(found);
-        }
-    }
-    arc_fit(v)
-}
-
-/// Whether a rule can hold on to this point of a shape.
-fn node_usable(v: &Vector, path: usize, node: usize) -> bool {
-    let Some(p) = v.paths.get(path) else { return false };
-    match body_of(v) {
-        Body::Nodes => node < p.pts.len(),
-        Body::Arc => node == 0 || node + 1 == p.pts.len(),
-        _ => false,
-    }
-}
-
-fn body_of(v: &Vector) -> Body {
-    if let [only] = v.paths.as_slice() {
-        if as_circle(only).is_some() {
-            return Body::Round;
-        }
-    }
-    if arc_fit(v).is_some() {
-        return Body::Arc;
-    }
-    let total: usize = v.paths.iter().map(|p| p.pts.len()).sum();
-    let plain = match v.prim {
-        Prim::Free | Prim::Polygon { .. } | Prim::Star { .. } => true,
-        Prim::Rect { corner, .. } => corner <= 0.0,
-        _ => false,
-    };
-    if plain && total <= 160 {
-        Body::Nodes
-    } else {
-        Body::Rigid
-    }
-}
-
-type Key = (u64, usize, usize);
-const CENTRE: usize = usize::MAX;
-
-/// The drawing, reduced to the points and radii the rules can move.
-#[derive(Clone)]
-struct Vars {
-    pts: Vec<P>,
-    free: Vec<f64>,
-    index: HashMap<Key, usize>,
-    radius: HashMap<u64, (f64, f64)>,
-    /// The ends of arcs, which must stay on their circle.
-    arc_ends: Vec<(u64, usize)>,
-}
-
-impl Vars {
-    fn point(&self, e: Elem) -> Option<usize> {
-        match e {
-            Elem::Node { v, path, node } => self.index.get(&(v, path, node)).copied(),
-            Elem::Centre { v } | Elem::Round { v } => self.index.get(&(v, CENTRE, 0)).copied(),
-            Elem::Seg { .. } => None,
-        }
-    }
-
-    fn seg(&self, e: Elem, doc: &Doc) -> Option<(usize, usize)> {
-        let Elem::Seg { v, path, seg } = e else { return None };
-        let p = doc.vectors.iter().find(|x| x.id == v)?.paths.get(path)?;
-        let n = p.pts.len();
-        if seg >= p.segments().count() {
-            return None;
-        }
-        Some((*self.index.get(&(v, path, seg))?, *self.index.get(&(v, path, (seg + 1) % n))?))
-    }
-
-    fn shift(&mut self, i: usize, d: P) {
-        self.pts[i][0] += d[0] * self.free[i];
-        self.pts[i][1] += d[1] * self.free[i];
-    }
-}
-
-fn wrap_half_turn(a: f64) -> f64 {
-    let pi = std::f64::consts::PI;
-    let mut x = a.rem_euclid(pi);
-    if x > pi / 2.0 {
-        x -= pi;
-    }
-    x
-}
-
-fn rotate_seg(x: &mut Vars, seg: (usize, usize), angle: f64) {
-    let (a, b) = seg;
-    let (fa, fb) = (x.free[a], x.free[b]);
-    if fa + fb == 0.0 {
-        return;
-    }
-    // Turn about the end that can't move, otherwise about the middle.
-    let pivot = if fa == 0.0 {
-        x.pts[a]
-    } else if fb == 0.0 {
-        x.pts[b]
-    } else {
-        [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0]
-    };
-    let (s, k) = angle.sin_cos();
-    for i in [a, b] {
-        let (dx, dy) = (x.pts[i][0] - pivot[0], x.pts[i][1] - pivot[1]);
-        x.pts[i] = if x.free[i] > 0.0 { [pivot[0] + dx * k - dy * s, pivot[1] + dx * s + dy * k] } else { x.pts[i] };
-    }
-}
-
-fn seg_angle(x: &Vars, seg: (usize, usize)) -> f64 {
-    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
-    (b[1] - a[1]).atan2(b[0] - a[0])
-}
-
-fn seg_len(x: &Vars, seg: (usize, usize)) -> f64 {
-    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
-    (b[0] - a[0]).hypot(b[1] - a[1])
-}
-
-fn set_len(x: &mut Vars, seg: (usize, usize), len: f64) {
-    let (a, b) = seg;
-    let (pa, pb) = (x.pts[a], x.pts[b]);
-    let now = (pb[0] - pa[0]).hypot(pb[1] - pa[1]).max(crate::geom::NIL);
-    let (ux, uy) = ((pb[0] - pa[0]) / now, (pb[1] - pa[1]) / now);
-    let err = len - now;
-    let total = x.free[a] + x.free[b];
-    if total == 0.0 {
-        return;
-    }
-    let (ka, kb) = (x.free[a] / total, x.free[b] / total);
-    x.pts[a] = [pa[0] - ux * err * ka, pa[1] - uy * err * ka];
-    x.pts[b] = [pb[0] + ux * err * kb, pb[1] + uy * err * kb];
-}
-
-/// Distance between two points to a target: moves them along the line between them.
-fn pull(x: &mut Vars, a: usize, b: usize, target: f64) {
-    let (pa, pb) = (x.pts[a], x.pts[b]);
-    let d = (pb[0] - pa[0]).hypot(pb[1] - pa[1]);
-    let total = x.free[a] + x.free[b];
-    if total == 0.0 {
-        return;
-    }
-    let (ux, uy) = if d > crate::geom::NIL { ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d) } else { (1.0, 0.0) };
-    let err = d - target;
-    x.shift(a, [ux * err / total, uy * err / total]);
-    x.shift(b, [-ux * err / total, -uy * err / total]);
-}
-
-/// Where a fillet's far end belongs: at a set place measured along and across the edge before it.
-fn keep_target(x: &Vars, start: usize, edge: usize, offset: P) -> P {
-    let (s, e) = (x.pts[start], x.pts[edge]);
-    let len = (s[0] - e[0]).hypot(s[1] - e[1]).max(crate::geom::NIL);
-    let (ux, uy) = ((s[0] - e[0]) / len, (s[1] - e[1]) / len);
-    [s[0] + ux * offset[0] - uy * offset[1], s[1] + uy * offset[0] + ux * offset[1]]
-}
-
-/// Moves a point and a line so the point sits `target` from the line, on the side it is on.
-fn to_line(x: &mut Vars, p: usize, seg: (usize, usize), target: f64) {
-    let (gap, n) = line_gap(x, seg, x.pts[p]);
-    let side = if gap >= 0.0 { 1.0 } else { -1.0 };
-    let err = gap - side * target;
-    let total = x.free[p] + (x.free[seg.0] + x.free[seg.1]) / 2.0;
-    if total > 0.0 {
-        let d = err / total;
-        x.shift(p, [-n[0] * d, -n[1] * d]);
-        x.shift(seg.0, [n[0] * d, n[1] * d]);
-        x.shift(seg.1, [n[0] * d, n[1] * d]);
-    }
-}
-
-/// Signed distance from a line to a point, and the line's unit normal.
-fn line_gap(x: &Vars, seg: (usize, usize), p: P) -> (f64, P) {
-    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
-    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
-    let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-    ((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1], n)
 }
 
 impl Constraint {
@@ -836,6 +604,53 @@ impl Constraint {
     }
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Body {
+    Round,
+    /// Open arcs of one circle: a centre, a radius and the two ends of each arc.
+    Arc,
+    Nodes,
+    Rigid,
+}
+
+type Key = (u64, usize, usize);
+
+/// The drawing, reduced to the points and radii the rules can move.
+#[derive(Clone)]
+struct Vars {
+    pts: Vec<P>,
+    free: Vec<f64>,
+    index: HashMap<Key, usize>,
+    radius: HashMap<u64, (f64, f64)>,
+    /// The ends of arcs, which must stay on their circle.
+    arc_ends: Vec<(u64, usize)>,
+}
+
+impl Vars {
+    fn point(&self, e: Elem) -> Option<usize> {
+        match e {
+            Elem::Node { v, path, node } => self.index.get(&(v, path, node)).copied(),
+            Elem::Centre { v } | Elem::Round { v } => self.index.get(&(v, CENTRE, 0)).copied(),
+            Elem::Seg { .. } => None,
+        }
+    }
+
+    fn seg(&self, e: Elem, doc: &Doc) -> Option<(usize, usize)> {
+        let Elem::Seg { v, path, seg } = e else { return None };
+        let p = doc.vectors.iter().find(|x| x.id == v)?.paths.get(path)?;
+        let n = p.pts.len();
+        if seg >= p.segments().count() {
+            return None;
+        }
+        Some((*self.index.get(&(v, path, seg))?, *self.index.get(&(v, path, (seg + 1) % n))?))
+    }
+
+    fn shift(&mut self, i: usize, d: P) {
+        self.pts[i][0] += d[0] * self.free[i];
+        self.pts[i][1] += d[1] * self.free[i];
+    }
+}
+
 /// Which points stay where they are during a solve.
 #[derive(Clone, Debug, Default)]
 pub struct Pins {
@@ -845,251 +660,125 @@ pub struct Pins {
     pub also: Vec<(u64, usize, usize)>,
 }
 
-fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixed: bool) -> Vars {
-    let mut x = Vars { pts: Vec::new(), free: Vec::new(), index: HashMap::new(), radius: HashMap::new(), arc_ends: Vec::new() };
-    let mut involved: Vec<u64> = rules.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
-    involved.sort_unstable();
-    involved.dedup();
-    for id in involved {
-        let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { continue };
-        let pinned = pins.vectors.contains(&id);
-        match body_of(v) {
-            Body::Round => {
-                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
-                x.index.insert((id, CENTRE, 0), x.pts.len());
-                x.pts.push(c);
-                x.free.push(if pinned { 0.0 } else { 1.0 });
-                x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
-            }
-            Body::Arc => {
-                let Some((c, r)) = arc_fit(v) else { continue };
-                x.index.insert((id, CENTRE, 0), x.pts.len());
-                x.pts.push(c);
-                x.free.push(if pinned { 0.0 } else { 1.0 });
-                x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
-                for (pi, path) in v.paths.iter().enumerate() {
-                    for ni in [0, path.pts.len() - 1] {
-                        let i = x.pts.len();
-                        x.index.insert((id, pi, ni), i);
-                        x.pts.push(path.pts[ni]);
-                        let held = pinned || pins.node == Some((id, pi, ni)) || pins.also.contains(&(id, pi, ni));
-                        x.free.push(if held { 0.0 } else { 1.0 });
-                        x.arc_ends.push((id, i));
-                    }
-                }
-            }
-            Body::Rigid => {
-                let (lo, hi) = geom::bbox(&v.paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
-                x.index.insert((id, CENTRE, 0), x.pts.len());
-                x.pts.push([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
-                x.free.push(if pinned { 0.0 } else { 1.0 });
-            }
-            Body::Nodes => {
-                for (pi, path) in v.paths.iter().enumerate() {
-                    for (ni, p) in path.pts.iter().enumerate() {
-                        x.index.insert((id, pi, ni), x.pts.len());
-                        x.pts.push(*p);
-                        let held = pinned || pins.node == Some((id, pi, ni)) || pins.also.contains(&(id, pi, ni));
-                        x.free.push(if held { 0.0 } else { 1.0 });
-                    }
-                }
-            }
-        }
-    }
-    for c in rules.iter().filter(|c| c.kind == Kind::Fixed) {
-        if let Some(p) = x.point(c.items[0]) {
-            x.free[p] = 0.0;
-            if snap_fixed {
-                x.pts[p] = c.at;
-            }
-        }
-    }
-    x
+/// The dimension being typed, and the one the right-click menu is about.
+#[derive(Default)]
+pub struct DimEdit {
+    pub edit: Option<usize>,
+    pub text: String,
+    pub focus: bool,
+    pub error: Option<String>,
+    /// The dimension being typed was made a moment ago: cancelling it takes it away.
+    pub just_made: bool,
+    pub anchor: Option<crate::ui::drawing::constraints::Elem>,
+    /// The dimension the right-click menu is about.
+    pub menu: Option<usize>,
 }
 
-/// Writes the solved points back; returns whether any shape actually changed.
-fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool {
-    let mut changed = false;
-    let eps = 1e-9;
-    let arc_ids: Vec<u64> = x.arc_ends.iter().map(|e| e.0).collect();
-    // The points rules hold on to; the rest of a curve follows them.
-    let mut held: std::collections::HashSet<Key> = std::collections::HashSet::new();
-    for e in rules.iter().flat_map(|c| c.items.iter()) {
-        match *e {
-            Elem::Node { v, path, node } => {
-                held.insert((v, path, node));
-            }
-            Elem::Seg { v, path, seg } => {
-                let n = doc.vectors.iter().find(|x| x.id == v).and_then(|x| x.paths.get(path)).map_or(1, |p| p.pts.len());
-                held.insert((v, path, seg));
-                held.insert((v, path, (seg + 1) % n));
-            }
-            _ => {}
-        }
-    }
-    for v in &mut doc.vectors {
-        let id = v.id;
-        if arc_ids.contains(&id) {
-            let c = x.pts[x.index[&(id, CENTRE, 0)]];
-            let r = x.radius[&id].0;
-            let mut moved = false;
-            for (pi, path) in v.paths.iter_mut().enumerate() {
-                let n = path.pts.len();
-                let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
-                if (path.pts[0][0] - a[0]).abs()
-                    + (path.pts[0][1] - a[1]).abs()
-                    + (path.pts[n - 1][0] - b[0]).abs()
-                    + (path.pts[n - 1][1] - b[1]).abs()
-                    <= eps
-                    && arc_fit_path(path).is_some_and(|(oc, or)| (oc[0] - c[0]).abs() + (oc[1] - c[1]).abs() + (or - r).abs() <= eps)
-                {
-                    continue;
-                }
-                path.pts = arc_points(&path.pts, c, r, a, b);
-                moved = true;
-            }
-            if moved {
-                v.prim = Prim::Free;
-                changed = true;
-            }
-        } else if x.index.contains_key(&(id, CENTRE, 0)) {
-            let c = x.pts[x.index[&(id, CENTRE, 0)]];
-            if let Some((r, _)) = x.radius.get(&id) {
-                let (old_c, old_r) = as_circle(&v.paths[0]).unwrap_or((c, *r));
-                if (old_c[0] - c[0]).abs() + (old_c[1] - c[1]).abs() + (old_r - r).abs() > eps {
-                    v.paths = vec![Path::closed(geom::circle(c, *r))];
-                    v.prim = Prim::Circle { c, r: *r };
-                    changed = true;
-                }
-            } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
-                let (dx, dy) = (c[0] - (lo[0] + hi[0]) / 2.0, c[1] - (lo[1] + hi[1]) / 2.0);
-                if dx.abs() + dy.abs() > eps {
-                    for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                        p[0] += dx;
-                        p[1] += dy;
-                    }
-                    v.prim.translate(dx, dy);
-                    changed = true;
-                }
-            }
-        } else {
-            let mut moved = false;
-            for (pi, path) in v.paths.iter_mut().enumerate() {
-                let old = path.pts.clone();
-                let mut path_moved = false;
-                for (ni, p) in path.pts.iter_mut().enumerate() {
-                    if let Some(i) = x.index.get(&(id, pi, ni)) {
-                        if (p[0] - x.pts[*i][0]).abs() + (p[1] - x.pts[*i][1]).abs() > eps {
-                            *p = x.pts[*i];
-                            path_moved = true;
-                        }
-                    }
-                }
-                if path_moved {
-                    let held_here: Vec<bool> = (0..old.len()).map(|n| held.contains(&(id, pi, n))).collect();
-                    carry_curves(&old, &mut path.pts, path.closed, &held_here);
-                    moved = true;
-                }
-            }
-            if moved {
-                v.prim = Prim::Free;
-                changed = true;
-            }
-        }
-    }
-    changed
+/// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
+pub struct RulesState {
+    pub picks: Vec<crate::ui::drawing::constraints::Elem>,
+    pub hover_elem: Option<crate::ui::drawing::constraints::Elem>,
+    /// The rule under the pointer, on the sheet or in the list.
+    pub hover: Option<usize>,
+    pub selected: Option<usize>,
+    /// Why the last rule wasn't added.
+    pub note: Option<String>,
+    pub shown: bool,
+    pub conflict: bool,
+    pub failed_print: Option<u64>,
+    pub defined: std::collections::HashMap<u64, bool>,
+    pub defined_print: Option<u64>,
+    /// The window listing the drawing's rules is open.
+    pub open: bool,
+    pub new_fillet: Option<(u64, P, P)>,
 }
 
-fn arc_fit_path(path: &Path) -> Option<(P, f64)> {
-    let probe = Vector {
-        id: 0,
-        paths: vec![path.clone()],
-        layer: 0,
-        prim: Prim::Free,
-        construction: false,
-        members: Vec::new(),
-        dimension: None,
-        on_curve: None,
-        turn: 0.0,
-        piece: None,
-        face: 0,
-        sheet: 0,
-    };
-    arc_fit(&probe)
+impl Default for RulesState {
+    fn default() -> Self {
+        RulesState {
+            picks: Vec::new(),
+            hover_elem: None,
+            hover: None,
+            selected: None,
+            note: None,
+            shown: true,
+            conflict: false,
+            failed_print: None,
+            defined: std::collections::HashMap::new(),
+            defined_print: None,
+            open: false,
+            new_fillet: None,
+        }
+    }
 }
 
-/// An arc redrawn on circle `(c, r)` from `a` to `b`, turning the same way and with as many points.
-fn arc_points(old: &[P], c: P, r: f64, a: P, b: P) -> Vec<P> {
-    let tau = std::f64::consts::TAU;
-    let old_c = arc_fit_path(&Path::open(old.to_vec())).map_or(c, |f| f.0);
-    let angle = |p: P, o: P| (p[1] - o[1]).atan2(p[0] - o[0]);
-    let mut old_sweep = 0.0;
-    for w in old.windows(2) {
-        let mut d = angle(w[1], old_c) - angle(w[0], old_c);
-        d -= tau * (d / tau).round();
-        old_sweep += d;
-    }
-    let start = angle(a, c);
-    let mut sweep = (angle(b, c) - start).rem_euclid(tau);
-    if old_sweep < 0.0 {
-        sweep -= tau;
-    }
-    let n = old.len();
-    let mut pts: Vec<P> = (0..n)
-        .map(|i| {
-            let t = start + sweep * i as f64 / (n - 1) as f64;
-            [c[0] + r * t.cos(), c[1] + r * t.sin()]
-        })
-        .collect();
-    pts[0] = a;
-    pts[n - 1] = b;
-    pts
+/// Where a rule's element went after an edit.
+enum Found {
+    One(Elem),
+    /// The pieces of a line, longest first, and whether they cover less than the old line.
+    Pieces(Vec<Elem>, bool),
+    Gone,
 }
 
-/// Curved stretches no rule holds keep their shape: they move and turn with the points beside them.
-fn carry_curves(old: &[P], pts: &mut [P], closed: bool, held: &[bool]) {
-    let n = old.len();
-    if n < 4 {
-        return;
+/// The lines and label of a dimension as drawn on the sheet.
+pub struct DimParts {
+    pub lines: Vec<(egui::Pos2, egui::Pos2)>,
+    pub label: egui::Pos2,
+    pub text: String,
+}
+
+pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
+    use crate::ui::icons::Icon;
+    match kind {
+        Kind::Coincident => Icon::RCoincident,
+        Kind::Horizontal => Icon::RHorizontal,
+        Kind::Vertical => Icon::RVertical,
+        Kind::Parallel => Icon::RParallel,
+        Kind::Perpendicular => Icon::RPerpendicular,
+        Kind::Equal => Icon::REqual,
+        Kind::Collinear => Icon::RCollinear,
+        Kind::Tangent => Icon::RTangent,
+        Kind::Concentric => Icon::RConcentric,
+        Kind::Midpoint => Icon::RMidpoint,
+        Kind::PointOnLine | Kind::PointOnCircle => Icon::RPointOn,
+        Kind::Symmetric => Icon::RSymmetric,
+        Kind::Fixed => Icon::RFixed,
+        Kind::Angle => Icon::RAngle,
+        _ => Icon::RDimension,
     }
-    let bends = |i: usize| -> bool {
-        if !closed && (i == 0 || i == n - 1) {
-            return true;
-        }
-        let (a, b, c) = (old[(i + n - 1) % n], old[i], old[(i + 1) % n]);
-        let (u, v) = ((b[1] - a[1]).atan2(b[0] - a[0]), (c[1] - b[1]).atan2(c[0] - b[0]));
-        let mut d = (v - u).abs();
-        if d > std::f64::consts::PI {
-            d = std::f64::consts::TAU - d;
-        }
-        d > 0.5
-    };
-    let anchors: Vec<usize> = (0..n).filter(|i| held[*i] || bends(*i)).collect();
-    if anchors.len() < 2 {
-        return;
+}
+
+/// The centre and radius when a shape is made only of open arcs of one circle.
+pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
+    let first = v.paths.first()?;
+    if first.closed || first.pts.len() < 6 {
+        return None;
     }
-    let count = if closed { anchors.len() } else { anchors.len() - 1 };
-    for k in 0..count {
-        let (a, b) = (anchors[k], anchors[(k + 1) % anchors.len()]);
-        let span = (b + n - a) % n;
-        if span < 3 {
-            continue;
-        }
-        let (oa, ob, na, nb) = (old[a], old[b], pts[a], pts[b]);
-        let (ox, oy) = (ob[0] - oa[0], ob[1] - oa[1]);
-        let (nx, ny) = (nb[0] - na[0], nb[1] - na[1]);
-        let len = ox * ox + oy * oy;
-        if len < 1e-18 {
-            continue;
-        }
-        // The turn and stretch that carries the old ends onto the new ones.
-        let (zr, zi) = ((nx * ox + ny * oy) / len, (ny * ox - nx * oy) / len);
-        for s in 1..span {
-            let i = (a + s) % n;
-            let (px, py) = (old[i][0] - oa[0], old[i][1] - oa[1]);
-            pts[i] = [na[0] + px * zr - py * zi, na[1] + px * zi + py * zr];
+    let (a, b, c) = (first.pts[0], first.pts[first.pts.len() / 2], first.pts[first.pts.len() - 1]);
+    let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+    if d.abs() < crate::geom::SAME {
+        return None;
+    }
+    let (sa, sb, sc) = (a[0] * a[0] + a[1] * a[1], b[0] * b[0] + b[1] * b[1], c[0] * c[0] + c[1] * c[1]);
+    let centre = [
+        (sa * (b[1] - c[1]) + sb * (c[1] - a[1]) + sc * (a[1] - b[1])) / d,
+        (sa * (c[0] - b[0]) + sb * (a[0] - c[0]) + sc * (b[0] - a[0])) / d,
+    ];
+    let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
+    let round = v.paths.iter().all(|p| {
+        !p.closed && p.pts.len() >= 2 && p.pts.iter().all(|q| ((q[0] - centre[0]).hypot(q[1] - centre[1]) - r).abs() <= r * 0.004)
+    });
+    round.then_some((centre, r))
+}
+
+/// The centre and radius of a shape that is a circle, or arcs of one.
+pub fn round_shape(v: &Vector) -> Option<(P, f64)> {
+    if let [only] = v.paths.as_slice() {
+        if let Some(found) = as_circle(only) {
+            return Some(found);
         }
     }
+    arc_fit(v)
 }
 
 /// Applies the rules to the drawing. False, with nothing changed, when they can't all hold.
@@ -1108,25 +797,6 @@ pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
         project_all(&rules, &mut x, doc);
     }
     false
-}
-
-fn all_hold(rules: &[Constraint], x: &Vars, doc: &Doc, tol: f64) -> bool {
-    let on_circle = x.arc_ends.iter().all(|(id, end)| {
-        let c = x.pts[x.index[&(*id, CENTRE, 0)]];
-        ((x.pts[*end][0] - c[0]).hypot(x.pts[*end][1] - c[1]) - x.radius[id].0).abs() <= tol
-    });
-    on_circle && rules.iter().all(|c| c.error(x, doc) <= tol)
-}
-
-fn project_all(rules: &[Constraint], x: &mut Vars, doc: &Doc) {
-    for c in rules {
-        c.project(x, doc);
-    }
-    for (id, end) in x.arc_ends.clone() {
-        let c = x.index[&(id, CENTRE, 0)];
-        let r = x.radius[&id].0;
-        pull(x, end, c, r);
-    }
 }
 
 /// For each shape under a rule: true when the rules leave it no freedom to move.
@@ -1182,167 +852,6 @@ pub fn definition(doc: &Doc) -> HashMap<u64, bool> {
         out.insert(id, !free);
     }
     out
-}
-
-/// A rectangle keeps its square corners once a rule holds on to it.
-fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
-    let mut ids = ids.to_vec();
-    ids.sort_unstable();
-    ids.dedup();
-    for id in ids {
-        let is_rect = doc.vectors.iter().any(|v| {
-            v.id == id
-                && matches!(v.paths.as_slice(), [only] if crate::geom::is_rectangle(only))
-                && matches!(v.prim, Prim::Rect { .. } | Prim::Free)
-        });
-        if is_rect
-            && !doc
-                .constraints
-                .iter()
-                .any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id)
-        {
-            for (seg, k) in [(0, Kind::Horizontal), (1, Kind::Vertical), (2, Kind::Horizontal), (3, Kind::Vertical)] {
-                doc.constraints.push(Constraint {
-                    kind: k,
-                    items: vec![Elem::Seg { v: id, path: 0, seg }],
-                    value: 0.0,
-                    at: [0.0, 0.0],
-                    place: [0.0, 0.0],
-                    formula: String::new(),
-                });
-            }
-        }
-    }
-}
-
-/// Nudges every shape under a rule, each point differently, to see what the rules then restore.
-fn jiggle(doc: &mut Doc, seed: f64) {
-    let ids: Vec<u64> = doc.constraints.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
-    let size = doc.job.width.max(doc.job.height) * 0.01;
-    let wobble = |k: f64| (k * 12.9898 + seed * 78.233).sin() * size;
-    for (n, v) in doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)).enumerate() {
-        let k = n as f64 + 1.0;
-        let (dx, dy) = (wobble(k), wobble(k + 0.37));
-        match body_of(v) {
-            Body::Round => {
-                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
-                let (c, r) = ([c[0] + dx, c[1] + dy], r * (1.0 + 0.02 * (k + seed).sin()));
-                v.paths = vec![Path::closed(geom::circle(c, r))];
-                v.prim = Prim::Circle { c, r };
-            }
-            Body::Nodes => {
-                for (i, q) in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).enumerate() {
-                    let j = k * 7.0 + i as f64 * 1.61;
-                    *q = [q[0] + wobble(j), q[1] + wobble(j + 0.53)];
-                }
-                v.prim = Prim::Free;
-            }
-            _ => {
-                for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *q = [q[0] + dx, q[1] + dy];
-                }
-                v.prim.translate(dx, dy);
-            }
-        }
-    }
-}
-
-fn this_rule_holds(doc: &Doc, rule: &Constraint) -> bool {
-    let rules = std::slice::from_ref(rule);
-    let x = build_vars(doc, rules, &Pins::default(), false);
-    all_hold(rules, &x, doc, tolerance(doc) * 50.0)
-}
-
-/// Whether the rules already there make this one true anyway, wherever the shapes start from.
-fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
-    if doc.constraints.is_empty() || !this_rule_holds(doc, rule) {
-        return false;
-    }
-    // Only rules on these shapes can imply anything about them.
-    if !rule.items.iter().all(|e| doc.constraints.iter().any(|c| c.items.iter().any(|o| o.vector() == e.vector()))) {
-        return false;
-    }
-    [1.0, 2.7].iter().all(|seed| {
-        let mut t = doc.clone();
-        jiggle(&mut t, *seed);
-        solve(&mut t, &Pins::default()) && this_rule_holds(&t, rule)
-    })
-}
-
-/// Whether a change shrank a side of some shape down to nothing.
-fn collapses(before: &Doc, after: &Doc) -> bool {
-    let small = before.job.width.max(before.job.height) * 1e-4;
-    before.vectors.iter().any(|old| {
-        let Some(new) = after.vectors.iter().find(|v| v.id == old.id) else { return false };
-        old.paths.iter().zip(&new.paths).any(|(p, q)| {
-            p.pts.len() == q.pts.len()
-                && p.segments()
-                    .zip(q.segments())
-                    .any(|((a, b), (c, d))| (a[0] - b[0]).hypot(a[1] - b[1]) > small * 5.0 && (c[0] - d[0]).hypot(c[1] - d[1]) < small)
-        })
-    })
-}
-
-fn tolerance(doc: &Doc) -> f64 {
-    doc.job.width.max(doc.job.height) * 1e-6
-}
-
-fn holds(doc: &Doc) -> bool {
-    let tol = tolerance(doc) * 2.0;
-    let x = build_vars(doc, &doc.constraints, &Pins::default(), false);
-    all_hold(&doc.constraints, &x, doc, tol)
-}
-
-/// The dimension being typed, and the one the right-click menu is about.
-#[derive(Default)]
-pub struct DimEdit {
-    pub edit: Option<usize>,
-    pub text: String,
-    pub focus: bool,
-    pub error: Option<String>,
-    /// The dimension being typed was made a moment ago: cancelling it takes it away.
-    pub just_made: bool,
-    pub anchor: Option<crate::ui::drawing::constraints::Elem>,
-    /// The dimension the right-click menu is about.
-    pub menu: Option<usize>,
-}
-
-/// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
-pub struct RulesState {
-    pub picks: Vec<crate::ui::drawing::constraints::Elem>,
-    pub hover_elem: Option<crate::ui::drawing::constraints::Elem>,
-    /// The rule under the pointer, on the sheet or in the list.
-    pub hover: Option<usize>,
-    pub selected: Option<usize>,
-    /// Why the last rule wasn't added.
-    pub note: Option<String>,
-    pub shown: bool,
-    pub conflict: bool,
-    pub failed_print: Option<u64>,
-    pub defined: std::collections::HashMap<u64, bool>,
-    pub defined_print: Option<u64>,
-    /// The window listing the drawing's rules is open.
-    pub open: bool,
-    pub new_fillet: Option<(u64, P, P)>,
-}
-
-impl Default for RulesState {
-    fn default() -> Self {
-        RulesState {
-            picks: Vec::new(),
-            hover_elem: None,
-            hover: None,
-            selected: None,
-            note: None,
-            shown: true,
-            conflict: false,
-            failed_print: None,
-            defined: std::collections::HashMap::new(),
-            defined_print: None,
-            open: false,
-            new_fillet: None,
-        }
-    }
 }
 
 impl App {
@@ -3112,19 +2621,510 @@ impl App {
     }
 }
 
-/// Where a rule's element went after an edit.
-enum Found {
-    One(Elem),
-    /// The pieces of a line, longest first, and whether they cover less than the old line.
-    Pieces(Vec<Elem>, bool),
-    Gone,
+/// Whether a rule can hold on to this point of a shape.
+fn node_usable(v: &Vector, path: usize, node: usize) -> bool {
+    let Some(p) = v.paths.get(path) else { return false };
+    match body_of(v) {
+        Body::Nodes => node < p.pts.len(),
+        Body::Arc => node == 0 || node + 1 == p.pts.len(),
+        _ => false,
+    }
 }
 
-/// The lines and label of a dimension as drawn on the sheet.
-pub struct DimParts {
-    pub lines: Vec<(egui::Pos2, egui::Pos2)>,
-    pub label: egui::Pos2,
-    pub text: String,
+fn body_of(v: &Vector) -> Body {
+    if let [only] = v.paths.as_slice() {
+        if as_circle(only).is_some() {
+            return Body::Round;
+        }
+    }
+    if arc_fit(v).is_some() {
+        return Body::Arc;
+    }
+    let total: usize = v.paths.iter().map(|p| p.pts.len()).sum();
+    let plain = match v.prim {
+        Prim::Free | Prim::Polygon { .. } | Prim::Star { .. } => true,
+        Prim::Rect { corner, .. } => corner <= 0.0,
+        _ => false,
+    };
+    if plain && total <= 160 {
+        Body::Nodes
+    } else {
+        Body::Rigid
+    }
+}
+
+fn wrap_half_turn(a: f64) -> f64 {
+    let pi = std::f64::consts::PI;
+    let mut x = a.rem_euclid(pi);
+    if x > pi / 2.0 {
+        x -= pi;
+    }
+    x
+}
+
+fn rotate_seg(x: &mut Vars, seg: (usize, usize), angle: f64) {
+    let (a, b) = seg;
+    let (fa, fb) = (x.free[a], x.free[b]);
+    if fa + fb == 0.0 {
+        return;
+    }
+    // Turn about the end that can't move, otherwise about the middle.
+    let pivot = if fa == 0.0 {
+        x.pts[a]
+    } else if fb == 0.0 {
+        x.pts[b]
+    } else {
+        [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0]
+    };
+    let (s, k) = angle.sin_cos();
+    for i in [a, b] {
+        let (dx, dy) = (x.pts[i][0] - pivot[0], x.pts[i][1] - pivot[1]);
+        x.pts[i] = if x.free[i] > 0.0 { [pivot[0] + dx * k - dy * s, pivot[1] + dx * s + dy * k] } else { x.pts[i] };
+    }
+}
+
+fn seg_angle(x: &Vars, seg: (usize, usize)) -> f64 {
+    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
+    (b[1] - a[1]).atan2(b[0] - a[0])
+}
+
+fn seg_len(x: &Vars, seg: (usize, usize)) -> f64 {
+    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
+    (b[0] - a[0]).hypot(b[1] - a[1])
+}
+
+fn set_len(x: &mut Vars, seg: (usize, usize), len: f64) {
+    let (a, b) = seg;
+    let (pa, pb) = (x.pts[a], x.pts[b]);
+    let now = (pb[0] - pa[0]).hypot(pb[1] - pa[1]).max(crate::geom::NIL);
+    let (ux, uy) = ((pb[0] - pa[0]) / now, (pb[1] - pa[1]) / now);
+    let err = len - now;
+    let total = x.free[a] + x.free[b];
+    if total == 0.0 {
+        return;
+    }
+    let (ka, kb) = (x.free[a] / total, x.free[b] / total);
+    x.pts[a] = [pa[0] - ux * err * ka, pa[1] - uy * err * ka];
+    x.pts[b] = [pb[0] + ux * err * kb, pb[1] + uy * err * kb];
+}
+
+/// Distance between two points to a target: moves them along the line between them.
+fn pull(x: &mut Vars, a: usize, b: usize, target: f64) {
+    let (pa, pb) = (x.pts[a], x.pts[b]);
+    let d = (pb[0] - pa[0]).hypot(pb[1] - pa[1]);
+    let total = x.free[a] + x.free[b];
+    if total == 0.0 {
+        return;
+    }
+    let (ux, uy) = if d > crate::geom::NIL { ((pb[0] - pa[0]) / d, (pb[1] - pa[1]) / d) } else { (1.0, 0.0) };
+    let err = d - target;
+    x.shift(a, [ux * err / total, uy * err / total]);
+    x.shift(b, [-ux * err / total, -uy * err / total]);
+}
+
+/// Where a fillet's far end belongs: at a set place measured along and across the edge before it.
+fn keep_target(x: &Vars, start: usize, edge: usize, offset: P) -> P {
+    let (s, e) = (x.pts[start], x.pts[edge]);
+    let len = (s[0] - e[0]).hypot(s[1] - e[1]).max(crate::geom::NIL);
+    let (ux, uy) = ((s[0] - e[0]) / len, (s[1] - e[1]) / len);
+    [s[0] + ux * offset[0] - uy * offset[1], s[1] + uy * offset[0] + ux * offset[1]]
+}
+
+/// Moves a point and a line so the point sits `target` from the line, on the side it is on.
+fn to_line(x: &mut Vars, p: usize, seg: (usize, usize), target: f64) {
+    let (gap, n) = line_gap(x, seg, x.pts[p]);
+    let side = if gap >= 0.0 { 1.0 } else { -1.0 };
+    let err = gap - side * target;
+    let total = x.free[p] + (x.free[seg.0] + x.free[seg.1]) / 2.0;
+    if total > 0.0 {
+        let d = err / total;
+        x.shift(p, [-n[0] * d, -n[1] * d]);
+        x.shift(seg.0, [n[0] * d, n[1] * d]);
+        x.shift(seg.1, [n[0] * d, n[1] * d]);
+    }
+}
+
+/// Signed distance from a line to a point, and the line's unit normal.
+fn line_gap(x: &Vars, seg: (usize, usize), p: P) -> (f64, P) {
+    let (a, b) = (x.pts[seg.0], x.pts[seg.1]);
+    let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+    let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    ((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1], n)
+}
+
+fn build_vars(doc: &Doc, rules: &[Constraint], pins: &Pins, snap_fixed: bool) -> Vars {
+    let mut x = Vars { pts: Vec::new(), free: Vec::new(), index: HashMap::new(), radius: HashMap::new(), arc_ends: Vec::new() };
+    let mut involved: Vec<u64> = rules.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
+    involved.sort_unstable();
+    involved.dedup();
+    for id in involved {
+        let Some(v) = doc.vectors.iter().find(|v| v.id == id) else { continue };
+        let pinned = pins.vectors.contains(&id);
+        match body_of(v) {
+            Body::Round => {
+                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
+                x.index.insert((id, CENTRE, 0), x.pts.len());
+                x.pts.push(c);
+                x.free.push(if pinned { 0.0 } else { 1.0 });
+                x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
+            }
+            Body::Arc => {
+                let Some((c, r)) = arc_fit(v) else { continue };
+                x.index.insert((id, CENTRE, 0), x.pts.len());
+                x.pts.push(c);
+                x.free.push(if pinned { 0.0 } else { 1.0 });
+                x.radius.insert(id, (r, if pinned { 0.0 } else { 1.0 }));
+                for (pi, path) in v.paths.iter().enumerate() {
+                    for ni in [0, path.pts.len() - 1] {
+                        let i = x.pts.len();
+                        x.index.insert((id, pi, ni), i);
+                        x.pts.push(path.pts[ni]);
+                        let held = pinned || pins.node == Some((id, pi, ni)) || pins.also.contains(&(id, pi, ni));
+                        x.free.push(if held { 0.0 } else { 1.0 });
+                        x.arc_ends.push((id, i));
+                    }
+                }
+            }
+            Body::Rigid => {
+                let (lo, hi) = geom::bbox(&v.paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
+                x.index.insert((id, CENTRE, 0), x.pts.len());
+                x.pts.push([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
+                x.free.push(if pinned { 0.0 } else { 1.0 });
+            }
+            Body::Nodes => {
+                for (pi, path) in v.paths.iter().enumerate() {
+                    for (ni, p) in path.pts.iter().enumerate() {
+                        x.index.insert((id, pi, ni), x.pts.len());
+                        x.pts.push(*p);
+                        let held = pinned || pins.node == Some((id, pi, ni)) || pins.also.contains(&(id, pi, ni));
+                        x.free.push(if held { 0.0 } else { 1.0 });
+                    }
+                }
+            }
+        }
+    }
+    for c in rules.iter().filter(|c| c.kind == Kind::Fixed) {
+        if let Some(p) = x.point(c.items[0]) {
+            x.free[p] = 0.0;
+            if snap_fixed {
+                x.pts[p] = c.at;
+            }
+        }
+    }
+    x
+}
+
+/// Writes the solved points back; returns whether any shape actually changed.
+fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool {
+    let mut changed = false;
+    let eps = 1e-9;
+    let arc_ids: Vec<u64> = x.arc_ends.iter().map(|e| e.0).collect();
+    // The points rules hold on to; the rest of a curve follows them.
+    let mut held: std::collections::HashSet<Key> = std::collections::HashSet::new();
+    for e in rules.iter().flat_map(|c| c.items.iter()) {
+        match *e {
+            Elem::Node { v, path, node } => {
+                held.insert((v, path, node));
+            }
+            Elem::Seg { v, path, seg } => {
+                let n = doc.vectors.iter().find(|x| x.id == v).and_then(|x| x.paths.get(path)).map_or(1, |p| p.pts.len());
+                held.insert((v, path, seg));
+                held.insert((v, path, (seg + 1) % n));
+            }
+            _ => {}
+        }
+    }
+    for v in &mut doc.vectors {
+        let id = v.id;
+        if arc_ids.contains(&id) {
+            let c = x.pts[x.index[&(id, CENTRE, 0)]];
+            let r = x.radius[&id].0;
+            let mut moved = false;
+            for (pi, path) in v.paths.iter_mut().enumerate() {
+                let n = path.pts.len();
+                let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
+                if (path.pts[0][0] - a[0]).abs()
+                    + (path.pts[0][1] - a[1]).abs()
+                    + (path.pts[n - 1][0] - b[0]).abs()
+                    + (path.pts[n - 1][1] - b[1]).abs()
+                    <= eps
+                    && arc_fit_path(path).is_some_and(|(oc, or)| (oc[0] - c[0]).abs() + (oc[1] - c[1]).abs() + (or - r).abs() <= eps)
+                {
+                    continue;
+                }
+                path.pts = arc_points(&path.pts, c, r, a, b);
+                moved = true;
+            }
+            if moved {
+                v.prim = Prim::Free;
+                changed = true;
+            }
+        } else if x.index.contains_key(&(id, CENTRE, 0)) {
+            let c = x.pts[x.index[&(id, CENTRE, 0)]];
+            if let Some((r, _)) = x.radius.get(&id) {
+                let (old_c, old_r) = as_circle(&v.paths[0]).unwrap_or((c, *r));
+                if (old_c[0] - c[0]).abs() + (old_c[1] - c[1]).abs() + (old_r - r).abs() > eps {
+                    v.paths = vec![Path::closed(geom::circle(c, *r))];
+                    v.prim = Prim::Circle { c, r: *r };
+                    changed = true;
+                }
+            } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
+                let (dx, dy) = (c[0] - (lo[0] + hi[0]) / 2.0, c[1] - (lo[1] + hi[1]) / 2.0);
+                if dx.abs() + dy.abs() > eps {
+                    for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                        p[0] += dx;
+                        p[1] += dy;
+                    }
+                    v.prim.translate(dx, dy);
+                    changed = true;
+                }
+            }
+        } else {
+            let mut moved = false;
+            for (pi, path) in v.paths.iter_mut().enumerate() {
+                let old = path.pts.clone();
+                let mut path_moved = false;
+                for (ni, p) in path.pts.iter_mut().enumerate() {
+                    if let Some(i) = x.index.get(&(id, pi, ni)) {
+                        if (p[0] - x.pts[*i][0]).abs() + (p[1] - x.pts[*i][1]).abs() > eps {
+                            *p = x.pts[*i];
+                            path_moved = true;
+                        }
+                    }
+                }
+                if path_moved {
+                    let held_here: Vec<bool> = (0..old.len()).map(|n| held.contains(&(id, pi, n))).collect();
+                    carry_curves(&old, &mut path.pts, path.closed, &held_here);
+                    moved = true;
+                }
+            }
+            if moved {
+                v.prim = Prim::Free;
+                changed = true;
+            }
+        }
+    }
+    changed
+}
+
+fn arc_fit_path(path: &Path) -> Option<(P, f64)> {
+    let probe = Vector {
+        id: 0,
+        paths: vec![path.clone()],
+        layer: 0,
+        prim: Prim::Free,
+        construction: false,
+        members: Vec::new(),
+        dimension: None,
+        on_curve: None,
+        turn: 0.0,
+        piece: None,
+        face: 0,
+        sheet: 0,
+    };
+    arc_fit(&probe)
+}
+
+/// An arc redrawn on circle `(c, r)` from `a` to `b`, turning the same way and with as many points.
+fn arc_points(old: &[P], c: P, r: f64, a: P, b: P) -> Vec<P> {
+    let tau = std::f64::consts::TAU;
+    let old_c = arc_fit_path(&Path::open(old.to_vec())).map_or(c, |f| f.0);
+    let angle = |p: P, o: P| (p[1] - o[1]).atan2(p[0] - o[0]);
+    let mut old_sweep = 0.0;
+    for w in old.windows(2) {
+        let mut d = angle(w[1], old_c) - angle(w[0], old_c);
+        d -= tau * (d / tau).round();
+        old_sweep += d;
+    }
+    let start = angle(a, c);
+    let mut sweep = (angle(b, c) - start).rem_euclid(tau);
+    if old_sweep < 0.0 {
+        sweep -= tau;
+    }
+    let n = old.len();
+    let mut pts: Vec<P> = (0..n)
+        .map(|i| {
+            let t = start + sweep * i as f64 / (n - 1) as f64;
+            [c[0] + r * t.cos(), c[1] + r * t.sin()]
+        })
+        .collect();
+    pts[0] = a;
+    pts[n - 1] = b;
+    pts
+}
+
+/// Curved stretches no rule holds keep their shape: they move and turn with the points beside them.
+fn carry_curves(old: &[P], pts: &mut [P], closed: bool, held: &[bool]) {
+    let n = old.len();
+    if n < 4 {
+        return;
+    }
+    let bends = |i: usize| -> bool {
+        if !closed && (i == 0 || i == n - 1) {
+            return true;
+        }
+        let (a, b, c) = (old[(i + n - 1) % n], old[i], old[(i + 1) % n]);
+        let (u, v) = ((b[1] - a[1]).atan2(b[0] - a[0]), (c[1] - b[1]).atan2(c[0] - b[0]));
+        let mut d = (v - u).abs();
+        if d > std::f64::consts::PI {
+            d = std::f64::consts::TAU - d;
+        }
+        d > 0.5
+    };
+    let anchors: Vec<usize> = (0..n).filter(|i| held[*i] || bends(*i)).collect();
+    if anchors.len() < 2 {
+        return;
+    }
+    let count = if closed { anchors.len() } else { anchors.len() - 1 };
+    for k in 0..count {
+        let (a, b) = (anchors[k], anchors[(k + 1) % anchors.len()]);
+        let span = (b + n - a) % n;
+        if span < 3 {
+            continue;
+        }
+        let (oa, ob, na, nb) = (old[a], old[b], pts[a], pts[b]);
+        let (ox, oy) = (ob[0] - oa[0], ob[1] - oa[1]);
+        let (nx, ny) = (nb[0] - na[0], nb[1] - na[1]);
+        let len = ox * ox + oy * oy;
+        if len < 1e-18 {
+            continue;
+        }
+        // The turn and stretch that carries the old ends onto the new ones.
+        let (zr, zi) = ((nx * ox + ny * oy) / len, (ny * ox - nx * oy) / len);
+        for s in 1..span {
+            let i = (a + s) % n;
+            let (px, py) = (old[i][0] - oa[0], old[i][1] - oa[1]);
+            pts[i] = [na[0] + px * zr - py * zi, na[1] + px * zi + py * zr];
+        }
+    }
+}
+
+fn all_hold(rules: &[Constraint], x: &Vars, doc: &Doc, tol: f64) -> bool {
+    let on_circle = x.arc_ends.iter().all(|(id, end)| {
+        let c = x.pts[x.index[&(*id, CENTRE, 0)]];
+        ((x.pts[*end][0] - c[0]).hypot(x.pts[*end][1] - c[1]) - x.radius[id].0).abs() <= tol
+    });
+    on_circle && rules.iter().all(|c| c.error(x, doc) <= tol)
+}
+
+fn project_all(rules: &[Constraint], x: &mut Vars, doc: &Doc) {
+    for c in rules {
+        c.project(x, doc);
+    }
+    for (id, end) in x.arc_ends.clone() {
+        let c = x.index[&(id, CENTRE, 0)];
+        let r = x.radius[&id].0;
+        pull(x, end, c, r);
+    }
+}
+
+/// A rectangle keeps its square corners once a rule holds on to it.
+fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
+    let mut ids = ids.to_vec();
+    ids.sort_unstable();
+    ids.dedup();
+    for id in ids {
+        let is_rect = doc.vectors.iter().any(|v| {
+            v.id == id
+                && matches!(v.paths.as_slice(), [only] if crate::geom::is_rectangle(only))
+                && matches!(v.prim, Prim::Rect { .. } | Prim::Free)
+        });
+        if is_rect
+            && !doc
+                .constraints
+                .iter()
+                .any(|c| matches!(c.kind, Kind::Horizontal | Kind::Vertical) && c.items.len() == 1 && c.items[0].vector() == id)
+        {
+            for (seg, k) in [(0, Kind::Horizontal), (1, Kind::Vertical), (2, Kind::Horizontal), (3, Kind::Vertical)] {
+                doc.constraints.push(Constraint {
+                    kind: k,
+                    items: vec![Elem::Seg { v: id, path: 0, seg }],
+                    value: 0.0,
+                    at: [0.0, 0.0],
+                    place: [0.0, 0.0],
+                    formula: String::new(),
+                });
+            }
+        }
+    }
+}
+
+/// Nudges every shape under a rule, each point differently, to see what the rules then restore.
+fn jiggle(doc: &mut Doc, seed: f64) {
+    let ids: Vec<u64> = doc.constraints.iter().flat_map(|c| c.items.iter().map(|e| e.vector())).collect();
+    let size = doc.job.width.max(doc.job.height) * 0.01;
+    let wobble = |k: f64| (k * 12.9898 + seed * 78.233).sin() * size;
+    for (n, v) in doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)).enumerate() {
+        let k = n as f64 + 1.0;
+        let (dx, dy) = (wobble(k), wobble(k + 0.37));
+        match body_of(v) {
+            Body::Round => {
+                let Some((c, r)) = as_circle(&v.paths[0]) else { continue };
+                let (c, r) = ([c[0] + dx, c[1] + dy], r * (1.0 + 0.02 * (k + seed).sin()));
+                v.paths = vec![Path::closed(geom::circle(c, r))];
+                v.prim = Prim::Circle { c, r };
+            }
+            Body::Nodes => {
+                for (i, q) in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()).enumerate() {
+                    let j = k * 7.0 + i as f64 * 1.61;
+                    *q = [q[0] + wobble(j), q[1] + wobble(j + 0.53)];
+                }
+                v.prim = Prim::Free;
+            }
+            _ => {
+                for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                    *q = [q[0] + dx, q[1] + dy];
+                }
+                v.prim.translate(dx, dy);
+            }
+        }
+    }
+}
+
+fn this_rule_holds(doc: &Doc, rule: &Constraint) -> bool {
+    let rules = std::slice::from_ref(rule);
+    let x = build_vars(doc, rules, &Pins::default(), false);
+    all_hold(rules, &x, doc, tolerance(doc) * 50.0)
+}
+
+/// Whether the rules already there make this one true anyway, wherever the shapes start from.
+fn is_implied(doc: &Doc, rule: &Constraint) -> bool {
+    if doc.constraints.is_empty() || !this_rule_holds(doc, rule) {
+        return false;
+    }
+    // Only rules on these shapes can imply anything about them.
+    if !rule.items.iter().all(|e| doc.constraints.iter().any(|c| c.items.iter().any(|o| o.vector() == e.vector()))) {
+        return false;
+    }
+    [1.0, 2.7].iter().all(|seed| {
+        let mut t = doc.clone();
+        jiggle(&mut t, *seed);
+        solve(&mut t, &Pins::default()) && this_rule_holds(&t, rule)
+    })
+}
+
+/// Whether a change shrank a side of some shape down to nothing.
+fn collapses(before: &Doc, after: &Doc) -> bool {
+    let small = before.job.width.max(before.job.height) * 1e-4;
+    before.vectors.iter().any(|old| {
+        let Some(new) = after.vectors.iter().find(|v| v.id == old.id) else { return false };
+        old.paths.iter().zip(&new.paths).any(|(p, q)| {
+            p.pts.len() == q.pts.len()
+                && p.segments()
+                    .zip(q.segments())
+                    .any(|((a, b), (c, d))| (a[0] - b[0]).hypot(a[1] - b[1]) > small * 5.0 && (c[0] - d[0]).hypot(c[1] - d[1]) < small)
+        })
+    })
+}
+
+fn tolerance(doc: &Doc) -> f64 {
+    doc.job.width.max(doc.job.height) * 1e-6
+}
+
+fn holds(doc: &Doc) -> bool {
+    let tol = tolerance(doc) * 2.0;
+    let x = build_vars(doc, &doc.constraints, &Pins::default(), false);
+    all_hold(&doc.constraints, &x, doc, tol)
 }
 
 fn geom_line_gap(a: P, b: P, p: P) -> f64 {

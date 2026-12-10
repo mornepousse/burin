@@ -9,6 +9,7 @@ use crate::ui::app::*;
 
 /// The Distort Selected Component command.
 pub const DISTORT_COMPONENT_COMMAND: u32 = 33265;
+
 /// How many divisions each way the lattice a component is bent through has.
 pub const LATTICE: usize = 100;
 
@@ -33,29 +34,6 @@ pub struct Envelope {
     angle: f64,
     /// A component being distorted, and its heights before.
     component: Option<(usize, crate::model3d::relief::Grid)>,
-}
-
-fn route_of(path: &Path) -> Vec<P> {
-    let mut r = path.pts.clone();
-    if path.closed {
-        r.push(r[0]);
-    }
-    r
-}
-
-/// The point a fraction of the way along a polyline.
-fn at_fraction(route: &[P], t: f64) -> P {
-    let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-    let mut left = t.clamp(0.0, 1.0) * total;
-    for w in route.windows(2) {
-        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-        if left <= d && d > 0.0 {
-            let k = left / d;
-            return [w[0][0] + (w[1][0] - w[0][0]) * k, w[0][1] + (w[1][1] - w[0][1]) * k];
-        }
-        left -= d;
-    }
-    *route.last().unwrap_or(&[0.0, 0.0])
 }
 
 impl Envelope {
@@ -157,23 +135,6 @@ impl Envelope {
         }
         out
     }
-}
-
-/// Adds points along long straight stretches, so they can bend.
-fn densify(path: &Path, step: f64) -> Path {
-    let mut pts = Vec::with_capacity(path.pts.len());
-    for (a, b) in path.segments() {
-        pts.push(a);
-        let n = ((a[0] - b[0]).hypot(a[1] - b[1]) / step).ceil() as usize;
-        for i in 1..n {
-            let t = i as f64 / n as f64;
-            pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-        }
-    }
-    if !path.closed {
-        pts.extend(path.pts.last());
-    }
-    Path { pts, closed: path.closed }
 }
 
 impl App {
@@ -337,6 +298,46 @@ impl App {
     pub fn bake_envelope(&mut self) {
         self.envelope = None;
     }
+}
+
+fn route_of(path: &Path) -> Vec<P> {
+    let mut r = path.pts.clone();
+    if path.closed {
+        r.push(r[0]);
+    }
+    r
+}
+
+/// The point a fraction of the way along a polyline.
+fn at_fraction(route: &[P], t: f64) -> P {
+    let total: f64 = route.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+    let mut left = t.clamp(0.0, 1.0) * total;
+    for w in route.windows(2) {
+        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        if left <= d && d > 0.0 {
+            let k = left / d;
+            return [w[0][0] + (w[1][0] - w[0][0]) * k, w[0][1] + (w[1][1] - w[0][1]) * k];
+        }
+        left -= d;
+    }
+    *route.last().unwrap_or(&[0.0, 0.0])
+}
+
+/// Adds points along long straight stretches, so they can bend.
+fn densify(path: &Path, step: f64) -> Path {
+    let mut pts = Vec::with_capacity(path.pts.len());
+    for (a, b) in path.segments() {
+        pts.push(a);
+        let n = ((a[0] - b[0]).hypot(a[1] - b[1]) / step).ceil() as usize;
+        for i in 1..n {
+            let t = i as f64 / n as f64;
+            pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+    }
+    if !path.closed {
+        pts.extend(path.pts.last());
+    }
+    Path { pts, closed: path.closed }
 }
 
 #[cfg(test)]

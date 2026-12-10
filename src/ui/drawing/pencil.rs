@@ -13,6 +13,9 @@ use egui::{vec2, Color32, Sense, Stroke, Ui};
 /// Turns sharper than this (degrees) stay corners of the drawn line.
 const PENCIL_CORNER: f64 = 70.0;
 
+/// The longest string.
+const LONGEST_STRING: f64 = 80.0;
+
 /// The pencil: the line being drawn and how it is kept.
 pub struct PencilState {
     /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
@@ -25,9 +28,6 @@ pub struct PencilState {
     /// draws a steady line.
     pub string_px: f64,
 }
-
-/// The longest string.
-const LONGEST_STRING: f64 = 80.0;
 
 impl Default for PencilState {
     fn default() -> Self {

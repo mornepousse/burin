@@ -13,23 +13,6 @@ pub enum Class {
     Other { w: f64, h: f64 },
 }
 
-pub fn classify(v: &Vector) -> Option<Class> {
-    if let [only] = v.paths.as_slice() {
-        if let Some((_, r)) = as_circle(only) {
-            return Some(Class::Circle { d: r * 2.0 });
-        }
-        if is_rectangle(only) {
-            let (lo, hi) = geom::bbox(&v.paths)?;
-            return Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] });
-        }
-    }
-    let (lo, hi) = geom::bbox(&v.paths)?;
-    match v.prim {
-        Prim::Rect { .. } => Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
-        _ => Some(Class::Other { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
-    }
-}
-
 impl Class {
     pub fn same_as(&self, other: &Class, tol: f64) -> bool {
         let near = |a: f64, b: f64| (a - b).abs() <= tol;
@@ -56,6 +39,23 @@ impl Class {
 pub struct SimilarGroup {
     pub class: Class,
     pub ids: Vec<u64>,
+}
+
+pub fn classify(v: &Vector) -> Option<Class> {
+    if let [only] = v.paths.as_slice() {
+        if let Some((_, r)) = as_circle(only) {
+            return Some(Class::Circle { d: r * 2.0 });
+        }
+        if is_rectangle(only) {
+            let (lo, hi) = geom::bbox(&v.paths)?;
+            return Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] });
+        }
+    }
+    let (lo, hi) = geom::bbox(&v.paths)?;
+    match v.prim {
+        Prim::Rect { .. } => Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
+        _ => Some(Class::Other { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
+    }
 }
 
 impl App {

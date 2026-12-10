@@ -8,6 +8,9 @@ use crate::ui::app::*;
 use crate::ui::drawing::edit::FilletKind;
 use serde::{Deserialize, Serialize};
 
+/// Points this close count as the same.
+const SAME: f64 = 1e-6;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct FilletMark {
     pub vector: u64,
@@ -18,9 +21,6 @@ pub struct FilletMark {
     pub kind: FilletKind,
     pub radius: f64,
 }
-
-/// Points this close count as the same.
-const SAME: f64 = 1e-6;
 
 impl FilletMark {
     /// The mark for a line that went from `old` to `new` points: the stretch that changed.

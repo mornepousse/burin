@@ -38,14 +38,6 @@ pub struct Span {
     pub size: f64,
 }
 
-fn dot(a: P, b: P) -> f64 {
-    a[0] * b[0] + a[1] * b[1]
-}
-
-fn left_of(d: P) -> P {
-    [-d[1], d[0]]
-}
-
 impl Span {
     /// What it measures.
     pub fn length(&self) -> f64 {
@@ -166,11 +158,6 @@ pub struct Pull {
     changed: bool,
 }
 
-/// The dimension a shape is, if it's one.
-fn dimension_of(v: &Vector) -> Option<(&Mark, Span)> {
-    Some((v.dimension.as_deref()?, Span::of(&v.paths)?))
-}
-
 impl App {
     /// The dimension whose handles show: the only shape chosen.
     fn chosen_dimension(&self) -> Option<(u64, &Mark, Span)> {
@@ -284,6 +271,19 @@ impl App {
             }
         }
     }
+}
+
+fn dot(a: P, b: P) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+
+fn left_of(d: P) -> P {
+    [-d[1], d[0]]
+}
+
+/// The dimension a shape is, if it's one.
+fn dimension_of(v: &Vector) -> Option<(&Mark, Span)> {
+    Some((v.dimension.as_deref()?, Span::of(&v.paths)?))
 }
 
 #[cfg(test)]

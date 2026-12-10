@@ -8,65 +8,6 @@ use crate::ui::theme;
 use crate::ui::{card, count_box, label_widget, labelled, labelled_from, number, number_from, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
-/// The icon and the name an Xform form shows at its head.
-fn xform_title(kind: Xform) -> (Icon, &'static str) {
-    match kind {
-        Xform::Move => (Icon::Move, crate::i18n::tr("Move")),
-        Xform::Scale => (Icon::Scale, crate::i18n::tr("Size")),
-        Xform::Rotate => (Icon::Rotate, crate::i18n::tr("Rotate")),
-        Xform::Mirror => (Icon::Mirror, crate::i18n::tr("Mirror")),
-        Xform::Align => (Icon::Align, crate::i18n::tr("Line up")),
-        Xform::Offset => (Icon::Offset, crate::i18n::tr("Offset")),
-        Xform::BlockCopy => (Icon::BlockCopy, crate::i18n::tr("Copies in a grid")),
-        Xform::CircularCopy => (Icon::CircularCopy, crate::i18n::tr("Copies round a point")),
-        Xform::CopyAlong => (Icon::CopyAlong, crate::i18n::tr("Copy Along Vectors")),
-        Xform::Join => (Icon::Join, crate::i18n::tr("Join Vectors")),
-        Xform::Fillet => (Icon::Fillet, crate::i18n::tr("Create Fillets")),
-        Xform::Trim => (Icon::Trim, crate::i18n::tr("Interactive Vector Trim")),
-        Xform::Validate => (Icon::Validate, crate::i18n::tr("Check the drawing")),
-        Xform::Dimension => (Icon::Dimension, crate::i18n::tr("Dimensions")),
-        Xform::Nest => (Icon::Nest, crate::i18n::tr("Nest Parts")),
-        Xform::TextOnCurve => (Icon::TextCurve, crate::i18n::tr("Text On A Curve")),
-        Xform::Bulk => (Icon::Bulk, crate::i18n::tr("Modify Several Shapes")),
-        Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
-        Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
-        Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
-    }
-}
-
-/// The offset form: outward or inward, the distance, and the corners.
-fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
-    use crate::ui::{explain, pictured_pills, Pic};
-    card(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 4.0;
-        if let Some(k) = pictured_pills(
-            ui,
-            &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
-            if f.outward { 0 } else { 1 },
-        ) {
-            f.outward = k == 0;
-        }
-        explain(
-            ui,
-            if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
-            if f.outward {
-                crate::i18n::tr("A new outline around the shape, this far out.")
-            } else {
-                crate::i18n::tr("A new outline inside the shape, this far in.")
-            },
-        );
-        labelled(ui, crate::i18n::tr("Distance"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM_WIDE, unit);
-        crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
-        if let Some(k) = pictured_pills(
-            ui,
-            &[(Some(Pic::CornersRound), crate::i18n::tr("Round corners")), (Some(Pic::CornersSharp), crate::i18n::tr("Sharp corners"))],
-            usize::from(f.sharp_corners),
-        ) {
-            f.sharp_corners = k == 1;
-        }
-    });
-}
-
 impl App {
     pub fn start_xform(&mut self, kind: Xform) {
         let mut form = XformForm::new(kind, &self.doc.job);
@@ -862,4 +803,63 @@ impl App {
             note(ui, crate::i18n::tr("A dimension chosen on the sheet shows handles: drag its ends, its line or its text."));
         });
     }
+}
+
+/// The icon and the name an Xform form shows at its head.
+fn xform_title(kind: Xform) -> (Icon, &'static str) {
+    match kind {
+        Xform::Move => (Icon::Move, crate::i18n::tr("Move")),
+        Xform::Scale => (Icon::Scale, crate::i18n::tr("Size")),
+        Xform::Rotate => (Icon::Rotate, crate::i18n::tr("Rotate")),
+        Xform::Mirror => (Icon::Mirror, crate::i18n::tr("Mirror")),
+        Xform::Align => (Icon::Align, crate::i18n::tr("Line up")),
+        Xform::Offset => (Icon::Offset, crate::i18n::tr("Offset")),
+        Xform::BlockCopy => (Icon::BlockCopy, crate::i18n::tr("Copies in a grid")),
+        Xform::CircularCopy => (Icon::CircularCopy, crate::i18n::tr("Copies round a point")),
+        Xform::CopyAlong => (Icon::CopyAlong, crate::i18n::tr("Copy Along Vectors")),
+        Xform::Join => (Icon::Join, crate::i18n::tr("Join Vectors")),
+        Xform::Fillet => (Icon::Fillet, crate::i18n::tr("Create Fillets")),
+        Xform::Trim => (Icon::Trim, crate::i18n::tr("Interactive Vector Trim")),
+        Xform::Validate => (Icon::Validate, crate::i18n::tr("Check the drawing")),
+        Xform::Dimension => (Icon::Dimension, crate::i18n::tr("Dimensions")),
+        Xform::Nest => (Icon::Nest, crate::i18n::tr("Nest Parts")),
+        Xform::TextOnCurve => (Icon::TextCurve, crate::i18n::tr("Text On A Curve")),
+        Xform::Bulk => (Icon::Bulk, crate::i18n::tr("Modify Several Shapes")),
+        Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
+        Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
+        Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
+    }
+}
+
+/// The offset form: outward or inward, the distance, and the corners.
+fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
+    use crate::ui::{explain, pictured_pills, Pic};
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
+            if f.outward { 0 } else { 1 },
+        ) {
+            f.outward = k == 0;
+        }
+        explain(
+            ui,
+            if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
+            if f.outward {
+                crate::i18n::tr("A new outline around the shape, this far out.")
+            } else {
+                crate::i18n::tr("A new outline inside the shape, this far in.")
+            },
+        );
+        labelled(ui, crate::i18n::tr("Distance"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM_WIDE, unit);
+        crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::CornersRound), crate::i18n::tr("Round corners")), (Some(Pic::CornersSharp), crate::i18n::tr("Sharp corners"))],
+            usize::from(f.sharp_corners),
+        ) {
+            f.sharp_corners = k == 1;
+        }
+    });
 }

@@ -35,24 +35,6 @@ pub struct Inspected {
     pub edge: usize,
 }
 
-/// The edge of the visible shapes nearest `w`, within `reach`: (shape, outline, edge).
-fn edge_near(app: &App, w: P, reach: f64) -> Option<Inspected> {
-    let mut best: Option<(f64, Inspected)> = None;
-    for v in app.visible_vectors() {
-        for (pi, p) in v.paths.iter().enumerate() {
-            let n = p.pts.len();
-            let edges = if p.closed { n } else { n.saturating_sub(1) };
-            for k in 0..edges {
-                let d = geom::dist2_seg(w, p.pts[k], p.pts[(k + 1) % n]);
-                if d <= reach * reach && best.as_ref().is_none_or(|(old, _)| d < *old) {
-                    best = Some((d, Inspected { vector: v.id, path: pi, edge: k }));
-                }
-            }
-        }
-    }
-    best.map(|(_, i)| i)
-}
-
 /// The measure tool: what it measures and what it has been given.
 #[derive(Default)]
 pub struct MeasureState {
@@ -383,6 +365,24 @@ impl App {
             ui.label(RichText::new(line).size(11.0).color(crate::ui::theme::MUTED()));
         });
     }
+}
+
+/// The edge of the visible shapes nearest `w`, within `reach`: (shape, outline, edge).
+fn edge_near(app: &App, w: P, reach: f64) -> Option<Inspected> {
+    let mut best: Option<(f64, Inspected)> = None;
+    for v in app.visible_vectors() {
+        for (pi, p) in v.paths.iter().enumerate() {
+            let n = p.pts.len();
+            let edges = if p.closed { n } else { n.saturating_sub(1) };
+            for k in 0..edges {
+                let d = geom::dist2_seg(w, p.pts[k], p.pts[(k + 1) % n]);
+                if d <= reach * reach && best.as_ref().is_none_or(|(old, _)| d < *old) {
+                    best = Some((d, Inspected { vector: v.id, path: pi, edge: k }));
+                }
+            }
+        }
+    }
+    best.map(|(_, i)| i)
 }
 
 /// A number as the panel shows it: four places, no trailing zeros past one.

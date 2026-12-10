@@ -8,6 +8,12 @@ use crate::ui::theme;
 use egui::{vec2, Color32, Pos2, Shape, Stroke, Vec2};
 use std::sync::Arc;
 
+/// How near a handle a press must be, in points.
+const NEAR: f32 = 9.0;
+
+/// How far above a picture its turning handle is, in points.
+const TURN_OFF: f32 = 26.0;
+
 /// What part of a picture is held.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Part {
@@ -24,16 +30,6 @@ pub struct Held {
     from: P,
     was: BitmapRef,
     tall: f64,
-}
-
-/// How near a handle a press must be, in points.
-const NEAR: f32 = 9.0;
-/// How far above a picture its turning handle is, in points.
-const TURN_OFF: f32 = 26.0;
-
-/// `p` turned about `c`, anticlockwise.
-fn turned(p: P, c: P, degrees: f64) -> P {
-    crate::cam::photo::turned(p, c, degrees)
 }
 
 impl BitmapRef {
@@ -212,4 +208,9 @@ impl App {
             }
         }
     }
+}
+
+/// `p` turned about `c`, anticlockwise.
+fn turned(p: P, c: P, degrees: f64) -> P {
+    crate::cam::photo::turned(p, c, degrees)
 }

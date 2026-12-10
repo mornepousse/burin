@@ -6,6 +6,24 @@ use ab_glyph::{Font, FontVec};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+/// How many recently chosen fonts head the list.
+const MOST_RECENT: usize = 5;
+const RECENT_FILE: &str = "recent-fonts.txt";
+
+/// Set in the context's data to open the font list at the next frame.
+pub const OPEN_FONT_LIST: &str = "open-font-list";
+
+/// How tall a font's name is drawn in the list, in points.
+pub const PREVIEW_SIZE: f32 = 18.0;
+
+/// The widest a name's picture gets, in points.
+const PREVIEW_WIDTH: f32 = 230.0;
+
+/// The picture of a font's name in that font, made the first time its line shows and kept. None when the
+/// font can't be read or has no letters for its own name (a font of symbols): the name is written plainly then.
+/// The second part says it is a font of symbols: its name is then written plainly, with the picture after it.
+type Preview = Option<(egui::TextureHandle, bool)>;
+
 /// The font, bold, italic and alignment of a text. True if any changed.
 pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     let before = style.clone();
@@ -94,9 +112,47 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     *style != before
 }
 
-/// How many recently chosen fonts head the list.
-const MOST_RECENT: usize = 5;
-const RECENT_FILE: &str = "recent-fonts.txt";
+/// `text` written in `font`, `px` pixels from the top of its tallest letter to the bottom of its lowest,
+/// as white with the letters' coverage for its transparency, cut at `widest` pixels.
+pub fn name_picture(font: &impl Font, text: &str, px: f32, widest: f32) -> Option<egui::ColorImage> {
+    use ab_glyph::ScaleFont;
+    let missing = text.chars().filter(|c| !c.is_whitespace() && font.glyph_id(*c).0 == 0).count();
+    if missing * 2 > text.chars().filter(|c| !c.is_whitespace()).count() {
+        return None;
+    }
+    let scaled = font.as_scaled(ab_glyph::PxScale::from(px));
+    let (ascent, descent) = (scaled.ascent(), scaled.descent());
+    let mut caret = 0.0f32;
+    let mut glyphs = Vec::new();
+    let mut previous = None;
+    for ch in text.chars() {
+        let id = font.glyph_id(ch);
+        if let Some(p) = previous {
+            caret += scaled.kern(p, id);
+        }
+        glyphs.push(id.with_scale_and_position(px, ab_glyph::point(caret, ascent)));
+        caret += scaled.h_advance(id);
+        previous = Some(id);
+        if caret > widest {
+            break;
+        }
+    }
+    let (w, h) = (caret.min(widest).ceil().max(1.0) as usize, (ascent - descent).ceil().max(1.0) as usize);
+    let mut alpha = vec![0f32; w * h];
+    for glyph in glyphs {
+        let Some(outlined) = font.outline_glyph(glyph) else { continue };
+        let b = outlined.px_bounds();
+        outlined.draw(|x, y, c| {
+            let (px, py) = (b.min.x as i32 + x as i32, b.min.y as i32 + y as i32);
+            if px >= 0 && py >= 0 && (px as usize) < w && (py as usize) < h {
+                let a = &mut alpha[py as usize * w + px as usize];
+                *a = (*a + c).min(1.0);
+            }
+        });
+    }
+    let pixels = alpha.iter().map(|a| egui::Color32::from_white_alpha((a * 255.0).round() as u8)).collect();
+    Some(egui::ColorImage::new([w, h], pixels))
+}
 
 /// The fonts chosen lately that this computer has, the last one first: read once from the settings.
 fn recent_fonts(ctx: &egui::Context) -> Vec<String> {
@@ -123,14 +179,6 @@ fn note_recent_font(ctx: &egui::Context, font: &str) {
     crate::ui::settings::write(RECENT_FILE, list.join("\n"));
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("recent-fonts"), list));
 }
-
-/// Set in the context's data to open the font list at the next frame.
-pub const OPEN_FONT_LIST: &str = "open-font-list";
-
-/// How tall a font's name is drawn in the list, in points.
-pub const PREVIEW_SIZE: f32 = 18.0;
-/// The widest a name's picture gets, in points.
-const PREVIEW_WIDTH: f32 = 230.0;
 
 /// One line of the font list: the font's name written in that font, so it shows what it looks like.
 fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
@@ -205,11 +253,6 @@ fn single_glyphs(src: &'static str) -> &'static [Stroked] {
     map.entry(key).or_insert_with(|| Box::leak(parse_jhf(src).into_boxed_slice()))
 }
 
-/// The picture of a font's name in that font, made the first time its line shows and kept. None when the
-/// font can't be read or has no letters for its own name (a font of symbols): the name is written plainly then.
-/// The second part says it is a font of symbols: its name is then written plainly, with the picture after it.
-type Preview = Option<(egui::TextureHandle, bool)>;
-
 fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
     let id = egui::Id::unique("font-previews");
     let cached: Option<Preview> = ctx.data_mut(|d| d.get_temp::<HashMap<String, Preview>>(id).and_then(|m| m.get(font).cloned()));
@@ -238,48 +281,6 @@ fn preview_texture(ctx: &egui::Context, font: &str) -> Preview {
         d.insert_temp(id, map);
     });
     made
-}
-
-/// `text` written in `font`, `px` pixels from the top of its tallest letter to the bottom of its lowest,
-/// as white with the letters' coverage for its transparency, cut at `widest` pixels.
-pub fn name_picture(font: &impl Font, text: &str, px: f32, widest: f32) -> Option<egui::ColorImage> {
-    use ab_glyph::ScaleFont;
-    let missing = text.chars().filter(|c| !c.is_whitespace() && font.glyph_id(*c).0 == 0).count();
-    if missing * 2 > text.chars().filter(|c| !c.is_whitespace()).count() {
-        return None;
-    }
-    let scaled = font.as_scaled(ab_glyph::PxScale::from(px));
-    let (ascent, descent) = (scaled.ascent(), scaled.descent());
-    let mut caret = 0.0f32;
-    let mut glyphs = Vec::new();
-    let mut previous = None;
-    for ch in text.chars() {
-        let id = font.glyph_id(ch);
-        if let Some(p) = previous {
-            caret += scaled.kern(p, id);
-        }
-        glyphs.push(id.with_scale_and_position(px, ab_glyph::point(caret, ascent)));
-        caret += scaled.h_advance(id);
-        previous = Some(id);
-        if caret > widest {
-            break;
-        }
-    }
-    let (w, h) = (caret.min(widest).ceil().max(1.0) as usize, (ascent - descent).ceil().max(1.0) as usize);
-    let mut alpha = vec![0f32; w * h];
-    for glyph in glyphs {
-        let Some(outlined) = font.outline_glyph(glyph) else { continue };
-        let b = outlined.px_bounds();
-        outlined.draw(|x, y, c| {
-            let (px, py) = (b.min.x as i32 + x as i32, b.min.y as i32 + y as i32);
-            if px >= 0 && py >= 0 && (px as usize) < w && (py as usize) < h {
-                let a = &mut alpha[py as usize * w + px as usize];
-                *a = (*a + c).min(1.0);
-            }
-        });
-    }
-    let pixels = alpha.iter().map(|a| egui::Color32::from_white_alpha((a * 255.0).round() as u8)).collect();
-    Some(egui::ColorImage::new([w, h], pixels))
 }
 
 #[cfg(test)]

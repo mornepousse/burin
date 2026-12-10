@@ -5,6 +5,16 @@ use crate::model3d::relief::Component;
 use crate::ui::app::*;
 use std::sync::Arc;
 
+/// The ids of the shapes chosen, to look shapes up in.
+#[derive(Clone)]
+pub struct Chosen(Arc<std::collections::HashSet<u64>>);
+
+impl Chosen {
+    pub fn has(&self, id: u64) -> bool {
+        self.0.contains(&id)
+    }
+}
+
 impl App {
     /// The shapes chosen, in the drawing's order.
     pub fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
@@ -603,15 +613,5 @@ impl App {
                 points
             });
         self.bump_surface();
-    }
-}
-
-/// The ids of the shapes chosen, to look shapes up in.
-#[derive(Clone)]
-pub struct Chosen(Arc<std::collections::HashSet<u64>>);
-
-impl Chosen {
-    pub fn has(&self, id: u64) -> bool {
-        self.0.contains(&id)
     }
 }

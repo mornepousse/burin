@@ -10,6 +10,30 @@ use serde::{Deserialize, Serialize};
 use std::path::Path as FilePath;
 use std::sync::Arc;
 
+/// A project's own picture, written in it as base64.
+pub(crate) mod own_bytes {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use std::sync::Arc;
+
+    pub fn serialize<S: Serializer>(data: &Option<Arc<Vec<u8>>>, s: S) -> Result<S::Ok, S::Error> {
+        match data {
+            Some(bytes) => s.serialize_str(&crate::base64::encode(bytes)),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Arc<Vec<u8>>>, D::Error> {
+        Ok(Option::<String>::deserialize(d)?.and_then(|t| crate::base64::decode(&t)).map(Arc::new))
+    }
+}
+
+pub const DEFAULT_CORNER: f32 = 0.82;
+pub const DEFAULT_NOISE: f32 = 2.0;
+pub const DEFAULT_FADE: f32 = 0.52;
+
+/// The largest side a picture is shown at; graphics cards refuse very large ones.
+const SHOWN_SIDE: usize = 4096;
+
 /// A picture placed on the job. The pixels stay in the file it came from.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BitmapRef {
@@ -27,23 +51,6 @@ pub struct BitmapRef {
     /// The picture itself, when it's in the project rather than in a file of its own.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "own_bytes")]
     pub data: Option<Arc<Vec<u8>>>,
-}
-
-/// A project's own picture, written in it as base64.
-pub(crate) mod own_bytes {
-    use serde::{Deserialize, Deserializer, Serializer};
-    use std::sync::Arc;
-
-    pub fn serialize<S: Serializer>(data: &Option<Arc<Vec<u8>>>, s: S) -> Result<S::Ok, S::Error> {
-        match data {
-            Some(bytes) => s.serialize_str(&crate::base64::encode(bytes)),
-            None => s.serialize_none(),
-        }
-    }
-
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Arc<Vec<u8>>>, D::Error> {
-        Ok(Option::<String>::deserialize(d)?.and_then(|t| crate::base64::decode(&t)).map(Arc::new))
-    }
 }
 
 /// Decoded pixels: rows from the top, four bytes each.
@@ -88,8 +95,76 @@ pub struct Sorted {
     pub palette: Vec<[u8; 3]>,
 }
 
-fn light(c: [f32; 3]) -> f32 {
-    0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+/// Where to put the traced loops, and how closely to follow the picture.
+#[derive(Clone, Copy, Debug)]
+pub struct TraceFit {
+    pub at: P,
+    pub width: f64,
+    /// 0 (loose) to 1 (tight).
+    pub corner: f64,
+    /// Patches smaller than this many pixels across are ignored.
+    pub noise: f64,
+}
+
+/// The values of the open Trace Bitmap form.
+#[derive(Clone, Debug)]
+pub struct TraceForm {
+    pub color: bool,
+    pub colors: usize,
+    pub threshold: f32,
+    pub corner: f32,
+    pub noise: f32,
+    pub group: bool,
+    pub sorted: Option<Sorted>,
+    pub sorted_for: (usize, bool, usize, u32),
+    pub ticked: Vec<bool>,
+    pub preview: Arc<Vec<Path>>,
+}
+
+impl TraceForm {
+    pub fn new() -> Self {
+        TraceForm {
+            color: false,
+            colors: 4,
+            threshold: 0.5,
+            corner: DEFAULT_CORNER,
+            noise: DEFAULT_NOISE,
+            group: false,
+            sorted: None,
+            sorted_for: (usize::MAX, false, 0, 0),
+            ticked: Vec::new(),
+            preview: Arc::new(Vec::new()),
+        }
+    }
+}
+
+/// The pictures placed on the job: their pixels, and the one being traced.
+pub struct PicturesState {
+    pub pixels: std::collections::HashMap<String, crate::ui::drawing::bitmap::Image>,
+    pub textures: std::collections::HashMap<String, egui::TextureHandle>,
+    pub missing: std::collections::HashSet<String>,
+    /// A picture being chosen in the web version goes on the drawing.
+    pub placing: bool,
+    /// The picture chosen on the drawing, and what's being dragged of it.
+    pub chosen: Option<usize>,
+    pub held: Option<crate::ui::drawing::pictures::Held>,
+    pub active: usize,
+    pub trace_preview: Arc<Vec<Path>>,
+}
+
+impl Default for PicturesState {
+    fn default() -> Self {
+        PicturesState {
+            pixels: std::collections::HashMap::new(),
+            textures: std::collections::HashMap::new(),
+            missing: std::collections::HashSet::new(),
+            placing: false,
+            chosen: None,
+            held: None,
+            active: 0,
+            trace_preview: Arc::new(Vec::new()),
+        }
+    }
 }
 
 /// Black and white: everything darker than `threshold` (0 to 1) is one colour.
@@ -102,12 +177,6 @@ pub fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
         }
     }
     Sorted { w, h, labels: Arc::new(labels), palette: vec![[0, 0, 0], [255, 255, 255]] }
-}
-
-/// Reduces a large picture for tracing: one in every `stride` pixels.
-fn work_size(img: &Image) -> (usize, usize, usize) {
-    let stride = img.w.max(img.h).div_ceil(1000).max(1);
-    (stride, (img.w / stride).max(1), (img.h / stride).max(1))
 }
 
 /// Sorts the picture into up to `count` colours by repeated averaging.
@@ -166,59 +235,6 @@ pub fn sort_colors(img: &Image, count: usize) -> Sorted {
     Sorted { w, h, labels: Arc::new(labels), palette }
 }
 
-/// Fewer points on a loop: drops those within `tol` of the line through their neighbours.
-fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
-    if pts.len() < 4 || tol <= 0.0 {
-        return pts.to_vec();
-    }
-    // Cut the loop at its two farthest points, then simplify each half.
-    let far = (1..pts.len())
-        .max_by(|a, b| {
-            let d = |i: usize| (pts[i][0] - pts[0][0]).hypot(pts[i][1] - pts[0][1]);
-            d(*a).total_cmp(&d(*b))
-        })
-        .unwrap_or(1);
-    let mut keep = vec![false; pts.len()];
-    keep[0] = true;
-    keep[far] = true;
-    let mut stack = vec![(0, far), (far, pts.len())];
-    while let Some((a, b)) = stack.pop() {
-        if b - a < 2 {
-            continue;
-        }
-        let (pa, pb) = (pts[a], pts[b % pts.len()]);
-        let mut worst = (0.0, a);
-        for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
-            let d = crate::geom::dist2_seg(*p, pa, pb);
-            if d > worst.0 {
-                worst = (d, i);
-            }
-        }
-        if worst.0 > tol * tol {
-            keep[worst.1] = true;
-            stack.push((a, worst.1));
-            stack.push((worst.1, b));
-        }
-    }
-    let out: Vec<P> = pts.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect();
-    if out.len() >= 3 {
-        out
-    } else {
-        pts.to_vec()
-    }
-}
-
-/// Where to put the traced loops, and how closely to follow the picture.
-#[derive(Clone, Copy, Debug)]
-pub struct TraceFit {
-    pub at: P,
-    pub width: f64,
-    /// 0 (loose) to 1 (tight).
-    pub corner: f64,
-    /// Patches smaller than this many pixels across are ignored.
-    pub noise: f64,
-}
-
 /// The outlines of one colour of a sorted picture, as closed loops in job units.
 pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let (w, h) = (sorted.w, sorted.h);
@@ -258,103 +274,6 @@ pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let tol = cell * (1.6 - 1.5 * fit.corner.clamp(0.0, 1.0));
     let smallest = (fit.noise.max(1.0) * cell).powi(2);
     field.contours(0.5).into_iter().filter(|l| signed_area(l).abs() >= smallest).map(|l| Path::closed(thin_loop(&l, tol))).collect()
-}
-
-/// The values of the open Trace Bitmap form.
-#[derive(Clone, Debug)]
-pub struct TraceForm {
-    pub color: bool,
-    pub colors: usize,
-    pub threshold: f32,
-    pub corner: f32,
-    pub noise: f32,
-    pub group: bool,
-    pub sorted: Option<Sorted>,
-    pub sorted_for: (usize, bool, usize, u32),
-    pub ticked: Vec<bool>,
-    pub preview: Arc<Vec<Path>>,
-}
-
-pub const DEFAULT_CORNER: f32 = 0.82;
-pub const DEFAULT_NOISE: f32 = 2.0;
-pub const DEFAULT_FADE: f32 = 0.52;
-
-impl TraceForm {
-    pub fn new() -> Self {
-        TraceForm {
-            color: false,
-            colors: 4,
-            threshold: 0.5,
-            corner: DEFAULT_CORNER,
-            noise: DEFAULT_NOISE,
-            group: false,
-            sorted: None,
-            sorted_for: (usize::MAX, false, 0, 0),
-            ticked: Vec::new(),
-            preview: Arc::new(Vec::new()),
-        }
-    }
-}
-
-/// The small words at each end of a slider.
-fn slider_ends(ui: &mut Ui, low: &str, high: &str) {
-    let width = ui.spacing().slider_width;
-    ui.allocate_ui_with_layout(vec2(width, 12.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.set_width(width);
-        ui.label(RichText::new(low).size(10.5).color(theme::MUTED()));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(RichText::new(high).size(10.5).color(theme::MUTED()));
-        });
-    });
-}
-
-/// The largest side a picture is shown at; graphics cards refuse very large ones.
-const SHOWN_SIDE: usize = 4096;
-
-/// The pixels to show on screen, reduced if the picture is very large.
-fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
-    let stride = img.w.max(img.h).div_ceil(SHOWN_SIDE).max(1);
-    let (w, h) = ((img.w / stride).max(1), (img.h / stride).max(1));
-    if stride == 1 {
-        return ([w, h], img.rgba.to_vec());
-    }
-    let mut out = Vec::with_capacity(w * h * 4);
-    for y in 0..h {
-        for x in 0..w {
-            let i = (y * stride * img.w + x * stride) * 4;
-            out.extend_from_slice(&img.rgba[i..i + 4]);
-        }
-    }
-    ([w, h], out)
-}
-
-/// The pictures placed on the job: their pixels, and the one being traced.
-pub struct PicturesState {
-    pub pixels: std::collections::HashMap<String, crate::ui::drawing::bitmap::Image>,
-    pub textures: std::collections::HashMap<String, egui::TextureHandle>,
-    pub missing: std::collections::HashSet<String>,
-    /// A picture being chosen in the web version goes on the drawing.
-    pub placing: bool,
-    /// The picture chosen on the drawing, and what's being dragged of it.
-    pub chosen: Option<usize>,
-    pub held: Option<crate::ui::drawing::pictures::Held>,
-    pub active: usize,
-    pub trace_preview: Arc<Vec<Path>>,
-}
-
-impl Default for PicturesState {
-    fn default() -> Self {
-        PicturesState {
-            pixels: std::collections::HashMap::new(),
-            textures: std::collections::HashMap::new(),
-            missing: std::collections::HashSet::new(),
-            placing: false,
-            chosen: None,
-            held: None,
-            active: 0,
-            trace_preview: Arc::new(Vec::new()),
-        }
-    }
 }
 
 impl App {
@@ -784,6 +703,87 @@ impl App {
             }
         }
     }
+}
+
+fn light(c: [f32; 3]) -> f32 {
+    0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+}
+
+/// Reduces a large picture for tracing: one in every `stride` pixels.
+fn work_size(img: &Image) -> (usize, usize, usize) {
+    let stride = img.w.max(img.h).div_ceil(1000).max(1);
+    (stride, (img.w / stride).max(1), (img.h / stride).max(1))
+}
+
+/// Fewer points on a loop: drops those within `tol` of the line through their neighbours.
+fn thin_loop(pts: &[P], tol: f64) -> Vec<P> {
+    if pts.len() < 4 || tol <= 0.0 {
+        return pts.to_vec();
+    }
+    // Cut the loop at its two farthest points, then simplify each half.
+    let far = (1..pts.len())
+        .max_by(|a, b| {
+            let d = |i: usize| (pts[i][0] - pts[0][0]).hypot(pts[i][1] - pts[0][1]);
+            d(*a).total_cmp(&d(*b))
+        })
+        .unwrap_or(1);
+    let mut keep = vec![false; pts.len()];
+    keep[0] = true;
+    keep[far] = true;
+    let mut stack = vec![(0, far), (far, pts.len())];
+    while let Some((a, b)) = stack.pop() {
+        if b - a < 2 {
+            continue;
+        }
+        let (pa, pb) = (pts[a], pts[b % pts.len()]);
+        let mut worst = (0.0, a);
+        for (i, p) in pts.iter().enumerate().take(b).skip(a + 1) {
+            let d = crate::geom::dist2_seg(*p, pa, pb);
+            if d > worst.0 {
+                worst = (d, i);
+            }
+        }
+        if worst.0 > tol * tol {
+            keep[worst.1] = true;
+            stack.push((a, worst.1));
+            stack.push((worst.1, b));
+        }
+    }
+    let out: Vec<P> = pts.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect();
+    if out.len() >= 3 {
+        out
+    } else {
+        pts.to_vec()
+    }
+}
+
+/// The small words at each end of a slider.
+fn slider_ends(ui: &mut Ui, low: &str, high: &str) {
+    let width = ui.spacing().slider_width;
+    ui.allocate_ui_with_layout(vec2(width, 12.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_width(width);
+        ui.label(RichText::new(low).size(10.5).color(theme::MUTED()));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.label(RichText::new(high).size(10.5).color(theme::MUTED()));
+        });
+    });
+}
+
+/// The pixels to show on screen, reduced if the picture is very large.
+fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
+    let stride = img.w.max(img.h).div_ceil(SHOWN_SIDE).max(1);
+    let (w, h) = ((img.w / stride).max(1), (img.h / stride).max(1));
+    if stride == 1 {
+        return ([w, h], img.rgba.to_vec());
+    }
+    let mut out = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        for x in 0..w {
+            let i = (y * stride * img.w + x * stride) * 4;
+            out.extend_from_slice(&img.rgba[i..i + 4]);
+        }
+    }
+    ([w, h], out)
 }
 
 #[cfg(test)]

@@ -5,6 +5,10 @@ use crate::geom::{self, Path, P};
 use crate::ui::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
 use crate::ui::drawing::edit::Block;
 
+/// The turn step the nest form starts with, 45 degrees, with turning and part in part ticked,
+/// before the saved values are read.
+pub const NEST_FORM_STEP: f64 = 45.0;
+
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum OnSheet {
@@ -50,17 +54,6 @@ impl Company {
     }
 }
 
-/// The corner of the sheet nesting starts in, from the form's anchor: whether it is a right one,
-/// and whether a top one.
-fn start_corner(anchor: Datum) -> (bool, bool) {
-    match anchor {
-        Datum::BottomRight => (true, false),
-        Datum::TopLeft => (false, true),
-        Datum::TopRight => (true, true),
-        _ => (false, false),
-    }
-}
-
 /// What a nesting run is told besides the parts: the sheet, the outline to nest in when one was
 /// chosen, what fills the room left, and the form's settings.
 struct NestJob<'a> {
@@ -68,32 +61,6 @@ struct NestJob<'a> {
     outline: Option<&'a Path>,
     fill: &'a [u64],
     set: Settings,
-}
-
-/// The form's settings as the nester takes them, with its `resolution`.
-fn nest_settings(f: &XformForm, resolution: f64) -> Settings {
-    let (from_right, from_top) = start_corner(f.anchor);
-    Settings {
-        border: nest_value(f.border),
-        clear: nest_value(f.tool_dia) + nest_value(f.clearance),
-        from_right,
-        from_top,
-        along_x: f.along_x,
-        turn_step: if f.nest_turn { nest_value(f.nest_step) } else { 0.0 },
-        mirror: f.nest_mirror,
-        part_in_part: f.part_in_part,
-        resolution,
-    }
-}
-
-/// Whether a part is one that fills the room left, the ones in `fill`.
-fn fills_room(fill: &[u64], ids: &[u64]) -> bool {
-    ids.iter().any(|id| fill.contains(id))
-}
-
-/// The parts as the nester takes them by their boxes, those in `fill` filling the room left.
-fn box_parts(sized: &[Block], fill: &[u64]) -> Vec<BoxPart> {
-    sized.iter().map(|b| BoxPart { lo: b.lo, hi: b.hi, fills: fills_room(fill, &b.ids) }).collect()
 }
 
 /// What nesting would lay out, as `nest_parts` finds it.
@@ -660,6 +627,39 @@ pub fn nest_value(v: f64) -> f64 {
     }
 }
 
-/// The turn step the nest form starts with, 45 degrees, with turning and part in part ticked,
-/// before the saved values are read.
-pub const NEST_FORM_STEP: f64 = 45.0;
+/// The corner of the sheet nesting starts in, from the form's anchor: whether it is a right one,
+/// and whether a top one.
+fn start_corner(anchor: Datum) -> (bool, bool) {
+    match anchor {
+        Datum::BottomRight => (true, false),
+        Datum::TopLeft => (false, true),
+        Datum::TopRight => (true, true),
+        _ => (false, false),
+    }
+}
+
+/// The form's settings as the nester takes them, with its `resolution`.
+fn nest_settings(f: &XformForm, resolution: f64) -> Settings {
+    let (from_right, from_top) = start_corner(f.anchor);
+    Settings {
+        border: nest_value(f.border),
+        clear: nest_value(f.tool_dia) + nest_value(f.clearance),
+        from_right,
+        from_top,
+        along_x: f.along_x,
+        turn_step: if f.nest_turn { nest_value(f.nest_step) } else { 0.0 },
+        mirror: f.nest_mirror,
+        part_in_part: f.part_in_part,
+        resolution,
+    }
+}
+
+/// Whether a part is one that fills the room left, the ones in `fill`.
+fn fills_room(fill: &[u64], ids: &[u64]) -> bool {
+    ids.iter().any(|id| fill.contains(id))
+}
+
+/// The parts as the nester takes them by their boxes, those in `fill` filling the room left.
+fn box_parts(sized: &[Block], fill: &[u64]) -> Vec<BoxPart> {
+    sized.iter().map(|b| BoxPart { lo: b.lo, hi: b.hi, fills: fills_room(fill, &b.ids) }).collect()
+}

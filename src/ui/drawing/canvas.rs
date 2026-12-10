@@ -6,7 +6,43 @@ use crate::ui::drawing::turnedbox::{spun, TurnedBox};
 use crate::ui::theme;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
+// Worked out in the core; other parts of the program still ask for these here.
+#[cfg(test)]
+pub(crate) use crate::geom::keep_proportions;
+pub(crate) use crate::geom::turned_degrees;
+
 pub const MAGENTA: Color32 = crate::ui::theme::PICK;
+
+const RULER: f32 = 24.0;
+const SCROLL: f32 = 16.0;
+
+/// Moves shorter than this on the screen don't show: they are joined to the next.
+pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
+
+/// How far each resizing handle sits out from the selection's box on screen, in the order of
+/// `handle_points` (the sheet's Y goes up, the screen's down): they are drawn
+/// `HANDLE_GAP` pixels out from the box.
+const HANDLE_GAP: f32 = 8.0;
+
+const HANDLE_OUT: [Vec2; 8] = [
+    Vec2::new(-HANDLE_GAP, HANDLE_GAP),
+    Vec2::new(HANDLE_GAP, HANDLE_GAP),
+    Vec2::new(HANDLE_GAP, -HANDLE_GAP),
+    Vec2::new(-HANDLE_GAP, -HANDLE_GAP),
+    Vec2::new(0.0, HANDLE_GAP),
+    Vec2::new(HANDLE_GAP, 0.0),
+    Vec2::new(0.0, -HANDLE_GAP),
+    Vec2::new(-HANDLE_GAP, 0.0),
+];
+
+/// How near a gap between letters a click has to be, in pixels on screen.
+const TEXT_GAP_REACH: f32 = 4.0;
+
+/// How near the pointer must be to a tab or a shape to pick it while putting tabs, in pixels.
+const TAB_PICK_PIXELS: f32 = 8.0;
+
+/// The colour a tab is marked in on the drawing.
+const TAB_FILL: Color32 = Color32::from_rgb(232, 170, 60);
 
 /// A press-and-sweep with the Trim tool: everything it passes over is trimmed, as one undo.
 #[derive(Clone, Debug)]
@@ -100,81 +136,6 @@ pub enum Drag {
     NodeBox(Pos2),
 }
 
-// Worked out in the core; other parts of the program still ask for these here.
-#[cfg(test)]
-pub(crate) use crate::geom::keep_proportions;
-pub(crate) use crate::geom::turned_degrees;
-
-/// A dashed line, drawn only where it crosses `clip` (with a little room). A shape scaled up hugely, or with
-/// points that aren't numbers, would otherwise ask for billions of dashes and stop the program.
-pub(crate) fn dashed_within(points: &[Pos2], stroke: Stroke, dash: f32, gap: f32, clip: Rect) -> Vec<Shape> {
-    let room = clip.expand(dash + gap + 4.0);
-    let mut out = Vec::new();
-    let mut run: Vec<Pos2> = Vec::new();
-    let flush = |run: &mut Vec<Pos2>, out: &mut Vec<Shape>| {
-        if run.len() >= 2 {
-            out.extend(Shape::dashed_line(run, stroke, dash, gap));
-        }
-        run.clear();
-    };
-    for w in points.windows(2) {
-        let (a, b) = (w[0], w[1]);
-        if !(a.x.is_finite() && a.y.is_finite() && b.x.is_finite() && b.y.is_finite()) {
-            flush(&mut run, &mut out);
-            continue;
-        }
-        match clip_segment(a, b, room) {
-            Some((p, q)) => {
-                if run.last().is_none_or(|l| (*l - p).length() > 0.01) {
-                    flush(&mut run, &mut out);
-                    run.push(p);
-                }
-                run.push(q);
-                if q != b {
-                    flush(&mut run, &mut out);
-                }
-            }
-            None => flush(&mut run, &mut out),
-        }
-    }
-    flush(&mut run, &mut out);
-    out
-}
-
-/// The part of a segment inside a rectangle (Liang-Barsky), if any. Worked out in double precision, as a
-/// segment can run a long way off screen.
-fn clip_segment(a: Pos2, b: Pos2, r: Rect) -> Option<(Pos2, Pos2)> {
-    let (ax, ay, dx, dy) = (a.x as f64, a.y as f64, b.x as f64 - a.x as f64, b.y as f64 - a.y as f64);
-    let (mut t0, mut t1) = (0.0f64, 1.0f64);
-    for (p, q) in [(-dx, ax - r.min.x as f64), (dx, r.max.x as f64 - ax), (-dy, ay - r.min.y as f64), (dy, r.max.y as f64 - ay)] {
-        if p == 0.0 {
-            if q < 0.0 {
-                return None;
-            }
-        } else {
-            let t = q / p;
-            if p < 0.0 {
-                t0 = t0.max(t);
-            } else {
-                t1 = t1.min(t);
-            }
-            if t0 > t1 {
-                return None;
-            }
-        }
-    }
-    let at = |t: f64| pos2((ax + dx * t) as f32, (ay + dy * t) as f32);
-    Some((at(t0), if t1 >= 1.0 { b } else { at(t1) }))
-}
-
-/// A selection box drawn from right to left also takes what it touches.
-fn box_touches(start: Pos2, now: Pos2) -> bool {
-    now.x < start.x
-}
-
-const RULER: f32 = 24.0;
-const SCROLL: f32 = 16.0;
-
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
 pub struct View2dState {
     /// The pointer catches on what is drawn.
@@ -235,6 +196,53 @@ struct PointerNow {
     hover: Option<Pos2>,
     pointer: Option<Pos2>,
     press: Option<Pos2>,
+}
+
+/// A handle of the chosen shapes' box.
+#[derive(Clone, Copy)]
+struct BoxHandle {
+    /// Its place and the point that stays put, as if the box stood straight.
+    start: P,
+    anchor: P,
+    /// Its place on the sheet, and how far out from there it's drawn.
+    place: P,
+    out: Vec2,
+}
+
+/// A dashed line, drawn only where it crosses `clip` (with a little room). A shape scaled up hugely, or with
+/// points that aren't numbers, would otherwise ask for billions of dashes and stop the program.
+pub(crate) fn dashed_within(points: &[Pos2], stroke: Stroke, dash: f32, gap: f32, clip: Rect) -> Vec<Shape> {
+    let room = clip.expand(dash + gap + 4.0);
+    let mut out = Vec::new();
+    let mut run: Vec<Pos2> = Vec::new();
+    let flush = |run: &mut Vec<Pos2>, out: &mut Vec<Shape>| {
+        if run.len() >= 2 {
+            out.extend(Shape::dashed_line(run, stroke, dash, gap));
+        }
+        run.clear();
+    };
+    for w in points.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        if !(a.x.is_finite() && a.y.is_finite() && b.x.is_finite() && b.y.is_finite()) {
+            flush(&mut run, &mut out);
+            continue;
+        }
+        match clip_segment(a, b, room) {
+            Some((p, q)) => {
+                if run.last().is_none_or(|l| (*l - p).length() > 0.01) {
+                    flush(&mut run, &mut out);
+                    run.push(p);
+                }
+                run.push(q);
+                if q != b {
+                    flush(&mut run, &mut out);
+                }
+            }
+            None => flush(&mut run, &mut out),
+        }
+    }
+    flush(&mut run, &mut out);
+    out
 }
 
 impl App {
@@ -2466,31 +2474,12 @@ impl App {
     }
 }
 
-/// Moves shorter than this on the screen don't show: they are joined to the next.
-pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
-
 /// Whether a line can't cross the view, both its ends being beyond the same edge.
 pub(crate) fn off_to_one_side(p: Pos2, q: Pos2, view: Rect) -> bool {
     (p.x < view.left() && q.x < view.left())
         || (p.x > view.right() && q.x > view.right())
         || (p.y < view.top() && q.y < view.top())
         || (p.y > view.bottom() && q.y > view.bottom())
-}
-
-#[cfg(test)]
-mod line_tests {
-    use super::*;
-
-    #[test]
-    fn a_line_is_only_left_out_when_it_cannot_cross_the_view() {
-        let view = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 100.0));
-        assert!(off_to_one_side(pos2(-5.0, 10.0), pos2(-1.0, 90.0), view));
-        assert!(off_to_one_side(pos2(110.0, 10.0), pos2(120.0, 90.0), view));
-        assert!(off_to_one_side(pos2(10.0, -5.0), pos2(90.0, -1.0), view));
-        assert!(off_to_one_side(pos2(10.0, 105.0), pos2(90.0, 101.0), view));
-        assert!(!off_to_one_side(pos2(10.0, 10.0), pos2(20.0, 20.0), view), "inside");
-        assert!(!off_to_one_side(pos2(-50.0, 50.0), pos2(150.0, 50.0), view), "right across, with both ends outside");
-    }
 }
 
 /// What can be typed while dragging: a number, or two separated by a comma.
@@ -2624,20 +2613,51 @@ impl App {
     }
 }
 
-/// How far each resizing handle sits out from the selection's box on screen, in the order of
-/// `handle_points` (the sheet's Y goes up, the screen's down): they are drawn
-/// `HANDLE_GAP` pixels out from the box.
-const HANDLE_GAP: f32 = 8.0;
+/// `colour` as it can be read on `ground`: itself when it stands out by 3 to 1 at least (WCAG's
+/// least for lines and large text), otherwise mixed toward white on a dark ground (black on a
+/// light one) just enough, so a layer's hue stays recognisable.
+pub fn readable_on(colour: Color32, ground: Color32) -> Color32 {
+    if contrast(colour, ground) >= 3.0 {
+        return colour;
+    }
+    let toward: f32 = if luminance(ground) < 0.2 { 255.0 } else { 0.0 };
+    let mix = |v: u8, t: f32| (v as f32 + (toward - v as f32) * t).round() as u8;
+    (1..=20)
+        .map(|k| k as f32 / 20.0)
+        .map(|t| Color32::from_rgb(mix(colour.r(), t), mix(colour.g(), t), mix(colour.b(), t)))
+        .find(|c| contrast(*c, ground) >= 3.0)
+        .unwrap_or(if toward > 0.0 { Color32::WHITE } else { Color32::BLACK })
+}
 
-/// A handle of the chosen shapes' box.
-#[derive(Clone, Copy)]
-struct BoxHandle {
-    /// Its place and the point that stays put, as if the box stood straight.
-    start: P,
-    anchor: P,
-    /// Its place on the sheet, and how far out from there it's drawn.
-    place: P,
-    out: Vec2,
+/// The part of a segment inside a rectangle (Liang-Barsky), if any. Worked out in double precision, as a
+/// segment can run a long way off screen.
+fn clip_segment(a: Pos2, b: Pos2, r: Rect) -> Option<(Pos2, Pos2)> {
+    let (ax, ay, dx, dy) = (a.x as f64, a.y as f64, b.x as f64 - a.x as f64, b.y as f64 - a.y as f64);
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for (p, q) in [(-dx, ax - r.min.x as f64), (dx, r.max.x as f64 - ax), (-dy, ay - r.min.y as f64), (dy, r.max.y as f64 - ay)] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return None;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+            if t0 > t1 {
+                return None;
+            }
+        }
+    }
+    let at = |t: f64| pos2((ax + dx * t) as f32, (ay + dy * t) as f32);
+    Some((at(t0), if t1 >= 1.0 { b } else { at(t1) }))
+}
+
+/// A selection box drawn from right to left also takes what it touches.
+fn box_touches(start: Pos2, now: Pos2) -> bool {
+    now.x < start.x
 }
 
 /// A step on the screen, turned with the box it goes out from.
@@ -2646,25 +2666,40 @@ fn spun_out(out: Vec2, degrees: f64) -> Vec2 {
     vec2(x as f32, -y as f32)
 }
 
-const HANDLE_OUT: [Vec2; 8] = [
-    Vec2::new(-HANDLE_GAP, HANDLE_GAP),
-    Vec2::new(HANDLE_GAP, HANDLE_GAP),
-    Vec2::new(HANDLE_GAP, -HANDLE_GAP),
-    Vec2::new(-HANDLE_GAP, -HANDLE_GAP),
-    Vec2::new(0.0, HANDLE_GAP),
-    Vec2::new(HANDLE_GAP, 0.0),
-    Vec2::new(0.0, -HANDLE_GAP),
-    Vec2::new(-HANDLE_GAP, 0.0),
-];
+/// Relative brightness as the eye sees it (WCAG), 0 black to 1 white.
+fn luminance(c: Color32) -> f32 {
+    let lin = |v: u8| {
+        let v = v as f32 / 255.0;
+        if v <= 0.039_28 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
+}
 
-/// How near a gap between letters a click has to be, in pixels on screen.
-const TEXT_GAP_REACH: f32 = 4.0;
+/// How far apart two colours stand (WCAG contrast ratio, 1 to 21).
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
 
-/// How near the pointer must be to a tab or a shape to pick it while putting tabs, in pixels.
-const TAB_PICK_PIXELS: f32 = 8.0;
+#[cfg(test)]
+mod line_tests {
+    use super::*;
 
-/// The colour a tab is marked in on the drawing.
-const TAB_FILL: Color32 = Color32::from_rgb(232, 170, 60);
+    #[test]
+    fn a_line_is_only_left_out_when_it_cannot_cross_the_view() {
+        let view = Rect::from_min_max(pos2(0.0, 0.0), pos2(100.0, 100.0));
+        assert!(off_to_one_side(pos2(-5.0, 10.0), pos2(-1.0, 90.0), view));
+        assert!(off_to_one_side(pos2(110.0, 10.0), pos2(120.0, 90.0), view));
+        assert!(off_to_one_side(pos2(10.0, -5.0), pos2(90.0, -1.0), view));
+        assert!(off_to_one_side(pos2(10.0, 105.0), pos2(90.0, 101.0), view));
+        assert!(!off_to_one_side(pos2(10.0, 10.0), pos2(20.0, 20.0), view), "inside");
+        assert!(!off_to_one_side(pos2(-50.0, 50.0), pos2(150.0, 50.0), view), "right across, with both ends outside");
+    }
+}
 
 #[cfg(test)]
 mod zoom_tests {
@@ -2692,41 +2727,6 @@ mod zoom_tests {
         }
         assert!((a.view2d.scale - 0.2).abs() < 1e-6, "{}", a.view2d.scale);
     }
-}
-
-/// Relative brightness as the eye sees it (WCAG), 0 black to 1 white.
-fn luminance(c: Color32) -> f32 {
-    let lin = |v: u8| {
-        let v = v as f32 / 255.0;
-        if v <= 0.039_28 {
-            v / 12.92
-        } else {
-            ((v + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
-}
-
-/// How far apart two colours stand (WCAG contrast ratio, 1 to 21).
-fn contrast(a: Color32, b: Color32) -> f32 {
-    let (x, y) = (luminance(a), luminance(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
-/// `colour` as it can be read on `ground`: itself when it stands out by 3 to 1 at least (WCAG's
-/// least for lines and large text), otherwise mixed toward white on a dark ground (black on a
-/// light one) just enough, so a layer's hue stays recognisable.
-pub fn readable_on(colour: Color32, ground: Color32) -> Color32 {
-    if contrast(colour, ground) >= 3.0 {
-        return colour;
-    }
-    let toward: f32 = if luminance(ground) < 0.2 { 255.0 } else { 0.0 };
-    let mix = |v: u8, t: f32| (v as f32 + (toward - v as f32) * t).round() as u8;
-    (1..=20)
-        .map(|k| k as f32 / 20.0)
-        .map(|t| Color32::from_rgb(mix(colour.r(), t), mix(colour.g(), t), mix(colour.b(), t)))
-        .find(|c| contrast(*c, ground) >= 3.0)
-        .unwrap_or(if toward > 0.0 { Color32::WHITE } else { Color32::BLACK })
 }
 
 #[cfg(test)]

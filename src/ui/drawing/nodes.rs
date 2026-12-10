@@ -27,24 +27,6 @@ pub(crate) fn joints() -> [(Joint, Icon, &'static str); 3] {
     ]
 }
 
-/// Whether stretch `i` of a line drawn as points is a real side: not one of the many short ones
-/// that draw a round.
-fn is_straight_stretch(line: &crate::geom::Path, i: usize) -> bool {
-    let n = line.pts.len();
-    if n < 2 || (!line.closed && i + 1 >= n) {
-        return false;
-    }
-    let at = |k: usize| line.pts[k % n];
-    let (a, b) = (at(i), at(i + 1));
-    let turns = |p: crate::geom::P, q: crate::geom::P, r: crate::geom::P| {
-        let (u, w) = ([q[0] - p[0], q[1] - p[1]], [r[0] - q[0], r[1] - q[1]]);
-        (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs() > 12f64.to_radians()
-    };
-    let first = (!line.closed && i == 0) || turns(at(i + n - 1), a, b);
-    let last = (!line.closed && i + 2 == n) || turns(a, b, at(i + 2));
-    first && last
-}
-
 impl App {
     /// The picked points still on a selected curve, as (shape, anchor).
     pub(crate) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
@@ -583,6 +565,24 @@ impl App {
         self.picked_nodes.clear();
         self.view2d.drag = crate::ui::drawing::canvas::Drag::None;
     }
+}
+
+/// Whether stretch `i` of a line drawn as points is a real side: not one of the many short ones
+/// that draw a round.
+fn is_straight_stretch(line: &crate::geom::Path, i: usize) -> bool {
+    let n = line.pts.len();
+    if n < 2 || (!line.closed && i + 1 >= n) {
+        return false;
+    }
+    let at = |k: usize| line.pts[k % n];
+    let (a, b) = (at(i), at(i + 1));
+    let turns = |p: crate::geom::P, q: crate::geom::P, r: crate::geom::P| {
+        let (u, w) = ([q[0] - p[0], q[1] - p[1]], [r[0] - q[0], r[1] - q[1]]);
+        (u[0] * w[1] - u[1] * w[0]).atan2(u[0] * w[0] + u[1] * w[1]).abs() > 12f64.to_radians()
+    };
+    let first = (!line.closed && i == 0) || turns(at(i + n - 1), a, b);
+    let last = (!line.closed && i + 2 == n) || turns(a, b, at(i + 2));
+    first && last
 }
 
 /// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.

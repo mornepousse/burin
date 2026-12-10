@@ -12,16 +12,6 @@ use crate::ui::theme;
 use crate::ui::{explain, icon_caps, labelled, pictured_pills, Pic};
 use egui::{Color32, Painter, Pos2, Stroke, TextEdit, Ui};
 
-/// Where along the curve the form asks for.
-fn place_of(f: &XformForm) -> Place {
-    match (f.curve_share, f.anchor) {
-        (Some(share), _) => Place::At(share),
-        (None, Datum::BottomLeft | Datum::TopLeft | Datum::Left) => Place::Start,
-        (None, Datum::BottomRight | Datum::TopRight | Datum::Right) => Place::End,
-        (None, Datum::Centre | Datum::Top | Datum::Bottom) => Place::Middle,
-    }
-}
-
 impl App {
     /// The text on a curve with this id.
     fn curve_text(&self, id: u64) -> Option<&CurveText> {
@@ -268,6 +258,16 @@ impl App {
                 v.on_curve = None;
             }
         }
+    }
+}
+
+/// Where along the curve the form asks for.
+fn place_of(f: &XformForm) -> Place {
+    match (f.curve_share, f.anchor) {
+        (Some(share), _) => Place::At(share),
+        (None, Datum::BottomLeft | Datum::TopLeft | Datum::Left) => Place::Start,
+        (None, Datum::BottomRight | Datum::TopRight | Datum::Right) => Place::End,
+        (None, Datum::Centre | Datum::Top | Datum::Bottom) => Place::Middle,
     }
 }
 

@@ -9,6 +9,7 @@ use egui::{Color32, Painter, Pos2, Stroke};
 /// How far inside its corner a handle is drawn at least, in points, so it keeps clear of the
 /// handles for resizing.
 const INSET: f32 = 18.0;
+
 /// A rectangle drawn narrower than this, in points, shows no handles: they would lie on top of one another.
 const NARROWEST: f32 = 64.0;
 
