@@ -16,6 +16,20 @@ pub enum Screen {
     Work,
 }
 
+/// What would drop the project on screen.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Leave {
+    Close,
+    New,
+    Open,
+    /// Back to the first screen, with the window still open.
+    ToStart,
+    /// To the project in `recent_wanted`.
+    Recent,
+    /// To a new project from the template in `project_templates`.
+    Template,
+}
+
 /// Both views at once, laid out by the Tile Windows commands.
 /// The view in use goes first: on the left side by side, at the top one above the other.
 #[derive(Clone, Copy, Debug, PartialEq)]

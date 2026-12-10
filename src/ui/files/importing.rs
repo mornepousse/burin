@@ -86,7 +86,7 @@ impl App {
         let result = match end.as_str() {
             "burin" | "crv3d" | "crv" => {
                 self.recent_wanted = Some(path);
-                self.leave_for(crate::ui::app::Leave::Recent);
+                self.leave_for(crate::ui::form_types::Leave::Recent);
                 Ok(())
             }
             // Unless it was asked for on the drawing, a picture becomes a relief.

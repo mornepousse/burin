@@ -6,7 +6,7 @@ use crate::cam::postp::PostDef;
 use crate::cam::toolpath::{self, blank_op, default_tools, generate, JobSize, Move, OpKind, Side};
 use crate::geom::{rect, Path};
 use crate::model3d::crv3d::tests::{material, sample};
-use crate::ui::app::Leave;
+use crate::ui::form_types::Leave;
 use crate::ui::panels::{group_paths, move_group};
 use egui_kittest::kittest::NodeT;
 use std::io::{Read, Write};

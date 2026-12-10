@@ -2067,7 +2067,7 @@ fn dialog_scenes(app: &mut App, state: &str) -> bool {
         "unsaved" => {
             app.load_sample();
             app.dirty = true;
-            app.leave_for(app::Leave::New);
+            app.leave_for(form_types::Leave::New);
         }
         // The sample's shapes in a group, selected.
         "preferences" => {

@@ -2,7 +2,8 @@
 //! material's form.
 
 use crate::i18n::tr;
-use crate::ui::app::{App, Doc, Job, Leave, Screen, Units};
+use crate::ui::app::{App, Doc, Job, Screen, Units};
+use crate::ui::form_types::Leave;
 use crate::ui::icons::Icon;
 use crate::ui::{icon_button, wide};
 use egui::{vec2, Align2, Sense, Stroke, TextEdit, Ui};
