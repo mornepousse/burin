@@ -7,15 +7,25 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The light "workshop" look instead of the dark one: warm paper panels, darker family colours.
 /// Burin's own, chosen in the preferences.
+// One look for the whole program. A thread may also keep its own, which comes first: tests run
+// side by side and each keeps its own, so one that changes the look doesn't repaint the others.
 static LIGHT: AtomicBool = AtomicBool::new(false);
-
-pub fn light() -> bool {
-    LIGHT.load(Ordering::Relaxed)
+thread_local! {
+    static HERE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
 
-/// Changes the look; `setup_style` is to be called again for the controls to follow.
+pub fn light() -> bool {
+    HERE.with(|l| l.get()).unwrap_or_else(|| LIGHT.load(Ordering::Relaxed))
+}
+
+/// Changes the look of the whole program (in tests, of the test's thread only); `setup_style` is to
+/// be called again for the controls to follow.
 pub fn set_light(on: bool) {
-    LIGHT.store(on, Ordering::Relaxed);
+    if cfg!(test) {
+        HERE.with(|l| l.set(Some(on)));
+    } else {
+        LIGHT.store(on, Ordering::Relaxed);
+    }
 }
 
 /// The look chosen last time, kept with the other settings.
