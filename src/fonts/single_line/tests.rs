@@ -136,6 +136,20 @@ fn the_letters_of_a_script_join() {
 }
 
 #[test]
+fn the_gothic_german_s_is_round_at_the_end_of_a_word() {
+    let font = single_line_font("Single Line Gothic German").unwrap();
+    let letters = font.strokes(false, false).0;
+    let long = stroke_font::LONG_S.to_string();
+    for (line, wanted) in [("les", "les"), ("soins", "Loins"), ("des, Es", "des, Es"), ("sss s", "LLs s")] {
+        assert_eq!(String::from_iter(letters.as_written(line)), wanted.replace('L', &long), "{line}");
+    }
+    let drawn = |text: &str| text_paths(text, 1.0, [0.0, 0.0], &style(font, false, false));
+    assert_ne!(drawn("s"), drawn(&long));
+    let plain = single_line_font("Single Line NewStroke").unwrap().strokes(false, false).0;
+    assert_eq!(String::from_iter(plain.as_written("soins")), "soins");
+}
+
+#[test]
 fn curves_are_followed_in_fine_steps() {
     // A quarter of a circle of radius 1000, nearly: no step strays more than asked.
     let k = 1000.0 * 0.552_284_75;

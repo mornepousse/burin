@@ -25,6 +25,8 @@ SPECK = 10
 # Dots smaller than this, too small to see once engraved, are drawn this big, in the same unit.
 DOT = 100
 DOTTED = set(".:;!?ij…äëïöüÿÄËÏÖÜŸ")
+# Where a font with both keeps its long s (LONG_S in src/fonts/single_line/stroke_font.rs).
+LONG_S = "\ue000"
 BASIC = [chr(c) for c in range(0x21, 0x7F)]
 
 
@@ -491,6 +493,9 @@ def all_fonts(src):
     fonts["drafting"] = (drafting, False)
     fonts["drafting-narrow"] = (narrowed(drafting, 0.65), False)
     fonts["drafting-wide"] = (narrowed(drafting, 1.35), False)
+    # Gothic German's s is the long one, which ends no word: the round one is the English gothic's.
+    german = fonts["gothic-german"][0].letters
+    german[LONG_S], german["s"] = german["s"], fonts["gothic-english"][0].letters["s"]
     # The tall d of these two hid the apostrophe of "d'un".
     for file in ("allure", "swiss"):
         font = fonts[file][0]

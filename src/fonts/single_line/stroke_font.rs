@@ -6,6 +6,9 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+/// Where a font that has both a long s and a round one keeps the long one (convert.py puts it there).
+pub(super) const LONG_S: char = '\u{e000}';
+
 /// A font's drawing as the program carries it: a Hershey font's text, or packed strokes.
 pub(super) enum Drawing {
     Jhf(&'static str),
@@ -100,6 +103,20 @@ impl StrokeFont {
     /// Adds a letter unless the font has it.
     pub(super) fn add(&mut self, ch: char, letter: StrokeLetter) {
         self.letters.entry(ch).or_insert(letter);
+    }
+
+    /// The letters of a line as the font writes them: one with a long s has it inside words, and
+    /// its round one at their ends.
+    pub(super) fn as_written(&self, line: &str) -> Vec<char> {
+        let mut letters: Vec<char> = line.chars().collect();
+        if self.own(LONG_S).is_some() {
+            for i in 1..letters.len() {
+                if letters[i - 1] == 's' && letters[i].is_alphabetic() {
+                    letters[i - 1] = LONG_S;
+                }
+            }
+        }
+        letters
     }
 
     /// The letter to write `ch` with: the font's, else a plain one from the font that has the most

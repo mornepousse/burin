@@ -44,7 +44,7 @@ pub(super) fn single_line(
         let gaps: f64 = (1..line.chars().count()).map(|i| style.letter_gap(first + i) * height).sum();
         let mut x = line_start(style.align, line_width(line, letters, k, style.spacing) + gaps);
         let y = -style.line_drop(row, height);
-        for (i, ch) in line.chars().enumerate() {
+        for (i, ch) in letters.as_written(line).into_iter().enumerate() {
             if i > 0 {
                 x += style.letter_gap(first + i) * height;
             }
@@ -67,5 +67,5 @@ pub(super) fn single_line(
 
 /// How wide a line's letters are together, `k` being the size of one of the font's units.
 fn line_width(line: &str, letters: &StrokeFont, k: f64, spacing: f64) -> f64 {
-    line.chars().filter_map(|ch| letters.letter(ch)).map(|l| l.width() * k * spacing).sum()
+    letters.as_written(line).into_iter().filter_map(|ch| letters.letter(ch)).map(|l| l.width() * k * spacing).sum()
 }
