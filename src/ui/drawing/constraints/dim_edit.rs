@@ -202,12 +202,47 @@ impl App {
         };
         let kind = c.kind;
         let at = self.dim_parts(c).map_or(pos2(400.0, 300.0), |p| p.label + vec2(14.0, 12.0));
-        let unit = if kind == Kind::Angle { crate::i18n::tr("degrees") } else { self.doc.job.unit() };
-        let mut done: Option<bool> = None;
         // Escape, or a click away from the box, leaves it as it was (and drops a dimension just made).
         let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         // The click that made the dimension isn't a click away from its box.
         let fresh = self.dim.focus;
+        let (mut done, box_rect) = self.dim_editor_box(ctx, kind, at);
+        // A click away is one on the drawing, outside the box (not on a panel's buttons).
+        let view = self.view_rect;
+        let clicked_away = !fresh
+            && box_rect.is_some_and(|rect| {
+                ctx.input(|i| {
+                    i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p) && view.contains(p))
+                })
+            });
+        if done.is_none() && (escape || clicked_away) {
+            if self.dim.just_made {
+                // Made a moment ago: gone again, as if it never was.
+                self.dim.edit = None;
+                self.dim.error = None;
+                self.dim.just_made = false;
+                self.do_undo();
+                self.status = crate::i18n::tr("Dimension cancelled.").into();
+            } else {
+                done = Some(false);
+            }
+        }
+        match done {
+            Some(true) => self.take_typed_dimension(i),
+            Some(false) => {
+                self.dim.edit = None;
+                self.dim.error = None;
+                self.dim.just_made = false;
+            }
+            None => {}
+        }
+    }
+
+    /// Shows the box: the value being typed, why it was refused, and its two buttons. Gives
+    /// whether the value is to be set (true) or left (false), and where the box is.
+    fn dim_editor_box(&mut self, ctx: &egui::Context, kind: Kind, at: egui::Pos2) -> (Option<bool>, Option<egui::Rect>) {
+        let unit = if kind == Kind::Angle { crate::i18n::tr("degrees") } else { self.doc.job.unit() };
+        let mut done: Option<bool> = None;
         let shown = egui::Window::new(crate::i18n::tr("Modify")).title_bar(false).resizable(false).fixed_pos(at).show(ctx, |ui| {
             crate::ui::bold(ui, kind.name());
             ui.horizontal(|ui| {
@@ -234,62 +269,36 @@ impl App {
                 }
             });
         });
-        // A click away is one on the drawing, outside the box (not on a panel's buttons).
-        let view = self.view_rect;
-        let clicked_away = !fresh
-            && shown.as_ref().is_some_and(|w| {
-                ctx.input(|i| {
-                    i.pointer.primary_clicked()
-                        && i.pointer.interact_pos().is_some_and(|p| !w.response.rect.contains(p) && view.contains(p))
-                })
-            });
-        if done.is_none() && (escape || clicked_away) {
-            if self.dim.just_made {
-                // Made a moment ago: gone again, as if it never was.
-                self.dim.edit = None;
-                self.dim.error = None;
-                self.dim.just_made = false;
-                self.do_undo();
-                self.status = crate::i18n::tr("Dimension cancelled.").into();
-            } else {
-                done = Some(false);
-            }
+        (done, shown.map(|w| w.response.rect))
+    }
+
+    /// Sets dimension `i` to what was typed: a number, or a sum (with the document's variables),
+    /// which the dimension keeps. Says why in the box when it can't.
+    fn take_typed_dimension(&mut self, i: usize) {
+        let typed = self.dim.text.trim().to_string();
+        let sum = crate::formula::is_formula(&typed);
+        // A variable named that the document doesn't have yet is made, with the value that
+        // leaves the dimension as it is.
+        if sum {
+            let current = self.doc.constraints.get(i).map_or(0.0, |c| self.shown_value(c));
+            self.create_missing_variables(&typed, current);
         }
-        match done {
-            Some(true) => {
-                // A number, or a sum (with the document's variables), which the dimension keeps.
-                let typed = self.dim.text.trim().to_string();
-                let sum = crate::formula::is_formula(&typed);
-                // A variable named that the document doesn't have yet is made, with the value that
-                // leaves the dimension as it is.
-                if sum {
-                    let current = self.doc.constraints.get(i).map_or(0.0, |c| self.shown_value(c));
-                    self.create_missing_variables(&typed, current);
+        let value = if sum {
+            crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text())
+        } else {
+            typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
+        };
+        match value {
+            Ok(v) if self.set_dimension(i, v) => {
+                if let Some(c) = self.doc.constraints.get_mut(i) {
+                    c.formula = if sum { typed } else { String::new() };
                 }
-                let value = if sum {
-                    crate::formula::evaluate(&typed, &self.formula_context()).map_err(|e| e.text())
-                } else {
-                    typed.replace(',', ".").parse::<f64>().map_err(|_| crate::i18n::tr("Type a number, for example 4 or 12.5.").to_string())
-                };
-                match value {
-                    Ok(v) if self.set_dimension(i, v) => {
-                        if let Some(c) = self.doc.constraints.get_mut(i) {
-                            c.formula = if sum { typed } else { String::new() };
-                        }
-                        self.dim.edit = None;
-                        self.dim.error = None;
-                        self.dim.just_made = false;
-                    }
-                    Ok(_) => self.dim.error = Some(self.status.clone()),
-                    Err(why) => self.dim.error = Some(why),
-                }
-            }
-            Some(false) => {
                 self.dim.edit = None;
                 self.dim.error = None;
                 self.dim.just_made = false;
             }
-            None => {}
+            Ok(_) => self.dim.error = Some(self.status.clone()),
+            Err(why) => self.dim.error = Some(why),
         }
     }
 }
