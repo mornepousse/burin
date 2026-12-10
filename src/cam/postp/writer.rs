@@ -48,6 +48,29 @@ struct Writer<'a> {
     note_line: usize,
 }
 
+impl<'a> Writer<'a> {
+    /// A writer at the start of a file: nothing written yet, the tool at the job's home.
+    fn new(def: &'a PostDef, job: &'a PostJob<'a>) -> Writer<'a> {
+        Writer {
+            wrote: Wrote::Header,
+            written_rate: None,
+            def,
+            job,
+            out: String::new(),
+            last: HashMap::new(),
+            line: def.line_start,
+            at: job.home,
+            rate: 0.0,
+            tool: None,
+            path_name: "",
+            path_notes: "",
+            dwell: 0.0,
+            arc: None,
+            note_line: 0,
+        }
+    }
+}
+
 impl Writer<'_> {
     fn number(&self, token: &str) -> Option<f64> {
         let j = self.job;
@@ -87,31 +110,42 @@ impl Writer<'_> {
     }
 
     fn field(&mut self, token: &str) -> String {
-        if let Some(value) = self.number(token) {
-            let text = match self.def.formats.get(token) {
-                Some(format) => {
-                    let written = format.write(value);
-                    // A missing centre would be read as zero by the machine: always write it.
-                    let centre = matches!(token, "I" | "J" | "IA" | "JA" | "R");
-                    if !format.always && !centre {
-                        if self.last.get(token) == Some(&written) {
-                            return String::new();
-                        }
-                        self.last.insert(token.to_string(), written.clone());
-                    }
-                    written
-                }
-                None if token == "T" || token == "S" || token == "N" => format!("{value:.0}"),
-                None => format!("{value:.3}"),
-            };
-            if token == "N" {
-                self.line += self.def.line_step;
-                if self.line > self.def.line_max {
-                    self.line = self.def.line_start;
-                }
-            }
-            return text;
+        match self.number(token) {
+            Some(value) => self.number_field(token, value),
+            None => self.text_field(token),
         }
+    }
+
+    /// A field that is a number, in the file's format for it: nothing when it is one written only
+    /// when it changes, and it has not.
+    fn number_field(&mut self, token: &str, value: f64) -> String {
+        let text = match self.def.formats.get(token) {
+            Some(format) => {
+                let written = format.write(value);
+                // A missing centre would be read as zero by the machine: always write it.
+                let centre = matches!(token, "I" | "J" | "IA" | "JA" | "R");
+                if !format.always && !centre {
+                    if self.last.get(token) == Some(&written) {
+                        return String::new();
+                    }
+                    self.last.insert(token.to_string(), written.clone());
+                }
+                written
+            }
+            None if token == "T" || token == "S" || token == "N" => format!("{value:.0}"),
+            None => format!("{value:.3}"),
+        };
+        if token == "N" {
+            self.line += self.def.line_step;
+            if self.line > self.def.line_max {
+                self.line = self.def.line_start;
+            }
+        }
+        text
+    }
+
+    /// A field that is text: a name, a date, the notes, or one of Burin's own.
+    fn text_field(&mut self, token: &str) -> String {
         let tool = self.tool;
         let text = match token {
             "FILE_NOTES" => return self.note(self.job.notes),
@@ -272,29 +306,60 @@ impl Writer<'_> {
         }
         self.written_rate = Some(self.rate);
     }
+
+    /// An arc from where the tool is to `end`, about `centre`.
+    fn arc_move(&mut self, tool: &Tool, end: [f64; 3], centre: [f64; 2], counter_clockwise: bool) {
+        let before = self.at;
+        let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
+        self.arc = Some(ArcFields { centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
+        self.at = end;
+        self.rate = crate::cam::toolpath::arc_rate(tool);
+        self.note_rate();
+        let kind = if counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
+        let names: [&str; 2] = match (counter_clockwise, self.wrote != kind) {
+            (false, true) => ["FIRST_CW_ARC_MOVE", "CW_ARC_MOVE"],
+            (false, false) => ["CW_ARC_MOVE", "FIRST_CW_ARC_MOVE"],
+            (true, true) => ["FIRST_CCW_ARC_MOVE", "CCW_ARC_MOVE"],
+            (true, false) => ["CCW_ARC_MOVE", "FIRST_CCW_ARC_MOVE"],
+        };
+        self.write_block(&names);
+        self.arc = None;
+        self.wrote = kind;
+    }
+
+    /// A fast move to where the tool now is, `flat` along and `rise` up from where it was: straight
+    /// down at the plunge rate when the file asks for that, a retract straight up, or a fast move.
+    fn fast_move(&mut self, tool: &Tool, flat: f64, rise: f64) {
+        if flat < crate::geom::SAME && rise < 0.0 && !self.def.rapid_plunge {
+            self.rate = tool.plunge;
+            self.note_rate();
+            self.plunge();
+        } else if flat < crate::geom::SAME && rise > 0.0 {
+            self.retract(tool);
+        } else {
+            self.rapid(tool);
+        }
+    }
+
+    /// A cutting move to where the tool now is, at the rate already set: a plunge straight down, a
+    /// retract straight up, or a cut.
+    fn cutting_move(&mut self, tool: &Tool, flat: f64, rise: f64) {
+        self.note_rate();
+        if flat < crate::geom::SAME && rise < 0.0 {
+            self.plunge();
+        } else if flat < crate::geom::SAME && rise > 0.0 {
+            self.retract(tool);
+        } else {
+            self.feed();
+        }
+    }
 }
 
 /// Writes the machine file the way the post processor describes.
 pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
     let tools = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
     let paths = crate::cam::toolpath::with_tools(paths, &tools);
-    let mut w = Writer {
-        wrote: Wrote::Header,
-        written_rate: None,
-        def,
-        job,
-        out: String::new(),
-        last: HashMap::new(),
-        line: def.line_start,
-        at: job.home,
-        rate: 0.0,
-        tool: None,
-        path_name: "",
-        path_notes: "",
-        dwell: 0.0,
-        arc: None,
-        note_line: 0,
-    };
+    let mut w = Writer::new(def, job);
     let arcs = arcs.filter(|_| def.can_write_arcs());
     for (i, path) in paths.iter().enumerate() {
         let same_tool = w.tool == Some(path.tool);
@@ -323,33 +388,14 @@ pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64
 }
 
 fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
-    let moves: &[Move] = path.moves;
     let tool = path.tool;
-    let steps: Vec<Step> = match (arcs, path.steps) {
-        (Some(_), Some(exact)) => exact.to_vec(),
-        (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
-        _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
-    };
+    let steps = steps_of(path, arcs);
     for (i, step) in steps.iter().enumerate() {
         let before = w.at;
         let m = match step {
             Step::Straight(m) => m,
             Step::Arc { end, centre, counter_clockwise } => {
-                let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
-                w.arc = Some(ArcFields { centre: *centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
-                w.at = *end;
-                w.rate = crate::cam::toolpath::arc_rate(tool);
-                w.note_rate();
-                let kind = if *counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
-                let names: [&str; 2] = match (*counter_clockwise, w.wrote != kind) {
-                    (false, true) => ["FIRST_CW_ARC_MOVE", "CW_ARC_MOVE"],
-                    (false, false) => ["CW_ARC_MOVE", "FIRST_CW_ARC_MOVE"],
-                    (true, true) => ["FIRST_CCW_ARC_MOVE", "CCW_ARC_MOVE"],
-                    (true, false) => ["CCW_ARC_MOVE", "FIRST_CCW_ARC_MOVE"],
-                };
-                w.write_block(&names);
-                w.arc = None;
-                w.wrote = kind;
+                w.arc_move(tool, *end, *centre, *counter_clockwise);
                 continue;
             }
         };
@@ -361,29 +407,25 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         }
         w.at = m.p;
         if m.rapid {
-            if flat < crate::geom::SAME && rise < 0.0 && !w.def.rapid_plunge {
-                w.rate = tool.plunge;
-                w.note_rate();
-                w.plunge();
-            } else if flat < crate::geom::SAME && rise > 0.0 {
-                w.retract(tool);
-            } else {
-                w.rapid(tool);
-            }
+            w.fast_move(tool, flat, rise);
             continue;
         }
         w.rate = crate::cam::toolpath::move_rate(tool, before, m.p, path.slow);
-        w.note_rate();
-        if flat < crate::geom::SAME && rise < 0.0 {
-            w.plunge();
-        } else if flat < crate::geom::SAME && rise > 0.0 {
-            w.retract(tool);
-        } else {
-            w.feed();
-        }
+        w.cutting_move(tool, flat, rise);
         if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
             w.write_block(&["DWELL_MOVE"]);
         }
+    }
+}
+
+/// The steps a path is written as: its exact arcs when it has them, arcs fitted to its moves
+/// within the distance given, or its moves as they are when no arcs are asked for.
+fn steps_of(path: &PostPath, arcs: Option<f64>) -> Vec<Step> {
+    let moves: &[Move] = path.moves;
+    match (arcs, path.steps) {
+        (Some(_), Some(exact)) => exact.to_vec(),
+        (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
+        _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
     }
 }
 
