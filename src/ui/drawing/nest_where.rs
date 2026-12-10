@@ -1,0 +1,19 @@
+//! Where nesting lays the parts out.
+
+use super::types::OnSheet;
+
+/// Where nesting lays the parts out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Where {
+    pub sheet: OnSheet,
+    /// Keeps clear of the shapes that are on the sheet already.
+    pub around: bool,
+    /// The 3D shapes a part holds, and what's drawn on the other face of it, go along with it.
+    pub along: bool,
+}
+
+impl Default for Where {
+    fn default() -> Self {
+        Where { sheet: OnSheet::Shown, around: false, along: true }
+    }
+}
