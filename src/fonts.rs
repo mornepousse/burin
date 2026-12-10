@@ -810,9 +810,9 @@ mod tests {
         assert!(adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), false, false));
         let after = letter_carets(text, 1.0, [0.0, 0.0], &style);
         let moved = after.iter().find(|c| c.index == 1).unwrap().x - a.x;
-        assert!((moved + a.advance * KERN_STEP).abs() < 1e-9, "{moved}");
+        assert!((moved + a.advance * KERN_STEP).abs() < SAME, "{moved}");
         let v = after.iter().find(|c| c.index == 2).unwrap().x - before.iter().find(|c| c.index == 2).unwrap().x;
-        assert!((v - moved).abs() < 1e-9, "the rest of the line follows");
+        assert!((v - moved).abs() < SAME, "the rest of the line follows");
         assert_eq!(
             after.iter().find(|c| c.index == 5).unwrap().x,
             before.iter().find(|c| c.index == 5).unwrap().x,
@@ -822,23 +822,23 @@ mod tests {
         adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), true, false);
         assert!(style.letter_gaps.is_empty());
         adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), true, true);
-        assert!((style.letter_gaps[1] * 1.0 - a.advance * KERN_STEP_COARSE).abs() < 1e-9);
+        assert!((style.letter_gaps[1] * 1.0 - a.advance * KERN_STEP_COARSE).abs() < SAME);
         // However many clicks, a letter keeps 10% of its advance, then goes back to -0.1 of it.
         for _ in 0..40 {
             adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Letter(1), false, true);
         }
         let total = a.kern + style.letter_gaps[1];
-        assert!(total + a.advance >= a.advance * LEAST_ADVANCE_SHARE - 1e-9, "{total}");
+        assert!(total + a.advance >= a.advance * LEAST_ADVANCE_SHARE - SAME, "{total}");
         // Lines: closer by 0.05 of the height, never under one height apart.
         let base1 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
         adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(1), false, false);
         let base2 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
-        assert!((base2 - base1 - KERN_STEP).abs() < 1e-9, "the second line comes up");
+        assert!((base2 - base1 - KERN_STEP).abs() < SAME, "the second line comes up");
         for _ in 0..40 {
             adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(1), false, true);
         }
         let base3 = letter_carets(text, 1.0, [0.0, 0.0], &style).iter().find(|c| c.row == 1).unwrap().base;
-        assert!((base3 + 1.0).abs() < 1e-9, "one height apart at the closest: {base3}");
+        assert!((base3 + 1.0).abs() < SAME, "one height apart at the closest: {base3}");
         assert!(!adjust_gap(text, 1.0, [0.0, 0.0], &mut style, TextGap::Line(0), false, false), "the first line doesn't move");
     }
 
@@ -862,6 +862,7 @@ mod tests {
     }
 
     use super::*;
+    use crate::geom::{NEAR, SAME};
 
     fn bounds(paths: &[Path]) -> ([f64; 2], [f64; 2]) {
         crate::geom::bbox(paths.iter()).unwrap()
@@ -873,7 +874,7 @@ mod tests {
         let paths = text_paths("HI", 10.0, [0.0, 0.0], &style);
         assert!(!paths.is_empty() && paths.iter().all(|p| !p.closed), "lines for the tool to follow");
         let (lo, hi) = bounds(&paths);
-        assert!((hi[1] - lo[1] - 10.0).abs() < 1e-9 && lo[1].abs() < 1e-9, "a capital is 10 high on the baseline: {lo:?} {hi:?}");
+        assert!((hi[1] - lo[1] - 10.0).abs() < SAME && lo[1].abs() < SAME, "a capital is 10 high on the baseline: {lo:?} {hi:?}");
         // Every letter of the alphabet has strokes.
         let glyphs = parse_jhf(SINGLE_LINE[0].1);
         assert_eq!(glyphs.len(), 96, "the space to the last of the 96 printable places");
@@ -890,7 +891,7 @@ mod tests {
         assert!(bounds(&left).0[0] >= 5.0 - 0.1);
         let (lo, hi) = bounds(&centre);
         assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < 0.1, "centred: {lo:?} {hi:?}");
-        assert!(bounds(&right).1[0] <= 5.0 + 1e-9);
+        assert!(bounds(&right).1[0] <= 5.0 + SAME);
     }
 
     #[test]
@@ -898,7 +899,7 @@ mod tests {
         let upright = text_paths("I", 1.0, [0.0, 0.0], &TextStyle { font: "Single Line Sans".into(), ..Default::default() });
         let leaning = text_paths("I", 1.0, [0.0, 0.0], &TextStyle { font: "Single Line Sans".into(), italic: true, ..Default::default() });
         let top = |p: &[Path]| p.iter().flat_map(|p| p.pts.iter()).max_by(|a, b| a[1].total_cmp(&b[1])).copied().unwrap();
-        assert!((top(&leaning)[0] - top(&upright)[0] - SLANT).abs() < 1e-9);
+        assert!((top(&leaning)[0] - top(&upright)[0] - SLANT).abs() < SAME);
     }
 
     #[test]
@@ -906,11 +907,11 @@ mod tests {
         let style = TextStyle::default();
         let (at, height) = fit_in_box("Wood", &style, [0.0, 0.0], [10.0, 4.0], 100.0).unwrap();
         let (lo, hi) = bounds(&text_paths("Wood", height, at, &style));
-        assert!((hi[0] - lo[0] - 10.0).abs() < 1e-6 || (hi[1] - lo[1] - 4.0).abs() < 1e-6, "fills the box one way: {lo:?} {hi:?}");
-        assert!(lo[0] >= -1e-6 && hi[0] <= 10.0 + 1e-6 && lo[1] >= -1e-6 && hi[1] <= 4.0 + 1e-6, "and stays inside");
-        assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < 1e-6 && ((lo[1] + hi[1]) / 2.0 - 2.0).abs() < 1e-6, "centred");
+        assert!((hi[0] - lo[0] - 10.0).abs() < NEAR || (hi[1] - lo[1] - 4.0).abs() < NEAR, "fills the box one way: {lo:?} {hi:?}");
+        assert!(lo[0] >= -NEAR && hi[0] <= 10.0 + NEAR && lo[1] >= -NEAR && hi[1] <= 4.0 + NEAR, "and stays inside");
+        assert!(((lo[0] + hi[0]) / 2.0 - 5.0).abs() < NEAR && ((lo[1] + hi[1]) / 2.0 - 2.0).abs() < NEAR, "centred");
         let (_, half) = fit_in_box("Wood", &style, [0.0, 0.0], [10.0, 4.0], 50.0).unwrap();
-        assert!((half - height / 2.0).abs() < 1e-9);
+        assert!((half - height / 2.0).abs() < SAME);
         assert!(fit_in_box("", &style, [0.0, 0.0], [10.0, 4.0], 100.0).is_none());
     }
 
@@ -921,21 +922,21 @@ mod tests {
         // A wide box: the height decides. A normal margin is a tenth of the width each side.
         let (at, height, spacing) = lay_out_in_box("Wood", &style, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Normal, false)).unwrap();
         let (lo, hi) = bounds(&text_paths("Wood", height, at, &style));
-        assert!((lo[0] - 2.0).abs() < 1e-6, "starts at the margin: {lo:?}");
-        assert!((hi[1] - lo[1] - 4.0 * 0.8).abs() < 1e-6, "fills the room left up and down: {lo:?} {hi:?}");
-        assert!(((lo[1] + hi[1]) / 2.0 - 2.0).abs() < 1e-6, "centred up and down");
+        assert!((lo[0] - 2.0).abs() < NEAR, "starts at the margin: {lo:?}");
+        assert!((hi[1] - lo[1] - 4.0 * 0.8).abs() < NEAR, "fills the room left up and down: {lo:?} {hi:?}");
+        assert!(((lo[1] + hi[1]) / 2.0 - 2.0).abs() < NEAR, "centred up and down");
         assert_eq!(spacing, 1.0);
         // Spread: the same height, the letters further apart until the word reaches the right margin.
         let (at2, height2, spacing2) = lay_out_in_box("Wood", &style, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Normal, true)).unwrap();
-        assert!((height2 - height).abs() < 1e-9 && spacing2 > 1.0);
+        assert!((height2 - height).abs() < SAME && spacing2 > 1.0);
         let spread = TextStyle { spacing: spacing2, ..style.clone() };
         let (lo, hi) = bounds(&text_paths("Wood", height2, at2, &spread));
-        assert!((lo[0] - 2.0).abs() < 1e-6 && (hi[0] - 18.0).abs() < 1e-3, "{lo:?} {hi:?}");
+        assert!((lo[0] - 2.0).abs() < NEAR && (hi[0] - 18.0).abs() < 1e-3, "{lo:?} {hi:?}");
         // Right aligned: it ends at the right margin. A wide margin is a fifth.
         let right = TextStyle { align: TextAlign::Right, ..style.clone() };
         let (at3, height3, _) = lay_out_in_box("Wood", &right, [0.0, 0.0], [20.0, 4.0], &layout(Margin::Wide, false)).unwrap();
         let (_, hi) = bounds(&text_paths("Wood", height3, at3, &right));
-        assert!((hi[0] - 16.0).abs() < 1e-6, "{hi:?}");
+        assert!((hi[0] - 16.0).abs() < NEAR, "{hi:?}");
     }
 
     #[test]
@@ -951,8 +952,8 @@ mod tests {
             let (lo, hi) = bounds(&text_paths("H\nH", 1.0, [0.0, 0.0], style));
             hi[1] - lo[1]
         };
-        assert!((two(&plain) - (1.0 + LINE_GAP)).abs() < 1e-9);
-        assert!((two(&TextStyle { line_spacing: 2.0, ..plain.clone() }) - 3.0).abs() < 1e-9);
+        assert!((two(&plain) - (1.0 + LINE_GAP)).abs() < SAME);
+        assert!((two(&TextStyle { line_spacing: 2.0, ..plain.clone() }) - 3.0).abs() < SAME);
         // Left as they are, they aren't written in the file.
         let text = serde_json::to_string(&TextStyle::default()).unwrap();
         assert!(!text.contains("spacing"), "{text}");
@@ -970,7 +971,7 @@ mod tests {
         };
         // Only fonts with kerning pairs move: the built-in one's are taken as it has them.
         if kern < 0.0 {
-            assert!(together("AV") < together("AA") + 1e-9);
+            assert!(together("AV") < together("AA") + SAME);
         }
         assert!(together("AV") > 0.0);
     }
