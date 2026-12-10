@@ -66,6 +66,8 @@ pub fn set_language(lang: i18n::Lang) {
     }
 }
 
+#[path = "ui/allowance.rs"]
+mod allowance;
 #[path = "ui/app.rs"]
 mod app;
 #[path = "ui/app_state.rs"]
@@ -112,6 +114,8 @@ mod distort;
 mod doc;
 #[path = "ui/draw3d.rs"]
 mod draw3d;
+#[path = "ui/drawing_pics.rs"]
+mod drawing_pics;
 #[path = "ui/drawing_tab.rs"]
 mod drawing_tab;
 #[path = "ui/edit.rs"]
@@ -138,6 +142,8 @@ mod help;
 mod history;
 #[path = "ui/icons.rs"]
 mod icons;
+#[path = "ui/illustrations.rs"]
+mod illustrations;
 #[path = "ui/importing.rs"]
 mod importing;
 #[path = "ui/inlay.rs"]
@@ -168,6 +174,8 @@ mod measure;
 mod menus;
 #[path = "ui/merge.rs"]
 mod merge;
+#[path = "ui/model_pics.rs"]
+mod model_pics;
 #[path = "ui/modeltools.rs"]
 mod modeltools;
 #[cfg(test)]
@@ -191,6 +199,8 @@ mod palette;
 mod panels;
 #[path = "ui/pencil.rs"]
 mod pencil;
+#[path = "ui/picture_widgets.rs"]
+mod picture_widgets;
 #[path = "ui/pictures.rs"]
 mod pictures;
 #[path = "ui/pieces.rs"]
@@ -285,6 +295,8 @@ mod wavetexture;
 #[cfg(target_arch = "wasm32")]
 #[path = "ui/web.rs"]
 mod web;
+#[path = "ui/widgets.rs"]
+mod widgets;
 #[path = "ui/xform_bulk.rs"]
 mod xform_bulk;
 #[path = "ui/xform_copies.rs"]
