@@ -1,0 +1,334 @@
+//! The persona switch, the section rails and the left panel frame with its header and collapsed strip.
+
+use crate::app::*;
+use crate::icons::{self, Icon};
+use crate::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
+use crate::ui::*;
+use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Rect, Sense, Stroke, StrokeKind, Ui};
+
+impl App {
+    /// Goes to the workspace that what was just opened belongs to: a toolpath's form, the
+    /// preview or the material to Machining; a drawing form or the job's setup to Design.
+    pub(crate) fn follow_persona(&mut self) {
+        let right = match self.right {
+            RightMode::List => 0,
+            RightMode::Op { .. } => 1,
+            RightMode::Preview => 2,
+            RightMode::Material(_) => 3,
+            RightMode::Save => 4,
+            RightMode::Machines => 5,
+        };
+        let left = match self.left {
+            LeftForm::Job { .. } => 2,
+            LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_) => 1,
+            _ => 0,
+        };
+        let (was_right, was_left) = (self.persona_seen.0, self.persona_seen.1);
+        self.persona_seen = (right, left);
+        if self.persona == Persona::Both {
+            return;
+        }
+        if right != was_right && right != 0 {
+            self.set_persona(Persona::Machining);
+        } else if left != was_left && left != 0 {
+            self.set_persona(Persona::Design);
+        }
+    }
+
+    /// Shows one workspace and puts the other's panels away.
+    pub fn set_persona(&mut self, persona: Persona) {
+        if self.persona != persona {
+            self.view2d.auto_fit = true;
+        }
+        self.persona = persona;
+        match persona {
+            Persona::Design => self.left_open = true,
+            Persona::Machining => self.right_open = true,
+            Persona::Both => {}
+        }
+    }
+
+    /// The two workspace buttons, at the far left as in Affinity.
+    pub(crate) fn persona_switch(&mut self, ui: &mut Ui) {
+        let both = [
+            (Persona::Design, Icon::Curve, crate::i18n::tr("Design"), crate::i18n::tr("Draw and model: shapes, text, 3D")),
+            (Persona::Machining, Icon::TpPocket, crate::i18n::tr("Machining"), crate::i18n::tr("Toolpaths, preview and machine files")),
+        ];
+        let (outer, _) = ui.allocate_exact_size(vec2(0.0, 26.0), Sense::hover());
+        let mut x = outer.left();
+        let mut rects = Vec::new();
+        for (_, _, label, _) in both {
+            let w = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), TEXT()).size().x + 34.0;
+            rects.push(Rect::from_min_size(pos2(x, outer.top()), vec2(w, 26.0)));
+            x += w;
+        }
+        let whole = Rect::from_min_max(rects[0].min, rects[rects.len() - 1].max);
+        ui.allocate_rect(whole, Sense::hover());
+        ui.painter().rect(whole, 7.0, CARD(), Stroke::new(1.0, LINE()), StrokeKind::Inside);
+        for ((persona, icon, label, tip), r) in both.into_iter().zip(rects) {
+            let resp = ui.interact(r, ui.scope_id().with(("persona", label)), Sense::click()).on_hover_text(tip);
+            let on = self.persona == persona;
+            // Each workspace in its own colour: drawing in the logo's orange, machining in the gold of its top.
+            let hue = if persona == Persona::Machining { theme::HUE_AMBER() } else { theme::HUE_ORANGE() };
+            if on {
+                ui.painter().rect_filled(r.shrink(2.0), 5.0, theme::hue_soft(hue));
+                ui.painter().rect_stroke(r.shrink(2.0), 5.0, Stroke::new(1.0, hue.gamma_multiply(0.6)), StrokeKind::Inside);
+            } else if resp.hovered() {
+                ui.painter().rect_filled(r.shrink(2.0), 5.0, LINE());
+            }
+            icons::set_tint(Some(hue));
+            icons::paint(ui.painter(), Rect::from_center_size(pos2(r.left() + 15.0, r.center().y), vec2(18.0, 18.0)), icon, true);
+            icons::set_tint(None);
+            ui.painter().text(
+                pos2(r.left() + 27.0, r.center().y),
+                Align2::LEFT_CENTER,
+                label,
+                FontId::proportional(12.5),
+                if on && !theme::light() { Color32::WHITE } else { TEXT() },
+            );
+            label_widget(&resp, label);
+            if resp.clicked() {
+                self.set_persona(persona);
+            }
+        }
+    }
+
+    /// The sections of the left panel as a strip of icons along the window's edge, as drawing
+    /// programs such as Affinity keep theirs, rather than tabs under the panel. Clicking the open
+    /// one folds the panel away; any other opens it there. Burin's own.
+    fn section_rail(&mut self, ui: &mut Ui) {
+        if self.persona == Persona::Machining {
+            self.machining_rail(ui);
+            return;
+        }
+        egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(Frame::new().fill(CHROME())).show(ui, |ui| {
+            let whole = ui.max_rect();
+            let specs = [
+                (LeftTab::Drawing, Icon::Curve, crate::i18n::tr("Draw"), theme::HUE_ORANGE()),
+                (LeftTab::Modeling, Icon::Dome, crate::i18n::tr("3D Model"), theme::HUE_AMBER()),
+                (LeftTab::Clipart, Icon::ImportModel, crate::i18n::tr("Library"), theme::HUE_VIOLET()),
+                (LeftTab::Layers, Icon::Layer, crate::i18n::tr("Layers"), theme::HUE_BLUE()),
+            ];
+            let mut y = whole.top() + 8.0;
+            for (tab, icon, label, hue) in specs {
+                let r = Rect::from_min_size(pos2(whole.left() + 4.0, y), vec2(RAIL_W - 8.0, RAIL_W - 8.0));
+                let resp = ui.interact(r, ui.make_persistent_id(("rail", label)), Sense::click());
+                let active = self.left_open && self.left_tab == tab;
+                if active {
+                    ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
+                    ui.painter().line_segment(
+                        [pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)],
+                        Stroke::new(3.0, hue),
+                    );
+                } else if resp.hovered() {
+                    ui.painter().rect_filled(r, 8.0, theme::BUTTON());
+                }
+                crate::icons::set_tint(Some(hue));
+                crate::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                crate::icons::set_tint(None);
+                label_widget(&resp, label);
+                let resp = resp.on_hover_text(label);
+                if resp.clicked() {
+                    if active {
+                        self.left_open = false;
+                    } else {
+                        self.left_open = true;
+                        self.left_tab = tab;
+                        self.close_left_form();
+                    }
+                }
+                y += RAIL_W - 4.0;
+            }
+        });
+    }
+
+    /// The same strip in Machining, for the toolpath panel that sits on the left there: the list,
+    /// the preview and saving machine files.
+    fn machining_rail(&mut self, ui: &mut Ui) {
+        egui::Panel::left("rail").exact_size(RAIL_W).resizable(false).frame(Frame::new().fill(CHROME())).show(ui, |ui| {
+            let whole = ui.max_rect();
+            let specs = [
+                (0, Icon::TpPocket, crate::i18n::tr("Toolpath list"), theme::HUE_AMBER()),
+                (1, Icon::Preview, crate::i18n::tr("Toolpath preview"), theme::HUE_BLUE()),
+                (2, Icon::SaveTp, crate::i18n::tr("Machine files"), theme::HUE_GREEN()),
+                (3, Icon::Machine, crate::i18n::tr("CNC machines"), theme::HUE_VIOLET()),
+            ];
+            let showing = match self.right {
+                RightMode::Preview => 1,
+                RightMode::Save => 2,
+                RightMode::Machines => 3,
+                _ => 0,
+            };
+            let mut y = whole.top() + 8.0;
+            for (which, icon, label, hue) in specs {
+                let r = Rect::from_min_size(pos2(whole.left() + 4.0, y), vec2(RAIL_W - 8.0, RAIL_W - 8.0));
+                let resp = ui.interact(r, ui.make_persistent_id(("rail-machining", label)), Sense::click());
+                let active = self.right_open && showing == which;
+                if active {
+                    ui.painter().rect_filled(r, 8.0, theme::hue_soft(hue));
+                    ui.painter().line_segment(
+                        [pos2(whole.left() + 1.0, r.top() + 6.0), pos2(whole.left() + 1.0, r.bottom() - 6.0)],
+                        Stroke::new(3.0, hue),
+                    );
+                } else if resp.hovered() {
+                    ui.painter().rect_filled(r, 8.0, theme::BUTTON());
+                }
+                crate::icons::set_tint(Some(hue));
+                crate::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                crate::icons::set_tint(None);
+                label_widget(&resp, label);
+                let resp = resp.on_hover_text(label);
+                if resp.clicked() {
+                    if active {
+                        self.right_open = false;
+                    } else {
+                        self.right_open = true;
+                        match which {
+                            1 => {
+                                self.right = RightMode::Preview;
+                                self.view3d = true;
+                            }
+                            2 => self.right = RightMode::Save,
+                            3 => self.right = RightMode::Machines,
+                            // Back to the list, unless a form is half filled in.
+                            _ if !matches!(self.right, RightMode::Op { .. } | RightMode::Material(_)) => self.right = RightMode::List,
+                            _ => {}
+                        }
+                    }
+                }
+                y += RAIL_W - 4.0;
+            }
+        });
+    }
+
+    pub(crate) fn left_panel(&mut self, ui: &mut Ui) {
+        self.section_rail(ui);
+        if self.persona == Persona::Machining {
+            return;
+        }
+        if !self.left_open {
+            return;
+        }
+        let job_open = matches!(self.left, LeftForm::Job { .. });
+        egui::Panel::left("left").exact_size(SIDE_W).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
+            let whole = ui.max_rect();
+            if job_open {
+                self.paint_ornament(ui, whole, whole.top() + 660.0);
+                let inner = whole.shrink2(vec2(10.0, 8.0));
+                let mut body = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+                self.job_setup(&mut body);
+                return;
+            }
+            let header = Rect::from_min_size(whole.min, vec2(whole.width(), 22.0));
+            let body = Rect::from_min_max(pos2(whole.left(), header.bottom()), whole.max);
+            let title = match self.left_tab {
+                LeftTab::Drawing => crate::i18n::tr("Draw"),
+                LeftTab::Modeling => crate::i18n::tr("3D Model"),
+                LeftTab::Clipart => crate::i18n::tr("Library"),
+                LeftTab::Layers => crate::i18n::tr("Layers"),
+            };
+            self.panel_header(ui, header, title, true);
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(10.0, 6.0))));
+            egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
+                ui.spacing_mut().item_spacing.y = 4.0;
+                let form_open = matches!(
+                    self.left,
+                    LeftForm::Draw(_) | LeftForm::Xform(_) | LeftForm::Shape(_) | LeftForm::Trace(_) | LeftForm::Relief(_)
+                );
+                if form_open {
+                    self.left_form(ui);
+                } else if self.tool == Tool2::Measure && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                    self.measure_panel(ui);
+                } else if self.tool == Tool2::Pencil && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                    self.pencil_panel(ui);
+                } else if self.tool == Tool2::Nodes && self.drawing_here() && self.left_tab == LeftTab::Drawing {
+                    self.nodes_panel(ui);
+                } else {
+                    match self.left_tab {
+                        LeftTab::Drawing => self.drawing_tab(ui),
+                        LeftTab::Modeling => self.modeling_tab(ui),
+                        LeftTab::Clipart => self.clipart_tab(ui),
+                        LeftTab::Layers => self.layers_tab(ui),
+                    }
+                }
+            });
+            crate::icons::set_tint(None);
+        });
+    }
+
+    pub(crate) fn collapsed_strip(&mut self, ui: &mut Ui, left: bool) {
+        let panel = if left { egui::Panel::left("left_strip") } else { egui::Panel::right("right_strip") };
+        let label = if left { crate::i18n::tr("Draw") } else { crate::i18n::tr("Toolpaths") };
+        panel.exact_size(22.0).resizable(false).frame(Frame::new().fill(CHROME())).show(ui, |ui| {
+            let r = ui.max_rect();
+            let tab = Rect::from_min_size(r.min + vec2(1.0, 6.0), vec2(20.0, 70.0));
+            let resp = ui.interact(tab, ui.scope_id().with("open"), Sense::click());
+            ui.painter().rect(tab, 4.0, CARD(), Stroke::NONE, StrokeKind::Inside);
+            let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.0), TEXT());
+            let at = tab.left_top() + vec2(16.0, 6.0);
+            ui.painter().add(egui::epaint::TextShape::new(at, galley, TEXT()).with_angle(std::f32::consts::FRAC_PI_2));
+            label_widget(&resp, label);
+            if resp.clicked() {
+                if left {
+                    self.left_open = true;
+                } else {
+                    self.right_open = true;
+                }
+                self.view2d.auto_fit = true;
+            }
+        });
+    }
+
+    pub(crate) fn panel_header(&mut self, ui: &mut Ui, rect: Rect, title: &str, left: bool) {
+        ui.painter().text(rect.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), TEXT());
+        let b = Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(16.0, 16.0));
+        let name = if left {
+            crate::i18n::tr("Hide left panel")
+        } else if self.persona == Persona::Machining {
+            crate::i18n::tr("Hide the toolpath panel")
+        } else {
+            crate::i18n::tr("Hide right panel")
+        };
+        let resp = ui.interact(b, ui.scope_id().with(name), Sense::click()).on_hover_text(name);
+        icons::paint(ui.painter(), b, Icon::Collapse, true);
+        icons::paint(ui.painter(), Rect::from_center_size(pos2(rect.right() - 9.0, rect.center().y), vec2(12.0, 12.0)), Icon::Pin, true);
+        label_widget(&resp, name);
+        if resp.clicked() {
+            if left {
+                self.left_open = false;
+            } else {
+                self.right_open = false;
+            }
+            self.view2d.auto_fit = true;
+        }
+    }
+}
+
+/// A flat tab: the chosen one is lifted onto a card with an accent underline.
+pub(crate) fn side_tab(ui: &Ui, rect: Rect, label: &str, active: bool) -> egui::Response {
+    let resp = ui.interact(rect, ui.make_persistent_id(("tab", label)), Sense::click());
+    if active {
+        ui.painter().rect_filled(rect, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, CARD());
+        ui.painter().line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(2.0, ACCENT));
+    } else if resp.hovered() {
+        ui.painter().rect_filled(rect, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, theme::BUTTON());
+    }
+    let colour = if active || resp.hovered() { TEXT() } else { MUTED() };
+    ui.painter().text(rect.center(), Align2::CENTER_CENTER, label, FontId::proportional(12.5), colour);
+    label_widget(&resp, label);
+    resp
+}
+
+/// The icon for a group of keyboard shortcuts.
+pub(crate) fn section_icon(section: &str) -> Icon {
+    match section {
+        "Files" => Icon::Doc,
+        "Shapes" => Icon::Circle,
+        "Editing" => Icon::Edit,
+        "Groups" => Icon::Group,
+        "Pieces" => Icon::MakePiece,
+        "Mirror and turn" => Icon::Mirror,
+        "Tools" => Icon::Tools,
+        _ => Icon::ViewFit,
+    }
+}

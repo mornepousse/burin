@@ -77,6 +77,8 @@ mod app_state;
 mod app_tests;
 #[path = "ui/backups.rs"]
 mod backups;
+#[path = "ui/bars.rs"]
+mod bars;
 #[path = "import/bitmap.rs"]
 mod bitmap;
 #[path = "ui/boardpicture.rs"]
@@ -124,6 +126,8 @@ mod edit;
 mod faces;
 #[path = "ui/feedback.rs"]
 mod feedback;
+#[path = "ui/file_actions.rs"]
+mod file_actions;
 #[path = "ui/filletmarks.rs"]
 mod filletmarks;
 #[path = "ui/folders.rs"]
@@ -207,6 +211,8 @@ mod pictures;
 mod pieces;
 #[path = "ui/plates.rs"]
 mod plates;
+#[path = "ui/preferences.rs"]
+mod preferences;
 #[path = "ui/preview_carve.rs"]
 mod preview_carve;
 #[path = "ui/printing.rs"]
@@ -215,6 +221,8 @@ mod printing;
 mod project_io;
 #[path = "ui/projtemplates.rs"]
 mod projtemplates;
+#[path = "ui/rails.rs"]
+mod rails;
 #[path = "ui/recalc.rs"]
 mod recalc;
 #[path = "ui/recovery.rs"]
@@ -239,12 +247,16 @@ mod shapeform;
 mod sheets;
 #[path = "ui/sheets_output.rs"]
 mod sheets_output;
+#[path = "ui/shortcuts.rs"]
+mod shortcuts;
 #[path = "ui/snap.rs"]
 mod snap;
 #[path = "ui/solidcraft.rs"]
 mod solidcraft;
 #[path = "ui/spellcheck.rs"]
 mod spellcheck;
+#[path = "ui/start_screen.rs"]
+mod start_screen;
 #[path = "ui/starters.rs"]
 mod starters;
 #[path = "ui/startup.rs"]
