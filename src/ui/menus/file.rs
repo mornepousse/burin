@@ -67,6 +67,25 @@ impl App {
     }
 
     pub(in crate::ui) fn file_menu(&mut self, ui: &mut Ui, work: bool) {
+        self.file_project_items(ui, work);
+        ui.separator();
+        self.file_print_items(ui, work);
+        ui.separator();
+        self.file_exchange_items(ui, work);
+        ui.separator();
+        self.recent_files_menu(ui);
+        ui.separator();
+        // The Edit menu has this once there's a project.
+        if !work && entry(ui, "Preferences...", true, None) {
+            self.prefs.open = true;
+        }
+        if ui.button(tr("Exit")).clicked() {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    /// New, open, close, and the ways to save.
+    fn file_project_items(&mut self, ui: &mut Ui, work: bool) {
         let keys = self.keys;
         if entry(ui, "New", true, Some(keys.text(Action::New))) {
             self.leave_for(Leave::New);
@@ -90,7 +109,10 @@ impl App {
         if entry(ui, "Increment and Save", work, Some(keys.text(Action::IncrementSave))) {
             self.increment_and_save();
         }
-        ui.separator();
+    }
+
+    /// Printing and its setup.
+    fn file_print_items(&mut self, ui: &mut Ui, work: bool) {
         if entry(ui, "Print...", work, Some("Ctrl+P".into())) || entry(ui, "Print Preview", work, None) {
             self.print_drawing(ui.ctx());
         }
@@ -98,25 +120,12 @@ impl App {
         if setup {
             self.print_setup_open = true;
         }
-        ui.separator();
+    }
+
+    /// Import and Export, and the settings folder.
+    fn file_exchange_items(&mut self, ui: &mut Ui, work: bool) {
         ui.add_enabled_ui(work, |ui| {
-            ui.menu_button(tr("Import"), |ui| {
-                if entry(ui, "Import any file...", true, Some(keys.text(Action::Import))) {
-                    self.dialog_import();
-                }
-                if entry(ui, "Import Bitmap / Trace...", true, None) {
-                    self.start_trace();
-                }
-                if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
-                    self.dialog_import_model();
-                }
-                if entry(ui, "3D Relief from Picture...", true, None) {
-                    self.dialog_relief_picture();
-                }
-                if entry(ui, "Import Toolpaths from Other Programs...", true, None) {
-                    self.import_toolpath_dialog();
-                }
-            });
+            ui.menu_button(tr("Import"), |ui| self.import_menu(ui));
             ui.menu_button(tr("Export"), |ui| {
                 for (label, extension) in [("DXF", "dxf"), ("SVG", "svg"), ("EPS", "eps"), ("AI", "ai"), ("PDF", "pdf")] {
                     if entry(ui, label, true, None) {
@@ -128,7 +137,30 @@ impl App {
         if entry(ui, "Open Settings Folder...", true, None) {
             self.open_settings_folder();
         }
-        ui.separator();
+    }
+
+    /// The Import sub menu.
+    fn import_menu(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
+        if entry(ui, "Import any file...", true, Some(keys.text(Action::Import))) {
+            self.dialog_import();
+        }
+        if entry(ui, "Import Bitmap / Trace...", true, None) {
+            self.start_trace();
+        }
+        if entry(ui, "Import 3D Model (STL, OBJ)...", true, None) {
+            self.dialog_import_model();
+        }
+        if entry(ui, "3D Relief from Picture...", true, None) {
+            self.dialog_relief_picture();
+        }
+        if entry(ui, "Import Toolpaths from Other Programs...", true, None) {
+            self.import_toolpath_dialog();
+        }
+    }
+
+    /// The Recent Files sub menu.
+    fn recent_files_menu(&mut self, ui: &mut Ui) {
         ui.add_enabled_ui(!self.recent.is_empty(), |ui| {
             ui.menu_button(tr("Recent Files"), |ui| {
                 for path in self.recent.clone() {
@@ -140,14 +172,6 @@ impl App {
                 }
             });
         });
-        ui.separator();
-        // The Edit menu has this once there's a project.
-        if !work && entry(ui, "Preferences...", true, None) {
-            self.prefs.open = true;
-        }
-        if ui.button(tr("Exit")).clicked() {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-        }
     }
 }
 
