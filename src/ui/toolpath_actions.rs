@@ -1,4 +1,4 @@
-//! The toolpath list on the right panel: the operations on the toolpaths.
+//! The actions on the toolpaths, under their list on the right panel.
 
 use crate::app::*;
 use crate::icons::Icon;

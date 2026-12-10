@@ -253,10 +253,10 @@ mod theme;
 mod thumbs;
 #[path = "ui/tool_list.rs"]
 mod tool_list;
+#[path = "ui/toolpath_actions.rs"]
+mod toolpath_actions;
 #[path = "cam/toolpath_array.rs"]
 mod toolpath_array;
-#[path = "ui/toolpath_list.rs"]
-mod toolpath_list;
 #[path = "ui/toolpath_ops.rs"]
 mod toolpath_ops;
 #[path = "cam/tpgroups.rs"]
