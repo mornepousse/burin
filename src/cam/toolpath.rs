@@ -1161,14 +1161,9 @@ pub fn deepest_move(moves: &[Move]) -> f64 {
     moves.iter().filter(|m| !m.rapid).map(|m| -m.p[2]).fold(0.0, f64::max)
 }
 
-/// How far below the material's top this toolpath goes; 0 when that depends on a 3D model. A
-/// V-carve: as deep as its shapes are wide, held by the flat depth; `deepest_cut_in` also holds
-/// it to the material, as the toolpath is.
-pub fn deepest_cut(op: &Op) -> f64 {
-    deepest_cut_in(op, f64::INFINITY)
-}
-
-/// The same, in material this thick.
+/// How far below the top of material this thick this toolpath goes; 0 when that depends on a 3D
+/// model. A V-carve: as deep as its shapes are wide, held by the flat depth and by the material,
+/// as the toolpath is.
 pub fn deepest_cut_in(op: &Op, thickness: f64) -> f64 {
     match op.kind {
         OpKind::Rough3D | OpKind::Finish3D | OpKind::Moulding => 0.0,

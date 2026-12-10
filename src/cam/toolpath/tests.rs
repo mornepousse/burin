@@ -477,6 +477,11 @@ fn faults(moves: &[Move], l: &Limits) -> Vec<String> {
     out
 }
 
+/// How far below the material's top this toolpath goes when the material never stops it.
+fn deepest_cut(op: &Op) -> f64 {
+    deepest_cut_in(op, f64::INFINITY)
+}
+
 /// How deep a toolpath may go below the top of the material: the depth asked for; through the
 /// whole material when it follows a model; and for a V-carve, as deep as the widest place of its
 /// shapes asks of the bit, held by the flat depth, a ball's radius and the material.
