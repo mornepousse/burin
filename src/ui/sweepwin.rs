@@ -2,6 +2,7 @@
 //! rails and sections, and adding the component made. The shapes are worked out in sweep.rs.
 
 use crate::app::App;
+use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
 use crate::relief::{Combine, Component, Grid, Profile};
@@ -109,56 +110,57 @@ impl App {
         let mut open = true;
         let (mut apply, mut close, mut use_selection, mut add_pair) = (false, false, false, false);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Two Rail Sweep"))
-            .id(egui::Id::unique("two-rail-sweep"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_pos(ctx.content_rect().left_top() + egui::vec2(260.0, 90.0))
-            .show(ctx, |ui| {
-                ui.set_max_width(300.0);
-                ui.label(
-                    egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
-                );
-                ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
-                ui.horizontal(|ui| {
-                    use_selection = ui.button(tr("Use Selection")).clicked();
-                    add_pair = ui
-                        .button(tr("Add Pair"))
-                        .on_hover_text(tr("Adds the two chosen shapes as another pair of rails, left then right."))
-                        .clicked();
-                });
-                ui.horizontal(|ui| {
-                    // Left and right swap within every pair.
-                    if ui.add_enabled(form.rails.len() >= 2, egui::Button::new(tr("Swap Rail Order"))).clicked() {
-                        for pair in form.rails.chunks_mut(2) {
-                            if pair.len() == 2 {
-                                pair.swap(0, 1);
-                            }
+        dialog::tool_window_at(
+            tr("Two Rail Sweep"),
+            "two-rail-sweep",
+            &mut open,
+            egui::Align2::LEFT_TOP,
+            ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
+        )
+        .show(ctx, |ui| {
+            ui.set_max_width(300.0);
+            ui.label(
+                egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+            );
+            ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
+            ui.horizontal(|ui| {
+                use_selection = ui.button(tr("Use Selection")).clicked();
+                add_pair = ui
+                    .button(tr("Add Pair"))
+                    .on_hover_text(tr("Adds the two chosen shapes as another pair of rails, left then right."))
+                    .clicked();
+            });
+            ui.horizontal(|ui| {
+                // Left and right swap within every pair.
+                if ui.add_enabled(form.rails.len() >= 2, egui::Button::new(tr("Swap Rail Order"))).clicked() {
+                    for pair in form.rails.chunks_mut(2) {
+                        if pair.len() == 2 {
+                            pair.swap(0, 1);
                         }
                     }
-                    if ui.button(tr("Clear Rails")).clicked() {
-                        form.rails.clear();
-                        form.sections.clear();
-                    }
-                });
-                ui.checkbox(&mut form.scale_with_width, tr("Scale cross sections with width"));
-                ui.checkbox(&mut form.between_spans, tr("Sweep between spans"));
-                ui.checkbox(&mut form.fill_centre, tr("Fill centre of inner closed vector rails"));
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
-                    ui.add_enabled_ui(form.exact_height, |ui| {
-                        crate::ui::number(ui, &mut form.height, 50.0);
-                        ui.label(unit);
-                    });
-                });
-                ui.horizontal(|ui| {
-                    apply = ui.button(tr("Apply")).clicked();
-                    close = ui.button(tr("Close")).clicked();
+                }
+                if ui.button(tr("Clear Rails")).clicked() {
+                    form.rails.clear();
+                    form.sections.clear();
+                }
+            });
+            ui.checkbox(&mut form.scale_with_width, tr("Scale cross sections with width"));
+            ui.checkbox(&mut form.between_spans, tr("Sweep between spans"));
+            ui.checkbox(&mut form.fill_centre, tr("Fill centre of inner closed vector rails"));
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
+                ui.add_enabled_ui(form.exact_height, |ui| {
+                    crate::ui::number(ui, &mut form.height, 50.0);
+                    ui.label(unit);
                 });
             });
+            ui.horizontal(|ui| {
+                apply = ui.button(tr("Apply")).clicked();
+                close = ui.button(tr("Close")).clicked();
+            });
+        });
         if use_selection {
             self.sweep_use_selection(&mut form);
         }
@@ -268,79 +270,80 @@ impl App {
         let mut open = true;
         let (mut apply, mut close, mut use_selection) = (false, false, false);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Extrude and Weave"))
-            .id(egui::Id::unique("extrude-weave"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_pos(ctx.content_rect().left_top() + egui::vec2(260.0, 90.0))
-            .show(ctx, |ui| {
-                ui.set_max_width(300.0);
-                ui.label(
-                    egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
-                );
-                ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
-                ui.horizontal(|ui| {
-                    use_selection = ui.button(tr("Use Selection")).clicked();
-                    if ui.button(tr("Clear Rails")).clicked() {
-                        form.rails.clear();
-                        form.sections.clear();
-                    }
-                });
-                if form.sections.is_empty() {
-                    let name = self.selected_comp.and_then(|c| self.doc.components.get(c)).map(|c| c.name.clone());
-                    ui.label(
-                        egui::RichText::new(match name {
-                            Some(n) => tf!("Cross section: the component {}", n),
-                            None => tr("Without an open cross section, the chosen component is used.").to_string(),
-                        })
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
-                    );
+        dialog::tool_window_at(
+            tr("Extrude and Weave"),
+            "extrude-weave",
+            &mut open,
+            egui::Align2::LEFT_TOP,
+            ctx.content_rect().left_top() + egui::vec2(260.0, 90.0),
+        )
+        .show(ctx, |ui| {
+            ui.set_max_width(300.0);
+            ui.label(
+                egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+            );
+            ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
+            ui.horizontal(|ui| {
+                use_selection = ui.button(tr("Use Selection")).clicked();
+                if ui.button(tr("Clear Rails")).clicked() {
+                    form.rails.clear();
+                    form.sections.clear();
                 }
-                ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));
-                ui.add_enabled_ui(form.sections.is_empty(), |ui| {
-                    ui.checkbox(&mut form.tile, tr("Tile components along the rail"));
-                    ui.add_enabled_ui(form.tile, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.checkbox(&mut form.tile_exactly, tr("Exactly"));
-                            ui.checkbox(&mut form.tile_mirror, tr("Mirror every other copy"));
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label(tr("Overlap"));
-                            crate::ui::number(ui, &mut form.overlap, 50.0);
-                            ui.label(unit);
-                        });
-                    });
-                });
-                ui.checkbox(&mut form.weave, tr("Weave under / over at crossings"));
-                ui.add_enabled_ui(form.weave, |ui| {
-                    let (mut under, mut over) = (form.under * 100.0, form.over * 100.0);
+            });
+            if form.sections.is_empty() {
+                let name = self.selected_comp.and_then(|c| self.doc.components.get(c)).map(|c| c.name.clone());
+                ui.label(
+                    egui::RichText::new(match name {
+                        Some(n) => tf!("Cross section: the component {}", n),
+                        None => tr("Without an open cross section, the chosen component is used.").to_string(),
+                    })
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+                );
+            }
+            ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));
+            ui.add_enabled_ui(form.sections.is_empty(), |ui| {
+                ui.checkbox(&mut form.tile, tr("Tile components along the rail"));
+                ui.add_enabled_ui(form.tile, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(tr("Z Under"));
-                        crate::ui::number(ui, &mut under, 44.0);
-                        ui.label("%");
-                        ui.label(tr("Z Over"));
-                        crate::ui::number(ui, &mut over, 44.0);
-                        ui.label("%");
+                        ui.checkbox(&mut form.tile_exactly, tr("Exactly"));
+                        ui.checkbox(&mut form.tile_mirror, tr("Mirror every other copy"));
                     });
-                    form.under = under / 100.0;
-                    form.over = over / 100.0;
-                });
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
-                    ui.add_enabled_ui(form.exact_height, |ui| {
-                        crate::ui::number(ui, &mut form.height, 50.0);
+                    ui.horizontal(|ui| {
+                        ui.label(tr("Overlap"));
+                        crate::ui::number(ui, &mut form.overlap, 50.0);
                         ui.label(unit);
                     });
                 });
+            });
+            ui.checkbox(&mut form.weave, tr("Weave under / over at crossings"));
+            ui.add_enabled_ui(form.weave, |ui| {
+                let (mut under, mut over) = (form.under * 100.0, form.over * 100.0);
                 ui.horizontal(|ui| {
-                    apply = ui.button(tr("Apply")).clicked();
-                    close = ui.button(tr("Close")).clicked();
+                    ui.label(tr("Z Under"));
+                    crate::ui::number(ui, &mut under, 44.0);
+                    ui.label("%");
+                    ui.label(tr("Z Over"));
+                    crate::ui::number(ui, &mut over, 44.0);
+                    ui.label("%");
+                });
+                form.under = under / 100.0;
+                form.over = over / 100.0;
+            });
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
+                ui.add_enabled_ui(form.exact_height, |ui| {
+                    crate::ui::number(ui, &mut form.height, 50.0);
+                    ui.label(unit);
                 });
             });
+            ui.horizontal(|ui| {
+                apply = ui.button(tr("Apply")).clicked();
+                close = ui.button(tr("Close")).clicked();
+            });
+        });
         if use_selection {
             self.extrude_use_selection(&mut form);
         }

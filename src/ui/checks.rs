@@ -3,10 +3,11 @@
 //! the person decides, once told.
 
 use crate::app::*;
+use crate::dialog;
 use crate::i18n::tr;
 use crate::relief::ToolKind;
 use crate::toolpath::{self, OpKind};
-use egui::{Align2, RichText};
+use egui::RichText;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
@@ -299,51 +300,43 @@ impl App {
         if !visible.contains(&index) {
             index = visible.first().copied().unwrap_or(0);
         }
-        egui::Window::new(tr("Start Again From a Cut"))
-            .id(egui::Id::unique("resume"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_width(420.0)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.label(
-                    RichText::new(tr(
-                        "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",
-                    ))
-                    .color(crate::theme::MUTED()),
-                );
-                let Some(tp) = self.doc.toolpaths.get(index) else {
-                    ui.label(tr("No Toolpaths"));
-                    return;
-                };
-                egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
-                    for i in &visible {
-                        ui.selectable_value(&mut index, *i, self.doc.toolpaths[*i].op.name.clone());
-                    }
-                });
-                let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
-                cut = cut.clamp(1, cuts.len().max(1));
-                ui.horizontal(|ui| {
-                    ui.label(tr("Cut"));
-                    ui.add(egui::DragValue::new(&mut cut).range(1..=cuts.len().max(1)));
-                    ui.label(tf!("of {}", cuts.len()));
-                });
-                if let Some(c) = cuts.get(cut - 1) {
-                    let deepest = c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min);
-                    ui.label(tf!(
-                        "It starts at X {} Y {}, down to {}.",
-                        toolpath::trim(c.moves[0].p[0]),
-                        toolpath::trim(c.moves[0].p[1]),
-                        toolpath::trim(-deepest)
-                    ));
-                }
-                ui.add_space(6.0);
-                if ui.button(tr("Save From Here...")).clicked() {
-                    save = true;
+        dialog::tool_window(ctx, tr("Start Again From a Cut"), "resume", &mut open).default_width(420.0).show(ctx, |ui| {
+            ui.label(
+                RichText::new(tr(
+                    "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",
+                ))
+                .color(crate::theme::MUTED()),
+            );
+            let Some(tp) = self.doc.toolpaths.get(index) else {
+                ui.label(tr("No Toolpaths"));
+                return;
+            };
+            egui::ComboBox::from_id_salt("resume-toolpath").selected_text(tp.op.name.clone()).width(260.0).show_ui(ui, |ui| {
+                for i in &visible {
+                    ui.selectable_value(&mut index, *i, self.doc.toolpaths[*i].op.name.clone());
                 }
             });
+            let cuts = toolpath::cuts_of(&self.doc.toolpaths[index].moves, 0);
+            cut = cut.clamp(1, cuts.len().max(1));
+            ui.horizontal(|ui| {
+                ui.label(tr("Cut"));
+                ui.add(egui::DragValue::new(&mut cut).range(1..=cuts.len().max(1)));
+                ui.label(tf!("of {}", cuts.len()));
+            });
+            if let Some(c) = cuts.get(cut - 1) {
+                let deepest = c.moves.iter().map(|m| m.p[2]).fold(f64::MAX, f64::min);
+                ui.label(tf!(
+                    "It starts at X {} Y {}, down to {}.",
+                    toolpath::trim(c.moves[0].p[0]),
+                    toolpath::trim(c.moves[0].p[1]),
+                    toolpath::trim(-deepest)
+                ));
+            }
+            ui.add_space(6.0);
+            if ui.button(tr("Save From Here...")).clicked() {
+                save = true;
+            }
+        });
         self.resume.choice = (index, cut);
         if save {
             self.resume.from = Some((index, cut - 1));
@@ -362,44 +355,37 @@ impl App {
         let findings = check_all(self, self.checks.for_save.flatten());
         let mut open = true;
         let mut save_anyway = false;
-        egui::Window::new(tr("Check Before Cutting"))
-            .id(egui::Id::unique("checks"))
-            .open(&mut open)
-            .collapsible(false)
-            .default_width(560.0)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                if findings.is_empty() {
-                    ui.label(tr("Nothing found. This doesn't replace a dry run above the material."));
-                }
-                egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                    for f in &findings {
-                        let (mark, colour) = match f.level {
-                            Level::Danger => (tr("Danger"), crate::theme::ERROR),
-                            Level::Check => (tr("Check"), crate::theme::WARNING),
-                        };
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new(mark).strong().color(colour));
-                            ui.label(RichText::new(&f.toolpath).strong());
-                            ui.label(&f.text);
-                        });
-                        ui.add_space(2.0);
-                    }
-                });
-                ui.add_space(4.0);
-                ui.label(
-                    RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself."))
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
-                );
-                if self.checks.for_save.is_some() {
-                    ui.add_space(6.0);
-                    if ui.button(tr("Save Anyway")).clicked() {
-                        save_anyway = true;
-                    }
+        dialog::tool_window(ctx, tr("Check Before Cutting"), "checks", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
+            if findings.is_empty() {
+                ui.label(tr("Nothing found. This doesn't replace a dry run above the material."));
+            }
+            egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
+                for f in &findings {
+                    let (mark, colour) = match f.level {
+                        Level::Danger => (tr("Danger"), crate::theme::ERROR),
+                        Level::Check => (tr("Check"), crate::theme::WARNING),
+                    };
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(mark).strong().color(colour));
+                        ui.label(RichText::new(&f.toolpath).strong());
+                        ui.label(&f.text);
+                    });
+                    ui.add_space(2.0);
                 }
             });
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself."))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+            );
+            if self.checks.for_save.is_some() {
+                ui.add_space(6.0);
+                if ui.button(tr("Save Anyway")).clicked() {
+                    save_anyway = true;
+                }
+            }
+        });
         if save_anyway {
             self.checks.open = false;
             self.checks.accepted = true;

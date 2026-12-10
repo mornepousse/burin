@@ -2,10 +2,11 @@
 //! shapes. The fitting itself is in fit.rs.
 
 use crate::app::*;
+use crate::dialog;
 use crate::fit::{fitted_with, FitKind};
 use crate::geom::Path;
 use crate::i18n::tr;
-use egui::{Align2, RichText};
+use egui::RichText;
 
 /// The Fit Curves window: whether it is open, what the fit makes and how closely, whether sharp
 /// corners stay sharp (turns of more than `corner_angle` degrees), whether the result replaces the
@@ -51,7 +52,7 @@ impl App {
         let mut open = true;
         let mut apply = false;
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Curve Fit Vectors")).id(egui::Id::unique("curve-fit")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Curve Fit Vectors"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
             ui.label(RichText::new(tr("Fits the selected shapes with arcs, smooth curves or straight lines, kept within the tolerance. The result shows on the sheet before you apply it.")).color(crate::theme::MUTED()));
             ui.add_space(4.0);
             ui.label(RichText::new(tr("Fit with")).strong());

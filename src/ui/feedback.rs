@@ -5,9 +5,10 @@
 
 use crate::app::*;
 use crate::crash::{self, Report};
+use crate::dialog;
 use crate::i18n::tr;
 use crate::theme;
-use egui::{Align2, RichText};
+use egui::RichText;
 use std::sync::{Arc, Mutex};
 
 /// The page for new reports, written in at build time from where the code is kept. A copy built by
@@ -231,7 +232,7 @@ impl App {
         let Some(mut form) = self.report.form.take() else { return };
         let details = self.support_text();
         let mut open = true;
-        egui::Window::new(tr("Send Feedback")).id(egui::Id::unique("feedback")).open(&mut open).collapsible(false).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
             if form.crash.is_none() {
                 ui.horizontal(|ui| {
                     for kind in [Kind::Problem, Kind::Idea, Kind::Question] {
@@ -374,14 +375,10 @@ impl App {
         let mut report_it = None;
         let mut remove = None;
         let mut remove_all = false;
-        egui::Window::new(tr("Crash Reports"))
-            .id(egui::Id::unique("crash-reports"))
-            .open(&mut open)
-            .collapsible(false)
+        dialog::tool_window(ctx, tr("Crash Reports"), "crash-reports", &mut open)
+            .resizable(true)
             .default_width(640.0)
             .default_height(420.0)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
             .show(ctx, |ui| {
                 if reports.is_empty() {
                     ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
@@ -454,36 +451,28 @@ impl App {
         }
         let mut open = true;
         let (mut see, mut restore, mut forget) = (false, false, false);
-        egui::Window::new(tr("Last Time"))
-            .id(egui::Id::unique("after-crash"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_width(420.0)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                if self.crashes.unseen > 0 {
-                    ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
-                    ui.add_space(4.0);
-                    if ui.button(tr("See the Report...")).clicked() {
-                        see = true;
+        dialog::tool_window(ctx, tr("Last Time"), "after-crash", &mut open).default_width(420.0).show(ctx, |ui| {
+            if self.crashes.unseen > 0 {
+                ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
+                ui.add_space(4.0);
+                if ui.button(tr("See the Report...")).clicked() {
+                    see = true;
+                }
+                ui.add_space(8.0);
+            }
+            if let Some(found) = &self.unsaved.found {
+                ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    if ui.button(tr("Get It Back")).clicked() {
+                        restore = true;
                     }
-                    ui.add_space(8.0);
-                }
-                if let Some(found) = &self.unsaved.found {
-                    ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
-                    ui.add_space(4.0);
-                    ui.horizontal(|ui| {
-                        if ui.button(tr("Get It Back")).clicked() {
-                            restore = true;
-                        }
-                        if ui.button(tr("Delete It")).clicked() {
-                            forget = true;
-                        }
-                    });
-                }
-            });
+                    if ui.button(tr("Delete It")).clicked() {
+                        forget = true;
+                    }
+                });
+            }
+        });
         if see {
             self.crashes.open = true;
             self.crashes.unseen = 0;

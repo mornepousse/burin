@@ -4,8 +4,9 @@
 //! at a count, so last week stays as well as the last hour.
 
 use crate::app::*;
+use crate::dialog;
 use crate::i18n::tr;
-use egui::{Align2, RichText};
+use egui::RichText;
 use std::path::{Path, PathBuf};
 
 const EXTENSION: &str = "burin";
@@ -216,7 +217,7 @@ impl App {
         let mut chosen = None;
         let versions = self.path.as_deref().map(list).unwrap_or_default();
         let now = crate::platform::seconds_now();
-        egui::Window::new(tr("Project Backups")).id(egui::Id::unique("backups")).open(&mut open).collapsible(false).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Project Backups"), "backups", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
             let mut s = self.backup_settings;
             ui.checkbox(&mut s.on, tr("Keep the earlier version each time a project is saved"));
             ui.horizontal(|ui| {
