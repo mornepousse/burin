@@ -1,9 +1,9 @@
 //! The panel of the measure tool.
 
-use super::{MeasureMode, PieceKind};
+use super::{MeasureMode, Piece, PieceKind};
 use crate::geom::{self, P};
 use crate::i18n::tr;
-use crate::ui::app::{App, Prim, Tool2};
+use crate::ui::app::{App, Prim, Tool2, Vector};
 use crate::ui::icons::Icon;
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Stroke, Ui};
@@ -113,28 +113,12 @@ impl App {
             });
             return;
         };
-        let rel = |q: P| [q[0] - zero[0], q[1] - zero[1]];
-        card(ui, |ui| {
-            let (kind, pic) = match piece.kind {
-                PieceKind::Line => (tr("Straight line"), Icon::Lines),
-                PieceKind::Arc { .. } => (tr("Arc"), Icon::Arc),
-                PieceKind::Curve => (tr("Curve"), Icon::Curve),
-            };
-            icon_caps(ui, pic, kind);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(tr("Length")).size(11.0).color(crate::ui::theme::MUTED()));
-                ui.label(RichText::new(format!("{} {unit}", four_places(piece.length))).size(20.0).strong());
-            });
-            point_row(ui, tr("Starts at"), rel(piece.pts[0]));
-            point_row(ui, tr("Ends at"), rel(piece.pts[piece.pts.len() - 1]));
-            if let PieceKind::Arc { c, r } = piece.kind {
-                point_row(ui, tr("Centre"), rel(c));
-                ui.horizontal(|ui| {
-                    tile(ui, tr("Radius"), &four_places(r));
-                    tile(ui, tr("Diameter"), &four_places(r * 2.0));
-                });
-            }
-        });
+        piece_card(ui, &piece, unit, zero);
+        self.outline_card(ui, &v, pi, unit);
+    }
+
+    /// The card of the whole outline the piece belongs to: its area, perimeter, size, nodes and layer.
+    fn outline_card(&self, ui: &mut Ui, v: &Vector, pi: usize, unit: &str) {
         let path = &v.paths[pi];
         let perimeter: f64 = path.segments().map(|(a, b)| (b[0] - a[0]).hypot(b[1] - a[1])).sum();
         let (lo, hi) = geom::bbox(std::slice::from_ref(path)).unwrap_or(([0.0; 2], [0.0; 2]));
@@ -163,6 +147,32 @@ impl App {
             ui.label(RichText::new(line).size(11.0).color(crate::ui::theme::MUTED()));
         });
     }
+}
+
+/// The card of the piece clicked: what it is, its length, its ends and, for an arc, its centre and radius.
+fn piece_card(ui: &mut Ui, piece: &Piece, unit: &str, zero: P) {
+    let rel = |q: P| [q[0] - zero[0], q[1] - zero[1]];
+    card(ui, |ui| {
+        let (kind, pic) = match piece.kind {
+            PieceKind::Line => (tr("Straight line"), Icon::Lines),
+            PieceKind::Arc { .. } => (tr("Arc"), Icon::Arc),
+            PieceKind::Curve => (tr("Curve"), Icon::Curve),
+        };
+        icon_caps(ui, pic, kind);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(tr("Length")).size(11.0).color(crate::ui::theme::MUTED()));
+            ui.label(RichText::new(format!("{} {unit}", four_places(piece.length))).size(20.0).strong());
+        });
+        point_row(ui, tr("Starts at"), rel(piece.pts[0]));
+        point_row(ui, tr("Ends at"), rel(piece.pts[piece.pts.len() - 1]));
+        if let PieceKind::Arc { c, r } = piece.kind {
+            point_row(ui, tr("Centre"), rel(c));
+            ui.horizontal(|ui| {
+                tile(ui, tr("Radius"), &four_places(r));
+                tile(ui, tr("Diameter"), &four_places(r * 2.0));
+            });
+        }
+    });
 }
 
 /// A number as the panel shows it: four places, no trailing zeros past one.

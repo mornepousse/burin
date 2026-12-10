@@ -14,6 +14,19 @@ impl App {
             return;
         }
         let red = Color32::from_rgb(210, 40, 40);
+        self.paint_measure_pointer(painter, red);
+        match self.measure.mode {
+            MeasureMode::Points | MeasureMode::Section => {
+                self.paint_measured_line(painter, red);
+            }
+            MeasureMode::Shape => {
+                self.paint_inspected_piece(painter);
+            }
+        }
+    }
+
+    /// Where a click of the measure tool would land: a small crosshair, or the piece under the pointer lit faintly.
+    fn paint_measure_pointer(&self, painter: &egui::Painter, red: Color32) {
         // Where the pointer's point lands: a smart catch draws its own mark (`paint_snap`); on the
         // grid or free, a small crosshair.
         if self.measure.mode != MeasureMode::Shape {
@@ -37,44 +50,46 @@ impl App {
                 painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT.gamma_multiply(0.55))));
             }
         }
-        match self.measure.mode {
-            MeasureMode::Points | MeasureMode::Section => {
-                if let Some((a, b)) = self.measure.line {
-                    let (pa, pb) = (self.to_screen(a), self.to_screen(b));
-                    painter.line_segment([pa, pb], Stroke::new(1.5, red));
-                    if self.measure.mode == MeasureMode::Points {
-                        // The two legs, faint: across then up.
-                        let corner = self.to_screen([b[0], a[1]]);
-                        let faint = Stroke::new(1.0, Color32::from_rgba_unmultiplied(210, 40, 40, 110));
-                        painter.line_segment([pa, corner], faint);
-                        painter.line_segment([corner, pb], faint);
-                    }
-                    for q in [pa, pb] {
-                        painter.circle_stroke(q, 3.5, Stroke::new(1.5, red));
-                    }
-                    let d = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    painter.text(
-                        pb + vec2(8.0, 8.0),
-                        Align2::LEFT_TOP,
-                        format!("{d:.4}"),
-                        FontId::proportional(12.0),
-                        Color32::from_rgb(170, 20, 20),
-                    );
-                }
+    }
+
+    /// The line measured between two points, with its two legs and its length.
+    fn paint_measured_line(&self, painter: &egui::Painter, red: Color32) {
+        if let Some((a, b)) = self.measure.line {
+            let (pa, pb) = (self.to_screen(a), self.to_screen(b));
+            painter.line_segment([pa, pb], Stroke::new(1.5, red));
+            if self.measure.mode == MeasureMode::Points {
+                // The two legs, faint: across then up.
+                let corner = self.to_screen([b[0], a[1]]);
+                let faint = Stroke::new(1.0, Color32::from_rgba_unmultiplied(210, 40, 40, 110));
+                painter.line_segment([pa, corner], faint);
+                painter.line_segment([corner, pb], faint);
             }
-            MeasureMode::Shape => {
-                if let Some(piece) = self.inspected_piece() {
-                    let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
-                    painter.add(egui::Shape::line(pts.clone(), Stroke::new(3.0, crate::ui::theme::ACCENT)));
-                    for q in [pts[0], pts[pts.len() - 1]] {
-                        painter.circle_filled(q, 3.5, crate::ui::theme::ACCENT);
-                    }
-                    if let PieceKind::Arc { c, .. } = piece.kind {
-                        let cc = self.to_screen(c);
-                        painter.line_segment([cc - vec2(5.0, 0.0), cc + vec2(5.0, 0.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
-                        painter.line_segment([cc - vec2(0.0, 5.0), cc + vec2(0.0, 5.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
-                    }
-                }
+            for q in [pa, pb] {
+                painter.circle_stroke(q, 3.5, Stroke::new(1.5, red));
+            }
+            let d = (b[0] - a[0]).hypot(b[1] - a[1]);
+            painter.text(
+                pb + vec2(8.0, 8.0),
+                Align2::LEFT_TOP,
+                format!("{d:.4}"),
+                FontId::proportional(12.0),
+                Color32::from_rgb(170, 20, 20),
+            );
+        }
+    }
+
+    /// The piece clicked, thick, with its ends and, for an arc, its centre.
+    fn paint_inspected_piece(&self, painter: &egui::Painter) {
+        if let Some(piece) = self.inspected_piece() {
+            let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
+            painter.add(egui::Shape::line(pts.clone(), Stroke::new(3.0, crate::ui::theme::ACCENT)));
+            for q in [pts[0], pts[pts.len() - 1]] {
+                painter.circle_filled(q, 3.5, crate::ui::theme::ACCENT);
+            }
+            if let PieceKind::Arc { c, .. } = piece.kind {
+                let cc = self.to_screen(c);
+                painter.line_segment([cc - vec2(5.0, 0.0), cc + vec2(5.0, 0.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
+                painter.line_segment([cc - vec2(0.0, 5.0), cc + vec2(0.0, 5.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
             }
         }
     }
