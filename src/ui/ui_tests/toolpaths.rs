@@ -1128,7 +1128,7 @@ fn merging_keeps_each_part_together_in_toolpath_order() {
     let sources: usize = h.state().doc.toolpaths[..2].iter().map(|t| cutting(&t.moves)).sum();
     assert_eq!(cutting(moves), sources, "every cutting move is still there");
     // Any fast move across happens at the clearance height.
-    let safe = h.state().doc.machine_on_job().safe_z;
+    let safe = h.state().doc.machine_on_job().safe_z();
     for w in moves.windows(2) {
         let across = (w[0].p[0] - w[1].p[0]).hypot(w[0].p[1] - w[1].p[1]) > 1e-9;
         if w[1].rapid && across && w[1].p != moves[0].p {
@@ -1334,7 +1334,7 @@ fn one_toolpath_moves() {
     let t = app.doc.toolpaths.iter().find(|t| t.op.name == name).unwrap();
     let job = crate::cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
     let mine = crate::cam::toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None).unwrap();
-    println!("home on job {:?}", app.doc.machine_on_job().home);
+    println!("home on job {:?}", app.doc.machine_on_job().home());
     for (k, path) in t.op.paths.iter().enumerate() {
         let (lo, hi) = crate::geom::bbox(std::slice::from_ref(path)).unwrap();
         println!(
@@ -2123,7 +2123,7 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     let mut h = square_with_profile();
     let plain = h.state().gcode_text(None).unwrap();
     let start = h.state().doc.toolpaths[0].moves.iter().find(|m| !m.rapid).map(|m| m.p).unwrap();
-    let home = h.state().doc.machine_on_job().home;
+    let home = h.state().doc.machine_on_job().home();
     // A small clamp halfway along the straight way from home to the start of the cut.
     let mid = [(home[0] + start[0]) / 2.0, (home[1] + start[1]) / 2.0];
     let clamp = crate::geom::Path::closed(crate::geom::rect(mid, 0.3, 0.3, 0.0));

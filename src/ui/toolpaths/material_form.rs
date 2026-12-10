@@ -84,7 +84,10 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     crate::ui::icon_caps(ui, Icon::Dome, crate::i18n::tr("The 3D model in the board"));
                     let mut changed = false;
-                    let above = self.doc.machine.gap_below.is_none();
+                    // The form works on a copy of the heights and hands it back whole: the fields
+                    // themselves are out of reach from here.
+                    let mut machine = self.doc.machine;
+                    let above = machine.gap_below().is_none();
                     if let Some(k) = crate::ui::pictured_pills(
                         ui,
                         &[
@@ -94,23 +97,17 @@ impl App {
                         if above { 0 } else { 1 },
                     ) {
                         if (k == 0) != above {
-                            self.doc.machine.gap_below = if k == 0 { None } else { Some(0.0) };
+                            machine = machine.with_gap_below(if k == 0 { None } else { Some(0.0) });
                             changed = true;
                         }
                     }
-                    match &mut self.doc.machine.gap_below {
-                        None => {
-                            changed |= labelled(
-                                ui,
-                                crate::i18n::tr("Gap"),
-                                theme::LABEL_AUTO,
-                                &mut self.doc.machine.gap_above,
-                                theme::FIELD_FORM,
-                                unit,
-                            )
-                        }
-                        Some(g) => changed |= labelled(ui, crate::i18n::tr("Gap"), theme::LABEL_AUTO, g, theme::FIELD_FORM, unit),
-                    }
+                    let mut gap = machine.gap_below().unwrap_or(machine.gap_above());
+                    changed |= labelled(ui, crate::i18n::tr("Gap"), theme::LABEL_AUTO, &mut gap, theme::FIELD_FORM, unit);
+                    machine = match machine.gap_below() {
+                        None => machine.with_gap_above(gap),
+                        Some(_) => machine.with_gap_below(Some(gap)),
+                    };
+                    self.doc.machine = machine;
                     let high = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
                     note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
                     if changed {
@@ -120,36 +117,18 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("Fast moves"));
-                    labelled(
-                        ui,
-                        crate::i18n::tr("Travel at"),
-                        theme::LABEL_MACHINE_ROWS,
-                        &mut self.doc.machine.safe_z,
-                        theme::FIELD_FORM,
-                        unit,
-                    );
-                    labelled(
-                        ui,
-                        crate::i18n::tr("Slow from"),
-                        theme::LABEL_MACHINE_ROWS,
-                        &mut self.doc.machine.plunge_gap,
-                        theme::FIELD_FORM,
-                        unit,
-                    );
+                    let machine = self.doc.machine;
+                    let (mut safe_z, mut plunge_gap, mut home) = (machine.safe_z(), machine.plunge_gap(), machine.home());
+                    labelled(ui, crate::i18n::tr("Travel at"), theme::LABEL_MACHINE_ROWS, &mut safe_z, theme::FIELD_FORM, unit);
+                    labelled(ui, crate::i18n::tr("Slow from"), theme::LABEL_MACHINE_ROWS, &mut plunge_gap, theme::FIELD_FORM, unit);
                     note(ui, crate::i18n::tr("Heights above the board, drawn as dashed lines above."));
                     crate::ui::icon_caps(ui, Icon::Pin, crate::i18n::tr("Start and end at"));
                     ui.horizontal(|ui| {
-                        labelled(ui, "X", theme::LABEL_AXIS, &mut self.doc.machine.home[0], theme::FIELD_FORM, "");
-                        labelled(ui, "Y", theme::LABEL_AXIS, &mut self.doc.machine.home[1], theme::FIELD_FORM, "");
+                        labelled(ui, "X", theme::LABEL_AXIS, &mut home[0], theme::FIELD_FORM, "");
+                        labelled(ui, "Y", theme::LABEL_AXIS, &mut home[1], theme::FIELD_FORM, "");
                     });
-                    labelled(
-                        ui,
-                        crate::i18n::tr("Height"),
-                        theme::LABEL_MACHINE_ROWS,
-                        &mut self.doc.machine.home[2],
-                        theme::FIELD_FORM,
-                        unit,
-                    );
+                    labelled(ui, crate::i18n::tr("Height"), theme::LABEL_MACHINE_ROWS, &mut home[2], theme::FIELD_FORM, unit);
+                    self.doc.machine = machine.with_safe_z(safe_z).with_plunge_gap(plunge_gap).with_home(home);
                 });
                 ui.horizontal(|ui| {
                     if primary(ui, "OK", 74.0).clicked() {
@@ -191,7 +170,7 @@ impl App {
         p.rect_filled(area, 8.0, theme::CARD());
         let t = job.thickness.max(crate::geom::NEAR);
         let board = job.spoil_board.max(0.0);
-        let above = m.safe_z.max(m.plunge_gap).max(m.home[2]).max(0.0);
+        let above = m.safe_z().max(m.plunge_gap()).max(m.home()[2]).max(0.0);
         let total = board + t + above;
         let room = Rect::from_min_max(area.min + vec2(40.0, 16.0), area.max - vec2(58.0, 12.0));
         // The spoil board keeps at least 16 px so it stays visible; the rest is in proportion.
@@ -237,9 +216,9 @@ impl App {
         );
         if let Some(model) = &self.model {
             let high = (model.max() as f64).min(t);
-            let base = match m.gap_below {
+            let base = match m.gap_below() {
                 Some(g) => g.min(t - high).max(0.0),
-                None => (t - m.gap_above - high).max(0.0),
+                None => (t - m.gap_above() - high).max(0.0),
             };
             let pts =
                 vec![pos2(l + 10.0, y(base)), pos2(l + 30.0, y(base + high)), pos2(r - 30.0, y(base + high)), pos2(r - 10.0, y(base))];
@@ -251,22 +230,22 @@ impl App {
             p.text(pos2(r + 4.0, yy), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(10.5), colour);
         };
         // The two lines' words keep apart when the heights are close.
-        let close = ((m.safe_z - m.plunge_gap) * k).abs() < 12.0;
-        dashed(m.safe_z, tf!("travel {}", toolpath::trim(m.safe_z)), theme::ACCENT);
+        let close = ((m.safe_z() - m.plunge_gap()) * k).abs() < 12.0;
+        dashed(m.safe_z(), tf!("travel {}", toolpath::trim(m.safe_z())), theme::ACCENT);
         if close {
-            let yy = y(t + m.plunge_gap);
+            let yy = y(t + m.plunge_gap());
             p.extend(egui::Shape::dashed_line(&[pos2(l, yy), pos2(r, yy)], egui::Stroke::new(1.0, theme::MUTED()), 4.0, 3.0));
             p.text(
                 pos2(r + 4.0, yy + 11.0),
                 egui::Align2::LEFT_CENTER,
-                tf!("slow {}", toolpath::trim(m.plunge_gap)),
+                tf!("slow {}", toolpath::trim(m.plunge_gap())),
                 egui::FontId::proportional(10.5),
                 theme::MUTED(),
             );
         } else {
-            dashed(m.plunge_gap, tf!("slow {}", toolpath::trim(m.plunge_gap)), theme::MUTED());
+            dashed(m.plunge_gap(), tf!("slow {}", toolpath::trim(m.plunge_gap())), theme::MUTED());
         }
-        let home = pos2(l + 12.0, y(t + m.home[2]));
+        let home = pos2(l + 12.0, y(t + m.home()[2]));
         p.circle_filled(home, 3.5, theme::ACCENT);
         p.text(
             home + vec2(7.0, 0.0),

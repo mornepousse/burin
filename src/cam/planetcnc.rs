@@ -219,7 +219,7 @@ mod tests {
     }
 
     fn machine() -> Machine {
-        Machine { safe_z: 15.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None }
+        Machine::new(15.0, [0.0, 0.0, 20.0], 2.0)
     }
 
     fn job(arcs: Option<f64>) -> PlanetJob<'static> {

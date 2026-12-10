@@ -644,8 +644,8 @@ impl Doc {
     /// the X/Y zero, so that it goes along when the zero moves.
     pub(super) fn machine_on_job(&self) -> Machine {
         let zero = self.job.origin();
-        let home = self.machine.home;
-        Machine { home: [home[0] + zero[0], home[1] + zero[1], home[2]], ..self.machine }
+        let home = self.machine.home();
+        self.machine.with_home([home[0] + zero[0], home[1] + zero[1], home[2]])
     }
 
     /// Changes the unit of the job, converting every stored length.
@@ -724,12 +724,13 @@ impl Doc {
                 ));
             }
         }
-        let m = &mut self.machine;
-        m.safe_z *= k;
-        m.plunge_gap *= k;
-        m.gap_above *= k;
-        m.gap_below = m.gap_below.map(|g| g * k);
-        m.home = [m.home[0] * k, m.home[1] * k, m.home[2] * k];
+        let (m, home) = (self.machine, self.machine.home());
+        self.machine = m
+            .with_safe_z(m.safe_z() * k)
+            .with_plunge_gap(m.plunge_gap() * k)
+            .with_gap_above(m.gap_above() * k)
+            .with_gap_below(m.gap_below().map(|g| g * k))
+            .with_home([home[0] * k, home[1] * k, home[2] * k]);
     }
 
     pub(super) fn new_id(&mut self) -> u64 {
@@ -931,7 +932,7 @@ impl Default for Doc {
             tools: default_tools(),
             tool_groups: Vec::new(),
             toolpaths: Vec::new(),
-            machine: Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None },
+            machine: Machine::new(0.2, [0.0, 0.0, 0.8], 0.2),
             next_id: 1,
             constraints: Vec::new(),
             new_construction: false,

@@ -20,7 +20,7 @@ use burin::model3d::relief::{Grid, ToolKind};
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
-const MACHINE: Machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
+const MACHINE: Machine = Machine::new(5.0, [0.0, 0.0, 20.0], 2.0);
 const JOB: JobSize = JobSize::new(300.0, 200.0, 18.0);
 
 /// The tool of this kind nearest this diameter, in millimetres.
@@ -342,7 +342,7 @@ fn inches() -> Job {
         name: "inches",
         metric: false,
         size: JobSize::new(4.8, 3.2, 0.5),
-        machine: Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None },
+        machine: Machine::new(0.2, [0.0, 0.0, 0.8], 0.08),
         origin: [0.0, 0.0],
         z_on_bed: false,
         corner_share: None,
@@ -424,7 +424,7 @@ fn merged() -> Job {
 /// ends and a round hole, each curve also as a few straight sides. Files written with arcs take
 /// the arcs as they are; the others follow the straight sides.
 fn kept_arcs() -> Job {
-    let (safe, z) = (MACHINE.safe_z, -2.0);
+    let (safe, z) = (MACHINE.safe_z(), -2.0);
     let fast = |x: f64, y: f64, z: f64| Move { p: [x, y, z], rapid: true, join: false };
     let cut = |x: f64, y: f64, z: f64| Move { p: [x, y, z], rapid: false, join: false };
     let mut moves = Vec::new();
@@ -445,7 +445,7 @@ fn kept_arcs() -> Job {
         moves.extend((1..=12).map(|k| Move { p: at(k), rapid: false, join: false }));
         steps.push(Step::Arc { end: at(12), centre, counter_clockwise: turn > 0.0 });
     };
-    let home = Move { p: MACHINE.home, rapid: true, join: false };
+    let home = Move { p: MACHINE.home(), rapid: true, join: false };
     straight(&mut moves, &mut steps, home);
     // The slot, anticlockwise.
     straight(&mut moves, &mut steps, fast(20.0, 20.0, safe));
@@ -520,7 +520,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             let (moves, steps) = if writer == "planetcnc" {
                 (moves.clone(), exact[k].clone())
             } else {
-                toolpath::route_in_file(moves, exact[k].as_deref(), job.machine.home, own && k == 0, own && k + 1 == made.len())
+                toolpath::route_in_file(moves, exact[k].as_deref(), job.machine.home(), own && k == 0, own && k + 1 == made.len())
             };
             match job.corner_share {
                 Some(share) => {
@@ -555,8 +555,8 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             job_metric: job.metric,
             blend: (writer == "linuxcnc").then(|| blend(file_metric)),
             size: [job.size.width(), job.size.height(), job.size.thickness()],
-            home: job.machine.home,
-            safe_z: job.machine.safe_z,
+            home: job.machine.home(),
+            safe_z: job.machine.safe_z(),
             file_name: job.name,
             notes: "An invented job (to compare machine files)",
             date: "2026-01-02".into(),
@@ -591,7 +591,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             scale: scale(job.metric, file_metric),
             arcs: arcs.then_some(tolerance),
             blend: arcs.then(|| blend(file_metric)),
-            home: job.machine.home,
+            home: job.machine.home(),
             spin_up: toolpath::SPIN_UP_SECONDS,
         },
     )

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt::Write;
 
 pub use cuts::*;
-pub use job::JobSize;
+pub use job::{JobSize, Machine};
 use leads::*;
 use model::*;
 pub use ops::*;
@@ -848,50 +848,6 @@ pub struct Move {
     pub join: bool,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-pub struct Machine {
-    pub safe_z: f64,
-    pub home: [f64; 3],
-    /// Fast moves come down to this height above the material before cutting.
-    #[serde(default = "default_plunge_gap")]
-    pub plunge_gap: f64,
-    /// Space left above the model's highest point.
-    #[serde(default)]
-    pub gap_above: f64,
-    /// When set, the model sits this far above the bottom of the material instead.
-    #[serde(default)]
-    pub gap_below: Option<f64>,
-}
-
-impl Machine {
-    /// Everything wrong with the heights fast moves travel at; empty when they are safe. No
-    /// toolpath is made while there is any: its fast moves would go through the material. The
-    /// one rule, for the core and for the checks shown before saving.
-    pub fn height_faults(&self) -> Vec<HeightFault> {
-        let numbers =
-            [self.safe_z, self.home[0], self.home[1], self.home[2], self.plunge_gap, self.gap_above, self.gap_below.unwrap_or(0.0)];
-        if !numbers.iter().all(|v| v.is_finite()) {
-            return vec![HeightFault::Impossible];
-        }
-        let mut faults = Vec::new();
-        if self.safe_z <= 0.0 {
-            faults.push(HeightFault::ClearanceInMaterial);
-        }
-        if self.home[2] < self.safe_z {
-            faults.push(HeightFault::HomeBelowClearance);
-        }
-        faults
-    }
-
-    /// Where the model's height 0 sits, as a distance below the material's top.
-    pub fn model_top(&self, thickness: f64, highest: f64) -> f64 {
-        match self.gap_below {
-            Some(gap) => thickness - gap,
-            None => highest + self.gap_above,
-        }
-    }
-}
-
 /// What is wrong with the heights the fast moves travel at. Heights count from the top of the
 /// material, wherever the machine file's Z zero is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -935,7 +891,7 @@ impl Emit<'_> {
         }
     }
     fn last(&self) -> [f64; 3] {
-        self.moves.last().map_or(self.m.home, |m| m.p)
+        self.moves.last().map_or(self.m.home(), |m| m.p)
     }
     fn rapid(&mut self, p: [f64; 3]) {
         self.moves.push(Move { p, rapid: true, join: false });
@@ -953,24 +909,24 @@ impl Emit<'_> {
     }
     fn retract(&mut self) {
         let l = self.last();
-        if l[2] < self.m.safe_z {
-            self.rapid([l[0], l[1], self.m.safe_z]);
+        if l[2] < self.m.safe_z() {
+            self.rapid([l[0], l[1], self.m.safe_z()]);
         }
     }
     /// Lifts, travels, and comes down to the start of a cut.
     fn go_to(&mut self, x: f64, y: f64, z: f64) {
         // Already in the material right there: straight on down, with no need to lift.
         let l = self.last();
-        if l[2] < self.m.safe_z && (l[0] - x).hypot(l[1] - y) < self.same_spot {
+        if l[2] < self.m.safe_z() && (l[0] - x).hypot(l[1] - y) < self.same_spot {
             if (l[2] - z).abs() > self.same_spot {
                 self.feed(x, y, z);
             }
             return;
         }
         self.retract();
-        let safe = self.m.safe_z;
+        let safe = self.m.safe_z();
         self.rapid([x, y, safe]);
-        let near = self.z_at(x, y, 0.0) + self.m.plunge_gap;
+        let near = self.z_at(x, y, 0.0) + self.m.plunge_gap();
         if near < safe && near > self.z_at(x, y, z) {
             self.rapid([x, y, near]);
         }
@@ -1234,7 +1190,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
     let project = if op.project && !op.kind.uses_model() { model } else { None };
     let same_spot = if op.tool.metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
     let mut e = Emit { moves: Vec::new(), m: machine, project, top, same_spot };
-    let home = machine.home;
+    let home = machine.home();
     e.rapid(home);
     match op.kind {
         OpKind::Profile => profile_like(&mut e, op, op.side),
@@ -1444,10 +1400,6 @@ fn default_lead_sweep() -> f64 {
 
 fn default_lead_angle() -> f64 {
     90.0
-}
-
-fn default_plunge_gap() -> f64 {
-    0.2
 }
 
 fn depths(op: &Op) -> Vec<f64> {

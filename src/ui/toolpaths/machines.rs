@@ -150,7 +150,7 @@ impl App {
             .filter(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
             .map(|(_, t)| t)
             .collect();
-        job_fits(m, &self.doc.job, self.doc.machine.safe_z, &chosen)
+        job_fits(m, &self.doc.job, self.doc.machine.safe_z(), &chosen)
     }
 
     /// The machine in use, if one is.

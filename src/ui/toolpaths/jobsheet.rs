@@ -52,10 +52,10 @@ impl App {
         row(
             &mut out,
             tr("Home position"),
-            &format!("X {}  Y {}  Z {}", length(machine.home[0]), length(machine.home[1]), length(machine.home[2])),
+            &format!("X {}  Y {}  Z {}", length(machine.home()[0]), length(machine.home()[1]), length(machine.home()[2])),
         );
-        row(&mut out, tr("Clearance height"), &length(machine.safe_z));
-        row(&mut out, tr("Plunge height"), &length(machine.plunge_gap));
+        row(&mut out, tr("Clearance height"), &length(machine.safe_z()));
+        row(&mut out, tr("Plunge height"), &length(machine.plunge_gap()));
         // The CNC machine in use, or the post processor chosen straight away.
         match self.machine_in_use() {
             Some(m) => row(&mut out, tr("CNC machine"), &format!("{} ({})", m.name, self.post_name(self.posts.index))),

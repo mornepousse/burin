@@ -42,13 +42,13 @@ impl App {
         let zero = self.doc.job.origin();
         let z_shift = if self.doc.job.z_on_bed { -self.doc.job.thickness } else { 0.0 };
         let machine = self.doc.machine_on_job();
-        let mut moves = vec![Move { p: machine.home, rapid: true, join: false }];
+        let mut moves = vec![Move { p: machine.home(), rapid: true, join: false }];
         moves.extend(read.moves.iter().map(|m| Move {
             p: [m.p[0] * k + zero[0], m.p[1] * k + zero[1], m.p[2] * k + z_shift],
             rapid: m.rapid,
             join: m.join,
         }));
-        moves.push(Move { p: machine.home, rapid: true, join: false });
+        moves.push(Move { p: machine.home(), rapid: true, join: false });
         let tool = self.doc.tools.first().cloned().unwrap_or_else(|| toolpath::default_tools().remove(0)).in_units(job_metric);
         let mut op = toolpath::blank_op(OpKind::Profile, name.to_string(), tool, toolpath::deepest_move(&moves), Vec::new());
         op.imported = true;

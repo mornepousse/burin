@@ -4,7 +4,7 @@ use super::*;
 use crate::geom::{circle, rect};
 use serde_json::Value;
 
-const M: Machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None };
+const M: Machine = Machine::new(0.2, [0.0, 0.0, 0.8], 0.2);
 const J: JobSize = JobSize::new(10.0, 10.0, 0.5);
 /// Material thick enough for a carving never to reach its bottom.
 const THICK: JobSize = JobSize::new(10.0, 10.0, 50.0);
@@ -221,7 +221,17 @@ fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op
     let moves = generate(&o, M, &J, None).unwrap();
     let text = gcode(
         &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None, home: M.home, spin_up: 0.0 },
+        &PostSettings {
+            inches: true,
+            job_metric: false,
+            origin,
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs,
+            blend: None,
+            home: M.home(),
+            spin_up: 0.0,
+        },
     );
     (text, moves, o)
 }
@@ -434,14 +444,14 @@ fn close(a: &Value, b: &Value, at: &str) {
 /// - every cut has a rate above zero.
 fn faults(moves: &[Move], l: &Limits) -> Vec<String> {
     let tol = 1e-6;
-    let safe = l.m.safe_z;
+    let safe = l.m.safe_z();
     let mut out = Vec::new();
-    let at_home = |m: &Move| m.rapid && m.p == l.m.home;
+    let at_home = |m: &Move| m.rapid && m.p == l.m.home();
     if moves.len() < 3 || !at_home(&moves[0]) || !at_home(&moves[moves.len() - 1]) {
         out.push("does not leave from the home position and end at it".to_string());
         return out;
     }
-    if l.m.home[2] < safe - tol || moves[moves.len() - 2].p[2] < safe - tol {
+    if l.m.home()[2] < safe - tol || moves[moves.len() - 2].p[2] < safe - tol {
         out.push(format!("goes back home from {:?}, below the safe height", moves[moves.len() - 2].p));
     }
     for (i, w) in moves.windows(2).enumerate() {
@@ -702,7 +712,7 @@ fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, chan
 /// The same toolpaths as the jobs of tests/reference.rs, whose machine files are kept: every way
 /// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
 fn invented_jobs() -> Vec<InventedJob> {
-    let machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
+    let machine = Machine::new(5.0, [0.0, 0.0, 20.0], 2.0);
     let small = || JobSize::new(120.0, 80.0, 12.0);
     let s = Shapes(1.0);
     let mill = || tool_near(ToolKind::EndMill, 3.0, true);
@@ -828,7 +838,7 @@ fn invented_jobs() -> Vec<InventedJob> {
             (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 0.5, true, true, 0.5)
         }),
     ];
-    let inch_machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None };
+    let inch_machine = Machine::new(0.2, [0.0, 0.0, 0.8], 0.08);
     vec![
         InventedJob { name: "profiles", machine, size: small(), model: None, ops: profiles },
         InventedJob { name: "pockets", machine, size: small(), model: None, ops: pockets },
@@ -1011,7 +1021,7 @@ fn drill_goes_to_centres_at_depth() {
 /// jobs; only from there does the tool drill at its plunge rate.
 #[test]
 fn drill_comes_down_fast_to_the_plunge_gap() {
-    let m = Machine { safe_z: 1.0, home: [0.0, 0.0, 1.0], plunge_gap: 0.05, ..M };
+    let m = M.with_safe_z(1.0).with_home([0.0, 0.0, 1.0]).with_plunge_gap(0.05);
     // With a retract gap the tool lifts only that much between pecks; without one it leaves the hole.
     for (peck, retract) in [(false, 0.1), (true, 0.1), (true, 0.0)] {
         let mut o = op(OpKind::Drill, vec![Path::closed(circle([2.0, 3.0], 0.2)), Path::closed(circle([7.0, 8.0], 0.2))]);
@@ -1703,7 +1713,7 @@ fn gcode_uses_units_origin_and_z_shift() {
             scale: 1.0,
             arcs: None,
             blend: None,
-            home: M.home,
+            home: M.home(),
             spin_up: 0.0,
         },
     );
@@ -1720,7 +1730,7 @@ fn gcode_uses_units_origin_and_z_shift() {
             scale: 1.0,
             arcs: None,
             blend: None,
-            home: M.home,
+            home: M.home(),
             spin_up: 0.0,
         },
     );
@@ -2029,7 +2039,7 @@ fn peck_drilling_goes_down_in_steps_with_dwell_in_the_file() {
             scale: 1.0,
             arcs: None,
             blend: None,
-            home: M.home,
+            home: M.home(),
             spin_up: 0.0,
         },
     );
@@ -2108,9 +2118,9 @@ fn model_boundary_limits_the_finish_pass() {
 
 #[test]
 fn gap_below_seats_the_model_on_the_bottom() {
-    let m = Machine { gap_below: Some(0.1), ..M };
+    let m = M.with_gap_below(Some(0.1));
     assert!((m.model_top(0.5, 0.2) - 0.4).abs() < 1e-9);
-    let above = Machine { gap_above: 0.05, ..M };
+    let above = M.with_gap_above(0.05);
     assert!((above.model_top(0.5, 0.2) - 0.25).abs() < 1e-9);
 }
 
@@ -2147,7 +2157,7 @@ fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
                 scale,
                 arcs: None,
                 blend: None,
-                home: M.home,
+                home: M.home(),
                 spin_up: 0.0,
             },
         )
@@ -3715,10 +3725,10 @@ fn a_file_only_goes_home_at_its_very_start_and_end() {
         o
     };
     let moves = generate(&o([5.0, 5.0]), M, &J, None).unwrap();
-    assert_eq!(moves[0].p, M.home, "a toolpath on its own starts at home");
-    assert_eq!(moves[moves.len() - 1].p, M.home, "and ends there");
+    assert_eq!(moves[0].p, M.home(), "a toolpath on its own starts at home");
+    assert_eq!(moves[moves.len() - 1].p, M.home(), "and ends there");
     let working = working_moves(&moves);
-    assert!(working.iter().all(|m| m.p != M.home), "the trip is left out");
+    assert!(working.iter().all(|m| m.p != M.home()), "the trip is left out");
     let new_home = [40.0, 30.0, 0.8];
     let (first, _) = route_in_file(&moves, None, new_home, true, false);
     assert_eq!(first[0].p, new_home, "the home position as it is now, not when calculated");
@@ -3743,7 +3753,7 @@ fn a_tool_is_changed_at_home_and_the_spindle_given_time_to_start() {
     let (quarter, eighth) = (tool("End Mill (0.25 inch)"), tool("End Mill (0.125 inch)"));
     let ops = [o([2.0, 2.0], quarter.clone()), o([5.0, 5.0], quarter), o([8.0, 2.0], eighth)];
     let home = [1.0, 0.5, 0.8];
-    let m = Machine { home, ..M };
+    let m = M.with_home(home);
     let routes: Vec<Vec<Move>> = ops
         .iter()
         .enumerate()
@@ -3909,7 +3919,7 @@ fn going_to_where_the_tool_already_is_does_not_lift_it() {
     assert_eq!(e.moves.len(), 2, "already there");
     // Anywhere else, up and across.
     e.go_to(9.0, 5.0, -0.5);
-    assert!(e.moves[2].rapid && e.moves[2].p == [5.0, 5.0, M.safe_z]);
+    assert!(e.moves[2].rapid && e.moves[2].p == [5.0, 5.0, M.safe_z()]);
 }
 
 #[test]
@@ -3929,7 +3939,7 @@ fn names_never_put_one_comment_inside_another() {
             scale: 1.0,
             arcs: None,
             blend: None,
-            home: M.home,
+            home: M.home(),
             spin_up: 0.0,
         },
     );
@@ -4163,7 +4173,7 @@ fn the_machine_file_lowers_the_rate_near_corners() {
             scale: 1.0,
             arcs: None,
             blend: None,
-            home: M.home,
+            home: M.home(),
             spin_up: 0.0,
         },
     );
@@ -4465,7 +4475,8 @@ fn the_checker_sees_each_kind_of_fault() {
     let limits = Limits { m: M, tool: &t, deepest: 0.5, on_model: false };
     let fast = |p: [f64; 3]| Move { p, rapid: true, join: false };
     let cut = |p: [f64; 3]| Move { p, rapid: false, join: false };
-    let good = vec![fast(M.home), fast([1.0, 1.0, 0.2]), cut([1.0, 1.0, -0.5]), cut([2.0, 1.0, -0.5]), fast([2.0, 1.0, 0.2]), fast(M.home)];
+    let good =
+        vec![fast(M.home()), fast([1.0, 1.0, 0.2]), cut([1.0, 1.0, -0.5]), cut([2.0, 1.0, -0.5]), fast([2.0, 1.0, 0.2]), fast(M.home())];
     assert_eq!(faults(&good, &limits), Vec::<String>::new());
     let with = |k: usize, m: Move| {
         let mut bad = good.clone();
@@ -4903,24 +4914,24 @@ fn heights_that_would_drag_through_the_material_are_refused() {
     assert!(generate(&good, M, &J, None).is_ok());
     assert!(M.height_faults().is_empty());
     // Home level with the clearance height is fine.
-    let level = Machine { home: [0.0, 0.0, M.safe_z], ..M };
+    let level = M.with_home([0.0, 0.0, M.safe_z()]);
     assert!(generate(&good, level, &J, None).is_ok());
     let refused = |m: Machine| generate(&good, m, &J, None).unwrap_err();
-    assert!(refused(Machine { safe_z: 0.0, ..M }).contains("clearance height is at or below"));
-    assert!(refused(Machine { safe_z: -0.1, ..M }).contains("clearance height is at or below"));
-    assert!(refused(Machine { home: [0.0, 0.0, 0.1], ..M }).contains("home position is lower"));
+    assert!(refused(M.with_safe_z(0.0)).contains("clearance height is at or below"));
+    assert!(refused(M.with_safe_z(-0.1)).contains("clearance height is at or below"));
+    assert!(refused(M.with_home([0.0, 0.0, 0.1])).contains("home position is lower"));
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert!(refused(Machine { safe_z: bad, ..M }).contains("impossible number"));
+        assert!(refused(M.with_safe_z(bad)).contains("impossible number"));
         for axis in 0..3 {
-            let mut m = M;
-            m.home[axis] = bad;
-            assert!(refused(m).contains("impossible number"));
+            let mut home = M.home();
+            home[axis] = bad;
+            assert!(refused(M.with_home(home)).contains("impossible number"));
         }
-        assert!(refused(Machine { plunge_gap: bad, ..M }).contains("impossible number"));
-        assert!(refused(Machine { gap_below: Some(bad), ..M }).contains("impossible number"));
+        assert!(refused(M.with_plunge_gap(bad)).contains("impossible number"));
+        assert!(refused(M.with_gap_below(Some(bad))).contains("impossible number"));
     }
     // Both are told when both are wrong.
-    let both = Machine { safe_z: 0.0, home: [0.0, 0.0, -1.0], ..M };
+    let both = M.with_safe_z(0.0).with_home([0.0, 0.0, -1.0]);
     assert_eq!(both.height_faults(), vec![HeightFault::ClearanceInMaterial, HeightFault::HomeBelowClearance]);
 }
 
@@ -5317,4 +5328,42 @@ fn a_raster_pocket_with_an_open_line_among_its_shapes_keeps_off_the_walls() {
     assert!(inside.iter().all(|p| (p[0] - 5.0).abs() <= 1.875 + 0.01 && (p[1] - 5.0).abs() <= 0.875 + 0.01), "within the walls");
     assert!(inside.iter().any(|p| p[0] < 3.2) && inside.iter().any(|p| p[0] > 6.8), "from side to side");
     assert!(inside.iter().any(|p| p[1] < 4.2) && inside.iter().any(|p| p[1] > 5.8), "from bottom to top");
+}
+
+/// A project whose heights would drag the tool through the material still opens, so that the
+/// person can see and mend them: reading takes any numbers, `height_faults` tells what is wrong,
+/// and no toolpath is made meanwhile. Written back, it is the same text to the letter.
+#[test]
+fn a_machine_with_unsafe_heights_is_still_read_and_tells_its_faults() {
+    let saved = r#"{"safe_z":0.0,"home":[0.0,0.0,-1.0],"plunge_gap":2.0,"gap_above":0.0,"gap_below":null}"#;
+    let m: Machine = serde_json::from_str(saved).unwrap();
+    assert_eq!(m.height_faults(), vec![HeightFault::ClearanceInMaterial, HeightFault::HomeBelowClearance]);
+    let good = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
+    assert!(generate(&good, m, &J, None).unwrap_err().contains("clearance height is at or below"));
+    assert_eq!(serde_json::to_string(&m).unwrap(), saved);
+    // Mended through the only way there is to change one, it cuts.
+    let mended = m.with_safe_z(5.0).with_home([0.0, 0.0, 20.0]);
+    assert!(mended.height_faults().is_empty() && generate(&good, mended, &J, None).is_ok());
+    assert_eq!(
+        serde_json::to_string(&mended).unwrap(),
+        r#"{"safe_z":5.0,"home":[0.0,0.0,20.0],"plunge_gap":2.0,"gap_above":0.0,"gap_below":null}"#
+    );
+}
+
+/// A machine saved before the plunge height and the model's gaps were kept gets the usual ones,
+/// the same as `Machine::new` gives apart from the plunge height it is told.
+#[test]
+fn a_machine_saved_without_its_later_heights_gets_the_usual_ones() {
+    let old: Machine = serde_json::from_str(r#"{"safe_z":5.0,"home":[1.0,2.0,20.0]}"#).unwrap();
+    assert_eq!((old.safe_z(), old.home(), old.plunge_gap(), old.gap_above(), old.gap_below()), (5.0, [1.0, 2.0, 20.0], 0.2, 0.0, None));
+    let made = Machine::new(5.0, [1.0, 2.0, 20.0], 0.2);
+    assert_eq!(serde_json::to_string(&old).unwrap(), serde_json::to_string(&made).unwrap());
+    // A copy with one height changed keeps the others.
+    let other = made.with_gap_below(Some(0.1)).with_plunge_gap(1.0);
+    assert_eq!(
+        (other.safe_z(), other.home(), other.plunge_gap(), other.gap_above(), other.gap_below()),
+        (5.0, [1.0, 2.0, 20.0], 1.0, 0.0, Some(0.1))
+    );
+    assert_eq!(THICK.with_thickness(6.0).thickness(), 6.0);
+    assert_eq!((THICK.with_thickness(6.0).width(), THICK.with_thickness(6.0).height()), (THICK.width(), THICK.height()));
 }

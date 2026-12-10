@@ -457,7 +457,7 @@ impl App {
         }
         self.doc.optimized_groups.hash(&mut h);
         let m = self.doc.machine_on_job();
-        for v in [m.home[0], m.home[1], m.home[2], m.safe_z] {
+        for v in [m.home()[0], m.home()[1], m.home()[2], m.safe_z()] {
             v.to_bits().hash(&mut h);
         }
         let key = h.finish();
@@ -474,7 +474,7 @@ impl App {
     fn optimized_uncached(&self, chosen: &[&Toolpath]) -> Vec<(usize, Toolpath)> {
         let machine = self.doc.machine_on_job();
         let mut out: Vec<(usize, Toolpath)> = Vec::new();
-        let mut at = machine.home;
+        let mut at = machine.home();
         let mut i = 0;
         while i < chosen.len() {
             let t = chosen[i];

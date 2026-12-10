@@ -261,11 +261,13 @@ impl App {
             let tidy = |v: f64| (v * 10_000.0).round() / 10_000.0;
             let place = |q: [f64; 3]| [tidy(q[0] + shift[0]), tidy(q[1] + shift[1]), tidy(q[2] - down)];
             if k == 0 {
-                doc.machine.safe_z = saved.safe_z - down;
-                doc.machine.plunge_gap = saved.plunge_gap - down;
                 // Kept from the zero, as the file's own moves are in the job's coordinates.
                 let (home, zero) = (place(saved.home), doc.job.origin());
-                doc.machine.home = [home[0] - zero[0], home[1] - zero[1], home[2]];
+                doc.machine = doc.machine.with_safe_z(saved.safe_z - down).with_plunge_gap(saved.plunge_gap - down).with_home([
+                    home[0] - zero[0],
+                    home[1] - zero[1],
+                    home[2],
+                ]);
             }
             let tool = saved_tool(saved);
             let op_kind = saved_kind(&saved.kind);

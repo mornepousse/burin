@@ -17,11 +17,11 @@ pub(super) fn drill(e: &mut Emit, op: &Op) {
     for (c, _) in centres {
         let (x, y) = (c[0][0], c[0][1]);
         e.retract();
-        let safe = e.m.safe_z;
+        let safe = e.m.safe_z();
         e.rapid([x, y, safe]);
         // Down fast to the plunge gap above the material, then drill from there, as the saved jobs
         // do (a fast move to 0.2 or 1 mm above the top before every hole); as `Emit::go_to` does.
-        let near = e.z_at(x, y, 0.0) + e.m.plunge_gap;
+        let near = e.z_at(x, y, 0.0) + e.m.plunge_gap();
         let gap = near < safe && near >= e.z_at(x, y, -op.start_depth);
         if gap {
             e.rapid([x, y, near]);

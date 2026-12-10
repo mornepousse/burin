@@ -375,10 +375,10 @@ fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
     let tool = &t.op.tool;
     assert_eq!((tool.name.as_str(), tool.dia, tool.feed, tool.plunge, tool.rpm, tool.number), ("Fraise 3", 3.0, 800.0, 200.0, 18000.0, 3));
     assert!((tool.stepover - 0.4).abs() < 1e-9, "a share of the diameter here: {}", tool.stepover);
-    assert_eq!((a.doc.machine.safe_z, a.doc.machine.plunge_gap), (15.0, 2.0));
+    assert_eq!((a.doc.machine.safe_z(), a.doc.machine.plunge_gap()), (15.0, 2.0));
     // Moves sit on the sheet like the shapes do: 200 up from the file's Y.
-    assert_eq!(a.doc.machine_on_job().home, [0.0, 200.0, 20.0]);
-    assert_eq!(a.doc.machine.home, [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
+    assert_eq!(a.doc.machine_on_job().home(), [0.0, 200.0, 20.0]);
+    assert_eq!(a.doc.machine.home(), [0.0, 0.0, 20.0], "measured from the zero, at the sheet's top left here");
     assert_eq!(t.moves[0], toolpath::Move { p: [0.0, 200.0, 20.0], rapid: true, join: false });
     assert_eq!(t.moves[1], toolpath::Move { p: [10.0, 190.0, 15.0], rapid: true, join: false });
     // It comes down fast to just above the material, then slowly.
@@ -460,7 +460,7 @@ fn a_new_job_starts_in_millimetres_with_mm_tools() {
     click(&mut h, "OK");
     let j = &h.state().doc.job;
     assert_eq!((j.units, j.width, j.height, j.thickness), (Units::Mm, 600.0, 400.0, 18.0));
-    assert!((h.state().doc.machine.safe_z - 5.08).abs() < 1e-9);
+    assert!((h.state().doc.machine.safe_z() - 5.08).abs() < 1e-9);
     h.state_mut().selected.clear();
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
@@ -529,7 +529,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
     assert_eq!(points[0], (0.0, 0.0), "{code}");
     assert_eq!(*points.last().unwrap(), (0.0, 0.0), "{code}");
     assert_eq!(times_at_home(&points, (0.0, 0.0)), 2, "{code}");
-    let on_job = h.state().doc.machine_on_job().home;
+    let on_job = h.state().doc.machine_on_job().home();
     assert_eq!((on_job[0], on_job[1]), (3.0, 2.0));
 }
 
@@ -1320,7 +1320,7 @@ fn a_file_can_start_again_from_a_cut() {
         h.state().doc.machine_on_job(),
         h.state().doc.toolpaths[profile].op.tool.metric,
     );
-    let safe = h.state().doc.machine_on_job().safe_z;
+    let safe = h.state().doc.machine_on_job().safe_z();
     assert!(moves.iter().any(|m| m.rapid && m.p == [entry[0], entry[1], safe]));
     assert_eq!(moves.iter().filter(|m| !m.rapid).count(), cuts[1..].iter().map(|c| c.moves.len() - 1).sum::<usize>());
     h.state_mut().resume.open = true;
@@ -1574,7 +1574,7 @@ fn shortest_travel_against_saved_jobs() {
                     "   first saved {:?} first burin {:?} home {:?} job {}x{} datum {:?}",
                     saved.first().map(|m| m.p),
                     mine.first().map(|m| m.p),
-                    app.doc.machine.home,
+                    app.doc.machine.home(),
                     app.doc.job.width,
                     app.doc.job.height,
                     app.doc.job.datum

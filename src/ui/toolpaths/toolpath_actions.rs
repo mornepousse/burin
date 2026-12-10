@@ -53,7 +53,7 @@ impl App {
                     });
                 });
             ui.add_space(2.0);
-            let (safe, home) = (self.doc.machine.safe_z, self.doc.machine.home);
+            let (safe, home) = (self.doc.machine.safe_z(), self.doc.machine.home());
             note(
                 ui,
                 &tf!(

@@ -86,7 +86,7 @@ pub fn merged_moves(lists: &[&[Move]], choices: OrderChoices, by_part: bool, mac
         }
     }
     let (whole, members): (Vec<Cut>, Vec<Vec<usize>>) = runs.into_iter().unzip();
-    let order = merge_order(&whole, lists.len(), choices, by_part, machine.home, same_spot);
+    let order = merge_order(&whole, lists.len(), choices, by_part, machine.home(), same_spot);
     join_cuts(order.iter().flat_map(|r| members[*r].iter().map(|i| &cuts[*i])), machine, same_spot)
 }
 
@@ -99,9 +99,9 @@ pub fn moves_from_cut(moves: &[Move], first: usize, machine: Machine, metric: bo
 
 /// Cuts one after another, from home and back, with the usual way between them.
 pub fn join_cuts<'a>(cuts: impl IntoIterator<Item = &'a Cut>, machine: Machine, same_spot: f64) -> Vec<Move> {
-    let safe = machine.safe_z;
-    let mut out = vec![Move { p: machine.home, rapid: true, join: false }];
-    let mut at = machine.home;
+    let safe = machine.safe_z();
+    let mut out = vec![Move { p: machine.home(), rapid: true, join: false }];
+    let mut at = machine.home();
     for cut in cuts {
         let entry = cut.moves[0].p;
         let apart = (at[0] - entry[0]).powi(2) + (at[1] - entry[1]).powi(2) + (at[2] - entry[2]).powi(2);
@@ -127,7 +127,7 @@ pub fn join_cuts<'a>(cuts: impl IntoIterator<Item = &'a Cut>, machine: Machine, 
     if at[2] < safe {
         out.push(Move { p: [at[0], at[1], safe], rapid: true, join: false });
     }
-    out.push(Move { p: machine.home, rapid: true, join: false });
+    out.push(Move { p: machine.home(), rapid: true, join: false });
     out
 }
 

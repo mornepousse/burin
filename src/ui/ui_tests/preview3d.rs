@@ -421,12 +421,11 @@ fn a_component_is_made_from_the_carve_preview() {
     }
     app.carve.sim = Some(sim);
     // The model's zero at the material's top: everything carved is below it.
-    app.doc.machine.gap_below = None;
-    app.doc.machine.gap_above = 0.0;
+    app.doc.machine = app.doc.machine.with_gap_below(None).with_gap_above(0.0);
     assert!(!app.component_from_preview());
     assert!(app.message.take().is_some());
     // Its zero 0.1 above the bottom: the pocket floor stands 0.1 above it, the uncut top is left out.
-    app.doc.machine.gap_below = Some(0.1);
+    app.doc.machine = app.doc.machine.with_gap_below(Some(0.1));
     assert!(app.component_from_preview());
     let c = app.doc.components.last().unwrap();
     assert_eq!(c.name, "Toolpath Preview");

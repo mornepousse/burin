@@ -446,7 +446,7 @@ mod tests {
     }
 
     fn machine() -> toolpath::Machine {
-        toolpath::Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None }
+        toolpath::Machine::new(5.0, [0.0, 0.0, 20.0], 2.0)
     }
 
     fn texts(tp: &Toolpath) -> Vec<(Level, String)> {
@@ -626,7 +626,7 @@ mod tests {
     #[test]
     fn the_clearance_and_home_heights_are_looked_at() {
         let tp = toolpath(&[([10.0, 10.0, -1.0], false), ([20.0, 10.0, -1.0], false)]);
-        let low = toolpath::Machine { safe_z: 0.0, home: [0.0, 0.0, -1.0], ..machine() };
+        let low = machine().with_safe_z(0.0).with_home([0.0, 0.0, -1.0]);
         let found: Vec<String> = check_toolpath(&tp, &job(), &low).into_iter().map(|f| f.text).collect();
         assert!(
             found.iter().any(|t| t.contains("clearance height is at or below"))

@@ -229,7 +229,7 @@ impl App {
                 toolpath::route_in_file(
                     &t.moves,
                     t.kept_steps.as_ref().map(|s| s.as_slice()),
-                    machine.home,
+                    machine.home(),
                     own_format && k == 0,
                     own_format && (k + 1 == chosen.len() || tool_changes_after(k)),
                 )
@@ -307,8 +307,8 @@ impl App {
                     self.output.blend_mm / 25.4
                 }),
                 size: [j.width, j.height, j.thickness],
-                home: machine.home,
-                safe_z: machine.safe_z,
+                home: machine.home(),
+                safe_z: machine.safe_z(),
                 file_name,
                 notes: &self.doc.notes,
                 date,
@@ -377,7 +377,7 @@ impl App {
                 } else {
                     self.output.blend_mm / 25.4
                 }),
-                home: machine.home,
+                home: machine.home(),
                 spin_up: toolpath::SPIN_UP_SECONDS,
             },
         ))
