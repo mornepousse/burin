@@ -1565,7 +1565,7 @@ impl App {
         // The grid lies on the top of the material.
         if self.view2d.grid {
             let (w, h) = (job.width, job.height);
-            let step = crate::canvas::nice_step(w.max(h) / 12.0);
+            let step = crate::geom::nice_step(w.max(h) / 12.0);
             let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(50, 34, 18, 110));
             let flat = |x: f64, y: f64| proj.project(x as f32, y as f32, 0.002);
             let mut x = 0.0;

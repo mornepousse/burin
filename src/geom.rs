@@ -271,6 +271,78 @@ pub fn same_line(a: &Path, b: &Path, tol: f64) -> bool {
     true
 }
 
+/// A corner's new place when the shape keeps its proportions: the shorter way wins.
+pub fn keep_proportions(start: P, now: P, anchor: P) -> P {
+    let (x0, y0) = (start[0] - anchor[0], start[1] - anchor[1]);
+    let aspect = (x0 / y0).abs();
+    let nudge = |d: f64| if d == 0.0 { 0.001 } else { d };
+    let (dx, dy) = (nudge(now[0] - anchor[0]), nudge(now[1] - anchor[1]));
+    let (mut w, mut h) = (dx.abs(), dy.abs());
+    if h <= w {
+        w = h * aspect;
+    } else {
+        h = w / aspect;
+    }
+    [anchor[0] + w.copysign(dx), anchor[1] + h.copysign(dy)]
+}
+
+/// How far a point has gone round the centre, in degrees. With `steps`, to the nearest 15.
+pub fn turned_degrees(centre: P, start: P, now: P, steps: bool) -> f64 {
+    let (ax, ay) = (start[0] - centre[0], start[1] - centre[1]);
+    let (bx, by) = (now[0] - centre[0], now[1] - centre[1]);
+    let degrees = (ax * by - ay * bx).atan2(ax * bx + ay * by).to_degrees();
+    if steps {
+        (degrees / 15.0).round() * 15.0
+    } else {
+        degrees
+    }
+}
+
+/// Whether any part of a straight line lies in a box, even with both its ends outside.
+pub fn segment_meets_box(a: P, b: P, lo: P, hi: P) -> bool {
+    let (mut t0, mut t1) = (0.0f64, 1.0f64);
+    for axis in 0..2 {
+        let d = b[axis] - a[axis];
+        if d.abs() < NIL {
+            if a[axis] < lo[axis] || a[axis] > hi[axis] {
+                return false;
+            }
+            continue;
+        }
+        let (p, q) = ((lo[axis] - a[axis]) / d, (hi[axis] - a[axis]) / d);
+        let (near, far) = if p < q { (p, q) } else { (q, p) };
+        t0 = t0.max(near);
+        t1 = t1.min(far);
+        if t0 > t1 {
+            return false;
+        }
+    }
+    true
+}
+
+/// The next round number (1, 2 or 5 times a power of ten) at or above `v`.
+pub fn nice_step(v: f64) -> f64 {
+    let p = 10f64.powf(v.max(SAME).log10().floor());
+    for m in [1.0, 2.0, 5.0, 10.0] {
+        if m * p >= v {
+            return m * p;
+        }
+    }
+    10.0 * p
+}
+
+/// How far a shape passes from `spot`, and its direction there (a unit vector in the job's
+/// coordinates).
+pub fn tab_direction(path: &Path, spot: P) -> Option<(f64, [f64; 2])> {
+    path.segments()
+        .filter_map(|(a, b)| {
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = dx.hypot(dy);
+            (len > SAME).then(|| (dist2_seg(spot, a, b), [dx / len, dy / len]))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+}
+
 /// A regular grid of signed distances: positive inside the shape, negative outside.
 #[derive(Clone, Debug)]
 pub struct Field {
@@ -1133,5 +1205,15 @@ mod tests {
     fn straight_polylines_are_left_alone() {
         let text = dxf("0\nLWPOLYLINE\n70\n1\n10\n0\n20\n0\n10\n2\n20\n0\n10\n2\n20\n2\n");
         assert_eq!(dxf_read(&text)[0].pts.len(), 3);
+    }
+
+    /// A tab is drawn along the shape it stands on: its direction is the nearest side's.
+    #[test]
+    fn a_tab_lies_along_its_shape() {
+        let square = Path::closed(vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]);
+        let (_, d) = tab_direction(&square, [10.0, 4.0]).unwrap();
+        assert!(d[0].abs() < SAME && (d[1] - 1.0).abs() < SAME, "{d:?}");
+        let (_, d) = tab_direction(&square, [5.0, 0.1]).unwrap();
+        assert!((d[0] - 1.0).abs() < SAME, "{d:?}");
     }
 }

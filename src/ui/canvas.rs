@@ -100,20 +100,10 @@ pub enum Drag {
     NodeBox(Pos2),
 }
 
-/// A corner's new place when the shape keeps its proportions: the shorter way wins.
-pub(crate) fn keep_proportions(start: P, now: P, anchor: P) -> P {
-    let (x0, y0) = (start[0] - anchor[0], start[1] - anchor[1]);
-    let aspect = (x0 / y0).abs();
-    let nudge = |d: f64| if d == 0.0 { 0.001 } else { d };
-    let (dx, dy) = (nudge(now[0] - anchor[0]), nudge(now[1] - anchor[1]));
-    let (mut w, mut h) = (dx.abs(), dy.abs());
-    if h <= w {
-        w = h * aspect;
-    } else {
-        h = w / aspect;
-    }
-    [anchor[0] + w.copysign(dx), anchor[1] + h.copysign(dy)]
-}
+// Worked out in the core; other parts of the program still ask for these here.
+#[cfg(test)]
+pub(crate) use crate::geom::keep_proportions;
+pub(crate) use crate::geom::turned_degrees;
 
 /// A dashed line, drawn only where it crosses `clip` (with a little room). A shape scaled up hugely, or with
 /// points that aren't numbers, would otherwise ask for billions of dashes and stop the program.
@@ -177,43 +167,9 @@ fn clip_segment(a: Pos2, b: Pos2, r: Rect) -> Option<(Pos2, Pos2)> {
     Some((at(t0), if t1 >= 1.0 { b } else { at(t1) }))
 }
 
-/// How far a point has gone round the centre, in degrees. With `steps`, to the nearest 15.
-pub(crate) fn turned_degrees(centre: P, start: P, now: P, steps: bool) -> f64 {
-    let (ax, ay) = (start[0] - centre[0], start[1] - centre[1]);
-    let (bx, by) = (now[0] - centre[0], now[1] - centre[1]);
-    let degrees = (ax * by - ay * bx).atan2(ax * bx + ay * by).to_degrees();
-    if steps {
-        (degrees / 15.0).round() * 15.0
-    } else {
-        degrees
-    }
-}
-
 /// A selection box drawn from right to left also takes what it touches.
 fn box_touches(start: Pos2, now: Pos2) -> bool {
     now.x < start.x
-}
-
-/// Whether any part of a straight line lies in a box, even with both its ends outside.
-fn segment_meets_box(a: P, b: P, lo: P, hi: P) -> bool {
-    let (mut t0, mut t1) = (0.0f64, 1.0f64);
-    for axis in 0..2 {
-        let d = b[axis] - a[axis];
-        if d.abs() < crate::geom::NIL {
-            if a[axis] < lo[axis] || a[axis] > hi[axis] {
-                return false;
-            }
-            continue;
-        }
-        let (p, q) = ((lo[axis] - a[axis]) / d, (hi[axis] - a[axis]) / d);
-        let (near, far) = if p < q { (p, q) } else { (q, p) };
-        t0 = t0.max(near);
-        t1 = t1.min(far);
-        if t0 > t1 {
-            return false;
-        }
-    }
-    true
 }
 
 const RULER: f32 = 24.0;
@@ -480,7 +436,7 @@ impl App {
         if self.view2d.grid_spacing > 0.0 {
             return (self.view2d.grid_spacing, self.view2d.grid_spacing * 5.0);
         }
-        let fine = nice_step(16.0 / self.view2d.scale as f64);
+        let fine = geom::nice_step(16.0 / self.view2d.scale as f64);
         (fine, fine * 5.0)
     }
 
@@ -560,7 +516,7 @@ impl App {
                 if low[0] >= lo[0] && low[1] >= lo[1] && high[0] <= hi[0] && high[1] <= hi[1] {
                     return true;
                 }
-                touches && v.paths.iter().any(|p| p.segments().any(|(s, e)| segment_meets_box(s, e, lo, hi)))
+                touches && v.paths.iter().any(|p| p.segments().any(|(s, e)| geom::segment_meets_box(s, e, lo, hi)))
             })
             .map(|v| v.id)
             .collect()
@@ -1597,7 +1553,7 @@ impl App {
                 // With Shift it grows from its middle.
                 let anchor = if shift { middle } else { anchor };
                 let now = spun(self.snapped(self.to_world(p - out)), -angle);
-                let now = if corner && !alt { keep_proportions(start, now, anchor) } else { now };
+                let now = if corner && !alt { geom::keep_proportions(start, now, anchor) } else { now };
                 // Each way stretches by how far the handle has gone from what stays put; a handle level with it
                 // (exactly: both are the drawing's own numbers) leaves that way alone.
                 let ratio = |n: f64, s: f64, a: f64| if s == a { 1.0 } else { (n - a) / (s - a) };
@@ -1607,7 +1563,7 @@ impl App {
             Drag::Rotate { centre, start, so_far, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 let now = self.to_world(p);
-                let degrees = turned_degrees(centre, start, now, alt);
+                let degrees = geom::turned_degrees(centre, start, now, alt);
                 self.turn_from(&orig, centre, degrees, so_far);
                 self.view2d.drag = Drag::Rotate { centre, start, so_far: degrees, orig };
                 self.status = tf!("Turned {:.1} degrees", degrees);
@@ -2226,7 +2182,7 @@ impl App {
             let along = op
                 .paths
                 .iter()
-                .filter_map(|path| tab_direction(path, *spot))
+                .filter_map(|path| geom::tab_direction(path, *spot))
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map_or(vec2(1.0, 0.0), |d| vec2(d.1[0] as f32, -d.1[1] as f32));
             let across = vec2(-along.y, along.x);
@@ -2389,7 +2345,7 @@ impl App {
         painter.line_segment([top.left_bottom(), top.right_bottom()], edge);
         painter.line_segment([left.right_top(), left.right_bottom()], edge);
 
-        let major = nice_step(170.0 / self.view2d.scale as f64);
+        let major = geom::nice_step(170.0 / self.view2d.scale as f64);
         let minor = major / 16.0;
         let tick = Stroke::new(1.0, if bottom { theme::SHEET_INK } else { theme::FAINT() });
         let font = FontId::proportional(12.0);
@@ -2510,17 +2466,6 @@ impl App {
     }
 }
 
-/// The next round number (1, 2 or 5 times a power of ten) at or above `v`.
-pub fn nice_step(v: f64) -> f64 {
-    let p = 10f64.powf(v.max(crate::geom::SAME).log10().floor());
-    for m in [1.0, 2.0, 5.0, 10.0] {
-        if m * p >= v {
-            return m * p;
-        }
-    }
-    10.0 * p
-}
-
 /// Moves shorter than this on the screen don't show: they are joined to the next.
 pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
 
@@ -2534,16 +2479,6 @@ pub(crate) fn off_to_one_side(p: Pos2, q: Pos2, view: Rect) -> bool {
 
 #[cfg(test)]
 mod line_tests {
-    /// A tab is drawn along the shape it stands on: its direction is the nearest side's.
-    #[test]
-    fn a_tab_lies_along_its_shape() {
-        let square = crate::geom::Path::closed(vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]]);
-        let (_, d) = super::tab_direction(&square, [10.0, 4.0]).unwrap();
-        assert!(d[0].abs() < crate::geom::SAME && (d[1] - 1.0).abs() < crate::geom::SAME, "{d:?}");
-        let (_, d) = super::tab_direction(&square, [5.0, 0.1]).unwrap();
-        assert!((d[0] - 1.0).abs() < crate::geom::SAME, "{d:?}");
-    }
-
     use super::*;
 
     #[test]
@@ -2729,18 +2664,6 @@ const TAB_PICK_PIXELS: f32 = 8.0;
 
 /// The colour a tab is marked in on the drawing.
 const TAB_FILL: Color32 = Color32::from_rgb(232, 170, 60);
-
-/// How far a shape passes from `spot`, and its direction there (a unit vector in the job's
-/// coordinates).
-fn tab_direction(path: &crate::geom::Path, spot: crate::geom::P) -> Option<(f64, [f64; 2])> {
-    path.segments()
-        .filter_map(|(a, b)| {
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy);
-            (len > crate::geom::SAME).then(|| (crate::geom::dist2_seg(spot, a, b), [dx / len, dy / len]))
-        })
-        .min_by(|a, b| a.0.total_cmp(&b.0))
-}
 
 #[cfg(test)]
 mod zoom_tests {
