@@ -2795,9 +2795,22 @@ impl App {
     /// Burin's own layout: what to click next drawn large at the top, then Measure, Keep in
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
     pub fn constraint_form(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
-        use crate::icons::{self, Icon};
-        use crate::ui::{explain, icon_caps, pic_button, pictured_pills, worded_button, Pic};
         ui.spacing_mut().item_spacing.y = 6.0;
+        self.rules_legend(ui);
+        self.rules_prompt(ui, f);
+        ui.separator();
+        self.smart_dimension_tool(ui, f);
+        ui.separator();
+        self.relation_tiles(ui, f);
+        // The rules already made are listed in their own window, beside the drawing.
+        ui.separator();
+        self.rules_list_row(ui);
+        ui.separator();
+        self.line_type_row(ui);
+    }
+
+    /// What the definition of the drawing is, and what the colours of the lines mean.
+    fn rules_legend(&self, ui: &mut egui::Ui) {
         if let Some((text, colour)) = self.definition_text() {
             ui.horizontal(|ui| {
                 let (dot, _) = ui.allocate_exact_size(vec2(10.0, 16.0), egui::Sense::hover());
@@ -2822,7 +2835,12 @@ impl App {
             key.wrap.max_width = ui.available_width();
             ui.add(egui::Label::new(key).wrap());
         }
-        // What to do next, drawn large where it can't be missed.
+    }
+
+    /// What to do next, drawn large where it can't be missed, or the note on what went wrong.
+    fn rules_prompt(&self, ui: &mut egui::Ui, f: &XformForm) {
+        use crate::icons::Icon;
+        use crate::ui::{explain, Pic};
         let prompt = match (f.smart, f.constraint) {
             (true, _) if self.rules.picks.is_empty() => {
                 crate::i18n::tr("Click a line or a circle, or two things to measure between.").to_string()
@@ -2856,7 +2874,12 @@ impl App {
             }
             None => explain(ui, pic, &prompt),
         }
-        ui.separator();
+    }
+
+    /// The Measure part: the Smart Dimension button and how it measures.
+    fn smart_dimension_tool(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
+        use crate::icons::{self, Icon};
+        use crate::ui::{icon_caps, pictured_pills, Pic};
         icon_caps(ui, Icon::RDimension, crate::i18n::tr("Measure"));
         {
             let wide = ui.available_width();
@@ -2910,7 +2933,12 @@ impl App {
                 }
             }
         }
-        ui.separator();
+    }
+
+    /// The relations as tiles with their pictures: a click picks one to draw, or applies it to what is picked.
+    fn relation_tiles(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
+        use crate::icons::{self, Icon};
+        use crate::ui::{icon_caps, worded_button};
         let mut apply: Option<(Kind, Vec<Elem>)> = None;
         icon_caps(ui, Icon::Constraint, crate::i18n::tr("Keep in place"));
         {
@@ -2984,8 +3012,12 @@ impl App {
                 self.dim.just_made = true;
             }
         }
-        // The rules already made are listed in their own window, beside the drawing.
-        ui.separator();
+    }
+
+    /// The button for the list of rules, the eye that shows them on the sheet, and the warning when they disagree.
+    fn rules_list_row(&mut self, ui: &mut egui::Ui) {
+        use crate::icons::{self, Icon};
+        use crate::ui::worded_button;
         ui.horizontal(|ui| {
             let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
             let label = tf!("Rules in this drawing ({})...", count);
@@ -3008,7 +3040,12 @@ impl App {
         if self.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
-        ui.separator();
+    }
+
+    /// The line kinds, and drawing new shapes as construction.
+    fn line_type_row(&mut self, ui: &mut egui::Ui) {
+        use crate::icons::Icon;
+        use crate::ui::{icon_caps, pic_button, Pic};
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
         let some = !self.rules.picks.is_empty() || !self.selected.is_empty();
         ui.horizontal(|ui| {
