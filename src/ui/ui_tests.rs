@@ -1,24 +1,18 @@
 //! Clicks and drags through the real interface. The helpers they share live here; the tests
 //! themselves, one file per subject, in ui_tests/.
 
-use crate::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
+use crate::ui::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
 use egui::{vec2, Pos2};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::Harness;
 
 #[path = "../../tests/damage/mod.rs"]
 mod damage;
-#[path = "ui_tests/drawing.rs"]
 mod drawing;
-#[path = "ui_tests/files.rs"]
 mod files;
-#[path = "ui_tests/interface.rs"]
 mod interface;
-#[path = "ui_tests/preview3d.rs"]
 mod preview3d;
-#[path = "ui_tests/sheets.rs"]
 mod sheets;
-#[path = "ui_tests/toolpaths.rs"]
 mod toolpaths;
 
 fn harness() -> Harness<'static, App> {
@@ -206,9 +200,9 @@ fn wait_for_recalc(h: &mut Harness<'static, App>) {
 }
 
 /// Work that is under way and goes no further until the sender says so.
-fn hold_recalc(h: &mut Harness<'static, App>, finish: crate::recalc::Finish) -> std::sync::mpsc::Sender<crate::recalc::Message> {
+fn hold_recalc(h: &mut Harness<'static, App>, finish: crate::ui::recalc::Finish) -> std::sync::mpsc::Sender<crate::ui::recalc::Message> {
     let (send, messages) = std::sync::mpsc::channel();
-    h.state_mut().recalc = Some(crate::recalc::Running {
+    h.state_mut().recalc = Some(crate::ui::recalc::Running {
         total: 3,
         results: Vec::new(),
         current: "Contour 1".into(),
@@ -348,7 +342,7 @@ impl Drop for InFrench {
 fn out_of_place(state: &str) -> Vec<String> {
     use egui_kittest::kittest::NodeT;
     let mut h = harness();
-    crate::states::open_state(h.state_mut(), state);
+    crate::ui::states::open_state(h.state_mut(), state);
     for _ in 0..4 {
         h.step();
     }
@@ -412,7 +406,7 @@ fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
     let outer = path(vec![square(1.0, 1.0, 3.0, -0.5), square(6.0, 1.0, 3.0, -0.5)]);
     for (name, moves) in [("Holes", inner), ("Outlines", outer)] {
         let op = toolpath::blank_op(OpKind::Profile, name.into(), tool.clone(), 0.5, Vec::new());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op,
             visible: true,
@@ -436,7 +430,7 @@ fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
 #[cfg(test)]
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     use crate::cam::toolpath::{self, OpKind};
-    h.state_mut().doc.layers.push(crate::app::Layer::named("Outlines"));
+    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
     let on = h.state().doc.layers.len() - 1;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().doc.vectors[0].layer = on;
@@ -447,7 +441,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let (machine, job) =
         (doc.machine_on_job(), toolpath::JobSize { width: doc.job.width, height: doc.job.height, thickness: doc.job.thickness });
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op,
         visible: true,
@@ -487,7 +481,7 @@ fn scratch_folder(name: &str) -> std::path::PathBuf {
 
 #[cfg(test)]
 fn a_saved_crash(dir: &std::path::Path) {
-    let report = crate::crash::Report {
+    let report = crate::ui::crash::Report {
         format: "burin-crash/1".into(),
         kind: "panic".into(),
         message: "index out of bounds".into(),
@@ -498,7 +492,7 @@ fn a_saved_crash(dir: &std::path::Path) {
         recent_actions: vec!["Save".into()],
         ..Default::default()
     };
-    crate::crash::save_in(&dir.join("crashes"), report, 1794041400);
+    crate::ui::crash::save_in(&dir.join("crashes"), report, 1794041400);
 }
 
 #[cfg(test)]
@@ -523,7 +517,7 @@ fn part_with_pocket_and_hole() -> App {
     a.doc.job.width = 100.0;
     a.doc.job.height = 100.0;
     a.doc.job.thickness = 10.0;
-    a.doc.job.units = crate::app::Units::Mm;
+    a.doc.job.units = crate::ui::app::Units::Mm;
     let square = crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 20.0, 20.0, 0.0));
     let id = a.doc.add_vector(vec![square.clone()], Prim::Free);
     a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
@@ -540,7 +534,7 @@ fn part_with_pocket_and_hole() -> App {
     );
     let drill = blank_op(OpKind::Drill, "Trou".into(), tool, 10.0, vec![crate::geom::Path::closed(crate::geom::circle([55.0, 55.0], 1.0))]);
     for op in [cut, pocket, drill] {
-        a.doc.toolpaths.push(crate::app::Toolpath {
+        a.doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op,
             visible: true,

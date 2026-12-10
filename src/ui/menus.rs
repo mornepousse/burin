@@ -1,11 +1,11 @@
 //! The menu bar, and the small things only it starts.
 
-use crate::app::*;
 use crate::cam::toolpath::OpKind;
-use crate::edit::Edge;
 use crate::geom::{self, Path};
 use crate::i18n::tr;
-use crate::keys::Action;
+use crate::ui::app::*;
+use crate::ui::edit::Edge;
+use crate::ui::keys::Action;
 use egui::Ui;
 use std::path::{Path as FilePath, PathBuf};
 
@@ -22,7 +22,7 @@ fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tr(label)));
     let response = if hint.is_empty() { response } else { response.on_hover_text(hint).on_disabled_hover_text(hint) };
     if response.clicked() {
-        crate::crash::note(label);
+        crate::ui::crash::note(label);
         ui.close();
         true
     } else {
@@ -35,30 +35,30 @@ const MENU_WIDTH: f32 = 300.0;
 
 /// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
 /// counts as its key pressed (`forced_action`), so it does exactly what the key does.
-fn action_row(ui: &mut Ui, keys: &crate::keys::Keys, icon: crate::icons::Icon, action: Action, enabled: bool) -> bool {
-    pictured_row(ui, icon, crate::keys::action_name(action), keys.text(action), enabled)
+fn action_row(ui: &mut Ui, keys: &crate::ui::keys::Keys, icon: crate::ui::icons::Icon, action: Action, enabled: bool) -> bool {
+    pictured_row(ui, icon, crate::ui::keys::action_name(action), keys.text(action), enabled)
 }
 
-pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
+pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
-    let colour = if enabled { crate::theme::TEXT() } else { crate::theme::MUTED() };
+    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
-    let shortcut = ui.painter().layout_no_wrap(key.clone(), egui::FontId::proportional(11.5), crate::theme::MUTED());
+    let shortcut = ui.painter().layout_no_wrap(key.clone(), egui::FontId::proportional(11.5), crate::ui::theme::MUTED());
     let width = (30.0 + words.size().x + 24.0 + shortcut.size().x + 8.0).max(MENU_WIDTH);
     let (r, resp) = ui.allocate_exact_size(egui::vec2(width, 24.0), if enabled { egui::Sense::click() } else { egui::Sense::hover() });
     if enabled && resp.hovered() {
-        ui.painter().rect_filled(r, 5.0, crate::theme::BUTTON_HOVER());
+        ui.painter().rect_filled(r, 5.0, crate::ui::theme::BUTTON_HOVER());
     }
-    crate::icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + egui::vec2(6.0, 4.0), egui::vec2(16.0, 16.0)), icon, enabled);
+    crate::ui::icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + egui::vec2(6.0, 4.0), egui::vec2(16.0, 16.0)), icon, enabled);
     ui.painter().galley(egui::pos2(r.min.x + 30.0, r.center().y - words.size().y / 2.0), words, colour);
     ui.painter().galley(
         egui::pos2(r.max.x - 8.0 - shortcut.size().x, r.center().y - shortcut.size().y / 2.0),
         shortcut,
-        crate::theme::MUTED(),
+        crate::ui::theme::MUTED(),
     );
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     if resp.clicked() {
-        crate::crash::note(label);
+        crate::ui::crash::note(label);
         ui.close();
         true
     } else {
@@ -227,7 +227,7 @@ impl App {
             return;
         }
         let (_, points) = self.file_units();
-        let bytes = crate::printing::pdf(&paths, [self.doc.job.width, self.doc.job.height], points, &self.print_setup);
+        let bytes = crate::ui::printing::pdf(&paths, [self.doc.job.width, self.doc.job.height], points, &self.print_setup);
         if crate::platform::WEB {
             // A page can't open a file of its own: the PDF downloads, to print from there.
             let name = format!("{}.pdf", tr("Drawing"));
@@ -288,7 +288,7 @@ impl App {
 
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
     pub fn canvas_menu(&mut self, ui: &mut Ui) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         let keys = self.keys;
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
@@ -301,7 +301,7 @@ impl App {
         ui.set_min_width(MENU_WIDTH);
         // Two ends of lines picked with the node tool: the ways to join them come first.
         if self.ends_to_join().is_some() {
-            for (how, icon, label) in crate::nodes::joints() {
+            for (how, icon, label) in crate::ui::nodes::joints() {
                 if pictured_row(ui, icon, label, String::new(), true) {
                     self.join_ends(how);
                 }
@@ -479,7 +479,7 @@ impl App {
 
     /// Each machined part as a solid in millimetres, with its file stem.
     fn carved_part_solids(&self, stem: &str) -> Vec<(String, crate::model3d::solid::Solid)> {
-        let scale = if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
+        let scale = if self.doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
         self.named_parts(stem)
             .into_iter()
             .filter_map(|(file, _, outline, removals)| {
@@ -511,7 +511,7 @@ impl App {
             let at = [(a[0] + b[0]) / 2.0 - dy / len * 1e-3, (a[1] + b[1]) / 2.0 + dx / len * 1e-3];
             let piece = named.iter().find(|(_, paths)| crate::geom::inside_even_odd(paths.iter(), at)).map(|(name, _)| name.clone());
             let mut file = match (&piece, count) {
-                (Some(n), _) => format!("{stem}-{}", crate::pieces::file_stem_of(n)),
+                (Some(n), _) => format!("{stem}-{}", crate::ui::pieces::file_stem_of(n)),
                 (None, 1) => stem.to_string(),
                 (None, _) => format!("{stem}-{}", k + 1),
             };
@@ -529,13 +529,13 @@ impl App {
 
     /// The machined parts as a SolidCraft script, in millimetres.
     pub fn solidcraft_script(&self) -> Option<serde_json::Value> {
-        let scale = if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
-        let parts: Vec<crate::solidcraft::Part> = self
+        let scale = if self.doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
+        let parts: Vec<crate::ui::solidcraft::Part> = self
             .named_parts("parts")
             .into_iter()
-            .map(|(_, name, outline, removals)| crate::solidcraft::Part { name, outline, removals })
+            .map(|(_, name, outline, removals)| crate::ui::solidcraft::Part { name, outline, removals })
             .collect();
-        (!parts.is_empty()).then(|| crate::solidcraft::script(&parts, self.doc.job.thickness, scale))
+        (!parts.is_empty()).then(|| crate::ui::solidcraft::script(&parts, self.doc.job.thickness, scale))
     }
 
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
@@ -551,7 +551,7 @@ impl App {
             return;
         };
         let stem = self.path.as_ref().and_then(|p| p.file_stem()).map_or("parts".to_string(), |s| s.to_string_lossy().to_string());
-        if crate::solidcraft::command_line().is_none() {
+        if crate::ui::solidcraft::command_line().is_none() {
             let Some(path) = crate::platform::FileDialog::new()
                 .add_filter(tr("SolidCraft script"), &["json"])
                 .set_file_name(format!("{stem}.json"))
@@ -575,7 +575,7 @@ impl App {
         self.solidcraft_job = Some(receive);
         self.status = tf!("Building the parts in SolidCraft: {}...", path.display());
         std::thread::spawn(move || {
-            let _ = send.send(crate::solidcraft::write_design(&script, &path).map(|()| path));
+            let _ = send.send(crate::ui::solidcraft::write_design(&script, &path).map(|()| path));
         });
     }
 
@@ -585,7 +585,7 @@ impl App {
         let Ok(done) = job.try_recv() else { return };
         self.solidcraft_job = None;
         match done {
-            Ok(path) => match crate::solidcraft::program() {
+            Ok(path) => match crate::ui::solidcraft::program() {
                 Some(program) => match std::process::Command::new(program)
                     .arg(&path)
                     .stdin(std::process::Stdio::null())
@@ -624,14 +624,14 @@ impl App {
         }
         let meshes = self.carved_piece_files_as(&stem, false);
         // A web page has no folders: there the files are downloaded one by one.
-        let folder = if crate::platform::WEB { parent } else { crate::pieces::unused_path(parent.join(&stem)) };
+        let folder = if crate::platform::WEB { parent } else { crate::ui::pieces::unused_path(parent.join(&stem)) };
         if let Err(e) = crate::platform::create_folder(&folder) {
             self.message = Some(tf!("Could not write {}: {e}", folder.display()));
             return;
         }
         for (files, extension) in [(&steps, "step"), (&meshes, "stl")] {
             for (file, bytes) in files {
-                let target = crate::pieces::unused_path(folder.join(format!("{file}.{extension}")));
+                let target = crate::ui::pieces::unused_path(folder.join(format!("{file}.{extension}")));
                 if let Err(e) = crate::platform::write(&target, bytes) {
                     self.message = Some(tf!("Could not write {}: {e}", target.display()));
                     return;
@@ -640,7 +640,7 @@ impl App {
         }
         // And all of them in one assembly, to open at once in a CAD program.
         if let Some(bytes) = self.carved_assembly_step(&stem) {
-            let target = crate::pieces::unused_path(folder.join(format!("{stem}-{}.step", tr("assembly"))));
+            let target = crate::ui::pieces::unused_path(folder.join(format!("{stem}-{}.step", tr("assembly"))));
             if let Err(e) = crate::platform::write(&target, &bytes) {
                 self.message = Some(tf!("Could not write {}: {e}", target.display()));
                 return;
@@ -667,7 +667,7 @@ impl App {
 
     /// Shows the folder where the program keeps its settings.
     fn open_settings_folder(&mut self) {
-        if let Some(folder) = crate::settings::folder() {
+        if let Some(folder) = crate::ui::settings::folder() {
             self.show_folder(&folder);
         }
     }
@@ -713,7 +713,7 @@ impl App {
         if entry(ui, "Print...", work, Some("Ctrl+P".into())) || entry(ui, "Print Preview", work, None) {
             self.print_drawing(ui.ctx());
         }
-        let setup = ui.push_id(crate::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
+        let setup = ui.push_id(crate::ui::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
         if setup {
             self.print_setup_open = true;
         }
@@ -997,54 +997,57 @@ impl App {
             if entry(ui, "Create Shape from Selection...", true, None) {
                 self.open_shape_form(None);
             }
-            if ui.push_id(crate::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
+            if ui.push_id(crate::ui::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
                 self.open_two_rail_sweep();
             }
-            if ui.push_id(crate::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
+            if ui.push_id(crate::ui::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
                 self.open_extrude();
             }
-            if ui.push_id(crate::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
+            if ui.push_id(crate::ui::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
                 self.open_turn_spin();
             }
             if ui
-                .push_id(crate::modeltools::TEXTURE_AREA_COMMAND, |ui| {
+                .push_id(crate::ui::modeltools::TEXTURE_AREA_COMMAND, |ui| {
                     entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
                 })
                 .inner
             {
                 self.open_texture_area();
             }
-            if ui.push_id(crate::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
+            if ui.push_id(crate::ui::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
                 self.add_zero_plane();
             }
         });
         ui.menu_button(tr("Create Component from..."), |ui| {
-            if ui.push_id(crate::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None)).inner {
+            if ui.push_id(crate::ui::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None)).inner
+            {
                 self.bake_component();
             }
             let has_model = !self.doc.components.is_empty();
             if ui
-                .push_id(crate::modeltools::VISIBLE_MODEL_COMMAND, |ui| entry(ui, "Create Component from Visible Model", has_model, None))
+                .push_id(crate::ui::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
+                    entry(ui, "Create Component from Visible Model", has_model, None)
+                })
                 .inner
             {
                 self.component_from_visible_model();
             }
             if ui
-                .push_id(crate::modeltools::DRAFT_COMMAND, |ui| {
+                .push_id(crate::ui::modeltools::DRAFT_COMMAND, |ui| {
                     entry(ui, "Create Component with Draft from Visible Model", has_model, None)
                 })
                 .inner
             {
                 self.open_draft_model();
             }
-            if ui.push_id(crate::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
+            if ui.push_id(crate::ui::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
                 self.open_offset_model();
             }
-            if ui.push_id(crate::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
+            if ui.push_id(crate::ui::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
                 self.open_slice_model();
             }
             if ui
-                .push_id(crate::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
+                .push_id(crate::ui::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
                     entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
                 })
                 .inner
@@ -1065,47 +1068,49 @@ impl App {
         if entry(ui, "Export as Grayscale Bitmap", has_model, None) {
             self.export_grey();
         }
-        if ui.push_id(crate::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
+        if ui.push_id(crate::ui::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
             self.export_3d_clipart();
         }
         ui.separator();
-        if ui.push_id(crate::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
+        if ui.push_id(crate::ui::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
             self.open_sculpt();
         }
         if entry(ui, "Sculpt the Whole Model", has_model, None) {
             self.sculpt_whole_model();
         }
-        if ui.push_id(crate::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
-            self.model_tools.smooth = Some(crate::modeltools::SmoothForm::default());
+        if ui.push_id(crate::ui::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
+            self.model_tools.smooth = Some(crate::ui::modeltools::SmoothForm::default());
         }
         let comp = self.selected_comp.is_some();
-        if ui.push_id(crate::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner {
+        if ui.push_id(crate::ui::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner {
             self.reset_component(true);
         }
-        if ui.push_id(crate::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None)).inner {
+        if ui.push_id(crate::ui::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None)).inner {
             self.reset_component(false);
         }
-        if ui.push_id(crate::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
+        if ui.push_id(crate::ui::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
             self.split_component();
         }
         if entry(ui, "Replace Below...", has_model, None) {
             self.open_replace_below();
         }
         if ui
-            .push_id(crate::modeltools::BOUNDARY_COMMAND, |ui| entry(ui, "Create Vector Boundary Around Selected Components", comp, None))
+            .push_id(crate::ui::modeltools::BOUNDARY_COMMAND, |ui| {
+                entry(ui, "Create Vector Boundary Around Selected Components", comp, None)
+            })
             .inner
         {
             self.boundary_around_component();
         }
         ui.separator();
-        if ui.push_id(crate::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None)).inner {
+        if ui.push_id(crate::ui::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None)).inner {
             self.open_emboss();
         }
-        if ui.push_id(crate::modeltools::SCALE_Z_COMMAND, |ui| entry(ui, "Scale Model Z Height", has_model, None)).inner {
+        if ui.push_id(crate::ui::modeltools::SCALE_Z_COMMAND, |ui| entry(ui, "Scale Model Z Height", has_model, None)).inner {
             self.open_scale_z();
         }
-        if ui.push_id(crate::distort::DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None)).inner {
-            self.start_xform(crate::app::Xform::Distort);
+        if ui.push_id(crate::ui::distort::DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None)).inner {
+            self.start_xform(crate::ui::app::Xform::Distort);
         }
         ui.separator();
         if entry(ui, "Selected Component Properties", self.selected_comp.is_some(), None) {
@@ -1263,13 +1268,13 @@ impl App {
         ui.separator();
         let kept = self.view_prefs();
         ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
-        ui.push_id(crate::view3d::MODELING_PLANE_COMMAND, |ui| {
+        ui.push_id(crate::ui::view3d::MODELING_PLANE_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.modeling_plane, tr("Draw Modeling Plane"));
         });
         ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
         ui.separator();
         let two = self.doc.job.two_sided;
-        ui.push_id(crate::view3d::MULTI_SIDED_COMMAND, |ui| {
+        ui.push_id(crate::ui::view3d::MULTI_SIDED_COMMAND, |ui| {
             let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
@@ -1277,12 +1282,12 @@ impl App {
         later(ui, "Color Shaded View");
         ui.checkbox(&mut self.shown.shaded_background, tr("Use Shaded Background"));
         if self.view_prefs() != kept {
-            crate::viewprefs::save(self.view_prefs());
+            crate::ui::viewprefs::save(self.view_prefs());
         }
-        ui.push_id(crate::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
+        ui.push_id(crate::ui::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.light_follows_viewer, tr("Light Follows Viewer"));
         });
-        ui.push_id(crate::view3d::SHADOW_SHADING_COMMAND, |ui| {
+        ui.push_id(crate::ui::view3d::SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
@@ -1293,10 +1298,10 @@ impl App {
         }
         ui.separator();
         let keys = self.keys;
-        use crate::app::Tiling;
+        use crate::ui::app::Tiling;
         for (command, label, tiling, action) in [
-            (crate::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
-            (crate::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
+            (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
+            (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
         ] {
             if ui.push_id(command, |ui| entry(ui, label, true, Some(keys.text(action)))).inner {
                 self.tiled = Some(tiling);
@@ -1304,14 +1309,14 @@ impl App {
             }
         }
         // One view at a time: Burin's views don't overlap, so this is the closest it has.
-        if ui.push_id(crate::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.tiled.is_some(), None)).inner {
+        if ui.push_id(crate::ui::app::CASCADE_COMMAND, |ui| entry(ui, "Cascade Windows", self.tiled.is_some(), None)).inner {
             self.tiled = None;
             self.view2d.auto_fit = true;
         }
     }
 
     pub(crate) fn help_menu(&mut self, ui: &mut Ui) {
-        let help = ui.push_id(crate::help::HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
+        let help = ui.push_id(crate::ui::help::HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
         if help {
             self.help_open = true;
         }
@@ -1337,8 +1342,8 @@ impl App {
             self.support_open = true;
         }
         if cfg!(target_os = "linux") {
-            if let Some(data) = crate::linuxmenu::data_home() {
-                let there = crate::linuxmenu::installed_in(&data);
+            if let Some(data) = crate::ui::linuxmenu::data_home() {
+                let there = crate::ui::linuxmenu::installed_in(&data);
                 let label = if there { "Remove from Applications Menu" } else { "Add to Applications Menu" };
                 if entry(ui, label, true, None) {
                     self.applications_menu(&data, there);
@@ -1354,15 +1359,15 @@ impl App {
     /// Puts Burin in the desktop's menu, or takes it out.
     fn applications_menu(&mut self, data: &FilePath, there: bool) {
         if there {
-            crate::linuxmenu::remove_from(data);
-            crate::linuxmenu::refresh(data);
+            crate::ui::linuxmenu::remove_from(data);
+            crate::ui::linuxmenu::refresh(data);
             self.status = tr("Burin is no longer in the applications menu.").into();
             return;
         }
-        let Some(program) = crate::linuxmenu::program_file() else { return };
-        match crate::linuxmenu::install_in(data, &program, include_bytes!("../../release/burin.png")) {
+        let Some(program) = crate::ui::linuxmenu::program_file() else { return };
+        match crate::ui::linuxmenu::install_in(data, &program, include_bytes!("../../release/burin.png")) {
             Ok(()) => {
-                crate::linuxmenu::refresh(data);
+                crate::ui::linuxmenu::refresh(data);
                 self.status =
                     tr("Burin is in the applications menu, and opens .burin files. If you move the program, add it again.").into();
             }

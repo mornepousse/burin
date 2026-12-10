@@ -1,13 +1,13 @@
 //! The list of the 3D model's components, on their levels, and what can be done with them.
 
-use crate::app::{App, Doc};
 use crate::i18n::tr;
-use crate::icons::{self, Icon};
-use crate::menus::pictured_row;
 use crate::model3d::levels::{self, Clip, ModelLevel};
 use crate::model3d::relief::{Combine, Grid};
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::{App, Doc};
+use crate::ui::icons::{self, Icon};
+use crate::ui::menus::pictured_row;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, icon_button, icon_caps, pictured_pills, worded_button, Pic};
 use egui::{vec2, Sense, Stroke, TextEdit, Ui};
 

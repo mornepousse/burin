@@ -4,10 +4,10 @@
 //! when letting go) closes it; starting near an end of a selected open line carries that line on.
 //! Its ends catch on points and lines, as the other drawing tools do.
 
-use crate::app::*;
 use crate::geom::{Path, P};
 use crate::i18n::tr;
-use crate::icons::Icon;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
 use egui::{vec2, Color32, Sense, Stroke, Ui};
 
 /// Turns sharper than this (degrees) stay corners of the drawn line.
@@ -178,7 +178,7 @@ impl App {
         if self.tool != Tool2::Pencil {
             return;
         }
-        let accent = crate::theme::ACCENT;
+        let accent = crate::ui::theme::ACCENT;
         if let Some((anchors, path)) = self.pencil_fitted() {
             let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| self.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts, Stroke::new(2.0, accent)));
@@ -237,12 +237,12 @@ impl App {
     pub(crate) fn pencil_panel(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, Icon::Pencil, true);
-            crate::ui::bold_sized(ui, tr("Pencil"), 15.0, crate::theme::TEXT());
+            crate::ui::icons::paint(ui.painter(), r, Icon::Pencil, true);
+            crate::ui::bold_sized(ui, tr("Pencil"), 15.0, crate::ui::theme::TEXT());
         });
         ui.label(
             egui::RichText::new(tr("Hold the button down and draw. The line is smoothed when you let go; sharp turns stay corners."))
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
         );
         ui.add_space(4.0);
         ui.label(egui::RichText::new(tr("Fidelity")).strong());
@@ -281,7 +281,7 @@ impl App {
                 "Alt when letting go closes the line. Start on the end of a selected open line to carry it on. Escape leaves the pencil.",
             ))
             .size(12.0)
-            .color(crate::theme::MUTED()),
+            .color(crate::ui::theme::MUTED()),
         );
         ui.add_space(6.0);
         ui.horizontal(|ui| {

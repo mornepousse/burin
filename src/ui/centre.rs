@@ -1,8 +1,8 @@
 //! The centre of the window: the 2D and 3D views, their top row, the faces and the floating windows.
 
-use crate::app::*;
-use crate::icons::{self, Icon};
-use crate::theme::{self, CHROME, LINE};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, CHROME, LINE};
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, Ui};
 
@@ -112,7 +112,7 @@ impl App {
     }
 
     /// The same key again goes back to one view, like a maximised window.
-    pub(crate) fn tile(&mut self, tiling: crate::app::Tiling) {
+    pub(crate) fn tile(&mut self, tiling: crate::ui::app::Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
         self.view2d.auto_fit = true;
     }
@@ -172,8 +172,14 @@ impl App {
             (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
             (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
-            (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::app::Tiling::SideBySide), 27.0),
-            (Icon::TileStacked, crate::i18n::tr("Tile Windows Horizontal"), true, self.tiled == Some(crate::app::Tiling::Stacked), 27.0),
+            (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::ui::app::Tiling::SideBySide), 27.0),
+            (
+                Icon::TileStacked,
+                crate::i18n::tr("Tile Windows Horizontal"),
+                true,
+                self.tiled == Some(crate::ui::app::Tiling::Stacked),
+                27.0,
+            ),
         ];
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
         // the panel on the right.
@@ -225,8 +231,8 @@ impl App {
                         self.carve.anim = Anim::default();
                         self.bump_surface();
                     }
-                    Icon::TileSide => self.tile(crate::app::Tiling::SideBySide),
-                    Icon::TileStacked => self.tile(crate::app::Tiling::Stacked),
+                    Icon::TileSide => self.tile(crate::ui::app::Tiling::SideBySide),
+                    Icon::TileStacked => self.tile(crate::ui::app::Tiling::Stacked),
                     _ => {}
                 }
             }
@@ -310,7 +316,7 @@ impl App {
             let mut open = true;
             egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(&ctx, |ui| {
                 // The version, then how the 3D view is drawn.
-                let drawing = crate::startup::drawing_name(&crate::startup::graphics_line(), crate::platform::WEB);
+                let drawing = crate::ui::startup::drawing_name(&crate::ui::startup::graphics_line(), crate::platform::WEB);
                 ui.label(RichText::new(tf!("Burin {} ({})", env!("CARGO_PKG_VERSION"), drawing)).strong().size(16.0));
                 ui.label(crate::i18n::tr("Design, model and cut for CNC carving."));
                 ui.label(RichText::new(crate::i18n::tr("Free software under the GNU GPL, version 3 or later.")).color(theme::MUTED()));
@@ -337,14 +343,14 @@ impl App {
 }
 
 /// The two halves of the view area, the first one for the view in use, with a small gap between.
-pub(crate) fn tile_rects(view: Rect, tiling: crate::app::Tiling) -> (Rect, Rect) {
+pub(crate) fn tile_rects(view: Rect, tiling: crate::ui::app::Tiling) -> (Rect, Rect) {
     let gap = TILE_GAP / 2.0;
     match tiling {
-        crate::app::Tiling::SideBySide => {
+        crate::ui::app::Tiling::SideBySide => {
             let mid = view.center().x;
             (Rect::from_min_max(view.min, pos2(mid - gap, view.bottom())), Rect::from_min_max(pos2(mid + gap, view.top()), view.max))
         }
-        crate::app::Tiling::Stacked => {
+        crate::ui::app::Tiling::Stacked => {
             let mid = view.center().y;
             (Rect::from_min_max(view.min, pos2(view.right(), mid - gap)), Rect::from_min_max(pos2(view.left(), mid + gap), view.max))
         }

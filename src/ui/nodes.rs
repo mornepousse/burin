@@ -1,10 +1,10 @@
 //! The node tool's panel: what kind of point the picked curve points are (sharp, smooth or smart),
 //! with a button for each kind to change them, and a button to leave the tool.
 
-use crate::app::*;
 use crate::bezier::{Joint, Kind};
 use crate::i18n::tr;
-use crate::icons::Icon;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
 /// A stretch of a shape's line between two of its points.
@@ -94,11 +94,12 @@ impl App {
     pub(crate) fn nodes_panel(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, Icon::Nodes, true);
-            crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::theme::TEXT());
+            crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
+            crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
         });
         ui.label(
-            egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::theme::MUTED()),
+            egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles."))
+                .color(crate::ui::theme::MUTED()),
         );
         ui.add_space(6.0);
         let picked = self.live_picked_nodes().len();
@@ -125,31 +126,31 @@ impl App {
             1 => tr("1 point picked.").to_string(),
             n => tr("{n} points picked.").replace("{n}", &n.to_string()),
         };
-        ui.label(egui::RichText::new(note).size(12.0).color(crate::theme::MUTED()));
+        ui.label(egui::RichText::new(note).size(12.0).color(crate::ui::theme::MUTED()));
         ui.add_space(4.0);
         ui.label(
             egui::RichText::new(tr(
                 "Alt while dragging a handle breaks the point into a corner. A double click on a point turns it smooth or sharp.",
             ))
             .size(12.0)
-            .color(crate::theme::MUTED()),
+            .color(crate::ui::theme::MUTED()),
         );
         ui.add_space(6.0);
         ui.label(egui::RichText::new(tr("Points of the line")).strong());
         ui.label(
             egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
                 .size(12.0)
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
         );
         ui.label(
             egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
                 .size(12.0)
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
         );
         ui.label(
             egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
                 .size(12.0)
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
         );
         ui.horizontal_wrapped(|ui| {
             if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
@@ -580,7 +581,7 @@ impl App {
     pub(crate) fn leave_nodes(&mut self) {
         self.tool = Tool2::Select;
         self.picked_nodes.clear();
-        self.view2d.drag = crate::canvas::Drag::None;
+        self.view2d.drag = crate::ui::canvas::Drag::None;
     }
 }
 
@@ -589,19 +590,19 @@ fn kind_tile(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, acti
     let (rect, resp) = ui.allocate_exact_size(vec2(78.0, 58.0), if enabled { Sense::click() } else { Sense::hover() });
     let p = ui.painter();
     let fill = if active {
-        crate::theme::ACCENT_SOFT()
+        crate::ui::theme::ACCENT_SOFT()
     } else if enabled && resp.hovered() {
-        crate::theme::BUTTON_HOVER()
+        crate::ui::theme::BUTTON_HOVER()
     } else {
-        crate::theme::BUTTON()
+        crate::ui::theme::BUTTON()
     };
     p.rect_filled(rect, 7.0, fill);
     if active {
-        p.rect_stroke(rect, 7.0, Stroke::new(1.2, crate::theme::ACCENT), StrokeKind::Inside);
+        p.rect_stroke(rect, 7.0, Stroke::new(1.2, crate::ui::theme::ACCENT), StrokeKind::Inside);
     }
     let pic = egui::Rect::from_center_size(rect.center_top() + vec2(0.0, 20.0), vec2(28.0, 28.0));
-    crate::icons::paint(p, pic, icon, enabled);
-    let colour = if enabled { crate::theme::TEXT() } else { crate::theme::MUTED() };
+    crate::ui::icons::paint(p, pic, icon, enabled);
+    let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
     p.text(rect.center_bottom() - vec2(0.0, 10.0), Align2::CENTER_CENTER, name, FontId::proportional(12.0), colour);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, name));
     resp.on_hover_text(tip)

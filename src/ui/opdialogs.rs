@@ -1,10 +1,10 @@
 //! The windows a toolpath form opens: pass depths, choosing shapes by filter, and the
 //! warning before a cut goes through the material.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, VectorFilter};
-use crate::dialog;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::dialog;
+use crate::ui::theme;
 use crate::ui::{bold, number, primary};
 use egui::{pos2, vec2, Color32, RichText, Sense, Stroke, Ui};
 

@@ -1,11 +1,11 @@
 //! Drawing lines point by point: the next point's place typed at the pointer, in the way Up and
 //! Down choose, and points pulled while the button is held, which bend the line there.
 
-use crate::app::{App, DrawKind, LeftForm};
 use crate::bezier::Anchor;
 use crate::geom::P;
 use crate::i18n::tr;
-use crate::theme;
+use crate::ui::app::{App, DrawKind, LeftForm};
+use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Key, Painter, Stroke};
 use std::collections::BTreeMap;
 
@@ -139,7 +139,7 @@ impl App {
             return false;
         }
         let typed = std::mem::take(&mut self.typed);
-        match crate::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(&v)) {
+        match crate::ui::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(&v)) {
             Some(p) => self.add_line_point(p),
             None => self.status = tf!("Can't read {} as: {}.", typed, self.line_tool.mode.name()),
         }

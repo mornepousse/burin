@@ -2,11 +2,11 @@
 //! machine. None of it stops a file being saved for good:
 //! the person decides, once told.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, OpKind};
-use crate::dialog;
 use crate::i18n::tr;
 use crate::model3d::relief::ToolKind;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::RichText;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -257,7 +257,7 @@ pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
             .filter(|(i, t)| only.map_or(t.visible && app.doc.toolpath_on_side(t), |o| o == *i))
             .map(|(_, t)| t)
         {
-            if crate::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
+            if crate::ui::nogo::cuts_inside(&t.moves, &app.doc.no_go) > 0 {
                 out.push(Finding {
                     level: Level::Danger,
                     toolpath: t.op.name.clone(),
@@ -317,7 +317,7 @@ impl App {
                 RichText::new(tr(
                     "After a stop, write a file that starts from one of a toolpath's cuts, then goes on with the toolpaths after it.",
                 ))
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
             );
             let Some(tp) = self.doc.toolpaths.get(index) else {
                 ui.label(tr("No Toolpaths"));
@@ -374,8 +374,8 @@ impl App {
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                 for f in &findings {
                     let (mark, colour) = match f.level {
-                        Level::Danger => (tr("Danger"), crate::theme::ERROR),
-                        Level::Check => (tr("Check"), crate::theme::WARNING),
+                        Level::Danger => (tr("Danger"), crate::ui::theme::ERROR),
+                        Level::Check => (tr("Check"), crate::ui::theme::WARNING),
                     };
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(mark).strong().color(colour));
@@ -389,7 +389,7 @@ impl App {
             ui.label(
                 RichText::new(tr("Burin can't see clamps, the holder's shape or how the material is held: check those yourself."))
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
             );
             if self.checks.for_save.is_some() {
                 ui.add_space(6.0);

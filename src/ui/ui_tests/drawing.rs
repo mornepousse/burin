@@ -239,7 +239,7 @@ fn dragging_a_shape_keeps_its_rule() {
         let c = [x, 5.0];
         ids.push(h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, r))], Prim::Circle { c, r }));
     }
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     assert!(h.state_mut().add_constraint(Kind::Concentric, vec![Elem::Round { v: ids[0] }, Elem::Round { v: ids[1] }]));
     h.run();
     let centre = crate::geom::as_circle(&h.state().doc.vectors[1].paths[0]).unwrap().0;
@@ -266,7 +266,7 @@ fn the_grid_button_turns_on_a_grid_with_real_contrast() {
     assert!(fine > 0.0 && (bold / fine - 5.0).abs() < 1e-9);
     assert!(fine * h.state().view2d.scale as f64 >= 16.0, "fine lines are far enough apart to see");
     let gap = |a: egui::Color32, b: egui::Color32| (a.r() as i32 - b.r() as i32).abs();
-    use crate::theme::*;
+    use crate::ui::theme::*;
     assert!(gap(GRID_FINE, SHEET) >= 15, "fine lines stand out from the sheet");
     assert!(gap(GRID_BOLD, SHEET) >= 40, "bold lines stand out more");
     assert!(gap(GRID_BOLD_DARK(), WORKSPACE()) >= 20, "and around the sheet too");
@@ -304,7 +304,7 @@ fn double_clicking_a_dimension_reopens_its_value_and_dragging_moves_its_label() 
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.state_mut().dim.edit = None;
     h.run();
@@ -361,7 +361,7 @@ fn normal_and_construction_can_be_switched_from_the_panel() {
 
 #[test]
 fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
-    use crate::constraints::{DimMode, Elem, Kind};
+    use crate::ui::constraints::{DimMode, Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -398,7 +398,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
 
 #[test]
 fn the_value_box_explains_a_refused_value_and_stays_open() {
-    use crate::constraints::{DimMode, Elem, Kind};
+    use crate::ui::constraints::{DimMode, Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -464,7 +464,7 @@ fn a_quick_click_still_trims_exactly_once() {
 
 #[test]
 fn a_sweep_that_starts_on_a_dimension_label_still_trims() {
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     let mut h = trim_setup();
     let id = h.state().doc.vectors[0].id;
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
@@ -514,7 +514,7 @@ fn the_trace_form_walks_from_nothing_to_vectors() {
             rgba[i..i + 3].copy_from_slice(&[0, 0, 0]);
         }
     }
-    h.state_mut().place_bitmap("square".into(), "square".into(), crate::bitmap::Image { w, h: size, rgba: std::sync::Arc::new(rgba) });
+    h.state_mut().place_bitmap("square".into(), "square".into(), crate::ui::bitmap::Image { w, h: size, rgba: std::sync::Arc::new(rgba) });
     h.run();
     click(&mut h, "Preview");
     assert_eq!(h.state().pictures.trace_preview.len(), 1);
@@ -902,7 +902,7 @@ fn a_shape_moved_keeps_its_place_in_the_form_and_a_reshaped_one_is_not_trusted()
 
 #[test]
 fn a_rule_on_the_shape_is_explained_when_it_wins() {
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     let (mut h, id) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 1.0 });
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: id }], DimMode::Smart), "the size is fixed by a dimension");
     h.run();
@@ -922,7 +922,7 @@ fn a_rule_on_the_shape_is_explained_when_it_wins() {
 
 #[test]
 fn a_rule_already_there_or_already_true_is_refused_with_the_reason() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let (mut h, id) = sketch_rect();
     let seg = |seg| Elem::Seg { v: id, path: 0, seg };
     // Asking for what squaring up the rectangle includes simply succeeds, once.
@@ -942,7 +942,7 @@ fn a_rule_already_there_or_already_true_is_refused_with_the_reason() {
 
 #[test]
 fn a_second_dimension_that_follows_from_the_first_is_refused() {
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     let (mut h, id) = sketch_rect();
     let seg = |seg| Elem::Seg { v: id, path: 0, seg };
     assert!(h.state_mut().make_dimension(&[seg(0)], DimMode::Smart));
@@ -954,7 +954,7 @@ fn a_second_dimension_that_follows_from_the_first_is_refused() {
 
 #[test]
 fn a_rule_that_would_crush_a_line_is_refused() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let (mut h, _) = sketch_rect();
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 8.0], [5.0, 8.5]])], Prim::Free);
     let seg = Elem::Seg { v: line, path: 0, seg: 0 };
@@ -967,7 +967,7 @@ fn a_rule_that_would_crush_a_line_is_refused() {
 
 #[test]
 fn a_dimension_keeps_a_rectangle_square_even_when_it_forgot_it_was_one() {
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -1000,7 +1000,7 @@ fn dragging_a_corner_in_the_rules_form_keeps_the_rectangle_square() {
 
 #[test]
 fn dragging_a_side_moves_it_and_a_dimension_stops_it() {
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     let (mut h, id) = sketch_rect();
     click(&mut h, "Drawing constraints");
     // The right side, by its middle.
@@ -1021,7 +1021,7 @@ fn dragging_a_side_moves_it_and_a_dimension_stops_it() {
 
 #[test]
 fn a_fixed_shape_will_not_be_dragged_and_a_circle_drags_by_centre_or_edge() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -1063,7 +1063,7 @@ fn a_click_without_moving_still_only_picks_and_leaves_no_undo_step() {
 
 #[test]
 fn badges_stay_clear_of_dimensions_and_each_other_and_can_be_chosen_and_deleted() {
-    use crate::constraints::{DimMode, Elem, Kind};
+    use crate::ui::constraints::{DimMode, Elem, Kind};
     let (mut h, id) = sketch_rect();
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 1 }], DimMode::Smart));
     h.state_mut().dim.edit = None;
@@ -1093,7 +1093,7 @@ fn badges_stay_clear_of_dimensions_and_each_other_and_can_be_chosen_and_deleted(
 
 #[test]
 fn the_form_tells_what_to_do_and_why_a_rule_was_refused() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let (mut h, id) = sketch_rect();
     click(&mut h, "Drawing constraints");
     h.get_by_label("Click things on the sheet, or drag them to see what can still move. The rules that fit stay lit.");
@@ -1472,11 +1472,11 @@ fn escape_drops_the_selection_only_from_the_select_tool() {
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
-    assert!(h.state().tool == crate::app::Tool2::Select);
+    assert!(h.state().tool == crate::ui::app::Tool2::Select);
     assert_eq!(h.state().selected, [id], "it only left the other tool");
     h.key_press(egui::Key::Escape);
     h.run();
@@ -1567,7 +1567,7 @@ fn a_turned_square_can_be_resized_by_its_handles() {
 fn a_huge_dashed_outline_draws_only_what_shows() {
     let view = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0));
     let far = [egui::pos2(-1e12, 300.0), egui::pos2(1e12, 300.0), egui::pos2(f32::NAN, 0.0), egui::pos2(10.0, 10.0)];
-    let shapes = crate::canvas::dashed_within(&far, egui::Stroke::new(1.0, egui::Color32::BLACK), 4.0, 3.0, view);
+    let shapes = crate::ui::canvas::dashed_within(&far, egui::Stroke::new(1.0, egui::Color32::BLACK), 4.0, 3.0, view);
     assert!(!shapes.is_empty() && shapes.len() < 200, "{} dashes", shapes.len());
 }
 
@@ -1622,7 +1622,7 @@ fn ctrl_shift_v_makes_a_mirrored_copy_about_the_job_centre() {
 #[test]
 fn locked_guides_stay_where_they_are() {
     let mut h = job_with_square([1.0, 1.0]);
-    h.state_mut().doc.guides.push(crate::snap::Guide::straight(true, 6.0));
+    h.state_mut().doc.guides.push(crate::ui::snap::Guide::straight(true, 6.0));
     h.run();
     let at = h.state().to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
@@ -1635,7 +1635,7 @@ fn a_whole_piece_is_aligned_once_and_keeps_its_shape() {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
     let apart = left_of(&h, hole) - left_of(&h, outline);
     h.state_mut().selected = vec![outline, hole, beside];
-    h.state_mut().align_to_last_edge(crate::edit::Edge::Left, true);
+    h.state_mut().align_to_last_edge(crate::ui::edit::Edge::Left, true);
     h.run();
     let target = left_of(&h, beside);
     assert!((left_of(&h, outline) - target).abs() < 1e-9, "the piece's own left side reaches it");
@@ -1648,7 +1648,7 @@ fn a_shape_is_aligned_alone_to_another_of_its_piece() {
     let (mut h, outline, hole, _) = sheet_with_a_piece();
     let before = box_of(&h, outline);
     h.state_mut().selected = vec![hole, outline];
-    h.state_mut().align_to_last_edge(crate::edit::Edge::Left, true);
+    h.state_mut().align_to_last_edge(crate::ui::edit::Edge::Left, true);
     h.run();
     assert_eq!(box_of(&h, outline), before, "the outline stays");
     assert!((left_of(&h, hole) - before.0[0]).abs() < 1e-9);
@@ -1803,7 +1803,7 @@ fn a_double_click_selects_the_whole_piece_and_keys_work_too() {
 #[test]
 fn pieces_are_named_and_listed_with_what_cuts_them() {
     let (mut h, outline, hole, _) = cut_piece();
-    h.state_mut().left_tab = crate::app::LeftTab::Layers;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
     h.run();
     h.get_by_label_contains("2 shapes. Toolpaths: ");
     click(&mut h, "Select Piece 1");
@@ -1823,7 +1823,7 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
     h.run();
     h.get_by_label("Select Roue avant");
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(back.piece_name(first), "Roue avant");
     click(&mut h, "Release Roue avant");
     assert_eq!(h.state().doc.pieces().len(), 1);
@@ -1836,7 +1836,7 @@ fn pieces_are_named_and_listed_with_what_cuts_them() {
 
 #[test]
 fn corners_keep_proportions_unless_alt_is_held() {
-    use crate::canvas::{keep_proportions, turned_degrees};
+    use crate::ui::canvas::{keep_proportions, turned_degrees};
     // A box 4 wide, 2 high, from its bottom left corner: the shorter way wins.
     let got = keep_proportions([4.0, 2.0], [8.0, 2.5], [0.0, 0.0]);
     assert!((got[0] - 5.0).abs() < 1e-9 && (got[1] - 2.5).abs() < 1e-9, "{got:?}");
@@ -1931,7 +1931,7 @@ fn each_kind_of_move_is_told_apart_for_drawing() {
 
 #[test]
 fn a_value_typed_while_dragging_makes_the_move_exact() {
-    use crate::canvas::Drag;
+    use crate::ui::canvas::Drag;
     let mut h = job_with_square([3.0, 3.0]);
     let id = h.state().doc.vectors[0].id;
     let first = |h: &Harness<'static, App>| h.state().doc.vectors[0].paths[0].pts[0];
@@ -1975,16 +1975,16 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     let p1 = h.state().doc.vectors[0].paths[0].pts[0];
     let expect = [centre[0] - (p0[1] - centre[1]), centre[1] + (p0[0] - centre[0])];
     assert!((p1[0] - expect[0]).abs() < 1e-9 && (p1[1] - expect[1]).abs() < 1e-9, "{p1:?} {expect:?}");
-    assert!(crate::canvas::typed_numbers("1,2,3").is_none() && crate::canvas::typed_numbers("-1.5").is_some());
+    assert!(crate::ui::canvas::typed_numbers("1,2,3").is_none() && crate::ui::canvas::typed_numbers("-1.5").is_some());
 }
 
 #[test]
 fn a_value_typed_while_dragging_a_point_places_it() {
-    use crate::canvas::Drag;
+    use crate::ui::canvas::Drag;
     let mut h = job_with_square([3.0, 3.0]);
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     let point = |h: &Harness<'static, App>| h.state().doc.vectors[0].paths[0].pts[0];
     let start = point(&h);
@@ -2026,14 +2026,14 @@ fn single_line_text_is_engraved_along_its_lines() {
     // Saved and read back, the text keeps its font.
     let text = serde_json::to_string(&h.state().doc).unwrap();
     assert!(text.contains("Single Line Sans"));
-    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     assert!(back.vectors.iter().any(|v| matches!(&v.prim, Prim::Text { style, .. } if style.font == "Single Line Sans")));
 }
 
 #[test]
 fn a_text_is_fitted_into_the_selected_shape() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().start_draw(crate::app::DrawKind::Text);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
     h.run();
     assert!(h.query_by_label("Fit to Selected Shape").is_some());
     h.get_by_label("Fit to Selected Shape").click();
@@ -2133,7 +2133,7 @@ fn the_selection_card_shows_what_is_selected() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().persona = crate::app::Persona::Design;
+    h.state_mut().persona = crate::ui::app::Persona::Design;
     h.run();
     assert!(h.query_by_label_contains("Selected shape").is_none(), "nothing selected, no card");
     let id = h
@@ -2143,7 +2143,7 @@ fn the_selection_card_shows_what_is_selected() {
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label_contains("Selected shape");
-    h.state_mut().set_persona(crate::app::Persona::Machining);
+    h.state_mut().set_persona(crate::ui::app::Persona::Machining);
     h.run();
     assert!(h.query_by_label_contains("Selected shape").is_none(), "not in Machining");
 }
@@ -2225,7 +2225,7 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(vec![[4.0, 4.0], [6.0, 4.0], [5.0, 6.0]])], Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
-    h.state_mut().start_draw(crate::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         (f.c, f.w, f.h, f.corner) = ([10.0, 10.0], 2.0, 1.0, 0.0);
     }
@@ -2251,10 +2251,10 @@ fn a_shape_is_placed_by_a_corner_from_the_selection_and_enter_draws_it() {
 /// The middles of the sides can hold a shape too: Set Size grows from the middle of the left side.
 #[test]
 fn the_middles_of_the_sides_are_anchors_too() {
-    assert_eq!(crate::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Left), [0.0, 1.0]);
-    assert_eq!(crate::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Top), [2.0, 2.0]);
-    assert_eq!(crate::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Right), [4.0, 1.0]);
-    assert_eq!(crate::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Bottom), [2.0, 0.0]);
+    assert_eq!(crate::ui::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Left), [0.0, 1.0]);
+    assert_eq!(crate::ui::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Top), [2.0, 2.0]);
+    assert_eq!(crate::ui::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Right), [4.0, 1.0]);
+    assert_eq!(crate::ui::edit::anchor_point([0.0, 0.0], [4.0, 2.0], Datum::Bottom), [2.0, 0.0]);
     let mut h = job_with_square([5.0, 5.0]);
     click(&mut h, "Move");
     h.get_by_label("Anchor Left").click();
@@ -2273,7 +2273,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     click(&mut h, "OK");
     h.state_mut().view2d.snap = false;
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().tool = crate::app::Tool2::Measure;
+    h.state_mut().tool = crate::ui::app::Tool2::Measure;
     h.run();
     let (a, b) = (h.state().to_screen([1.0, 1.0]), h.state().to_screen([4.0, 5.0]));
     drag(&mut h, a, b);
@@ -2288,7 +2288,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     click_at(&mut h, at);
     let piece = h.state().inspected_piece().expect("a piece clicked");
     assert_eq!(h.state().measure.inspected.as_ref().unwrap().vector, id);
-    assert_eq!(piece.kind, crate::measure::PieceKind::Line);
+    assert_eq!(piece.kind, crate::ui::measure::PieceKind::Line);
     assert!((piece.length - 4.0).abs() < 1e-9, "{}", piece.length);
 }
 
@@ -2301,7 +2301,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
-    h.state_mut().tool = crate::app::Tool2::Measure;
+    h.state_mut().tool = crate::ui::app::Tool2::Measure;
     h.run();
     // Two pixels off the corner at (3, 4).
     let near = h.state().to_screen([3.0, 4.0]) + egui::vec2(2.0, -2.0);
@@ -2320,7 +2320,7 @@ fn the_measure_takes_two_clicks() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().view2d.snap = false;
-    h.state_mut().tool = crate::app::Tool2::Measure;
+    h.state_mut().tool = crate::ui::app::Tool2::Measure;
     h.run();
     let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
     let a = at(&h, [1.0, 1.0]);
@@ -2344,7 +2344,7 @@ fn the_measure_takes_two_clicks() {
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(!h.state().measure.pending && h.state().measure.line.is_none());
-    assert_eq!(h.state().tool, crate::app::Tool2::Measure);
+    assert_eq!(h.state().tool, crate::ui::app::Tool2::Measure);
 }
 
 /// The person's report: a circle given as a diameter stays so for the next circle; a click
@@ -2355,17 +2355,17 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.job.units = crate::app::Units::Mm;
+    h.state_mut().doc.job.units = crate::ui::app::Units::Mm;
     (h.state_mut().doc.job.width, h.state_mut().doc.job.height) = (200.0, 200.0);
     h.state_mut().view2d.auto_fit = true;
     h.state_mut().view2d.rect = egui::Rect::NOTHING;
     h.state_mut().view2d.snap = false;
-    h.state_mut().start_draw(crate::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
     h.run();
     h.get_by_label("Diameter").click();
     h.run();
     h.state_mut().left = LeftForm::None;
-    h.state_mut().start_draw(crate::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
     h.run();
     let LeftForm::Draw(f) = &h.state().left else { panic!("the circle form") };
     assert!(f.use_dia, "the diameter is still chosen");
@@ -2399,20 +2399,20 @@ fn each_shapes_form_keeps_its_last_sizes_and_choices() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         (f.w, f.h, f.corner, f.anchor) = (30.0, 12.0, 2.0, Datum::BottomLeft);
     }
     h.run();
     h.state_mut().left = LeftForm::None;
-    h.state_mut().start_draw(crate::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
     h.run();
-    h.state_mut().start_draw(crate::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
     h.run();
     let LeftForm::Draw(f) = &h.state().left else { panic!("the rectangle form") };
     assert_eq!((f.w, f.h, f.corner, f.anchor), (30.0, 12.0, 2.0, Datum::BottomLeft));
     // The circle's own settings are its own.
-    let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::app::DrawKind::Circle).unwrap();
+    let circle = h.state().draw_memory.iter().find(|m| m.kind == crate::ui::app::DrawKind::Circle).unwrap();
     assert_eq!(circle.anchor, Datum::Centre);
 }
 
@@ -2423,7 +2423,7 @@ fn sums_are_worked_out_in_whole_number_boxes_too() {
     assert_eq!(crate::ui::whole_number("12"), Some(12));
     assert_eq!(crate::ui::whole_number("10/4"), Some(3), "2.5 rounds up");
     assert_eq!(crate::ui::typed_value("8*3"), Some(24.0));
-    assert_eq!(crate::canvas::typed_numbers("8*3, 2+1"), Some(vec![24.0, 3.0]));
+    assert_eq!(crate::ui::canvas::typed_numbers("8*3, 2+1"), Some(vec![24.0, 3.0]));
 }
 
 /// The line form: an angle typed while the length is still 0 is kept when the length is typed,
@@ -2434,7 +2434,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::app::DrawKind::Polyline);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Polyline);
     if let LeftForm::Draw(f) = &mut h.state_mut().left {
         f.points = vec![[1.0, 1.0]];
     }
@@ -2473,7 +2473,7 @@ fn a_line_keeps_its_typed_angle_enter_adds_the_point_and_angles_catch() {
 #[test]
 fn an_offset_says_it_is_working_before_it_runs() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().start_xform(crate::app::Xform::Offset);
+    h.state_mut().start_xform(crate::ui::app::Xform::Offset);
     h.run();
     let before = h.state().doc.vectors.len();
     h.get_by_label("Apply").click();
@@ -2508,9 +2508,9 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     assert_eq!(right_ends(&h)[1], 9.0, "nothing taken by hovering");
     // A square's corner for the fillet.
     let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
-    h.state_mut().start_xform(crate::app::Xform::Fillet);
+    h.state_mut().start_xform(crate::ui::app::Xform::Fillet);
     h.run();
-    let (corner, arc) = h.state().fillet_preview([13.1, 13.05], 0.3, 0.5, crate::edit::FilletKind::Normal).expect("a corner");
+    let (corner, arc) = h.state().fillet_preview([13.1, 13.05], 0.3, 0.5, crate::ui::edit::FilletKind::Normal).expect("a corner");
     assert_eq!(corner, [13.0, 13.0]);
     assert!(arc.is_some_and(|a| a.len() > 3));
     h.hover_at(h.state().to_screen([13.1, 13.05]));
@@ -2554,7 +2554,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     h.state_mut().view2d.snap = false;
-    h.state_mut().tool = crate::app::Tool2::Pencil;
+    h.state_mut().tool = crate::ui::app::Tool2::Pencil;
     h.run();
     let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
         let screen: Vec<Pos2> = pts.iter().map(|p| h.state().to_screen(*p)).collect();
@@ -2609,7 +2609,7 @@ fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
     let prim = Prim::Bezier { anchors, closed: false };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     let curve = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
         Prim::Bezier { anchors, .. } => anchors.clone(),
@@ -2655,7 +2655,7 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     let prim = Prim::Bezier { anchors, closed: false };
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     let kinds = |h: &Harness<'static, App>| match &h.state().doc.vectors[0].prim {
         Prim::Bezier { anchors, .. } => anchors.iter().map(|a| a.kind()).collect::<Vec<_>>(),
@@ -2700,13 +2700,13 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     assert_eq!(kinds(&h)[1], Kind::Smooth);
     // Close leaves the node tool.
     click(&mut h, "Close");
-    assert_eq!(h.state().tool, crate::app::Tool2::Select);
+    assert_eq!(h.state().tool, crate::ui::app::Tool2::Select);
     assert!(h.state().picked_nodes.is_empty());
     // And the pencil's own Close.
-    h.state_mut().tool = crate::app::Tool2::Pencil;
+    h.state_mut().tool = crate::ui::app::Tool2::Pencil;
     h.run();
     click(&mut h, "Close");
-    assert_eq!(h.state().tool, crate::app::Tool2::Select);
+    assert_eq!(h.state().tool, crate::ui::app::Tool2::Select);
 }
 
 /// The person's requests about guides: they catch on shapes while dragged, have a window with
@@ -2723,8 +2723,8 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let px = 1.0 / h.state().view2d.scale as f64;
     let corner = [cx - w / 8.0, cy - ht / 8.0];
     // Dragged, a guide catches on the shape's corner as it goes near it.
-    h.state_mut().doc.guides.push(crate::snap::Guide::straight(true, w * 0.1));
-    h.state_mut().view2d.drag = crate::canvas::Drag::Guide(0);
+    h.state_mut().doc.guides.push(crate::ui::snap::Guide::straight(true, w * 0.1));
+    h.state_mut().view2d.drag = crate::ui::canvas::Drag::Guide(0);
     let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
     let view = h.state().view2d.rect;
     h.state_mut().drag_guide(0, Some(near), true, view);
@@ -2753,11 +2753,11 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     let reach = 60.0 * px;
     let along = [corner[0] + reach * 30f64.to_radians().cos(), ht * 0.2 + reach * 30f64.to_radians().sin()];
     let hit = h.state().smart_snap([along[0] + 1.5 * px, along[1] - 2.0 * px]).expect("caught by the guide");
-    assert_eq!(hit.kind, crate::snap::SnapKind::Guide);
+    assert_eq!(hit.kind, crate::ui::snap::SnapKind::Guide);
     assert!(g.distance(hit.at) < 1e-9);
     // Back to upright: a plain guide again, at the same X.
     h.state_mut().doc.guides[0].set_angle(90.0);
-    let mut plain = crate::snap::Guide::straight(true, corner[0]);
+    let mut plain = crate::ui::snap::Guide::straight(true, corner[0]);
     plain.pivot = ht * 0.2;
     assert_eq!(h.state().doc.guides[0], plain);
     // Delete from the window's own button; it can be undone.
@@ -2771,8 +2771,8 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     assert_eq!(h.state().doc.guides.len(), 1);
     assert_eq!(h.state().guide_form, Some(0));
     // An old file's guide (no angle) is still a plain one.
-    let old: crate::snap::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
-    assert_eq!(old, crate::snap::Guide::straight(false, 3.5));
+    let old: crate::ui::snap::Guide = serde_json::from_str(r#"{"vertical":false,"at":3.5}"#).unwrap();
+    assert_eq!(old, crate::ui::snap::Guide::straight(false, 3.5));
 }
 
 /// The person's requests: a right click leaves a shape's form; a dimension typed with a variable
@@ -2782,7 +2782,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::app::DrawKind::Circle);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Circle);
     h.run();
     assert!(matches!(h.state().left, LeftForm::Draw(_)));
     let at = h.state().view_rect.center();
@@ -2805,7 +2805,7 @@ fn right_click_leaves_a_shape_form_and_dimensions_name_their_variable() {
     // A dimension typed as {len}*2 says so on the drawing.
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{len}*2".into();
@@ -2863,7 +2863,7 @@ fn dimension_box_rules_and_sheet_lines() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
-    use crate::constraints::{DimMode, Elem, Kind};
+    use crate::ui::constraints::{DimMode, Elem, Kind};
     // Escape takes away a dimension just made.
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
@@ -2888,7 +2888,7 @@ fn dimension_box_rules_and_sheet_lines() {
     assert_eq!(side, Some(2.0));
     assert!((h.state().doc.constraints[0].value - 4.0).abs() < 1e-9);
     // The angle rule, from the menu.
-    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     click(&mut h, "Rules");
     click(&mut h, Kind::Angle.name());
@@ -2907,7 +2907,7 @@ fn dimension_box_rules_and_sheet_lines() {
     // Two sheets: the toolpath list has a line for each, named after it.
     h.state_mut().add_sheet();
     h.state_mut().rename_sheet(1, "Walnut");
-    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
@@ -2923,7 +2923,7 @@ fn dimension_box_rules_and_sheet_lines() {
 /// radius set, it's rounded that way instead; and that works later on too (saved, moved).
 #[test]
 fn a_rounded_corner_is_put_back_or_changed_by_clicking_it_again() {
-    use crate::edit::FilletKind;
+    use crate::ui::edit::FilletKind;
     let mut h = job_with_square([5.0, 5.0]);
     let sq = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([15.0, 15.0], 4.0, 4.0, 0.0))], Prim::Free);
     let pts = |h: &Harness<'static, App>| h.state().doc.vectors.iter().find(|v| v.id == sq).unwrap().paths[0].pts.clone();
@@ -3003,7 +3003,7 @@ fn points_are_added_and_taken_away_on_a_curve() {
     h.state_mut().view2d.snap = false;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The square (a plain shape) made a curve with a corner at each of its four points.
     click(&mut h, "Make it a curve with points");
@@ -3042,7 +3042,7 @@ fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     h.state_mut().view2d.snap = false;
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     click(&mut h, "Make it a curve with points");
     let anchors = |h: &Harness<'static, App>, id: u64| match &h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
@@ -3089,7 +3089,7 @@ fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
 /// measures and relations are apart, the line colours are explained, and the angle rule is a tile.
 #[test]
 fn the_rules_list_says_what_each_rule_ties() {
-    use crate::constraints::{DimMode, Elem, Kind};
+    use crate::ui::constraints::{DimMode, Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -3123,7 +3123,7 @@ fn the_rules_list_says_what_each_rule_ties() {
 #[test]
 fn the_selection_card_stays_beside_the_rules_window() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().persona = crate::app::Persona::Design;
+    h.state_mut().persona = crate::ui::app::Persona::Design;
     h.state_mut().rules.open = true;
     h.run();
     h.run();
@@ -3136,7 +3136,7 @@ fn the_selection_card_stays_beside_the_rules_window() {
 /// the two lines, whichever way they were drawn.
 #[test]
 fn an_angle_arc_sits_between_its_lines() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -3165,7 +3165,7 @@ fn an_angle_arc_sits_between_its_lines() {
 /// a value typed there turns the lines to it, whichever way they were drawn.
 #[test]
 fn an_angle_shows_and_takes_the_angle_seen() {
-    use crate::constraints::{Elem, Kind};
+    use crate::ui::constraints::{Elem, Kind};
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -3225,12 +3225,12 @@ fn time_a_frame_with_a_big_drawing() {
         return;
     }
     h.state_mut().selected.clear();
-    h.state_mut().start_draw(crate::app::DrawKind::Polyline);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Polyline);
     time(&mut h, "drawing a line");
     h.state_mut().left = LeftForm::None;
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     time(&mut h, "node tool");
-    h.state_mut().tool = crate::app::Tool2::Select;
+    h.state_mut().tool = crate::ui::app::Tool2::Select;
     h.state_mut().view2d.auto_fit = false;
     h.state_mut().view2d.scale *= 8.0;
     time(&mut h, "zoomed in");
@@ -3286,7 +3286,7 @@ fn dragging_inside_a_rectangles_corner_rounds_it() {
 fn an_open_rectangle_form_follows_its_corners_being_dragged() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
     let shape = h.state().doc.vectors[0].clone();
-    let mut form = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    let mut form = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
     assert!(form.load_shape(&shape));
     form.editing = Some(id);
     form.formulas.insert("corner".into(), "1/4".into());
@@ -3305,7 +3305,7 @@ fn an_open_rectangle_form_follows_its_corners_being_dragged() {
 #[test]
 fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
     let (mut h, id) = job_with_shape(Prim::Rect { c: [5.0, 5.0], w: 6.0, h: 4.0, corner: 0.0 });
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The right side of the rectangle, one unit to the right: the two others stretch with it.
     let (from, to) = (h.state().to_screen([8.0, 5.5]), h.state().to_screen([9.0, 5.5]));
@@ -3346,7 +3346,7 @@ fn two_ends_picked_join_into_one_line() {
     }
     let ids: Vec<u64> = h.state().doc.vectors.iter().map(|v| v.id).collect();
     h.state_mut().selected = vec![ids[0]];
-    h.state_mut().tool = crate::app::Tool2::Nodes;
+    h.state_mut().tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The right end of the first, then (Shift) the other line and its right end.
     let at = h.state().to_screen([6.0, 2.0]);
@@ -3379,18 +3379,18 @@ fn a_shape_form_leads_straight_to_its_points() {
     let (mut h, id) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
     click(&mut h, "Draw circle");
     click(&mut h, "Edit its points");
-    assert!(h.state().tool == crate::app::Tool2::Nodes && matches!(h.state().left, LeftForm::None));
+    assert!(h.state().tool == crate::ui::app::Tool2::Nodes && matches!(h.state().left, LeftForm::None));
     assert_eq!(h.state().selected, [id]);
     let Prim::Bezier { anchors, closed: true } = &h.state().doc.vectors[0].prim else { panic!("a curve with points") };
     assert!(anchors.len() <= 8, "{} points", anchors.len());
     // The N key does the same from the form.
     click(&mut h, "Undo");
-    h.state_mut().tool = crate::app::Tool2::Select;
+    h.state_mut().tool = crate::ui::app::Tool2::Select;
     h.run();
     click(&mut h, "Draw circle");
     h.key_press(egui::Key::N);
     h.run();
-    assert!(matches!(h.state().doc.vectors[0].prim, Prim::Bezier { .. }) && h.state().tool == crate::app::Tool2::Nodes);
+    assert!(matches!(h.state().doc.vectors[0].prim, Prim::Bezier { .. }) && h.state().tool == crate::ui::app::Tool2::Nodes);
 }
 
 #[test]
@@ -3420,10 +3420,10 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
 
 #[test]
 fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
-    use crate::dimhandle::Grip;
+    use crate::ui::dimhandle::Grip;
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
-    let f = crate::app::XformForm::new(crate::app::Xform::Dimension, &h.state().doc.job);
-    h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::edit::DimKind::Length, &f);
+    let f = crate::ui::app::XformForm::new(crate::ui::app::Xform::Dimension, &h.state().doc.job);
+    h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::ui::edit::DimKind::Length, &f);
     h.run();
     let grip = |h: &Harness<'static, App>, g: Grip| h.state().dimension_handles().into_iter().find(|(k, _)| *k == g).unwrap().1;
     let line = |h: &Harness<'static, App>| h.state().doc.vectors[1].paths[2].pts.clone();
@@ -3523,7 +3523,7 @@ fn a_picture_is_moved_sized_and_turned_by_its_handles() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::bitmap::Image { w: 20, h: 10, rgba: std::sync::Arc::new(vec![120; 800]) };
+    let img = crate::ui::bitmap::Image { w: 20, h: 10, rgba: std::sync::Arc::new(vec![120; 800]) };
     h.state_mut().place_bitmap("photo".into(), "photo".into(), img);
     h.state_mut().doc.bitmaps[0].width = 4.0;
     h.state_mut().doc.bitmaps[0].at = [3.0, 4.0];
@@ -3581,7 +3581,7 @@ fn a_turned_shape_keeps_its_own_box() {
 
     // The size form gives the rectangle's own width, and mirrors within the box.
     let a = h.state_mut();
-    let mut f = crate::app::XformForm::new(Xform::Scale, &a.doc.job);
+    let mut f = crate::ui::app::XformForm::new(Xform::Scale, &a.doc.job);
     (f.sx, f.sy, f.keep_ratio) = (50.0, 100.0, false);
     a.left = LeftForm::Xform(f);
     a.apply_xform();
@@ -3591,7 +3591,7 @@ fn a_turned_shape_keeps_its_own_box() {
     h.state_mut().mirror_in_box(b, true, None, false);
     assert_eq!(size(&h), half);
     // It's kept in the project, and can be set straight.
-    let again = crate::app::Doc::from_text(&h.state().doc.to_text().unwrap()).unwrap();
+    let again = crate::ui::app::Doc::from_text(&h.state().doc.to_text().unwrap()).unwrap();
     assert!((again.vectors[0].turn - 30.0).abs() < 1e-6);
     h.state_mut().straighten_box();
     assert_eq!(size(&h).0, 0.0);
@@ -3610,7 +3610,7 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
         click(&mut h, "Start a new project");
         click(&mut h, "OK");
         h.state_mut().view2d.snap = false;
-        h.state_mut().tool = crate::app::Tool2::Pencil;
+        h.state_mut().tool = crate::ui::app::Tool2::Pencil;
         (h.state_mut().pencil.fidelity, h.state_mut().pencil.string_px) = (0.5, string);
         h.run();
         let shaky: Vec<Pos2> =
@@ -3638,7 +3638,7 @@ fn a_wrong_word_is_put_right() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().start_draw(crate::app::DrawKind::Text);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Text);
     let set = |h: &mut Harness<'static, App>, text: &str| {
         if let LeftForm::Draw(f) = &mut h.state_mut().left {
             f.text = text.into();

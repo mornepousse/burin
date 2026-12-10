@@ -1,11 +1,11 @@
 //! The cards of the toolpath operation form that belong to one kind of operation (drill, engrave, photo, thread, texture, moulding, model...).
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Boundary, Op, OpKind, ProfilePass};
-use crate::icons::Icon;
 use crate::model3d::relief::ToolKind;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, card, count_box, labelled, labelled_formula};
 use egui::{RichText, Ui};
 
@@ -134,7 +134,7 @@ impl App {
         );
         if place.clicked() {
             if let Some(path) =
-                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
+                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES).pick_file()
             {
                 match self.import_bitmap(&path) {
                     Ok(()) => {

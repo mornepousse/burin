@@ -1,10 +1,10 @@
 //! The clipart tab: the folder browser and the tiles that put a picture on the job.
 
-use crate::app::*;
 use crate::geom::{self};
-use crate::icons::Icon;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, icon_button, label_widget, wide};
 use egui::{vec2, Sense, Stroke, StrokeKind, Ui};
 
@@ -37,12 +37,12 @@ impl App {
                 let mut files: Vec<_> = entries
                     .flatten()
                     .map(|e| e.path())
-                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::modeltools::CLIP3D_EXTENSION)))
+                    .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case(crate::ui::modeltools::CLIP3D_EXTENSION)))
                     .collect();
                 files.sort();
                 for f in files {
                     if let Some(c) =
-                        crate::platform::read(&f).ok().and_then(|b| crate::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok())
+                        crate::platform::read(&f).ok().and_then(|b| crate::ui::modeltools::read_clip3d(&String::from_utf8_lossy(&b)).ok())
                     {
                         self.clipart.models.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), c));
                     }

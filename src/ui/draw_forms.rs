@@ -1,9 +1,9 @@
 //! The left panel's drawing forms: choosing a form, the shape forms and their size and place fields.
 
-use crate::app::*;
 use crate::geom;
-use crate::icons::{self, Icon};
-use crate::theme::{ACCENT, MUTED, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{ACCENT, MUTED, TEXT};
 use crate::ui::*;
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -74,10 +74,10 @@ impl App {
     pub(crate) fn enter_applies(&self, ui: &Ui) -> bool {
         if matches!(
             self.view2d.drag,
-            crate::canvas::Drag::Move { .. }
-                | crate::canvas::Drag::Rotate { .. }
-                | crate::canvas::Drag::Scale { .. }
-                | crate::canvas::Drag::Node { .. }
+            crate::ui::canvas::Drag::Move { .. }
+                | crate::ui::canvas::Drag::Rotate { .. }
+                | crate::ui::canvas::Drag::Scale { .. }
+                | crate::ui::canvas::Drag::Node { .. }
         ) {
             return false;
         }
@@ -151,14 +151,14 @@ impl App {
         // the other selected shapes. The shape is still kept by its middle.
         let reach = f.prim().and_then(|p| geom::bbox(&p.paths()));
         let others = geom::bbox(self.chosen_vectors().filter(|v| Some(v.id) != f.editing).flat_map(|v| v.paths.iter()));
-        let base = others.or(f.reference).map(|(lo, hi)| crate::edit::anchor_point(lo, hi, f.anchor));
+        let base = others.or(f.reference).map(|(lo, hi)| crate::ui::edit::anchor_point(lo, hi, f.anchor));
         if base.is_none() {
             f.relative = false;
         }
         ui.horizontal(|ui| {
             icon_caps(ui, Icon::Move, crate::i18n::tr("Placed by"));
             ui.add_space(12.0);
-            crate::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
+            crate::ui::panels::anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Placed by"));
         });
         let choices =
             [(Some(Pic::MoveTo), crate::i18n::tr("From the job's zero")), (Some(Pic::MoveBy), crate::i18n::tr("From the selection"))];
@@ -169,7 +169,7 @@ impl App {
             }
         }
         let off = reach.map_or([0.0, 0.0], |(lo, hi)| {
-            let a = crate::edit::anchor_point(lo, hi, f.anchor);
+            let a = crate::ui::edit::anchor_point(lo, hi, f.anchor);
             [a[0] - f.c[0], a[1] - f.c[1]]
         });
         let from = if f.relative { base.unwrap_or([0.0, 0.0]) } else { zero };
@@ -239,7 +239,7 @@ impl App {
     fn text_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
         self.check_spelling(ui, &mut f.text);
-        crate::fontpick::style_picker(ui, &mut f.text_style);
+        crate::ui::fontpick::style_picker(ui, &mut f.text_style);
         labelled_formula(ui, crate::i18n::tr("Height"), 54.0, &mut f.text_height, slot(&mut f.formulas, "text_height"), 54.0, unit);
         // Filling a shape: the selected shapes that aren't this text.
         let target = geom::bbox(

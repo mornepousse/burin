@@ -1,10 +1,10 @@
 //! The transform forms that make copies (block, circular, along a path) and the nesting form.
 
-use crate::app::*;
 use crate::cam::toolpath::{self};
-use crate::icons::Icon;
-use crate::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
+use crate::ui::theme;
 use crate::ui::{card, count_box, labelled};
 use egui::{vec2, RichText, Sense, Ui};
 
@@ -156,7 +156,7 @@ impl App {
 
     /// Which sheet nesting fills.
     fn nest_where(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        use crate::nesting::OnSheet;
+        use crate::ui::nesting::OnSheet;
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
@@ -293,7 +293,7 @@ impl App {
             }
             // None of these goes below 0.
             for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
-                *v = crate::nesting::nest_value(*v);
+                *v = crate::ui::nesting::nest_value(*v);
             }
         });
     }

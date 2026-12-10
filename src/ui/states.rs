@@ -6,6 +6,7 @@
 //! can't be set up should stop there and say so, rather than give a picture of something else.
 
 use super::*;
+use crate::{cam, export, fonts, formula, geom, model3d};
 use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
@@ -785,7 +786,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.load_sample();
             app.selected_comp = Some(0);
             app.refresh_model();
-            app.left_tab = crate::app::LeftTab::Modeling;
+            app.left_tab = crate::ui::app::LeftTab::Modeling;
             app.open_replace_below();
         }
         "modeltrim" => {

@@ -1,14 +1,14 @@
 //! The form of a 3D shape, and the handles that change it in the 3D view.
 
-use crate::app::{App, LeftForm, LeftTab, ShapeForm};
 use crate::i18n::tr;
-use crate::icons::{self, Icon};
 use crate::model3d::relief::{Combine, Component, Profile};
 use crate::model3d::shaping::{Curve, Fade, Tilt};
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::{App, LeftForm, LeftTab, ShapeForm};
+use crate::ui::icons::{self, Icon};
+use crate::ui::panels::note;
+use crate::ui::theme;
+use crate::ui::view3d::Projection;
 use crate::ui::{bold_sized, card, explain, icon_caps, labelled, pictured_pills, worded_button, Pic};
-use crate::view3d::Projection;
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 /// How far above the top of a shape its height's handle is, in points.

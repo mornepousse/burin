@@ -1,10 +1,10 @@
 //! The pictures on the drawing: choosing one with a click, moving, sizing and turning it by its handles.
 
-use crate::app::{App, LeftForm, Tool2};
-use crate::bitmap::BitmapRef;
 use crate::geom::{inside_even_odd, Path, P};
 use crate::i18n::tr;
-use crate::theme;
+use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::bitmap::BitmapRef;
+use crate::ui::theme;
 use egui::{vec2, Color32, Pos2, Shape, Stroke, Vec2};
 use std::sync::Arc;
 
@@ -159,7 +159,7 @@ impl App {
                 self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.doc.job.unit()));
             }
             Part::Turn => {
-                let by = crate::canvas::turned_degrees(middle, held.from, now, alt);
+                let by = crate::ui::canvas::turned_degrees(middle, held.from, now, alt);
                 // From -180 to 180, to a tenth.
                 let angle = (b.angle + by + 180.0).rem_euclid(360.0) - 180.0;
                 b.angle = (angle * 10.0).round() / 10.0;

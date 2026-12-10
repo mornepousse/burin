@@ -1,9 +1,9 @@
 //! Pictures behind the drawing, and turning them into vectors.
 
-use crate::app::*;
 use crate::geom::{signed_area, Field, Path, P};
-use crate::icons::Icon;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
 use crate::ui::{bold, card, labelled, labelled_from, title_card, wide};
 use egui::{vec2, Color32, Rect, RichText, Sense, Ui};
 use serde::{Deserialize, Serialize};
@@ -330,14 +330,14 @@ fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
 
 /// The pictures placed on the job: their pixels, and the one being traced.
 pub struct PicturesState {
-    pub pixels: std::collections::HashMap<String, crate::bitmap::Image>,
+    pub pixels: std::collections::HashMap<String, crate::ui::bitmap::Image>,
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     pub missing: std::collections::HashSet<String>,
     /// A picture being chosen in the web version goes on the drawing.
     pub placing: bool,
     /// The picture chosen on the drawing, and what's being dragged of it.
     pub chosen: Option<usize>,
-    pub held: Option<crate::pictures::Held>,
+    pub held: Option<crate::ui::pictures::Held>,
     pub active: usize,
     pub trace_preview: Arc<Vec<Path>>,
 }
@@ -421,7 +421,7 @@ impl App {
                     // Beside the drawing or in a folder there, nowhere else.
                     let file = FilePath::new(file);
                     let beside = file.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
-                        && crate::importing::PICTURES.contains(&crate::importing::ending(file).as_str());
+                        && crate::ui::importing::PICTURES.contains(&crate::ui::importing::ending(file).as_str());
                     svg.parent().filter(|_| beside).and_then(|folder| crate::platform::read(folder.join(file)).ok())
                 }
             };
@@ -576,8 +576,9 @@ impl App {
             }
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
-                    if let Some(path) =
-                        crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
+                    if let Some(path) = crate::platform::FileDialog::new()
+                        .add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES)
+                        .pick_file()
                     {
                         if let Err(e) = self.import_bitmap(&path) {
                             self.message = Some(e);
@@ -984,7 +985,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("ball.png");
-        crate::states::invented_picture().save(&file).unwrap();
+        crate::ui::states::invented_picture().save(&file).unwrap();
         let mut a = App::default();
         a.new_file();
         a.confirm_job();
@@ -1031,9 +1032,10 @@ mod tests {
         a.confirm_job();
         let (w, h) = (a.doc.job.width, a.doc.job.height);
         let dome = |a: &mut App, at: f64| {
-            let id = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::app::Prim::Free);
+            let id =
+                a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::ui::app::Prim::Free);
             a.selected = vec![id];
-            a.add_component(crate::app::ShapeForm {
+            a.add_component(crate::ui::app::ShapeForm {
                 profile: crate::model3d::relief::Profile::Round,
                 height: 0.3,
                 base: 0.0,

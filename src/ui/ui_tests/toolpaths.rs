@@ -145,7 +145,7 @@ fn a_zero_away_from_the_corners_is_kept_exactly() {
 #[test]
 fn a_change_of_units_carries_the_kept_moves_along() {
     let mut a = opened_with_toolpath("tp-units");
-    a.doc.set_units(crate::app::Units::Inches);
+    a.doc.set_units(crate::ui::app::Units::Inches);
     let t = &a.doc.toolpaths[0];
     assert!((t.moves[1].p[0] - 10.0 / 25.4).abs() < 1e-9);
     assert_eq!(t.kept_moves.as_ref().unwrap()[1], t.moves[1]);
@@ -500,7 +500,7 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
         LeftForm::Xform(f) => f.anchor,
         _ => panic!(),
     };
-    assert_eq!(h.state().doc.job.origin(), crate::edit::anchor_point(lo, hi, anchor));
+    assert_eq!(h.state().doc.job.origin(), crate::ui::edit::anchor_point(lo, hi, anchor));
     assert!(!h.state().undo.is_empty());
     click(&mut h, "Back to Corner");
     assert_eq!(h.state().doc.job.origin(), [0.0, 0.0]);
@@ -606,7 +606,7 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
 
 #[test]
 fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
-    use crate::recalc::{Finish, Message};
+    use crate::ui::recalc::{Finish, Message};
     let (mut h, _) = profile_of_square();
     let op = h.state().doc.toolpaths[0].op.clone();
     let x = square_left(&h);
@@ -651,7 +651,7 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
 
 #[test]
 fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
-    use crate::recalc::Finish;
+    use crate::ui::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     let send = hold_recalc(
@@ -666,7 +666,7 @@ fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
     assert!(h.state().recalc.is_none());
     assert!(std::sync::Arc::ptr_eq(&before, &h.state().doc.toolpaths[0].moves));
     assert!(h.state().status.contains("Stopped"), "{}", h.state().status);
-    assert!(send.send(crate::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
+    assert!(send.send(crate::ui::recalc::Message::Starting(String::new())).is_err(), "the work is told to stop");
     // A box names the toolpaths left unrecalculated.
     let told = h.state().message.clone().unwrap_or_default();
     assert!(told.contains("cancelled") && told.contains("Contour 1") && told.contains("Trous"), "{told}");
@@ -682,7 +682,7 @@ fn recalculating_with_no_toolpaths_says_so() {
 
 #[test]
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
-    use crate::recalc::Finish;
+    use crate::ui::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     h.state_mut().selected_tp = Some(0);
@@ -851,7 +851,7 @@ fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothin
     assert!(crate::cam::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
     assert!(!h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
     // Looked over, it says the material held it back.
-    let found = crate::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
+    let found = crate::ui::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
     assert!(found.iter().any(|f| f.text.contains("not thick enough")), "{found:?}");
 }
 
@@ -944,7 +944,7 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
     // A project saved before there was such a thing opens with none.
     let text = serde_json::to_string(&h.state().doc).unwrap().replace("\"spoil_board\":3.175,", "");
     assert!(!text.contains("spoil_board"));
-    let old: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let old: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(old.job.spoil_board, 0.0);
 }
 
@@ -980,14 +980,14 @@ fn changing_where_a_toolpath_starts_moves_its_first_cut() {
 #[test]
 fn a_tab_is_as_long_in_the_carve_as_was_asked() {
     let mut app = App::default();
-    crate::states::tab_demo(&mut app, 6.0);
+    crate::ui::states::tab_demo(&mut app, 6.0);
     let (long, count) = tabs_in_the_carve(&app);
     println!("with the fix: {count} tabs, each {long:.2} mm");
     assert_eq!(count, 4);
     assert!((long - 6.0).abs() < 0.6, "{long}");
     // The tool stopping only the tab's length apart, as it did before.
     let mut before = App::default();
-    crate::states::tab_demo(&mut before, 0.001);
+    crate::ui::states::tab_demo(&mut before, 0.001);
     let (long, count) = tabs_in_the_carve(&before);
     println!("before the fix: {count} tabs, each {long:.2} mm");
     assert!(long < 0.6, "{long}");
@@ -1082,7 +1082,7 @@ fn the_toolpaths_of_one_piece_can_be_recalculated_from_the_list() {
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
-    h.state_mut().left_tab = crate::app::LeftTab::Layers;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
     h.state_mut().selected = vec![beside];
     h.state_mut().translate_selected(0.5, 0.0);
     h.state_mut().selected = vec![hole];
@@ -1474,7 +1474,7 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::VCarve);
     h.run();
     let RightMode::Op { op, .. } = &h.state().right else { panic!("the form is open") };
-    assert!(crate::panels::vcarve_can_use(op.tool.kind), "{:?}", op.tool.kind);
+    assert!(crate::ui::panels::vcarve_can_use(op.tool.kind), "{:?}", op.tool.kind);
 }
 
 /// A V-Carve clears its flats with an end mill, a ball nose or an engraving tool, never a V-bit
@@ -1482,7 +1482,7 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
 #[test]
 fn a_vcarve_clearing_tool_is_flat_round_or_engraving() {
     use crate::model3d::relief::ToolKind::*;
-    use crate::panels::vcarve_clearing_can_use as ok;
+    use crate::ui::panels::vcarve_clearing_can_use as ok;
     assert!(ok(EndMill) && ok(BallNose) && ok(Engraving));
     assert!(!ok(VBit) && !ok(Drill));
 }
@@ -1501,11 +1501,11 @@ fn a_saved_contour_made_from_another_shape_is_told_apart() {
         }
         m
     };
-    assert!(crate::app::kept_moves_follow(std::slice::from_ref(&square), &around(0.0), 1.5 + 1.0));
-    assert!(!crate::app::kept_moves_follow(std::slice::from_ref(&square), &around(3.5), 1.5 + 1.0));
+    assert!(crate::ui::app::kept_moves_follow(std::slice::from_ref(&square), &around(0.0), 1.5 + 1.0));
+    assert!(!crate::ui::app::kept_moves_follow(std::slice::from_ref(&square), &around(3.5), 1.5 + 1.0));
     // A hole too narrow for the tool isn't cut at all, and that's no sign of another drawing.
     let hole = Path::closed(crate::geom::circle([50.0, 50.0], 1.0));
-    assert!(crate::app::kept_moves_follow(&[square, hole], &around(0.0), 1.5 + 1.0));
+    assert!(crate::ui::app::kept_moves_follow(&[square, hole], &around(0.0), 1.5 + 1.0));
 }
 
 /// Tabs put by hand: "Place by hand" starts from the tabs spread
@@ -1649,7 +1649,7 @@ fn toolpaths_can_be_grouped() {
     third.op.name = "Drill".into();
     third.visible = false;
     h.state_mut().doc.toolpaths.insert(1, third);
-    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
@@ -1679,7 +1679,7 @@ fn toolpaths_can_be_grouped() {
     assert!(h.state().doc.toolpaths[..2].iter().all(|t| t.group.as_deref() == Some("Cuts")));
     // Saved and read back, the group stays.
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!(back.toolpaths[0].group.as_deref(), Some("Cuts"));
     // Ungrouped, then grouped again and deleted with its toolpaths.
     h.state_mut().ungroup_toolpaths("Cuts");
@@ -1710,7 +1710,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
         let mut op = crate::cam::toolpath::blank_op(kind, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::app::Toolpath {
+        crate::ui::app::Toolpath {
             group: Some("Parts".into()),
             op,
             visible: true,
@@ -1724,11 +1724,11 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     };
     h.state_mut().doc.toolpaths =
         vec![tp("Drill A", OpKind::Drill, &[1.0, 9.0]), tp("Drill B", OpKind::Drill, &[2.0, 8.0]), tp("Outline", OpKind::Profile, &[5.0])];
-    let entries = |list: &[crate::app::Toolpath]| -> Vec<Vec<f64>> {
+    let entries = |list: &[crate::ui::app::Toolpath]| -> Vec<Vec<f64>> {
         list.iter().map(|t| t.moves.windows(2).filter(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p[0]).collect()).collect()
     };
-    let chosen: Vec<crate::app::Toolpath> = h.state().doc.toolpaths.clone();
-    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    let chosen: Vec<crate::ui::app::Toolpath> = h.state().doc.toolpaths.clone();
+    let refs: Vec<&crate::ui::app::Toolpath> = chosen.iter().collect();
     assert!(h.state().optimized_for_output(&refs).is_none(), "not asked for");
     h.state_mut().set_group_optimized("Parts", true);
     let out = h.state().optimized_for_output(&refs).unwrap();
@@ -1737,7 +1737,7 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
     assert_eq!(entries(&out), [vec![1.0, 2.0, 5.0, 8.0, 9.0]]);
     assert_eq!(out[0].op.name, format!("Parts - {}", h.state().doc.toolpaths[0].op.tool.name));
     // Every cutting move is still there.
-    let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    let cutting = |l: &[crate::ui::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert_eq!(cutting(&out), cutting(&chosen));
     // The machine file follows that order.
     let text = h.state().gcode_text(None).unwrap();
@@ -1781,7 +1781,7 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     let moves = std::sync::Arc::new(moves);
     let mut op = crate::cam::toolpath::blank_op(OpKind::Pocket, "Pockets".into(), tool, 0.2, Vec::new());
     op.merged = true;
-    h.state_mut().doc.toolpaths = vec![crate::app::Toolpath {
+    h.state_mut().doc.toolpaths = vec![crate::ui::app::Toolpath {
         group: Some("G".into()),
         op,
         visible: true,
@@ -1794,7 +1794,7 @@ fn an_optimised_group_keeps_each_parts_passes_in_order() {
     }];
     h.state_mut().set_group_optimized("G", true);
     let chosen = h.state().doc.toolpaths.clone();
-    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    let refs: Vec<&crate::ui::app::Toolpath> = chosen.iter().collect();
     let out = h.state().optimized_for_output(&refs).unwrap();
     let plunges: Vec<[f64; 2]> = out[0]
         .moves
@@ -1815,7 +1815,7 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     let mut third = h.state().doc.toolpaths[0].clone();
     third.op.name = "Drill".into();
     h.state_mut().doc.toolpaths.push(third);
-    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
@@ -1840,8 +1840,8 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
     drag(&mut h, from, below);
     assert_eq!(names(&h)[2], ("Holes".into(), None));
     // The constraints' button, with the sketch tools of the drawing panel.
-    h.state_mut().persona = crate::app::Persona::Design;
-    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.state_mut().persona = crate::ui::app::Persona::Design;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     assert!(h.state().rules.shown);
     click(&mut h, "Show the drawing constraints");
@@ -1867,7 +1867,7 @@ fn the_optimised_order_is_carved_and_timed() {
         let mut op = crate::cam::toolpath::blank_op(OpKind::Drill, name.into(), tool.clone(), 0.5, Vec::new());
         op.merged = true;
         let moves = holes(xs);
-        crate::app::Toolpath {
+        crate::ui::app::Toolpath {
             group: Some("Parts".into()),
             op,
             visible: true,
@@ -1905,7 +1905,7 @@ fn the_optimised_order_is_carved_and_timed() {
     // The machining time gives the shorter order too.
     let rapid = crate::cam::toolpath::RAPID_RATE_MM;
     let list = h.state().doc.toolpaths.clone();
-    let refs: Vec<&crate::app::Toolpath> = list.iter().collect();
+    let refs: Vec<&crate::ui::app::Toolpath> = list.iter().collect();
     let plain: f64 = list.iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
     let optimised: f64 = h.state().optimized_for_output(&refs).unwrap().iter().map(|t| h.state().toolpath_seconds(t, rapid)).sum();
     assert!(optimised < plain, "{optimised} < {plain}");
@@ -1961,7 +1961,7 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     let tp = |name: &str, kind: OpKind, tool: &crate::cam::toolpath::Tool, moves: std::sync::Arc<Vec<Move>>| {
         let mut op = crate::cam::toolpath::blank_op(kind, name.into(), tool.clone(), 6.0, Vec::new());
         op.merged = true;
-        crate::app::Toolpath {
+        crate::ui::app::Toolpath {
             group: Some("Batch".into()),
             op,
             visible: true,
@@ -1980,13 +1980,13 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
     ];
     h.state_mut().set_group_optimized("Batch", true);
     let chosen = h.state().doc.toolpaths.clone();
-    let refs: Vec<&crate::app::Toolpath> = chosen.iter().collect();
+    let refs: Vec<&crate::ui::app::Toolpath> = chosen.iter().collect();
     let out = h.state().optimized_for_output(&refs).unwrap();
     // One toolpath per tool: the drill first (listed first), then the end mill's pockets and outlines.
     assert_eq!(out.len(), 2);
     assert_eq!(out[0].op.name, "Holes");
     assert_eq!(out[1].op.name, format!("Batch - {}", mill.name));
-    let plunges = |t: &crate::app::Toolpath| -> Vec<(f64, f64)> {
+    let plunges = |t: &crate::ui::app::Toolpath| -> Vec<(f64, f64)> {
         t.moves
             .windows(2)
             .filter(|w| !w[1].rapid && w[1].p[2] < w[0].p[2] && (w[1].p[0] - w[0].p[0]).abs() < 1e-9)
@@ -2012,7 +2012,7 @@ fn an_optimised_group_works_part_by_part_with_each_tool() {
         ]
     );
     // Every cutting move is still there (going from a pass down to the next adds a short one).
-    let cutting = |l: &[crate::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
+    let cutting = |l: &[crate::ui::app::Toolpath]| l.iter().map(|t| t.moves.iter().filter(|m| !m.rapid).count()).sum::<usize>();
     assert!(cutting(&out) >= cutting(&chosen));
 }
 
@@ -2026,7 +2026,7 @@ fn the_route_between_parts_is_short() {
             [100.0 + 50.0 * a.cos(), 100.0 + 50.0 * a.sin()]
         })
         .collect();
-    let order = crate::tpgroups::route(&spots, &spots, [150.0, 100.0]);
+    let order = crate::ui::tpgroups::route(&spots, &spots, [150.0, 100.0]);
     let mut seen = order.clone();
     seen.sort_unstable();
     assert_eq!(seen, (0..n).collect::<Vec<_>>());
@@ -2051,7 +2051,7 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     other.op.tool.dia *= 2.0;
     other.op.tool.name = "Wide bit".into();
     h.state_mut().doc.toolpaths.push(other);
-    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
@@ -2070,8 +2070,8 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
     assert!(!h.state().fits_group(other, &g));
     h.state_mut().put_in_group(other, Some(g.clone()));
-    h.state_mut().drop_toolpath(other, crate::tpgroups::TpDrop::Group(g.clone()));
-    h.state_mut().drop_toolpath(other, crate::tpgroups::TpDrop::Row { target: 0, after: true });
+    h.state_mut().drop_toolpath(other, crate::ui::tpgroups::TpDrop::Group(g.clone()));
+    h.state_mut().drop_toolpath(other, crate::ui::tpgroups::TpDrop::Row { target: 0, after: true });
     let other = h.state().doc.toolpaths.iter().position(|t| t.op.name == "V-carve").unwrap();
     assert!(h.state().doc.toolpaths[other].group.is_none());
     assert!(h.state().status.contains("same tool only"), "{}", h.state().status);
@@ -2109,7 +2109,7 @@ fn allowances_are_spelled_out() {
     two_parts_in_two_toolpaths(&mut h);
     let unit = h.state().doc.job.unit();
     h.state_mut().doc.toolpaths[1].op.allowance = 0.25;
-    h.state_mut().persona = crate::app::Persona::Machining;
+    h.state_mut().persona = crate::ui::app::Persona::Machining;
     h.state_mut().right_open = true;
     h.state_mut().right = RightMode::List;
     h.run();
@@ -2163,9 +2163,9 @@ fn fast_moves_go_round_no_go_zones_and_cuts_inside_are_pointed_out() {
     assert!(with_zone >= h.state().toolpath_seconds(&t, rapid));
     // A zone over the cut itself: pointed out before cutting.
     h.state_mut().doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect(start[..2].try_into().unwrap(), 0.2, 0.2, 0.0))];
-    let found = crate::checks::check_all(h.state(), None);
+    let found = crate::ui::checks::check_all(h.state(), None);
     assert!(
-        found.iter().any(|f| f.level == crate::checks::Level::Danger && f.text.contains("no-go zone")),
+        found.iter().any(|f| f.level == crate::ui::checks::Level::Danger && f.text.contains("no-go zone")),
         "{:?}",
         found.iter().map(|f| &f.text).collect::<Vec<_>>()
     );
@@ -2193,11 +2193,11 @@ fn a_vcarve_inlay_makes_the_pocket_and_the_plug() {
     let (pocket, plug) = (&t[0], &t[1]);
     assert!(pocket.op.name.contains("pocket") && plug.op.name.contains("plug"));
     assert_eq!((pocket.sheet, plug.sheet), (0, 1), "the plug on a sheet of its own");
-    let lowest = |t: &crate::app::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
+    let lowest = |t: &crate::ui::app::Toolpath| t.moves.iter().filter(|m| !m.rapid).map(|m| m.p[2]).fold(0.0, f64::min);
     assert!((lowest(pocket) + 0.2).abs() < 1e-6, "{}", lowest(pocket));
     assert!((lowest(plug) + 0.3).abs() < 1e-6, "the gap then the pocket's depth: {}", lowest(plug));
     // The plug's frame and turned-over square are on the new sheet; the plug cuts round the square.
-    let on_new: Vec<&crate::app::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
+    let on_new: Vec<&crate::ui::app::Vector> = h.state().doc.vectors.iter().filter(|v| v.sheet == 1).collect();
     assert_eq!(on_new.len(), 2);
     assert!(
         plug.moves.iter().filter(|m| !m.rapid && m.p[2] < -0.1).all(|m| (m.p[0] - 5.0).abs() >= 0.95 || (m.p[1] - 5.0).abs() >= 0.95),

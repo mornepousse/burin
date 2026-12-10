@@ -1,8 +1,8 @@
 //! The opening screen: the ornament, the two big choices and the recent projects.
 
-use crate::app::*;
-use crate::icons::{self, Icon};
-use crate::theme::{self, CARD, LINE, PANEL, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, CARD, LINE, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
@@ -56,7 +56,7 @@ impl App {
             let width = 460.0_f32.min(whole.width() - 32.0);
             let recent = self.recent.clone();
             let cards = |n: usize| if n == 0 { 0.0 } else { 34.0 + n.div_ceil(3) as f32 * 120.0 };
-            let height = 340.0 + cards(recent.len()) + cards(crate::projtemplates::templates().len().min(6));
+            let height = 340.0 + cards(recent.len()) + cards(crate::ui::projtemplates::templates().len().min(6));
             let top = (whole.center().y - height / 2.0).max(whole.top() + 16.0);
             let column =
                 Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
@@ -137,11 +137,11 @@ impl App {
             // The sample, or one of the models to start from, drawn and with their toolpaths, two to a line.
             bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
             let half = (width - 8.0) / 2.0;
-            let mut choice: Option<Option<crate::starters::Starter>> = None;
-            let models: Vec<(Option<crate::starters::Starter>, Icon, &str)> =
+            let mut choice: Option<Option<crate::ui::starters::Starter>> = None;
+            let models: Vec<(Option<crate::ui::starters::Starter>, Icon, &str)> =
                 std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
                     .chain(
-                        crate::starters::Starter::ALL
+                        crate::ui::starters::Starter::ALL
                             .into_iter()
                             .zip([Icon::Text, Icon::Circle, Icon::Nest])
                             .map(|(s, i)| (Some(s), i, s.name())),
@@ -169,7 +169,7 @@ impl App {
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
     pub(crate) fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
-        let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::thumbs::read(path)).clone();
+        let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::ui::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
         ui.painter().rect(

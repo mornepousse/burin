@@ -1,8 +1,8 @@
 //! Keyboard shortcuts: the keys checked every frame and what each one does.
 
-use crate::app::*;
 use crate::cam::toolpath;
-use crate::keys::Action;
+use crate::ui::app::*;
+use crate::ui::keys::Action;
 use egui::Ui;
 
 impl App {
@@ -173,7 +173,7 @@ impl App {
     fn dragging_a_value(&self) -> bool {
         matches!(
             self.view2d.drag,
-            crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }
+            crate::ui::canvas::Drag::Move { .. } | crate::ui::canvas::Drag::Rotate { .. } | crate::ui::canvas::Drag::Scale { .. }
         )
     }
 
@@ -213,7 +213,8 @@ impl App {
 
     /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
     fn mirror_and_turn_keys(&mut self, k: &KeyPress) {
-        if self.tool != Tool2::Select || !matches!(self.left, LeftForm::None) || !matches!(self.view2d.drag, crate::canvas::Drag::None) {
+        if self.tool != Tool2::Select || !matches!(self.left, LeftForm::None) || !matches!(self.view2d.drag, crate::ui::canvas::Drag::None)
+        {
             return;
         }
         for (action, across, about_job, copy) in [
@@ -363,7 +364,7 @@ impl App {
     fn repeat_draw_key(&mut self, k: &KeyPress) {
         if self.drawing_here()
             && matches!(self.left, LeftForm::None)
-            && matches!(self.view2d.drag, crate::canvas::Drag::None)
+            && matches!(self.view2d.drag, crate::ui::canvas::Drag::None)
             && k.pressed(egui::Key::Space)
         {
             if let Some(kind) = self.last_draw {
@@ -384,10 +385,10 @@ impl App {
             self.carve.multi_sided = !self.carve.multi_sided;
         }
         if k.fired(Action::TileSideBySide) {
-            self.tile(crate::app::Tiling::SideBySide);
+            self.tile(crate::ui::app::Tiling::SideBySide);
         }
         if k.fired(Action::TileStacked) {
-            self.tile(crate::app::Tiling::Stacked);
+            self.tile(crate::ui::app::Tiling::Stacked);
         }
         if k.fired(Action::ZoomFit) || k.fired(Action::ZoomFitAgain) {
             self.zoom_to_job();
@@ -495,7 +496,7 @@ impl App {
 /// chosen in the command search (which counts as its key pressed).
 struct KeyPress {
     ctx: egui::Context,
-    keys: crate::keys::Keys,
+    keys: crate::ui::keys::Keys,
     forced: Option<Action>,
 }
 

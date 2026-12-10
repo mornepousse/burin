@@ -21,7 +21,7 @@ static STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, start
 /// Where the project is kept, as `owner/name`: from the page for reports written in at build time.
 /// A copy built by hand has none, and never asks.
 pub fn repository() -> Option<String> {
-    let page = crate::feedback::ISSUES_PAGE?;
+    let page = crate::ui::feedback::ISSUES_PAGE?;
     let rest = page.strip_prefix("https://github.com/")?;
     let mut parts = rest.split('/');
     let (owner, name) = (parts.next()?, parts.next()?);
@@ -38,7 +38,7 @@ pub fn state() -> State {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     if !s.read {
         s.read = true;
-        s.choice = read_choice(&crate::settings::read("updates.txt").unwrap_or_default());
+        s.choice = read_choice(&crate::ui::settings::read("updates.txt").unwrap_or_default());
     }
     s.clone()
 }
@@ -61,7 +61,7 @@ pub fn set_choice(yes: bool, ctx: &egui::Context) {
             s.newer = None;
         }
     }
-    crate::settings::write("updates.txt", if yes { "check=yes\n" } else { "check=no\n" });
+    crate::ui::settings::write("updates.txt", if yes { "check=yes\n" } else { "check=no\n" });
     if yes {
         start(ctx);
     }

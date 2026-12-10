@@ -1,9 +1,9 @@
 //! A picture of the person's own as the look of the board in the 3D view: a photo of the real wood.
 //! It goes in the project; a copy is kept with the settings, to be chosen again in another project.
 
-use crate::app::{App, Job, MATERIALS};
-use crate::bitmap::{own_bytes, Image};
 use crate::i18n::tr;
+use crate::ui::app::{App, Job, MATERIALS};
+use crate::ui::bitmap::{own_bytes, Image};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -73,11 +73,11 @@ fn kept() -> Vec<(String, PathBuf)> {
     if crate::platform::WEB || cfg!(test) {
         return Vec::new();
     }
-    let Some(entries) = crate::settings::folder().and_then(|f| std::fs::read_dir(f.join(FOLDER)).ok()) else { return Vec::new() };
+    let Some(entries) = crate::ui::settings::folder().and_then(|f| std::fs::read_dir(f.join(FOLDER)).ok()) else { return Vec::new() };
     let mut out: Vec<(String, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
-        .filter(|p| crate::importing::ending(p) == "jpg")
+        .filter(|p| crate::ui::importing::ending(p) == "jpg")
         .filter_map(|p| Some((p.file_stem()?.to_string_lossy().to_string(), p)))
         .collect();
     out.sort();
@@ -86,7 +86,7 @@ fn kept() -> Vec<(String, PathBuf)> {
 
 /// Keeps a picture with the settings, for other projects.
 fn keep(p: &BoardPicture) {
-    let (Some(folder), Some(bytes)) = (crate::settings::folder().map(|f| f.join(FOLDER)), &p.data) else { return };
+    let (Some(folder), Some(bytes)) = (crate::ui::settings::folder().map(|f| f.join(FOLDER)), &p.data) else { return };
     if crate::platform::WEB || cfg!(test) {
         return;
     }
@@ -95,7 +95,7 @@ fn keep(p: &BoardPicture) {
     let file = folder.join(format!("{}.jpg", name.trim()));
     let written = crate::platform::create_folder(&folder).and_then(|()| crate::platform::write(file, bytes.as_slice()));
     if let Err(e) = written {
-        crate::settings::tell("boards", tf!("Burin can't keep this picture for other projects ({}).", e));
+        crate::ui::settings::tell("boards", tf!("Burin can't keep this picture for other projects ({}).", e));
     }
 }
 
@@ -140,7 +140,7 @@ impl App {
                 }
             }
             if !crate::platform::WEB && ui.selectable_label(false, tr("A picture of your own...")).clicked() {
-                chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::importing::PICTURES).pick_file();
+                chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::importing::PICTURES).pick_file();
             }
         });
         if look.is_none() {
@@ -208,13 +208,13 @@ mod tests {
 
     #[test]
     fn the_picture_goes_in_the_project() {
-        let mut a = crate::ui_tests::new_job();
+        let mut a = crate::ui::ui_tests::new_job();
         let file = std::env::temp_dir().join(format!("burin-board-{}.png", std::process::id()));
         image::RgbImage::from_pixel(3000, 1000, image::Rgb([120, 80, 40])).save(&file).unwrap();
         a.look_like_picture(&file, true).unwrap();
         assert_eq!(a.doc.job.preview_material, Some(OWN_LOOK));
         let text = a.doc.to_text().unwrap();
-        let back = crate::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("it opens again"));
+        let back = crate::ui::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("it opens again"));
         let img = back.job.picture.as_ref().and_then(BoardPicture::image).unwrap();
         assert_eq!((img.w, img.h), (1200, 400));
         assert_eq!(back.job.picture.as_ref().map(|p| p.wide), Some(10.0));

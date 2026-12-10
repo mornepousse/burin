@@ -1,9 +1,9 @@
 //! What's useful to know when something is wrong on a computer the author can't see, in one place to
 //! copy: never the user's files or folders.
 
-use crate::app::*;
-use crate::dialog;
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 
 impl App {
     /// The details, plain text. The start-up log says how the window was opened.
@@ -11,11 +11,11 @@ impl App {
         let moves: usize = self.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
         let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
         let log: Vec<String> =
-            crate::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
+            crate::ui::startup::previous_log().lines().filter(|l| !l.starts_with("Message box")).map(str::to_string).collect();
         let mut out = format!(
             "Burin {}\n{}\n3D quality: {}\nLast picture: {}\nWhole preview: {}\nJob: {} x {} x {} {:?}, {} shapes, {} toolpaths, {} moves, resolution {}\n",
             env!("CARGO_PKG_VERSION"),
-            crate::startup::system_line(),
+            crate::ui::startup::system_line(),
             self.surface.quality.name(),
             seconds(self.surface.picture_seconds),
             seconds(self.surface.preview_seconds),
@@ -46,7 +46,7 @@ impl App {
         let before = self.doc.notes.clone();
         dialog::tool_window(ctx, tr("Notes"), "notes", &mut open).resizable(true).default_width(440.0).show(ctx, |ui| {
             ui.add(egui::TextEdit::multiline(&mut self.doc.notes).desired_width(f32::INFINITY).desired_rows(10));
-            ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("Saved with the job, printed on its job sheet, and written where a post processor asks for them. Start with a dot to see them each time the job opens.")).size(12.0).color(crate::ui::theme::MUTED()));
         });
         if self.doc.notes != before {
             self.dirty = true;
@@ -79,7 +79,7 @@ impl App {
             return;
         }
         let path = file.path().to_path_buf();
-        let project = |p: &std::path::Path| ["burin", "crv3d", "crv"].contains(&crate::importing::ending(p).as_str());
+        let project = |p: &std::path::Path| ["burin", "crv3d", "crv"].contains(&crate::ui::importing::ending(p).as_str());
         if !project(&path) {
             // Anything else goes into the job open now.
             if self.screen == Screen::Work {
@@ -108,7 +108,9 @@ impl App {
                 ui.label(egui::RichText::new(tf!("Opening {}...", name)).strong());
             });
             ui.label(
-                egui::RichText::new(tr("A large project can take a few seconds in the browser.")).size(11.5).color(crate::theme::MUTED()),
+                egui::RichText::new(tr("A large project can take a few seconds in the browser."))
+                    .size(11.5)
+                    .color(crate::ui::theme::MUTED()),
             );
         });
         self.web_opening_shown = self.web_opening_shown.saturating_add(1);

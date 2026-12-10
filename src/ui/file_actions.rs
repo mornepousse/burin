@@ -1,8 +1,8 @@
 //! Leaving, opening, saving, importing and exporting a drawing: the questions asked and the dialogs.
 
-use crate::app::*;
 use crate::geom::{self, Path};
-use crate::theme::TEXT;
+use crate::ui::app::*;
+use crate::ui::theme::TEXT;
 use crate::ui::*;
 
 impl App {
@@ -215,7 +215,7 @@ impl App {
                 let layer = match self.doc.layers.iter().position(|l| &l.name == name) {
                     Some(at) => at,
                     None => {
-                        self.doc.layers.push(crate::app::Layer::named(name));
+                        self.doc.layers.push(crate::ui::app::Layer::named(name));
                         self.doc.layers.len() - 1
                     }
                 };

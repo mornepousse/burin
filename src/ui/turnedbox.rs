@@ -1,8 +1,8 @@
 //! A shape that was turned keeps the way it was turned: the box round it, its handles, and
 //! resizing, mirroring and distorting it then follow it rather than the sheet.
 
-use crate::app::{App, Prim, Vector};
 use crate::geom::{self, P};
+use crate::ui::app::{App, Prim, Vector};
 
 /// A turn, as the box sees it: a quarter turn changes nothing, so from -45 to 45 degrees.
 pub fn squared(degrees: f64) -> f64 {

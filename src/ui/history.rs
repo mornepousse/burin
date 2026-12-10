@@ -2,8 +2,8 @@
 //! from the one before it: the shapes (and the copies toolpaths have of them) that didn't change
 //! are shared, so a big drawing doesn't weigh sixty times its size.
 
-use crate::app::{Doc, Vector};
 use crate::geom::Path;
+use crate::ui::app::{Doc, Vector};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -127,8 +127,8 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::Prim;
     use crate::geom;
+    use crate::ui::app::Prim;
 
     fn square(doc: &mut Doc, x: f64) -> u64 {
         doc.add_vector(vec![Path::closed(geom::rect([x, 1.0], 1.0, 1.0, 0.0))], Prim::Free)

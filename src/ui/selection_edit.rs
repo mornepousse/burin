@@ -1,8 +1,8 @@
 //! Choosing shapes and editing them: the selection, copy and paste, moving and aligning, groups and pieces, welding and subtracting, and adding a 3D component.
 
-use crate::app::*;
 use crate::geom::{self, BoolOp, Path, P};
 use crate::model3d::relief::Component;
+use crate::ui::app::*;
 use std::sync::Arc;
 
 impl App {
@@ -333,7 +333,7 @@ impl App {
         let id = self.doc.new_id();
         let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
         let construction = members.iter().all(|m| m.construction);
-        let turn = crate::turnedbox::shared_turn(members.iter());
+        let turn = crate::ui::turnedbox::shared_turn(members.iter());
         let piece = members[0].piece.filter(|p| members.iter().all(|m| m.piece == Some(*p)));
         self.doc.vectors.push(Vector {
             id,

@@ -1,9 +1,9 @@
 //! Finding shapes that are alike, and changing them all at once.
 
-use crate::app::*;
 use crate::cam::toolpath;
-use crate::edit::anchor_point;
 use crate::geom::{self, as_circle, is_rectangle, Path};
+use crate::ui::app::*;
+use crate::ui::edit::anchor_point;
 
 /// What a shape is, judged from its geometry so imported or scaled shapes count too.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -161,7 +161,7 @@ impl App {
     }
 
     /// The toolpaths whose shapes have changed, each with its settings and its shapes as they are now.
-    pub(crate) fn follow_tasks(&mut self) -> Vec<crate::recalc::Task> {
+    pub(crate) fn follow_tasks(&mut self) -> Vec<crate::ui::recalc::Task> {
         // Shapes chosen by filter are chosen afresh, in case the drawing has changed.
         let chosen: Vec<(usize, Vec<u64>)> = self
             .doc
@@ -196,7 +196,7 @@ impl App {
     /// once the change is over, and says so.
     pub fn note_changed_shapes(&mut self) {
         self.doc.tidy_pieces();
-        let dragging = !matches!(self.view2d.drag, crate::canvas::Drag::None);
+        let dragging = !matches!(self.view2d.drag, crate::ui::canvas::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {
             return;
         }
@@ -238,7 +238,7 @@ mod tests {
     use super::*;
     use crate::geom::P;
     use crate::geom::{circle, rect};
-    use crate::ui_tests::new_job as app;
+    use crate::ui::ui_tests::new_job as app;
 
     fn hole(a: &mut App, c: P, d: f64) -> u64 {
         a.doc.add_vector(vec![Path::closed(circle(c, d / 2.0))], Prim::Free)

@@ -97,13 +97,13 @@ fn the_look_stays_dark_on_a_computer_set_to_light() {
     ctx.set_theme(egui::ThemePreference::Light);
     crate::ui::setup_style(&ctx);
     assert_eq!(ctx.options(|o| o.theme_preference), egui::ThemePreference::Dark);
-    assert_eq!(ctx.global_style().visuals.panel_fill, crate::theme::PANEL());
+    assert_eq!(ctx.global_style().visuals.panel_fill, crate::ui::theme::PANEL());
     assert!(ctx.global_style().visuals.dark_mode);
 }
 
 #[test]
 fn the_keys_can_be_changed_from_the_preferences() {
-    use crate::keys::Action;
+    use crate::ui::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().doc.vectors[0].id;
     h.state_mut().prefs.open = true;
@@ -155,12 +155,12 @@ fn the_keys_can_be_changed_from_the_preferences() {
     h.state_mut().prefs.open = true;
     h.run();
     click(&mut h, "Restore Default Keys");
-    assert_eq!(h.state().keys, crate::keys::Keys::default());
+    assert_eq!(h.state().keys, crate::ui::keys::Keys::default());
 }
 
 #[test]
 fn a_key_can_be_chosen_by_clicking_its_button() {
-    use crate::keys::Action;
+    use crate::ui::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().prefs.open = true;
     h.run();
@@ -196,8 +196,10 @@ fn the_interface_can_be_used_in_french() {
     click(&mut h, "Commencer un projet");
     h.get_by_label("Une face");
     click(&mut h, "OK");
-    let id =
-        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::app::Prim::Free);
+    let id = h
+        .state_mut()
+        .doc
+        .add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], crate::ui::app::Prim::Free);
     h.state_mut().selected = vec![id];
     h.run();
     h.get_by_label("Modifier les formes");
@@ -209,7 +211,7 @@ fn the_interface_can_be_used_in_french() {
     assert!(h.state().status.starts_with("Sélection déplacée de"), "{}", h.state().status);
     assert!(!h.state().status.contains("Moved"));
     // The saved quality isn't translated, only what's shown of it.
-    assert_eq!(h.state().surface.quality.name(), crate::app::Quality3d::Balanced.name());
+    assert_eq!(h.state().surface.quality.name(), crate::ui::app::Quality3d::Balanced.name());
 }
 
 #[test]
@@ -344,7 +346,7 @@ fn french_wordings_stay_inside_their_panels() {
 
 #[test]
 fn the_first_keys_open_the_tools_and_views() {
-    use crate::app::{LeftTab, Tool2};
+    use crate::ui::app::{LeftTab, Tool2};
     use egui::{Key, Modifiers};
     let mut h = job_with_square([1.0, 1.0]);
     let id = h.state().doc.vectors[0].id;
@@ -403,7 +405,7 @@ fn the_first_keys_open_the_tools_and_views() {
 
 #[test]
 fn letters_start_the_drawing_tools() {
-    use crate::app::{DrawKind, LeftForm};
+    use crate::ui::app::{DrawKind, LeftForm};
     let mut h = job_with_square([1.0, 1.0]);
     for (key, kind) in [
         (egui::Key::L, DrawKind::Polyline),
@@ -495,7 +497,7 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
 /// use first; the same key again goes back to one view, and a click in the other view uses it.
 #[test]
 fn page_keys_show_both_views_at_once() {
-    use crate::app::Tiling;
+    use crate::ui::app::Tiling;
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
     let whole = h.state().view_rect;
@@ -525,7 +527,7 @@ fn page_keys_show_both_views_at_once() {
 /// The view toolbar's last two buttons are Tile Windows Vertical and Horizontal.
 #[test]
 fn toolbar_tiles_the_views() {
-    use crate::app::Tiling;
+    use crate::ui::app::Tiling;
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
     click(&mut h, "Tile Windows Vertical");
@@ -545,14 +547,14 @@ fn space_opens_the_last_drawing_form_again() {
     h.key_press(egui::Key::Space);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None), "nothing drawn yet: nothing to open");
-    h.state_mut().start_draw(crate::app::DrawKind::Star);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Star);
     h.run();
     h.key_press(egui::Key::Escape);
     h.run();
     assert!(matches!(h.state().left, LeftForm::None));
     h.key_press(egui::Key::Space);
     h.run();
-    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == crate::app::DrawKind::Star));
+    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.kind == crate::ui::app::DrawKind::Star));
 }
 
 /// In a narrow window the two-sided buttons stay inside the view's toolbar.
@@ -600,7 +602,7 @@ fn equals_toggles_the_multi_sided_view() {
         Vec::new(),
     );
     op.tool.dia = 0.5;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op,
         visible: true,
@@ -620,32 +622,32 @@ fn equals_toggles_the_multi_sided_view() {
 #[test]
 fn design_and_machining_workspaces_switch() {
     let mut h = harness();
-    h.state_mut().persona = crate::app::Persona::Design;
+    h.state_mut().persona = crate::ui::app::Persona::Design;
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let shown = |h: &Harness<'static, App>, label: &str| h.query_by_label(label).is_some();
     assert!(shown(&h, "Draw circle") || shown(&h, "Shapes"), "the drawing panel");
     assert!(!shown(&h, "Pocket toolpath"), "no toolpath panel in Design");
     click(&mut h, "Machining");
-    assert_eq!(h.state().persona, crate::app::Persona::Machining);
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
     assert!(shown(&h, "Pocket toolpath"), "the toolpath panel");
     assert!(!shown(&h, "Shapes"), "no drawing panel in Machining");
     // A toolpath form stays in Machining; back to Design with its button.
     click(&mut h, "Pocket toolpath");
     assert!(matches!(h.state().right, RightMode::Op { .. }));
-    assert_eq!(h.state().persona, crate::app::Persona::Machining);
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
     click(&mut h, "Design");
-    assert_eq!(h.state().persona, crate::app::Persona::Design, "the button wins over the open form");
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "the button wins over the open form");
     h.run();
-    assert_eq!(h.state().persona, crate::app::Persona::Design, "and stays");
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Design, "and stays");
     // Opening the preview goes to Machining by itself.
     h.state_mut().right = RightMode::Preview;
     h.run();
-    assert_eq!(h.state().persona, crate::app::Persona::Machining);
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Machining);
     // Opening the job's setup goes back to Design.
     h.state_mut().open_job_setup();
     h.run();
-    assert_eq!(h.state().persona, crate::app::Persona::Design);
+    assert_eq!(h.state().persona, crate::ui::app::Persona::Design);
 }
 
 #[test]
@@ -693,12 +695,12 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
 #[test]
 fn rules_menu_and_the_rotation_centre_on_the_card() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     // The rules, in one menu.
     click(&mut h, "Rules");
-    click(&mut h, crate::constraints::Kind::Parallel.name());
-    assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.kind == crate::app::Xform::Constraints));
+    click(&mut h, crate::ui::constraints::Kind::Parallel.name());
+    assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.kind == crate::ui::app::Xform::Constraints));
     h.key_press(egui::Key::Escape);
     h.run();
     // The card shows the rotation centre, in the middle to begin with.
@@ -758,10 +760,10 @@ fn tab_goes_to_the_next_box_with_its_number_chosen() {
 fn a_layer_is_dragged_by_its_dots_in_the_list() {
     let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
     for name in ["Second", "Third"] {
-        h.state_mut().doc.layers.push(crate::app::Layer::named(name));
+        h.state_mut().doc.layers.push(crate::ui::app::Layer::named(name));
     }
     h.state_mut().left = LeftForm::None;
-    h.state_mut().left_tab = crate::app::LeftTab::Layers;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Layers;
     h.run();
     let grip = |h: &Harness<'static, App>, n: usize| h.get_by_label(&format!("Move layer {n}")).rect().center();
     let (from, to) = (grip(&h, 1), grip(&h, 3));

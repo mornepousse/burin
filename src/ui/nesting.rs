@@ -1,9 +1,9 @@
 //! Nesting: laying the chosen parts out on the sheet, or in an outline, with the least waste.
 
-use crate::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
 use crate::cam::nest::{self, sort_tallest_first, turned, BoxPart, Settings, Shape, ShapeLaid, Sheet, INCH_PER_MM, RESOLUTION_MM};
-use crate::edit::Block;
 use crate::geom::{self, Path, P};
+use crate::ui::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
+use crate::ui::edit::Block;
 
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -201,7 +201,7 @@ impl App {
         self.translate_ids(ids, dx, dy);
         let (comps, others) = company.of(ids);
         for c in comps {
-            crate::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
+            crate::ui::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
             self.model_dirty = true;
         }
         let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };
@@ -640,13 +640,13 @@ impl App {
                 painter.add(egui::Shape::line(line, egui::Stroke::new(2.5, colour)));
             }
         };
-        draw(&found.outlines, crate::theme::ACCENT);
-        draw(&found.holes, crate::theme::NEST_HOLE);
+        draw(&found.outlines, crate::ui::theme::ACCENT);
+        draw(&found.holes, crate::ui::theme::NEST_HOLE);
         for p in found.sheet.iter().flatten().filter(|p| p.pts.len() > 1) {
             let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
             line.push(line[0]);
-            let stroke = egui::Stroke::new(2.5, crate::theme::MUTED());
-            painter.extend(crate::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
+            let stroke = egui::Stroke::new(2.5, crate::ui::theme::MUTED());
+            painter.extend(crate::ui::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
         }
     }
 }

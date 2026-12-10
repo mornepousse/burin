@@ -1,10 +1,10 @@
 //! Merging the visible toolpaths into one.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, OrderChoices};
-use crate::dialog;
 use crate::i18n::tr;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::dialog;
+use crate::ui::theme;
 use egui::RichText;
 use std::sync::Arc;
 

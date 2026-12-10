@@ -2,10 +2,10 @@
 //! renamed, taken apart or deleted together. A group's toolpaths are kept next to each other in the
 //! list, which is also the order they are cut in.
 
-use crate::app::*;
 use crate::i18n::tr;
-use crate::icons::Icon;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
 use egui::{vec2, FontId, RichText, Sense, Stroke, Ui};
 
 /// Where a toolpath dragged in the list was dropped.
@@ -295,7 +295,7 @@ impl App {
             ui.painter().add(egui::Shape::convex_polygon(pts, theme::MUTED(), Stroke::NONE));
             crate::ui::label_widget(&arrow, tr("Fold the group"));
             let (r, _) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, Icon::TpGroup, true);
+            crate::ui::icons::paint(ui.painter(), r, Icon::TpGroup, true);
             let renaming = self.tp_list.group_rename.as_ref().is_some_and(|(old, _)| old == name);
             let mut toggle = arrow.clicked();
             if renaming {

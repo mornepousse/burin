@@ -1,10 +1,10 @@
 //! Pieces as things of their own: named and listed, with what cuts them, and cut one at a time.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, JobSize};
 use crate::i18n::tr;
-use crate::icons::Icon;
+use crate::ui::app::*;
 use crate::ui::icon_button;
+use crate::ui::icons::Icon;
 use egui::{RichText, TextEdit, Ui};
 use std::sync::Arc;
 
@@ -98,11 +98,11 @@ impl OutputChoices {
     }
 
     pub fn load() -> Self {
-        crate::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
+        crate::ui::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
     }
 
     pub fn save(&self) {
-        crate::settings::write_json("output-choices.json", self);
+        crate::ui::settings::write_json("output-choices.json", self);
     }
 }
 
@@ -120,11 +120,11 @@ impl App {
 
 /// Whether all the visible toolpaths go to one file, as it was left last time.
 pub fn load_one_file() -> bool {
-    crate::settings::read("output-visible.txt").is_none_or(|s| s.trim() != "0")
+    crate::ui::settings::read("output-visible.txt").is_none_or(|s| s.trim() != "0")
 }
 
 pub fn save_one_file(one_file: bool) {
-    crate::settings::write("output-visible.txt", if one_file { "1" } else { "0" });
+    crate::ui::settings::write("output-visible.txt", if one_file { "1" } else { "0" });
 }
 
 impl Doc {
@@ -199,7 +199,7 @@ impl App {
         let tasks: Vec<_> = self.follow_tasks().into_iter().filter(|(i, _)| wanted.contains(i)).collect();
         let background = self.background_recalc;
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
+        self.run_tasks(tasks, crate::ui::recalc::Finish::All { unchanged: 0, no_shapes: 0, warn: true, queued }, background);
     }
 
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
@@ -286,7 +286,9 @@ impl App {
         let rows = self.doc.pieces();
         if rows.is_empty() {
             ui.label(
-                RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes.")).size(11.5).color(crate::theme::MUTED()),
+                RichText::new(tr("None yet. Select shapes, then use Make Piece in Edit Shapes."))
+                    .size(11.5)
+                    .color(crate::ui::theme::MUTED()),
             );
             return;
         }
@@ -320,7 +322,7 @@ impl App {
             } else {
                 tf!("{} shapes. Toolpaths: {}", row.shapes.len(), names.join(", "))
             };
-            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::theme::MUTED())).wrap());
+            ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
             if !self.stale.all && cutting.iter().any(|i| self.stale.behind.contains(i)) {
                 let response = ui.button(tf!("Recalculate for {}", row.name)).on_hover_text(tr("Only the toolpaths that cut this piece and are out of date. A toolpath shared with other pieces is worked out for all of them."));
                 if response.clicked() {
@@ -352,7 +354,7 @@ impl App {
                     "Worked out again for this piece alone as the file is saved. The toolpaths in the project stay as they are.",
                 ))
                 .size(11.5)
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
             );
         }
     }

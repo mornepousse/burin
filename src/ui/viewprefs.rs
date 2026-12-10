@@ -55,11 +55,11 @@ pub fn to_text(p: ViewPrefs) -> String {
 }
 
 pub fn load() -> ViewPrefs {
-    crate::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
+    crate::ui::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
 }
 
 pub fn save(p: ViewPrefs) {
-    crate::settings::write(FILE, to_text(p));
+    crate::ui::settings::write(FILE, to_text(p));
 }
 
 /// What the views show of toolpaths, the block and the model.
@@ -99,9 +99,9 @@ impl Default for ShownState {
     fn default() -> Self {
         ShownState {
             full_layers_only: false,
-            flat: crate::viewprefs::load().flat,
-            drawing3d: crate::viewprefs::load().drawing3d,
-            live_help: crate::viewprefs::load().live_help,
+            flat: crate::ui::viewprefs::load().flat,
+            drawing3d: crate::ui::viewprefs::load().drawing3d,
+            live_help: crate::ui::viewprefs::load().live_help,
             guides: true,
             vectors: true,
             pictures: true,
@@ -115,9 +115,9 @@ impl Default for ShownState {
             shadows: false,
             modeling_plane: true,
             solid_previews: false,
-            shaded_background: crate::viewprefs::load().shaded_background,
-            origin: crate::viewprefs::load().draw_origin,
-            block: crate::viewprefs::load().draw_block,
+            shaded_background: crate::ui::viewprefs::load().shaded_background,
+            origin: crate::ui::viewprefs::load().draw_origin,
+            block: crate::ui::viewprefs::load().draw_block,
             rapids: true,
         }
     }

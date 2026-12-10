@@ -1,9 +1,9 @@
 //! The round handles inside a rectangle's corners: dragging one rounds all four corners together.
 
-use crate::app::{App, LeftForm, Prim, Tool2, Units};
-use crate::canvas::Drag;
 use crate::geom::P;
-use crate::theme;
+use crate::ui::app::{App, LeftForm, Prim, Tool2, Units};
+use crate::ui::canvas::Drag;
+use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Stroke};
 
 /// How far inside its corner a handle is drawn at least, in points, so it keeps clear of the

@@ -1,8 +1,8 @@
 //! A copy of work not yet saved, made every so often, so a crash can't take much with it. It's deleted
 //! when the program closes normally, or once the work has been saved.
 
-use crate::app::*;
 use crate::platform::Instant;
+use crate::ui::app::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -26,7 +26,7 @@ pub fn find(data: &Path) -> Option<Found> {
     let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
     let project =
         crate::platform::read_to_string(data.join(WHERE_IT_WAS)).ok().filter(|p| !p.trim().is_empty()).map(|p| PathBuf::from(p.trim()));
-    Some(Found { file, project, saved_at: crate::crash::stamp(seconds) })
+    Some(Found { file, project, saved_at: crate::ui::crash::stamp(seconds) })
 }
 
 pub fn remove(data: &Path) {
@@ -48,7 +48,7 @@ pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), Strin
 /// The copy of unsaved work, kept in case Burin stops by itself.
 #[derive(Default)]
 pub struct RecoveryState {
-    pub found: Option<crate::recovery::Found>,
+    pub found: Option<crate::ui::recovery::Found>,
     pub at: Option<crate::platform::Instant>,
     pub every: Option<u64>,
     pub written: bool,
@@ -78,7 +78,7 @@ impl App {
             let (doc, project) = (self.doc.clone(), self.path.clone());
             let run = move || {
                 if let Err(e) = write(&data, &doc, project.as_deref()) {
-                    crate::settings::tell(
+                    crate::ui::settings::tell(
                         "recovery",
                         tf!("Burin can't keep a copy of unsaved work on this computer ({}). Save often: after a crash, what wasn't saved would be lost.", e),
                     );

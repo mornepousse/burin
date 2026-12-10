@@ -1,10 +1,10 @@
 //! The small reusable widgets: number fields, labelled rows, buttons and cards.
 
-use crate::app::*;
 use crate::cam::toolpath;
 use crate::geom;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, TextEdit, Ui};
 
 impl App {
@@ -17,7 +17,7 @@ impl App {
         }
         // Each family in its own colour, its icons too, until the next section.
         let hue = theme::section_hue(title);
-        crate::icons::set_tint(hue);
+        crate::ui::icons::set_tint(hue);
         let colour = if resp.hovered() { TEXT() } else { hue.unwrap_or(theme::MUTED()) };
         let c = rect.left_center() + vec2(9.0, 0.0);
         let arrow = if open {
@@ -34,7 +34,7 @@ impl App {
             if !open {
                 self.folded.push(title.to_string());
             }
-            crate::app::save_folded(&self.folded);
+            crate::ui::app::save_folded(&self.folded);
         }
         open
     }
@@ -256,7 +256,7 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, active: bo
 pub fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), if enabled { Sense::click() } else { Sense::hover() });
     if resp.clicked() {
-        crate::crash::note(name);
+        crate::ui::crash::note(name);
     }
     if active {
         ui.painter().rect_filled(rect, 7.0, theme::ACCENT_SOFT());

@@ -1,16 +1,149 @@
 //! The window: menus, side panels, forms and the status bar.
 
-use crate::app::*;
+pub mod allowance;
+pub mod app;
+pub mod app_state;
+#[cfg(test)]
+pub mod app_tests;
+pub mod backups;
+pub mod bars;
+pub mod bitmap;
+pub mod boardpicture;
+pub mod bulk;
+pub mod canvas;
+pub mod centre;
+pub mod checks;
+pub mod clipart;
+pub mod complist;
+pub mod constraints;
+pub mod cornerhandle;
+pub mod crash;
+pub mod curvefit;
+pub mod curvetextform;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod desktop;
+pub mod dialog;
+pub mod dimhandle;
+pub mod distort;
+pub mod doc;
+pub mod draw3d;
+pub mod draw_forms;
+pub mod drawing_pics;
+pub mod drawing_tab;
+pub mod edit;
+pub mod faces;
+pub mod feedback;
+pub mod file_actions;
+pub mod filletmarks;
+pub mod folders;
+pub mod fontpick;
+pub mod form_types;
+pub mod gcodeimport;
+pub mod guides;
+pub mod help;
+pub mod history;
+pub mod icons;
+pub mod illustrations;
+pub mod importing;
+pub mod inlay;
+pub mod inspector;
+pub mod job_setup;
+pub mod jobsheet;
+pub mod keys;
+pub mod layerlist;
+pub mod linetool;
+pub mod linuxmenu;
+pub mod livehelp;
+pub mod machines;
+pub mod machinesetup;
+pub mod material_form;
+pub mod measure;
+pub mod menus;
+pub mod merge;
+pub mod model_pics;
+pub mod modeltools;
+#[cfg(test)]
+pub mod monkey;
+pub mod nesting;
+pub mod nodes;
+pub mod nogo;
+pub mod op_cards;
+pub mod op_forms;
+pub mod opdialogs;
+pub mod palette;
+pub mod panels;
+pub mod pencil;
+pub mod picture_widgets;
+pub mod pictures;
+pub mod pieces;
+pub mod plates;
+pub mod preferences;
+pub mod preview_carve;
+pub mod preview_panel;
+pub mod printing;
+pub mod profile_forms;
+pub mod project_io;
+pub mod projtemplates;
+pub mod rails;
+pub mod recalc;
+pub mod recovery;
+pub mod relief_import;
+pub mod replacebelow;
+pub mod save_form;
+pub mod sculpt;
+pub mod selection_edit;
+pub mod settings;
+pub mod settings_io;
+pub mod shapeform;
+pub mod sheets;
+pub mod sheets_output;
+pub mod shortcuts;
+pub mod snap;
+pub mod solidcraft;
+pub mod spellcheck;
+pub mod start_screen;
+pub mod starters;
+pub mod startup;
+pub mod states;
+pub mod support;
+pub mod sweepwin;
+pub mod templates;
+pub mod theme;
+pub mod thumbs;
+pub mod tool_list;
+pub mod toolpath_actions;
+pub mod toolpath_array;
+pub mod toolpath_list;
+pub mod toolpath_ops;
+pub mod tpgroups;
+pub mod turnedbox;
+#[cfg(test)]
+pub mod ui_tests;
+pub mod update;
+pub mod varcopy;
+pub mod variables;
+pub mod view3d;
+pub mod viewcube;
+pub mod viewprefs;
+pub mod wavetexture;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
+pub mod widgets;
+pub mod xform_bulk;
+pub mod xform_copies;
+pub mod xform_forms;
+
+use crate::ui::app::*;
 use egui::{Frame, Margin, Rect, Ui};
 
-pub(crate) use crate::allowance::*;
-pub(crate) use crate::illustrations::*;
-pub(crate) use crate::job_setup::*;
-pub(crate) use crate::picture_widgets::*;
-pub(crate) use crate::rails::*;
-pub use crate::theme::setup_style;
-use crate::theme::{CHROME, WORKSPACE};
-pub use crate::widgets::*;
+pub(crate) use crate::ui::allowance::*;
+pub(crate) use crate::ui::illustrations::*;
+pub(crate) use crate::ui::job_setup::*;
+pub(crate) use crate::ui::picture_widgets::*;
+pub(crate) use crate::ui::rails::*;
+pub use crate::ui::theme::setup_style;
+use crate::ui::theme::{CHROME, WORKSPACE};
+pub use crate::ui::widgets::*;
 pub const SIDE_W: f32 = 272.0;
 /// The strip of section icons along the left edge.
 pub const RAIL_W: f32 = 44.0;
@@ -59,17 +192,17 @@ impl App {
         if self.doc.job.keep_sizes_sane() {
             self.status = tf!(
                 "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",
-                crate::app::Job::WIDEST_MM / 1000.0,
-                crate::app::Job::THICKEST_MM / 1000.0
+                crate::ui::app::Job::WIDEST_MM / 1000.0,
+                crate::ui::app::Job::THICKEST_MM / 1000.0
             );
         }
         if self.message.is_none() {
-            self.message = crate::settings::trouble();
+            self.message = crate::ui::settings::trouble();
         }
-        crate::icons::set_tint(None);
+        crate::ui::icons::set_tint(None);
         crate::formula::set_context(self.formula_context());
         if let Some(filter) = self.open_font_list.take() {
-            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::fontpick::OPEN_FONT_LIST), filter));
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(crate::ui::fontpick::OPEN_FONT_LIST), filter));
         }
         if ctx.input(|i| i.viewport().close_requested()) && self.has_unsaved_work() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -122,7 +255,7 @@ impl App {
         self.keep_recovery();
         self.files_dropped(ctx);
         self.opening_window(ctx);
-        crate::crash::set_job(
+        crate::ui::crash::set_job(
             self.doc.vectors.len(),
             self.doc.toolpaths.len(),
             self.doc.toolpaths.iter().map(|t| t.moves.len() as u64).sum(),

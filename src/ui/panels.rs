@@ -1,17 +1,17 @@
 //! The left panel's tabs and forms, and the right panel's toolpath forms and tool list: the small widgets they share, and the
 //! re-exports of what moved to the files next to it.
 
-use crate::app::*;
-use crate::theme;
+use crate::ui::app::*;
 use crate::ui::label_widget;
+use crate::ui::theme;
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
-pub(crate) use crate::op_cards::op_icon;
+pub(crate) use crate::ui::op_cards::op_icon;
 #[cfg(test)]
-pub(crate) use crate::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
+pub(crate) use crate::ui::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
 #[cfg(test)]
-pub(crate) use crate::tool_list::{group_paths, move_group, web_links};
-pub(crate) use crate::xform_copies::grid_spacing_fields;
+pub(crate) use crate::ui::tool_list::{group_paths, move_group, web_links};
+pub(crate) use crate::ui::xform_copies::grid_spacing_fields;
 
 pub(crate) fn note(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text).size(11.5).color(theme::MUTED()));

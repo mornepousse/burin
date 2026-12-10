@@ -1,9 +1,9 @@
 //! The menu bar, the quick actions row, the status bar and the update notice.
 
-use crate::app::*;
 use crate::cam::toolpath;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
@@ -11,11 +11,11 @@ impl App {
     /// Under the version on the start page: once, whether to look for new versions at start
     /// (Burin asks nothing of anyone without a yes); then, when one is out, a link to it.
     pub(crate) fn update_notice(&mut self, ui: &mut Ui, width: f32) {
-        if !crate::update::available() {
+        if !crate::ui::update::available() {
             return;
         }
-        crate::update::start(ui.ctx());
-        let state = crate::update::state();
+        crate::ui::update::start(ui.ctx());
+        let state = crate::ui::update::state();
         if let Some((version, page)) = &state.newer {
             ui.add_space(8.0);
             ui.vertical_centered(|ui| {
@@ -39,10 +39,10 @@ impl App {
                 ui.label(RichText::new(crate::i18n::tr("Burin then only asks the project's page on GitHub for the latest version's number; nothing about you or your work is sent.")).size(11.0).color(theme::MUTED()));
                 ui.horizontal(|ui| {
                     if ui.button(crate::i18n::tr("Yes")).clicked() {
-                        crate::update::set_choice(true, ui.ctx());
+                        crate::ui::update::set_choice(true, ui.ctx());
                     }
                     if ui.button(crate::i18n::tr("No")).clicked() {
-                        crate::update::set_choice(false, ui.ctx());
+                        crate::ui::update::set_choice(false, ui.ctx());
                     }
                 });
             });

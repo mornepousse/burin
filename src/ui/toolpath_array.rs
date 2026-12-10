@@ -5,12 +5,12 @@
 //! all its toolpaths, before the next one starts. The toolpaths copied are hidden afterwards, so
 //! the first copy (where they were) isn't cut twice.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Move, OrderChoices};
-use crate::dialog;
 use crate::geom::P;
 use crate::i18n::tr;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::dialog;
+use crate::ui::theme;
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 
@@ -240,7 +240,7 @@ impl App {
             .default_width(340.0)
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
-                crate::ui::icon_caps(ui, crate::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
+                crate::ui::icon_caps(ui, crate::ui::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));
                 if sources.is_empty() {
                     ui.label(RichText::new(tr("No visible toolpaths!")).color(theme::WARNING));
                 } else {
@@ -250,7 +250,7 @@ impl App {
                     }
                 }
                 ui.separator();
-                crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("Copies"));
+                crate::ui::icon_caps(ui, crate::ui::icons::Icon::BlockCopy, tr("Copies"));
                 let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
                     ui.horizontal(|ui| {
                         ui.add_sized([110.0, 18.0], egui::Label::new(label));

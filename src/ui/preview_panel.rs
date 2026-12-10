@@ -1,9 +1,9 @@
 //! The simulation panel: the player bar, carving controls, cut areas and notes.
 
-use crate::app::*;
 use crate::i18n::tr;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 
@@ -273,7 +273,7 @@ fn carve_button(ui: &mut Ui, can: bool) -> egui::Response {
 }
 
 /// A hint about offcuts, and how long the last picture took.
-fn preview_notes(ui: &mut Ui, surface: &crate::view3d::SurfaceState) {
+fn preview_notes(ui: &mut Ui, surface: &crate::ui::view3d::SurfaceState) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Select, true);

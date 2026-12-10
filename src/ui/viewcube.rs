@@ -1,11 +1,11 @@
 //! The 3D view's own controls, in its corner: the buttons for how it's seen, and a cube that
 //! shows which way the job is turned and turns it.
 
-use crate::app::App;
 use crate::i18n::tr;
-use crate::icons::{self, Icon};
-use crate::theme;
-use crate::view3d::Camera;
+use crate::ui::app::App;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme;
+use crate::ui::view3d::Camera;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 /// Half the side of the cube, in points.
@@ -102,7 +102,7 @@ impl App {
             }
         }
         if self.view_prefs() != kept {
-            crate::viewprefs::save(self.view_prefs());
+            crate::ui::viewprefs::save(self.view_prefs());
         }
         let buttons = [
             (Icon::ViewFit, tr("Fit view"), None),
@@ -162,7 +162,7 @@ impl App {
         row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
         row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
         if self.view_prefs() != kept {
-            crate::viewprefs::save(self.view_prefs());
+            crate::ui::viewprefs::save(self.view_prefs());
         }
     }
 

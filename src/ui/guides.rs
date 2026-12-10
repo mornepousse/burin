@@ -2,10 +2,10 @@
 //! Opened with a double click on the guide or from its right-click menu; View > Add a Guide opens it
 //! for a new one.
 
-use crate::app::*;
-use crate::dialog;
 use crate::i18n::tr;
-use crate::snap::Guide;
+use crate::ui::app::*;
+use crate::ui::dialog;
+use crate::ui::snap::Guide;
 use egui::{Align2, RichText};
 
 impl App {
@@ -40,7 +40,7 @@ impl App {
 
     /// The right-click menu of a guide.
     pub(crate) fn guide_menu(&mut self, ui: &mut egui::Ui, i: usize) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         let Some(g) = self.doc.guides.get(i).copied() else { return };
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {
@@ -100,7 +100,7 @@ impl App {
                         g.at = v + zero[axis];
                     }
                 } else {
-                    ui.label(RichText::new(tr("Through the point")).size(12.0).color(crate::theme::MUTED()));
+                    ui.label(RichText::new(tr("Through the point")).size(12.0).color(crate::ui::theme::MUTED()));
                     let p = g.point();
                     let (mut x, mut y) = (p[0] - zero[0], p[1] - zero[1]);
                     let a = crate::ui::labelled(ui, "X", 70.0, &mut x, 80.0, unit);

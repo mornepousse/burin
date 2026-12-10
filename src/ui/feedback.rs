@@ -3,11 +3,11 @@
 //! author's relay on Burin's site (`relay/`), which passes it on by mail; the mail program, or a draft
 //! on the project's page in the browser, stay as other ways.
 
-use crate::app::*;
-use crate::crash::{self, Report};
-use crate::dialog;
 use crate::i18n::tr;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::crash::{self, Report};
+use crate::ui::dialog;
+use crate::ui::theme;
 use egui::RichText;
 use std::sync::{Arc, Mutex};
 
@@ -183,7 +183,7 @@ impl FeedbackForm {
 /// Telling the author something: the form, and where what it makes goes.
 pub struct ReportState {
     /// The form for telling the author something, and where drafts go.
-    pub form: Option<crate::feedback::FeedbackForm>,
+    pub form: Option<crate::ui::feedback::FeedbackForm>,
     pub issues_page: Option<String>,
     /// Where reports go by mail (`feedback::REPORT_ADDRESS`).
     pub address: Option<String>,
@@ -198,9 +198,9 @@ impl Default for ReportState {
     fn default() -> Self {
         ReportState {
             form: None,
-            issues_page: crate::feedback::ISSUES_PAGE.map(str::to_string),
-            address: crate::feedback::REPORT_ADDRESS.map(str::to_string),
-            relay: crate::feedback::RELAY.map(str::to_string),
+            issues_page: crate::ui::feedback::ISSUES_PAGE.map(str::to_string),
+            address: crate::ui::feedback::REPORT_ADDRESS.map(str::to_string),
+            relay: crate::ui::feedback::RELAY.map(str::to_string),
             last_draft: None,
             want_picture: None,
         }
@@ -344,7 +344,7 @@ impl App {
                 if ui.add_enabled(has_picture, egui::Button::new(tr("Save a Picture of the Window..."))).on_hover_text(tr("Pictures can show your work, so none goes in the draft. Add this one yourself if you want to.")).clicked() {
                     if let Some(path) = crate::platform::FileDialog::new().add_filter("PNG", &["png"]).set_file_name("burin.png").save_file() {
                         let image = form.picture.lock().ok().and_then(|p| p.clone());
-                        form.said = image.map(|image| match crate::write_png(&crate::pieces::with_extension(path, "png"), &image) {
+                        form.said = image.map(|image| match crate::write_png(&crate::ui::pieces::with_extension(path, "png"), &image) {
                             Ok(()) => tr("Saved.").to_string(),
                             Err(e) => e,
                         });
@@ -443,7 +443,7 @@ impl App {
             self.crashes.checked = true;
             if let Some(data) = self.data_dir.clone() {
                 self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.unsaved.found = crate::recovery::find(&data);
+                self.unsaved.found = crate::ui::recovery::find(&data);
             }
         }
         if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
@@ -486,7 +486,7 @@ impl App {
         }
         if forget {
             if let (Some(data), Some(_)) = (self.data_dir.clone(), self.unsaved.found.take()) {
-                crate::recovery::remove(&data);
+                crate::ui::recovery::remove(&data);
             }
         }
         if !open {

@@ -1,10 +1,10 @@
 //! The actions on the toolpaths, under their list on the right panel.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, OpKind};
-use crate::icons::Icon;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, icon_button, icon_row, label_widget, wide, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
@@ -80,7 +80,7 @@ impl App {
                     }
                 });
                 // The 3D and textured cuts in amber, the edge cuts in violet: a colour per family.
-                crate::icons::set_tint(Some(theme::HUE_AMBER()));
+                crate::ui::icons::set_tint(Some(theme::HUE_AMBER()));
                 icon_row(ui, |ui| {
                     for (icon, tip, kind) in [
                         (Icon::TpPrism, crate::i18n::tr("Prism carve toolpath"), OpKind::Prism),
@@ -94,7 +94,7 @@ impl App {
                         }
                     }
                 });
-                crate::icons::set_tint(Some(theme::HUE_VIOLET()));
+                crate::ui::icons::set_tint(Some(theme::HUE_VIOLET()));
                 icon_row(ui, |ui| {
                     for (icon, tip, kind) in [
                         (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
@@ -109,7 +109,7 @@ impl App {
                 });
             }
             // The tools for toolpaths already made, in blue.
-            crate::icons::set_tint(Some(theme::HUE_BLUE()));
+            crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
             let some = self.selected_tp.is_some();
             let any = !self.doc.toolpaths.is_empty();
             icon_row(ui, |ui| {

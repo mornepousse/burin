@@ -1,17 +1,19 @@
 //! What the program remembers between runs: clipart folders, the tool list, folded sections, recent files, and the machine file (post processor) list.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Tool};
+use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 pub(crate) fn load_clip_folders() -> Vec<PathBuf> {
-    crate::settings::read("clipart-folders.txt").map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect()).unwrap_or_default()
+    crate::ui::settings::read("clipart-folders.txt")
+        .map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect())
+        .unwrap_or_default()
 }
 
 pub fn save_clip_folders(folders: &[PathBuf]) {
     let lines: Vec<String> = folders.iter().map(|p| p.display().to_string()).collect();
-    crate::settings::write("clipart-folders.txt", lines.join("\n"));
+    crate::ui::settings::write("clipart-folders.txt", lines.join("\n"));
 }
 
 impl App {
@@ -121,7 +123,7 @@ impl App {
         self.posts.recent.retain(|n| *n != name);
         self.posts.recent.insert(0, name);
         self.posts.recent.truncate(5);
-        crate::settings::write("recent-posts.txt", self.posts.recent.join("\n"));
+        crate::ui::settings::write("recent-posts.txt", self.posts.recent.join("\n"));
     }
 
     /// The recent post processors still in the list: their places in it.
@@ -133,16 +135,16 @@ impl App {
     pub fn remember_posts(&self) {
         let mut lines = vec![self.post_name(self.posts.index)];
         lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
-        crate::settings::write("post-processors.txt", lines.join("\n"));
+        crate::ui::settings::write("post-processors.txt", lines.join("\n"));
     }
 
     /// Brings back the files loaded last time. Ones that have gone are skipped quietly.
     pub fn restore_posts(&mut self) {
-        if let Some(recent) = crate::settings::read("recent-posts.txt") {
+        if let Some(recent) = crate::ui::settings::read("recent-posts.txt") {
             self.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
             self.posts.never_chosen &= self.posts.recent.is_empty();
         }
-        let Some(text) = crate::settings::read("post-processors.txt") else { return };
+        let Some(text) = crate::ui::settings::read("post-processors.txt") else { return };
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
@@ -168,7 +170,7 @@ struct KeptTools {
 }
 
 pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
-    let kept: KeptTools = crate::settings::read_json("tools.json")?;
+    let kept: KeptTools = crate::ui::settings::read_json("tools.json")?;
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
 }
 
@@ -176,7 +178,7 @@ impl App {
     /// Keeps the tool list for this computer: new jobs start with it.
     pub(crate) fn remember_tools(&self) {
         let kept = KeptTools { tools: self.doc.tools.clone(), groups: self.doc.tool_groups.clone() };
-        crate::settings::write_json("tools.json", &kept);
+        crate::ui::settings::write_json("tools.json", &kept);
     }
 
     /// At start, before any job: the tool list kept on this computer.
@@ -188,20 +190,20 @@ impl App {
 }
 
 pub(crate) fn load_folded() -> Vec<String> {
-    let text = crate::settings::read("folded-sections.txt").unwrap_or_default();
+    let text = crate::ui::settings::read("folded-sections.txt").unwrap_or_default();
     text.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()
 }
 
 /// Remembers which sections are folded away for next time.
 pub fn save_folded(folded: &[String]) {
-    crate::settings::write("folded-sections.txt", folded.join("\n"));
+    crate::ui::settings::write("folded-sections.txt", folded.join("\n"));
 }
 
 /// How many recently opened files are kept.
 pub(crate) const RECENT_FILES: usize = 4;
 
 pub(crate) fn load_recent() -> Vec<PathBuf> {
-    crate::settings::read("recent.txt")
+    crate::ui::settings::read("recent.txt")
         .map(|s| s.lines().map(PathBuf::from).filter(|p| p.exists()).take(RECENT_FILES).collect())
         .unwrap_or_default()
 }

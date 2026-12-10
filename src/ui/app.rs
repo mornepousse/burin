@@ -1,26 +1,26 @@
 //! The program's state: `App` and its starting values. What it is made of lives in the files
-//! re-exported here, so every path through `crate::app` keeps working.
+//! re-exported here, so every path through `crate::ui::app` keeps working.
 
 use crate::geom::{Path, P};
 use crate::model3d::relief::Grid;
 use std::path::PathBuf;
 
-pub use crate::app_state::*;
-pub use crate::doc::*;
-pub use crate::form_types::*;
-pub use crate::settings_io::*;
-pub use crate::toolpath_ops::*;
-// Nothing names these through `crate::app` in the program today (the tests do); they stay so that
+pub use crate::ui::app_state::*;
+pub use crate::ui::doc::*;
+pub use crate::ui::form_types::*;
+pub use crate::ui::settings_io::*;
+pub use crate::ui::toolpath_ops::*;
+// Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
 // every path that once worked still does.
 #[allow(unused_imports)]
-pub(crate) use crate::project_io::*;
+pub(crate) use crate::ui::project_io::*;
 #[allow(unused_imports)]
-pub use crate::selection_edit::*;
+pub use crate::ui::selection_edit::*;
 
 pub struct App {
     pub doc: Doc,
-    pub undo: crate::history::History,
-    pub redo: crate::history::History,
+    pub undo: crate::ui::history::History,
+    pub redo: crate::ui::history::History,
     pub path: Option<PathBuf>,
     pub dirty: bool,
     pub recent: Vec<PathBuf>,
@@ -37,17 +37,17 @@ pub struct App {
     /// What the two panels held last frame, to switch workspace when that changes.
     pub persona_seen: (u8, u8),
     /// The command search (Ctrl+K).
-    pub palette: crate::palette::PaletteState,
-    pub project_templates: crate::projtemplates::TemplateState,
+    pub palette: crate::ui::palette::PaletteState,
+    pub project_templates: crate::ui::projtemplates::TemplateState,
     /// The text on a curve whose change, still going on, is already a step of undo.
     pub curve_text_kept: Option<u64>,
-    pub shape_handles: crate::shapeform::ShapeHandles,
-    pub replace_below: Option<crate::replacebelow::ReplaceBelow>,
+    pub shape_handles: crate::ui::shapeform::ShapeHandles,
+    pub replace_below: Option<crate::ui::replacebelow::ReplaceBelow>,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
     /// Recent projects' small drawings for the start screen, read once each.
-    pub thumbs: std::collections::HashMap<PathBuf, Option<crate::thumbs::Thumb>>,
+    pub thumbs: std::collections::HashMap<PathBuf, Option<crate::ui::thumbs::Thumb>>,
     pub view3d: bool,
     /// Both views shown at once, and how.
     pub tiled: Option<Tiling>,
@@ -55,7 +55,7 @@ pub struct App {
     pub last_draw: Option<DrawKind>,
     pub tool: Tool2,
     /// The line tool: what is typed at the pointer, and the points pulled into bends.
-    pub line_tool: crate::linetool::LineTool,
+    pub line_tool: crate::ui::linetool::LineTool,
     pub selected: Vec<u64>,
     pub clipboard: Vec<Vector>,
     /// Text for the computer's clipboard, put there at the end of the frame (`ui.rs`): the copied
@@ -71,22 +71,22 @@ pub struct App {
     /// The post processors: the formats machine files are written in.
     pub posts: PostsState,
     /// The CNC machines kept on this computer.
-    pub machines: crate::machines::MachinesState,
+    pub machines: crate::ui::machines::MachinesState,
     /// How machine files are written.
     pub output: OutputState,
     /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
-    pub view2d: crate::canvas::View2dState,
+    pub view2d: crate::ui::canvas::View2dState,
     /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
-    pub shown: crate::viewprefs::ShownState,
-    pub issues: Vec<crate::edit::Issue>,
+    pub shown: crate::ui::viewprefs::ShownState,
+    pub issues: Vec<crate::ui::edit::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
-    pub rules: crate::constraints::RulesState,
+    pub rules: crate::ui::constraints::RulesState,
     /// The toolpaths being worked out, while the progress bar is up.
-    pub recalc: Option<crate::recalc::Running>,
+    pub recalc: Option<crate::ui::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
     /// been shown: the browser has one thread, so it opens them on the frame after the note.
     pub web_opening: Vec<PathBuf>,
@@ -109,27 +109,27 @@ pub struct App {
     /// An arrow key is moving the selection: one step of undo, and toolpaths wait for the end.
     pub nudging: bool,
     /// The toolpaths whose shapes or material have changed since they were calculated.
-    pub stale: crate::recalc::StaleState,
+    pub stale: crate::ui::recalc::StaleState,
     /// The selection whose resizing handles are showing, after a click on what was already selected.
     pub handles_on: Option<Vec<u64>>,
     /// Moving a shape of a piece leaves the rest of the piece where it is.
     pub adjust_piece: bool,
     /// The dimension being typed, and the one the right-click menu is about.
-    pub dim: crate::constraints::DimEdit,
+    pub dim: crate::ui::constraints::DimEdit,
     /// The Copy with Variables window, while open.
-    pub var_copy: Option<crate::varcopy::VarCopyForm>,
+    pub var_copy: Option<crate::ui::varcopy::VarCopyForm>,
     /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<(u64, P, crate::constraints::Elem)>,
-    pub trim_stroke: Option<crate::canvas::TrimStroke>,
+    pub trim_ends: Vec<(u64, P, crate::ui::constraints::Elem)>,
+    pub trim_stroke: Option<crate::ui::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
-    pub pictures: crate::bitmap::PicturesState,
-    pub envelope: Option<crate::distort::Envelope>,
+    pub pictures: crate::ui::bitmap::PicturesState,
+    pub envelope: Option<crate::ui::distort::Envelope>,
     pub about_open: bool,
     pub time_open: bool,
     /// The no-go zones' window.
     pub no_go_open: bool,
     /// The windows that work on toolpaths already made: merging, copying, templates.
-    pub tp_tools: crate::templates::ToolpathToolsState,
+    pub tp_tools: crate::ui::templates::ToolpathToolsState,
     pub show_advanced: bool,
     pub message: Option<String>,
     /// Waiting for an answer about unsaved work before doing this.
@@ -137,7 +137,7 @@ pub struct App {
 
     // 2D view
     /// The measure tool: what it measures and what it has been given.
-    pub measure: crate::measure::MeasureState,
+    pub measure: crate::ui::measure::MeasureState,
     /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
     /// (the person's report).
     pub circle_use_dia: bool,
@@ -151,15 +151,15 @@ pub struct App {
     /// The carving preview: the carved block, the animation and how it looks.
     pub carve: CarveState,
     /// Sculpting a component, while its form is open.
-    pub sculpt: Option<crate::sculpt::Sculpt>,
+    pub sculpt: Option<crate::ui::sculpt::Sculpt>,
     pub save_preview: Option<PathBuf>,
-    pub cam: crate::view3d::Camera,
+    pub cam: crate::ui::view3d::Camera,
     /// The 3D view's pictures: the last one, the one being made, and how long they take.
-    pub surface: crate::view3d::SurfaceState,
+    pub surface: crate::ui::view3d::SurfaceState,
     /// The keyboard shortcuts in use, and the window that changes them.
-    pub keys: crate::keys::Keys,
+    pub keys: crate::ui::keys::Keys,
     /// The preferences window, and changing a shortcut in it.
-    pub prefs: crate::keys::PrefsState,
+    pub prefs: crate::ui::keys::PrefsState,
     /// The guide whose window is open.
     pub guide_form: Option<usize>,
     /// The guide the right-click menu is about.
@@ -174,40 +174,40 @@ pub struct App {
     pub support_open: bool,
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
-    pub model_tools: crate::modeltools::ModelToolsState,
+    pub model_tools: crate::ui::modeltools::ModelToolsState,
     /// For the screen of known states: the text form's font list opens at once.
     pub open_font_list: Option<String>,
-    pub variables_form: Option<crate::variables::VariablesForm>,
+    pub variables_form: Option<crate::ui::variables::VariablesForm>,
     pub print_setup_open: bool,
     /// Kept for the session.
-    pub print_setup: crate::printing::PrintSetup,
+    pub print_setup: crate::ui::printing::PrintSetup,
     pub help_page: usize,
     /// Telling the author something: the form, and where what it makes goes.
-    pub report: crate::feedback::ReportState,
+    pub report: crate::ui::feedback::ReportState,
     /// The reports of Burin stopping by itself, and the window that lists them.
-    pub crashes: crate::crash::CrashState,
+    pub crashes: crate::ui::crash::CrashState,
     /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
     pub data_dir: Option<PathBuf>,
     /// The copy of unsaved work, kept in case Burin stops by itself.
-    pub unsaved: crate::recovery::RecoveryState,
+    pub unsaved: crate::ui::recovery::RecoveryState,
     pub notes_open: bool,
     /// Earlier versions kept beside each project, and the window that lists them.
-    pub backup_settings: crate::backups::Settings,
+    pub backup_settings: crate::ui::backups::Settings,
     pub backups_open: bool,
     /// The look over the toolpaths before cutting.
-    pub checks: crate::checks::ChecksState,
+    pub checks: crate::ui::checks::ChecksState,
     /// The Fit Curves window.
-    pub curve_fit: crate::curvefit::CurveFitState,
+    pub curve_fit: crate::ui::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
-    pub plates: Option<crate::plates::PlatesForm>,
+    pub plates: Option<crate::ui::plates::PlatesForm>,
     /// The pencil: the line being drawn and how it is kept.
-    pub pencil: crate::pencil::PencilState,
+    pub pencil: crate::ui::pencil::PencilState,
     /// The spelling of the text being set.
-    pub spelling: crate::spellcheck::Spelling,
+    pub spelling: crate::ui::spellcheck::Spelling,
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop.
-    pub resume: crate::checks::ResumeState,
+    pub resume: crate::ui::checks::ResumeState,
     /// A value typed while dragging, made exact with Enter.
     pub typed: String,
     pub recent_wanted: Option<PathBuf>,
@@ -317,9 +317,9 @@ impl Default for App {
             carve: Default::default(),
             sculpt: None,
             save_preview: None,
-            cam: crate::view3d::Camera::default(),
+            cam: crate::ui::view3d::Camera::default(),
             surface: Default::default(),
-            keys: crate::keys::load(),
+            keys: crate::ui::keys::load(),
             prefs: Default::default(),
             guide_form: None,
             menu_guide: None,
@@ -338,7 +338,7 @@ impl Default for App {
             data_dir: None,
             unsaved: Default::default(),
             notes_open: false,
-            backup_settings: crate::backups::load_settings(),
+            backup_settings: crate::ui::backups::load_settings(),
             backups_open: false,
             checks: Default::default(),
             curve_fit: Default::default(),

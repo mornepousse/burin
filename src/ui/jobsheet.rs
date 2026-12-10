@@ -1,8 +1,8 @@
 //! A page to take to the machine, saying how to set up and what each toolpath needs. A single HTML
 //! file that any browser can show or print.
 
-use crate::app::*;
 use crate::i18n::tr;
+use crate::ui::app::*;
 use crate::ui::duration;
 
 /// Text made safe to put in a page: names come from the user.
@@ -141,12 +141,12 @@ impl App {
             self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
         let mut dialog = crate::platform::FileDialog::new()
             .add_filter(tr("Job sheet"), &["html"])
-            .set_file_name(format!("{}.html", crate::pieces::file_stem_of(&stem)));
+            .set_file_name(format!("{}.html", crate::ui::pieces::file_stem_of(&stem)));
         if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(folder);
         }
         let Some(path) = dialog.save_file() else { return };
-        let path = crate::pieces::with_extension(path, "html");
+        let path = crate::ui::pieces::with_extension(path, "html");
         match crate::platform::write(&path, self.job_sheet_html(&stem)) {
             Ok(()) => {
                 self.status = tf!("Job sheet saved to {}", path.display());

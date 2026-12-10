@@ -1,11 +1,11 @@
 //! Help that follows what is being done in the 3D view: a line at its foot saying what the
 //! mouse and the keys do just now, and the value changing while a handle is dragged.
 
-use crate::app::{App, Tool2};
 use crate::cam::toolpath::trim;
 use crate::i18n::tr;
-use crate::sculpt::SculptTool;
-use crate::theme;
+use crate::ui::app::{App, Tool2};
+use crate::ui::sculpt::SculptTool;
+use crate::ui::theme;
 use egui::{pos2, vec2, Align2, FontId, Painter, Rect};
 
 /// A gesture, and what it does.

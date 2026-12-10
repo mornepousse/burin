@@ -6,8 +6,8 @@ use super::*;
 fn a_piece_leaves_every_shape_on_its_own_layer() {
     let mut h = job_with_square([3.0, 3.0]);
     let outline = h.state().doc.vectors[0].id;
-    h.state_mut().doc.layers.push(crate::app::Layer::named("Holes"));
-    h.state_mut().doc.layers.push(crate::app::Layer::named("Third"));
+    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Holes"));
+    h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Third"));
     h.state_mut().doc.active_layer = 1;
     let c = [3.0, 3.0];
     let hole = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle(c, 0.25))], Prim::Circle { c, r: 0.25 });
@@ -111,7 +111,7 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     let on = |h: &Harness<'static, App>, id: u64| h.state().doc.vectors.iter().find(|v| v.id == id).map(|v| v.sheet);
     assert_eq!(on(&h, second), Some(1));
     // A toolpath made now belongs to this sheet.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op: crate::cam::toolpath::blank_op(
             crate::cam::toolpath::OpKind::Profile,
@@ -196,14 +196,14 @@ fn nesting_may_turn_parts() {
     };
     let mut h = harness();
     make(&mut h);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         assert!(f.nest_turn && f.part_in_part && f.nest_step == 45.0, "the starting values");
         f.nest_turn = false;
     }
     h.state_mut().apply_xform();
     assert!(!inside(&h), "upright they run past the sheet");
     make(&mut h);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.nest_turn = true;
     }
     h.state_mut().apply_xform();
@@ -219,14 +219,14 @@ fn nesting_may_turn_parts() {
 /// A negative border, clearance or tool size counts as 0 when nesting.
 #[test]
 fn nesting_settings_below_zero_count_as_zero() {
-    assert_eq!(crate::nesting::nest_value(-2.0), 0.0);
-    assert_eq!(crate::nesting::nest_value(0.3), 0.3);
+    assert_eq!(crate::ui::nesting::nest_value(-2.0), 0.0);
+    assert_eq!(crate::ui::nesting::nest_value(0.3), 0.3);
     let mut h = harness();
     h.state_mut().new_file();
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.border = -1.0;
     }
     h.state_mut().apply_xform();
@@ -257,7 +257,7 @@ fn nesting_puts_small_parts_in_holes() {
     all.extend(&smalls);
     h.state_mut().selected = all;
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.part_in_part = true;
     }
     h.state_mut().apply_xform();
@@ -300,7 +300,7 @@ fn nesting_fills_a_chosen_outline() {
     chosen.push(ring);
     h.state_mut().selected = chosen;
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.into_boundary = true;
     }
     h.state_mut().apply_xform();
@@ -325,7 +325,7 @@ fn a_zero_turn_step_means_no_turning() {
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([3.0, 2.5], 1.0, 6.0, 0.0))], Prim::Free);
     h.state_mut().selected = vec![id];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.nest_turn = true;
         f.nest_step = 0.0;
     }
@@ -348,7 +348,7 @@ fn nesting_by_shape_fits_triangles_together() {
             .collect();
         h.state_mut().selected = ids;
         h.state_mut().start_xform(Xform::Nest);
-        if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+        if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
             f.by_shape = by_shape;
             f.nest_turn = true;
         }
@@ -438,7 +438,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
     );
     h.state_mut().selected = vec![square, open_outline];
     h.state_mut().start_xform(Xform::Nest);
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.into_boundary = true;
     }
     h.state_mut().apply_xform();
@@ -490,7 +490,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     let a = h.state_mut();
-    a.doc.job.units = crate::app::Units::Mm;
+    a.doc.job.units = crate::ui::app::Units::Mm;
     (a.doc.job.width, a.doc.job.height) = (400.0, 400.0);
     let frame = a.doc.add_vector(
         vec![crate::geom::Path::closed(crate::geom::rect([60.0, 50.0], 114.0, 98.0, 0.0))],
@@ -504,7 +504,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     f.data = "Anna\nBob\nChloé\n".into();
     f.margins = [10.0; 4];
     f.gaps = [5.0, 5.0];
-    f.texts[0].2 = crate::plates::Fill::Column(0);
+    f.texts[0].2 = crate::ui::plates::Fill::Column(0);
     a.make_plates(&f);
     h.run();
     let a = h.state();
@@ -536,22 +536,24 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
     assert_eq!(h.state().doc.job.width, w0);
     h.state_mut().doc.job.width = w0 / 2.0;
     h.state_mut().doc.job.thickness = t0 / 4.0;
-    h.state_mut().doc.job.datum = crate::app::Datum::Centre;
+    h.state_mut().doc.job.datum = crate::ui::app::Datum::Centre;
     h.state_mut().show_sheet(0);
     assert_eq!((h.state().doc.job.width, h.state().doc.job.thickness), (w0, t0), "the first sheet's own board");
-    assert_ne!(h.state().doc.job.datum, crate::app::Datum::Centre);
+    assert_ne!(h.state().doc.job.datum, crate::ui::app::Datum::Centre);
     assert_eq!(h.state().doc.sheet_job(1).width, w0 / 2.0);
     assert!(!h.state().doc.same_material(1));
     // Saved and read back, each sheet keeps its own.
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     assert_eq!((back.job.width, back.sheet_job(1).width, back.sheet_job(1).thickness), (w0, w0 / 2.0, t0 / 4.0));
     // Changing the units changes every sheet's.
-    let other = if h.state().doc.job.units == crate::app::Units::Mm { crate::app::Units::Inches } else { crate::app::Units::Mm };
+    let other =
+        if h.state().doc.job.units == crate::ui::app::Units::Mm { crate::ui::app::Units::Inches } else { crate::ui::app::Units::Mm };
     h.state_mut().doc.set_units(other);
     let k = h.state().doc.job.width / w0;
     assert!((h.state().doc.sheet_job(1).width - w0 / 2.0 * k).abs() < 1e-9);
-    let other = if h.state().doc.job.units == crate::app::Units::Mm { crate::app::Units::Inches } else { crate::app::Units::Mm };
+    let other =
+        if h.state().doc.job.units == crate::ui::app::Units::Mm { crate::ui::app::Units::Inches } else { crate::ui::app::Units::Mm };
     h.state_mut().doc.set_units(other);
     // The view takes in both sheets, the second to the right of the first.
     let view = h.state().view2d.rect;
@@ -579,7 +581,7 @@ fn each_sheet_has_its_own_material_and_they_lie_side_by_side() {
 #[test]
 fn the_document_variables_open_from_the_draw_panel() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().left_tab = crate::app::LeftTab::Drawing;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Drawing;
     h.run();
     click(&mut h, "Document Variables...");
     assert!(h.state().variables_form.is_some());
@@ -599,7 +601,7 @@ fn sheet_tabs_rename_and_duplicate() {
         Vec::new(),
     );
     op.source = vec![square];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: Some("Cuts".into()),
         op,
         visible: true,
@@ -650,10 +652,10 @@ fn changing_a_variable_redraws_what_uses_it() {
     click(&mut h, "OK");
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "len".into(), value: 3.0 }]).unwrap();
     // A rectangle typed with {len} wide and {len}/2 high, its corner at x = 1.
-    let mut f = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    let mut f = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
     f.w = 3.0;
     f.h = 1.5;
-    f.anchor = crate::app::Datum::BottomLeft;
+    f.anchor = crate::ui::app::Datum::BottomLeft;
     f.c = [2.5, 2.75];
     f.formulas.insert("w".into(), "{len}".into());
     f.formulas.insert("h".into(), "{len}/2".into());
@@ -670,7 +672,7 @@ fn changing_a_variable_redraws_what_uses_it() {
         Vec::new(),
     );
     op.source = vec![rect];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op,
         visible: true,
@@ -683,7 +685,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     });
     // A line with a dimension typed as {len}*2.
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{len}*2".into();
@@ -706,7 +708,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     assert_eq!(behind, ["Outline"], "the toolpath on the rectangle is to be recalculated");
     // Opened again, the form shows the sums.
     h.state_mut().selected = vec![rect];
-    h.state_mut().start_draw(crate::app::DrawKind::Rect);
+    h.state_mut().start_draw(crate::ui::app::DrawKind::Rect);
     match &h.state().left {
         LeftForm::Draw(f) => assert_eq!(f.formulas.get("w").map(String::as_str), Some("{len}")),
         _ => panic!("the rectangle's form"),
@@ -730,7 +732,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     let round = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.run();
     // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
-    use crate::constraints::{DimMode, Elem};
+    use crate::ui::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{d}".into();
@@ -834,7 +836,7 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
             .iter()
             .flat_map(|v| {
                 let mut out = Vec::new();
-                v.each(&mut |m: &crate::app::Vector| {
+                v.each(&mut |m: &crate::ui::app::Vector| {
                     if let Prim::Text { text, .. } = &m.prim {
                         out.push(text.clone())
                     }
@@ -863,7 +865,7 @@ fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
     (h, ids)
 }
 
-fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::app::XformForm {
+fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::ui::app::XformForm {
     match &mut h.state_mut().left {
         LeftForm::Xform(f) => f,
         _ => panic!("no form"),
@@ -908,7 +910,7 @@ fn nesting_fills_the_room_left_with_copies() {
 
 #[test]
 fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
-    use crate::nesting::OnSheet;
+    use crate::ui::nesting::OnSheet;
     for by_shape in [false, true] {
         let (mut h, ids) = squares_to_nest(&[3.0, 3.0, 3.0]);
         h.state_mut().add_sheet();
@@ -923,15 +925,18 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         assert_eq!(h.state().doc.active_sheet, 1, "the sheet filled is the one shown");
         assert_eq!(h.state().selected.len(), 3);
         // On a new sheet.
-        let f = crate::app::XformForm { nest: crate::nesting::Where { sheet: OnSheet::New, ..Default::default() }, ..nest_form_like(&h) };
+        let f = crate::ui::app::XformForm {
+            nest: crate::ui::nesting::Where { sheet: OnSheet::New, ..Default::default() },
+            ..nest_form_like(&h)
+        };
         h.state_mut().left = LeftForm::Xform(f);
         h.state_mut().apply_xform();
         assert_eq!((h.state().doc.sheet_count(), none_overlap(h.state(), 2)), (3, 3));
     }
 }
 
-fn nest_form_like(h: &Harness<'static, App>) -> crate::app::XformForm {
-    crate::app::XformForm::new(Xform::Nest, &h.state().doc.job)
+fn nest_form_like(h: &Harness<'static, App>) -> crate::ui::app::XformForm {
+    crate::ui::app::XformForm::new(Xform::Nest, &h.state().doc.job)
 }
 
 #[test]

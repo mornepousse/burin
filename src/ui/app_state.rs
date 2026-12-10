@@ -1,9 +1,9 @@
 //! The small state structs the interface keeps for its tabs (clipart, posts, output, tool and toolpath lists, carve), and the 3D quality and new-job choices.
 
-use crate::app::*;
 use crate::cam::toolpath::Tool;
 use crate::geom::{Path, P};
 use crate::model3d::relief::Sim;
+use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -74,9 +74,9 @@ pub struct OutputState {
 
 impl Default for OutputState {
     fn default() -> Self {
-        let kept = crate::pieces::OutputChoices::load();
+        let kept = crate::ui::pieces::OutputChoices::load();
         OutputState {
-            one_file: crate::pieces::load_one_file(),
+            one_file: crate::ui::pieces::load_one_file(),
             arcs: false,
             corner_slow: kept.corner_slow,
             corner_share: kept.corner_share,
@@ -113,7 +113,7 @@ pub struct ToolpathListState {
     pub placing_tabs: bool,
     /// The deepest cut, while the warning about going through the material is up.
     pub through_warning: Option<f64>,
-    pub passes_dialog: Option<crate::opdialogs::PassesDialog>,
+    pub passes_dialog: Option<crate::ui::opdialogs::PassesDialog>,
     pub selector_dialog: Option<crate::cam::toolpath::VectorFilter>,
     pub edit_passes: bool,
     /// Toolpath groups folded away in the list.
@@ -123,7 +123,7 @@ pub struct ToolpathListState {
     /// A sheet being renamed from its tab: which, and the name being typed.
     pub sheet_rename: Option<(usize, String)>,
     /// A toolpath dropped in the list this frame, moved once the list is drawn.
-    pub drop: Option<(usize, crate::tpgroups::TpDrop)>,
+    pub drop: Option<(usize, crate::ui::tpgroups::TpDrop)>,
     /// The optimised groups' order last worked out, by what it was worked out from.
     pub optimized: std::cell::RefCell<Option<OptimizedOrder>>,
 }
@@ -269,15 +269,15 @@ impl NewJob {
 }
 
 pub(crate) fn saved_new_job() -> Option<NewJob> {
-    crate::settings::read_json("new-job.json")
+    crate::ui::settings::read_json("new-job.json")
 }
 
 pub fn remember_new_job(job: &Job) {
-    crate::settings::write_json("new-job.json", &NewJob::of(job));
+    crate::ui::settings::write_json("new-job.json", &NewJob::of(job));
 }
 
 pub(crate) fn load_quality() -> Quality3d {
-    let saved = crate::settings::read("3d-quality.txt");
+    let saved = crate::ui::settings::read("3d-quality.txt");
     // A browser works the picture out on one core: it starts on the lightest.
     let first = if crate::platform::WEB { Quality3d::Light } else { Quality3d::Balanced };
     Quality3d::ALL.into_iter().find(|q| saved.as_deref().is_some_and(|s| s.trim() == q.name())).unwrap_or(first)

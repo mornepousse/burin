@@ -2,14 +2,14 @@
 //! place to another component. The plane is typed, dragged in the 3D view, or set by double-clicking
 //! the place of the model to cut at.
 
-use crate::app::App;
-use crate::dialog;
 use crate::i18n::tr;
-use crate::icons::Icon;
 use crate::model3d::relief::{Component, Grid, HeightMap};
-use crate::theme;
+use crate::ui::app::App;
+use crate::ui::dialog;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
+use crate::ui::view3d::Projection;
 use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-use crate::view3d::Projection;
 use egui::{pos2, vec2, Color32, Pos2, Shape, Stroke, Ui};
 use std::sync::Arc;
 
@@ -107,10 +107,10 @@ impl App {
         };
         let grid = replaced(&r.heights, r.plane, r.with == Under::Level, other.as_ref());
         let mut c = r.was.clone();
-        match crate::modeltools::surface_from(&grid) {
+        match crate::ui::modeltools::surface_from(&grid) {
             Some((surface, top)) => {
                 r.made = Some(surface.data.clone());
-                c.paths = crate::modeltools::outline_of(&grid);
+                c.paths = crate::ui::modeltools::outline_of(&grid);
                 (c.surface, c.height, c.base, c.shaping) = (Some(surface), top, 0.0, None);
                 c.profile = crate::model3d::relief::Profile::Flat;
                 c.file = None;
@@ -196,7 +196,7 @@ impl App {
         }
         let Some((from, was)) = r.held else { return false };
         if let Some(p) = response.interact_pointer_pos() {
-            let up = crate::shapeform::rise(proj, spots.mid);
+            let up = crate::ui::shapeform::rise(proj, spots.mid);
             let lifted = ((p - from).dot(up) / up.length_sq().max(1e-6)) as f64;
             let top = r.heights.max() as f64;
             let plane = if up.length() > 1e-3 { (was + lifted).clamp(0.0, top) } else { r.plane };

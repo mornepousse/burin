@@ -1,8 +1,8 @@
 //! Sheets (show, add, delete, move shapes and toolpaths between them), machining time estimates, and writing the machine file text for the toolpaths.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
+use crate::ui::app::*;
 
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
@@ -243,11 +243,11 @@ impl App {
                 }
                 let dia = chosen[k].op.tool.dia.max(if k > 0 { chosen[k - 1].op.tool.dia } else { 0.0 });
                 let loops = self.zone_loops(dia);
-                let mut moves = crate::nogo::detour(&routes[k].0, &loops);
+                let mut moves = crate::ui::nogo::detour(&routes[k].0, &loops);
                 if let (Some(prev), Some(first)) = (k.checked_sub(1).and_then(|j| routes[j].0.last().copied()), moves.first().copied()) {
                     if first.rapid {
                         let z = prev.p[2].max(first.p[2]);
-                        let link: Vec<Move> = crate::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
+                        let link: Vec<Move> = crate::ui::nogo::way_round([prev.p[0], prev.p[1]], [first.p[0], first.p[1]], &loops)
                             .into_iter()
                             .map(|q| Move { p: [q[0], q[1], z], rapid: true, join: false })
                             .collect();

@@ -3,9 +3,9 @@
 //! a file) or numbered in turn. For name plates, labels, tags: one design, many plates.
 //! Plates that don't fit on the sheet go on more sheets.
 
-use crate::app::*;
 use crate::geom::{self, P};
 use crate::i18n::tr;
+use crate::ui::app::*;
 use egui::{Align2, RichText};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -291,7 +291,9 @@ impl App {
         });
         let count = self.plate_count(f, plate);
         let per_sheet = (f.across * f.down).max(1);
-        ui.label(RichText::new(tf!("{} plates, on {} sheet(s).", count, count.div_ceil(per_sheet).max(1))).color(crate::theme::MUTED()));
+        ui.label(
+            RichText::new(tf!("{} plates, on {} sheet(s).", count, count.div_ceil(per_sheet).max(1))).color(crate::ui::theme::MUTED()),
+        );
     }
 
     /// The right column: the data, what each text becomes, and the button. Says whether the plates are to be made.
@@ -334,11 +336,11 @@ impl App {
             }
         });
         let (names, rows) = f.rows();
-        ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::theme::MUTED()));
+        ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
         ui.add_space(6.0);
         ui.label(RichText::new(tr("What each text becomes")).strong());
         if f.texts.is_empty() {
-            ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
         }
         let chosen = f.chosen_text.min(f.texts.len().saturating_sub(1));
         for (k, (_, now, _)) in f.texts.iter().enumerate() {
@@ -383,7 +385,7 @@ impl App {
                         counted(*start, *step, *digits, *decimals, 1),
                         counted(*start, *step, *digits, *decimals, 2)
                     ))
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
                 );
             }
         }
@@ -391,7 +393,8 @@ impl App {
         if ui
             .add_enabled(
                 !self.selected.is_empty(),
-                egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::theme::ON_ACCENT)).fill(crate::theme::ACCENT),
+                egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
+                    .fill(crate::ui::theme::ACCENT),
             )
             .clicked()
         {

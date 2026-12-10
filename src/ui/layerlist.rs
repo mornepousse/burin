@@ -1,11 +1,11 @@
 //! The layers tab: the list of layers, drawn in order, and what can be done with one or several.
 
-use crate::app::{App, Layer, Vector};
 use crate::i18n::tr;
-use crate::icons::Icon;
-use crate::menus::pictured_row;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::{App, Layer, Vector};
+use crate::ui::icons::Icon;
+use crate::ui::menus::pictured_row;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, icon_button, wide};
 use egui::{Stroke, TextEdit, Ui};
 
@@ -102,7 +102,7 @@ impl App {
         let count = self.doc.layers.len();
         let row = ui
             .horizontal(|ui| {
-                let grip = crate::complist::dots(ui, &tf!("Move layer {}", i + 1));
+                let grip = crate::ui::complist::dots(ui, &tf!("Move layer {}", i + 1));
                 grip.dnd_set_drag_payload(LayerDrag(i));
                 let mut whole = grip.on_hover_cursor(egui::CursorIcon::Grab);
                 let on = self.doc.layers[i].visible;
@@ -289,12 +289,12 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::Prim;
     use crate::geom::{rect, Path};
+    use crate::ui::app::Prim;
 
     /// Three layers, "Layer 1", "B" and "C", with a square on each of the first two.
     fn layered() -> App {
-        let mut a = crate::ui_tests::new_job();
+        let mut a = crate::ui::ui_tests::new_job();
         for name in ["B", "C"] {
             a.doc.layers.push(Layer::named(name));
         }
@@ -320,7 +320,7 @@ mod tests {
         let tool = crate::cam::toolpath::default_tools().remove(0);
         let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
         op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
-        a.doc.toolpaths.push(crate::app::Toolpath {
+        a.doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op,
             visible: true,

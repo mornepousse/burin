@@ -1,9 +1,9 @@
 //! Making toolpaths: starting and editing an operation, calculating (in the background or at once), keeping the results, and the checks on what the machine file may hold.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::Path;
 use crate::model3d::relief::{self};
+use crate::ui::app::*;
 use std::sync::Arc;
 
 impl App {
@@ -198,8 +198,8 @@ impl App {
         if !clear_ops.is_empty() && (op.kind == OpKind::Pocket || op.kind.uses_model()) {
             main.rest_only = true;
         }
-        let tasks: Vec<crate::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
-        self.run_tasks(tasks, crate::recalc::Finish::Calculate { form: op, editing, tab }, background);
+        let tasks: Vec<crate::ui::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();
+        self.run_tasks(tasks, crate::ui::recalc::Finish::Calculate { form: op, editing, tab }, background);
     }
 
     /// Puts newly calculated toolpaths in the list and shows them.
@@ -295,7 +295,7 @@ impl App {
             return;
         }
         let queued = tasks.iter().map(|(_, op)| op.name.clone()).collect();
-        self.run_tasks(tasks, crate::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
+        self.run_tasks(tasks, crate::ui::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
     }
 
     pub fn duplicate_toolpath(&mut self) {

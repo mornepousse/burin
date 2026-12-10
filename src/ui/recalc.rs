@@ -3,9 +3,9 @@
 //! The window stays alive while this runs, however slow the computer. Nothing can be changed
 //! meanwhile, since the bar covers the program, so results always fit the drawing they came from.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, JobSize, Move, Op};
 use crate::platform::Instant;
+use crate::ui::app::*;
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -344,7 +344,7 @@ impl App {
             ui.add(egui::Label::new(text).truncate());
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} s", waited.as_secs())).size(11.5).color(crate::theme::MUTED()));
+                ui.label(RichText::new(format!("{} s", waited.as_secs())).size(11.5).color(crate::ui::theme::MUTED()));
                 ui.add_space((ui.available_width() - 66.0).max(0.0));
                 stop = ui.button(crate::i18n::tr("Stop")).clicked();
             });

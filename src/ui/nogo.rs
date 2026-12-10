@@ -4,11 +4,11 @@
 //! gap clear of it, by the shorter side; the machine file, the time and the 3D view all show that
 //! way. Cutting inside a zone is pointed out by the checks before cutting.
 
-use crate::app::*;
 use crate::cam::toolpath::Move;
-use crate::dialog;
 use crate::geom::{Field, Path, P};
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::RichText;
 use std::borrow::Cow;
 
@@ -163,10 +163,10 @@ impl App {
         let unit = self.doc.job.unit();
         dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
-            ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::ui::theme::MUTED()));
             let n = self.doc.no_go.len();
             ui.label(RichText::new(if n == 0 { tr("No zone yet.").to_string() } else { tf!("{} zones.", n) }).strong());
-            if crate::ui::worded_button(ui, true, crate::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
+            if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Select, tr("Use the selected closed shapes")).clicked() {
                 self.zones_from_selection();
             }
             let mut gap = self.doc.no_go_gap;
@@ -174,11 +174,11 @@ impl App {
                 self.checkpoint();
                 self.doc.no_go_gap = gap.max(0.0);
             }
-            if n > 0 && crate::ui::worded_button(ui, true, crate::icons::Icon::Trash, tr("Remove the zones")).clicked() {
+            if n > 0 && crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Trash, tr("Remove the zones")).clicked() {
                 self.checkpoint();
                 self.doc.no_go.clear();
             }
-            ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("Shown in red on the drawing. Cutting inside one is pointed out before saving.")).size(11.5).color(crate::ui::theme::MUTED()));
         });
         self.no_go_open = open;
     }

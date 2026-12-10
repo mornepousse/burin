@@ -1,10 +1,10 @@
 //! The save form for machine files: choosing the machine and post, the files it makes, and writing them.
 
-use crate::app::*;
 use crate::cam::toolpath::POSTS;
-use crate::icons::Icon;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::wide;
 use egui::{vec2, RichText, Ui};
 
@@ -12,7 +12,7 @@ use egui::{vec2, RichText, Ui};
 fn save_head(ui: &mut Ui) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), egui::Sense::hover());
-        crate::icons::paint(ui.painter(), r, Icon::SaveTp, true);
+        crate::ui::icons::paint(ui.painter(), r, Icon::SaveTp, true);
         crate::ui::bold_sized(ui, crate::i18n::tr("Machine file"), 15.0, theme::TEXT());
     });
 }
@@ -442,7 +442,7 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks.accepted && crate::checks::check_all(self, None).iter().any(|f| f.level == crate::checks::Level::Danger) {
+        if !self.checks.accepted && crate::ui::checks::check_all(self, None).iter().any(|f| f.level == crate::ui::checks::Level::Danger) {
             let wording = crate::i18n::tr(
                 "Check Before Cutting found something dangerous in these toolpaths: look at \
                 it there (Toolpaths menu) before saving them.",
@@ -458,7 +458,7 @@ impl App {
         else {
             return;
         };
-        let path = crate::pieces::with_extension(path, &ext);
+        let path = crate::ui::pieces::with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
         let (written, problems) = self.write_tool_files(&dir, &stem, &ext);
@@ -505,7 +505,7 @@ impl App {
             return;
         }
         // The choices are kept when a save is asked for, not as they're ticked.
-        crate::pieces::save_one_file(self.output.one_file);
+        crate::ui::pieces::save_one_file(self.output.one_file);
         self.output_choices().save();
         let only = if self.output.one_file { None } else { self.selected_tp };
         if let Some(piece) = self.save_piece {
@@ -520,7 +520,7 @@ impl App {
             self.message = Some(problem);
             return;
         }
-        if !self.checks.accepted && crate::checks::check_all(self, only).iter().any(|f| f.level == crate::checks::Level::Danger) {
+        if !self.checks.accepted && crate::ui::checks::check_all(self, only).iter().any(|f| f.level == crate::ui::checks::Level::Danger) {
             self.checks.for_save = Some(only);
             self.checks.open = true;
             return;
@@ -534,11 +534,11 @@ impl App {
             .enumerate()
             .find(|(i, t)| only.map_or(t.visible && self.doc.toolpath_on_side(t), |o| o == *i))
             .map_or("", |(_, t)| t.op.name.as_str());
-        let name = format!("{}.{ext}", crate::pieces::file_stem_of(first));
+        let name = format!("{}.{ext}", crate::ui::pieces::file_stem_of(first));
         if let Some(path) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Machine file"), &[ext.as_str()]).set_file_name(name).save_file()
         {
-            let path = crate::pieces::with_extension(path, &ext);
+            let path = crate::ui::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_named(only, &stem) else { return };
             let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
@@ -546,7 +546,7 @@ impl App {
             if written.is_ok() {
                 self.note_recent_post();
             }
-            crate::pieces::report_written(self, &path, written);
+            crate::ui::pieces::report_written(self, &path, written);
         }
     }
 }

@@ -4,8 +4,8 @@
 //! form): with one component selected and, for an envelope on curves, the curves as the only
 //! vectors, its heights follow the envelope, in one step to undo ("Envelope Distort Component").
 
-use crate::app::*;
 use crate::geom::{self, Path, P};
+use crate::ui::app::*;
 
 /// The Distort Selected Component command.
 pub const DISTORT_COMPONENT_COMMAND: u32 = 33265;
@@ -60,7 +60,7 @@ fn at_fraction(route: &[P], t: f64) -> P {
 
 impl Envelope {
     fn map(&self, p: P) -> P {
-        let p = crate::turnedbox::spun(p, -self.angle);
+        let p = crate::ui::turnedbox::spun(p, -self.angle);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let (u, v) = ((p[0] - self.lo[0]) / w, (p[1] - self.lo[1]) / h);
         let (bottom, top) = match &self.curves {
@@ -285,7 +285,7 @@ impl App {
             .map(|v| (v.id, v.paths.iter().map(|p| densify(p, step)).collect()))
             .collect();
         // Round turned shapes, their own box.
-        let straight = crate::turnedbox::TurnedBox { angle: 0.0, lo, hi };
+        let straight = crate::ui::turnedbox::TurnedBox { angle: 0.0, lo, hi };
         let own = matches!(&self.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
         let round = self.box_turned().filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
@@ -305,7 +305,7 @@ impl App {
         let Some(env) = self.envelope.clone() else { return };
         if let Some((i, before)) = &env.component {
             let warped = env.warp(before);
-            if *i < self.doc.components.len() && crate::modeltools::surface_from(&warped).is_some() {
+            if *i < self.doc.components.len() && crate::ui::modeltools::surface_from(&warped).is_some() {
                 self.replace_heights(*i, &warped);
                 self.selected_comp = Some(*i);
             }
@@ -343,7 +343,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::geom::{bbox, rect};
-    use crate::ui_tests::new_job as app;
+    use crate::ui::ui_tests::new_job as app;
 
     fn square(a: &mut App) -> u64 {
         a.doc.add_vector(vec![Path::closed(rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free)

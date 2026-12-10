@@ -1,9 +1,9 @@
 //! The job setup form: size, units, faces, the stock picture, and confirming or cancelling it.
 
-use crate::app::*;
 use crate::i18n::tr;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, INPUT, MUTED, PANEL, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, INPUT, MUTED, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 

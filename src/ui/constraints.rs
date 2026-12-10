@@ -3,11 +3,11 @@
 //! Each rule nudges the points it involves towards being satisfied, and the rules are repeated
 //! until all of them hold. Points being dragged, and points fixed in place, don't move.
 
-use crate::app::*;
-use crate::canvas::Drag;
 use crate::geom::as_circle;
 use crate::geom::{self, Path, P};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::canvas::Drag;
+use crate::ui::theme;
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -251,8 +251,8 @@ enum Body {
     Rigid,
 }
 
-pub(crate) fn relation_icon(kind: Kind) -> crate::icons::Icon {
-    use crate::icons::Icon;
+pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
+    use crate::ui::icons::Icon;
     match kind {
         Kind::Coincident => Icon::RCoincident,
         Kind::Horizontal => Icon::RHorizontal,
@@ -1302,15 +1302,15 @@ pub struct DimEdit {
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
     pub just_made: bool,
-    pub anchor: Option<crate::constraints::Elem>,
+    pub anchor: Option<crate::ui::constraints::Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }
 
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
 pub struct RulesState {
-    pub picks: Vec<crate::constraints::Elem>,
-    pub hover_elem: Option<crate::constraints::Elem>,
+    pub picks: Vec<crate::ui::constraints::Elem>,
+    pub hover_elem: Option<crate::ui::constraints::Elem>,
     /// The rule under the pointer, on the sheet or in the list.
     pub hover: Option<usize>,
     pub selected: Option<usize>,
@@ -1495,11 +1495,11 @@ impl App {
         let Some(c) = self.doc.constraints.get(i) else { return };
         ui.set_min_width(220.0);
         ui.label(egui::RichText::new(c.kind.name()).strong());
-        if crate::ui::worded_button(ui, true, crate::icons::Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
+        if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Edit, crate::i18n::tr("Change the value...")).clicked() {
             self.open_dimension(i);
             ui.close();
         }
-        if crate::ui::worded_button(ui, true, crate::icons::Icon::Trash, crate::i18n::tr("Remove this rule")).clicked() {
+        if crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Trash, crate::i18n::tr("Remove this rule")).clicked() {
             self.remove_rule(i);
             ui.close();
         }
@@ -2614,7 +2614,7 @@ impl App {
                 theme::PANEL()
             };
             painter.rect_filled(r, 4.0, fill);
-            crate::icons::paint(painter, r.shrink(2.0), relation_icon(rule.kind), true);
+            crate::ui::icons::paint(painter, r.shrink(2.0), relation_icon(rule.kind), true);
         }
         if let Some(i) = self.rules.hover {
             let name = self.doc.constraints.get(i).map_or("", |c| c.kind.name());
@@ -2721,7 +2721,7 @@ impl App {
     }
 
     fn rules_list(&mut self, ui: &mut egui::Ui) {
-        use crate::icons::{self, Icon};
+        use crate::ui::icons::{self, Icon};
         use crate::ui::worded_button;
         let unit = self.doc.job.unit();
         let mut list_hover = None;
@@ -2874,7 +2874,7 @@ impl App {
 
     /// What to do next, drawn large where it can't be missed, or the note on what went wrong.
     fn rules_prompt(&self, ui: &mut egui::Ui, f: &XformForm) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         use crate::ui::{explain, Pic};
         let prompt = match (f.smart, f.constraint) {
             (true, _) if self.rules.picks.is_empty() => {
@@ -2913,7 +2913,7 @@ impl App {
 
     /// The Measure part: the Smart Dimension button and how it measures.
     fn smart_dimension_tool(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
-        use crate::icons::{self, Icon};
+        use crate::ui::icons::{self, Icon};
         use crate::ui::{icon_caps, pictured_pills, Pic};
         icon_caps(ui, Icon::RDimension, crate::i18n::tr("Measure"));
         {
@@ -2972,7 +2972,7 @@ impl App {
 
     /// The relations as tiles with their pictures: a click picks one to draw, or applies it to what is picked.
     fn relation_tiles(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
-        use crate::icons::{self, Icon};
+        use crate::ui::icons::{self, Icon};
         use crate::ui::{icon_caps, worded_button};
         let mut apply: Option<(Kind, Vec<Elem>)> = None;
         icon_caps(ui, Icon::Constraint, crate::i18n::tr("Keep in place"));
@@ -3051,7 +3051,7 @@ impl App {
 
     /// The button for the list of rules, the eye that shows them on the sheet, and the warning when they disagree.
     fn rules_list_row(&mut self, ui: &mut egui::Ui) {
-        use crate::icons::{self, Icon};
+        use crate::ui::icons::{self, Icon};
         use crate::ui::worded_button;
         ui.horizontal(|ui| {
             let count = self.doc.constraints.iter().filter(|c| c.kind != Kind::Keep).count();
@@ -3079,7 +3079,7 @@ impl App {
 
     /// The line kinds, and drawing new shapes as construction.
     fn line_type_row(&mut self, ui: &mut egui::Ui) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         use crate::ui::{icon_caps, pic_button, Pic};
         icon_caps(ui, Icon::RConstruction, crate::i18n::tr("Line Type"));
         let some = !self.rules.picks.is_empty() || !self.selected.is_empty();
@@ -3154,7 +3154,7 @@ fn fingerprint(doc: &Doc) -> u64 {
 mod tests {
     use super::*;
     use crate::geom::{circle, rect};
-    use crate::ui_tests::new_job as app;
+    use crate::ui::ui_tests::new_job as app;
 
     fn line(a: &mut App, p: P, q: P) -> u64 {
         a.doc.add_vector(vec![Path::open(vec![p, q])], Prim::Free)
@@ -3818,7 +3818,7 @@ mod tests {
         let mut a = app();
         let (plate, _) = ruled_plate(&mut a);
         // Round the far corner, away from the fixed one.
-        assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::edit::FilletKind::Normal));
+        assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::ui::edit::FilletKind::Normal));
         for _ in 0..3 {
             a.maintain_constraints();
         }
@@ -3993,7 +3993,7 @@ mod tests {
         }
         assert!(!a.rules.conflict, "{}", a.status);
         let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-        let (c, r) = crate::constraints::arc_fit(v).expect("still an arc");
+        let (c, r) = crate::ui::constraints::arc_fit(v).expect("still an arc");
         assert!((r - 3.0).abs() < 1e-2, "{r}");
         for p in &v.paths[0].pts {
             assert!(((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() < 1e-3, "every point is on the arc: {p:?}");
@@ -4013,7 +4013,7 @@ mod tests {
         assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
         a.maintain_constraints();
         let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-        let (c, _) = crate::constraints::arc_fit(v).unwrap();
+        let (c, _) = crate::ui::constraints::arc_fit(v).unwrap();
         assert!((c[0] - circle_of(&a, e).0[0]).abs() < 1e-3);
     }
 
@@ -4021,7 +4021,7 @@ mod tests {
     fn a_fillet_keeps_its_shape_when_a_dimension_moves_its_edges() {
         let mut a = app();
         let (plate, _) = ruled_plate(&mut a);
-        assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::edit::FilletKind::Normal));
+        assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::ui::edit::FilletKind::Normal));
         a.maintain_constraints();
         let i = dim_on(&a, Kind::Distance, 6.0);
         assert!(a.set_dimension(i, 7.0));

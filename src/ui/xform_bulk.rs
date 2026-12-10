@@ -1,9 +1,9 @@
 //! The distort and bulk transform forms, and joining open paths back together.
 
-use crate::app::*;
-use crate::icons::Icon;
-use crate::panels::{anchor_grid, note};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::panels::{anchor_grid, note};
+use crate::ui::theme;
 use crate::ui::{card, labelled};
 use egui::{vec2, Sense, Ui};
 
@@ -11,7 +11,7 @@ impl App {
     /// The settings of Xform::Distort.
     pub(crate) fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
-        use crate::distort::EnvelopeKind;
+        use crate::ui::distort::EnvelopeKind;
         if f.envelope_kind == EnvelopeKind::BoundingBox && self.envelope.is_none() {
             self.own_box_choice(ui, f);
         }
@@ -80,7 +80,7 @@ impl App {
 
     /// Lists the alike shapes on the sheet, and changes the selected ones together.
     pub(crate) fn bulk_form(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
-        use crate::bulk::{classify, Class};
+        use crate::ui::bulk::{classify, Class};
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
             note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
@@ -101,7 +101,7 @@ impl App {
                     let picked = ui
                         .horizontal_wrapped(|ui| {
                             let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            crate::icons::paint(ui.painter(), r, icon, true);
+                            crate::ui::icons::paint(ui.painter(), r, icon, true);
                             ui.selectable_label(chosen, text).clicked()
                         })
                         .inner;

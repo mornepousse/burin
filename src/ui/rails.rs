@@ -1,8 +1,8 @@
 //! The persona switch, the section rails and the left panel frame with its header and collapsed strip.
 
-use crate::app::*;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Rect, Sense, Stroke, StrokeKind, Ui};
 
@@ -123,9 +123,9 @@ impl App {
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
-                crate::icons::set_tint(Some(hue));
-                crate::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
-                crate::icons::set_tint(None);
+                crate::ui::icons::set_tint(Some(hue));
+                crate::ui::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                crate::ui::icons::set_tint(None);
                 label_widget(&resp, label);
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
@@ -173,9 +173,9 @@ impl App {
                 } else if resp.hovered() {
                     ui.painter().rect_filled(r, 8.0, theme::BUTTON());
                 }
-                crate::icons::set_tint(Some(hue));
-                crate::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
-                crate::icons::set_tint(None);
+                crate::ui::icons::set_tint(Some(hue));
+                crate::ui::icons::paint(ui.painter(), r.shrink(7.0), icon, true);
+                crate::ui::icons::set_tint(None);
                 label_widget(&resp, label);
                 let resp = resp.on_hover_text(label);
                 if resp.clicked() {
@@ -252,7 +252,7 @@ impl App {
                     }
                 }
             });
-            crate::icons::set_tint(None);
+            crate::ui::icons::set_tint(None);
         });
     }
 

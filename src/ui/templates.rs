@@ -1,9 +1,9 @@
 //! Toolpath settings kept in a file of their own, to use on other jobs. Burin writes its own format.
 
-use crate::app::*;
 use crate::cam::toolpath::{Op, VectorFilter};
-use crate::dialog;
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::RichText;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -44,16 +44,16 @@ fn layers_wanted(item: &Item) -> impl Iterator<Item = &String> {
 #[derive(Default)]
 pub struct ToolpathToolsState {
     /// The V-carve inlay's window, while open.
-    pub inlay: Option<crate::inlay::InlayForm>,
+    pub inlay: Option<crate::ui::inlay::InlayForm>,
     /// The form for merging the visible toolpaths, and what it was last set to.
-    pub merge: Option<crate::merge::MergeForm>,
+    pub merge: Option<crate::ui::merge::MergeForm>,
     /// The window copying the visible toolpaths in a grid, while open.
-    pub array: Option<crate::toolpath_array::ArrayForm>,
-    pub merge_choices: crate::merge::MergeChoices,
+    pub array: Option<crate::ui::toolpath_array::ArrayForm>,
+    pub merge_choices: crate::ui::merge::MergeChoices,
     /// A template waiting for a decision on the layers it needs.
-    pub template_waiting: Option<crate::templates::Waiting>,
+    pub template_waiting: Option<crate::ui::templates::Waiting>,
     /// A template's toolpaths waiting for the answer: every sheet, or this one.
-    pub template_sheets: Option<Vec<crate::templates::Item>>,
+    pub template_sheets: Option<Vec<crate::ui::templates::Item>>,
 }
 
 impl App {
@@ -115,13 +115,13 @@ impl App {
         } else {
             self.path.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string())
         };
-        let name = format!("{}.{EXTENSION}", crate::pieces::file_stem_of(named.as_deref().unwrap_or("")));
+        let name = format!("{}.{EXTENSION}", crate::ui::pieces::file_stem_of(named.as_deref().unwrap_or("")));
         let mut dialog = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[EXTENSION]).set_file_name(name);
         if let Some(folder) = self.path.as_ref().and_then(|p| p.parent()) {
             dialog = dialog.set_directory(folder);
         }
         let Some(path) = dialog.save_file() else { return };
-        let path = crate::pieces::with_extension(path, EXTENSION);
+        let path = crate::ui::pieces::with_extension(path, EXTENSION);
         let written = serde_json::to_string_pretty(&template)
             .map_err(|e| e.to_string())
             .and_then(|text| crate::platform::write(&path, text).map_err(|e| e.to_string()));

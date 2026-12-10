@@ -1,8 +1,8 @@
 //! The 3D view: draws the material, the model or the carve result as a shaded surface.
 
-use crate::app::{App, Machined, Quality3d, MATERIALS};
 use crate::model3d::relief::Grid;
 use crate::model3d::render3d::{box_blur, lit, par_rows, shrunk, wood};
+use crate::ui::app::{App, Machined, Quality3d, MATERIALS};
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Sense, Shape, Stroke};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -152,7 +152,7 @@ struct ImageKey {
     pixels_per_point: f32,
     size: [f64; 3],
     material: Option<usize>,
-    picture: crate::boardpicture::BoardKey,
+    picture: crate::ui::boardpicture::BoardKey,
     solid: [u8; 3],
     layers: crate::model3d::layers::BoardLayers,
     machined: Machined,
@@ -169,7 +169,7 @@ struct ImageKey {
 /// What a surface was made from, whether it is only the small copy, and whether the true surface
 /// was left out for the lightest pictures.
 type BakedFor = (u64, [f64; 3], bool, u32, bool, bool, Option<[u32; 3]>);
-type WoodFor = (Option<usize>, [f64; 3], crate::boardpicture::BoardKey);
+type WoodFor = (Option<usize>, [f64; 3], crate::ui::boardpicture::BoardKey);
 
 pub struct SurfaceCache {
     key: ImageKey,
@@ -233,7 +233,7 @@ struct Order {
     wood_for: WoodFor,
     wood: Option<Arc<WoodTable>>,
     /// The board's own picture, when it looks like one.
-    picture: Option<crate::boardpicture::BoardPicture>,
+    picture: Option<crate::ui::boardpicture::BoardPicture>,
     /// Which toolpath cut each cell, only when the machined area is coloured.
     tags: Option<Vec<u8>>,
     proj: Projection,
@@ -321,7 +321,9 @@ impl Order {
             self.wood_for.0.map(|m| {
                 if let Some((img, p)) = self.picture.as_ref().and_then(|p| Some((p.image()?, p))) {
                     let wide = p.wide as f32;
-                    return Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| crate::boardpicture::board_colour(&img, wide, x, y)));
+                    return Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| {
+                        crate::ui::boardpicture::board_colour(&img, wide, x, y)
+                    }));
                 }
                 let (_, a, b) = MATERIALS[m.min(MATERIALS.len() - 1)];
                 let size = self.w.max(self.h);
@@ -1106,9 +1108,9 @@ fn picture_size(rect: Rect, pixels_per_point: f32, scale: f32, cell: f32, fine: 
 
 /// The 3D view's pictures: the last one, the one being made, and how long they take.
 pub struct SurfaceState {
-    pub mesh: Option<crate::view3d::SurfaceCache>,
+    pub mesh: Option<crate::ui::view3d::SurfaceCache>,
     /// The 3D picture being made away from the window.
-    pub job: Option<crate::view3d::SurfaceJob>,
+    pub job: Option<crate::ui::view3d::SurfaceJob>,
     /// The tests and the screenshot option want each picture at once.
     pub in_background: bool,
     /// Pictures are made a slice at a time between frames instead of on a thread: in a browser,
@@ -1134,14 +1136,14 @@ impl Default for SurfaceState {
             job: None,
             in_background: !cfg!(test),
             sliced: crate::platform::WEB,
-            quality: crate::app::load_quality(),
+            quality: crate::ui::app::load_quality(),
             picture_seconds: None,
             preview_seconds: None,
             preview_started: None,
             next_cut: None,
             // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
             quick_pixels: if cfg!(test) {
-                crate::view3d::MOST_QUICK_PIXELS
+                crate::ui::view3d::MOST_QUICK_PIXELS
             } else if crate::platform::WEB {
                 100_000.0
             } else {
@@ -1156,7 +1158,7 @@ impl Default for SurfaceState {
 impl App {
     /// Wood in the carve preview; the job's own appearance while modelling.
     fn shown_material(&self) -> Option<usize> {
-        if self.carve.sim.is_some() || matches!(self.right, crate::app::RightMode::Preview) {
+        if self.carve.sim.is_some() || matches!(self.right, crate::ui::app::RightMode::Preview) {
             self.doc.job.preview_material
         } else {
             self.doc.job.material
@@ -1360,7 +1362,7 @@ impl App {
 
     fn gradient_background(painter: &egui::Painter, rect: Rect) {
         let mut mesh = Mesh::default();
-        let (top, bottom) = (crate::theme::BACKDROP_TOP(), crate::theme::BACKDROP_BOTTOM());
+        let (top, bottom) = (crate::ui::theme::BACKDROP_TOP(), crate::ui::theme::BACKDROP_BOTTOM());
         for (p, c) in [(rect.left_top(), top), (rect.right_top(), top), (rect.right_bottom(), bottom), (rect.left_bottom(), bottom)] {
             mesh.vertices.push(Vertex { pos: p, uv: WHITE_UV, color: c });
         }
@@ -1425,7 +1427,7 @@ impl App {
             Self::gradient_background(painter, rect);
         } else {
             // Plain, both ends are painted with the top colour.
-            painter.rect_filled(rect, 0.0, crate::theme::BACKDROP_TOP());
+            painter.rect_filled(rect, 0.0, crate::ui::theme::BACKDROP_TOP());
         }
     }
 
@@ -1433,7 +1435,7 @@ impl App {
     fn view_input(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
-        let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::sculpt::SculptTool::Twiddle) && !alt;
+        let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::sculpt::SculptTool::Twiddle) && !alt;
         if sculpting {
             let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
             if response.dragged_by(egui::PointerButton::Primary)
@@ -1456,7 +1458,7 @@ impl App {
                         proj.project((c[0] + r * a.cos()) as f32, (c[1] + r * a.sin()) as f32, 0.0)
                     })
                     .collect();
-                ui.painter().add(Shape::line(ring, Stroke::new(1.5, crate::theme::ERROR)));
+                ui.painter().add(Shape::line(ring, Stroke::new(1.5, crate::ui::theme::ERROR)));
             }
             // The wheel changes the brush's size, finer with Ctrl; with Shift, its strength.
             if response.hovered() {
@@ -1559,13 +1561,13 @@ impl App {
                 egui::Align2::LEFT_BOTTOM,
                 tf!("Sharpening the picture... {seconds} s"),
                 egui::FontId::proportional(12.0),
-                crate::theme::MUTED(),
+                crate::ui::theme::MUTED(),
             );
         }
     }
 
     /// The grid, the material's outline and the job's zero.
-    fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::app::Job) {
+    fn paint_stock_marks(&self, painter: &egui::Painter, proj: &Projection, job: &crate::ui::app::Job) {
         // The grid lies on the top of the material.
         if self.view2d.grid {
             let (w, h) = (job.width, job.height);
@@ -1641,11 +1643,11 @@ impl App {
                 let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
                     if points.len() >= 2 && shown[kind as usize] {
                         let colour = match kind {
-                            crate::cam::toolpath::MoveKind::Cut => crate::theme::CUT,
-                            crate::cam::toolpath::MoveKind::Rapid => crate::theme::RAPID,
-                            crate::cam::toolpath::MoveKind::Plunge => crate::theme::PLUNGE,
-                            crate::cam::toolpath::MoveKind::Retract => crate::theme::RETRACT,
-                            crate::cam::toolpath::MoveKind::Join => crate::theme::JOIN,
+                            crate::cam::toolpath::MoveKind::Cut => crate::ui::theme::CUT,
+                            crate::cam::toolpath::MoveKind::Rapid => crate::ui::theme::RAPID,
+                            crate::cam::toolpath::MoveKind::Plunge => crate::ui::theme::PLUNGE,
+                            crate::cam::toolpath::MoveKind::Retract => crate::ui::theme::RETRACT,
+                            crate::cam::toolpath::MoveKind::Join => crate::ui::theme::JOIN,
                         };
                         painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, colour)));
                     } else {
@@ -1663,7 +1665,7 @@ impl App {
                         continue;
                     };
                     // What can't be seen isn't drawn: moves too small to show, and those off the screen.
-                    if kind == fast && (q - p).length() < crate::canvas::MOST_UNSEEN_PIXELS {
+                    if kind == fast && (q - p).length() < crate::ui::canvas::MOST_UNSEEN_PIXELS {
                         continue;
                     }
                     last = Some(q);
@@ -1671,7 +1673,7 @@ impl App {
                         flush(&mut line, fast);
                         fast = kind;
                     }
-                    if crate::canvas::off_to_one_side(p, q, view) {
+                    if crate::ui::canvas::off_to_one_side(p, q, view) {
                         flush(&mut line, fast);
                         continue;
                     }
@@ -1686,7 +1688,7 @@ impl App {
     }
 
     /// The tool where the animation has it.
-    fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::app::Job) {
+    fn paint_tool_3d(&self, painter: &egui::Painter, proj: &Projection, job: &crate::ui::app::Job) {
         if self.shown.tool {
             if let Some((p, index)) = self.carve.anim.tool_at {
                 if let Some(tp) = self.doc.toolpaths.get(index) {

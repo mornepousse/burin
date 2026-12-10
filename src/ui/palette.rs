@@ -2,11 +2,11 @@
 //! have keys, the kinds of toolpath and the two workspaces by name, in the language shown, and does
 //! them as their key or button would. Burin's own.
 
-use crate::app::*;
 use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
-use crate::keys::Action;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::keys::Action;
+use crate::ui::theme;
 use egui::{Align2, Key, RichText};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,7 +39,7 @@ const KINDS: [OpKind; 14] = [
 /// Every command with what it's called.
 pub fn commands() -> Vec<(Command, String)> {
     let mut out: Vec<(Command, String)> =
-        crate::keys::all_actions().map(|a| (Command::Act(a), crate::keys::action_name(a).to_string())).collect();
+        crate::ui::keys::all_actions().map(|a| (Command::Act(a), crate::ui::keys::action_name(a).to_string())).collect();
     out.extend(KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
     out.push((Command::Workspace(Persona::Design), tr("Design").to_string()));
     out.push((Command::Workspace(Persona::Machining), tr("Machining").to_string()));
@@ -91,7 +91,7 @@ pub struct PaletteState {
     pub query: String,
     pub pick: usize,
     /// An action asked for by the command search, done as its key would do it.
-    pub action: Option<crate::keys::Action>,
+    pub action: Option<crate::ui::keys::Action>,
 }
 
 impl App {

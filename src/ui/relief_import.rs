@@ -1,12 +1,12 @@
 //! 3D reliefs from outside: pictures turned into height, and STL models seen from above.
 
-use crate::app::*;
-use crate::bitmap::Image;
 use crate::geom::{rect, Path as Outline};
-use crate::icons::Icon;
 use crate::import::mesh::{self, ModelFile, Triangle, Up};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::bitmap::Image;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
 use crate::ui::{bold, card, labelled, labelled_from, pictured_pills, title_card, worded_button, Pic};
 use egui::{vec2, Color32, RichText, Ui};
 use std::path::Path;
@@ -363,7 +363,8 @@ impl App {
     }
 
     pub fn dialog_import_model(&mut self) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::importing::MODELS).pick_file()
+        let Some(file) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::ui::importing::MODELS).pick_file()
         else {
             return;
         };
@@ -378,7 +379,8 @@ impl App {
     }
 
     pub fn dialog_relief_picture(&mut self) {
-        let Some(file) = crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::importing::PICTURES).pick_file()
+        let Some(file) =
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES).pick_file()
         else {
             return;
         };
@@ -597,7 +599,7 @@ impl App {
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
-            crate::shapeform::combine_choices(ui, &mut f.combine);
+            crate::ui::shapeform::combine_choices(ui, &mut f.combine);
         });
         if !f.is_picture {
             card(ui, |ui| {
@@ -623,7 +625,7 @@ pub(crate) fn short_name(file: &Path) -> String {
 mod tests {
     use super::*;
     use crate::model3d::relief::compose;
-    use crate::ui_tests::new_job as app;
+    use crate::ui::ui_tests::new_job as app;
 
     /// A square pyramid: base 10 by 10 at z = 0, top at z = 5.
     fn pyramid() -> Vec<Triangle> {

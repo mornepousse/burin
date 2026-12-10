@@ -1,9 +1,9 @@
 //! Help Contents: short pages on each part of the program, in the program itself, so they work
 //! offline and in the chosen language.
 
-use crate::app::App;
-use crate::dialog;
 use crate::i18n::{language, tr, Lang};
+use crate::ui::app::App;
+use crate::ui::dialog;
 
 /// The Help Contents command.
 pub const HELP_CONTENTS_COMMAND: u32 = 57670;

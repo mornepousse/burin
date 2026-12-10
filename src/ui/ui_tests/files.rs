@@ -227,7 +227,7 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.set_units(crate::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
     let circle = Prim::Circle { c: [100.0, 100.0], r: 40.0 };
     let id = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.state_mut().selected = vec![id];
@@ -291,7 +291,7 @@ fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    h.state_mut().doc.job.units = crate::app::Units::Mm;
+    h.state_mut().doc.job.units = crate::ui::app::Units::Mm;
     h.state_mut().import_drawing(&drill).unwrap();
     h.state_mut().import_drawing(&edge).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
@@ -321,7 +321,7 @@ fn a_crv3d_project_opens_as_a_new_job() {
     assert_eq!(a.screen, Screen::Work);
     let j = &a.doc.job;
     assert_eq!((j.width, j.height, j.thickness), (300.0, 200.0, 13.0));
-    assert_eq!(j.units, crate::app::Units::Mm);
+    assert_eq!(j.units, crate::ui::app::Units::Mm);
     assert_eq!(j.datum, Datum::TopLeft);
     assert!(!j.use_offset, "the file's zero is the top left corner");
     assert!(!j.z_on_bed);
@@ -528,7 +528,7 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
 
 #[test]
 fn leaving_unsaved_work_asks_first() {
-    use crate::app::Leave;
+    use crate::ui::app::Leave;
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -657,7 +657,7 @@ fn moving_a_piece_leaves_its_toolpaths_until_recalculate_and_the_file_says_why()
 fn a_piece_is_saved_with_the_project() {
     let (h, outline, hole, _) = sheet_with_a_piece();
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    let back: crate::app::Doc = serde_json::from_str(&text).unwrap();
+    let back: crate::ui::app::Doc = serde_json::from_str(&text).unwrap();
     let piece = |id: u64| back.vectors.iter().find(|v| v.id == id).unwrap().piece;
     assert!(piece(outline).is_some());
     assert_eq!(piece(outline), piece(hole));
@@ -728,7 +728,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
         let moves = toolpath::generate(&op, machine, &job, None).unwrap();
         assert!(!moves.is_empty());
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op,
             visible: true,
@@ -773,7 +773,7 @@ fn a_template_keeps_the_settings_and_finds_the_shapes_on_its_layer() {
 
     // Into a job with the layer: chosen by layer, and not calculated until asked.
     let mut other = job_with_square([6.0, 6.0]);
-    other.state_mut().doc.layers.push(crate::app::Layer::named("Outlines"));
+    other.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
     let at = other.state().doc.layers.len() - 1;
     other.state_mut().doc.vectors[0].layer = at;
     let shape = other.state().doc.vectors[0].id;
@@ -849,7 +849,7 @@ fn a_template_changes_unit_with_the_job_and_refuses_what_it_cannot_keep() {
     let text = serde_json::to_string(&file).unwrap();
     h.state_mut().load_template(&text).unwrap();
     h.run();
-    let k = if h.state().doc.job.units == crate::app::Units::Mm { 25.4 } else { 1.0 / 25.4 };
+    let k = if h.state().doc.job.units == crate::ui::app::Units::Mm { 25.4 } else { 1.0 / 25.4 };
     let new = &h.state().doc.toolpaths[1].op;
     assert!(
         (new.cut_depth - depth * k).abs() < 1e-9 && (new.tool.dia - dia).abs() < 1e-9 + dia * 26.0,
@@ -928,7 +928,7 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
     assert!(h.state().crashes.open);
     assert_eq!(h.state().crashes.unseen, 0);
     h.run();
-    assert!(crate::crash::list_in(&dir.join("crashes"))[0].seen, "told once");
+    assert!(crate::ui::crash::list_in(&dir.join("crashes"))[0].seen, "told once");
 
     click(&mut h, "Report This...");
     assert!(!h.state().crashes.open);
@@ -956,7 +956,7 @@ fn after_a_crash_it_says_so_and_a_report_can_be_read_and_sent_on() {
     h.state_mut().crashes.open = true;
     h.run();
     click(&mut h, "Delete");
-    assert!(crate::crash::list_in(&dir.join("crashes")).is_empty());
+    assert!(crate::ui::crash::list_in(&dir.join("crashes")).is_empty());
     h.get_by_label("No crash reports.");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1010,7 +1010,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     h.state_mut().path = Some("/nowhere/wheel.burin".into());
     h.state_mut().dirty = true;
     h.run();
-    let found = crate::recovery::find(&dir).expect("copied");
+    let found = crate::ui::recovery::find(&dir).expect("copied");
     assert_eq!(found.project.as_deref(), Some(std::path::Path::new("/nowhere/wheel.burin")));
     assert!(found.saved_at.starts_with("20"));
 
@@ -1030,10 +1030,10 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let saved = dir.join("wheel.burin");
     next.state_mut().save_to(saved).unwrap();
     next.run();
-    assert!(crate::recovery::find(&dir).is_none());
+    assert!(crate::ui::recovery::find(&dir).is_none());
 
     // Put off, it stays for next time and isn't written over.
-    crate::recovery::write(&dir, &next.state().doc, None).unwrap();
+    crate::ui::recovery::write(&dir, &next.state().doc, None).unwrap();
     let before = std::fs::read(dir.join("recovery.burin")).unwrap();
     let mut later = harness();
     later.state_mut().data_dir = Some(dir.clone());
@@ -1054,7 +1054,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     last.state_mut().crashes.checked = false;
     last.run();
     click(&mut last, "Delete It");
-    assert!(crate::recovery::find(&dir).is_none());
+    assert!(crate::ui::recovery::find(&dir).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1134,7 +1134,7 @@ fn an_svgs_pictures_come_in_with_it() {
     // An inch wide, half as tall, in the middle of its place.
     assert!((b[0].width - 1.0).abs() < 1e-9 && (b[0].at[1] - 9.25).abs() < 1e-9, "{:?}", b[0].at);
     let text = h.state().doc.to_text().unwrap();
-    let back = crate::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
+    let back = crate::ui::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
     assert_eq!(back.bitmaps[0].data, b[0].data);
     // Its pixels come from the project itself.
     let mut other = App { doc: back, ..App::default() };
@@ -1156,7 +1156,7 @@ fn notes_stay_with_the_job_and_go_on_its_sheet() {
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().doc.notes = "Screw down <well> first".into();
     let text = serde_json::to_string(&h.state().doc).unwrap();
-    assert!(serde_json::from_str::<crate::app::Doc>(&text).unwrap().notes.contains("well"));
+    assert!(serde_json::from_str::<crate::ui::app::Doc>(&text).unwrap().notes.contains("well"));
     assert!(h.state().job_sheet_html("x").contains("Screw down &lt;well&gt; first"));
     h.state_mut().doc.notes.clear();
     assert!(!h.state().job_sheet_html("x").contains("<h2>Notes</h2>"));
@@ -1188,10 +1188,10 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     let file = dir.join("wheel.burin");
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().save_to(file.clone()).unwrap();
-    assert!(crate::backups::list(&file).is_empty(), "nothing before the first save");
+    assert!(crate::ui::backups::list(&file).is_empty(), "nothing before the first save");
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))], Prim::Free);
     h.state_mut().save_to(file.clone()).unwrap();
-    let versions = crate::backups::list(&file);
+    let versions = crate::ui::backups::list(&file);
     assert_eq!(versions.len(), 1);
     assert!(!std::fs::read_to_string(&versions[0].file).unwrap().contains(&format!("\"id\":{id},")), "the version before the circle");
 
@@ -1207,7 +1207,7 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
 
     // Saving it keeps the one with the circle, so nothing is lost either way.
     h.state_mut().save_to(file.clone()).unwrap();
-    let versions = crate::backups::list(&file);
+    let versions = crate::ui::backups::list(&file);
     assert_eq!(versions.len(), 2);
     let texts: Vec<String> = versions.iter().map(|v| std::fs::read_to_string(&v.file).unwrap()).collect();
     assert!(texts.iter().any(|t| t.contains(&format!("\"id\":{id},"))));
@@ -1227,7 +1227,7 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     h.state_mut().backup_settings.on = false;
     h.state_mut().doc.vectors.clear();
     h.state_mut().save_to(file.clone()).unwrap();
-    assert_eq!(crate::backups::list(&file).len(), 2);
+    assert_eq!(crate::ui::backups::list(&file).len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1258,7 +1258,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
         Move { p: [2.0, 1.0, -0.1], rapid: false, join: false },
         Move { p: [0.0, 0.0, 0.8], rapid: true, join: false },
     ];
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op,
         visible: true,
@@ -1284,7 +1284,7 @@ fn saving_stops_on_a_danger_until_told_to_go_on() {
 #[test]
 fn another_programs_machine_file_comes_in_as_a_toolpath_that_stays_as_it_is() {
     let mut h = job_with_square([3.0, 3.0]);
-    h.state_mut().doc.set_units(crate::app::Units::Mm);
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
     h.state_mut().import_toolpath("other.nc", "G20\nG0 X1 Y1 Z0.2\nG1 Z-0.1\nG1 X2\nG0 Z0.2\n").unwrap();
     h.run();
     let tp = h.state().doc.toolpaths.last().unwrap().clone();
@@ -1369,7 +1369,7 @@ fn print_setup_lays_the_drawing_on_the_paper_chosen() {
     h.run();
     assert!(h.state().print_setup_open);
     assert!(h.query_by_label_contains("One page the size of the job").is_some());
-    h.state_mut().print_setup.paper = crate::printing::Paper::A4;
+    h.state_mut().print_setup.paper = crate::ui::printing::Paper::A4;
     h.run();
     // The job is 10 x 10 inches: 254 mm, over 190 x 277 mm of A4 inside the margins.
     assert!(h.query_by_label_contains("2 pages, 2 across and 1 up").is_some());
@@ -1600,7 +1600,7 @@ fn shortest_travel_against_saved_jobs() {
 /// in it, and a group dragged onto another goes inside with everything it holds.
 #[test]
 fn tool_groups_can_hold_groups() {
-    use crate::panels::{group_paths, move_group};
+    use crate::ui::panels::{group_paths, move_group};
     let mut tools = crate::cam::toolpath::default_tools();
     tools[0].group = "Roughing/Big".into();
     let mut groups = vec!["Finishing".to_string()];
@@ -1653,8 +1653,8 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.state_mut().add_zero_plane();
     let cs = h.state().doc.components.clone();
     assert_eq!(cs.len(), 2);
-    let text = crate::modeltools::clip3d_text(&cs);
-    let back = crate::modeltools::read_clip3d(&text).unwrap();
+    let text = crate::ui::modeltools::clip3d_text(&cs);
+    let back = crate::ui::modeltools::read_clip3d(&text).unwrap();
     assert_eq!(back.len(), 2, "every component");
     assert_eq!(back[0].name, "Zero Plane", "in their order");
     let all: Vec<crate::geom::Path> = back.iter().flat_map(|c| c.paths.clone()).collect();
@@ -1662,8 +1662,8 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     assert!(lo[0].abs() < 1e-9 && lo[1].abs() < 1e-9, "kept from their corner");
     // A file of the first version, with one component, still reads.
     let old = serde_json::json!({ "burin_3dclip": 1, "component": cs[1] }).to_string();
-    assert_eq!(crate::modeltools::read_clip3d(&old).unwrap().len(), 1);
-    assert!(crate::modeltools::read_clip3d("{}").is_err());
+    assert_eq!(crate::ui::modeltools::read_clip3d(&old).unwrap().len(), 1);
+    assert!(crate::ui::modeltools::read_clip3d("{}").is_err());
     let dir = std::env::temp_dir().join(format!("burin-clip3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("dome.3dclip"), &text).unwrap();
@@ -1677,7 +1677,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.state_mut().clipart.folders = vec![dir.clone()];
     h.state_mut().clipart.folder = 1;
     h.state_mut().clipart.tab = 0;
-    h.state_mut().left_tab = crate::app::LeftTab::Clipart;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Clipart;
     h.run();
     h.run();
     click(&mut h, "dome");
@@ -2480,12 +2480,12 @@ fn a_machined_part_comes_out_as_a_closed_solid_named_after_its_piece() {
 fn a_machined_part_comes_out_as_a_solidcraft_design() {
     let a = part_with_pocket_and_hole();
     let script = a.solidcraft_script().unwrap();
-    let Some(_) = crate::solidcraft::command_line() else { return };
+    let Some(_) = crate::ui::solidcraft::command_line() else { return };
     let folder = std::env::temp_dir().join(format!("burin-sc-test-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let design = folder.join("part.sc");
-    crate::solidcraft::write_design(&script, &design).unwrap();
-    let out = crate::solidcraft::command_line().unwrap().arg("eval").arg("--in").arg(&design).output().unwrap();
+    crate::ui::solidcraft::write_design(&script, &design).unwrap();
+    let out = crate::ui::solidcraft::command_line().unwrap().arg("eval").arg("--in").arg(&design).output().unwrap();
     let _ = std::fs::remove_dir_all(&folder);
     let text = String::from_utf8_lossy(&out.stdout);
     let measured: serde_json::Value = serde_json::from_str(&text[text.find('{').unwrap()..]).unwrap();
@@ -2512,9 +2512,9 @@ fn a_job_as_a_solidcraft_script() {
     let mut app = App::default();
     // `coaster`, `plaque` or `box`: one of the starters instead of a file.
     match job.to_str() {
-        Some("coaster") => app.load_starter(crate::starters::Starter::Coaster),
-        Some("plaque") => app.load_starter(crate::starters::Starter::Plaque),
-        Some("box") => app.load_starter(crate::starters::Starter::BoxPanels),
+        Some("coaster") => app.load_starter(crate::ui::starters::Starter::Coaster),
+        Some("plaque") => app.load_starter(crate::ui::starters::Starter::Plaque),
+        Some("box") => app.load_starter(crate::ui::starters::Starter::BoxPanels),
         _ => app.open_project(std::path::Path::new(&job)).unwrap(),
     }
     let script = app.solidcraft_script().unwrap();
@@ -2615,10 +2615,10 @@ fn copy_and_paste_work_through_the_computers_clipboard() {
 /// copied and the message asks for it to be pasted.
 #[test]
 fn feedback_goes_by_mail_when_the_release_has_an_address() {
-    let (link, long) = crate::feedback::mail_link("reports@example.org", "Burin: [Problem] Cut stops", "It stopped at 50%.");
+    let (link, long) = crate::ui::feedback::mail_link("reports@example.org", "Burin: [Problem] Cut stops", "It stopped at 50%.");
     assert!(!long);
     assert!(link.starts_with("mailto:reports@example.org?subject=Burin%3A%20%5BProblem%5D%20Cut%20stops&body=It%20stopped"), "{link}");
-    let (_, long) = crate::feedback::mail_link("reports@example.org", "t", &"x".repeat(3000));
+    let (_, long) = crate::ui::feedback::mail_link("reports@example.org", "t", &"x".repeat(3000));
     assert!(long, "too long for a mail link");
     let mut h = harness();
     h.state_mut().report.address = Some("reports@example.org".into());
@@ -2705,8 +2705,8 @@ fn feedback_is_sent_straight_to_the_relay() {
     // Mail stays as another way; the browser draft isn't offered.
     h.get_by_label("Send by Mail");
     assert!(h.query_by_label("Open a Draft in the Browser").is_none());
-    assert!(crate::feedback::relay_answer(429, true).unwrap_err().contains("last hour"));
-    assert!(crate::feedback::relay_answer(0, false).unwrap_err().contains("internet"));
+    assert!(crate::ui::feedback::relay_answer(429, true).unwrap_err().contains("last hour"));
+    assert!(crate::ui::feedback::relay_answer(0, false).unwrap_err().contains("internet"));
 }
 
 /// The person's request: the sheets beside the material's size at the top right, and each sheet's
@@ -2731,7 +2731,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
             Move { p: [3.0, 2.0, -0.1], rapid: false, join: false },
             Move { p: [3.0, 2.0, 0.8], rapid: true, join: false },
         ]);
-        crate::app::Toolpath {
+        crate::ui::app::Toolpath {
             group: None,
             op,
             visible: true,
@@ -2746,7 +2746,7 @@ fn sheets_at_the_top_and_a_file_for_each() {
     h.state_mut().doc.toolpaths.push(tp(0, "First"));
     h.state_mut().add_sheet();
     // The second sheet's zero is in its middle.
-    h.state_mut().doc.job.datum = crate::app::Datum::Centre;
+    h.state_mut().doc.job.datum = crate::ui::app::Datum::Centre;
     h.state_mut().doc.toolpaths.push(tp(1, "Second"));
     h.state_mut().rename_sheet(1, "Walnut");
     h.run();
@@ -2785,7 +2785,7 @@ fn copies_with_variables_step_and_fill_from_data() {
     click(&mut h, "OK");
     h.state_mut().set_variables(vec![crate::formula::Variable { name: "a".into(), value: 10.0 }]).unwrap();
     // A rectangle {a} wide, and a text holding ##nom## (a column) and {a} (a variable).
-    let mut f = crate::app::DrawForm::new(crate::app::DrawKind::Rect, &h.state().doc.job);
+    let mut f = crate::ui::app::DrawForm::new(crate::ui::app::DrawKind::Rect, &h.state().doc.job);
     (f.w, f.h, f.c) = (10.0, 5.0, [20.0, 20.0]);
     f.formulas.insert("w".into(), "{a}".into());
     h.state_mut().left = LeftForm::Draw(f);
@@ -2845,7 +2845,7 @@ fn copies_with_variables_step_and_fill_from_data() {
 #[test]
 fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     let mut h = square_with_profile();
-    h.state_mut().set_persona(crate::app::Persona::Machining);
+    h.state_mut().set_persona(crate::ui::app::Persona::Machining);
     h.run();
     click(&mut h, "CNC machines");
     assert!(matches!(h.state().right, RightMode::Machines));
@@ -2880,11 +2880,11 @@ fn a_cnc_machine_picks_the_post_checks_the_job_and_times_it() {
     assert!(slow > fast, "{slow} > {fast}");
     // A machine too small for the material says so, here and in the checks.
     let width = h.state().doc.job.width;
-    let mm = if h.state().doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
+    let mm = if h.state().doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
     h.state_mut().machines.list[0].travel[0] = width * mm / 2.0;
     h.run();
     h.get_by_label_contains("past the machine's");
-    let found = crate::checks::check_all(h.state(), None);
+    let found = crate::ui::checks::check_all(h.state(), None);
     assert!(found.iter().any(|f| f.text.contains("past the machine's")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
     // The file form chooses either a post processor or a machine: here the machine, with its post.
     h.state_mut().right = RightMode::Save;
@@ -2967,7 +2967,7 @@ fn post_processors_that_come_with_burin_are_in_the_list() {
     // Its file: LinuxCNC's own extension, in the job's unit.
     assert_eq!(h.state().post_extension(linuxcnc), "ngc");
     let text = h.state().gcode_text(None).unwrap();
-    let code = if h.state().doc.job.units == crate::app::Units::Mm { "G21" } else { "G20" };
+    let code = if h.state().doc.job.units == crate::ui::app::Units::Mm { "G21" } else { "G20" };
     assert!(text.contains(code) && text.contains("M30"), "{text}");
     // A machine can take it too.
     h.state_mut().right = RightMode::Machines;
@@ -3067,8 +3067,9 @@ fn recent_post_processors_come_first() {
 /// Web addresses in a tool's notes become links.
 #[test]
 fn web_addresses_in_tool_notes_are_found() {
-    let found =
-        crate::panels::web_links("Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com");
+    let found = crate::ui::panels::web_links(
+        "Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com",
+    );
     assert_eq!(found, ["https://example.com/bits/6mm", "http://example.org/sheet.pdf"]);
 }
 
@@ -3084,7 +3085,7 @@ fn a_tool_chosen_for_a_toolpath_takes_its_rates_for_the_job_material() {
     h.state_mut().edit_toolpath();
     h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
-    let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
+    let crate::ui::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
     let k = if op.tool.metric == h.state().doc.tools[0].metric {
         1.0
     } else if op.tool.metric {
@@ -3106,13 +3107,13 @@ fn a_tool_takes_the_rates_kept_for_the_machine_in_use() {
     tool.feed = 99.0;
     crate::cam::rates::keep_for(&mut tool, crate::cam::rates::Material::Mdf, Some("Big router"));
     tool.feed = 11.0;
-    h.state_mut().machines.list.push(crate::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
+    h.state_mut().machines.list.push(crate::ui::machines::MachineProfile::new("Big router", "G-Code (inch) (*.tap)"));
     h.state_mut().machines.chosen = Some(0);
     h.state_mut().doc.cut_material = Some("mdf".into());
     h.state_mut().edit_toolpath();
     h.state_mut().tool_list.picked = Some((0, tool));
     h.run();
-    let crate::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
+    let crate::ui::app::RightMode::Op { op, .. } = &h.state().right else { panic!("the form") };
     let k = if op.tool.metric == h.state().doc.tools[0].metric {
         1.0
     } else if op.tool.metric {
@@ -3149,7 +3150,7 @@ fn the_tool_list_keeps_to_the_tools_set_for_the_material() {
 #[test]
 fn the_tool_database_opens_with_no_job() {
     let mut h = harness();
-    assert!(h.state().screen == crate::app::Screen::Start);
+    assert!(h.state().screen == crate::ui::app::Screen::Start);
     h.get_all_by_role_and_label(egui::accesskit::Role::Button, "Toolpaths").next().unwrap().click();
     h.run();
     h.get_by_label("Install Post Processor...");
@@ -3217,13 +3218,13 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
         whole: false,
         ..Default::default()
     };
-    let clip = crate::modeltools::clip3d_text(&[shape]);
-    assert!(crate::modeltools::read_clip3d(&clip).is_ok());
+    let clip = crate::ui::modeltools::clip3d_text(&[shape]);
+    assert!(crate::ui::modeltools::read_clip3d(&clip).is_ok());
     survives("3D clipart", clip.as_bytes(), true, |b| {
-        let _ = crate::modeltools::read_clip3d(&as_text(b));
+        let _ = crate::ui::modeltools::read_clip3d(&as_text(b));
     });
     survives("variables", b"[DocumentVariables]\nVersion=1\n[Variables]\nWidth=12.5\nHeight=3\n", true, |b| {
-        let _ = crate::variables::read_docvars(&as_text(b), &mut Vec::new());
+        let _ = crate::ui::variables::read_docvars(&as_text(b), &mut Vec::new());
     });
 }
 

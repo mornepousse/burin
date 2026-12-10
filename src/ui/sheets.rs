@@ -3,8 +3,8 @@
 //! along their bottom edges, greyed with their shapes and toolpaths, and a click on one makes it the
 //! sheet worked on.
 
-use crate::app::*;
 use crate::i18n::tr;
+use crate::ui::app::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};
 
 impl App {
@@ -42,7 +42,7 @@ impl App {
         }
         let view = painter.clip_rect();
         let active = self.doc.active_sheet as usize;
-        let ground = crate::theme::SHEET;
+        let ground = crate::ui::theme::SHEET;
         for k in (0..count).filter(|k| *k != active) {
             let r = self.sheet_rect(k);
             if !r.expand(30.0).intersects(view) {
@@ -52,7 +52,7 @@ impl App {
             let dx = self.doc.sheet_shift(k);
             let job = self.doc.sheet_job(k);
             // The sheet's colour, half faded into the bench's.
-            let bench = crate::theme::WORKSPACE();
+            let bench = crate::ui::theme::WORKSPACE();
             let share = if lit { 0.62 } else { 0.5 };
             let mix = |a: u8, b: u8| (a as f32 * share + b as f32 * (1.0 - share)) as u8;
             painter.rect_filled(
@@ -63,7 +63,7 @@ impl App {
             painter.rect_stroke(
                 r,
                 0.0,
-                Stroke::new(if lit { 1.6 } else { 1.0 }, if lit { crate::theme::ACCENT } else { Color32::from_gray(120) }),
+                Stroke::new(if lit { 1.6 } else { 1.0 }, if lit { crate::ui::theme::ACCENT } else { Color32::from_gray(120) }),
                 egui::StrokeKind::Middle,
             );
             let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
@@ -116,7 +116,7 @@ impl App {
             if !r.expand(30.0).intersects(view) {
                 continue;
             }
-            let colour = if k == active { crate::theme::ACCENT } else { crate::theme::MUTED() };
+            let colour = if k == active { crate::ui::theme::ACCENT } else { crate::ui::theme::MUTED() };
             painter.text(pos2(r.left(), r.top() - 5.0), Align2::LEFT_BOTTOM, self.sheet_caption(k), FontId::proportional(12.0), colour);
         }
     }
@@ -205,7 +205,7 @@ impl App {
     /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
     /// it, a right click opens its menu; + adds a sheet.
     pub(crate) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         let count = self.doc.sheet_count();
         let font = FontId::proportional(12.0);
         let mut x = view.left() + 6.0;
@@ -215,15 +215,15 @@ impl App {
         for k in 0..count {
             let name = self.doc.sheet_name(k);
             let renaming = self.tp_list.sheet_rename.as_ref().is_some_and(|(r, _)| *r == k);
-            let galley = ui.painter().layout_no_wrap(name.clone(), font.clone(), crate::theme::TEXT());
+            let galley = ui.painter().layout_no_wrap(name.clone(), font.clone(), crate::ui::theme::TEXT());
             let w = if renaming { 130.0 } else { galley.size().x + 18.0 };
             let r = Rect::from_min_size(pos2(x, y), vec2(w, 22.0));
             x += w + 3.0;
             let on = k == active;
-            let fill = if on { crate::theme::ACCENT_SOFT() } else { crate::theme::CARD() };
+            let fill = if on { crate::ui::theme::ACCENT_SOFT() } else { crate::ui::theme::CARD() };
             ui.painter().rect_filled(r, 5.0, fill);
             if on {
-                ui.painter().rect_stroke(r, 5.0, Stroke::new(1.2, crate::theme::ACCENT), egui::StrokeKind::Inside);
+                ui.painter().rect_stroke(r, 5.0, Stroke::new(1.2, crate::ui::theme::ACCENT), egui::StrokeKind::Inside);
             }
             if renaming {
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink(2.0)));
@@ -240,7 +240,7 @@ impl App {
                 continue;
             }
             let resp = ui.interact(r, ui.scope_id().with(("sheet-tab", k)), Sense::click());
-            let colour = if on { crate::theme::TEXT() } else { crate::theme::MUTED() };
+            let colour = if on { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
             ui.painter().galley(pos2(r.left() + 9.0, r.center().y - galley.size().y / 2.0), galley, colour);
             crate::ui::label_widget(&resp, &name);
             if resp.double_clicked() {
@@ -272,8 +272,8 @@ impl App {
         }
         let plus = Rect::from_min_size(pos2(x, y), vec2(24.0, 22.0));
         let resp = ui.interact(plus, ui.scope_id().with("sheet-add"), Sense::click()).on_hover_text(tr("Add a sheet of the job's size"));
-        ui.painter().rect_filled(plus, 5.0, if resp.hovered() { crate::theme::BUTTON_HOVER() } else { crate::theme::CARD() });
-        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::theme::TEXT());
+        ui.painter().rect_filled(plus, 5.0, if resp.hovered() { crate::ui::theme::BUTTON_HOVER() } else { crate::ui::theme::CARD() });
+        ui.painter().text(plus.center(), Align2::CENTER_CENTER, "+", FontId::proportional(15.0), crate::ui::theme::TEXT());
         crate::ui::label_widget(&resp, tr("Add a sheet of the job's size"));
         if resp.clicked() {
             self.add_sheet();
@@ -326,7 +326,7 @@ impl App {
         if self.format_missing() {
             return;
         }
-        crate::pieces::save_one_file(self.output.one_file);
+        crate::ui::pieces::save_one_file(self.output.one_file);
         self.output_choices().save();
         let ext = self.post_extension(self.posts.index);
         let Some(path) = crate::platform::FileDialog::new()
@@ -336,7 +336,7 @@ impl App {
         else {
             return;
         };
-        let path = crate::pieces::with_extension(path, &ext);
+        let path = crate::ui::pieces::with_extension(path, &ext);
         let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
         let dir = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
         let mut problems = Vec::new();
@@ -374,16 +374,16 @@ impl App {
     }
 
     pub(crate) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
-        use crate::icons::Icon;
+        use crate::ui::icons::Icon;
         let count = self.doc.sheet_count();
         let text = self.sheet_chip_label(compact);
-        let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::theme::TEXT());
+        let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::ui::theme::TEXT());
         let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 46.0, 24.0), Sense::click());
         let lit = resp.hovered();
         ui.painter().rect(
             rect,
             12.0,
-            if lit { crate::theme::BUTTON_HOVER() } else { crate::theme::CARD() },
+            if lit { crate::ui::theme::BUTTON_HOVER() } else { crate::ui::theme::CARD() },
             Stroke::NONE,
             egui::StrokeKind::Inside,
         );
@@ -391,8 +391,8 @@ impl App {
         let at = rect.left_center() + vec2(14.0, 0.0);
         for (d, alpha) in [(vec2(2.5, -2.5), 150u8), (vec2(-1.5, 1.5), 255)] {
             let r = Rect::from_center_size(at + d, vec2(11.0, 8.0));
-            let c = crate::theme::ACCENT;
-            ui.painter().rect_filled(r, 1.0, crate::theme::CARD());
+            let c = crate::ui::theme::ACCENT;
+            ui.painter().rect_filled(r, 1.0, crate::ui::theme::CARD());
             ui.painter().rect_stroke(
                 r,
                 1.0,
@@ -400,11 +400,11 @@ impl App {
                 egui::StrokeKind::Middle,
             );
         }
-        ui.painter().galley(pos2(rect.left() + 27.0, rect.center().y - galley.size().y / 2.0), galley, crate::theme::TEXT());
+        ui.painter().galley(pos2(rect.left() + 27.0, rect.center().y - galley.size().y / 2.0), galley, crate::ui::theme::TEXT());
         let c = pos2(rect.right() - 11.0, rect.center().y);
         ui.painter().add(Shape::convex_polygon(
             vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)],
-            crate::theme::MUTED(),
+            crate::ui::theme::MUTED(),
             Stroke::NONE,
         ));
         crate::ui::label_widget(&resp, tr("Sheets"));

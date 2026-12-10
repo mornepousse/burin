@@ -1,11 +1,11 @@
 //! The two faces of a job turned over: copying from one to the other, and 3D shapes that are on
 //! one face only.
 
-use crate::app::{App, Doc};
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::model3d::relief::{Component, Grid};
-use crate::recalc::{Finish, Task};
+use crate::ui::app::{App, Doc};
+use crate::ui::recalc::{Finish, Task};
 use std::sync::Arc;
 
 /// The model's heights for toolpaths being worked out: the face worked on's, and the other's when

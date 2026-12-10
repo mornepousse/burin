@@ -1,10 +1,10 @@
 //! File > Import > Import Toolpaths from Other Programs: a machine file read by gcodein.rs added
 //! to the job as a toolpath of its own.
 
-use crate::app::*;
 use crate::cam::gcodein::read;
 use crate::cam::toolpath::{self, Move, OpKind};
 use crate::i18n::tr;
+use crate::ui::app::*;
 use std::sync::Arc;
 
 impl App {

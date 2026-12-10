@@ -3,12 +3,12 @@
 //! Burin's own layout: the three as pictured tabs at the top, the main result written large, the
 //! others in small tiles, a little picture of what is measured, and the points as X/Y pairs.
 
-use crate::app::{App, Prim, Tool2};
 use crate::geom::{self, P};
 use crate::i18n::tr;
-use crate::icons::Icon;
 use crate::model3d::gridtools::section_path;
 use crate::shapepiece::piece_of;
+use crate::ui::app::{App, Prim, Tool2};
+use crate::ui::icons::Icon;
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};
 
@@ -58,9 +58,9 @@ fn edge_near(app: &App, w: P, reach: f64) -> Option<Inspected> {
 pub struct MeasureState {
     pub line: Option<(P, P)>,
     /// What the measure tool measures, where the pointer is, and the shape clicked (`measure.rs`).
-    pub mode: crate::measure::MeasureMode,
+    pub mode: crate::ui::measure::MeasureMode,
     pub cursor: Option<P>,
-    pub inspected: Option<crate::measure::Inspected>,
+    pub inspected: Option<crate::ui::measure::Inspected>,
     /// The first point is placed and the second not yet: the line follows the pointer.
     pub pending: bool,
     /// Where the first point's click was on the screen, to tell a drag from a click.
@@ -179,7 +179,7 @@ impl App {
                 hover.and_then(|h| self.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
             {
                 let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
-                painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::theme::ACCENT.gamma_multiply(0.55))));
+                painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT.gamma_multiply(0.55))));
             }
         }
         match self.measure.mode {
@@ -210,14 +210,14 @@ impl App {
             MeasureMode::Shape => {
                 if let Some(piece) = self.inspected_piece() {
                     let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
-                    painter.add(egui::Shape::line(pts.clone(), Stroke::new(3.0, crate::theme::ACCENT)));
+                    painter.add(egui::Shape::line(pts.clone(), Stroke::new(3.0, crate::ui::theme::ACCENT)));
                     for q in [pts[0], pts[pts.len() - 1]] {
-                        painter.circle_filled(q, 3.5, crate::theme::ACCENT);
+                        painter.circle_filled(q, 3.5, crate::ui::theme::ACCENT);
                     }
                     if let PieceKind::Arc { c, .. } = piece.kind {
                         let cc = self.to_screen(c);
-                        painter.line_segment([cc - vec2(5.0, 0.0), cc + vec2(5.0, 0.0)], Stroke::new(1.5, crate::theme::ACCENT));
-                        painter.line_segment([cc - vec2(0.0, 5.0), cc + vec2(0.0, 5.0)], Stroke::new(1.5, crate::theme::ACCENT));
+                        painter.line_segment([cc - vec2(5.0, 0.0), cc + vec2(5.0, 0.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
+                        painter.line_segment([cc - vec2(0.0, 5.0), cc + vec2(0.0, 5.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
                     }
                 }
             }
@@ -237,8 +237,8 @@ impl App {
         let zero = self.doc.job.origin();
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, Icon::Measure, true);
-            crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, crate::theme::TEXT());
+            crate::ui::icons::paint(ui.painter(), r, Icon::Measure, true);
+            crate::ui::bold_sized(ui, tr("Measure and inspect"), 15.0, crate::ui::theme::TEXT());
         });
         let modes = [MeasureMode::Points, MeasureMode::Shape, MeasureMode::Section];
         let at = modes.iter().position(|m| *m == self.measure.mode).unwrap_or(0);
@@ -268,7 +268,7 @@ impl App {
         }
         if let Some(c) = self.measure.cursor {
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tr("Pointer")).size(11.0).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tr("Pointer")).size(11.0).color(crate::ui::theme::MUTED()));
                 ui.label(RichText::new(format!("X {}   Y {}", fmt(c[0] - zero[0]), fmt(c[1] - zero[1]))).size(11.0).monospace());
             });
         }
@@ -298,8 +298,8 @@ impl App {
             ui.horizontal(|ui| {
                 legs_picture(ui, dx, dy);
                 ui.vertical(|ui| {
-                    ui.label(RichText::new(tr("Distance")).size(11.0).color(crate::theme::MUTED()));
-                    ui.label(RichText::new(format!("{} {unit}", fmt(d))).size(22.0).strong().color(crate::theme::TEXT()));
+                    ui.label(RichText::new(tr("Distance")).size(11.0).color(crate::ui::theme::MUTED()));
+                    ui.label(RichText::new(format!("{} {unit}", fmt(d))).size(22.0).strong().color(crate::ui::theme::TEXT()));
                 });
             });
             ui.add_space(4.0);
@@ -342,7 +342,7 @@ impl App {
             };
             icon_caps(ui, pic, kind);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(tr("Length")).size(11.0).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tr("Length")).size(11.0).color(crate::ui::theme::MUTED()));
                 ui.label(RichText::new(format!("{} {unit}", fmt(piece.length))).size(20.0).strong());
             });
             pair(ui, tr("Starts at"), rel(piece.pts[0]));
@@ -380,7 +380,7 @@ impl App {
             if let Prim::Circle { r, .. } = v.prim {
                 line += &tf!(" · a circle of diameter {}", fmt(r * 2.0));
             }
-            ui.label(RichText::new(line).size(11.0).color(crate::theme::MUTED()));
+            ui.label(RichText::new(line).size(11.0).color(crate::ui::theme::MUTED()));
         });
     }
 }
@@ -397,14 +397,14 @@ fn fmt(v: f64) -> String {
 }
 
 fn hint(ui: &mut Ui, text: &str) {
-    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::theme::MUTED())).wrap());
+    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(crate::ui::theme::MUTED())).wrap());
 }
 
 /// A small box with a name over a value.
 fn tile(ui: &mut Ui, name: &str, value: &str) {
-    egui::Frame::new().fill(crate::theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
+    egui::Frame::new().fill(crate::ui::theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
         ui.vertical(|ui| {
-            ui.label(RichText::new(name).size(10.5).color(crate::theme::MUTED()));
+            ui.label(RichText::new(name).size(10.5).color(crate::ui::theme::MUTED()));
             ui.label(RichText::new(value).size(13.0).strong().monospace());
         });
     });
@@ -413,7 +413,7 @@ fn tile(ui: &mut Ui, name: &str, value: &str) {
 /// A point as "name  X …  Y …", counted from the job's zero.
 fn pair(ui: &mut Ui, name: &str, q: P) {
     ui.horizontal(|ui| {
-        ui.add_sized(vec2(70.0, 16.0), egui::Label::new(RichText::new(name).size(11.5).color(crate::theme::MUTED())));
+        ui.add_sized(vec2(70.0, 16.0), egui::Label::new(RichText::new(name).size(11.5).color(crate::ui::theme::MUTED())));
         ui.label(RichText::new(format!("X {}", fmt(q[0]))).monospace());
         ui.label(RichText::new(format!("Y {}", fmt(q[1]))).monospace());
     });
@@ -424,18 +424,18 @@ fn pair(ui: &mut Ui, name: &str, q: P) {
 fn legs_picture(ui: &mut Ui, dx: f64, dy: f64) {
     let (r, _) = ui.allocate_exact_size(vec2(64.0, 52.0), Sense::hover());
     let p = ui.painter_at(r);
-    p.rect_filled(r, 6.0, crate::theme::INPUT());
+    p.rect_filled(r, 6.0, crate::ui::theme::INPUT());
     let inner = r.shrink(10.0);
     let big = dx.abs().max(dy.abs()).max(crate::geom::NIL);
     let (w, h) = ((dx.abs() / big) as f32 * inner.width(), (dy.abs() / big) as f32 * inner.height());
     let a = pos2(if dx >= 0.0 { inner.left() } else { inner.right() }, if dy >= 0.0 { inner.bottom() } else { inner.top() });
     let b = a + vec2(if dx >= 0.0 { w } else { -w }, if dy >= 0.0 { -h } else { h });
     let corner = pos2(b.x, a.y);
-    let faint = Stroke::new(1.0, crate::theme::MUTED());
+    let faint = Stroke::new(1.0, crate::ui::theme::MUTED());
     p.line_segment([a, corner], faint);
     p.line_segment([corner, b], faint);
     p.line_segment([a, b], Stroke::new(2.0, Color32::from_rgb(220, 70, 60)));
-    p.circle_filled(a, 2.5, crate::theme::ACCENT);
-    p.circle_filled(b, 2.5, crate::theme::ACCENT);
+    p.circle_filled(a, 2.5, crate::ui::theme::ACCENT);
+    p.circle_filled(b, 2.5, crate::ui::theme::ACCENT);
     let _ = Rect::NOTHING;
 }

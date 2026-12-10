@@ -1,9 +1,9 @@
 //! Models to start from on the start screen: a name plaque, a coaster and a small box, each drawn
 //! and with its toolpaths worked out, in millimetres, ready to change. Burin's own.
 
-use crate::app::*;
 use crate::cam::toolpath::OpKind;
 use crate::geom::{self, Path};
+use crate::ui::app::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Starter {

@@ -1,10 +1,10 @@
 //! The cards of the profile toolpath form: sides, tabs, ramps, leads, order, start and corners.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Order, Side};
 use crate::i18n::tr;
-use crate::icons::Icon;
-use crate::theme::{ACCENT, INPUT, LINE, MUTED};
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 

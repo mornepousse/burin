@@ -1,7 +1,7 @@
 //! Allowances: the picture of wood, cut and tool, and the number box that says what an allowance does.
 
 use crate::cam::toolpath::{self, Side};
-use crate::theme::{ACCENT, CARD, MUTED, TEXT};
+use crate::ui::theme::{ACCENT, CARD, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 

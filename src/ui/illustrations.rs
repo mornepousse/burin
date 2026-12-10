@@ -1,10 +1,10 @@
 //! The small illustration pictures on the forms: the `Pic` list and the toolpath families that paint them.
 
-use crate::allowance::allowance_pic;
-use crate::drawing_pics::drawing_pic;
-use crate::icons::{self, Icon};
-use crate::model_pics::model_pic;
-use crate::theme::{self, MUTED};
+use crate::ui::allowance::allowance_pic;
+use crate::ui::drawing_pics::drawing_pic;
+use crate::ui::icons::{self, Icon};
+use crate::ui::model_pics::model_pic;
+use crate::ui::theme::{self, MUTED};
 use crate::ui::*;
 use egui::{pos2, Color32, Rect, Shape, Stroke, StrokeKind};
 

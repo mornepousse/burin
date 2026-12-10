@@ -1,14 +1,14 @@
 //! Text on a curve: its form, the handle that slides it along, and its following the curve.
 
-use crate::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};
-use crate::canvas::Drag;
 use crate::curvetext::{CurveText, Place};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
-use crate::icons::Icon;
-use crate::panels::note;
-use crate::theme;
+use crate::ui::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};
+use crate::ui::canvas::Drag;
 use crate::ui::card;
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{explain, icon_caps, labelled, pictured_pills, Pic};
 use egui::{Color32, Painter, Pos2, Stroke, TextEdit, Ui};
 

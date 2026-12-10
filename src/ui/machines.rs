@@ -4,10 +4,10 @@
 //! makes the machining time follow its speeds and acceleration. Kept for this computer, with the
 //! post processors, not in the jobs; they can be written to a file and read back.
 
-use crate::app::*;
 use crate::i18n::tr;
-use crate::icons::Icon;
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
 use egui::{RichText, Ui};
 use serde::{Deserialize, Serialize};
 
@@ -127,13 +127,13 @@ pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
 #[derive(Default)]
 pub struct MachinesState {
     /// The CNC machines kept on this computer, the one in use and the one whose form is open.
-    pub list: Vec<crate::machines::MachineProfile>,
+    pub list: Vec<crate::ui::machines::MachineProfile>,
     pub chosen: Option<usize>,
     pub edit: Option<usize>,
     /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
     pub picking: bool,
     /// The window that sets up a machine, while open.
-    pub setup: Option<crate::machinesetup::MachineSetup>,
+    pub setup: Option<crate::ui::machinesetup::MachineSetup>,
 }
 
 impl App {
@@ -159,7 +159,7 @@ impl App {
 
     /// Brings back the machines kept last time.
     pub fn restore_machines(&mut self) {
-        let Some(kept) = crate::settings::read_json::<Kept>("machines.json") else { return };
+        let Some(kept) = crate::ui::settings::read_json::<Kept>("machines.json") else { return };
         self.machines.list = kept.machines;
         self.machines.chosen = kept.in_use.and_then(|n| self.machines.list.iter().position(|m| m.name == n));
         // The machine in use writes with its own post processor, whatever was chosen last.
@@ -182,7 +182,7 @@ impl App {
 
     pub fn remember_machines(&self) {
         let kept = Kept { machines: self.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
-        crate::settings::write_json("machines.json", &kept);
+        crate::ui::settings::write_json("machines.json", &kept);
     }
 
     /// Puts machine `i` in use: its post processor is chosen for the machine files.
@@ -220,7 +220,7 @@ impl App {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::hover());
-                    crate::icons::paint(ui.painter(), r, Icon::Machine, true);
+                    crate::ui::icons::paint(ui.painter(), r, Icon::Machine, true);
                     crate::ui::bold_sized(ui, tr("CNC machines"), 15.0, theme::TEXT());
                 });
                 ui.label(RichText::new(tr("Each machine keeps its post processor, its size, its speeds and its acceleration. The one in use writes the files, checks the job and gives the machining time.")).size(12.0).color(theme::MUTED()));

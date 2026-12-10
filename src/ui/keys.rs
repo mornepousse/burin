@@ -457,21 +457,21 @@ pub fn load() -> Keys {
     if cfg!(test) {
         return Keys::default();
     }
-    let text = crate::settings::read("preferences.txt").unwrap_or_default();
+    let text = crate::ui::settings::read("preferences.txt").unwrap_or_default();
     let prefs = from_text(&text);
     crate::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
     prefs.keys
 }
 
 pub fn save(keys: Keys) {
-    crate::settings::write("preferences.txt", to_text(i18n::language(), keys));
+    crate::ui::settings::write("preferences.txt", to_text(i18n::language(), keys));
 }
 
 /// The preferences window, and changing a shortcut in it.
 #[derive(Default)]
 pub struct PrefsState {
     pub open: bool,
-    pub waiting: Option<crate::keys::Action>,
+    pub waiting: Option<crate::ui::keys::Action>,
     pub note: String,
     /// Words typed to find a shortcut in the preferences.
     pub filter: String,

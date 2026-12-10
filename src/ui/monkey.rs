@@ -17,7 +17,7 @@
 //!
 //! Only tests run these, so an `unwrap` or a `panic!` here is how a monkey says what it found.
 
-use crate::app::App;
+use crate::ui::app::App;
 use egui::accesskit::Role;
 use egui::{vec2, Event, Key, Modifiers, PointerButton, Pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -234,7 +234,7 @@ fn good_files() -> Vec<(&'static str, Vec<u8>)> {
     files.push(("stl", stl));
     // The test files kept on this computer, when they are there.
     for dir in ["", "pcb"] {
-        let Some(dir) = crate::ui_tests::local_job(dir) else { continue };
+        let Some(dir) = crate::ui::ui_tests::local_job(dir) else { continue };
         let entries = std::fs::read_dir(&dir).unwrap();
         let mut found: Vec<_> = entries.flatten().map(|e| e.path()).collect();
         found.sort();

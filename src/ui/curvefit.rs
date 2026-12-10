@@ -1,11 +1,11 @@
 //! The Curve Fit Vectors window (Edit menu): its settings, a preview, and replacing the chosen
 //! shapes. The fitting itself is in fit.rs.
 
-use crate::app::*;
-use crate::dialog;
 use crate::fit::{fitted_with, FitKind};
 use crate::geom::Path;
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::RichText;
 
 /// The Fit Curves window: whether it is open, what the fit makes and how closely, whether sharp
@@ -53,7 +53,7 @@ impl App {
         let mut apply = false;
         let unit = self.doc.job.unit();
         dialog::tool_window(ctx, tr("Curve Fit Vectors"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
-            ui.label(RichText::new(tr("Fits the selected shapes with arcs, smooth curves or straight lines, kept within the tolerance. The result shows on the sheet before you apply it.")).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("Fits the selected shapes with arcs, smooth curves or straight lines, kept within the tolerance. The result shows on the sheet before you apply it.")).color(crate::ui::theme::MUTED()));
             ui.add_space(4.0);
             ui.label(RichText::new(tr("Fit with")).strong());
             for (kind, label) in [(FitKind::Arcs, tr("Circular arcs")), (FitKind::Bezier, tr("Smooth curves")), (FitKind::Lines, tr("Straight lines"))] {

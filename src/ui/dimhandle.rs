@@ -1,10 +1,10 @@
 //! Dimensions drawn on the sheet, and the handles that change one once it's drawn: its two ends,
 //! how far its line stands from them, and where its text is.
 
-use crate::app::{App, LeftForm, Tool2, Vector, Xform};
-use crate::canvas::Drag;
 use crate::geom::{self, Path, P};
-use crate::theme;
+use crate::ui::app::{App, LeftForm, Tool2, Vector, Xform};
+use crate::ui::canvas::Drag;
+use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use serde::{Deserialize, Serialize};
 

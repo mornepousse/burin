@@ -1,28 +1,28 @@
 //! The toolpath operation form: its tabs for shapes, depths, tool and the footer, and the cards they share.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
-use crate::icons::Icon;
 use crate::model3d::relief::ToolKind;
-use crate::op_cards::{
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
 };
-use crate::panels::note;
-use crate::theme;
+use crate::ui::panels::note;
+use crate::ui::theme;
 use crate::ui::{bold, card, icon_button, labelled, labelled_formula, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 /// The tool in a small rounded box of its own, with buttons to change it or adjust it there.
 fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
     let mut result = (false, false);
-    crate::ui::icon_caps(ui, crate::icons::Icon::Tools, crate::i18n::tr("Tool"));
+    crate::ui::icon_caps(ui, crate::ui::icons::Icon::Tools, crate::i18n::tr("Tool"));
     egui::Frame::new().fill(theme::INPUT()).corner_radius(8).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.add(egui::Label::new(RichText::new(tool.label()).strong()).truncate());
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            result.0 = crate::ui::worded_button(ui, true, crate::icons::Icon::Tools, crate::i18n::tr("Change...")).clicked();
-            result.1 = crate::ui::worded_button(ui, true, crate::icons::Icon::Edit, crate::i18n::tr("Adjust")).clicked();
+            result.0 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Tools, crate::i18n::tr("Change...")).clicked();
+            result.1 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Edit, crate::i18n::tr("Adjust")).clicked();
         });
     });
     result
@@ -34,7 +34,7 @@ impl App {
     /// many are picked; one button takes the look-alikes of those picked; and the groups of
     /// shapes alike on the sheet, each a line to pick (Shift or Ctrl adds or takes it away).
     fn op_shapes(&mut self, ui: &mut Ui, unit: &str) {
-        use crate::bulk::Class;
+        use crate::ui::bulk::Class;
         let open_id = egui::Id::unique("op_shape_groups_open");
         let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
         card(ui, |ui| {
@@ -74,7 +74,7 @@ impl App {
                     let picked = ui
                         .horizontal(|ui| {
                             let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            crate::icons::paint(ui.painter(), r, icon, true);
+                            crate::ui::icons::paint(ui.painter(), r, icon, true);
                             ui.selectable_label(all, text).clicked()
                         })
                         .inner;
@@ -130,7 +130,7 @@ impl App {
                     // Burin's own head: what kind of cut, small, then its name as the title.
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), egui::Sense::hover());
-                        crate::icons::paint(ui.painter(), r, op_icon(op.kind), true);
+                        crate::ui::icons::paint(ui.painter(), r, op_icon(op.kind), true);
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 1.0;
                             crate::ui::small_caps(ui, op.kind.title());
@@ -404,7 +404,7 @@ impl App {
             let (select, edit) = tool_card(ui, &op.tool);
             // The machine in use says when this tool's rates are past it, as the checks will.
             if let Some(m) = self.machine_in_use() {
-                for said in crate::machines::tool_fits(m, &op.tool) {
+                for said in crate::ui::machines::tool_fits(m, &op.tool) {
                     ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
                 }
             }
@@ -689,7 +689,7 @@ impl App {
             if op.kind != OpKind::Moulding {
                 ui.horizontal_wrapped(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::hover());
-                    crate::icons::paint(ui.painter(), r, Icon::Select, true);
+                    crate::ui::icons::paint(ui.painter(), r, Icon::Select, true);
                     ui.label(tf!("Shapes: {} selected", self.selected.len()));
                     if crate::ui::worded_button(ui, true, Icon::Similar, crate::i18n::tr("Pick by kind..."))
                         .on_hover_text(crate::i18n::tr("Selects shapes by kind, size and layer"))
@@ -755,7 +755,7 @@ impl App {
                 self.doc.job.set_origin(at);
             }
             ui.horizontal(|ui| {
-                let spot = self.selected_bbox().map(|(lo, hi)| crate::edit::anchor_point(lo, hi, anchor));
+                let spot = self.selected_bbox().map(|(lo, hi)| crate::ui::edit::anchor_point(lo, hi, anchor));
                 if ui
                     .add_enabled(spot.is_some(), egui::Button::new(crate::i18n::tr("Zero to Anchor")))
                     .on_hover_text(crate::i18n::tr("Puts the zero on the selection's anchor point"))

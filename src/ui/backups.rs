@@ -3,9 +3,9 @@
 //! version the same as the last isn't kept twice, and old ones are thinned out by age rather than cut
 //! at a count, so last week stays as well as the last hour.
 
-use crate::app::*;
-use crate::dialog;
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::RichText;
 use std::path::{Path, PathBuf};
 
@@ -31,7 +31,7 @@ impl Default for Settings {
 }
 
 pub fn load_settings() -> Settings {
-    let text = crate::settings::read("backups.txt").unwrap_or_default();
+    let text = crate::ui::settings::read("backups.txt").unwrap_or_default();
     let mut s = Settings::default();
     for line in text.lines() {
         match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
@@ -44,7 +44,7 @@ pub fn load_settings() -> Settings {
 }
 
 pub fn save_settings(s: Settings) {
-    crate::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
+    crate::ui::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -85,7 +85,7 @@ fn time_in_name(name: &str) -> Option<u64> {
 }
 
 pub fn name_at(stem: &str, time: u64) -> String {
-    let stamp = crate::crash::stamp(time);
+    let stamp = crate::ui::crash::stamp(time);
     let (date, clock) = stamp.split_once(' ').unwrap_or((&stamp, ""));
     format!("{stem} {date} {}.{EXTENSION}", clock.replace(':', ""))
 }
@@ -204,7 +204,7 @@ impl App {
         self.dirty = true;
         self.status = tf!(
             "The version from {} is open. Saving makes it the project again; what was saved before is kept as a backup.",
-            crate::crash::stamp(version.time)
+            crate::ui::crash::stamp(version.time)
         );
         Ok(())
     }
@@ -231,7 +231,7 @@ impl App {
                 self.backup_settings = s;
                 save_settings(s);
             }
-            ui.label(RichText::new(tr("They go in a folder beside the project. Every version from the last hour is kept, then one an hour for a day, one a day for a month, and one a week after that.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("They go in a folder beside the project. Every version from the last hour is kept, then one an hour for a day, one a day for a month, and one a week after that.")).size(12.0).color(crate::ui::theme::MUTED()));
             ui.separator();
             match &self.path {
                 None => {
@@ -245,7 +245,7 @@ impl App {
                         egui::Grid::new("backup-list").num_columns(4).spacing([14.0, 6.0]).show(ui, |ui| {
                             for v in &versions {
                                 ui.label(how_long_ago(now.saturating_sub(v.time)));
-                                ui.label(RichText::new(format!("{} UTC", &crate::crash::stamp(v.time)[..16])).color(crate::theme::MUTED()));
+                                ui.label(RichText::new(format!("{} UTC", &crate::ui::crash::stamp(v.time)[..16])).color(crate::ui::theme::MUTED()));
                                 ui.label(tf!("{:.1} MB", v.size as f64 / 1_048_576.0));
                                 if ui.button(tr("Open This Version")).clicked() {
                                     chosen = Some(v.clone());

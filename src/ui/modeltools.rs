@@ -42,8 +42,6 @@
 //!   must cut it into two separate areas that both hold some of its heights. It is one step to undo, "Split
 //!   Component".
 
-use crate::app::App;
-use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
 use crate::model3d::clip3d::components_bbox;
@@ -52,6 +50,8 @@ use crate::model3d::gridtools::{
     turned_grid, DRAFT_MOST, DRAFT_REACH, EMBOSS_SCALE_LEAST, EMBOSS_SCALE_MOST, MOST_SLICES, TEXTURE_MOST, TEXTURE_SPACING_LEAST,
 };
 use crate::model3d::relief::{self, Combine, Component, Grid, Profile};
+use crate::ui::app::App;
+use crate::ui::dialog;
 
 // The calculations are in the core (gridtools, clip3d); the rest of the program still asks for these here.
 pub use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
@@ -149,19 +149,19 @@ impl Default for SmoothForm {
 pub struct ModelToolsState {
     /// The Scale Model Z Height window, with the height asked for.
     pub scale_z: Option<f64>,
-    pub smooth: Option<crate::modeltools::SmoothForm>,
-    pub offset: Option<crate::modeltools::OffsetForm>,
-    pub texture: Option<crate::modeltools::TextureForm>,
-    pub emboss: Option<crate::modeltools::EmbossForm>,
+    pub smooth: Option<crate::ui::modeltools::SmoothForm>,
+    pub offset: Option<crate::ui::modeltools::OffsetForm>,
+    pub texture: Option<crate::ui::modeltools::TextureForm>,
+    pub emboss: Option<crate::ui::modeltools::EmbossForm>,
     pub sweep: Option<crate::model3d::sweep::SweepForm>,
     pub extrude: Option<crate::model3d::sweep::ExtrudeForm>,
     /// The texture settings last used, offered again.
-    pub last_texture: Option<crate::modeltools::TextureForm>,
-    pub slice: Option<crate::modeltools::SliceForm>,
+    pub last_texture: Option<crate::ui::modeltools::TextureForm>,
+    pub slice: Option<crate::ui::modeltools::SliceForm>,
     /// The Add Draft form's angle while it is open, and the last angle used.
     pub draft: Option<f64>,
     pub last_draft: Option<f64>,
-    pub turn: Option<crate::modeltools::TurnForm>,
+    pub turn: Option<crate::ui::modeltools::TurnForm>,
     /// Turn or Spin, and the height, as last used.
     pub turn_mode: Option<bool>,
     pub turn_height: Option<f64>,
@@ -172,7 +172,7 @@ pub struct ModelToolsState {
 impl App {
     /// Splits the selected component in two with the one selected vector.
     pub fn split_component(&mut self) {
-        let vectors: Vec<&crate::app::Vector> = self.chosen_vectors().collect();
+        let vectors: Vec<&crate::ui::app::Vector> = self.chosen_vectors().collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
             return;
@@ -257,7 +257,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let id = self.doc.add_vector(paths, crate::app::Prim::Free);
+        let id = self.doc.add_vector(paths, crate::ui::app::Prim::Free);
         self.selected = vec![id];
         self.dirty = true;
         self.status = tr("Added the outline of the component.").into();
@@ -446,7 +446,7 @@ impl App {
         let (mut apply, mut cancel) = (false, false);
         dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
-            ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(crate::ui::theme::MUTED()));
             for (label, values, least) in [(tr("Spacing"), &mut form.spacing, TEXTURE_SPACING_LEAST), (tr("Shift every other row or column"), &mut form.shift, 0.0)] {
                 ui.label(egui::RichText::new(label).strong());
                 for (k, axis) in ["X", "Y"].into_iter().enumerate() {
@@ -524,7 +524,7 @@ impl App {
             ui.label(
                 egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief."))
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
             );
             let mut scale = form.scale * 100.0;
             ui.horizontal(|ui| {
@@ -621,7 +621,7 @@ impl App {
         }
         let k = wanted / top;
         self.checkpoint();
-        let crate::app::Doc { components, levels, .. } = &mut self.doc;
+        let crate::ui::app::Doc { components, levels, .. } = &mut self.doc;
         for c in components.iter_mut().filter(|c| crate::model3d::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
@@ -650,7 +650,7 @@ impl App {
             ui.label(
                 egui::RichText::new(tr("Every visible component is scaled up or down by the same amount."))
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
             );
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
@@ -679,7 +679,7 @@ impl App {
 
     /// Makes a component by turning or spinning the first selected vector.
     pub fn turn_spin(&mut self, form: TurnForm) -> bool {
-        let vectors: Vec<&crate::app::Vector> =
+        let vectors: Vec<&crate::ui::app::Vector> =
             self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
             self.message = Some(tr("Select a vector to turn or spin.").into());
@@ -811,7 +811,7 @@ impl App {
                     "Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.",
                 ))
                 .size(12.0)
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
             );
             ui.horizontal(|ui| {
                 ui.label(tr("Draft Angle"));
@@ -932,16 +932,16 @@ impl App {
                     let layer = match self.doc.layers.iter().position(|l| l.name == name) {
                         Some(k) => k,
                         None => {
-                            self.doc.layers.push(crate::app::Layer::named(&name));
+                            self.doc.layers.push(crate::ui::app::Layer::named(&name));
                             self.doc.layers.len() - 1
                         }
                     };
                     let id = self.doc.new_id();
-                    self.doc.vectors.push(crate::app::Vector {
+                    self.doc.vectors.push(crate::ui::app::Vector {
                         id,
                         paths,
                         layer,
-                        prim: crate::app::Prim::Free,
+                        prim: crate::ui::app::Prim::Free,
                         construction: false,
                         members: Vec::new(),
                         dimension: None,
@@ -1005,7 +1005,7 @@ impl App {
                         crate::ui::number(ui, thick, 60.0);
                         ui.label(unit);
                         let tip = tf!("Remove board {}", k + 1);
-                        if count > 1 && crate::ui::icon_button(ui, crate::icons::Icon::Delete, &tip, true, false).clicked() {
+                        if count > 1 && crate::ui::icon_button(ui, crate::ui::icons::Icon::Delete, &tip, true, false).clicked() {
                             gone = Some(k);
                         }
                     });
@@ -1015,25 +1015,25 @@ impl App {
                 }
                 ui.horizontal(|ui| {
                     ui.add_space(18.0);
-                    if crate::ui::worded_button(ui, count < MOST_SLICES, crate::icons::Icon::Layer, tr("Add a board")).clicked() {
+                    if crate::ui::worded_button(ui, count < MOST_SLICES, crate::ui::icons::Icon::Layer, tr("Add a board")).clicked() {
                         form.boards.push(form.boards.last().copied().unwrap_or(form.thickness));
                     }
                 });
-                ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::theme::MUTED()));
+                ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::ui::theme::MUTED()));
             }
             let bands = range.map(|(lo, hi)| form.bands(lo, hi)).unwrap_or_default();
             if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
                 let (_, hi) = range.unwrap_or((0.0, 0.0));
-                ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
+                ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::ui::theme::MUTED()));
                 if !form.uneven {
                     ui.label(
                         egui::RichText::new(tf!("Slice Thickness: {} {}", crate::cam::toolpath::trim(first.1 - first.0), unit))
-                            .color(crate::theme::MUTED()),
+                            .color(crate::ui::theme::MUTED()),
                     );
                 }
                 ui.label(
                     egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::cam::toolpath::trim(hi - top.0), unit))
-                        .color(crate::theme::MUTED()),
+                        .color(crate::ui::theme::MUTED()),
                 );
             }
             ui.checkbox(&mut form.boundaries, tr("Create Boundary Vectors"));
@@ -1054,7 +1054,7 @@ impl App {
                 Some(tr("There are no components visible. There must be one or more components visible to be able to offset.").into());
             return;
         }
-        let distance = if self.doc.job.units == crate::app::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
+        let distance = if self.doc.job.units == crate::ui::app::Units::Mm { OFFSET_DISTANCE_MM } else { OFFSET_DISTANCE_INCH };
         self.model_tools.offset = Some(OffsetForm { distance: self.model_tools.last_offset.unwrap_or(distance) });
     }
 
@@ -1111,7 +1111,7 @@ impl App {
         let unit = self.doc.job.unit();
         dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
-            ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(crate::ui::theme::MUTED()));
             ui.horizontal(|ui| {
                 ui.label(tr("Offset Distance"));
                 crate::ui::number(ui, &mut form.distance, 60.0);

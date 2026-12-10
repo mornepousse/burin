@@ -1,8 +1,8 @@
 //! The right panel and its list of toolpaths: rows, sheet headers and the board layers card.
 
-use crate::app::*;
-use crate::icons::{self, Icon};
-use crate::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
+use crate::ui::app::*;
+use crate::ui::icons::{self, Icon};
+use crate::ui::theme::{self, ACCENT, LINE, MUTED, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, Ui};
 
@@ -43,7 +43,7 @@ impl App {
                 RightMode::Material(backup) => self.material_form(&mut child, backup),
                 RightMode::Machines => self.machines_panel(&mut child),
             }
-            crate::icons::set_tint(None);
+            crate::ui::icons::set_tint(None);
         });
     }
 
@@ -132,7 +132,7 @@ impl App {
                         .line_segment([egui::pos2(rest.rect.left() + 4.0, y), egui::pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
                 }
                 if let Some(src) = rest.dnd_release_payload::<usize>() {
-                    self.tp_list.drop = Some((*src, crate::tpgroups::TpDrop::End));
+                    self.tp_list.drop = Some((*src, crate::ui::tpgroups::TpDrop::End));
                 }
             });
             if let Some((src, drop)) = self.tp_list.drop.take() {
@@ -209,7 +209,7 @@ impl App {
                 ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
                 let kind = self.doc.toolpaths[i].op.kind;
                 let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                icons::paint(ui.painter(), r, crate::panels::op_icon(kind), true);
+                icons::paint(ui.painter(), r, crate::ui::panels::op_icon(kind), true);
                 label_widget(&kind_resp, kind.title());
                 kind_resp.on_hover_text(kind.title());
                 let name = self.doc.toolpaths[i].op.name.clone();
@@ -270,7 +270,7 @@ impl App {
         }
         if let Some(src) = row.dnd_release_payload::<usize>() {
             let below = ui.input(|inp| inp.pointer.interact_pos()).is_some_and(|p| p.y > row.rect.center().y);
-            self.tp_list.drop = Some((*src, crate::tpgroups::TpDrop::Row { target: i, after: below }));
+            self.tp_list.drop = Some((*src, crate::ui::tpgroups::TpDrop::Row { target: i, after: below }));
         }
     }
 

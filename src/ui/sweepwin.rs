@@ -1,12 +1,12 @@
 //! The Two Rail Sweep and Extrude and Weave windows (Model > Create Component): choosing the
 //! rails and sections, and adding the component made. The shapes are worked out in sweep.rs.
 
-use crate::app::App;
-use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
 use crate::model3d::relief::{Combine, Component, Grid, Profile};
 use crate::model3d::sweep::*;
+use crate::ui::app::App;
+use crate::ui::dialog;
 
 /// Model > Create Component > Two Rail Sweep.
 pub const TWO_RAIL_SWEEP_COMMAND: u32 = 33179;
@@ -80,12 +80,12 @@ impl App {
             }
         }
         let Some(grid) = grid else { return false };
-        let Some((surface, top)) = crate::modeltools::surface_from(&grid) else {
+        let Some((surface, top)) = crate::ui::modeltools::surface_from(&grid) else {
             self.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();
-        let paths = crate::modeltools::outline_of(&grid);
+        let paths = crate::ui::modeltools::outline_of(&grid);
         self.doc.components.push(Component {
             name: tr("Two Rail Sweep").into(),
             paths,
@@ -122,7 +122,7 @@ impl App {
             ui.label(
                 egui::RichText::new(tr("Choose the two rails first, then the open cross sections, and click Use Selection."))
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
             );
             ui.label(tf!("Rail pairs: {}, cross sections: {}", form.rails.len() / 2, form.sections.len()));
             ui.horizontal(|ui| {
@@ -237,12 +237,12 @@ impl App {
         let j = &self.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = extrude_with(&rails, &sections, piece.as_ref(), form, &like) else { return false };
-        let Some((surface, top)) = crate::modeltools::surface_from(&grid) else {
+        let Some((surface, top)) = crate::ui::modeltools::surface_from(&grid) else {
             self.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();
-        let paths = crate::modeltools::outline_of(&grid);
+        let paths = crate::ui::modeltools::outline_of(&grid);
         self.doc.components.push(Component {
             name: tr("Extrude and Weave").into(),
             paths,
@@ -282,7 +282,7 @@ impl App {
             ui.label(
                 egui::RichText::new(tr("Choose the rails first, then the open cross section last, and click Use Selection."))
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
             );
             ui.label(tf!("Rails: {}, cross sections: {}", form.rails.len(), form.sections.len()));
             ui.horizontal(|ui| {
@@ -300,7 +300,7 @@ impl App {
                         None => tr("Without an open cross section, the chosen component is used.").to_string(),
                     })
                     .size(12.0)
-                    .color(crate::theme::MUTED()),
+                    .color(crate::ui::theme::MUTED()),
                 );
             }
             ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));

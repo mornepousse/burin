@@ -1,11 +1,11 @@
 //! The tool list window: the tree of tools and groups, the tool form, and the pure group helpers.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, OpKind, Tool};
-use crate::icons::Icon;
 use crate::model3d::relief::ToolKind;
-use crate::op_cards::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::icons::Icon;
+use crate::ui::op_cards::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
+use crate::ui::theme;
 use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -444,7 +444,7 @@ fn tool_cuts(ui: &mut Ui, t: &mut Tool, unit: &str) {
     crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("How it cuts"));
     labelled(ui, crate::i18n::tr("Pass Depth"), theme::LABEL_TOOL_FORM, &mut t.pass_depth, theme::FIELD_TOOL_FORM, unit);
     labelled(ui, crate::i18n::tr("Flute Length"), theme::LABEL_TOOL_FORM, &mut t.flute_length, theme::FIELD_TOOL_FORM, unit);
-    ui.label(egui::RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(crate::theme::MUTED()));
+    ui.label(egui::RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(crate::ui::theme::MUTED()));
     ui.horizontal(|ui| {
         let mut across = t.dia * t.stepover;
         if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_FORM, &mut across, theme::FIELD_TOOL_FORM, unit) && t.dia > 0.0 {

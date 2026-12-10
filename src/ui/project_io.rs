@@ -1,9 +1,9 @@
 //! Undo and redo, new, open and save a project (including reading a saved project file back into a document), the sample project, and the helpers that turn saved toolpaths back into this program's types.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path, P};
 use crate::model3d::relief::{self, Combine, Profile};
+use crate::ui::app::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -115,8 +115,8 @@ impl App {
     }
 
     /// The 3D view's choices that are kept between sessions.
-    pub fn view_prefs(&self) -> crate::viewprefs::ViewPrefs {
-        crate::viewprefs::ViewPrefs {
+    pub fn view_prefs(&self) -> crate::ui::viewprefs::ViewPrefs {
+        crate::ui::viewprefs::ViewPrefs {
             draw_origin: self.shown.origin,
             draw_block: self.shown.block,
             shaded_background: self.shown.shaded_background,
@@ -387,11 +387,11 @@ impl App {
             let across = g.kind == 2 || g.direction[1].abs() < crate::geom::SAME;
             let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
             if vertical {
-                doc.guides.push(crate::snap::Guide::straight(true, at[0]));
+                doc.guides.push(crate::ui::snap::Guide::straight(true, at[0]));
             } else if across {
-                doc.guides.push(crate::snap::Guide::straight(false, at[1]));
+                doc.guides.push(crate::ui::snap::Guide::straight(false, at[1]));
             } else if g.direction[0].is_finite() && g.direction[1].is_finite() {
-                let mut guide = crate::snap::Guide::straight(false, at[1]);
+                let mut guide = crate::ui::snap::Guide::straight(false, at[1]);
                 guide.pivot = at[0];
                 guide.set_angle(g.direction[1].atan2(g.direction[0]).to_degrees());
                 doc.guides.push(guide);
@@ -489,7 +489,7 @@ impl App {
         self.recent.insert(0, path);
         self.recent.truncate(RECENT_FILES);
         let lines: Vec<String> = self.recent.iter().map(|p| p.display().to_string()).collect();
-        crate::settings::write("recent.txt", lines.join("\n"));
+        crate::ui::settings::write("recent.txt", lines.join("\n"));
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.

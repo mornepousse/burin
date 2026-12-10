@@ -53,13 +53,13 @@ fn log_file() -> Option<PathBuf> {
     if SECOND_COPY.load(Ordering::Relaxed) {
         return None;
     }
-    crate::settings::file("startup-log.txt")
+    crate::ui::settings::file("startup-log.txt")
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Whether this is the only copy running. If it isn't, it leaves the log and the reports alone.
 pub fn claim_session() -> bool {
-    let Some(file) = crate::settings::file("session.lock") else { return true };
+    let Some(file) = crate::ui::settings::file("session.lock") else { return true };
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -170,7 +170,7 @@ pub fn died_opening(log: &str) -> Option<Engine> {
 /// Intel HD 520). `died` is added; when all of them are in, the list starts again.
 pub fn remembered_failures(died: Option<Engine>) -> Vec<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
-    let file = crate::settings::file("drawing-failures.txt");
+    let file = crate::ui::settings::file("drawing-failures.txt");
     let text = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
     let mut list: Vec<Engine> = text.lines().filter_map(|w| all.into_iter().find(|e| e.word() == w.trim())).collect();
     if let Some(e) = died.filter(|e| !list.contains(e)) {
@@ -321,8 +321,8 @@ pub fn log(line: &str) {
 pub fn log_panics() {
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        log(&format!("Crash: {}", crate::crash::without_home(&info.to_string())));
-        crate::crash::record_panic(info);
+        log(&format!("Crash: {}", crate::ui::crash::without_home(&info.to_string())));
+        crate::ui::crash::record_panic(info);
         before(info);
     }));
 }
@@ -376,9 +376,9 @@ mod tests {
 
     #[test]
     fn each_way_of_drawing_chooses_its_renderer() {
-        assert_eq!(crate::desktop::options(Engine::OpenGl, Default::default()).renderer, eframe::Renderer::Glow);
-        assert_eq!(crate::desktop::options(Engine::Graphics, Default::default()).renderer, eframe::Renderer::Wgpu);
-        assert_eq!(crate::desktop::options(Engine::Software, Default::default()).renderer, eframe::Renderer::Wgpu);
+        assert_eq!(crate::ui::desktop::options(Engine::OpenGl, Default::default()).renderer, eframe::Renderer::Glow);
+        assert_eq!(crate::ui::desktop::options(Engine::Graphics, Default::default()).renderer, eframe::Renderer::Wgpu);
+        assert_eq!(crate::ui::desktop::options(Engine::Software, Default::default()).renderer, eframe::Renderer::Wgpu);
     }
 
     #[test]

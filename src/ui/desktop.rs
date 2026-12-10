@@ -1,9 +1,10 @@
 //! Burin on a computer: its window, what its command line asks for, and what it does when the window
 //! can't open. The web version has `web.rs` in its place.
 
-use crate::app::App;
-use crate::startup::Engine;
-use crate::{app, crash, fit_scale, geom, icon, recovery, startup, states, ui, write_png};
+use crate::ui::app::App;
+use crate::ui::startup::Engine;
+use crate::ui::{app, crash, recovery, startup, states};
+use crate::{fit_scale, geom, icon, ui, write_png};
 use std::path::PathBuf;
 
 /// Once the window has been drawn, trying another way of drawing it no longer helps.
@@ -242,7 +243,7 @@ fn open_window(
                 // On purpose: nothing below this line can be reached.
                 unsafe { std::ptr::null_mut::<u8>().write_volatile(1) };
             }
-            crate::theme::load_look();
+            crate::ui::theme::load_look();
             ui::setup_style(&cc.egui_ctx);
             let adapter = cc
                 .wgpu_render_state
@@ -264,7 +265,7 @@ fn open_window(
             app.restore_tools();
             // Pictures for a check shouldn't show this computer's reports, or touch its copy of unsaved work.
             let quiet = screenshot.is_some() && state.as_deref().is_none_or(|s| s != "lasttime");
-            app.data_dir = if quiet || startup::is_second_copy() { None } else { crate::settings::folder() };
+            app.data_dir = if quiet || startup::is_second_copy() { None } else { crate::ui::settings::folder() };
             // For pictures of an imported drawing: a new job of the drawing's size, then the file.
             if let Some(file) = state.as_deref().and_then(|s| s.strip_prefix("import:")) {
                 app.new_file();

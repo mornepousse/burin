@@ -1,9 +1,9 @@
 //! Project templates (a project kept to start others from) and the common sheet sizes of the
 //! material's form.
 
-use crate::app::{App, Doc, Job, Leave, Screen, Units};
 use crate::i18n::tr;
-use crate::icons::Icon;
+use crate::ui::app::{App, Doc, Job, Leave, Screen, Units};
+use crate::ui::icons::Icon;
 use crate::ui::{icon_button, wide};
 use egui::{vec2, Align2, Sense, Stroke, TextEdit, Ui};
 use std::path::{Path, PathBuf};
@@ -62,7 +62,7 @@ fn folder() -> Option<PathBuf> {
     if crate::platform::WEB {
         return None;
     }
-    crate::settings::folder().map(|f| f.join("templates"))
+    crate::ui::settings::folder().map(|f| f.join("templates"))
 }
 
 /// The templates kept, by name.
@@ -176,7 +176,7 @@ impl App {
                 });
                 let there = place(&name).is_some_and(|p| p.exists());
                 if there {
-                    ui.colored_label(crate::theme::WARNING, tr("There is a template of this name already: it will be replaced."));
+                    ui.colored_label(crate::ui::theme::WARNING, tr("There is a template of this name already: it will be replaced."));
                 }
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
@@ -203,7 +203,7 @@ impl App {
             return None;
         }
         let mut chosen = None;
-        crate::ui::bold_sized(ui, tr("Your templates"), 12.5, crate::theme::MUTED());
+        crate::ui::bold_sized(ui, tr("Your templates"), 12.5, crate::ui::theme::MUTED());
         let card = (width - 2.0 * 10.0) / 3.0;
         for row in found.chunks(3).take(2) {
             ui.horizontal(|ui| {
@@ -222,7 +222,7 @@ impl App {
     /// The common sheet sizes, and those the person keeps, in a menu: whether one was chosen.
     pub(crate) fn sheet_sizes(&mut self, ui: &mut Ui) -> bool {
         let units = self.doc.job.units;
-        let kept = self.project_templates.sizes.get_or_insert_with(|| crate::settings::read_json(SIZES).unwrap_or_default()).clone();
+        let kept = self.project_templates.sizes.get_or_insert_with(|| crate::ui::settings::read_json(SIZES).unwrap_or_default()).clone();
         let now = SheetSize::of(&self.doc.job);
         let mut chosen: Option<(f64, f64, Option<f64>)> = None;
         let mut keeping = kept.clone();
@@ -256,7 +256,7 @@ impl App {
             }
         });
         if keeping != kept {
-            crate::settings::write_json(SIZES, &keeping);
+            crate::ui::settings::write_json(SIZES, &keeping);
             self.project_templates.sizes = Some(keeping);
         }
         let Some((w, h, t)) = chosen else { return false };
@@ -271,7 +271,7 @@ impl App {
 fn size_row(ui: &mut Ui, w: f64, h: f64, says: &str) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(170.0, 22.0), Sense::click());
     if resp.hovered() {
-        ui.painter().rect_filled(r, 5.0, crate::theme::BUTTON_HOVER());
+        ui.painter().rect_filled(r, 5.0, crate::ui::theme::BUTTON_HOVER());
     }
     // The largest fills its box; the small ones stay visible.
     let side = |v: f64| (4.0 + 22.0 * (v / 3000.0).clamp(0.0, 1.0).sqrt()) as f32;
@@ -284,7 +284,13 @@ fn size_row(ui: &mut Ui, w: f64, h: f64, says: &str) -> bool {
         Stroke::new(1.0, egui::Color32::from_rgb(142, 92, 52)),
         egui::StrokeKind::Inside,
     );
-    ui.painter().text(r.left_center() + vec2(42.0, 0.0), Align2::LEFT_CENTER, says, egui::FontId::proportional(13.0), crate::theme::TEXT());
+    ui.painter().text(
+        r.left_center() + vec2(42.0, 0.0),
+        Align2::LEFT_CENTER,
+        says,
+        egui::FontId::proportional(13.0),
+        crate::ui::theme::TEXT(),
+    );
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, says));
     if resp.clicked() {
         ui.close();
@@ -298,13 +304,13 @@ mod tests {
 
     #[test]
     fn a_template_starts_a_project_of_its_own() {
-        let mut a = crate::ui_tests::new_job();
+        let mut a = crate::ui::ui_tests::new_job();
         a.doc.job.width = 321.0;
-        a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], crate::app::Prim::Free);
+        a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 1.0, 1.0, 0.0))], crate::ui::app::Prim::Free);
         assert!(a.keep_template("  ").is_err(), "a name is needed");
         a.keep_template("Door: 1/2").expect("kept");
         let path = templates().into_iter().find(|p| title(p) == "Door 12").expect("in the list");
-        let mut b = crate::ui_tests::new_job();
+        let mut b = crate::ui::ui_tests::new_job();
         b.start_from(path.clone());
         assert_eq!((b.doc.job.width, b.doc.vectors.len()), (321.0, 1), "{}", b.status);
         assert_eq!((b.path.clone(), b.dirty), (None, false));

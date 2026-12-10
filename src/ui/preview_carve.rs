@@ -1,8 +1,8 @@
 //! The carve preview: stepping the simulated cut through the toolpaths, rewinding, finishing, and previewing both sides of a two-sided job.
 
-use crate::app::*;
 use crate::cam::toolpath::{self};
 use crate::model3d::relief::{self, Sim};
+use crate::ui::app::*;
 
 impl App {
     // ----- Carve preview -----
@@ -67,7 +67,7 @@ impl App {
     /// keeps its points until it's reset; only its picture changes.
     pub fn set_quality3d(&mut self, quality: Quality3d) {
         self.surface.quality = quality;
-        crate::settings::write("3d-quality.txt", quality.name());
+        crate::ui::settings::write("3d-quality.txt", quality.name());
     }
 
     pub fn reset_preview(&mut self) {

@@ -8,10 +8,10 @@
 //! `[Variables]`. Reading it refuses a version above 1, then sets
 //! each variable by name: one the document already has takes the file's value, the others are added.
 
-use crate::app::App;
-use crate::dialog;
 use crate::formula::{self, Variable};
 use crate::i18n::tr;
+use crate::ui::app::App;
+use crate::ui::dialog;
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
@@ -94,7 +94,7 @@ impl App {
             width: job.width,
             height: job.height,
             thickness: job.thickness,
-            metric: job.units == crate::app::Units::Mm,
+            metric: job.units == crate::ui::app::Units::Mm,
         }
     }
 
@@ -148,7 +148,7 @@ impl App {
             self.do_undo();
             return Err(why);
         }
-        if self.doc.constraints.iter().any(|c| c.kind != crate::constraints::Kind::Keep) {
+        if self.doc.constraints.iter().any(|c| c.kind != crate::ui::constraints::Kind::Keep) {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
@@ -185,7 +185,7 @@ impl App {
                 egui::RichText::new(tr(
                     "Type {name} in any number box to use a value. Sums can also use W, H and T for the job's width, height and thickness.",
                 ))
-                .color(crate::theme::MUTED()),
+                .color(crate::ui::theme::MUTED()),
             );
             ui.add_space(6.0);
             let mut remove = None;
@@ -197,7 +197,7 @@ impl App {
                     ui.push_id(i, |ui| ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(name)));
                     ui.push_id(("value", i), |ui| crate::ui::number(ui, value, 80.0));
                     if ui
-                        .push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::icons::Icon::Delete, tr("Delete"), true, false))
+                        .push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::ui::icons::Icon::Delete, tr("Delete"), true, false))
                         .inner
                         .clicked()
                     {
@@ -252,7 +252,7 @@ impl App {
             ui.add_space(6.0);
             let problem = App::variables_problem(&form.rows);
             if let Some(p) = &problem {
-                ui.label(egui::RichText::new(p).color(crate::theme::WARNING));
+                ui.label(egui::RichText::new(p).color(crate::ui::theme::WARNING));
             }
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(problem.is_none(), egui::Button::new(tr("OK"))).clicked();
@@ -278,9 +278,9 @@ impl App {
     }
 }
 
-impl crate::app::Doc {
+impl crate::ui::app::Doc {
     /// Fills the open form with the sums the shape it edits was typed with.
-    pub fn formulas_into_form(&self, f: &mut crate::app::DrawForm) {
+    pub fn formulas_into_form(&self, f: &mut crate::ui::app::DrawForm) {
         let Some(sf) = f.editing.and_then(|id| self.shape_formulas.get(&id)) else { return };
         f.formulas = sf.values.clone();
         if sf.values.contains_key("x") || sf.values.contains_key("y") {
@@ -293,7 +293,7 @@ impl crate::app::Doc {
     /// Nothing changes when a sum can't be worked out; it says which shape.
     pub fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
         let mut changed = Vec::new();
-        let mut updates: Vec<(u64, crate::app::Prim)> = Vec::new();
+        let mut updates: Vec<(u64, crate::ui::app::Prim)> = Vec::new();
         for (id, sf) in &self.shape_formulas {
             let Some(v) = self.vectors.iter().find(|v| v.id == *id) else { continue };
             if let Some(prim) = self.prim_with(v, sf, context)? {
@@ -319,11 +319,11 @@ impl crate::app::Doc {
     /// shape a form draws (any more).
     pub fn prim_with(
         &self,
-        v: &crate::app::Vector,
-        sf: &crate::app::ShapeFormulas,
+        v: &crate::ui::app::Vector,
+        sf: &crate::ui::app::ShapeFormulas,
         context: &formula::Context,
-    ) -> Result<Option<crate::app::Prim>, String> {
-        use crate::app::DrawForm;
+    ) -> Result<Option<crate::ui::app::Prim>, String> {
+        use crate::ui::app::DrawForm;
         let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
         let mut f = DrawForm::new(kind, &self.job);
         if !f.load_shape(v) {
@@ -338,7 +338,7 @@ impl crate::app::Doc {
         if sf.values.contains_key("x") || sf.values.contains_key("y") {
             let zero = self.job.origin();
             let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { return Ok(None) };
-            let a = crate::edit::anchor_point(lo, hi, sf.anchor);
+            let a = crate::ui::edit::anchor_point(lo, hi, sf.anchor);
             let off = [a[0] - f.c[0], a[1] - f.c[1]];
             let mut at = [a[0] - zero[0], a[1] - zero[1]];
             for (axis, key) in ["x", "y"].iter().enumerate() {
@@ -353,8 +353,8 @@ impl crate::app::Doc {
 }
 
 /// A shape's kind, as the forms name it.
-fn kind_label(kind: crate::app::DrawKind) -> &'static str {
-    use crate::app::DrawKind;
+fn kind_label(kind: crate::ui::app::DrawKind) -> &'static str {
+    use crate::ui::app::DrawKind;
     match kind {
         DrawKind::Circle => tr("Circle"),
         DrawKind::Ellipse => tr("Ellipse"),

@@ -1,10 +1,10 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
-use crate::app::*;
-use crate::edit::{DimKind, Edge, FilletKind};
-use crate::icons::Icon;
-use crate::panels::{anchor_grid, note};
-use crate::theme;
+use crate::ui::app::*;
+use crate::ui::edit::{DimKind, Edge, FilletKind};
+use crate::ui::icons::Icon;
+use crate::ui::panels::{anchor_grid, note};
+use crate::ui::theme;
 use crate::ui::{card, count_box, label_widget, labelled, labelled_from, number, number_from, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -96,7 +96,7 @@ impl App {
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
     pub fn prefill_bulk(&self, f: &mut XformForm) {
-        use crate::bulk::{classify, Class};
+        use crate::ui::bulk::{classify, Class};
         for v in self.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
@@ -111,7 +111,7 @@ impl App {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, icon, true);
+            crate::ui::icons::paint(ui.painter(), r, icon, true);
             crate::ui::bold_sized(
                 ui,
                 if f.kind == DrawKind::Curve { crate::i18n::tr("Curve") } else { crate::i18n::tr("Lines") },
@@ -259,7 +259,7 @@ impl App {
         // Burin's own head: the tool's icon, large, and its name.
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
-            crate::icons::paint(ui.painter(), r, icon, true);
+            crate::ui::icons::paint(ui.painter(), r, icon, true);
             crate::ui::bold_sized(ui, title, 15.0, theme::TEXT());
         });
         let mut apply_label = Some(crate::i18n::tr("Apply"));
@@ -469,7 +469,7 @@ impl App {
             if before != f.absolute {
                 if f.absolute {
                     if let Some((lo, hi)) = self.selected_bbox() {
-                        let at = crate::edit::anchor_point(lo, hi, f.anchor);
+                        let at = crate::ui::edit::anchor_point(lo, hi, f.anchor);
                         (f.dx, f.dy) = (at[0], at[1]);
                     }
                 } else {
@@ -561,7 +561,7 @@ impl App {
                 ui.vertical(|ui| anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Pivot")));
                 if f.anchor != before {
                     if let Some((lo, hi)) = self.moving_bbox() {
-                        f.pivot = crate::edit::anchor_point(lo, hi, f.anchor);
+                        f.pivot = crate::ui::edit::anchor_point(lo, hi, f.anchor);
                     }
                 }
                 ui.vertical(|ui| {
@@ -769,7 +769,7 @@ impl App {
     fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
         use crate::ui::{draw_pic, explain, Pic};
         *apply_label = None;
-        let zero = self.issues.iter().filter(|i| i.kind == crate::edit::IssueKind::ZeroLength).count();
+        let zero = self.issues.iter().filter(|i| i.kind == crate::ui::edit::IssueKind::ZeroLength).count();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(
@@ -782,21 +782,21 @@ impl App {
                     crate::i18n::tr("Zero-length"),
                     crate::i18n::tr("a span with no length"),
                     theme::RAPID,
-                    crate::edit::IssueKind::ZeroLength,
+                    crate::ui::edit::IssueKind::ZeroLength,
                     Pic::IssueZero,
                 ),
                 (
                     crate::i18n::tr("Overlaps"),
                     crate::i18n::tr("lines lying on each other"),
                     theme::WARNING,
-                    crate::edit::IssueKind::Overlap,
+                    crate::ui::edit::IssueKind::Overlap,
                     Pic::IssueOverlap,
                 ),
                 (
                     crate::i18n::tr("Intersections"),
                     crate::i18n::tr("a shape crossing itself or another"),
                     theme::CUT,
-                    crate::edit::IssueKind::Intersection,
+                    crate::ui::edit::IssueKind::Intersection,
                     Pic::IssueCross,
                 ),
             ] {

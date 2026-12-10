@@ -1,7 +1,7 @@
 //! The illustration pictures for the model, board, profile, brush and line tools.
 
-use crate::illustrations::pic_pen;
-use crate::theme::{self, MUTED};
+use crate::ui::illustrations::pic_pen;
+use crate::ui::theme::{self, MUTED};
 use crate::ui::*;
 use egui::{pos2, Color32, Rect, Shape, Stroke, StrokeKind};
 

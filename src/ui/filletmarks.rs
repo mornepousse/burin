@@ -2,10 +2,10 @@
 //! on it puts the corner back, or rounds it again another way when another kind or radius is set,
 //! even long after (it's saved with the job, and still found when the shape has been moved).
 
-use crate::app::*;
-use crate::edit::FilletKind;
 use crate::geom::P;
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::edit::FilletKind;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

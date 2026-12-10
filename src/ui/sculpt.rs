@@ -7,11 +7,11 @@
 //! smoothing and smudging; and Keep, Discard and Close for the changes. Each tool keeps its own
 //! settings, whose numbers are Burin's own.
 
-use crate::app::App;
-use crate::dialog;
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::model3d::relief::{Grid, Profile};
+use crate::ui::app::App;
+use crate::ui::dialog;
 use serde::{Deserialize, Serialize};
 
 /// Model > Sculpt Visible Model.
@@ -187,7 +187,7 @@ impl Sculpt {
             last: None,
             stamp: None,
             overlay: 0.0,
-            presets: crate::settings::read_json(BRUSHES).unwrap_or_default(),
+            presets: crate::ui::settings::read_json(BRUSHES).unwrap_or_default(),
             naming: String::new(),
         }
     }
@@ -342,12 +342,12 @@ impl App {
     fn brush_presets(ui: &mut egui::Ui, s: &mut Sculpt, side: f64) {
         ui.menu_button(tr("Brush presets"), |ui| {
             let icon = |t: SculptTool| match t {
-                SculptTool::Deposit => crate::icons::Icon::Up,
-                SculptTool::Remove => crate::icons::Icon::Down,
-                _ => crate::icons::Icon::ReliefPicture,
+                SculptTool::Deposit => crate::ui::icons::Icon::Up,
+                SculptTool::Remove => crate::ui::icons::Icon::Down,
+                _ => crate::ui::icons::Icon::ReliefPicture,
             };
             for (name, b) in own_presets() {
-                if crate::menus::pictured_row(ui, icon(b.tool), name, String::new(), true) {
+                if crate::ui::menus::pictured_row(ui, icon(b.tool), name, String::new(), true) {
                     s.take(&b, side);
                 }
             }
@@ -357,7 +357,7 @@ impl App {
             let mut gone = None;
             for (k, b) in s.presets.clone().iter().enumerate() {
                 ui.horizontal(|ui| {
-                    if crate::ui::icon_button(ui, crate::icons::Icon::Trash, tr("Delete this preset"), true, false).clicked() {
+                    if crate::ui::icon_button(ui, crate::ui::icons::Icon::Trash, tr("Delete this preset"), true, false).clicked() {
                         gone = Some(k);
                     }
                     if ui.button(&b.name).clicked() {
@@ -368,7 +368,7 @@ impl App {
             }
             if let Some(k) = gone {
                 s.presets.remove(k);
-                crate::settings::write_json(BRUSHES, &s.presets);
+                crate::ui::settings::write_json(BRUSHES, &s.presets);
             }
             ui.separator();
             ui.add(egui::TextEdit::singleline(&mut s.naming).hint_text(tr("Name of a new preset")).desired_width(220.0));
@@ -377,7 +377,7 @@ impl App {
                 s.presets.retain(|b| b.name != name);
                 s.presets.push(s.preset(&name, side));
                 s.naming.clear();
-                crate::settings::write_json(BRUSHES, &s.presets);
+                crate::ui::settings::write_json(BRUSHES, &s.presets);
                 ui.close();
             }
         });
@@ -387,7 +387,7 @@ impl App {
     pub(crate) fn write_sculpt(&mut self) {
         let Some(s) = &self.sculpt else { return };
         let Some(c) = self.doc.components.get_mut(s.comp) else { return };
-        match crate::modeltools::surface_from(&s.grid) {
+        match crate::ui::modeltools::surface_from(&s.grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
                 c.file = None;
@@ -396,7 +396,7 @@ impl App {
                 c.shaping = None;
                 c.base = 0.0;
                 if !s.preserve {
-                    c.paths = crate::modeltools::outline_of(&s.grid);
+                    c.paths = crate::ui::modeltools::outline_of(&s.grid);
                 }
             }
             None => c.height = 0.0,
@@ -476,13 +476,13 @@ impl App {
         .show(ctx, |ui| {
             ui.set_max_width(260.0);
             use crate::ui::{explain, icon_caps, pictured_pills, Pic};
-            icon_caps(ui, crate::icons::Icon::ReliefPicture, tr("Brush"));
+            icon_caps(ui, crate::ui::icons::Icon::ReliefPicture, tr("Brush"));
             let pics = [
                 Pic::BrushSmooth,
                 Pic::BrushSmudge,
                 Pic::BrushDeposit,
                 Pic::BrushRemove,
-                Pic::Icon(crate::icons::Icon::Undo),
+                Pic::Icon(crate::ui::icons::Icon::Undo),
                 Pic::BrushSwirl,
             ];
             let names: Vec<String> = SculptTool::ALL.iter().enumerate().map(|(n, t)| format!("{} {}", n + 1, t.name())).collect();
@@ -503,7 +503,7 @@ impl App {
                     SculptTool::Twiddle => tr("Twists the surface round the brush."),
                 },
             );
-            ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(crate::theme::MUTED()));
+            ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(crate::ui::theme::MUTED()));
             ui.horizontal(|ui| {
                 ui.label(tr("Diameter"));
                 ui.add(egui::Slider::new(&mut s.diameter, side * 0.005..=side * 0.5).suffix(format!(" {unit}")));
@@ -543,7 +543,7 @@ impl App {
             }
             Self::brush_presets(ui, &mut s, side);
             ui.checkbox(&mut s.preserve, tr("Preserve Transparency (0)"));
-            crate::ui::icon_caps(ui, crate::icons::Icon::Dome, tr("Mode"));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Dome, tr("Mode"));
             let modes = [SculptMode::Normal, SculptMode::Raise, SculptMode::Lower];
             let at = modes.iter().position(|m| *m == s.mode).unwrap_or(0);
             if let Some(k) = crate::ui::pictured_pills(

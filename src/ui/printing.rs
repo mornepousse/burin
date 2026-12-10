@@ -5,10 +5,10 @@
 //! Burin makes a PDF instead, so the setup says what paper the PDF's pages are and how the drawing goes on
 //! them: at its real size over as many pages as it takes, or shrunk to one page.
 
-use crate::app::App;
-use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
+use crate::ui::app::App;
+use crate::ui::dialog;
 
 /// The Print Setup command.
 pub const PRINT_SETUP_COMMAND: u32 = 57606;
@@ -196,7 +196,7 @@ impl App {
             return;
         }
         let mut open = true;
-        let (_, points) = if self.doc.job.units == crate::app::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
+        let (_, points) = if self.doc.job.units == crate::ui::app::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
         let job = [self.doc.job.width * points, self.doc.job.height * points];
         dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
             let setup = &mut self.print_setup;
@@ -240,7 +240,7 @@ impl App {
                     layout.up
                 )
             };
-            ui.label(egui::RichText::new(note).color(crate::theme::MUTED()));
+            ui.label(egui::RichText::new(note).color(crate::ui::theme::MUTED()));
             ui.add_space(4.0);
             if ui.button(tr("Print...")).clicked() {
                 self.print_setup_open = false;

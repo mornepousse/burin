@@ -205,10 +205,10 @@ impl Ctx<'_> {
             )
         };
         // On the light look, the light lines are ink.
-        let col = if crate::theme::light() && col == BLACK { Color32::from_rgb(52, 48, 44) } else { col };
-        let col = if crate::theme::light() && col == TEAL { Color32::from_rgb(214, 88, 0) } else { col };
+        let col = if crate::ui::theme::light() && col == BLACK { Color32::from_rgb(52, 48, 44) } else { col };
+        let col = if crate::ui::theme::light() && col == TEAL { Color32::from_rgb(214, 88, 0) } else { col };
         // And the slate plates are light paper.
-        let col = if crate::theme::light() && col == SLATE { Color32::from_rgb(228, 222, 211) } else { col };
+        let col = if crate::ui::theme::light() && col == SLATE { Color32::from_rgb(228, 222, 211) } else { col };
         let col = match tint {
             Some(t) if col == TEAL || col == Color32::from_rgb(214, 88, 0) => t,
             Some(t) if col == BLACK => pale(t),

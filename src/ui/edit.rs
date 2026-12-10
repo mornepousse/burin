@@ -1,9 +1,9 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
-use crate::app::*;
 use crate::corners::{corner_points, round_corner};
 use crate::geom::{self, join_paths, lerp, Path, P};
-use crate::turnedbox::TurnedBox;
+use crate::ui::app::*;
+use crate::ui::turnedbox::TurnedBox;
 
 // Worked out in the core; other parts of the program still ask for these here.
 pub use crate::corners::FilletKind;
@@ -282,8 +282,8 @@ impl App {
         vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
     }
 
-    pub(crate) fn wave_settings(f: &XformForm) -> crate::wavetexture::WaveSettings {
-        crate::wavetexture::WaveSettings {
+    pub(crate) fn wave_settings(f: &XformForm) -> crate::ui::wavetexture::WaveSettings {
+        crate::ui::wavetexture::WaveSettings {
             angle: f.angle,
             spacing: f.spacing,
             variation: f.wave_variation,
@@ -307,13 +307,13 @@ impl App {
                 return lines.clone();
             }
         }
-        let lines = crate::wavetexture::lines(&area, Self::wave_settings(f));
+        let lines = crate::ui::wavetexture::lines(&area, Self::wave_settings(f));
         self.wave_preview = Some((key, lines.clone()));
         lines
     }
 
     fn make_wave_texture(&mut self, f: &XformForm) {
-        let lines = crate::wavetexture::lines(&self.wave_area(), Self::wave_settings(f));
+        let lines = crate::ui::wavetexture::lines(&self.wave_area(), Self::wave_settings(f));
         if lines.is_empty() {
             self.status = crate::i18n::tr("No texture there: check the spacing and the wave length.").into();
             return;
@@ -329,7 +329,7 @@ impl App {
             let layer = match self.doc.layers.iter().position(|l| l.name == name) {
                 Some(at) => at,
                 None => {
-                    self.doc.layers.push(crate::app::Layer::named(&name));
+                    self.doc.layers.push(crate::ui::app::Layer::named(&name));
                     self.doc.layers.len() - 1
                 }
             };
@@ -464,7 +464,7 @@ impl App {
                     let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
                     [at[0] + x * c - y * s, at[1] + x * s + y * c]
                 };
-                copy.turn = crate::turnedbox::squared(v.turned());
+                copy.turn = crate::ui::turnedbox::squared(v.turned());
                 copy.carry_turn(&place);
                 for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                     *p = place(*p);
@@ -679,7 +679,7 @@ impl App {
         // What the corner was, kept so a click on it later can put it back or change the fillet.
         let id = self.doc.vectors[plan.vi].id;
         let old = self.doc.vectors[plan.vi].paths[plan.pi].pts.clone();
-        if let Some(mark) = crate::filletmarks::FilletMark::between(id, plan.pi, &old, &plan.pts, kind, radius) {
+        if let Some(mark) = crate::ui::filletmarks::FilletMark::between(id, plan.pi, &old, &plan.pts, kind, radius) {
             self.doc.fillets.push(mark);
         }
         let v = &mut self.doc.vectors[plan.vi];
@@ -796,21 +796,21 @@ impl App {
         let (_, vi, pi, si) = best?;
         let path = self.doc.vectors[vi].paths[pi].clone();
         // Every other line, with what a rule would call it.
-        let mut others: Vec<(P, P, crate::constraints::Elem)> = Vec::new();
+        let mut others: Vec<(P, P, crate::ui::constraints::Elem)> = Vec::new();
         for (ovi, v) in self.doc.vectors.iter().enumerate() {
             if !self.doc.shows(v) {
                 continue;
             }
-            let whole = crate::constraints::round_shape(v).is_some();
+            let whole = crate::ui::constraints::round_shape(v).is_some();
             for (opi, p) in v.paths.iter().enumerate() {
                 if ovi == vi && opi == pi {
                     continue;
                 }
                 for (osi, (c, d)) in p.segments().enumerate() {
                     let e = if whole {
-                        crate::constraints::Elem::Round { v: v.id }
+                        crate::ui::constraints::Elem::Round { v: v.id }
                     } else {
-                        crate::constraints::Elem::Seg { v: v.id, path: opi, seg: osi }
+                        crate::ui::constraints::Elem::Seg { v: v.id, path: opi, seg: osi }
                     };
                     others.push((c, d, e));
                 }
@@ -818,7 +818,7 @@ impl App {
         }
         let segs: Vec<(P, P)> = path.segments().collect();
         // Position along the line of every crossing, as segment index plus fraction.
-        let mut crossings: Vec<(f64, crate::constraints::Elem)> = Vec::new();
+        let mut crossings: Vec<(f64, crate::ui::constraints::Elem)> = Vec::new();
         for (i, (a, b)) in segs.iter().enumerate() {
             for (c, d, e) in &others {
                 if let Some(t) = segment_cross(*a, *b, *c, *d) {
@@ -1043,8 +1043,9 @@ impl App {
             DimKind::Horizontal => [d[0].signum(), 0.0],
             DimKind::Vertical => [0.0, d[1].signum()],
         };
-        let span = crate::dimhandle::Span { a, b, dir, off: f.distance, size: f.size };
-        let mark = crate::dimhandle::Mark { along: kind == DimKind::Length, decimals: f.decimals, text: f.text.clone(), place: [0.0; 2] };
+        let span = crate::ui::dimhandle::Span { a, b, dir, off: f.distance, size: f.size };
+        let mark =
+            crate::ui::dimhandle::Mark { along: kind == DimKind::Length, decimals: f.decimals, text: f.text.clone(), place: [0.0; 2] };
         let paths = span.paths(&mark);
         self.checkpoint();
         let layer = match self.doc.layers.iter().position(|l| l.name == "Dimensions") {
@@ -1077,7 +1078,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::geom::{circle, rect};
-    use crate::ui_tests::new_job as app;
+    use crate::ui::ui_tests::new_job as app;
 
     fn add(a: &mut App, paths: Vec<Path>) -> u64 {
         let id = a.doc.add_vector(paths, Prim::Free);
@@ -1351,7 +1352,7 @@ mod tests {
         add(&mut a, vec![Path::open(vec![[0.0, 5.0], [10.0, 5.0]])]);
         add(&mut a, vec![Path::open(vec![[3.0, 0.0], [3.0, 10.0]])]);
         let hidden = add(&mut a, vec![Path::open(vec![[7.0, 0.0], [7.0, 10.0]])]);
-        a.doc.layers.push(crate::app::Layer::named("hidden"));
+        a.doc.layers.push(crate::ui::app::Layer::named("hidden"));
         a.doc.layers[1].visible = false;
         a.doc.vectors.iter_mut().find(|v| v.id == hidden).unwrap().layer = 1;
         // A T: a line whose end sits on the first one.
@@ -1490,7 +1491,7 @@ struct TrimTarget {
     pi: usize,
     closed: bool,
     segs: Vec<(P, P)>,
-    crossings: Vec<(f64, crate::constraints::Elem)>,
+    crossings: Vec<(f64, crate::ui::constraints::Elem)>,
     cuts: Vec<f64>,
     click: f64,
 }
@@ -1514,9 +1515,9 @@ struct FilletPlan {
 
 #[cfg(test)]
 mod shape_tool_tests {
-    use crate::app::*;
     use crate::geom;
-    use crate::ui_tests::new_job as app;
+    use crate::ui::app::*;
+    use crate::ui::ui_tests::new_job as app;
 
     #[test]
     fn a_side_length_gives_the_radius_and_back() {

@@ -2,8 +2,8 @@
 //! same tools as in the 2D view. While it's being worked on, the 2D view's way from the drawing to
 //! the screen goes through the 3D view's (`View2dState::lens`).
 
-use crate::app::{App, LeftForm, Tool2};
-use crate::view3d::Projection;
+use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::view3d::Projection;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
 impl App {

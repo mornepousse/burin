@@ -33,12 +33,12 @@ pub fn load_look() {
     if cfg!(test) {
         return;
     }
-    let chosen = crate::settings::read("look.txt");
+    let chosen = crate::ui::settings::read("look.txt");
     set_light(chosen.is_some_and(|t| t.trim() == "light"));
 }
 
 pub fn save_look() {
-    crate::settings::write("look.txt", if light() { "light" } else { "dark" });
+    crate::ui::settings::write("look.txt", if light() { "light" } else { "dark" });
 }
 
 /// Menu and status bars, rulers.

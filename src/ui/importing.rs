@@ -1,7 +1,7 @@
 //! Bringing files into the job: whatever they are, from one button or dropped on the window.
 
-use crate::app::{App, LeftForm};
 use crate::i18n::tr;
+use crate::ui::app::{App, LeftForm};
 use std::path::{Path, PathBuf};
 
 /// The pictures Burin reads, by the ends of their names.
@@ -22,7 +22,7 @@ impl App {
     /// The one import button: any file Burin reads, several at once.
     pub fn dialog_import(&mut self) {
         let boards = [crate::import::pcbin::DRILL_ENDINGS, crate::import::pcbin::GERBER_ENDINGS].concat();
-        let clip = [crate::modeltools::CLIP3D_EXTENSION];
+        let clip = [crate::ui::modeltools::CLIP3D_EXTENSION];
         let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
         let drawings = [&DRAWINGS[..], &boards].concat();
         let models = [&MODELS[..], &clip].concat();
@@ -68,7 +68,7 @@ impl App {
             self.import_bitmap(path).map_err(|why| format!("{} : {why}", name()))
         } else if MODELS.contains(&end) {
             self.open_model_file(path)
-        } else if end == crate::modeltools::CLIP3D_EXTENSION {
+        } else if end == crate::ui::modeltools::CLIP3D_EXTENSION {
             self.import_3d_clipart(path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
@@ -86,17 +86,19 @@ impl App {
         let result = match end.as_str() {
             "burin" | "crv3d" | "crv" => {
                 self.recent_wanted = Some(path);
-                self.leave_for(crate::app::Leave::Recent);
+                self.leave_for(crate::ui::app::Leave::Recent);
                 Ok(())
             }
             // Unless it was asked for on the drawing, a picture becomes a relief.
-            e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => match crate::bitmap::Image::load(&path) {
-                Ok(img) => {
-                    self.open_relief_picture(crate::relief_import::short_name(&path), &img);
-                    Ok(())
+            e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => {
+                match crate::ui::bitmap::Image::load(&path) {
+                    Ok(img) => {
+                        self.open_relief_picture(crate::ui::relief_import::short_name(&path), &img);
+                        Ok(())
+                    }
+                    Err(why) => Err(why),
                 }
-                Err(why) => Err(why),
-            },
+            }
             "pp" => {
                 self.report_loaded_posts(vec![path]);
                 Ok(())

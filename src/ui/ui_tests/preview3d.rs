@@ -24,7 +24,7 @@ fn a_relief_form_goes_from_picture_to_3d_shape() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::ui::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     h.get_by_label("Dark is high (lithophane)");
@@ -39,7 +39,7 @@ fn closing_the_relief_form_adds_nothing() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::ui::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     click(&mut h, "Close");
@@ -74,7 +74,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
         Vec::new(),
     );
     op.tool.dia = 3.0;
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op: op.clone(),
         visible: true,
@@ -91,7 +91,7 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     // A huge one stops at what a computer can hold.
     h.state_mut().doc.job.width = 3000.0;
     h.state_mut().doc.job.height = 2000.0;
-    assert_eq!(h.state().sim_points(), crate::app::Quality3d::Balanced.most_points());
+    assert_eq!(h.state().sim_points(), crate::ui::app::Quality3d::Balanced.most_points());
     // A small job with a big tool needs no less than the usual.
     h.state_mut().doc.job.width = 100.0;
     h.state_mut().doc.job.height = 100.0;
@@ -223,7 +223,7 @@ fn starting_something_new_drops_the_picture_being_made() {
 
 #[test]
 fn the_3d_quality_can_be_chosen_from_the_preview_panel() {
-    use crate::app::Quality3d;
+    use crate::ui::app::Quality3d;
     let mut h = carved_square();
     wait_for_picture(&mut h);
     assert_eq!(h.state().surface.quality, Quality3d::Balanced);
@@ -280,7 +280,7 @@ fn a_component_is_smoothed_and_baked() {
     // The flat plaque: its sharp edge softens.
     app.selected_comp = Some(0);
     let before = crate::model3d::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
-    assert!(app.smooth_component(crate::modeltools::SmoothForm { blend: 1.0, keep_empty: true }));
+    assert!(app.smooth_component(crate::ui::modeltools::SmoothForm { blend: 1.0, keep_empty: true }));
     let after = crate::model3d::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
     let near_edge = [0.62, 5.0];
     assert!(after.sample(near_edge[0], near_edge[1]) < before.sample(near_edge[0], near_edge[1]), "the rim comes down");
@@ -306,11 +306,11 @@ fn a_component_bends_inside_an_envelope() {
     let app = h.state_mut();
     app.selected.clear();
     app.selected_comp = Some(1);
-    app.start_xform(crate::app::Xform::Distort);
+    app.start_xform(crate::ui::app::Xform::Distort);
     app.selected_comp = Some(1);
-    assert!(app.envelope_check(crate::distort::EnvelopeKind::BoundingBox).is_ok());
+    assert!(app.envelope_check(crate::ui::distort::EnvelopeKind::BoundingBox).is_ok());
     let before = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
-    assert!(app.apply_envelope(crate::distort::EnvelopeKind::BoundingBox));
+    assert!(app.apply_envelope(crate::ui::distort::EnvelopeKind::BoundingBox));
     let same = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((same.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "a new envelope leaves it where it was");
     // Pulling the top right corner out to the right: the disc reaches further that way.
@@ -320,7 +320,7 @@ fn a_component_bends_inside_an_envelope() {
     app.move_envelope_corner(2, far);
     let bent = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     let (lo, hi) = crate::geom::bbox(&app.doc.components[1].paths).unwrap();
-    let (blo, bhi) = crate::geom::bbox(&crate::modeltools::outline_of(&before)).unwrap();
+    let (blo, bhi) = crate::geom::bbox(&crate::ui::modeltools::outline_of(&before)).unwrap();
     assert!(hi[0] > bhi[0] + 0.8, "wider at the top right: {hi:?} vs {bhi:?}");
     assert!((lo[0] - blo[0]).abs() < 0.1, "the left stays");
     assert!(bent.data.iter().cloned().fold(0.0f32, f32::max) > 0.0);
@@ -338,7 +338,7 @@ fn a_vector_is_spun_into_a_component() {
     app.selected = vec![arc];
     app.open_turn_spin();
     assert!(app.model_tools.turn.is_some());
-    let form = crate::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
+    let form = crate::ui::modeltools::TurnForm { turn: false, scale_to_height: true, height: 0.3 };
     let comps = app.doc.components.len();
     assert!(app.turn_spin(form));
     assert_eq!(app.doc.components.len(), comps + 1);
@@ -356,7 +356,7 @@ fn draft_is_added_as_a_new_component() {
     h.run();
     let app = h.state_mut();
     app.open_draft_model();
-    assert_eq!(app.model_tools.draft, Some(crate::modeltools::DRAFT_ANGLE));
+    assert_eq!(app.model_tools.draft, Some(crate::ui::modeltools::DRAFT_ANGLE));
     let comps = app.doc.components.len();
     assert!(app.draft_model(20.0));
     assert_eq!(app.doc.components.len(), comps + 1);
@@ -433,7 +433,7 @@ fn the_model_is_sliced_into_hidden_components_and_boundaries() {
     app.do_undo();
     assert_eq!(app.doc.components.len(), comps);
     // By number: three slices of a third each.
-    let three = crate::modeltools::SliceForm { by_count: true, count: 3, boundaries: false, ..form };
+    let three = crate::ui::modeltools::SliceForm { by_count: true, count: 3, boundaries: false, ..form };
     assert!(app.slice_model(three));
     assert_eq!(app.doc.components.len(), comps + 3);
 }
@@ -446,7 +446,7 @@ fn an_offset_model_is_added_as_a_new_component() {
     let app = h.state_mut();
     let comps = app.doc.components.len();
     app.open_offset_model();
-    assert_eq!(app.model_tools.offset.map(|f| f.distance), Some(crate::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
+    assert_eq!(app.model_tools.offset.map(|f| f.distance), Some(crate::ui::modeltools::OFFSET_DISTANCE_INCH), "inches at first");
     assert!(!app.offset_model(2.0), "more than 10% of 10 inches");
     assert!(app.message.take().unwrap().contains("10%"));
     let top = app.model_top().unwrap();
@@ -473,7 +473,7 @@ fn a_component_is_split_in_two_by_a_vector() {
     h.run();
     let app = h.state_mut();
     let comps = app.doc.components.len();
-    let height = |app: &crate::app::App, i: usize, at: [f64; 2]| {
+    let height = |app: &crate::ui::app::App, i: usize, at: [f64; 2]| {
         crate::model3d::relief::component_height(&app.doc.components[i], 10.0, 10.0, 40_000).sample(at[0], at[1])
     };
     let (left, right) = ([4.0, 6.0], [6.0, 6.0]);
@@ -521,7 +521,7 @@ fn a_component_is_split_in_two_by_a_vector() {
 fn component_list_takes_the_arrow_and_delete_keys() {
     let mut h = harness();
     h.state_mut().load_sample();
-    h.state_mut().left_tab = crate::app::LeftTab::Modeling;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Modeling;
     h.state_mut().selected.clear();
     h.state_mut().selected_comp = Some(0);
     h.run();
@@ -549,14 +549,14 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     let id = h.state().doc.vectors[0].id;
     h.state_mut().selected = vec![id];
     h.state_mut().open_shape_form(None);
-    let crate::app::LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
+    let crate::ui::app::LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
     f.combine = crate::model3d::relief::Combine::Subtract;
     f.profile = crate::model3d::relief::Profile::Round;
     f.height = 0.25;
     h.state_mut().add_component(f);
     h.state_mut().refresh_model();
     assert!(h.state().model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)), "nothing to cut into");
-    h.state_mut().left_tab = crate::app::LeftTab::Modeling;
+    h.state_mut().left_tab = crate::ui::app::LeftTab::Modeling;
     h.state_mut().left = LeftForm::None;
     h.run();
     click(&mut h, "Add Zero Plane");
@@ -714,7 +714,7 @@ fn both_sides_preview_as_one_block() {
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op: op.clone(),
             visible: true,
@@ -727,7 +727,7 @@ fn both_sides_preview_as_one_block() {
         });
     }
     // A bottom-only slot elsewhere, which doesn't meet anything from the top.
-    h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+    h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,
         op: op.clone(),
         visible: true,
@@ -779,7 +779,7 @@ fn both_sides_preview_from_the_active_side() {
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {
-        h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
+        h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
             group: None,
             op: op.clone(),
             visible: false,
@@ -817,7 +817,7 @@ fn sculpting_raises_the_model_under_the_brush() {
     let before = h.state().model.as_ref().unwrap().sample(5.0, 5.0);
     h.state_mut().open_sculpt();
     assert!(h.state().sculpt.is_some() && h.state().view3d);
-    h.state_mut().sculpt.as_mut().unwrap().tool = crate::sculpt::SculptTool::Deposit;
+    h.state_mut().sculpt.as_mut().unwrap().tool = crate::ui::sculpt::SculptTool::Deposit;
     h.state_mut().sculpt_at([5.0, 5.0], true, false);
     h.state_mut().sculpt_at([5.1, 5.0], false, false);
     h.state_mut().refresh_model();
@@ -845,7 +845,7 @@ fn the_whole_model_is_sculpted() {
     // The brush takes a component's shape.
     click(&mut h, "Brush presets");
     click(&mut h, "Build up gently");
-    assert_eq!(h.state().sculpt.as_ref().unwrap().tool, crate::sculpt::SculptTool::Deposit);
+    assert_eq!(h.state().sculpt.as_ref().unwrap().tool, crate::ui::sculpt::SculptTool::Deposit);
 }
 
 /// Emboss Component: the chosen component's heights become the shape of its slopes, at 10% of
@@ -1017,11 +1017,11 @@ fn the_stock_panel_sets_faces_units_and_height_zero_from_its_picture() {
 fn a_vector_texture_fills_the_material_or_the_chosen_shape() {
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().selected.clear();
-    h.state_mut().start_xform(crate::app::Xform::WaveTexture);
+    h.state_mut().start_xform(crate::ui::app::Xform::WaveTexture);
     h.run();
     let shown = h.state().wave_preview.as_ref().map_or(0, |p| p.1.len());
     assert!(shown > 10, "the lines show before anything is made: {shown}");
-    if let crate::app::LeftForm::Xform(f) = &mut h.state_mut().left {
+    if let crate::ui::app::LeftForm::Xform(f) = &mut h.state_mut().left {
         f.wave_layer = true;
         f.wave_layer_name = "Waves".into();
     }
@@ -1064,7 +1064,7 @@ fn two_components() -> Harness<'static, App> {
         });
     }
     a.model_dirty = true;
-    a.left_tab = crate::app::LeftTab::Modeling;
+    a.left_tab = crate::ui::app::LeftTab::Modeling;
     h.run();
     h
 }
@@ -1127,7 +1127,7 @@ fn a_level_is_clipped_to_a_shape() {
 /// Where a place on the drawing is in the 3D view.
 fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     let a = h.state();
-    crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
+    crate::ui::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
 }
 
 /// Replace below: the plane's change shows at once, Cancel takes it back, OK is one step of undo.
@@ -1156,7 +1156,7 @@ fn what_is_under_a_plane_is_replaced() {
     h.state_mut().open_replace_below();
     h.run();
     let a = h.state();
-    let proj = crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
+    let proj = crate::ui::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
     let top = 0.3 - a.model_sunk();
     let p = proj.project(7.0, 5.0, top as f32);
     let found = proj.meets(p, a.model.as_ref().unwrap(), a.model_sunk()).unwrap();
@@ -1216,7 +1216,7 @@ fn the_view_cube_turns_the_view_to_a_side() {
     click(&mut h, "Without perspective");
     let cube = h.get_by_label("View cube").rect();
     // Its middle, from above, is the top.
-    h.state_mut().cam = crate::view3d::Camera::look(0.0, 60.0);
+    h.state_mut().cam = crate::ui::view3d::Camera::look(0.0, 60.0);
     h.run_steps(2);
     click_at(&mut h, cube.center() + vec2(0.0, 8.0));
     h.run_steps(2);
@@ -1230,7 +1230,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let (mut h, _) = job_with_shape(Prim::Circle { c: [5.0, 5.0], r: 2.0 });
     click(&mut h, "3D Model");
     click(&mut h, "Smooth shape");
-    h.state_mut().cam = crate::view3d::Camera::look(-20.0, 60.0);
+    h.state_mut().cam = crate::ui::view3d::Camera::look(-20.0, 60.0);
     h.run_steps(4);
     assert_eq!(h.state().doc.components.len(), 1);
     assert!(h.state().doc.components[0].shaping.is_some() && h.state().view3d);
@@ -1238,9 +1238,9 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     let steps = h.state().undo.len();
     // Its round handle stands over its middle, on top of it: pulled up, it's higher.
     let a = h.state();
-    let proj = crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
+    let proj = crate::ui::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
     let sunk = a.doc.machine.model_top(a.doc.job.thickness, a.model.as_ref().unwrap().max() as f64);
-    let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::shapeform::HEIGHT_OFF);
+    let at = proj.project(5.0, 5.0, (tall - sunk) as f32) - vec2(0.0, crate::ui::shapeform::HEIGHT_OFF);
     drag(&mut h, at, at - vec2(0.0, 40.0));
     h.run_steps(3);
     let c = &h.state().doc.components[0];

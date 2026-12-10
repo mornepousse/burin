@@ -1,9 +1,9 @@
 //! The spelling of a text being set: its wrong words under it, each with what may have been meant.
 
-use crate::app::App;
 use crate::i18n::{language, tr, Lang};
 use crate::spelling::{self, Speller};
-use crate::theme;
+use crate::ui::app::App;
+use crate::ui::theme;
 use egui::{RichText, Ui};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -51,7 +51,7 @@ impl Spelling {
     /// The dictionaries there are, looked for the first time they're asked for. None in tests.
     fn dictionaries(&mut self) -> &[(String, PathBuf)] {
         if self.found.is_none() {
-            if let Some(kept) = crate::settings::read_json(SETTING) {
+            if let Some(kept) = crate::ui::settings::read_json(SETTING) {
                 self.kept = kept;
             }
         }
@@ -70,7 +70,7 @@ impl Spelling {
     }
 
     fn keep(&self) {
-        crate::settings::write_json(SETTING, &self.kept);
+        crate::ui::settings::write_json(SETTING, &self.kept);
     }
 
     /// The wrong words of a text, where each is, and what may have been meant.

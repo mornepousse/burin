@@ -229,7 +229,7 @@ pub fn stamp(seconds: u64) -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn folder() -> Option<PathBuf> {
-    crate::settings::file("crashes")
+    crate::ui::settings::file("crashes")
 }
 
 pub fn list_in(dir: &Path) -> Vec<Report> {
@@ -307,8 +307,8 @@ fn base_report(kind: &str, message: String, location: String) -> Report {
         message: without_home(&message),
         location: without_home(&location),
         version: env!("CARGO_PKG_VERSION").to_string(),
-        system: crate::startup::system_line(),
-        graphics: crate::startup::graphics_line(),
+        system: crate::ui::startup::system_line(),
+        graphics: crate::ui::startup::graphics_line(),
         seconds_running: STARTED.get().map_or(0, |s| s.elapsed().as_secs()),
         recent_actions: recent,
         job: job_now(),
@@ -323,7 +323,7 @@ pub fn record_panic(info: &std::panic::PanicHookInfo<'_>) {
         return;
     }
     let Some(dir) = folder() else { return };
-    let message = crate::startup::panic_text(info.payload());
+    let message = crate::ui::startup::panic_text(info.payload());
     let location = info.location().map_or(String::new(), |l| l.to_string());
     let mut report = base_report("panic", message, location);
     report.thread = std::thread::current().name().unwrap_or("unnamed").to_string();
@@ -347,7 +347,7 @@ pub fn died_last_time(log: &str, version: &str) -> Option<Report> {
         return None;
     }
     let lines: Vec<&str> = lines.collect();
-    if lines.iter().any(|l| *l == crate::startup::CLOSED || l.starts_with("Crash: ")) {
+    if lines.iter().any(|l| *l == crate::ui::startup::CLOSED || l.starts_with("Crash: ")) {
         return None;
     }
     let native = lines.iter().find(|l| l.starts_with("Crash outside")).map(|l| l.to_string());
@@ -451,7 +451,8 @@ mod tests {
 
     #[test]
     fn a_log_tells_how_the_last_run_ended() {
-        let closed = format!("Burin 1.0 on linux x86_64\nSystem: linux\nTrying: graphics\nDrawing: graphics\n{}\n", crate::startup::CLOSED);
+        let closed =
+            format!("Burin 1.0 on linux x86_64\nSystem: linux\nTrying: graphics\nDrawing: graphics\n{}\n", crate::ui::startup::CLOSED);
         assert!(died_last_time(&closed, "1.0").is_none());
         assert!(died_last_time("", "1.0").is_none());
         // A panic has its own report already, and another version's log says nothing about this one.

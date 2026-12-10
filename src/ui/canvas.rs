@@ -1,12 +1,12 @@
 //! The 2D view: rulers, material sheet, shapes and the mouse tools.
 
-use crate::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
 use crate::geom::{self, Path, P};
-use crate::theme;
-use crate::turnedbox::{spun, TurnedBox};
+use crate::ui::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
+use crate::ui::theme;
+use crate::ui::turnedbox::{spun, TurnedBox};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
-pub const MAGENTA: Color32 = crate::theme::PICK;
+pub const MAGENTA: Color32 = crate::ui::theme::PICK;
 
 /// A press-and-sweep with the Trim tool: everything it passes over is trimmed, as one undo.
 #[derive(Clone, Debug)]
@@ -71,7 +71,7 @@ pub enum Drag {
         changed: bool,
     },
     /// A handle of a dimension.
-    Dimension(Box<crate::dimhandle::Pull>),
+    Dimension(Box<crate::ui::dimhandle::Pull>),
     /// A text slid along its curve.
     CurveText(u64),
     Measure {
@@ -85,14 +85,14 @@ pub enum Drag {
     Envelope(usize),
     Guide(usize),
     Sketch {
-        elem: crate::constraints::Elem,
+        elem: crate::ui::constraints::Elem,
         last: P,
     },
     /// A tab of the toolpath form being slid along its shape.
     Tab(usize),
     /// A stretch of line dragged whole with the node tool, from `start`; `from` is the shape as it was.
     Stretch {
-        stretch: crate::nodes::Stretch,
+        stretch: crate::ui::nodes::Stretch,
         start: P,
         from: Box<(Prim, Vec<Path>)>,
     },
@@ -181,7 +181,7 @@ pub struct View2dState {
     pub snap_shapes: bool,
     /// Alt is held: nothing catches for now.
     pub snap_held_off: bool,
-    pub snap_hit: std::cell::Cell<Option<crate::snap::SnapHit>>,
+    pub snap_hit: std::cell::Cell<Option<crate::ui::snap::SnapHit>>,
     pub scale: f32,
     pub origin: egui::Pos2,
     pub auto_fit: bool,
@@ -190,11 +190,11 @@ pub struct View2dState {
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,
     pub grid: bool,
-    pub drag: crate::canvas::Drag,
+    pub drag: crate::ui::canvas::Drag,
     pub cursor: Option<P>,
     pub guides_locked: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
-    pub lens: Option<crate::view3d::Projection>,
+    pub lens: Option<crate::ui::view3d::Projection>,
     /// A drag in the 3D view is the drawing's, rather than turning the view.
     pub lens_held: bool,
 }
@@ -212,7 +212,7 @@ impl Default for View2dState {
             snap: false,
             grid_spacing: 0.0,
             grid: false,
-            drag: crate::canvas::Drag::None,
+            drag: crate::ui::canvas::Drag::None,
             cursor: None,
             guides_locked: false,
             lens: None,
@@ -289,14 +289,14 @@ impl App {
             crate::i18n::tr("Middle of a side"),
         ];
         // A point, centre or crossing caught beats a line followed or a line-up.
-        let rank = |k: crate::snap::SnapKind| match k {
-            crate::snap::SnapKind::Point
-            | crate::snap::SnapKind::Center
-            | crate::snap::SnapKind::Middle
-            | crate::snap::SnapKind::Crossing => 0,
+        let rank = |k: crate::ui::snap::SnapKind| match k {
+            crate::ui::snap::SnapKind::Point
+            | crate::ui::snap::SnapKind::Center
+            | crate::ui::snap::SnapKind::Middle
+            | crate::ui::snap::SnapKind::Crossing => 0,
             _ => 1,
         };
-        let mut best: Option<(usize, f64, P, crate::snap::SnapHit, &str)> = None;
+        let mut best: Option<(usize, f64, P, crate::ui::snap::SnapHit, &str)> = None;
         // A little wider than the pointer's own reach: the shape's points are what's aimed with.
         for (p, name) in points.iter().zip(names) {
             let moved = [p[0] + wanted[0], p[1] + wanted[1]];
@@ -450,11 +450,11 @@ impl App {
         (fine, fine * 5.0)
     }
 
-    pub(crate) fn visible_vectors(&self) -> impl Iterator<Item = &crate::app::Vector> {
+    pub(crate) fn visible_vectors(&self) -> impl Iterator<Item = &crate::ui::app::Vector> {
         self.doc.vectors.iter().filter(|v| self.doc.shows(v))
     }
 
-    fn pickable(&self, v: &crate::app::Vector) -> bool {
+    fn pickable(&self, v: &crate::ui::app::Vector) -> bool {
         self.doc.can_pick(v)
     }
 
@@ -666,7 +666,7 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.shown.guides = true;
-                self.doc.guides.push(crate::snap::Guide::straight(vertical, -1e6));
+                self.doc.guides.push(crate::ui::snap::Guide::straight(vertical, -1e6));
                 self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }
@@ -734,7 +734,7 @@ impl App {
         if matches!(self.view2d.drag, Drag::Guide(_)) {
             return;
         }
-        if self.tp_list.placing_tabs && matches!(&self.right, crate::app::RightMode::Op { op, .. } if op.tabs) {
+        if self.tp_list.placing_tabs && matches!(&self.right, crate::ui::app::RightMode::Op { op, .. } if op.tabs) {
             self.place_tabs(response, press, pointer);
             return;
         }
@@ -934,7 +934,7 @@ impl App {
         }
     }
 
-    fn handle_fillet(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm, reach: f64) {
+    fn handle_fillet(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
         if response.clicked() {
             if let Some(p) = now.pointer {
                 let at = self.to_world(p);
@@ -980,8 +980,8 @@ impl App {
         }
     }
 
-    fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm, reach: f64) {
-        use crate::constraints::Want;
+    fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
+        use crate::ui::constraints::Want;
         let (hover, press, pointer) = (now.hover, now.press, now.pointer);
         let want = match (f.smart, f.constraint) {
             (false, Some(kind)) => kind.want(&self.rules.picks),
@@ -1032,7 +1032,7 @@ impl App {
         }
     }
 
-    fn handle_dimension_tool(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::app::XformForm) {
+    fn handle_dimension_tool(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm) {
         if let Some(p) = now.press {
             self.view2d.drag = Drag::Measure { start: self.snapped(self.to_world(p)) };
         }
@@ -1088,7 +1088,7 @@ impl App {
                     [0.0, 0.0]
                 } else {
                     f.prim().and_then(|q| geom::bbox(&q.paths())).map_or([0.0, 0.0], |(lo, hi)| {
-                        let a = crate::edit::anchor_point(lo, hi, f.anchor);
+                        let a = crate::ui::edit::anchor_point(lo, hi, f.anchor);
                         [a[0] - f.c[0], a[1] - f.c[1]]
                     })
                 };
@@ -1119,7 +1119,7 @@ impl App {
             // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
             let step = if self.view2d.snap_held_off {
                 0.0
-            } else if self.doc.job.units == crate::app::Units::Mm {
+            } else if self.doc.job.units == crate::ui::app::Units::Mm {
                 1.0
             } else {
                 0.0625
@@ -1622,14 +1622,14 @@ impl App {
         // orange of its other zero marks.
         let origin = self.doc.job.origin();
         let datum = self.to_screen(origin);
-        let ink = Stroke::new(1.8, crate::theme::ACCENT);
+        let ink = Stroke::new(1.8, crate::ui::theme::ACCENT);
         let halo = Stroke::new(4.0, Color32::from_white_alpha(200));
         for stroke in [halo, ink] {
             painter.line_segment([datum, datum + vec2(14.0, 0.0)], stroke);
             painter.line_segment([datum, datum - vec2(0.0, 14.0)], stroke);
             painter.circle_stroke(datum, 4.5, stroke);
         }
-        painter.circle_filled(datum, 1.6, crate::theme::ACCENT);
+        painter.circle_filled(datum, 1.6, crate::ui::theme::ACCENT);
 
         if self.shown.toolpaths {
             self.paint_toolpaths_2d(&painter);
@@ -1782,9 +1782,9 @@ impl App {
     fn paint_issues(&self, painter: &egui::Painter) {
         for issue in &self.issues {
             let colour = match issue.kind {
-                crate::edit::IssueKind::ZeroLength => theme::RAPID,
-                crate::edit::IssueKind::Overlap => theme::WARNING,
-                crate::edit::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
+                crate::ui::edit::IssueKind::ZeroLength => theme::RAPID,
+                crate::ui::edit::IssueKind::Overlap => theme::WARNING,
+                crate::ui::edit::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
             let at = self.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
@@ -1928,7 +1928,7 @@ impl App {
     }
 
     /// The shape the Draw form is making: its outline, the points of a line so far, the cursor's place.
-    fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::app::DrawForm) {
+    fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::ui::app::DrawForm) {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
         // A text shows as it will be while its form is open: its font, size and place change it.
         if matches!(self.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
@@ -1956,7 +1956,7 @@ impl App {
     }
 
     /// A polyline or curve's points so far, with where the next click would put one.
-    fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::app::DrawForm, preview: Stroke) {
+    fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::ui::app::DrawForm, preview: Stroke) {
         let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
         let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
         if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
@@ -2072,9 +2072,9 @@ impl App {
                 if let Some((corner, arc)) = self.fillet_preview(w, reach, f.distance, f.fillet) {
                     if let Some(arc) = arc {
                         let pts: Vec<Pos2> = arc.iter().map(|q| self.to_screen(*q)).collect();
-                        painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::theme::ACCENT)));
+                        painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT)));
                     }
-                    reticle(self.to_screen(corner), crate::theme::ACCENT);
+                    reticle(self.to_screen(corner), crate::ui::theme::ACCENT);
                 }
             }
             _ => {}
@@ -2127,7 +2127,7 @@ impl App {
         let reach = (TAB_PICK_PIXELS / self.view2d.scale) as f64;
         let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
         let drag = std::mem::take(&mut self.view2d.drag);
-        let crate::app::RightMode::Op { op, .. } = &mut self.right else {
+        let crate::ui::app::RightMode::Op { op, .. } = &mut self.right else {
             self.view2d.drag = drag;
             return;
         };
@@ -2226,7 +2226,7 @@ impl App {
             }
         }
         // The tabs of the toolpath being set up, while they are put by hand.
-        if let crate::app::RightMode::Op { op, .. } = &self.right {
+        if let crate::ui::app::RightMode::Op { op, .. } = &self.right {
             if op.tabs && self.tp_list.placing_tabs {
                 self.paint_tabs(painter, op, view);
             }
@@ -2234,7 +2234,7 @@ impl App {
             if op.kind == crate::cam::toolpath::OpKind::Moulding {
                 let mut shaped = (**op).clone();
                 shaped.paths = self.op_paths(op);
-                let edge = egui::Stroke::new(1.2, crate::theme::HUE_AMBER());
+                let edge = egui::Stroke::new(1.2, crate::ui::theme::HUE_AMBER());
                 for band in crate::cam::toolpath::moulding_band(&shaped) {
                     for side in band {
                         let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
@@ -2246,7 +2246,7 @@ impl App {
                     if profile.closed {
                         pts.extend(pts.first().copied());
                     }
-                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, crate::theme::HUE_AMBER())));
+                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, crate::ui::theme::HUE_AMBER())));
                 }
             }
         }
@@ -2510,7 +2510,7 @@ impl App {
                     let (x, y) = (q[0] - centre[0], q[1] - centre[1]);
                     *q = [centre[0] + x * k - y * s, centre[1] + x * s + y * k];
                 }
-                v.turn = crate::turnedbox::squared(v.turned() + degrees - so_far);
+                v.turn = crate::ui::turnedbox::squared(v.turned() + degrees - so_far);
                 v.prim = Prim::Free;
             }
         }

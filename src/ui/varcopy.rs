@@ -5,10 +5,10 @@
 //! (a CSV file, its first line the column names or not): two marks, so a column isn't taken for a
 //! variable. With data, there is one copy per line.
 
-use crate::app::*;
-use crate::dialog;
 use crate::formula::{filled, placeholders, read_data, Variable, DATA_MARK};
 use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
 use egui::{Align2, RichText};
 
 #[derive(Clone, Debug)]
@@ -194,7 +194,7 @@ impl App {
         self.checkpoint();
         // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
         // the copy's value (and keeps it: the copy no longer follows the variable).
-        let rules: Vec<crate::constraints::Constraint> =
+        let rules: Vec<crate::ui::constraints::Constraint> =
             self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
         let per_copy = chosen.len();
         let mut copies: Vec<Vector> = made;
@@ -257,14 +257,14 @@ impl App {
         let at = self.beside_card(ctx);
         dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at).default_width(360.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
-            ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::ui::theme::MUTED()));
             // The grid, with the very settings of Copies in a grid.
             let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
             let has_data = !read_data(&f.data, f.titles).1.is_empty();
             let shown_rows = if has_data { (Self::var_copy_count(&f) + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
-            crate::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
-            ui.label(RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1]))).size(12.0).color(crate::theme::MUTED()));
-            crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("How many"));
+            crate::ui::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
+            ui.label(RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1]))).size(12.0).color(crate::ui::theme::MUTED()));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::BlockCopy, tr("How many"));
             ui.horizontal(|ui| {
                 ui.label(tr("Rows (Y)"));
                 // With data the rows come from its lines: the box shows how many it takes.
@@ -277,7 +277,7 @@ impl App {
                 ui.label(tr("Columns"));
                 crate::ui::count_box(ui, &mut f.cols, 44.0);
             });
-            crate::ui::icon_caps(ui, crate::icons::Icon::Move, tr("Which way"));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Move, tr("Which way"));
             ui.horizontal(|ui| {
                 ui.label(tr("Columns"));
                 if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("To the right")), (None, tr("To the left"))], usize::from(f.copy_left)) {
@@ -290,29 +290,29 @@ impl App {
                     f.copy_down = k == 1;
                 }
             });
-            crate::ui::icon_caps(ui, crate::icons::Icon::Measure, tr("Spacing"));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Measure, tr("Spacing"));
             if let Some(k) = crate::ui::pictured_pills(ui, &[(Some(crate::ui::Pic::GridGap), tr("Gap")), (Some(crate::ui::Pic::GridOffset), tr("Offset"))], usize::from(f.use_offset)) {
                 f.use_offset = k == 1;
             }
-            crate::panels::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
+            crate::ui::panels::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
             ui.checkbox(&mut f.group, tr("Group Copies"));
             ui.separator();
-            crate::ui::icon_caps(ui, crate::icons::Icon::Variables, tr("Variables at each copy"));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Variables, tr("Variables at each copy"));
             if f.steps.is_empty() {
-                ui.label(RichText::new(tr("The document has no number variables (Edit > Document Variables).")).size(12.0).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tr("The document has no number variables (Edit > Document Variables).")).size(12.0).color(crate::ui::theme::MUTED()));
             }
             for (name, step) in f.steps.iter_mut() {
                 let now = self.doc.variables.iter().find(|v| v.name == *name).map_or(0.0, |v| v.value);
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{name} = {name} +")).monospace());
                     crate::ui::number(ui, step, 56.0);
-                    ui.label(RichText::new(tf!("(now {})", crate::cam::toolpath::trim(now))).size(11.5).color(crate::theme::MUTED()));
+                    ui.label(RichText::new(tf!("(now {})", crate::cam::toolpath::trim(now))).size(11.5).color(crate::ui::theme::MUTED()));
                 });
             }
             ui.separator();
-            crate::ui::icon_caps(ui, crate::icons::Icon::Text, tr("Texts from data"));
+            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Text, tr("Texts from data"));
             if data_names.is_empty() {
-                ui.label(RichText::new(tr("In a selected text, write a column's name between ## (##name##) to fill it from the data; {a} gives a variable's value.")).size(12.0).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tr("In a selected text, write a column's name between ## (##name##) to fill it from the data; {a} gives a variable's value.")).size(12.0).color(crate::ui::theme::MUTED()));
             } else {
                 let (names, _) = read_data(&f.data, f.titles);
                 for (k, name) in data_names.iter().enumerate() {
@@ -336,14 +336,14 @@ impl App {
             ui.separator();
             ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", Self::var_copy_count(&f))).strong());
             if has_data {
-                ui.label(RichText::new(tf!("One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.", Self::var_copy_count(&f))).size(11.5).color(crate::theme::MUTED()));
+                ui.label(RichText::new(tf!("One copy for each of the {} lines of data; the shapes copied stay as they are, with their ##names##.", Self::var_copy_count(&f))).size(11.5).color(crate::ui::theme::MUTED()));
             }
             // Nothing to vary: say so before copies come out all alike.
             if f.steps.iter().all(|(_, s)| s.abs() < crate::geom::NIL) && read_data(&f.data, f.titles).1.is_empty() {
-                ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::theme::WARNING));
+                ui.label(RichText::new(tr("Every step is 0 and there is no data: the copies will all be the same. Give a variable a step.")).size(12.0).color(crate::ui::theme::WARNING));
             }
             if let Some(p) = &f.problem {
-                ui.label(RichText::new(p).color(crate::theme::ERROR));
+                ui.label(RichText::new(p).color(crate::ui::theme::ERROR));
             }
             ui.horizontal(|ui| {
                 if ui.button(tr("Make the copies")).clicked() {

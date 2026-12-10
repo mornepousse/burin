@@ -4,8 +4,9 @@
 //! or dropped on the page, and saved as downloads), copies of unsaved work, backups and crash reports.
 //! Work that runs side by side on a computer runs in turn, so long calculations hold the page meanwhile.
 
-use crate::app::App;
-use crate::{fit_scale, platform, states::open_state, ui, write_png};
+use crate::ui::app::App;
+use crate::ui::states::open_state;
+use crate::{fit_scale, platform, ui, write_png};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
 
@@ -41,7 +42,7 @@ pub fn start(canvas_id: &str) -> Result<(), JsValue> {
                 canvas,
                 options,
                 Box::new(|cc| {
-                    crate::theme::load_look();
+                    crate::ui::theme::load_look();
                     ui::setup_style(&cc.egui_ctx);
                     let ctx = cc.egui_ctx.clone();
                     platform::set_waker(move || ctx.request_repaint());

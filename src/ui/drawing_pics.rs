@@ -1,7 +1,7 @@
 //! The illustration pictures for the drawing tools: move, align, copy, fillet, nest, text and join.
 
-use crate::illustrations::pic_pen;
-use crate::theme::MUTED;
+use crate::ui::illustrations::pic_pen;
+use crate::ui::theme::MUTED;
 use crate::ui::*;
 use egui::{pos2, Color32, Rect, Shape, Stroke, StrokeKind};
 

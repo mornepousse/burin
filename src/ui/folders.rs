@@ -1,8 +1,8 @@
 //! Where file boxes open, in the preferences.
 
-use crate::app::App;
 use crate::i18n::tr;
 use crate::places::{self, Kind, Way};
+use crate::ui::app::App;
 use egui::{RichText, Ui};
 
 const SETTING: &str = "folders.json";
@@ -16,21 +16,21 @@ impl App {
         }
         places::set_project(self.path.as_deref());
         if self.prefs.folders.is_none() {
-            if let Some(kept) = crate::settings::read_json(SETTING) {
+            if let Some(kept) = crate::ui::settings::read_json(SETTING) {
                 places::set_places(kept);
             }
         }
         let now = places::places();
         if self.prefs.folders.as_ref() != Some(&now) {
             if self.prefs.folders.is_some() {
-                crate::settings::write_json(SETTING, &now);
+                crate::ui::settings::write_json(SETTING, &now);
             }
             self.prefs.folders = Some(now);
         }
     }
 
     pub(crate) fn folder_choices(&mut self, ui: &mut Ui) {
-        ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(crate::theme::MUTED()));
+        ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(crate::ui::theme::MUTED()));
         let mut now = places::places();
         let before = now.clone();
         egui::Grid::new("folders").num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {

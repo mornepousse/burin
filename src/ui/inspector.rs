@@ -2,10 +2,10 @@
 //! card at the top right of the 2D view, as drawing programs such as Affinity show it. Typing a new
 //! value moves or resizes the selection at once. Burin's own.
 
-use crate::app::*;
 use crate::i18n::tr;
-use crate::theme;
-use crate::turnedbox::TurnedBox;
+use crate::ui::app::*;
+use crate::ui::theme;
+use crate::ui::turnedbox::TurnedBox;
 use egui::{pos2, RichText};
 
 /// The card's width, in points.

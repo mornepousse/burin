@@ -1,9 +1,9 @@
 //! The tests of the program's state: what a project keeps and how the commands move it, and the saved-project format.
 
-use crate::app::*;
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind};
 use crate::geom::{self, BoolOp, Path, P};
 use crate::model3d::relief::{Combine, Profile};
+use crate::ui::app::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
