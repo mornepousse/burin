@@ -4,10 +4,10 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-/// The biggest dictionary file read.
-const BIGGEST: u64 = 32 << 20;
-/// How many spellings are proposed for a word.
-const PROPOSED: usize = 3;
+/// The biggest dictionary file read, in bytes (32 MB).
+const BIGGEST_DICTIONARY: u64 = 32 << 20;
+/// How many spellings are proposed for a word, at most.
+const MOST_PROPOSED: usize = 3;
 /// Longer "words" aren't looked into.
 const LONGEST_WORD: usize = 60;
 
@@ -73,7 +73,7 @@ impl Speller {
     pub fn open(dic: &Path) -> Result<Speller, String> {
         let read = |p: &Path| -> Result<Vec<u8>, String> {
             let says = |e: std::io::Error| format!("{}: {e}", p.display());
-            if std::fs::metadata(p).map_err(says)?.len() > BIGGEST {
+            if std::fs::metadata(p).map_err(says)?.len() > BIGGEST_DICTIONARY {
                 return Err(tf!("{} is too big for a dictionary.", p.display()));
             }
             std::fs::read(p).map_err(says)
@@ -237,7 +237,7 @@ impl Speller {
         let mut out: Vec<String> = Vec::new();
         let mut seen: HashSet<String> = HashSet::from([low.clone()]);
         let mut offer = |try_it: String| {
-            if out.len() < PROPOSED && seen.insert(try_it.clone()) && try_it.split(' ').all(|w| !w.is_empty() && self.word(w)) {
+            if out.len() < MOST_PROPOSED && seen.insert(try_it.clone()) && try_it.split(' ').all(|w| !w.is_empty() && self.word(w)) {
                 out.push(try_it);
             }
         };
@@ -487,8 +487,10 @@ fn bare(c: char) -> char {
 mod tests {
     use super::*;
 
+    /// A small invented rules file: the flags, a replacement, one beginning and two endings.
     const AFF: &str = "SET UTF-8\nTRY esianrtolé\nFLAG long\nNEEDAFFIX ()\nFORBIDDENWORD {}\nREP 1\nREP ^Ca$ Ça\n\
         PFX L' Y 1\nPFX L' 0 l' [aeiou]\nSFX S. Y 2\nSFX S. 0 0 .\nSFX S. 0 s [^sxz]\nSFX V. Y 1\nSFX V. er ons/S. [^g]er\n";
+    /// The invented word list that goes with it.
     const DIC: &str = "6\natelier/S.()L'\nbois\nscier/V.\nfaux{}/{}\nélan/S.\nParis\n";
 
     fn small() -> Speller {

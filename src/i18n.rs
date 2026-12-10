@@ -5,15 +5,17 @@ use crate::fr::FR;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-// One language for the whole program, so threads working in the background write in it too.
-// A thread may also keep its own, which comes first: tests run side by side and each keeps its own.
 thread_local! {
-    static HERE: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
+    /// The language a thread keeps for itself, which comes before the program's: tests run side by
+    /// side and each keeps its own.
+    static THREAD_LANGUAGE: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
 }
-static FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Whether the whole program is in French: one language for all, so threads working in the
+/// background write in it too.
+static PROGRAM_IN_FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// The French wording of each English text, built once from the table in fr.rs.
-static TABLE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+static FRENCH_WORDINGS: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
 
 /// Like `format!`, in the current language.
 #[macro_export]
@@ -30,6 +32,7 @@ pub enum Lang {
 }
 
 impl Lang {
+    /// Every language the program can be in.
     pub const ALL: [Lang; 2] = [Lang::English, Lang::French];
 
     /// Each language by its own name, whichever one the program is in.
@@ -53,7 +56,13 @@ impl Lang {
 }
 
 pub fn language() -> Lang {
-    HERE.with(|l| l.get()).unwrap_or_else(|| if FRENCH.load(std::sync::atomic::Ordering::Relaxed) { Lang::French } else { Lang::English })
+    THREAD_LANGUAGE.with(|l| l.get()).unwrap_or_else(|| {
+        if PROGRAM_IN_FRENCH.load(std::sync::atomic::Ordering::Relaxed) {
+            Lang::French
+        } else {
+            Lang::English
+        }
+    })
 }
 
 /// The language of the whole program (in this crate's own tests, of the test's thread only).
@@ -61,13 +70,13 @@ pub fn set_language(lang: Lang) {
     if cfg!(test) {
         set_language_here(lang);
     } else {
-        FRENCH.store(lang == Lang::French, std::sync::atomic::Ordering::Relaxed);
+        PROGRAM_IN_FRENCH.store(lang == Lang::French, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
 /// The language of this thread only, before the program's: for tests, which run side by side.
 pub fn set_language_here(lang: Lang) {
-    HERE.with(|l| l.set(Some(lang)));
+    THREAD_LANGUAGE.with(|l| l.set(Some(lang)));
 }
 
 /// A fixed text in the current language.
@@ -126,7 +135,7 @@ pub fn of_this_computer() -> Lang {
 }
 
 fn french() -> &'static HashMap<&'static str, &'static str> {
-    TABLE.get_or_init(|| FR.iter().copied().collect())
+    FRENCH_WORDINGS.get_or_init(|| FR.iter().copied().collect())
 }
 
 /// The parts of a `format!` text: words, and blanks such as `{}` or `{unit}`, in turn.

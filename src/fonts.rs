@@ -23,12 +23,13 @@ const SLANT: f64 = 0.2;
 const LINE_GAP: f64 = 1.5;
 
 /// How much one click moves letters or lines, as a share of the letter's advance or the line's
-/// height: 0.05, or 0.2 with Ctrl.
+/// height.
 const KERN_STEP: f64 = 0.05;
+/// The same with Ctrl held: a bigger step, as a share of the same.
 const KERN_STEP_COARSE: f64 = 0.2;
-/// A letter's advance can't be brought under this share of itself; if it would be, the letter is
-/// put this share of its advance back instead.
+/// A letter's advance can't be brought under this share of itself.
 const LEAST_ADVANCE_SHARE: f64 = 0.1;
+/// Where a letter that would come closer than that is put instead: back by this share of its advance.
 const CLOSEST_OFFSET_SHARE: f64 = -0.1;
 
 /// The single-line fonts: their names, and the drawings for upright and bold.
@@ -41,7 +42,9 @@ pub const SINGLE_LINE: [(&str, &str, &str); 2] = [
 /// 100.
 pub const FILL_PERCENT: f64 = 100.0;
 
+/// The normal margin of a text box, as a share of the box's width, on each side.
 const MARGIN_NORMAL: f64 = 0.1;
+/// The wide margin of a text box, as a share of the box's width, on each side.
 const MARGIN_WIDE: f64 = 0.2;
 
 /// How far down the next letter of an upright text goes, in capital heights, before the letter
@@ -49,10 +52,10 @@ const MARGIN_WIDE: f64 = 0.2;
 const UPRIGHT_ADVANCE: f64 = 1.4;
 
 /// The fonts installed on this computer, kept once they are found.
-static FOUND: OnceLock<Vec<Family>> = OnceLock::new();
+static INSTALLED_FAMILIES: OnceLock<Vec<Family>> = OnceLock::new();
 
 /// The faces whose bytes are already read, by file and face number.
-static CACHE: OnceLock<Mutex<Loaded>> = OnceLock::new();
+static LOADED_FACES: OnceLock<Mutex<Loaded>> = OnceLock::new();
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TextAlign {
@@ -312,7 +315,7 @@ pub fn symbol_text(text: &str) -> String {
 
 /// The fonts installed on this computer, by family, found once.
 pub fn families() -> &'static [Family] {
-    FOUND.get_or_init(|| if crate::platform::WEB || cfg!(test) { Vec::new() } else { find_families(&font_folders()) })
+    INSTALLED_FAMILIES.get_or_init(|| if crate::platform::WEB || cfg!(test) { Vec::new() } else { find_families(&font_folders()) })
 }
 
 /// Where systems keep fonts.
@@ -625,7 +628,7 @@ fn is_line_gap(v: &f64) -> bool {
 
 /// A face's bytes, read once.
 fn loaded(face: &Face) -> Option<Arc<FontVec>> {
-    let cache = CACHE.get_or_init(Default::default);
+    let cache = LOADED_FACES.get_or_init(Default::default);
     let key = (face.path.clone(), face.index);
     if let Some(f) = cache.lock().ok()?.get(&key) {
         return Some(f.clone());

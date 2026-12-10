@@ -10,6 +10,7 @@ const DEEPEST_BLOCK: usize = 8;
 /// The most copies an INSERT's rows and columns make.
 const MOST_COPIES: usize = 10_000;
 
+/// The placing that moves nothing: what the drawing itself is read with.
 const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 /// A line of the drawing and the DXF layer it is on.

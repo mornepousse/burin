@@ -12,7 +12,9 @@ use crate::model3d::relief::Grid;
 
 // ----- Extrude and Weave -----
 
+/// What the Weave form starts with for the strand going under at a crossing: its height times this.
 const WEAVE_UNDER: f64 = 0.7;
+/// What the Weave form starts with for the strand going over at a crossing: its height times this.
 const WEAVE_OVER: f64 = 1.3;
 
 /// A component used as a cross section is sampled at half the model's resolution

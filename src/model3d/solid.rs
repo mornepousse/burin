@@ -18,7 +18,7 @@ use std::collections::HashMap;
 
 /// Coordinates are kept on a grid this fine (in the job's unit), so that the same edge met by two
 /// boolean operations comes out at the very same points.
-const SNAP: f64 = 1e-4;
+const SNAP_GRID: f64 = 1e-4;
 
 /// The fewest edges in a row taken for an arc: the drawing's arcs have at least four
 /// (`geom::arc`), a corner cut by two lines has two.
@@ -89,7 +89,7 @@ impl Corners {
         let (lo, hi) = corners
             .iter()
             .fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), p| ([lo[0].min(p[0]), lo[1].min(p[1])], [hi[0].max(p[0]), hi[1].max(p[1])]));
-        let bucket = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / (corners.len() as f64).sqrt().max(1.0)).max(SNAP * 100.0);
+        let bucket = ((hi[0] - lo[0]).max(hi[1] - lo[1]) / (corners.len() as f64).sqrt().max(1.0)).max(SNAP_GRID * 100.0);
         let mut found = Corners { corners, lo, bucket, grid: HashMap::new() };
         for i in 0..found.corners.len() {
             let cell = found.cell(found.corners[i]);
@@ -120,7 +120,7 @@ impl Corners {
         for c in cells {
             for &i in self.grid.get(&c).into_iter().flatten() {
                 let q = self.corners[i];
-                if snap_key(q) == snap_key(a) || snap_key(q) == snap_key(b) || dist2_seg(q, a, b) > (SNAP * 3.0).powi(2) {
+                if snap_key(q) == snap_key(a) || snap_key(q) == snap_key(b) || dist2_seg(q, a, b) > (SNAP_GRID * 3.0).powi(2) {
                     continue;
                 }
                 let t = ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / len2.max(1e-30);
@@ -160,26 +160,28 @@ impl PartialEq for Circle {
     }
 }
 
-type K2 = (i64, i64);
-type K3 = [i64; 3];
+/// A point of the drawing as whole steps of the snap grid, to find the same point again.
+type PointKey = (i64, i64);
+/// A corner of the solid as whole steps of the snap grid, to find the same corner again.
+type CornerKey = [i64; 3];
 /// An edge between two vertices, on a face, with the vertex beyond it when there is one.
-type EdgeKey = (K3, K3, usize, Option<K3>);
+type EdgeKey = (CornerKey, CornerKey, usize, Option<CornerKey>);
 
 /// Which circle each edge of the part runs along, and where edges end: an arc of the drawing is
 /// one edge from where it meets something else to where it does again (a full circle in two
 /// halves), every other edge one line.
 struct Arcs {
     circles: Vec<Circle>,
-    on: HashMap<(K2, K2), usize>,
-    ends: std::collections::HashSet<(i64, K2)>,
+    on: HashMap<(PointKey, PointKey), usize>,
+    ends: std::collections::HashSet<(i64, PointKey)>,
     /// Arc ends put exactly on their circle.
-    moved: HashMap<K2, P>,
+    moved: HashMap<PointKey, P>,
 }
 
 impl Arcs {
     fn find(flats: &[Flat], rings: &[Ring], tol: f64) -> Arcs {
         let mut circles: Vec<Circle> = Vec::new();
-        let mut on: HashMap<(K2, K2), usize> = HashMap::new();
+        let mut on: HashMap<(PointKey, PointKey), usize> = HashMap::new();
         for ring in rings {
             let n = ring.pts.len();
             for (k, c) in ring_arcs(&ring.pts, tol).into_iter().enumerate() {
@@ -198,7 +200,7 @@ impl Arcs {
             }
         }
         // Every edge at each height, from the faces and the walls' tops and feet.
-        let mut meeting: HashMap<(i64, K2), std::collections::HashSet<(K2, K2)>> = HashMap::new();
+        let mut meeting: HashMap<(i64, PointKey), std::collections::HashSet<(PointKey, PointKey)>> = HashMap::new();
         let mut add = |z: f64, l: &[P]| {
             for k in 0..l.len() {
                 let (a, b) = (k2(l[k]), k2(l[(k + 1) % l.len()]));
@@ -217,7 +219,7 @@ impl Arcs {
             add(ring.top, &ring.pts);
         }
         let mut ends = std::collections::HashSet::new();
-        let mut bounds: HashMap<(usize, i64), (K2, K2)> = HashMap::new();
+        let mut bounds: HashMap<(usize, i64), (PointKey, PointKey)> = HashMap::new();
         for (&(z, v), edges) in &meeting {
             let circles_here: Vec<Option<usize>> = edges.iter().map(|e| on.get(e).copied()).collect();
             if edges.len() != 2 || circles_here[0].is_none() || circles_here[0] != circles_here[1] {
@@ -308,8 +310,8 @@ impl Arcs {
 /// Numbered STEP entities, each point, vertex and edge written once.
 struct Writer {
     lines: Vec<String>,
-    vertices: HashMap<K3, usize>,
-    edges: HashMap<EdgeKey, (usize, K3)>,
+    vertices: HashMap<CornerKey, usize>,
+    edges: HashMap<EdgeKey, (usize, CornerKey)>,
 }
 
 impl Writer {
@@ -410,7 +412,7 @@ fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
         .map(|l| {
             let mut out: Vec<P> = Vec::with_capacity(l.len());
             for p in l {
-                let q = [(p[0] / SNAP).round() * SNAP, (p[1] / SNAP).round() * SNAP];
+                let q = [(p[0] / SNAP_GRID).round() * SNAP_GRID, (p[1] / SNAP_GRID).round() * SNAP_GRID];
                 if out.last() != Some(&q) {
                     out.push(q);
                 }
@@ -421,7 +423,7 @@ fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
             // No slivers either: a line run out and back would make a wall of no thickness.
             drop_spikes(out)
         })
-        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP * SNAP * 10.0)
+        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP_GRID * SNAP_GRID * 10.0)
         .collect()
 }
 
@@ -579,7 +581,7 @@ fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
 /// can round a point one step of the grid the other way, which would leave an edge matching no
 /// wall.
 fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
-    let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
+    let weld_key = |p: P| ((p[0] / (SNAP_GRID * 4.0)).floor() as i64, (p[1] / (SNAP_GRID * 4.0)).floor() as i64);
     let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
     for p in slabs.iter().flatten().flatten().flatten() {
         slab_points.entry(weld_key(*p)).or_default().push(*p);
@@ -591,7 +593,7 @@ fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
             for dy in -1..=1 {
                 for q in slab_points.get(&(kx + dx, ky + dy)).into_iter().flatten() {
                     let d = (q[0] - p[0]).hypot(q[1] - p[1]);
-                    if d <= SNAP * 3.0 && best.is_none_or(|(b, _)| d < b) {
+                    if d <= SNAP_GRID * 3.0 && best.is_none_or(|(b, _)| d < b) {
                         best = Some((d, *q));
                     }
                 }
@@ -622,7 +624,7 @@ fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
                         .map(welded_loop)
                         // A loop narrower on average than a few grid steps is a sliver left
                         // between two edges that are one, not a face.
-                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
+                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP_GRID * 10.0)
                         .collect();
                     (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
                 })
@@ -846,7 +848,7 @@ fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
     let thin = |part: &[P]| {
         let perimeter: f64 =
             (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
-        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(crate::geom::NIL) <= SNAP * 10.0
+        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(crate::geom::NIL) <= SNAP_GRID * 10.0
     };
     let mut out: Vec<P> = Vec::with_capacity(l.len());
     for p in l {
@@ -868,19 +870,19 @@ fn perimeter(l: &[P]) -> f64 {
 
 /// The place of a point on the grid coordinates are kept on.
 fn snap_key(p: P) -> (i64, i64) {
-    ((p[0] / SNAP).round() as i64, (p[1] / SNAP).round() as i64)
+    ((p[0] / SNAP_GRID).round() as i64, (p[1] / SNAP_GRID).round() as i64)
 }
 
-fn k2(p: P) -> K2 {
+fn k2(p: P) -> PointKey {
     ((p[0] * 1e6).round() as i64, (p[1] * 1e6).round() as i64)
 }
 fn kz(z: f64) -> i64 {
     (z * 1e6).round() as i64
 }
-fn k3(p: [f64; 3]) -> K3 {
+fn k3(p: [f64; 3]) -> CornerKey {
     p.map(|v| (v * 1e6).round() as i64)
 }
-fn edge_key(a: K2, b: K2) -> (K2, K2) {
+fn edge_key(a: PointKey, b: PointKey) -> (PointKey, PointKey) {
     if a < b {
         (a, b)
     } else {
@@ -891,15 +893,15 @@ fn edge_key(a: K2, b: K2) -> (K2, K2) {
 /// The walls with those standing one on the other merged into one, where no face meets them in
 /// between: a hole through a part with a pocket is one wall from top to bottom, as drawn.
 fn stacked(solid: &Solid) -> Vec<Ring> {
-    let at_faces: std::collections::HashSet<(i64, K2)> =
+    let at_faces: std::collections::HashSet<(i64, PointKey)> =
         solid.flats.iter().flat_map(|f| f.loops.iter().flatten().map(move |p| (kz(f.z), k2(*p)))).collect();
     let mut rings: Vec<Option<Ring>> = solid.rings.iter().cloned().map(Some).collect();
     let sign = |r: &Ring| {
-        let mut keys: Vec<K2> = r.pts.iter().map(|p| k2(*p)).collect();
+        let mut keys: Vec<PointKey> = r.pts.iter().map(|p| k2(*p)).collect();
         keys.sort();
         keys
     };
-    let mut by_foot: HashMap<(i64, Vec<K2>), usize> = HashMap::new();
+    let mut by_foot: HashMap<(i64, Vec<PointKey>), usize> = HashMap::new();
     for (i, r) in rings.iter().enumerate() {
         // Every ring is still there (Some) until the merging below takes them.
         by_foot.insert((kz(r.as_ref().unwrap().low), sign(r.as_ref().unwrap())), i);
@@ -930,7 +932,7 @@ fn step_name(name: &str) -> String {
 fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
     // Within the drawing's points: kept on a grid of 1e-4 of the job's unit, an inch at most.
     let rings = stacked(solid);
-    let arcs = Arcs::find(&solid.flats, &rings, SNAP * 4.0 * 25.4);
+    let arcs = Arcs::find(&solid.flats, &rings, SNAP_GRID * 4.0 * 25.4);
     w.vertices.clear();
     w.edges.clear();
     let lift = |p: P, z: f64| {

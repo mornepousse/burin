@@ -1,5 +1,6 @@
 //! Bytes written as letters and digits, as files that are text carry pictures.
 
+/// The 64 characters that stand for the values 0 to 63, in order.
 const DIGITS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 pub fn encode(bytes: &[u8]) -> String {

@@ -11,17 +11,17 @@ use std::collections::HashSet;
 /// The kind of a stored move that is a join.
 pub const JOIN_KIND: u32 = 18;
 
-/// Follows the moves stored from `at` on, the first without its size in front of it.
-/// Returns them and where they end.
 /// The marker of a curve cut while going down, on a ramp.
 const RAMP_ARC_KIND: u32 = 20;
 
+/// The smallest diameter a tool record holds, in millimetres: under it the bytes are a chance match, not a tool.
 const SMALLEST_TOOL: f64 = 1e-3;
 
 /// How many kinds of tool there are (0 ball nose ... 10 radiused flat engraving).
 const TOOL_KINDS: u8 = 11;
 
-const END: u32 = 0xFFFF_FFFC;
+/// Sector numbers from this one up are marks (end of chain, free, table), not places in the file.
+const FIRST_SECTOR_MARK: u32 = 0xFFFF_FFFC;
 
 /// How far apart lines of text are, in font sizes (estimated: on an 18-line text job of the person's the
 /// last line then sits on the text box's bottom margin to within 0.3 of 320).
@@ -257,7 +257,7 @@ impl<'a> Compound<'a> {
     fn chain(fat: &[u32], start: u32) -> Vec<u32> {
         let mut out = Vec::new();
         let mut at = start;
-        while at < END && out.len() <= fat.len() {
+        while at < FIRST_SECTOR_MARK && out.len() <= fat.len() {
             out.push(at);
             match fat.get(at as usize) {
                 Some(next) => at = *next,
@@ -288,7 +288,7 @@ impl<'a> Compound<'a> {
         }
         let words = |s: &[u8]| s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<u32>>();
         let mut fat = Vec::new();
-        for s in fat_sectors.into_iter().filter(|s| *s < END) {
+        for s in fat_sectors.into_iter().filter(|s| *s < FIRST_SECTOR_MARK) {
             fat.extend(words(Self::sector_data(bytes, sector, s)?));
         }
         let mut directory = Vec::new();
@@ -944,6 +944,8 @@ fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
     }
 }
 
+/// Follows the moves stored from `at` on, the first without its size in front of it.
+/// Returns them and where they end.
 fn read_moves(d: &[u8], at: usize, total: usize) -> Option<(Stored, usize)> {
     let end = at.checked_add(total)?;
     let mut out = Stored { moves: Vec::new(), steps: Vec::new(), dwell: 0.0 };
@@ -1877,7 +1879,6 @@ fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>)
 /// Invented project files, built in memory. Always compiled: the program's interface tests and
 /// the whole-core tests build their files with these and live in other crates, where this
 /// crate's `#[cfg(test)]` code doesn't exist. Nothing here reads a file.
-#[doc(hidden)]
 mod samples {
     use super::P;
 
@@ -2627,7 +2628,7 @@ mod file_tests {
         assert_eq!(text_block_starts(&bytes).len(), 4);
         let blocks = text_blocks(&bytes);
         assert_eq!(blocks.len(), 4, "every text");
-        let marks: std::collections::HashSet<[u8; 16]> = blocks.iter().map(|b| b.0).collect();
+        let marks: HashSet<[u8; 16]> = blocks.iter().map(|b| b.0).collect();
         assert_eq!(marks.len(), 4, "each its own");
         for (_, _, paths, _) in &blocks {
             assert!(paths.len() >= 4, "letters: {}", paths.len());

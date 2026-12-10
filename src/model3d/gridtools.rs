@@ -7,24 +7,23 @@ use crate::i18n::tr;
 use crate::model3d::relief::{self, Grid, HeightMap};
 use std::sync::Arc;
 
-/// The form starts at a scale of 0.1 and no smoothing; the
-/// scale goes from 1% to 50% (`slider / 100 × 0.49 + 0.01`).
+/// The scale the Emboss form starts at, as a share of the model's height (and no smoothing).
 const EMBOSS_SCALE: f64 = 0.1;
+/// The least emboss scale, a share of the model's height: 1% (`slider / 100 × 0.49 + 0.01`).
 pub const EMBOSS_SCALE_LEAST: f64 = 0.01;
+/// The most emboss scale, a share of the model's height: 50%.
 pub const EMBOSS_SCALE_MOST: f64 = 0.5;
 /// The smoothness picks between four grids a third apart.
 const EMBOSS_SMOOTH_STEP: f64 = 1.0 / 3.0;
-/// Each smoother grid is the one before averaged over 7 by 7 cells, all weighing the same
-///.
+/// Each smoother grid is the one before averaged over 7 by 7 cells, all weighing the same.
 const EMBOSS_BOX: usize = 7;
-/// A surface's slope is taken across 2.001 cells, one less for each missing neighbour
-///.
+/// A surface's slope is taken across 2.001 cells, one less for each missing neighbour.
 const EMBOSS_SPAN: f64 = 2.001;
 
-/// The texture's settings are percentages of the tile (100). Spacing may go down to
-/// -99.9%, the tiles then overlapping, and up to 100%; the shift of every other row
-/// or column goes from 0 to 100%. All start at 0.
+/// The texture's settings are percentages of the tile (100), and all start at 0. The least
+/// spacing, in percent: the tiles then overlap.
 pub const TEXTURE_SPACING_LEAST: f64 = -99.9;
+/// The most spacing, and the most shift of every other row or column (from 0), in percent.
 pub const TEXTURE_MOST: f64 = 100.0;
 /// Burin's own limit: how many overlapping tiles one place looks at each way, so a spacing near
 /// -99.9% (a thousand tiles over each other) stays quick.
@@ -577,7 +576,7 @@ pub fn split_parts(grid: &Grid, vector: &[Path]) -> Option<Vec<Option<bool>>> {
 /// The model's height along the line from `a` to `b`, as an open line drawn on it: each height
 /// stands off the line to its left, so the section reads upright when the line goes left to
 /// right. Burin's choice of where to draw it.
-pub fn section_path(grid: &crate::model3d::relief::Grid, a: P, b: P) -> Option<Path> {
+pub fn section_path(grid: &Grid, a: P, b: P) -> Option<Path> {
     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
     if len < crate::geom::SAME {
         return None;

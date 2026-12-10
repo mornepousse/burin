@@ -17,9 +17,8 @@ pub const SETTINGS: &str = "/settings";
 /// True in the web version.
 pub const WEB: bool = cfg!(target_arch = "wasm32");
 
-/// Asks for a new frame when something arrives from outside, such as a file picked in the browser.
-/// The program says how: the core knows nothing of the window.
-static WAKE: std::sync::Mutex<Option<Box<dyn Fn() + Send + Sync>>> = std::sync::Mutex::new(None);
+/// How to ask for a new frame, once the program has said (`set_waker`).
+static WAKER: std::sync::Mutex<Option<Box<dyn Fn() + Send + Sync>>> = std::sync::Mutex::new(None);
 
 #[cfg(target_arch = "wasm32")]
 pub struct InTurn;
@@ -292,14 +291,16 @@ pub fn keep_dropped(name: &str, bytes: Vec<u8>) {
     let _ = (name, bytes);
 }
 
+/// Says how to ask for a new frame when something arrives from outside, such as a file picked in
+/// the browser. The program says how: the core knows nothing of the window.
 pub fn set_waker(wake: impl Fn() + Send + Sync + 'static) {
-    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(wake));
+    *WAKER.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(wake));
 }
 
 // Only the web version has anything arriving from outside.
 #[cfg(target_arch = "wasm32")]
 fn wake() {
-    if let Some(wake) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+    if let Some(wake) = WAKER.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
         wake();
     }
 }
@@ -317,8 +318,10 @@ mod web {
     /// Where files from the person's computer are kept.
     const UPLOADS: &str = "/uploads";
 
-    static FILES: Mutex<Option<HashMap<PathBuf, Vec<u8>>>> = Mutex::new(None);
-    static PICKED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+    /// The files this page holds, by path: those the person chose or dropped, and those written.
+    static PAGE_FILES: Mutex<Option<HashMap<PathBuf, Vec<u8>>>> = Mutex::new(None);
+    /// Files chosen or dropped since the program last asked, waiting for `take_picked`.
+    static PICKED_FILES: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 
     fn unsupported(path: &Path) -> io::Error {
         io::Error::new(io::ErrorKind::NotFound, format!("{} isn't in this page", path.display()))
@@ -335,7 +338,7 @@ mod web {
         if let Some((storage, key)) = stored(path) {
             return storage.get_item(&key).ok().flatten().map(String::into_bytes).ok_or_else(|| unsupported(path));
         }
-        FILES
+        PAGE_FILES
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .as_ref()
@@ -354,7 +357,7 @@ mod web {
             let name = path.file_name().map_or("burin".into(), |n| n.to_string_lossy().to_string());
             download(&name, contents).map_err(|e| io::Error::other(format!("{e:?}")))?;
         }
-        FILES
+        PAGE_FILES
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get_or_insert_with(HashMap::new)
@@ -364,17 +367,17 @@ mod web {
 
     pub(super) fn keep(name: &str, bytes: Vec<u8>) -> PathBuf {
         let path = Path::new(UPLOADS).join(name);
-        FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(HashMap::new).insert(path.clone(), bytes);
+        PAGE_FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get_or_insert_with(HashMap::new).insert(path.clone(), bytes);
         path
     }
 
     pub(super) fn arrived(path: PathBuf) {
-        PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path);
+        PICKED_FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(path);
         super::wake();
     }
 
     pub(super) fn take_picked() -> Vec<PathBuf> {
-        std::mem::take(&mut *PICKED.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+        std::mem::take(&mut *PICKED_FILES.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
     }
 
     /// Hands the bytes to the browser as a file to save.

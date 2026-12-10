@@ -363,13 +363,14 @@ impl Gerber {
     }
 }
 
-struct Calc<'a> {
+/// A sum of an aperture macro being worked out: its text, how far the reading is, and the values of its `$n`.
+struct MacroSum<'a> {
     s: &'a [u8],
     i: usize,
     vars: &'a HashMap<usize, f64>,
 }
 
-impl Calc<'_> {
+impl MacroSum<'_> {
     fn peek(&self) -> u8 {
         *self.s.get(self.i).unwrap_or(&0)
     }
@@ -444,7 +445,9 @@ impl Calc<'_> {
     }
 }
 
-type Ends = ((i64, i64), (i64, i64));
+/// The two ends of a line of the outline, each in whole steps of a grid four tolerances wide, the
+/// lesser first: the same line drawn twice has the same ends.
+type SegmentEnds = ((i64, i64), (i64, i64));
 
 /// Whether a file name is a drill file's or a Gerber file's.
 pub fn is_board_file(name: &str) -> bool {
@@ -806,7 +809,7 @@ fn ending(name: &str) -> String {
 /// A tiny calculator for aperture macros: numbers, $n, + - x /, brackets.
 fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
     let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    Calc { s: clean.as_bytes(), i: 0, vars }.sum()
+    MacroSum { s: clean.as_bytes(), i: 0, vars }.sum()
 }
 
 fn turn(p: P, degrees: f64) -> P {
@@ -934,7 +937,7 @@ fn joined_lines(lines: Vec<Vec<P>>, tol: f64) -> Vec<Path> {
     // Some programs draw parts of the outline twice: one copy of each, or joining goes astray.
     let length = |l: &[P]| l.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum::<f64>();
     let grid = |p: P| ((p[0] / (4.0 * tol)).round() as i64, (p[1] / (4.0 * tol)).round() as i64);
-    let mut seen: HashMap<Ends, Vec<f64>> = HashMap::new();
+    let mut seen: HashMap<SegmentEnds, Vec<f64>> = HashMap::new();
     let mut kept: Vec<Vec<P>> = Vec::new();
     for l in lines.into_iter().filter(|l| l.len() >= 2) {
         // Lines shorter than two points were filtered out just above.
@@ -1046,7 +1049,7 @@ mod tests {
         let b = read("board-F_Cu.gbr", text, 1.0);
         // The track and the first pad make one piece, the other pad another.
         assert_eq!(b.objects.len(), 2, "{:?}", b.objects.iter().map(|o| o.1.len()).collect::<Vec<_>>());
-        let expected = 10.0 * 1.0 + std::f64::consts::PI * 0.25 / 2.0 + 4.0 - 1.0 * 1.0 + 4.0;
+        let expected = 10.0 * 1.0 + PI * 0.25 / 2.0 + 4.0 - 1.0 * 1.0 + 4.0;
         assert!((area(&b) - expected).abs() < 0.05, "{}", area(&b));
     }
 
@@ -1054,7 +1057,7 @@ mod tests {
     fn gerber_regions_and_clear_polarity() {
         let text = "%FSLAX24Y24*%\n%MOIN*%\nG36*\nX0Y0D02*\nX10000Y0D01*\nX10000Y10000D01*\nX0Y10000D01*\nX0Y0D01*\nG37*\n%LPC*%\n%ADD10C,0.5*%\nD10*\nX5000Y5000D03*\nM02*\n";
         let b = read("pour.gbr", text, 1.0 / 25.4);
-        let expected = 1.0 - std::f64::consts::PI * 0.0625;
+        let expected = 1.0 - PI * 0.0625;
         assert!((area(&b) - expected).abs() < 0.002, "{}", area(&b));
         assert_eq!(b.objects.len(), 1);
         assert_eq!(b.objects[0].1.len(), 2);
@@ -1067,7 +1070,7 @@ mod tests {
         assert_eq!(b.objects.len(), 1);
         let p = &b.objects[0].1[0];
         assert!(p.closed);
-        let expected = 20.0 * 10.0 + 10.0 * 10.0 + std::f64::consts::PI * 100.0 / 4.0;
+        let expected = 20.0 * 10.0 + 10.0 * 10.0 + PI * 100.0 / 4.0;
         assert!((signed_area(&p.pts).abs() - expected).abs() < 0.1, "{}", signed_area(&p.pts));
     }
 
@@ -1086,7 +1089,7 @@ mod tests {
         let b = read("pads.gbr", text, 1.0);
         let (lo, hi) = crate::geom::bbox(&b.objects[0].1).unwrap();
         assert!(((hi[0] - lo[0]) - 2.0).abs() < 0.01 && ((hi[1] - lo[1]) - 1.5).abs() < 0.01, "{lo:?} {hi:?}");
-        let expected = 2.0 * 1.5 - (4.0 - std::f64::consts::PI) * 0.0625;
+        let expected = 2.0 * 1.5 - (4.0 - PI) * 0.0625;
         assert!((area(&b) - expected).abs() < 0.01, "{}", area(&b));
     }
 

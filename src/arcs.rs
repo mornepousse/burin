@@ -130,7 +130,7 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
         swept += turn;
         before = p;
     }
-    // About a quarter turn each, the same as the files their machines already run.
+    // About a quarter turn each, the size of arc machines are known to run.
     if swept.abs() > std::f64::consts::FRAC_PI_2 * 1.03 {
         return None;
     }

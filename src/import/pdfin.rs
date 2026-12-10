@@ -7,9 +7,10 @@ use crate::geom::{Path, P};
 use std::collections::HashMap;
 
 /// One PostScript point is this much of an inch.
-const POINT: f64 = 1.0 / 72.0;
-/// Objects read in at most, and how deep forms within forms are followed.
+const INCH_PER_POINT: f64 = 1.0 / 72.0;
+/// Objects read in at most.
 const MOST_OBJECTS: usize = 200_000;
+/// How deep forms within forms are followed.
 const DEEPEST_FORM: usize = 6;
 
 /// What a file gave: each painted path as a shape (its outlines), in the job's units, and what was
@@ -360,7 +361,7 @@ impl<'a> Commands<'a> {
 /// Reads a PDF, Illustrator or EPS file's drawing. `per_inch` is the job's units in an inch (25.4
 /// for millimetres).
 pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
-    let scale = per_inch * POINT;
+    let scale = per_inch * INCH_PER_POINT;
     // Curves are followed as closely on the part whichever unit the job is in.
     let sag = crate::geom::ARC_SAG_MM / 25.4 * per_inch;
     if bytes.starts_with(b"%PDF") || find(bytes, b"%PDF-", 0).is_some_and(|i| i < 1024) {
@@ -782,7 +783,7 @@ mod tests {
     #[test]
     fn an_eps_file_is_read_from_its_commands() {
         // Burin's own EPS export, read back.
-        let paths = vec![crate::geom::Path::closed(crate::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))];
+        let paths = vec![Path::closed(crate::geom::rect([1.0, 1.0], 1.0, 1.0, 0.0))];
         let eps = crate::export::eps_text(&paths, 10.0, 5.0, 72.0);
         let d = read(eps.as_bytes(), 1.0).unwrap();
         assert_eq!(d.objects.len(), 1, "{eps}");

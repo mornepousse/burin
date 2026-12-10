@@ -37,6 +37,7 @@ pub struct SvgPicture {
 struct Matrix([f64; 6]);
 
 impl Matrix {
+    /// The matrix that moves nothing.
     const IDENTITY: Matrix = Matrix([1.0, 0.0, 0.0, 1.0, 0.0, 0.0]);
 
     fn apply(&self, p: P) -> P {

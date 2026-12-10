@@ -25,7 +25,7 @@ const MOST_INDEXED_MOVES: usize = 6_000_000;
 const WALL_CELLS: usize = 3;
 
 /// What an inside cell's squared distance to the outside starts at, in cells squared: farther than any grid reaches.
-const FAR: f64 = 1e18;
+const UNREACHED_SQUARED: f64 = 1e18;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Profile {
@@ -704,7 +704,7 @@ fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid
 
 /// Distance from each inside cell to the nearest outside cell, in job units.
 fn inside_distance(mask: &[bool], nx: usize, ny: usize, cell: f64) -> Vec<f32> {
-    let mut d2: Vec<f64> = mask.iter().map(|m| if *m { FAR } else { 0.0 }).collect();
+    let mut d2: Vec<f64> = mask.iter().map(|m| if *m { UNREACHED_SQUARED } else { 0.0 }).collect();
     let mut column = vec![0.0; ny];
     let mut out = vec![0.0; ny.max(nx)];
     for x in 0..nx {

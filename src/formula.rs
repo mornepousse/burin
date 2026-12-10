@@ -21,15 +21,19 @@
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 
+/// What the letter `p` stands for in a sum: pi, rounded to seven places.
 const PI_TEXT: &str = "3.1415927";
+/// Millimetres in an inch; also what the letter `m` stands for in a sum.
 pub(crate) const MM_PER_INCH: f64 = 25.4;
+/// What the letter `i` stands for in a sum: inches in a millimetre, rounded to five places.
 const INCH_PER_MM: f64 = 0.03937;
 
 /// The Document Variables command.
 pub const DOCUMENT_VARIABLES_COMMAND: u32 = 33702;
 
 thread_local! {
-    static CURRENT: RefCell<Context> = RefCell::new(Context::default());
+    /// What the sums typed on this thread can refer to: the document's variables and the job's size.
+    static CURRENT_CONTEXT: RefCell<Context> = RefCell::new(Context::default());
 }
 
 /// What the feet sign multiplies by: inches in a foot (the text `)*12`).
@@ -176,11 +180,11 @@ impl Parser<'_> {
 
 /// Set at each frame, so every number box can work out sums with the open document's values.
 pub fn set_context(context: Context) {
-    CURRENT.with(|c| *c.borrow_mut() = context);
+    CURRENT_CONTEXT.with(|c| *c.borrow_mut() = context);
 }
 
 pub fn context() -> Context {
-    CURRENT.with(|c| c.borrow().clone())
+    CURRENT_CONTEXT.with(|c| c.borrow().clone())
 }
 
 /// Whether the text is a sum rather than a plain number.

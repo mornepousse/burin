@@ -18,6 +18,7 @@ pub enum Up {
 }
 
 impl Up {
+    /// Every side a model can be laid on.
     pub const ALL: [Up; 6] = [Up::Top, Up::Bottom, Up::Front, Up::Back, Up::Left, Up::Right];
 
     /// Where a point goes when the model is laid with this side up.

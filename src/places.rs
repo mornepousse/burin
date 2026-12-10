@@ -7,7 +7,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-static NOW: Mutex<Now> = Mutex::new(Now { places: Places { ways: BTreeMap::new(), last: BTreeMap::new() }, project: None });
+/// The folders in use while the program runs, and where the open project is.
+static FOLDERS_NOW: Mutex<FoldersNow> =
+    Mutex::new(FoldersNow { places: Places { ways: BTreeMap::new(), last: BTreeMap::new() }, project: None });
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Kind {
@@ -20,6 +22,7 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Every kind of file that has a folder of its own.
     pub const ALL: [Kind; 6] = [Kind::Project, Kind::Drawing, Kind::Picture, Kind::Model, Kind::Machine, Kind::Other];
 
     pub fn name(self) -> &'static str {
@@ -92,7 +95,8 @@ impl Places {
     }
 }
 
-struct Now {
+/// What the file boxes go by at this moment.
+struct FoldersNow {
     places: Places,
     project: Option<PathBuf>,
 }
@@ -126,8 +130,8 @@ pub(crate) fn went(kind: Kind, file: &Path) {
     now(|n| n.places.went(kind, file));
 }
 
-fn now<R>(f: impl FnOnce(&mut Now) -> R) -> R {
-    f(&mut NOW.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+fn now<R>(f: impl FnOnce(&mut FoldersNow) -> R) -> R {
+    f(&mut FOLDERS_NOW.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
 }
 
 #[cfg(test)]

@@ -4,8 +4,9 @@ use crate::geom::{Path, P};
 use crate::i18n::tr;
 use crate::model3d::relief::Component;
 
-/// Burin's own 3D clipart file: one component as it is, in Burin's text form.
+/// The ending of the name of Burin's own 3D clipart file: one component as it is, in Burin's text form.
 pub const CLIP3D_EXTENSION: &str = "3dclip";
+/// The version of the clipart file written now.
 const CLIP3D_VERSION: u32 = 2;
 
 /// Version 1 held one component; version 2 holds the whole model.

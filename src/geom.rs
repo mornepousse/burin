@@ -6,6 +6,7 @@ use i_overlay::float::single::SingleFloatOverlay;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+/// A whole turn, in radians.
 const TAU: f64 = std::f64::consts::TAU;
 
 /// The farthest a point of a shape may be from zero, in any unit: ten kilometres in millimetres.
@@ -23,14 +24,14 @@ pub const NIL: f64 = 1e-12;
 pub(crate) const ROUNDING: f64 = 1e-9;
 
 /// The side, in cells, of the square blocks a distance field is worked out by.
-const BLOCK: usize = 8;
+const FIELD_BLOCK: usize = 8;
 
 /// How far a step drawn for an arc may stray from it, in millimetres: half the default toolpath
 /// tolerance (0.01 mm).
 pub const ARC_SAG_MM: f64 = 0.005;
 
 /// How far past its own ends a line still counts as touching another, as a share of its length.
-const HAIR: f64 = 1e-9;
+const TOUCH_OVERRUN: f64 = 1e-9;
 
 pub type P = [f64; 2];
 
@@ -89,7 +90,7 @@ impl Field {
         // One core is left for the window, so it stays alive on a modest computer. Each worker
         // takes whole blocks of rows.
         let threads = crate::platform::threads(true);
-        let rows_per = ny.div_ceil(BLOCK).div_ceil(threads).max(1) * BLOCK;
+        let rows_per = ny.div_ceil(FIELD_BLOCK).div_ceil(threads).max(1) * FIELD_BLOCK;
         crate::platform::scope(|s| {
             for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
                 let segs = &segs;
@@ -100,7 +101,7 @@ impl Field {
                         let y = y0 + iy as f64 * cell;
                         // The segments that can be nearest somewhere in each block of this band
                         // of rows, worked out from the block's middle once for the whole band.
-                        if iy.is_multiple_of(BLOCK) {
+                        if iy.is_multiple_of(FIELD_BLOCK) {
                             near = nearest_candidates(segs, x0, y0, cell, nx, iy);
                         }
                         // Even-odd crossings of this row, for a fast inside test.
@@ -116,7 +117,7 @@ impl Field {
                             while crossed < xs.len() && xs[crossed] <= x {
                                 crossed += 1;
                             }
-                            let best = near[i / BLOCK]
+                            let best = near[i / FIELD_BLOCK]
                                 .iter()
                                 .map(|k| {
                                     let (a, b) = segs[*k as usize];
@@ -559,7 +560,8 @@ pub fn segment_cross(a: P, b: P, c: P, d: P) -> Option<f64> {
     let t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denom;
     let u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / denom;
     // A line that only touches another (a T, an end on a line) counts, within a hair.
-    ((-HAIR..=1.0 + HAIR).contains(&t) && (-HAIR..=1.0 + HAIR).contains(&u)).then_some(t.clamp(0.0, 1.0))
+    ((-TOUCH_OVERRUN..=1.0 + TOUCH_OVERRUN).contains(&t) && (-TOUCH_OVERRUN..=1.0 + TOUCH_OVERRUN).contains(&u))
+        .then_some(t.clamp(0.0, 1.0))
 }
 
 /// The point a share `t` of the way from `a` to `b`.
@@ -902,7 +904,7 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
     // Nearby ends found through a grid of cells as big as the tolerance.
     let cell = tolerance.max(SAME);
     let key = |p: P| ((p[0] / cell).floor() as i64, (p[1] / cell).floor() as i64);
-    let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
+    let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
     for e in 0..2 * n {
         grid.entry(key(end_point(e))).or_default().push(e);
     }
@@ -1004,18 +1006,18 @@ pub(crate) fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<
         .collect()
 }
 
-/// For each block of `BLOCK` by `BLOCK` cells in the band of rows starting at `iy`, the segments
+/// For each block of `FIELD_BLOCK` by `FIELD_BLOCK` cells in the band of rows starting at `iy`, the segments
 /// that can be the nearest one to some point of it. A point lies within half the block's diagonal
 /// `h` of its middle, so its nearest segment is no further from the middle than the middle's
 /// nearest plus `2h`: every other segment is left out, and the distances found are exactly the
 /// ones measuring against every segment would give.
 fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, iy: usize) -> Vec<Vec<u32>> {
-    let half = BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
-    let cy = y0 + (iy as f64 + (BLOCK - 1) as f64 / 2.0) * cell;
-    let mut out = Vec::with_capacity(nx.div_ceil(BLOCK));
+    let half = FIELD_BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
+    let cy = y0 + (iy as f64 + (FIELD_BLOCK - 1) as f64 / 2.0) * cell;
+    let mut out = Vec::with_capacity(nx.div_ceil(FIELD_BLOCK));
     let mut far: Vec<f64> = vec![0.0; segs.len()];
-    for bx in 0..nx.div_ceil(BLOCK) {
-        let c = [x0 + ((bx * BLOCK) as f64 + (BLOCK - 1) as f64 / 2.0) * cell, cy];
+    for bx in 0..nx.div_ceil(FIELD_BLOCK) {
+        let c = [x0 + ((bx * FIELD_BLOCK) as f64 + (FIELD_BLOCK - 1) as f64 / 2.0) * cell, cy];
         let mut nearest = f64::MAX;
         for (k, (a, b)) in segs.iter().enumerate() {
             far[k] = dist2_seg(c, *a, *b).sqrt();
