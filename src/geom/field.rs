@@ -54,29 +54,7 @@ impl Field {
                         if iy.is_multiple_of(FIELD_BLOCK) {
                             near = nearest_candidates(segs, x0, y0, cell, nx, iy);
                         }
-                        // Even-odd crossings of this row, for a fast inside test.
-                        let mut xs: Vec<f64> = segs
-                            .iter()
-                            .filter(|(a, b)| (a[1] > y) != (b[1] > y))
-                            .map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-                            .collect();
-                        xs.sort_by(f64::total_cmp);
-                        let mut crossed = 0;
-                        for (i, v) in row.iter_mut().enumerate() {
-                            let x = x0 + i as f64 * cell;
-                            while crossed < xs.len() && xs[crossed] <= x {
-                                crossed += 1;
-                            }
-                            let best = near[i / FIELD_BLOCK]
-                                .iter()
-                                .map(|k| {
-                                    let (a, b) = segs[*k as usize];
-                                    dist2_seg([x, y], a, b)
-                                })
-                                .fold(f64::MAX, f64::min)
-                                .sqrt();
-                            *v = if crossed % 2 == 1 { best as f32 } else { -(best as f32) };
-                        }
+                        fill_row(row, y, x0, cell, segs, &near);
                     }
                 });
             }
@@ -104,17 +82,15 @@ impl Field {
     /// Closed loops where the field equals `level` (marching squares).
     pub fn contours(&self, level: f64) -> Vec<Vec<P>> {
         let level = level as f32;
-        // An edge id: 2*(node index) for the horizontal edge from that node, +1 for the vertical.
+        let next = self.level_segments(level);
+        self.traced_loops(next, level)
+    }
+
+    /// The pieces of the level line, one or two in each cell it crosses: from one edge of the cell
+    /// to another. An edge id: 2*(node index) for the horizontal edge from that node, +1 for the vertical.
+    fn level_segments(&self, level: f32) -> HashMap<usize, usize> {
         let h = |ix: usize, iy: usize| 2 * (iy * self.nx + ix);
         let v = |ix: usize, iy: usize| 2 * (iy * self.nx + ix) + 1;
-        let point = |edge: usize| -> P {
-            let node = edge / 2;
-            let (ix, iy) = (node % self.nx, node / self.nx);
-            let a = self.at(ix, iy);
-            let (b, dx, dy) = if edge.is_multiple_of(2) { (self.at(ix + 1, iy), 1.0, 0.0) } else { (self.at(ix, iy + 1), 0.0, 1.0) };
-            let t = ((level - a) / (b - a)).clamp(0.0, 1.0) as f64;
-            [self.x0 + (ix as f64 + dx * t) * self.cell, self.y0 + (iy as f64 + dy * t) * self.cell]
-        };
         let mut next: HashMap<usize, usize> = HashMap::new();
         for iy in 0..self.ny - 1 {
             for ix in 0..self.nx - 1 {
@@ -145,29 +121,29 @@ impl Field {
                     14 => seg(bottom, left),
                     5 | 10 => {
                         let centre = (self.at(ix, iy) + self.at(ix + 1, iy) + self.at(ix + 1, iy + 1) + self.at(ix, iy + 1)) / 4.0 >= level;
-                        match (case, centre) {
-                            (5, true) => {
-                                seg(left, top);
-                                seg(right, bottom);
-                            }
-                            (5, false) => {
-                                seg(left, bottom);
-                                seg(right, top);
-                            }
-                            (_, true) => {
-                                seg(bottom, right);
-                                seg(top, left);
-                            }
-                            (_, false) => {
-                                seg(bottom, left);
-                                seg(top, right);
-                            }
+                        for (from, to) in saddle_segments(case, centre, [bottom, right, top, left]) {
+                            seg(from, to);
                         }
                     }
                     _ => {}
                 }
             }
         }
+        next
+    }
+
+    /// Where the level line crosses an edge of the grid.
+    fn edge_point(&self, edge: usize, level: f32) -> P {
+        let node = edge / 2;
+        let (ix, iy) = (node % self.nx, node / self.nx);
+        let a = self.at(ix, iy);
+        let (b, dx, dy) = if edge.is_multiple_of(2) { (self.at(ix + 1, iy), 1.0, 0.0) } else { (self.at(ix, iy + 1), 0.0, 1.0) };
+        let t = ((level - a) / (b - a)).clamp(0.0, 1.0) as f64;
+        [self.x0 + (ix as f64 + dx * t) * self.cell, self.y0 + (iy as f64 + dy * t) * self.cell]
+    }
+
+    /// The pieces of the level line followed from edge to edge into closed loops.
+    fn traced_loops(&self, mut next: HashMap<usize, usize>, level: f32) -> Vec<Vec<P>> {
         let mut loops = Vec::new();
         let mut starts: Vec<usize> = next.keys().copied().collect();
         starts.sort_unstable();
@@ -179,7 +155,7 @@ impl Field {
             let mut at = start;
             let mut closed = false;
             while let Some(to) = next.remove(&at) {
-                pts.push(point(at));
+                pts.push(self.edge_point(at, level));
                 at = to;
                 if at == start {
                     closed = true;
@@ -191,6 +167,42 @@ impl Field {
             }
         }
         loops
+    }
+}
+
+/// One row of a distance field, at height `y`: each cell's distance to the nearest of the segments
+/// `near` gives for its block, positive inside the shape.
+fn fill_row(row: &mut [f32], y: f64, x0: f64, cell: f64, segs: &[(P, P)], near: &[Vec<u32>]) {
+    // Even-odd crossings of this row, for a fast inside test.
+    let mut xs: Vec<f64> =
+        segs.iter().filter(|(a, b)| (a[1] > y) != (b[1] > y)).map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).collect();
+    xs.sort_by(f64::total_cmp);
+    let mut crossed = 0;
+    for (i, v) in row.iter_mut().enumerate() {
+        let x = x0 + i as f64 * cell;
+        while crossed < xs.len() && xs[crossed] <= x {
+            crossed += 1;
+        }
+        let best = near[i / FIELD_BLOCK]
+            .iter()
+            .map(|k| {
+                let (a, b) = segs[*k as usize];
+                dist2_seg([x, y], a, b)
+            })
+            .fold(f64::MAX, f64::min)
+            .sqrt();
+        *v = if crossed % 2 == 1 { best as f32 } else { -(best as f32) };
+    }
+}
+
+/// The two pieces of the level line in a cell whose opposite corners are above it (cases 5 and
+/// 10): which way they pair up depends on whether the cell's middle is above the level too.
+fn saddle_segments(case: u8, centre: bool, [bottom, right, top, left]: [usize; 4]) -> [(usize, usize); 2] {
+    match (case, centre) {
+        (5, true) => [(left, top), (right, bottom)],
+        (5, false) => [(left, bottom), (right, top)],
+        (_, true) => [(bottom, right), (top, left)],
+        (_, false) => [(bottom, left), (top, right)],
     }
 }
 
