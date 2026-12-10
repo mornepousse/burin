@@ -156,6 +156,8 @@ mod livehelp;
 mod machines;
 #[path = "ui/machinesetup.rs"]
 mod machinesetup;
+#[path = "ui/material_form.rs"]
+mod material_form;
 #[path = "ui/measure.rs"]
 mod measure;
 #[path = "ui/menus.rs"]
@@ -203,6 +205,8 @@ mod recovery;
 mod relief_import;
 #[path = "ui/replacebelow.rs"]
 mod replacebelow;
+#[path = "ui/save_form.rs"]
+mod save_form;
 #[path = "model3d/sculpt.rs"]
 mod sculpt;
 #[path = "ui/selection_edit.rs"]
@@ -239,8 +243,12 @@ mod templates;
 mod theme;
 #[path = "ui/thumbs.rs"]
 mod thumbs;
+#[path = "ui/tool_list.rs"]
+mod tool_list;
 #[path = "cam/toolpath_array.rs"]
 mod toolpath_array;
+#[path = "ui/toolpath_list.rs"]
+mod toolpath_list;
 #[path = "ui/toolpath_ops.rs"]
 mod toolpath_ops;
 #[path = "cam/tpgroups.rs"]
