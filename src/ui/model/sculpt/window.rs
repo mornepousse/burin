@@ -73,65 +73,9 @@ impl App {
         )
         .show(ctx, |ui| {
             ui.set_max_width(260.0);
-            icon_caps(ui, crate::ui::icons::Icon::ReliefPicture, tr("Brush"));
-            let pics = [
-                Pic::BrushSmooth,
-                Pic::BrushSmudge,
-                Pic::BrushDeposit,
-                Pic::BrushRemove,
-                Pic::Icon(crate::ui::icons::Icon::Undo),
-                Pic::BrushSwirl,
-            ];
-            let names: Vec<String> = SculptTool::ALL.iter().enumerate().map(|(n, t)| format!("{} {}", n + 1, t.name())).collect();
-            let options: Vec<(Option<Pic>, &str)> = names.iter().zip(pics).map(|(n, p)| (Some(p), n.as_str())).collect();
-            let at = SculptTool::ALL.iter().position(|t| *t == s.tool).unwrap_or(0);
-            if let Some(k) = pictured_pills(ui, &options, at) {
-                s.tool = SculptTool::ALL[k];
-            }
-            explain(
-                ui,
-                pics[at],
-                match s.tool {
-                    SculptTool::Smooth => tr("Evens out bumps under the brush."),
-                    SculptTool::Smudge => tr("Drags the surface the way the brush moves."),
-                    SculptTool::Deposit => tr("Builds the surface up."),
-                    SculptTool::Remove => tr("Takes the surface down."),
-                    SculptTool::Undo => tr("Brings back the surface as it was before sculpting."),
-                    SculptTool::Twiddle => tr("Twists the surface round the brush."),
-                },
-            );
-            ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(crate::ui::theme::MUTED()));
-            ui.horizontal(|ui| {
-                ui.label(tr("Diameter"));
-                ui.add(egui::Slider::new(&mut s.diameter, side * 0.005..=side * 0.5).suffix(format!(" {unit}")));
-            });
-            ui.horizontal(|ui| {
-                ui.label(tr("Strength"));
-                ui.add(egui::Slider::new(&mut s.strength, 0.01..=1.0).show_value(false));
-            });
-            ui.horizontal(|ui| {
-                ui.label(tr("Smoothness"));
-                ui.add(egui::Slider::new(&mut s.smoothness, 0.0..=1.0).show_value(false));
-            });
-            ui.horizontal(|ui| {
-                ui.label(tr("Shape"));
-                let now = s.stamp.as_ref().map_or_else(|| tr("Round").to_string(), |t| t.name.clone());
-                egui::ComboBox::from_id_salt("brush shape")
-                    .width(150.0)
-                    .selected_text(now)
-                    .show_ui(ui, |ui| {
-                        if ui.selectable_label(s.stamp.is_none(), tr("Round")).clicked() {
-                            shape = Some(None);
-                        }
-                        for (k, name) in names.iter().enumerate() {
-                            if ui.selectable_label(s.stamp.as_ref().is_some_and(|t| t.name == *name), name).clicked() {
-                                shape = Some(Some(k));
-                            }
-                        }
-                    })
-                    .response
-                    .on_hover_text(tr("A component as the brush: Deposit and Remove then print its shape."));
-            });
+            tool_choice(ui, &mut s);
+            brush_sliders(ui, &mut s, side, unit);
+            brush_shape_choice(ui, &s, &names, &mut shape);
             if has_pictures {
                 ui.horizontal(|ui| {
                     ui.label(tr("Pictures over the model"));
@@ -140,16 +84,7 @@ impl App {
             }
             Self::brush_presets(ui, &mut s, side);
             ui.checkbox(&mut s.preserve, tr("Preserve Transparency (0)"));
-            icon_caps(ui, crate::ui::icons::Icon::Dome, tr("Mode"));
-            let modes = [SculptMode::Normal, SculptMode::Raise, SculptMode::Lower];
-            let at = modes.iter().position(|m| *m == s.mode).unwrap_or(0);
-            if let Some(k) = pictured_pills(
-                ui,
-                &[(Some(Pic::BrushBoth), tr("Normal")), (Some(Pic::BrushOnlyUp), tr("Raise")), (Some(Pic::BrushOnlyDown), tr("Lower"))],
-                at,
-            ) {
-                s.mode = modes[k];
-            }
+            mode_choice(ui, &mut s);
             ui.separator();
             ui.horizontal(|ui| {
                 keep = ui.button(tr("Keep")).clicked();
@@ -173,5 +108,85 @@ impl App {
             self.sculpt = None;
             self.status = tr("Sculpting finished.").into();
         }
+    }
+}
+
+/// The six tools, and what the one in hand does.
+fn tool_choice(ui: &mut egui::Ui, s: &mut Sculpt) {
+    icon_caps(ui, crate::ui::icons::Icon::ReliefPicture, tr("Brush"));
+    let pics =
+        [Pic::BrushSmooth, Pic::BrushSmudge, Pic::BrushDeposit, Pic::BrushRemove, Pic::Icon(crate::ui::icons::Icon::Undo), Pic::BrushSwirl];
+    let names: Vec<String> = SculptTool::ALL.iter().enumerate().map(|(n, t)| format!("{} {}", n + 1, t.name())).collect();
+    let options: Vec<(Option<Pic>, &str)> = names.iter().zip(pics).map(|(n, p)| (Some(p), n.as_str())).collect();
+    let at = SculptTool::ALL.iter().position(|t| *t == s.tool).unwrap_or(0);
+    if let Some(k) = pictured_pills(ui, &options, at) {
+        s.tool = SculptTool::ALL[k];
+    }
+    explain(
+        ui,
+        pics[at],
+        match s.tool {
+            SculptTool::Smooth => tr("Evens out bumps under the brush."),
+            SculptTool::Smudge => tr("Drags the surface the way the brush moves."),
+            SculptTool::Deposit => tr("Builds the surface up."),
+            SculptTool::Remove => tr("Takes the surface down."),
+            SculptTool::Undo => tr("Brings back the surface as it was before sculpting."),
+            SculptTool::Twiddle => tr("Twists the surface round the brush."),
+        },
+    );
+    ui.label(egui::RichText::new(tr("Hold Shift with the Undo Brush to erase.")).size(11.0).color(crate::ui::theme::MUTED()));
+}
+
+/// The brush's diameter, strength and smoothness; `side` is the job's smaller side.
+fn brush_sliders(ui: &mut egui::Ui, s: &mut Sculpt, side: f64, unit: &str) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Diameter"));
+        ui.add(egui::Slider::new(&mut s.diameter, side * 0.005..=side * 0.5).suffix(format!(" {unit}")));
+    });
+    ui.horizontal(|ui| {
+        ui.label(tr("Strength"));
+        ui.add(egui::Slider::new(&mut s.strength, 0.01..=1.0).show_value(false));
+    });
+    ui.horizontal(|ui| {
+        ui.label(tr("Smoothness"));
+        ui.add(egui::Slider::new(&mut s.smoothness, 0.0..=1.0).show_value(false));
+    });
+}
+
+/// The brush's shape: round, or one of the components, by their `names`. What is picked goes in
+/// `shape`: none for round, or the component's place in the list.
+fn brush_shape_choice(ui: &mut egui::Ui, s: &Sculpt, names: &[String], shape: &mut Option<Option<usize>>) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Shape"));
+        let now = s.stamp.as_ref().map_or_else(|| tr("Round").to_string(), |t| t.name.clone());
+        egui::ComboBox::from_id_salt("brush shape")
+            .width(150.0)
+            .selected_text(now)
+            .show_ui(ui, |ui| {
+                if ui.selectable_label(s.stamp.is_none(), tr("Round")).clicked() {
+                    *shape = Some(None);
+                }
+                for (k, name) in names.iter().enumerate() {
+                    if ui.selectable_label(s.stamp.as_ref().is_some_and(|t| t.name == *name), name).clicked() {
+                        *shape = Some(Some(k));
+                    }
+                }
+            })
+            .response
+            .on_hover_text(tr("A component as the brush: Deposit and Remove then print its shape."));
+    });
+}
+
+/// The mode smoothing and smudging work in: both ways, only up, or only down.
+fn mode_choice(ui: &mut egui::Ui, s: &mut Sculpt) {
+    icon_caps(ui, crate::ui::icons::Icon::Dome, tr("Mode"));
+    let modes = [SculptMode::Normal, SculptMode::Raise, SculptMode::Lower];
+    let at = modes.iter().position(|m| *m == s.mode).unwrap_or(0);
+    if let Some(k) = pictured_pills(
+        ui,
+        &[(Some(Pic::BrushBoth), tr("Normal")), (Some(Pic::BrushOnlyUp), tr("Raise")), (Some(Pic::BrushOnlyDown), tr("Lower"))],
+        at,
+    ) {
+        s.mode = modes[k];
     }
 }
