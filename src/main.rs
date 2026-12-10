@@ -87,6 +87,8 @@ mod boardpicture;
 mod bulk;
 #[path = "ui/canvas.rs"]
 mod canvas;
+#[path = "ui/centre.rs"]
+mod centre;
 #[path = "ui/checks.rs"]
 mod checks;
 #[path = "ui/clipart.rs"]
@@ -116,6 +118,8 @@ mod distort;
 mod doc;
 #[path = "ui/draw3d.rs"]
 mod draw3d;
+#[path = "ui/draw_forms.rs"]
+mod draw_forms;
 #[path = "ui/drawing_pics.rs"]
 mod drawing_pics;
 #[path = "ui/drawing_tab.rs"]
@@ -154,6 +158,8 @@ mod importing;
 mod inlay;
 #[path = "ui/inspector.rs"]
 mod inspector;
+#[path = "ui/job_setup.rs"]
+mod job_setup;
 #[path = "ui/jobsheet.rs"]
 mod jobsheet;
 #[path = "ui/keys.rs"]
@@ -215,8 +221,12 @@ mod plates;
 mod preferences;
 #[path = "ui/preview_carve.rs"]
 mod preview_carve;
+#[path = "ui/preview_panel.rs"]
+mod preview_panel;
 #[path = "ui/printing.rs"]
 mod printing;
+#[path = "ui/profile_forms.rs"]
+mod profile_forms;
 #[path = "ui/project_io.rs"]
 mod project_io;
 #[path = "ui/projtemplates.rs"]
@@ -279,6 +289,8 @@ mod tool_list;
 mod toolpath_actions;
 #[path = "cam/toolpath_array.rs"]
 mod toolpath_array;
+#[path = "ui/toolpath_list.rs"]
+mod toolpath_list;
 #[path = "ui/toolpath_ops.rs"]
 mod toolpath_ops;
 #[path = "cam/tpgroups.rs"]
