@@ -7,15 +7,20 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
+#[cfg(test)]
+mod tests;
+
 #[cfg(not(target_arch = "wasm32"))]
 /// Written when the program closes normally: a log without it belongs to one that died.
 pub(super) const CLOSED: &str = "Closed.";
 
 /// Another copy is running, and the log is that copy's.
 static SECOND_COPY: AtomicBool = AtomicBool::new(false);
+
 /// Held while the program runs. The system lets it go however the program ends.
 #[cfg(not(target_arch = "wasm32"))]
 static SESSION: Mutex<Option<std::fs::File>> = Mutex::new(None);
+
 /// The graphics card as recorded at start, for About and for reports.
 static GRAPHICS: Mutex<String> = Mutex::new(String::new());
 
@@ -218,89 +223,7 @@ pub(super) fn system_line() -> String {
 
 /// A crash outside the program's own code, in a graphics driver say, ends it with no message at all.
 #[cfg(windows)]
-mod native_crash {
-    use std::ffi::c_void;
-
-    #[repr(C)]
-    struct Record {
-        code: u32,
-        flags: u32,
-        next: *const Record,
-        address: *const c_void,
-    }
-    #[repr(C)]
-    struct Pointers {
-        record: *const Record,
-        context: *const c_void,
-    }
-    #[repr(C)]
-    struct VersionInfo {
-        size: u32,
-        major: u32,
-        minor: u32,
-        build: u32,
-        platform: u32,
-        service_pack: [u16; 128],
-    }
-    type Filter = unsafe extern "system" fn(*const Pointers) -> i32;
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn SetUnhandledExceptionFilter(filter: Option<Filter>) -> Option<Filter>;
-        fn GetModuleHandleExW(flags: u32, name: *const c_void, module: *mut *mut c_void) -> i32;
-        fn GetModuleFileNameW(module: *mut c_void, name: *mut u16, size: u32) -> u32;
-    }
-    #[link(name = "user32")]
-    unsafe extern "system" {
-        fn MessageBoxW(window: *mut c_void, text: *const u16, title: *const u16, kind: u32) -> i32;
-    }
-    #[link(name = "ntdll")]
-    unsafe extern "system" {
-        fn RtlGetVersion(info: *mut VersionInfo) -> i32;
-    }
-
-    pub(super) fn windows_version() -> String {
-        let mut info = VersionInfo {
-            size: std::mem::size_of::<VersionInfo>() as u32,
-            major: 0,
-            minor: 0,
-            build: 0,
-            platform: 0,
-            service_pack: [0; 128],
-        };
-        unsafe { RtlGetVersion(&mut info) };
-        format!("Windows {}.{} build {}", info.major, info.minor, info.build)
-    }
-
-    /// The file the crash happened in, without its folder.
-    fn module_at(address: *const c_void) -> String {
-        const FROM_ADDRESS: u32 = 4;
-        const NO_COUNT: u32 = 2;
-        let mut module = std::ptr::null_mut();
-        let mut name = [0u16; 512];
-        let found = unsafe { GetModuleHandleExW(FROM_ADDRESS | NO_COUNT, address, &mut module) };
-        let size = if found != 0 { unsafe { GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) } } else { 0 };
-        let path = String::from_utf16_lossy(&name[..size as usize]);
-        path.rsplit(['\\', '/']).next().filter(|s| !s.is_empty()).unwrap_or("unknown").to_string()
-    }
-
-    unsafe extern "system" fn caught(info: *const Pointers) -> i32 {
-        let (code, address) = unsafe { ((*(*info).record).code, (*(*info).record).address) };
-        super::log(&format!("Crash outside the program's code: {code:#x} at {address:p} in {}", module_at(address)));
-        let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-        let text = wide(&format!(
-            "{}\n\n{}",
-            crate::i18n::tr("Burin stopped unexpectedly."),
-            crate::i18n::tr("Start it again: it will try another way of drawing if this happened while opening.")
-        ));
-        const ERROR_ICON: u32 = 0x10;
-        unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), wide("Burin").as_ptr(), ERROR_ICON) };
-        1
-    }
-
-    pub(super) fn catch() {
-        unsafe { SetUnhandledExceptionFilter(Some(caught)) };
-    }
-}
+mod native_crash;
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Written straight away, so the last line tells how far it got even if the program dies suddenly.
@@ -350,75 +273,4 @@ fn log_file() -> Option<PathBuf> {
         return None;
     }
     crate::ui::settings::file("startup-log.txt")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn every_way_of_drawing_is_tried_unless_one_is_asked_for() {
-        assert_eq!(attempts(None), [Engine::Graphics, Engine::OpenGl, Engine::Software]);
-        assert_eq!(attempts(Some("opengl")), [Engine::OpenGl]);
-        assert!(attempts(Some("none")).is_empty());
-    }
-
-    #[test]
-    fn about_names_how_the_view_is_drawn() {
-        assert_eq!(drawing_name("NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu, driver 550.1)", false), "Vulkan");
-        assert_eq!(drawing_name("Apple M2 (Metal, IntegratedGpu, driver )", false), "Metal");
-        assert_eq!(drawing_name("Intel(R) UHD Graphics (Dx12, IntegratedGpu, driver 31.0)", false), "DirectX 12");
-        assert_eq!(drawing_name("Mesa Intel(R) Xe Graphics (TGL GT2)", false), "OpenGL");
-        assert_eq!(drawing_name("llvmpipe (LLVM 19.1.7, 256 bits)", false), "software drawing");
-        assert_eq!(drawing_name("llvmpipe (Vulkan, Cpu, driver Mesa)", false), "software drawing");
-        assert_eq!(drawing_name("", false), "OpenGL");
-        assert_eq!(drawing_name("", true), "WebGL");
-    }
-
-    #[test]
-    fn each_way_of_drawing_chooses_its_renderer() {
-        assert_eq!(crate::ui::desktop::options(Engine::OpenGl, Default::default()).renderer, eframe::Renderer::Glow);
-        assert_eq!(crate::ui::desktop::options(Engine::Graphics, Default::default()).renderer, eframe::Renderer::Wgpu);
-        assert_eq!(crate::ui::desktop::options(Engine::Software, Default::default()).renderer, eframe::Renderer::Wgpu);
-    }
-
-    #[test]
-    fn a_way_of_drawing_that_killed_the_program_is_avoided_next_time() {
-        let v = "1.0";
-        let clean = "Burin 1.0 on windows x86_64\nSystem: x\nTrying: graphics\nThe window is showing.\nDrawing: graphics\n";
-        assert!(stopped_before(clean, v).is_empty());
-        assert!(stopped_before("", v).is_empty());
-
-        // Stopped while trying, and nothing said afterwards.
-        let died = "Burin 1.0 on windows x86_64\nTrying: graphics\n";
-        assert_eq!(stopped_before(died, v), [Engine::Graphics]);
-        // A crash once it was drawing isn't to do with how it opened.
-        assert!(stopped_before(
-            "Burin 1.0 on windows x86_64\nTrying: opengl\nDrawing: opengl\nCrash outside the program's code: 0xc0000005\n",
-            v
-        )
-        .is_empty());
-        // An ordinary failure has already moved on to the next way.
-        assert_eq!(
-            stopped_before("Burin 1.0 on windows x86_64\nTrying: graphics\ngraphics: no adapter\nTrying: opengl\n", v),
-            [Engine::OpenGl]
-        );
-        // Remembered from one start to the next, while the way that works goes on working.
-        let later = "Burin 1.0 on windows x86_64\nAvoiding: graphics\nTrying: opengl\nDrawing: opengl\n";
-        assert_eq!(stopped_before(later, v), [Engine::Graphics]);
-        // Another version may have fixed it, and with all of them failed there is nothing to lose.
-        assert!(stopped_before(died, "1.1").is_empty());
-        let all = "Burin 1.0 on windows x86_64\nAvoiding: graphics\nAvoiding: opengl\nTrying: software\n";
-        assert!(stopped_before(all, v).is_empty());
-        // Whatever the version: what was being tried when it died while opening.
-        assert_eq!(died_opening(died), Some(Engine::Graphics));
-        assert_eq!(died_opening(later), None);
-    }
-
-    #[test]
-    fn the_message_says_why_and_what_to_do() {
-        let text = failure_text(false, &["graphics: no adapter".to_string()]);
-        assert!(text.contains("could not open") && text.contains("driver") && text.contains("graphics: no adapter"), "{text}");
-        assert!(failure_text(true, &[]).contains("stopped unexpectedly"));
-    }
 }
