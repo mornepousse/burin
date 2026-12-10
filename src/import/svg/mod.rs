@@ -1,6 +1,6 @@
 //! Reading drawings from SVG files.
 
-use crate::geom::P;
+use crate::geom::{Path, P};
 use matrix::{transform_of, Matrix};
 use outlines::Outlines;
 use scan::numbers;
@@ -75,61 +75,63 @@ fn visit(node: roxmltree::Node, m: Matrix, tolerance: f64, inside_mask: bool, ou
         }
         let masked = inside_mask || has_mask(child);
         let here = child.attribute("transform").map_or(m, |t| m.then_inner(transform_of(t)));
-        let mut shape = Outlines::new(here, tolerance);
         match child.tag_name().name() {
-            "g" | "a" | "svg" | "switch" => {
-                visit(child, here, tolerance, masked, out);
-                continue;
-            }
-            "path" => shape.path_data(child.attribute("d").unwrap_or("")),
-            "rect" => {
-                let (rx, ry) = (child.attribute("rx").map(|_| attr(child, "rx")), child.attribute("ry").map(|_| attr(child, "ry")));
-                let (rx, ry) = (rx.or(ry).unwrap_or(0.0), ry.or(rx).unwrap_or(0.0));
-                let (w, h) = (attr(child, "width"), attr(child, "height"));
-                if w > 0.0 && h > 0.0 {
-                    shape.rectangle(attr(child, "x"), attr(child, "y"), w, h, rx, ry);
+            "g" | "a" | "svg" | "switch" => visit(child, here, tolerance, masked, out),
+            "image" => match picture(child, &here) {
+                Some(p) => out.pictures.push(p),
+                None => out.skipped += 1,
+            },
+            "text" | "use" | "flowRoot" => out.skipped += 1,
+            name => {
+                let done = element_outlines(name, child, here, tolerance);
+                if !done.is_empty() {
+                    out.masked += usize::from(masked);
+                    out.objects.push(done);
                 }
             }
-            "circle" => {
-                let r = attr(child, "r");
-                if r > 0.0 {
-                    shape.ellipse([attr(child, "cx"), attr(child, "cy")], r, r);
-                }
-            }
-            "ellipse" => {
-                let (rx, ry) = (attr(child, "rx"), attr(child, "ry"));
-                if rx > 0.0 && ry > 0.0 {
-                    shape.ellipse([attr(child, "cx"), attr(child, "cy")], rx, ry);
-                }
-            }
-            "line" => {
-                shape.current.push([attr(child, "x1"), attr(child, "y1")]);
-                shape.current.push([attr(child, "x2"), attr(child, "y2")]);
-                shape.finish(false);
-            }
-            name @ ("polyline" | "polygon") => {
-                let v = numbers(child.attribute("points").unwrap_or(""));
-                shape.current.extend(v.chunks_exact(2).map(|c| [c[0], c[1]]));
-                shape.finish(name == "polygon");
-            }
-            "image" => {
-                match picture(child, &here) {
-                    Some(p) => out.pictures.push(p),
-                    None => out.skipped += 1,
-                }
-                continue;
-            }
-            "text" | "use" | "flowRoot" => {
-                out.skipped += 1;
-                continue;
-            }
-            _ => continue,
-        }
-        if !shape.done.is_empty() {
-            out.masked += usize::from(masked);
-            out.objects.push(shape.done);
         }
     }
+}
+
+/// The outlines one element draws: a path, a rectangle, a circle, an ellipse, a line, a polyline
+/// or a polygon. None for anything else.
+fn element_outlines(name: &str, child: roxmltree::Node, here: Matrix, tolerance: f64) -> Vec<Path> {
+    let mut shape = Outlines::new(here, tolerance);
+    match name {
+        "path" => shape.path_data(child.attribute("d").unwrap_or("")),
+        "rect" => {
+            let (rx, ry) = (child.attribute("rx").map(|_| attr(child, "rx")), child.attribute("ry").map(|_| attr(child, "ry")));
+            let (rx, ry) = (rx.or(ry).unwrap_or(0.0), ry.or(rx).unwrap_or(0.0));
+            let (w, h) = (attr(child, "width"), attr(child, "height"));
+            if w > 0.0 && h > 0.0 {
+                shape.rectangle(attr(child, "x"), attr(child, "y"), w, h, rx, ry);
+            }
+        }
+        "circle" => {
+            let r = attr(child, "r");
+            if r > 0.0 {
+                shape.ellipse([attr(child, "cx"), attr(child, "cy")], r, r);
+            }
+        }
+        "ellipse" => {
+            let (rx, ry) = (attr(child, "rx"), attr(child, "ry"));
+            if rx > 0.0 && ry > 0.0 {
+                shape.ellipse([attr(child, "cx"), attr(child, "cy")], rx, ry);
+            }
+        }
+        "line" => {
+            shape.current.push([attr(child, "x1"), attr(child, "y1")]);
+            shape.current.push([attr(child, "x2"), attr(child, "y2")]);
+            shape.finish(false);
+        }
+        "polyline" | "polygon" => {
+            let v = numbers(child.attribute("points").unwrap_or(""));
+            shape.current.extend(v.chunks_exact(2).map(|c| [c[0], c[1]]));
+            shape.finish(name == "polygon");
+        }
+        _ => {}
+    }
+    shape.done
 }
 
 fn hidden(node: roxmltree::Node) -> bool {

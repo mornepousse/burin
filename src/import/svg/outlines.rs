@@ -4,6 +4,15 @@ use super::matrix::Matrix;
 use super::scan::Scan;
 use crate::geom::{Path, P};
 
+/// Where the path commands have brought the pen: where it is, where the outline in hand began,
+/// and the control point of the last curve, for the smooth curve commands.
+struct Pen {
+    at: P,
+    start: P,
+    cubic_ctrl: Option<P>,
+    quad_ctrl: Option<P>,
+}
+
 /// Collects outlines in the file's own coordinates and hands them over transformed.
 pub(super) struct Outlines {
     m: Matrix,
@@ -101,10 +110,7 @@ impl Outlines {
 
     pub(super) fn path_data(&mut self, d: &str) {
         let mut scan = Scan::new(d);
-        let (mut at, mut start): (P, P) = ([0.0, 0.0], [0.0, 0.0]);
-        // The control point of the last curve, for the smooth curve commands.
-        let mut cubic_ctrl: Option<P> = None;
-        let mut quad_ctrl: Option<P> = None;
+        let mut pen = Pen { at: [0.0, 0.0], start: [0.0, 0.0], cubic_ctrl: None, quad_ctrl: None };
         let mut command = b' ';
         loop {
             let was_at = scan.at;
@@ -120,85 +126,13 @@ impl Outlines {
                 }
                 None => break,
             }
-            let rel = command.is_ascii_lowercase();
-            let base = if rel { at } else { [0.0, 0.0] };
-            let read = |scan: &mut Scan| -> Option<P> { Some([scan.number()? + base[0], scan.number()? + base[1]]) };
             let kind = command.to_ascii_uppercase();
-            let ok = (|| -> Option<()> {
-                match kind {
-                    b'M' => {
-                        let p = read(&mut scan)?;
-                        if !self.current.is_empty() {
-                            self.finish(false);
-                        }
-                        self.current.push(p);
-                        at = p;
-                        start = p;
-                    }
-                    b'L' => {
-                        let p = read(&mut scan)?;
-                        self.begin_if_needed(at);
-                        self.current.push(p);
-                        at = p;
-                    }
-                    b'H' => {
-                        let x = scan.number()? + base[0];
-                        self.begin_if_needed(at);
-                        at = [x, at[1]];
-                        self.current.push(at);
-                    }
-                    b'V' => {
-                        let y = scan.number()? + base[1];
-                        self.begin_if_needed(at);
-                        at = [at[0], y];
-                        self.current.push(at);
-                    }
-                    b'C' | b'S' => {
-                        let first = if kind == b'C' {
-                            read(&mut scan)?
-                        } else {
-                            cubic_ctrl.map_or(at, |c| [2.0 * at[0] - c[0], 2.0 * at[1] - c[1]])
-                        };
-                        let second = read(&mut scan)?;
-                        let end = read(&mut scan)?;
-                        self.begin_if_needed(at);
-                        self.cubic(at, first, second, end);
-                        cubic_ctrl = Some(second);
-                        at = end;
-                    }
-                    b'Q' | b'T' => {
-                        let ctrl = if kind == b'Q' {
-                            read(&mut scan)?
-                        } else {
-                            quad_ctrl.map_or(at, |c| [2.0 * at[0] - c[0], 2.0 * at[1] - c[1]])
-                        };
-                        let end = read(&mut scan)?;
-                        self.begin_if_needed(at);
-                        self.quadratic(at, ctrl, end);
-                        quad_ctrl = Some(ctrl);
-                        at = end;
-                    }
-                    b'A' => {
-                        let (rx, ry, angle) = (scan.number()?, scan.number()?, scan.number()?);
-                        let (large, sweep) = (scan.flag()?, scan.flag()?);
-                        let end = read(&mut scan)?;
-                        self.begin_if_needed(at);
-                        self.arc(at, rx, ry, angle, large, sweep, end);
-                        at = end;
-                    }
-                    b'Z' => {
-                        self.finish(true);
-                        at = start;
-                    }
-                    _ => return None,
-                }
-                Some(())
-            })();
+            let ok = self.path_command(command, &mut scan, &mut pen);
             if !matches!(kind, b'C' | b'S') {
-                cubic_ctrl = None;
+                pen.cubic_ctrl = None;
             }
             if !matches!(kind, b'Q' | b'T') {
-                quad_ctrl = None;
+                pen.quad_ctrl = None;
             }
             // A broken file keeps what was read before the fault; so does a step that read nothing
             // (numbers after a Z, which takes none), or it would go round for ever.
@@ -209,6 +143,95 @@ impl Outlines {
         if !self.current.is_empty() {
             self.finish(false);
         }
+    }
+
+    /// One path command with its numbers; a small letter counts them from where the pen is. None
+    /// when its numbers can't be read or the letter is no command.
+    fn path_command(&mut self, command: u8, scan: &mut Scan, pen: &mut Pen) -> Option<()> {
+        let rel = command.is_ascii_lowercase();
+        let base = if rel { pen.at } else { [0.0, 0.0] };
+        let kind = command.to_ascii_uppercase();
+        match kind {
+            b'M' | b'L' | b'H' | b'V' => self.line_command(kind, base, scan, pen)?,
+            b'C' | b'S' | b'Q' | b'T' => self.curve_command(kind, base, scan, pen)?,
+            b'A' => {
+                let (rx, ry, angle) = (scan.number()?, scan.number()?, scan.number()?);
+                let (large, sweep) = (scan.flag()?, scan.flag()?);
+                let end = point(scan, base)?;
+                self.begin_if_needed(pen.at);
+                self.arc(pen.at, rx, ry, angle, large, sweep, end);
+                pen.at = end;
+            }
+            b'Z' => {
+                self.finish(true);
+                pen.at = pen.start;
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+
+    /// A move or a straight line: M, L, H or V.
+    fn line_command(&mut self, kind: u8, base: P, scan: &mut Scan, pen: &mut Pen) -> Option<()> {
+        match kind {
+            b'M' => {
+                let p = point(scan, base)?;
+                if !self.current.is_empty() {
+                    self.finish(false);
+                }
+                self.current.push(p);
+                pen.at = p;
+                pen.start = p;
+            }
+            b'L' => {
+                let p = point(scan, base)?;
+                self.begin_if_needed(pen.at);
+                self.current.push(p);
+                pen.at = p;
+            }
+            b'H' => {
+                let x = scan.number()? + base[0];
+                self.begin_if_needed(pen.at);
+                pen.at = [x, pen.at[1]];
+                self.current.push(pen.at);
+            }
+            b'V' => {
+                let y = scan.number()? + base[1];
+                self.begin_if_needed(pen.at);
+                pen.at = [pen.at[0], y];
+                self.current.push(pen.at);
+            }
+            _ => return None,
+        }
+        Some(())
+    }
+
+    /// A curve: C or Q with its control points, S or T carrying on from the curve before.
+    fn curve_command(&mut self, kind: u8, base: P, scan: &mut Scan, pen: &mut Pen) -> Option<()> {
+        let at = pen.at;
+        match kind {
+            b'C' | b'S' => {
+                let first =
+                    if kind == b'C' { point(scan, base)? } else { pen.cubic_ctrl.map_or(at, |c| [2.0 * at[0] - c[0], 2.0 * at[1] - c[1]]) };
+                let second = point(scan, base)?;
+                let end = point(scan, base)?;
+                self.begin_if_needed(at);
+                self.cubic(at, first, second, end);
+                pen.cubic_ctrl = Some(second);
+                pen.at = end;
+            }
+            b'Q' | b'T' => {
+                let ctrl =
+                    if kind == b'Q' { point(scan, base)? } else { pen.quad_ctrl.map_or(at, |c| [2.0 * at[0] - c[0], 2.0 * at[1] - c[1]]) };
+                let end = point(scan, base)?;
+                self.begin_if_needed(at);
+                self.quadratic(at, ctrl, end);
+                pen.quad_ctrl = Some(ctrl);
+                pen.at = end;
+            }
+            _ => return None,
+        }
+        Some(())
     }
 
     fn begin_if_needed(&mut self, at: P) {
@@ -243,4 +266,9 @@ impl Outlines {
         }
         self.finish(true);
     }
+}
+
+/// The next two numbers as a point, counted from `base`.
+fn point(scan: &mut Scan, base: P) -> Option<P> {
+    Some([scan.number()? + base[0], scan.number()? + base[1]])
 }
