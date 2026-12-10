@@ -8,123 +8,23 @@ use crate::ui::icons::Icon;
 use egui::{RichText, TextEdit, Ui};
 use std::sync::Arc;
 
+mod file_names;
+#[cfg(test)]
+mod output_choice_tests;
+mod output_choices;
+#[cfg(test)]
+mod tests;
+#[cfg(test)]
+mod unused_path_tests;
+
+pub(super) use file_names::{file_stem_of, report_written, unused_path, with_extension};
+pub(super) use output_choices::{load_one_file, save_one_file, OutputChoices};
+
 /// A piece as the list shows it.
 pub(super) struct PieceRow {
     pub id: u64,
     pub name: String,
     pub shapes: Vec<u64>,
-}
-
-/// The machine file choices kept from one session to the next: slowing in tight corners and the
-/// LinuxCNC corner tolerance. Burin's own, as those options are.
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub(super) struct OutputChoices {
-    pub corner_slow: bool,
-    pub corner_share: f64,
-    pub blend: bool,
-    pub blend_mm: f64,
-}
-
-impl OutputChoices {
-    /// Read from their file's text; anything unreadable, or out of range, is as at first.
-    fn from_text(text: &str) -> Self {
-        let mut c: OutputChoices = serde_json::from_str(text).unwrap_or_default();
-        let d = OutputChoices::default();
-        if !(0.05..=1.0).contains(&c.corner_share) {
-            c.corner_share = d.corner_share;
-        }
-        if !(0.001..=1.0).contains(&c.blend_mm) {
-            c.blend_mm = d.blend_mm;
-        }
-        c
-    }
-
-    pub(super) fn load() -> Self {
-        crate::ui::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
-    }
-
-    pub(super) fn save(&self) {
-        crate::ui::settings::write_json("output-choices.json", self);
-    }
-}
-
-impl Default for OutputChoices {
-    fn default() -> Self {
-        OutputChoices {
-            corner_slow: false,
-            corner_share: toolpath::CORNER_RATE_SHARE,
-            blend: false,
-            blend_mm: toolpath::BLEND_TOLERANCE_MM,
-        }
-    }
-}
-
-/// A name made fit for a file: the characters that can't be in one become underscores.
-pub(super) fn file_stem_of(name: &str) -> String {
-    let stem: String = name.chars().map(|c| if ":\"/'<>?*|^\\".contains(c) { '_' } else { c }).collect();
-    let stem = stem.trim();
-    if stem.is_empty() {
-        "toolpaths".to_string()
-    } else {
-        stem.to_string()
-    }
-}
-
-/// A name nothing has yet: the path itself when it is free, else the same name with -2, -3...
-/// before its extension (`pieces` → `pieces-2`, `pieces.step` → `pieces-2.step`). Nothing is ever
-/// written over.
-pub(super) fn unused_path(path: std::path::PathBuf) -> std::path::PathBuf {
-    if !path.exists() {
-        return path;
-    }
-    let stem = path.file_stem().map_or(String::new(), |s| s.to_string_lossy().to_string());
-    let extension = path.extension().map(|e| format!(".{}", e.to_string_lossy()));
-    let parent = path.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
-    (2..).map(|n| parent.join(format!("{stem}-{n}{}", extension.as_deref().unwrap_or("")))).find(|p| !p.exists()).unwrap_or(path)
-}
-
-/// A file chosen with no extension gets the one the post processor writes.
-pub(super) fn with_extension(path: std::path::PathBuf, extension: &str) -> std::path::PathBuf {
-    if path.extension().is_some() {
-        path
-    } else {
-        path.with_extension(extension)
-    }
-}
-
-/// Says how writing the machine file went.
-pub(super) fn report_written(app: &mut App, path: &std::path::Path, written: std::io::Result<()>) {
-    match written {
-        Ok(()) => app.status = tf!("Saved toolpaths to {}", path.display()),
-        Err(e) => {
-            app.message = Some(tf!(
-                "Could not write {}. Check that it isn't read only or open in another program, and that the disk has room.\n\n{e}",
-                path.display()
-            ))
-        }
-    }
-}
-
-impl App {
-    /// The machine file choices as they are now, to be kept.
-    pub(super) fn output_choices(&self) -> OutputChoices {
-        OutputChoices {
-            corner_slow: self.output.corner_slow,
-            corner_share: self.output.corner_share,
-            blend: self.output.blend,
-            blend_mm: self.output.blend_mm,
-        }
-    }
-}
-
-/// Whether all the visible toolpaths go to one file, as it was left last time.
-pub(super) fn load_one_file() -> bool {
-    crate::ui::settings::read("output-visible.txt").is_none_or(|s| s.trim() != "0")
-}
-
-pub(super) fn save_one_file(one_file: bool) {
-    crate::ui::settings::write("output-visible.txt", if one_file { "1" } else { "0" });
 }
 
 impl Doc {
@@ -357,58 +257,5 @@ impl App {
                 .color(crate::ui::theme::MUTED()),
             );
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::path::PathBuf;
-
-    #[test]
-    fn file_names_are_made_safe() {
-        assert_eq!(file_stem_of("Roue avant 2"), "Roue avant 2");
-        assert_eq!(file_stem_of("a/b:c"), "a_b_c");
-        assert_eq!(file_stem_of(r#"1:2"3/4'5<6>7?8*9|0^1\2"#), "1_2_3_4_5_6_7_8_9_0_1_2");
-        assert_eq!(file_stem_of("Découpe (6 mm) 1.5"), "Découpe (6 mm) 1.5", "only those");
-        assert_eq!(file_stem_of("  "), "toolpaths");
-    }
-
-    #[test]
-    fn a_file_with_no_extension_gets_the_post_processors() {
-        assert_eq!(with_extension(PathBuf::from("/a/plate"), "tap"), PathBuf::from("/a/plate.tap"));
-        assert_eq!(with_extension(PathBuf::from("/a/plate.nc"), "tap"), PathBuf::from("/a/plate.nc"));
-    }
-}
-
-#[cfg(test)]
-mod output_choice_tests {
-    use super::OutputChoices;
-
-    #[test]
-    fn output_choices_are_kept_and_bad_ones_forgotten() {
-        let mine = OutputChoices { corner_slow: true, corner_share: 0.4, blend: true, blend_mm: 0.05 };
-        assert_eq!(OutputChoices::from_text(&serde_json::to_string(&mine).unwrap()), mine);
-        assert_eq!(OutputChoices::from_text("not json"), OutputChoices::default());
-        // A file from before a choice existed keeps the others.
-        assert_eq!(OutputChoices::from_text(r#"{"blend": true}"#), OutputChoices { blend: true, ..OutputChoices::default() });
-        let odd = OutputChoices::from_text(r#"{"blend_mm": 50.0, "corner_share": 0.0}"#);
-        assert_eq!((odd.blend_mm, odd.corner_share), (OutputChoices::default().blend_mm, OutputChoices::default().corner_share));
-    }
-}
-
-#[cfg(test)]
-mod unused_path_tests {
-    /// A taken name gets the first free number, for a folder as for a file; a free one stays.
-    #[test]
-    fn a_taken_name_gets_the_next_free_number() {
-        let dir = std::env::temp_dir().join(format!("burin-unused-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("pieces")).unwrap();
-        std::fs::create_dir_all(dir.join("pieces-2")).unwrap();
-        std::fs::write(dir.join("part.step"), "x").unwrap();
-        assert_eq!(super::unused_path(dir.join("pieces")), dir.join("pieces-3"));
-        assert_eq!(super::unused_path(dir.join("part.step")), dir.join("part-2.step"));
-        assert_eq!(super::unused_path(dir.join("free")), dir.join("free"));
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
