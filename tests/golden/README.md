@@ -32,8 +32,7 @@ The last seven are there for the paths the tool takes, so only `own` writes them
 |---|---|
 | `own` | Burin's own G-code, in the job's unit, straight moves only |
 | `own-arcs-other-unit` | the same in the other unit, with arcs and a corner tolerance |
-| `linuxcnc`, `fanuc-inch`, `shopbot-mm`, `sinumerik-mm` | the post processor files of those names in `assets/posts` |
-| `planetcnc` | the PlanetCNC file |
+| `linuxcnc`, `fanuc-inch`, `shopbot-mm`, `sinumerik-mm`, `planetcnc` | the post processor files of those names in `assets/posts` |
 
 When the test fails it names the job, the writer and the first line that differs.
 

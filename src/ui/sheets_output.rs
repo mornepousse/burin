@@ -188,12 +188,6 @@ impl App {
                 (false, true) => 25.4,
                 _ => 1.0,
             }
-        } else if self.is_planetcnc() {
-            if job_metric {
-                1.0
-            } else {
-                25.4
-            }
         } else {
             let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
             match (job_metric, metric) {
@@ -221,33 +215,18 @@ impl App {
         let machine = self.doc.machine_on_job();
         let routes = self.routes_in_file(chosen, machine);
         let routes = self.routes_round_no_go(chosen, routes);
-        let mut routes = self.routes_slowed_at_corners(chosen, routes);
-        if self.is_planetcnc() {
-            // Its writer takes whole toolpaths, and leaves out the home position at either end.
-            let home = Move { p: machine.home(), rapid: true, join: false };
-            for (moves, steps, _) in &mut routes {
-                (moves.insert(0, home), moves.push(home));
-                if let Some(steps) = steps {
-                    let home = crate::arcs::Step::Straight(home);
-                    (steps.insert(0, home), steps.push(home));
-                }
-            }
-        }
+        let routes = self.routes_slowed_at_corners(chosen, routes);
         let items = post_paths(chosen, &routes);
         if let Some(def) = self.post_def(self.posts.index) {
             return Some(self.post_processor_text(def, &items, machine, file_name));
-        }
-        if self.is_planetcnc() {
-            return Some(self.planetcnc_text(&items, file_name));
         }
         Some(self.own_gcode_text(&items, machine))
     }
 
     /// Each toolpath's moves as they go in the file, with the trips to and from the home position.
     fn routes_in_file(&self, chosen: &[&Toolpath], machine: toolpath::Machine) -> Vec<MovesAndArcs> {
-        // A post processor file sends the machine home itself, in its header and footer if it wants to;
-        // the PlanetCNC file never goes there.
-        let own_format = self.posts.index < toolpath::POSTS.len() && !self.is_planetcnc();
+        // A post processor file sends the machine home itself, in its header and footer if it wants to.
+        let own_format = self.posts.index < toolpath::POSTS.len();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
         let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
@@ -348,24 +327,6 @@ impl App {
         };
         let tol = if job_metric { 0.012 } else { 0.0005 };
         crate::cam::postp::render(def, items, &info, self.output.arcs.then_some(tol))
-    }
-
-    /// The file as PlanetCNC reads it.
-    fn planetcnc_text(&self, items: &[toolpath::PostPath], file_name: &str) -> String {
-        let j = &self.doc.job;
-        let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
-        let (date, time) = crate::cam::postp::now_strings();
-        let info = crate::cam::planetcnc::PlanetJob {
-            name: file_name,
-            created: format!("{date} {time}"),
-            material: [j.width * scale, j.height * scale, j.thickness * scale],
-            origin: j.origin(),
-            z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
-            scale,
-            job_metric: j.units == Units::Mm,
-            arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
-        };
-        crate::cam::planetcnc::gcode(items, &info)
     }
 
     /// The file in one of Burin's own G-code formats.

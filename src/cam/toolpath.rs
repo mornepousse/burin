@@ -12,7 +12,6 @@ pub use height_fault::HeightFault;
 pub use job::{JobSize, Machine};
 use leads::*;
 use model::*;
-pub(super) use moves::*;
 pub use moves::{deepest_move, route_in_file, working_moves, Move};
 pub use op::{blank_op, Op};
 pub use op_kind::OpKind;

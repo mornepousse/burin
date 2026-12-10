@@ -130,9 +130,6 @@ impl App {
 
     /// What the chosen format writes, in a few lines.
     pub(super) fn save_format_notes(&mut self, ui: &mut Ui) {
-        if self.is_planetcnc() {
-            note(ui, crate::i18n::tr("Laid out like your own PlanetCNC file, in millimetres."));
-        }
         // The machine in use: the post processor it writes with and what it finds past it.
         if self.machine_in_use().is_some() {
             // What goes in this file: all visible, or the selected toolpath.

@@ -76,14 +76,15 @@ fn every_machine_file_reads_back_as_its_toolpath() {
             let mut a = App::default();
             a.doc.job = Job { width: 100.0, height: 100.0, thickness: 18.0, units, datum, z_on_bed: on_bed, ..Default::default() };
             let tp = cut(units);
-            for post in 0..toolpath::POSTS.len() {
+            let planetcnc = (0..a.post_count()).find(|i| a.post_name(*i).starts_with("PlanetCNC")).unwrap();
+            for post in (0..toolpath::POSTS.len()).chain([planetcnc]) {
                 for arcs in [false, true] {
                     a.posts.index = post;
                     a.output.arcs = arcs;
                     assert!(
                         file_follows(&a, &tp).is_none(),
                         "{} {units:?} {datum:?} arcs {arcs}: {:?}",
-                        toolpath::POSTS[post].0,
+                        a.post_name(post),
                         file_follows(&a, &tp)
                     );
                 }

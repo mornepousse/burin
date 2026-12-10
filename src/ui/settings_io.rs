@@ -68,14 +68,11 @@ impl App {
 
     /// Whether the chosen entry's files use arcs unless the person turns them off.
     pub(super) fn post_prefers_arcs(&self) -> bool {
-        self.is_planetcnc() || self.post_def(self.posts.index).is_some_and(|d| d.arcs_at_first)
+        self.post_def(self.posts.index).is_some_and(|d| d.arcs_at_first)
     }
 
     /// A machine file's text as the bytes the chosen entry is saved in.
     pub(super) fn machine_file_bytes(&self, text: String) -> Vec<u8> {
-        if self.is_planetcnc() {
-            return crate::cam::planetcnc::file_bytes(&text);
-        }
         match self.post_def(self.posts.index) {
             Some(def) => def.file_bytes(text),
             None => text.into_bytes(),

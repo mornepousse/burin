@@ -24,6 +24,11 @@ fn the_save_form_offers_arcs_and_the_file_uses_them() {
     assert!(text.len() < plain.len() / 2, "{} vs {}", text.len(), plain.len());
 }
 
+/// The place of PlanetCNC in the list of machine file formats, by the name kept in the settings.
+fn planetcnc_place(app: &App) -> usize {
+    (0..app.post_count()).find(|i| app.post_name(*i) == "PlanetCNC (mm) (*.gcode)").unwrap()
+}
+
 #[test]
 fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     let mut h = harness();
@@ -37,11 +42,11 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::Save;
     h.state_mut().right_open = true;
-    let planet = toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
+    let planet = planetcnc_place(h.state());
     h.state_mut().posts.index = planet;
     h.state_mut().output.arcs = true;
     h.run();
-    h.get_by_label("Laid out like your own PlanetCNC file, in millimetres.");
+    h.get_by_label("Laid out like files this machine already runs.");
     let text = h.state().gcode_text_named(None, "sample").unwrap();
     assert!(text.starts_with("(sample)\r\n(Created: "), "{}", &text[..40]);
     assert!(text.contains("G21 G17 G40 G49 G90 G91.1 G94"));
@@ -65,7 +70,7 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
     h.state_mut().start_op(toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     let app = h.state_mut();
-    app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i).starts_with("PlanetCNC")).unwrap();
+    app.posts.index = planetcnc_place(app);
     let dia = app.doc.toolpaths[0].op.tool.dia;
     // A clamp between the two circles, across every straight way from one to the other.
     app.doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect([100.0, 100.0], 10.0, 80.0, 0.0))];
@@ -91,7 +96,7 @@ fn the_planetcnc_file_goes_round_no_go_zones() {
 #[test]
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");
-    a.posts.index = toolpath::POSTS.iter().position(|p| p.0 == crate::cam::planetcnc::NAME).unwrap();
+    a.posts.index = planetcnc_place(&a);
     a.output.arcs = true;
     let text = a.gcode_text_named(None, "sample").unwrap();
     let lines: Vec<&str> = text.lines().filter(|l| l.starts_with("G0")).collect();

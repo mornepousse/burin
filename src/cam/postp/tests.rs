@@ -5,6 +5,8 @@ use super::post_def::decode;
 use super::*;
 use crate::cam::toolpath::{default_tools, Move, PostPath, Tool};
 
+mod planetcnc;
+
 /// A whole post processor file, with every kind of block.
 const SAMPLE: &str = r#"
 + A made-up machine, written for this test.

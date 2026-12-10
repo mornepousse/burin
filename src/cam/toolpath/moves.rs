@@ -29,7 +29,7 @@ pub fn working_moves(moves: &[Move]) -> &[Move] {
 }
 
 /// The same, for a path whose exact arcs are known.
-pub(in crate::cam) fn working_steps(steps: &[Step]) -> &[Step] {
+fn working_steps(steps: &[Step]) -> &[Step] {
     let home = match steps.first() {
         Some(Step::Straight(m)) if m.rapid => m.p,
         _ => return steps,

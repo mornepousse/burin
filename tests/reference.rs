@@ -9,7 +9,6 @@
 
 use burin::arcs::Step;
 use burin::cam::photo::PhotoSource;
-use burin::cam::planetcnc::{self, PlanetJob};
 use burin::cam::postp::{self, PostDef, PostJob};
 use burin::cam::toolpath::{
     self, blank_op, default_tools, generate, Boundary, FluteEnds, JobSize, Machine, Move, Op, OpKind, Order, OrderChoices, PostPath,
@@ -878,8 +877,8 @@ fn jobs() -> Vec<Job> {
 /// A job whose toolpaths are what matters, not how they are written: one file, in Burin's own G-code.
 const OWN_ONLY: &[&str] = &["own"];
 
-/// The ways a job is written: Burin's own G-code plain and with arcs, four of the post processor
-/// files that come with it, and the PlanetCNC file.
+/// The ways a job is written: Burin's own G-code plain and with arcs, five of the post processor
+/// files that come with it.
 const WRITERS: [&str; 7] = ["own", "own-arcs-other-unit", "linuxcnc", "fanuc-inch", "shopbot-mm", "sinumerik-mm", "planetcnc"];
 
 /// The post processor file a writer stands for, if it is one.
@@ -888,6 +887,7 @@ fn post_of(writer: &str) -> Option<&'static PostDef> {
         "linuxcnc" => "LinuxCNC (*.ngc)",
         "fanuc-inch" => "Fanuc / Haas style (inch) (*.nc)",
         "shopbot-mm" => "ShopBot (mm) (*.sbp)",
+        "planetcnc" => "PlanetCNC (mm) (*.gcode)",
         "sinumerik-mm" => "Siemens Sinumerik (MM) (*.mpf)",
         _ => return None,
     };
@@ -917,7 +917,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
     let tolerance = if job.metric { 0.012 } else { 0.0005 };
     let blend = |file_metric: bool| if file_metric { toolpath::BLEND_TOLERANCE_MM } else { toolpath::BLEND_TOLERANCE_MM / 25.4 };
     // Burin's own G-code leaves from the home position and goes back to it; a post processor
-    // file says so itself; the PlanetCNC file never goes there.
+    // file says so itself.
     let own = writer.starts_with("own");
     let routes: Vec<Route> = job
         .ops
@@ -925,11 +925,8 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
         .zip(made)
         .enumerate()
         .map(|(k, (op, moves))| {
-            let (moves, steps) = if writer == "planetcnc" {
-                (moves.clone(), exact[k].clone())
-            } else {
-                toolpath::route_in_file(moves, exact[k].as_deref(), job.machine.home(), own && k == 0, own && k + 1 == made.len())
-            };
+            let (moves, steps) =
+                toolpath::route_in_file(moves, exact[k].as_deref(), job.machine.home(), own && k == 0, own && k + 1 == made.len());
             match job.corner_share {
                 Some(share) => {
                     let (moves, slow) = toolpath::slow_corners(&moves, op.tool.dia, share, toolpath::CORNER_REACH);
@@ -971,20 +968,6 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             time: "03:04".into(),
         };
         return postp::render(def, &items, &info, Some(tolerance));
-    }
-    if writer == "planetcnc" {
-        let k = scale(job.metric, true);
-        let info = PlanetJob {
-            name: job.name,
-            created: "2026-01-02 03:04".into(),
-            material: [job.size.width() * k, job.size.height() * k, job.size.thickness() * k],
-            origin: job.origin,
-            z_shift,
-            scale: k,
-            job_metric: job.metric,
-            arcs: Some(tolerance),
-        };
-        return planetcnc::gcode(&items, &info);
     }
     // Plain in the job's own unit; with arcs and a corner tolerance in the other one.
     let file_metric = job.metric == (writer == "own");

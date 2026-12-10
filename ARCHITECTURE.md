@@ -58,9 +58,9 @@ program imports the core's modules at its root, so a core path reads the same in
   `Op` → `generate` in `cam/toolpath.rs` works out the moves (`Move`), with the files of
   `cam/toolpath/` for each kind of cut; it refuses heights and numbers no machine could run
   (`ui/toolpaths/toolpath_ops.rs` starts it, `ui/toolpaths/recalc/` runs it away from the
-  window) → one of three writers turns the moves into the machine's file: Burin's own G-code
-  (`cam/toolpath/output/`), a post processor file (`cam/postp/`, the built-in ones listed in
-  `cam/postlib.rs`) or the PlanetCNC file (`cam/planetcnc/`); `ui/sheets_output.rs` chooses
+  window) → one of two writers turns the moves into the machine's file: Burin's own G-code
+  (`cam/toolpath/output/`) or a post processor file (`cam/postp/`, the built-in ones listed in
+  `cam/postlib.rs`); `ui/sheets_output.rs` chooses
   and `ui/toolpaths/save_form/` is the form → before saving, `ui/toolpaths/checks/` reads
   the file back (`cam/gcodein.rs`) and checks that it goes where the toolpath does.
 - **The 3D model** is a grid of heights seen from above (`model3d::relief::Grid`), so it has no

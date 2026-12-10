@@ -282,10 +282,6 @@ impl App {
         self.selected_tp = (!self.doc.toolpaths.is_empty()).then(|| i.min(self.doc.toolpaths.len() - 1));
     }
 
-    pub(crate) fn is_planetcnc(&self) -> bool {
-        toolpath::POSTS.get(self.posts.index).is_some_and(|p| p.0 == crate::cam::planetcnc::NAME)
-    }
-
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
     /// If so asks about working them out again; otherwise only looks at how deep they go.
     pub(crate) fn material_accepted(&mut self, before: &Doc) {

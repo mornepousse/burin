@@ -1,8 +1,8 @@
-//! Tests of the PlanetCNC machine file.
+//! Tests of PlanetCNC's machine files, as assets/posts/planetcnc.pp has them written.
 
-use super::*;
 use crate::arcs::Step;
-use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, Move, OpKind};
+use crate::cam::postp::{render, PostDef, PostJob};
+use crate::cam::toolpath::{blank_op, default_tools, generate, route_in_file, JobSize, Machine, Move, OpKind, PostPath, Tool};
 use crate::geom::{circle, rect, Path};
 
 /// The start and end of a file this machine runs as it is.
@@ -46,17 +46,45 @@ fn machine() -> Machine {
     Machine::new(15.0, [0.0, 0.0, 20.0], 2.0)
 }
 
-fn job(arcs: Option<f64>) -> PlanetJob<'static> {
-    PlanetJob {
-        name: "sample",
-        created: "2026-11-05 10:00".into(),
-        material: [300.0, 200.0, 13.0],
-        origin: [0.0, 0.0],
+/// The post processor file, by the name people's settings keep it under.
+fn planetcnc() -> &'static PostDef {
+    crate::cam::postlib::library().iter().find(|d| d.name == "PlanetCNC (mm) (*.gcode)").expect("it comes with Burin")
+}
+
+/// What changes from one test to the next in how a file is written.
+struct Choices {
+    origin: [f64; 2],
+    job_metric: bool,
+    /// The distance arcs follow curves within, when there are arcs.
+    arcs: Option<f64>,
+}
+
+fn job(arcs: Option<f64>) -> Choices {
+    Choices { origin: [0.0, 0.0], job_metric: true, arcs }
+}
+
+/// The file for these whole toolpaths, put together the way the program does.
+fn gcode(paths: &[PostPath], choices: &Choices) -> String {
+    let home = machine().home();
+    let routes: Vec<_> = paths.iter().map(|p| route_in_file(p.moves, p.steps, home, false, false)).collect();
+    let paths: Vec<PostPath> =
+        paths.iter().zip(&routes).map(|(p, (moves, steps))| PostPath { moves, steps: steps.as_deref(), ..*p }).collect();
+    let job = PostJob {
+        origin: choices.origin,
         z_shift: 0.0,
-        scale: 1.0,
-        job_metric: true,
-        arcs,
-    }
+        scale: if choices.job_metric { 1.0 } else { 25.4 },
+        metric: true,
+        job_metric: choices.job_metric,
+        blend: None,
+        size: [300.0, 200.0, 13.0],
+        home,
+        safe_z: machine().safe_z(),
+        file_name: "sample",
+        notes: "",
+        date: "2026-11-05".into(),
+        time: "10:00".into(),
+    };
+    render(planetcnc(), &paths, &job, choices.arcs)
 }
 
 /// A tool kept in inches in a millimetre job is written with its rates in millimetres: the
@@ -258,13 +286,13 @@ fn inches_become_millimetres_and_the_origin_is_respected() {
     let inch: Vec<Move> =
         moves.iter().map(|m| Move { p: [m.p[0] / 25.4, m.p[1] / 25.4, m.p[2] / 25.4], rapid: m.rapid, join: m.join }).collect();
     let tool_in = t.in_units(false);
-    let inches = PlanetJob { scale: 25.4, job_metric: false, ..job(Some(0.0005)) };
+    let inches = Choices { job_metric: false, ..job(Some(0.0005)) };
     let a =
         replay(&gcode(&[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }], &inches));
     let b = gcode(&[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }], &inches);
     assert!(b.contains("F800.0") && b.contains("F300.0"), "{}", &b[..400]);
     assert!(a.iter().map(|p| p[0]).fold(0.0, f64::max) > 200.0, "millimetres");
-    let moved = PlanetJob { origin: [100.0, 100.0], ..job(None) };
+    let moved = Choices { origin: [100.0, 100.0], ..job(None) };
     let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &moved);
     let lowest = replay(&text).iter().map(|p| p[0]).fold(f64::MAX, f64::min);
     assert!(lowest < 0.0, "X now counts from the origin: {lowest}");
@@ -272,7 +300,22 @@ fn inches_become_millimetres_and_the_origin_is_respected() {
 
 #[test]
 fn numbers_never_read_minus_zero_and_accents_become_one_byte() {
-    assert_eq!(mm(-0.0001), "0.000");
-    assert_eq!(mm(-1.5), "-1.500");
-    assert_eq!(file_bytes("poign\u{e9}es \u{20ac}"), [b'p', b'o', b'i', b'g', b'n', 0xE9, b'e', b's', b' ', b'?']);
+    let t = tool();
+    let moves = [Move { p: [0.0, 0.0, 15.0], rapid: true, join: false }, Move { p: [-0.0001, -1.5, 15.0], rapid: true, join: false }];
+    let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(None));
+    assert!(text.contains("G00 X0.000 Y-1.500 Z15.000\r\n"), "{text}");
+    let bytes = planetcnc().file_bytes("poign\u{e9}es \u{20ac}".into());
+    assert_eq!(bytes, [b'p', b'o', b'i', b'g', b'n', 0xE9, b'e', b's', b' ', b'?']);
+}
+
+#[test]
+fn a_drilled_hole_pauses_at_the_bottom_and_each_plunge_says_its_speed() {
+    let t = tool();
+    let up = |x: f64, z: f64| Move { p: [x, 5.0, z], rapid: true, join: false };
+    let down = |x: f64, z: f64| Move { p: [x, 5.0, z], rapid: false, join: false };
+    let moves = [up(0.0, 15.0), up(10.0, 2.0), down(10.0, -3.0), up(10.0, 2.0), down(10.0, -6.0), up(10.0, 2.0)];
+    let text = gcode(&[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.5, steps: None, notes: "", slow: None }], &job(None));
+    let hole =
+        "G00 X10.000 Y5.000 Z2.000\r\nG01 Z-3.000 F300.0\r\nG04 P0.50\r\nG00 Z2.000\r\nG01 Z-6.000 F300.0\r\nG04 P0.50\r\nG00 Z2.000\r\n";
+    assert!(text.contains(hole), "{text}");
 }

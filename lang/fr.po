@@ -2658,9 +2658,6 @@ msgstr "Aucun parcours"
 msgid "Laid out like files this machine already runs."
 msgstr "Mis en page comme les fichiers que cette machine utilise déjà."
 
-msgid "Laid out like your own PlanetCNC file, in millimetres."
-msgstr "Mis en page comme votre propre fichier PlanetCNC, en millimètres."
-
 msgid "Post processor"
 msgstr "Post-processeur"
 

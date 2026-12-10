@@ -17,14 +17,13 @@ mod slow_moves;
 pub const SPIN_UP_SECONDS: f64 = 3.0;
 
 /// The machine file formats on offer: name, file extension, and whether it is in millimetres.
-pub const POSTS: [(&str, &str, bool); 7] = [
+pub const POSTS: [(&str, &str, bool); 6] = [
     ("Generic G-code (inch) (*.nc)", "nc", false),
     ("Generic G-code (mm) (*.nc)", "nc", true),
     ("GRBL (mm) (*.gcode)", "gcode", true),
     ("GRBL (inch) (*.gcode)", "gcode", false),
     ("Mach3 (inch) (*.tap)", "tap", false),
     ("Mach3 (mm) (*.tap)", "tap", true),
-    (crate::cam::planetcnc::NAME, "gcode", true),
 ];
 
 /// Whether the built-in output with this index is plain G-code that LinuxCNC reads: GRBL and

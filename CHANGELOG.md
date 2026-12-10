@@ -31,8 +31,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - An adaptive pocket no longer cuts a little into the corners of islands and of its own outline,
   and its helix down into a slot hardly wider than the tool no longer cuts into the wall.
 - Burin's own G-code goes to the home position before it changes tools, and waits three seconds
-  after each spindle start before it moves. Post processor files and the PlanetCNC file keep
-  their own tool changes.
+  after each spindle start before it moves. Post processor files keep their own tool changes.
 - A PlanetCNC file takes its fast moves round the no-go zones, as the other machines' files do. It
   went straight over them while the 3D view and the time showed it going round.
 - No toolpath is made while the clearance height is in the material or the home position is
@@ -112,6 +111,10 @@ included.
 - In French, words that were the wrong ones where they stood are put right ("Foret" for a drill in the list of
   tools, not "Perçage"), with the mistakes of the help pages.
 - The page Burin opens in on the web speaks the browser's language from the start.
+
+**Machine files.**
+- PlanetCNC is a post processor file like the other machines: it can be saved as a copy to adapt
+  it. The files it writes are the same.
 
 ## 0.16.0 (2026-12-10)
 

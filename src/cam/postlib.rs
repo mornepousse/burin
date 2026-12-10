@@ -7,6 +7,7 @@ use std::sync::OnceLock;
 
 /// The files, in the order they're listed.
 const FILES: &[(&str, &str)] = &[
+    ("planetcnc.pp", include_str!("../../assets/posts/planetcnc.pp")),
     ("linuxcnc.pp", include_str!("../../assets/posts/linuxcnc.pp")),
     ("mach4.pp", include_str!("../../assets/posts/mach4.pp")),
     ("uccnc.pp", include_str!("../../assets/posts/uccnc.pp")),
