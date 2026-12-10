@@ -1,0 +1,106 @@
+//! The guide lines on the drawing: drawing them, finding one under the pointer, and dragging it.
+
+use super::SnapKind;
+use crate::ui::app::*;
+use crate::ui::drawing::types::Drag;
+use egui::{pos2, Color32, Painter, Rect, Stroke};
+
+impl App {
+    /// Draws the guide lines across the view.
+    pub(in crate::ui::drawing) fn paint_guides(&self, painter: &Painter, rect: Rect) {
+        if !self.shown.guides {
+            return;
+        }
+        let stroke = Stroke::new(1.0, Color32::from_rgb(20, 170, 190));
+        let locked = Stroke::new(1.0, Color32::from_rgb(120, 140, 150));
+        for g in &self.doc.guides {
+            let stroke = if g.locked || self.view2d.guides_locked { locked } else { stroke };
+            // In the 3D view, as far as well past the sheet.
+            if self.view2d.lens.is_some() {
+                let (o, d) = (g.point(), g.dir());
+                let reach = (self.doc.job.width + self.doc.job.height) * 0.6;
+                let mid = [self.doc.job.width / 2.0 - o[0], self.doc.job.height / 2.0 - o[1]];
+                let along = mid[0] * d[0] + mid[1] * d[1];
+                let end = |s: f64| self.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
+                painter.extend(crate::ui::drawing::canvas::dashed_within(
+                    &[end(-reach), end(reach)],
+                    stroke,
+                    8.0,
+                    4.0,
+                    painter.clip_rect(),
+                ));
+                continue;
+            }
+            if !g.is_straight() {
+                if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
+                    painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
+                    // The point it turns about.
+                    painter.circle_stroke(self.to_screen(g.point()), 3.0, stroke);
+                }
+                continue;
+            }
+            let ends = if g.vertical {
+                // On a pixel's centre, so the thin line keeps its colour.
+                let x = self.to_screen([g.at, 0.0]).x.round() + 0.5;
+                [pos2(x, rect.top()), pos2(x, rect.bottom())]
+            } else {
+                let y = self.to_screen([0.0, g.at]).y.round() + 0.5;
+                [pos2(rect.left(), y), pos2(rect.right(), y)]
+            };
+            painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
+        }
+    }
+
+    /// The guide close to a screen position that can be dragged (not locked).
+    pub(crate) fn guide_at(&self, p: egui::Pos2) -> Option<usize> {
+        if self.view2d.guides_locked {
+            return None;
+        }
+        self.any_guide_at(p).filter(|i| !self.doc.guides[*i].locked)
+    }
+
+    /// The guide close to a screen position, locked or not.
+    pub(in crate::ui::drawing) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
+        if !self.shown.guides {
+            return None;
+        }
+        self.doc.guides.iter().position(|g| {
+            if !g.is_straight() || self.view2d.lens.is_some() {
+                (g.distance(self.to_world(p)) * self.view2d.scale as f64) < 5.0
+            } else if g.vertical {
+                (self.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0
+            } else {
+                (self.to_screen([0.0, g.at]).y - p.y).abs() < 5.0
+            }
+        })
+    }
+
+    /// Follows a guide being dragged; dropped outside the view, it goes away.
+    pub(crate) fn drag_guide(&mut self, index: usize, p: Option<egui::Pos2>, down: bool, view: Rect) {
+        let Some(p) = p else { return };
+        let world = self.to_world(p);
+        let (step, zero) = (self.grid_steps().0, self.doc.job.origin());
+        let snap = self.view2d.snap;
+        // It catches on the points of the shapes and of the sheet (corners, middles, centres,
+        // crossings) as it goes over them; otherwise on the grid when that is on.
+        let hit =
+            self.smart_snap(world).filter(|h| matches!(h.kind, SnapKind::Point | SnapKind::Center | SnapKind::Middle | SnapKind::Crossing));
+        self.view2d.snap_hit.set(hit);
+        if let Some(g) = self.doc.guides.get_mut(index) {
+            if let Some(h) = hit {
+                g.through(h.at);
+            } else if !g.is_straight() {
+                g.through(world);
+            } else {
+                let (raw, from) = if g.vertical { (world[0], zero[0]) } else { (world[1], zero[1]) };
+                g.at = if snap { from + ((raw - from) / step).round() * step } else { raw };
+            }
+        }
+        if !down {
+            self.view2d.drag = Drag::None;
+            if !view.contains(p) && index < self.doc.guides.len() {
+                self.doc.guides.remove(index);
+            }
+        }
+    }
+}
