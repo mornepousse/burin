@@ -2,6 +2,13 @@
 
 use super::*;
 
+/// The steepest ramp that makes sense, in degrees from level.
+const MOST_RAMP_ANGLE: f64 = 89.0;
+/// The ramp angle taken when the one given makes no sense, in degrees from level.
+const FALLBACK_RAMP_ANGLE: f64 = 45.0;
+/// A leg more of zig-zag only if what's left is over this share of one there and back.
+const ZIG_LEFT_OVER: f64 = 0.1;
+
 /// How long a ramp is for one pass going from `from` down to `z`.
 pub(super) fn ramp_distance(op: &Op, from: f64, z: f64) -> f64 {
     match op.ramp_kind {

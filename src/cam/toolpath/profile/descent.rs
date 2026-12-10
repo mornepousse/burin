@@ -2,6 +2,12 @@
 
 use super::*;
 
+/// How much of a lead a zig-zag on it goes along before it comes back.
+const ZIG_ON_LEAD: f64 = 0.95;
+
+/// Shapes shorter than this many millimetres aren't ramped, nor passes under 1% of it.
+const SHORTEST_RAMP: f64 = 1.0;
+
 /// How one pass comes down from the depth before it to its own.
 pub(super) struct Descent {
     previous: f64,
