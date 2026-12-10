@@ -194,7 +194,7 @@ impl App {
         self.checkpoint();
         // The rules between the shapes copied go with each copy; a dimension typed with a sum takes
         // the copy's value (and keeps it: the copy no longer follows the variable).
-        let rules: Vec<crate::ui::constraints::Constraint> =
+        let rules: Vec<crate::ui::drawing::constraints::Constraint> =
             self.doc.constraints.iter().filter(|c| c.items.iter().all(|e| chosen.iter().any(|v| v.id == e.vector_id()))).cloned().collect();
         let per_copy = chosen.len();
         let mut copies: Vec<Vector> = made;

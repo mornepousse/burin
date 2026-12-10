@@ -387,11 +387,11 @@ impl App {
             let across = g.kind == 2 || g.direction[1].abs() < crate::geom::SAME;
             let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
             if vertical {
-                doc.guides.push(crate::ui::snap::Guide::straight(true, at[0]));
+                doc.guides.push(crate::ui::drawing::snap::Guide::straight(true, at[0]));
             } else if across {
-                doc.guides.push(crate::ui::snap::Guide::straight(false, at[1]));
+                doc.guides.push(crate::ui::drawing::snap::Guide::straight(false, at[1]));
             } else if g.direction[0].is_finite() && g.direction[1].is_finite() {
-                let mut guide = crate::ui::snap::Guide::straight(false, at[1]);
+                let mut guide = crate::ui::drawing::snap::Guide::straight(false, at[1]);
                 guide.pivot = at[0];
                 guide.set_angle(g.direction[1].atan2(g.direction[0]).to_degrees());
                 doc.guides.push(guide);

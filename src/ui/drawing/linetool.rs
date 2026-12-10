@@ -139,7 +139,7 @@ impl App {
             return false;
         }
         let typed = std::mem::take(&mut self.typed);
-        match crate::ui::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(&v)) {
+        match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(&v)) {
             Some(p) => self.add_line_point(p),
             None => self.status = tf!("Can't read {} as: {}.", typed, self.line_tool.mode.name()),
         }

@@ -1,0 +1,35 @@
+//! The drawing: the 2D view, its mouse tools, and the forms that make, change and lay out shapes.
+
+pub mod bitmap;
+pub mod bulk;
+pub mod canvas;
+pub mod constraints;
+pub mod cornerhandle;
+pub mod curvefit;
+pub mod curvetextform;
+pub mod dimhandle;
+pub mod distort;
+pub mod draw_forms;
+pub mod drawing_tab;
+pub mod edit;
+pub mod filletmarks;
+pub mod fontpick;
+pub mod guides;
+pub mod inspector;
+pub mod layerlist;
+pub mod linetool;
+pub mod measure;
+pub mod nesting;
+pub mod nodes;
+pub mod pencil;
+pub mod pictures;
+pub mod plates;
+pub mod selection_edit;
+pub mod snap;
+pub mod spellcheck;
+pub mod turnedbox;
+pub mod varcopy;
+pub mod wavetexture;
+pub mod xform_bulk;
+pub mod xform_copies;
+pub mod xform_forms;

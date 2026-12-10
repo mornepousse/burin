@@ -581,7 +581,7 @@ impl App {
     pub(crate) fn leave_nodes(&mut self) {
         self.tool = Tool2::Select;
         self.picked_nodes.clear();
-        self.view2d.drag = crate::ui::canvas::Drag::None;
+        self.view2d.drag = crate::ui::drawing::canvas::Drag::None;
     }
 }
 

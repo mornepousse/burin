@@ -58,9 +58,9 @@ fn edge_near(app: &App, w: P, reach: f64) -> Option<Inspected> {
 pub struct MeasureState {
     pub line: Option<(P, P)>,
     /// What the measure tool measures, where the pointer is, and the shape clicked (`measure.rs`).
-    pub mode: crate::ui::measure::MeasureMode,
+    pub mode: crate::ui::drawing::measure::MeasureMode,
     pub cursor: Option<P>,
-    pub inspected: Option<crate::ui::measure::Inspected>,
+    pub inspected: Option<crate::ui::drawing::measure::Inspected>,
     /// The first point is placed and the second not yet: the line follows the pointer.
     pub pending: bool,
     /// Where the first point's click was on the screen, to tell a drag from a click.

@@ -2,7 +2,7 @@
 
 use crate::geom::P;
 use crate::ui::app::{App, LeftForm, Prim, Tool2, Units};
-use crate::ui::canvas::Drag;
+use crate::ui::drawing::canvas::Drag;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Stroke};
 

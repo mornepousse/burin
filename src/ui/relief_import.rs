@@ -4,7 +4,7 @@ use crate::geom::{rect, Path as Outline};
 use crate::import::mesh::{self, ModelFile, Triangle, Up};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::ui::app::*;
-use crate::ui::bitmap::Image;
+use crate::ui::drawing::bitmap::Image;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use crate::ui::{bold, card, labelled, labelled_from, pictured_pills, title_card, worded_button, Pic};

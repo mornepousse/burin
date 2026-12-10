@@ -2,7 +2,7 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::*;
-use crate::ui::canvas::Drag;
+use crate::ui::drawing::canvas::Drag;
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
 use serde::{Deserialize, Serialize};
 
@@ -437,7 +437,7 @@ impl App {
                 | Drag::Sketch { .. }
         );
         // The measure tool shows it as soon as the pointer moves, so the first point's catch is seen.
-        let measuring = self.tool == crate::ui::app::Tool2::Measure && self.measure.mode != crate::ui::measure::MeasureMode::Shape;
+        let measuring = self.tool == crate::ui::app::Tool2::Measure && self.measure.mode != crate::ui::drawing::measure::MeasureMode::Shape;
         if !(drawing || dragging || measuring) {
             return;
         }
@@ -447,7 +447,7 @@ impl App {
         let stroke = Stroke::new(1.6, colour);
         let at = self.to_screen(hit.at);
         for from in hit.along.iter().flatten() {
-            painter.extend(crate::ui::canvas::dashed_within(
+            painter.extend(crate::ui::drawing::canvas::dashed_within(
                 &[self.to_screen(*from), at],
                 Stroke::new(1.0, colour),
                 4.0,
@@ -500,12 +500,18 @@ impl App {
                 let mid = [self.doc.job.width / 2.0 - o[0], self.doc.job.height / 2.0 - o[1]];
                 let along = mid[0] * d[0] + mid[1] * d[1];
                 let end = |s: f64| self.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
-                painter.extend(crate::ui::canvas::dashed_within(&[end(-reach), end(reach)], stroke, 8.0, 4.0, painter.clip_rect()));
+                painter.extend(crate::ui::drawing::canvas::dashed_within(
+                    &[end(-reach), end(reach)],
+                    stroke,
+                    8.0,
+                    4.0,
+                    painter.clip_rect(),
+                ));
                 continue;
             }
             if !g.is_straight() {
                 if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
-                    painter.extend(crate::ui::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
+                    painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
                     // The point it turns about.
                     painter.circle_stroke(self.to_screen(g.point()), 3.0, stroke);
                 }
@@ -519,7 +525,7 @@ impl App {
                 let y = self.to_screen([0.0, g.at]).y.round() + 0.5;
                 [pos2(rect.left(), y), pos2(rect.right(), y)]
             };
-            painter.extend(crate::ui::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
+            painter.extend(crate::ui::drawing::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
         }
     }
 

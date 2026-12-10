@@ -13,9 +13,9 @@ pub use crate::ui::toolpath_ops::*;
 // Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
 // every path that once worked still does.
 #[allow(unused_imports)]
-pub(crate) use crate::ui::project_io::*;
+pub use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
-pub use crate::ui::selection_edit::*;
+pub(crate) use crate::ui::project_io::*;
 
 pub struct App {
     pub doc: Doc,
@@ -55,7 +55,7 @@ pub struct App {
     pub last_draw: Option<DrawKind>,
     pub tool: Tool2,
     /// The line tool: what is typed at the pointer, and the points pulled into bends.
-    pub line_tool: crate::ui::linetool::LineTool,
+    pub line_tool: crate::ui::drawing::linetool::LineTool,
     pub selected: Vec<u64>,
     pub clipboard: Vec<Vector>,
     /// Text for the computer's clipboard, put there at the end of the frame (`ui.rs`): the copied
@@ -75,16 +75,16 @@ pub struct App {
     /// How machine files are written.
     pub output: OutputState,
     /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
-    pub view2d: crate::ui::canvas::View2dState,
+    pub view2d: crate::ui::drawing::canvas::View2dState,
     /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
     pub shown: crate::ui::viewprefs::ShownState,
-    pub issues: Vec<crate::ui::edit::Issue>,
+    pub issues: Vec<crate::ui::drawing::edit::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
     /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
-    pub rules: crate::ui::constraints::RulesState,
+    pub rules: crate::ui::drawing::constraints::RulesState,
     /// The toolpaths being worked out, while the progress bar is up.
     pub recalc: Option<crate::ui::recalc::Running>,
     /// Files chosen in the web version waiting to be opened, and whether the note saying so has
@@ -115,15 +115,15 @@ pub struct App {
     /// Moving a shape of a piece leaves the rest of the piece where it is.
     pub adjust_piece: bool,
     /// The dimension being typed, and the one the right-click menu is about.
-    pub dim: crate::ui::constraints::DimEdit,
+    pub dim: crate::ui::drawing::constraints::DimEdit,
     /// The Copy with Variables window, while open.
-    pub var_copy: Option<crate::ui::varcopy::VarCopyForm>,
+    pub var_copy: Option<crate::ui::drawing::varcopy::VarCopyForm>,
     /// The ends the last trim made: which shape, where, and what cut them.
-    pub trim_ends: Vec<(u64, P, crate::ui::constraints::Elem)>,
-    pub trim_stroke: Option<crate::ui::canvas::TrimStroke>,
+    pub trim_ends: Vec<(u64, P, crate::ui::drawing::constraints::Elem)>,
+    pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
     /// The pictures placed on the job: their pixels, and the one being traced.
-    pub pictures: crate::ui::bitmap::PicturesState,
-    pub envelope: Option<crate::ui::distort::Envelope>,
+    pub pictures: crate::ui::drawing::bitmap::PicturesState,
+    pub envelope: Option<crate::ui::drawing::distort::Envelope>,
     pub about_open: bool,
     pub time_open: bool,
     /// The no-go zones' window.
@@ -137,7 +137,7 @@ pub struct App {
 
     // 2D view
     /// The measure tool: what it measures and what it has been given.
-    pub measure: crate::ui::measure::MeasureState,
+    pub measure: crate::ui::drawing::measure::MeasureState,
     /// Radius or Diameter, as last chosen in a circle's form: kept from one circle to the next
     /// (the person's report).
     pub circle_use_dia: bool,
@@ -197,13 +197,13 @@ pub struct App {
     /// The look over the toolpaths before cutting.
     pub checks: crate::ui::checks::ChecksState,
     /// The Fit Curves window.
-    pub curve_fit: crate::ui::curvefit::CurveFitState,
+    pub curve_fit: crate::ui::drawing::curvefit::CurveFitState,
     /// The Plates from Data window, when open.
-    pub plates: Option<crate::ui::plates::PlatesForm>,
+    pub plates: Option<crate::ui::drawing::plates::PlatesForm>,
     /// The pencil: the line being drawn and how it is kept.
-    pub pencil: crate::ui::pencil::PencilState,
+    pub pencil: crate::ui::drawing::pencil::PencilState,
     /// The spelling of the text being set.
-    pub spelling: crate::ui::spellcheck::Spelling,
+    pub spelling: crate::ui::drawing::spellcheck::Spelling,
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop.

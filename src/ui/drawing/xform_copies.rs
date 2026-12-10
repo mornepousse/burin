@@ -156,7 +156,7 @@ impl App {
 
     /// Which sheet nesting fills.
     fn nest_where(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        use crate::ui::nesting::OnSheet;
+        use crate::ui::drawing::nesting::OnSheet;
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
@@ -293,7 +293,7 @@ impl App {
             }
             // None of these goes below 0.
             for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
-                *v = crate::ui::nesting::nest_value(*v);
+                *v = crate::ui::drawing::nesting::nest_value(*v);
             }
         });
     }

@@ -3,7 +3,7 @@
 use crate::cam::toolpath;
 use crate::geom::{self, as_circle, is_rectangle, Path};
 use crate::ui::app::*;
-use crate::ui::edit::anchor_point;
+use crate::ui::drawing::edit::anchor_point;
 
 /// What a shape is, judged from its geometry so imported or scaled shapes count too.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -196,7 +196,7 @@ impl App {
     /// once the change is over, and says so.
     pub fn note_changed_shapes(&mut self) {
         self.doc.tidy_pieces();
-        let dragging = !matches!(self.view2d.drag, crate::ui::canvas::Drag::None);
+        let dragging = !matches!(self.view2d.drag, crate::ui::drawing::canvas::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {
             return;
         }

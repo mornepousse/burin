@@ -500,7 +500,7 @@ fn the_move_form_moves_the_zero_and_the_gcode_counts_from_it() {
         LeftForm::Xform(f) => f.anchor,
         _ => panic!(),
     };
-    assert_eq!(h.state().doc.job.origin(), crate::ui::edit::anchor_point(lo, hi, anchor));
+    assert_eq!(h.state().doc.job.origin(), crate::ui::drawing::edit::anchor_point(lo, hi, anchor));
     assert!(!h.state().undo.is_empty());
     click(&mut h, "Back to Corner");
     assert_eq!(h.state().doc.job.origin(), [0.0, 0.0]);

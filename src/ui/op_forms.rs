@@ -34,7 +34,7 @@ impl App {
     /// many are picked; one button takes the look-alikes of those picked; and the groups of
     /// shapes alike on the sheet, each a line to pick (Shift or Ctrl adds or takes it away).
     fn op_shapes(&mut self, ui: &mut Ui, unit: &str) {
-        use crate::ui::bulk::Class;
+        use crate::ui::drawing::bulk::Class;
         let open_id = egui::Id::unique("op_shape_groups_open");
         let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
         card(ui, |ui| {
@@ -755,7 +755,7 @@ impl App {
                 self.doc.job.set_origin(at);
             }
             ui.horizontal(|ui| {
-                let spot = self.selected_bbox().map(|(lo, hi)| crate::ui::edit::anchor_point(lo, hi, anchor));
+                let spot = self.selected_bbox().map(|(lo, hi)| crate::ui::drawing::edit::anchor_point(lo, hi, anchor));
                 if ui
                     .add_enabled(spot.is_some(), egui::Button::new(crate::i18n::tr("Zero to Anchor")))
                     .on_hover_text(crate::i18n::tr("Puts the zero on the selection's anchor point"))

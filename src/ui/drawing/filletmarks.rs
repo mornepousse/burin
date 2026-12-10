@@ -5,7 +5,7 @@
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::edit::FilletKind;
+use crate::ui::drawing::edit::FilletKind;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

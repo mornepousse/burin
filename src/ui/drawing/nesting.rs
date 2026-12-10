@@ -3,7 +3,7 @@
 use crate::cam::nest::{self, sort_tallest_first, turned, BoxPart, Settings, Shape, ShapeLaid, Sheet, INCH_PER_MM, RESOLUTION_MM};
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
-use crate::ui::edit::Block;
+use crate::ui::drawing::edit::Block;
 
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -646,7 +646,7 @@ impl App {
             let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
             line.push(line[0]);
             let stroke = egui::Stroke::new(2.5, crate::ui::theme::MUTED());
-            painter.extend(crate::ui::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
+            painter.extend(crate::ui::drawing::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
         }
     }
 }

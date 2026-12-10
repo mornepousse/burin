@@ -4,8 +4,8 @@
 
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::drawing::turnedbox::TurnedBox;
 use crate::ui::theme;
-use crate::ui::turnedbox::TurnedBox;
 use egui::{pos2, RichText};
 
 /// The card's width, in points.

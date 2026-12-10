@@ -102,7 +102,7 @@ fn clip(pts: &[P], loops: &[&Path]) -> Vec<Path> {
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);
         // Where this step crosses the loops, in order.
-        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::ui::edit::segment_cross(a, b, *c, *d)).collect();
+        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::ui::drawing::edit::segment_cross(a, b, *c, *d)).collect();
         cuts.sort_by(|x, y| x.total_cmp(y));
         let mut bounds = vec![0.0];
         bounds.extend(cuts);

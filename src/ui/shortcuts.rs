@@ -173,7 +173,9 @@ impl App {
     fn dragging_a_value(&self) -> bool {
         matches!(
             self.view2d.drag,
-            crate::ui::canvas::Drag::Move { .. } | crate::ui::canvas::Drag::Rotate { .. } | crate::ui::canvas::Drag::Scale { .. }
+            crate::ui::drawing::canvas::Drag::Move { .. }
+                | crate::ui::drawing::canvas::Drag::Rotate { .. }
+                | crate::ui::drawing::canvas::Drag::Scale { .. }
         )
     }
 
@@ -213,7 +215,9 @@ impl App {
 
     /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
     fn mirror_and_turn_keys(&mut self, k: &KeyPress) {
-        if self.tool != Tool2::Select || !matches!(self.left, LeftForm::None) || !matches!(self.view2d.drag, crate::ui::canvas::Drag::None)
+        if self.tool != Tool2::Select
+            || !matches!(self.left, LeftForm::None)
+            || !matches!(self.view2d.drag, crate::ui::drawing::canvas::Drag::None)
         {
             return;
         }
@@ -364,7 +368,7 @@ impl App {
     fn repeat_draw_key(&mut self, k: &KeyPress) {
         if self.drawing_here()
             && matches!(self.left, LeftForm::None)
-            && matches!(self.view2d.drag, crate::ui::canvas::Drag::None)
+            && matches!(self.view2d.drag, crate::ui::drawing::canvas::Drag::None)
             && k.pressed(egui::Key::Space)
         {
             if let Some(kind) = self.last_draw {

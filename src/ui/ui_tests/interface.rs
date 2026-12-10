@@ -699,7 +699,7 @@ fn rules_menu_and_the_rotation_centre_on_the_card() {
     h.run();
     // The rules, in one menu.
     click(&mut h, "Rules");
-    click(&mut h, crate::ui::constraints::Kind::Parallel.name());
+    click(&mut h, crate::ui::drawing::constraints::Kind::Parallel.name());
     assert!(matches!(&h.state().left, LeftForm::Xform(f) if f.kind == crate::ui::app::Xform::Constraints));
     h.key_press(egui::Key::Escape);
     h.run();

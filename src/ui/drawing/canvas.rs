@@ -2,8 +2,8 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, DrawKind, LeftForm, Prim, Tool2, Xform};
+use crate::ui::drawing::turnedbox::{spun, TurnedBox};
 use crate::ui::theme;
-use crate::ui::turnedbox::{spun, TurnedBox};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
 pub const MAGENTA: Color32 = crate::ui::theme::PICK;
@@ -71,7 +71,7 @@ pub enum Drag {
         changed: bool,
     },
     /// A handle of a dimension.
-    Dimension(Box<crate::ui::dimhandle::Pull>),
+    Dimension(Box<crate::ui::drawing::dimhandle::Pull>),
     /// A text slid along its curve.
     CurveText(u64),
     Measure {
@@ -85,14 +85,14 @@ pub enum Drag {
     Envelope(usize),
     Guide(usize),
     Sketch {
-        elem: crate::ui::constraints::Elem,
+        elem: crate::ui::drawing::constraints::Elem,
         last: P,
     },
     /// A tab of the toolpath form being slid along its shape.
     Tab(usize),
     /// A stretch of line dragged whole with the node tool, from `start`; `from` is the shape as it was.
     Stretch {
-        stretch: crate::ui::nodes::Stretch,
+        stretch: crate::ui::drawing::nodes::Stretch,
         start: P,
         from: Box<(Prim, Vec<Path>)>,
     },
@@ -181,7 +181,7 @@ pub struct View2dState {
     pub snap_shapes: bool,
     /// Alt is held: nothing catches for now.
     pub snap_held_off: bool,
-    pub snap_hit: std::cell::Cell<Option<crate::ui::snap::SnapHit>>,
+    pub snap_hit: std::cell::Cell<Option<crate::ui::drawing::snap::SnapHit>>,
     pub scale: f32,
     pub origin: egui::Pos2,
     pub auto_fit: bool,
@@ -190,7 +190,7 @@ pub struct View2dState {
     /// The grid's spacing in job units, as a project file can set it; 0 follows the zoom.
     pub grid_spacing: f64,
     pub grid: bool,
-    pub drag: crate::ui::canvas::Drag,
+    pub drag: crate::ui::drawing::canvas::Drag,
     pub cursor: Option<P>,
     pub guides_locked: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
@@ -212,7 +212,7 @@ impl Default for View2dState {
             snap: false,
             grid_spacing: 0.0,
             grid: false,
-            drag: crate::ui::canvas::Drag::None,
+            drag: crate::ui::drawing::canvas::Drag::None,
             cursor: None,
             guides_locked: false,
             lens: None,
@@ -289,14 +289,14 @@ impl App {
             crate::i18n::tr("Middle of a side"),
         ];
         // A point, centre or crossing caught beats a line followed or a line-up.
-        let rank = |k: crate::ui::snap::SnapKind| match k {
-            crate::ui::snap::SnapKind::Point
-            | crate::ui::snap::SnapKind::Center
-            | crate::ui::snap::SnapKind::Middle
-            | crate::ui::snap::SnapKind::Crossing => 0,
+        let rank = |k: crate::ui::drawing::snap::SnapKind| match k {
+            crate::ui::drawing::snap::SnapKind::Point
+            | crate::ui::drawing::snap::SnapKind::Center
+            | crate::ui::drawing::snap::SnapKind::Middle
+            | crate::ui::drawing::snap::SnapKind::Crossing => 0,
             _ => 1,
         };
-        let mut best: Option<(usize, f64, P, crate::ui::snap::SnapHit, &str)> = None;
+        let mut best: Option<(usize, f64, P, crate::ui::drawing::snap::SnapHit, &str)> = None;
         // A little wider than the pointer's own reach: the shape's points are what's aimed with.
         for (p, name) in points.iter().zip(names) {
             let moved = [p[0] + wanted[0], p[1] + wanted[1]];
@@ -666,7 +666,7 @@ impl App {
             if ruler.drag_started() {
                 self.checkpoint();
                 self.shown.guides = true;
-                self.doc.guides.push(crate::ui::snap::Guide::straight(vertical, -1e6));
+                self.doc.guides.push(crate::ui::drawing::snap::Guide::straight(vertical, -1e6));
                 self.view2d.drag = Drag::Guide(self.doc.guides.len() - 1);
             }
         }
@@ -981,7 +981,7 @@ impl App {
     }
 
     fn handle_rules(&mut self, response: &egui::Response, now: &PointerNow, f: &crate::ui::app::XformForm, reach: f64) {
-        use crate::ui::constraints::Want;
+        use crate::ui::drawing::constraints::Want;
         let (hover, press, pointer) = (now.hover, now.press, now.pointer);
         let want = match (f.smart, f.constraint) {
             (false, Some(kind)) => kind.want(&self.rules.picks),
@@ -1088,7 +1088,7 @@ impl App {
                     [0.0, 0.0]
                 } else {
                     f.prim().and_then(|q| geom::bbox(&q.paths())).map_or([0.0, 0.0], |(lo, hi)| {
-                        let a = crate::ui::edit::anchor_point(lo, hi, f.anchor);
+                        let a = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
                         [a[0] - f.c[0], a[1] - f.c[1]]
                     })
                 };
@@ -1782,9 +1782,9 @@ impl App {
     fn paint_issues(&self, painter: &egui::Painter) {
         for issue in &self.issues {
             let colour = match issue.kind {
-                crate::ui::edit::IssueKind::ZeroLength => theme::RAPID,
-                crate::ui::edit::IssueKind::Overlap => theme::WARNING,
-                crate::ui::edit::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
+                crate::ui::drawing::edit::IssueKind::ZeroLength => theme::RAPID,
+                crate::ui::drawing::edit::IssueKind::Overlap => theme::WARNING,
+                crate::ui::drawing::edit::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
             let at = self.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
@@ -2510,7 +2510,7 @@ impl App {
                     let (x, y) = (q[0] - centre[0], q[1] - centre[1]);
                     *q = [centre[0] + x * k - y * s, centre[1] + x * s + y * k];
                 }
-                v.turn = crate::ui::turnedbox::squared(v.turned() + degrees - so_far);
+                v.turn = crate::ui::drawing::turnedbox::squared(v.turned() + degrees - so_far);
                 v.prim = Prim::Free;
             }
         }

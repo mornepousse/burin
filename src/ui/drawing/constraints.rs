@@ -6,7 +6,7 @@
 use crate::geom::as_circle;
 use crate::geom::{self, Path, P};
 use crate::ui::app::*;
-use crate::ui::canvas::Drag;
+use crate::ui::drawing::canvas::Drag;
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, FontId, Rect, Stroke};
 use serde::{Deserialize, Serialize};
@@ -1302,15 +1302,15 @@ pub struct DimEdit {
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
     pub just_made: bool,
-    pub anchor: Option<crate::ui::constraints::Elem>,
+    pub anchor: Option<crate::ui::drawing::constraints::Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }
 
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
 pub struct RulesState {
-    pub picks: Vec<crate::ui::constraints::Elem>,
-    pub hover_elem: Option<crate::ui::constraints::Elem>,
+    pub picks: Vec<crate::ui::drawing::constraints::Elem>,
+    pub hover_elem: Option<crate::ui::drawing::constraints::Elem>,
     /// The rule under the pointer, on the sheet or in the list.
     pub hover: Option<usize>,
     pub selected: Option<usize>,
@@ -3818,7 +3818,7 @@ mod tests {
         let mut a = app();
         let (plate, _) = ruled_plate(&mut a);
         // Round the far corner, away from the fixed one.
-        assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::ui::edit::FilletKind::Normal));
+        assert!(a.fillet_at([8.0, 7.0], 0.1, 0.5, crate::ui::drawing::edit::FilletKind::Normal));
         for _ in 0..3 {
             a.maintain_constraints();
         }
@@ -3993,7 +3993,7 @@ mod tests {
         }
         assert!(!a.rules.conflict, "{}", a.status);
         let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-        let (c, r) = crate::ui::constraints::arc_fit(v).expect("still an arc");
+        let (c, r) = crate::ui::drawing::constraints::arc_fit(v).expect("still an arc");
         assert!((r - 3.0).abs() < 1e-2, "{r}");
         for p in &v.paths[0].pts {
             assert!(((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() < 1e-3, "every point is on the arc: {p:?}");
@@ -4013,7 +4013,7 @@ mod tests {
         assert!(a.add_constraint(Kind::Concentric, vec![Elem::Round { v: d }, Elem::Round { v: e }]));
         a.maintain_constraints();
         let v = a.doc.vectors.iter().find(|v| v.id == d).unwrap();
-        let (c, _) = crate::ui::constraints::arc_fit(v).unwrap();
+        let (c, _) = crate::ui::drawing::constraints::arc_fit(v).unwrap();
         assert!((c[0] - circle_of(&a, e).0[0]).abs() < 1e-3);
     }
 
@@ -4021,7 +4021,7 @@ mod tests {
     fn a_fillet_keeps_its_shape_when_a_dimension_moves_its_edges() {
         let mut a = app();
         let (plate, _) = ruled_plate(&mut a);
-        assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::ui::edit::FilletKind::Normal));
+        assert!(a.fillet_at([8.0, 7.0], 0.05, 0.5, crate::ui::drawing::edit::FilletKind::Normal));
         a.maintain_constraints();
         let i = dim_on(&a, Kind::Distance, 6.0);
         assert!(a.set_dimension(i, 7.0));

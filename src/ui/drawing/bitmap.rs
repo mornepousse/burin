@@ -330,14 +330,14 @@ fn shown_pixels(img: &Image) -> ([usize; 2], Vec<u8>) {
 
 /// The pictures placed on the job: their pixels, and the one being traced.
 pub struct PicturesState {
-    pub pixels: std::collections::HashMap<String, crate::ui::bitmap::Image>,
+    pub pixels: std::collections::HashMap<String, crate::ui::drawing::bitmap::Image>,
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     pub missing: std::collections::HashSet<String>,
     /// A picture being chosen in the web version goes on the drawing.
     pub placing: bool,
     /// The picture chosen on the drawing, and what's being dragged of it.
     pub chosen: Option<usize>,
-    pub held: Option<crate::ui::pictures::Held>,
+    pub held: Option<crate::ui::drawing::pictures::Held>,
     pub active: usize,
     pub trace_preview: Arc<Vec<Path>>,
 }

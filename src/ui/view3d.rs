@@ -1665,7 +1665,7 @@ impl App {
                         continue;
                     };
                     // What can't be seen isn't drawn: moves too small to show, and those off the screen.
-                    if kind == fast && (q - p).length() < crate::ui::canvas::MOST_UNSEEN_PIXELS {
+                    if kind == fast && (q - p).length() < crate::ui::drawing::canvas::MOST_UNSEEN_PIXELS {
                         continue;
                     }
                     last = Some(q);
@@ -1673,7 +1673,7 @@ impl App {
                         flush(&mut line, fast);
                         fast = kind;
                     }
-                    if crate::ui::canvas::off_to_one_side(p, q, view) {
+                    if crate::ui::drawing::canvas::off_to_one_side(p, q, view) {
                         flush(&mut line, fast);
                         continue;
                     }

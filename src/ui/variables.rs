@@ -148,7 +148,7 @@ impl App {
             self.do_undo();
             return Err(why);
         }
-        if self.doc.constraints.iter().any(|c| c.kind != crate::ui::constraints::Kind::Keep) {
+        if self.doc.constraints.iter().any(|c| c.kind != crate::ui::drawing::constraints::Kind::Keep) {
             self.maintain_constraints();
         }
         // The shapes whose lines changed, by a sum of their own or by a rule.
@@ -338,7 +338,7 @@ impl crate::ui::app::Doc {
         if sf.values.contains_key("x") || sf.values.contains_key("y") {
             let zero = self.job.origin();
             let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { return Ok(None) };
-            let a = crate::ui::edit::anchor_point(lo, hi, sf.anchor);
+            let a = crate::ui::drawing::edit::anchor_point(lo, hi, sf.anchor);
             let off = [a[0] - f.c[0], a[1] - f.c[1]];
             let mut at = [a[0] - zero[0], a[1] - zero[1]];
             for (axis, key) in ["x", "y"].iter().enumerate() {

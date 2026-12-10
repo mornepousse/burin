@@ -3,7 +3,7 @@
 
 use crate::geom::{self, Path, P};
 use crate::ui::app::{App, LeftForm, Tool2, Vector, Xform};
-use crate::ui::canvas::Drag;
+use crate::ui::drawing::canvas::Drag;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Rect, Stroke, StrokeKind};
 use serde::{Deserialize, Serialize};

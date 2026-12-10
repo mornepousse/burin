@@ -1,7 +1,7 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
 use crate::ui::app::*;
-use crate::ui::edit::{DimKind, Edge, FilletKind};
+use crate::ui::drawing::edit::{DimKind, Edge, FilletKind};
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
 use crate::ui::theme;
@@ -96,7 +96,7 @@ impl App {
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
     pub fn prefill_bulk(&self, f: &mut XformForm) {
-        use crate::ui::bulk::{classify, Class};
+        use crate::ui::drawing::bulk::{classify, Class};
         for v in self.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
@@ -469,7 +469,7 @@ impl App {
             if before != f.absolute {
                 if f.absolute {
                     if let Some((lo, hi)) = self.selected_bbox() {
-                        let at = crate::ui::edit::anchor_point(lo, hi, f.anchor);
+                        let at = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
                         (f.dx, f.dy) = (at[0], at[1]);
                     }
                 } else {
@@ -561,7 +561,7 @@ impl App {
                 ui.vertical(|ui| anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Pivot")));
                 if f.anchor != before {
                     if let Some((lo, hi)) = self.moving_bbox() {
-                        f.pivot = crate::ui::edit::anchor_point(lo, hi, f.anchor);
+                        f.pivot = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
                     }
                 }
                 ui.vertical(|ui| {
@@ -769,7 +769,7 @@ impl App {
     fn xform_validate(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
         use crate::ui::{draw_pic, explain, Pic};
         *apply_label = None;
-        let zero = self.issues.iter().filter(|i| i.kind == crate::ui::edit::IssueKind::ZeroLength).count();
+        let zero = self.issues.iter().filter(|i| i.kind == crate::ui::drawing::edit::IssueKind::ZeroLength).count();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(
@@ -782,21 +782,21 @@ impl App {
                     crate::i18n::tr("Zero-length"),
                     crate::i18n::tr("a span with no length"),
                     theme::RAPID,
-                    crate::ui::edit::IssueKind::ZeroLength,
+                    crate::ui::drawing::edit::IssueKind::ZeroLength,
                     Pic::IssueZero,
                 ),
                 (
                     crate::i18n::tr("Overlaps"),
                     crate::i18n::tr("lines lying on each other"),
                     theme::WARNING,
-                    crate::ui::edit::IssueKind::Overlap,
+                    crate::ui::drawing::edit::IssueKind::Overlap,
                     Pic::IssueOverlap,
                 ),
                 (
                     crate::i18n::tr("Intersections"),
                     crate::i18n::tr("a shape crossing itself or another"),
                     theme::CUT,
-                    crate::ui::edit::IssueKind::Intersection,
+                    crate::ui::drawing::edit::IssueKind::Intersection,
                     Pic::IssueCross,
                 ),
             ] {

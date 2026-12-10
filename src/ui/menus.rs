@@ -4,7 +4,7 @@ use crate::cam::toolpath::OpKind;
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::edit::Edge;
+use crate::ui::drawing::edit::Edge;
 use crate::ui::keys::Action;
 use egui::Ui;
 use std::path::{Path as FilePath, PathBuf};
@@ -301,7 +301,7 @@ impl App {
         ui.set_min_width(MENU_WIDTH);
         // Two ends of lines picked with the node tool: the ways to join them come first.
         if self.ends_to_join().is_some() {
-            for (how, icon, label) in crate::ui::nodes::joints() {
+            for (how, icon, label) in crate::ui::drawing::nodes::joints() {
                 if pictured_row(ui, icon, label, String::new(), true) {
                     self.join_ends(how);
                 }
@@ -1109,7 +1109,10 @@ impl App {
         if ui.push_id(crate::ui::modeltools::SCALE_Z_COMMAND, |ui| entry(ui, "Scale Model Z Height", has_model, None)).inner {
             self.open_scale_z();
         }
-        if ui.push_id(crate::ui::distort::DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None)).inner {
+        if ui
+            .push_id(crate::ui::drawing::distort::DISTORT_COMPONENT_COMMAND, |ui| entry(ui, "Distort Selected Component", comp, None))
+            .inner
+        {
             self.start_xform(crate::ui::app::Xform::Distort);
         }
         ui.separator();

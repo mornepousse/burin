@@ -162,7 +162,7 @@ impl Job {
         self.units.word()
     }
     fn datum_point(&self) -> P {
-        crate::ui::edit::anchor_point([0.0, 0.0], [self.width, self.height], self.datum)
+        crate::ui::drawing::edit::anchor_point([0.0, 0.0], [self.width, self.height], self.datum)
     }
     /// Makes this job position the machine's X0 Y0.
     pub fn set_origin(&mut self, at: P) {
@@ -353,7 +353,7 @@ pub struct Vector {
     pub sheet: u8,
     /// When this is a dimension drawn on the sheet: what its lines don't say by themselves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dimension: Option<Box<crate::ui::dimhandle::Mark>>,
+    pub dimension: Option<Box<crate::ui::drawing::dimhandle::Mark>>,
     /// When this is a text set along a curve: which, and how.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub on_curve: Option<Box<crate::curvetext::CurveText>>,
@@ -402,7 +402,7 @@ impl Vector {
         let mut at = 0;
         let mut out = Vec::with_capacity(self.members.len());
         // How far the group was turned since it was made.
-        let since = self.turn - crate::ui::turnedbox::shared_turn(self.members.iter());
+        let since = self.turn - crate::ui::drawing::turnedbox::shared_turn(self.members.iter());
         for member in &self.members {
             let lines = &self.paths[at..at + member.line_count()];
             at += lines.len();
@@ -410,7 +410,7 @@ impl Vector {
             if member.paths != lines {
                 member.prim = member.prim.following(&member.paths, lines);
                 member.paths = lines.to_vec();
-                member.turn = crate::ui::turnedbox::squared(member.turn + since);
+                member.turn = crate::ui::drawing::turnedbox::squared(member.turn + since);
             }
             out.push(member);
         }
@@ -532,10 +532,10 @@ pub struct Doc {
     pub machine: Machine,
     pub next_id: u64,
     #[serde(default)]
-    pub constraints: Vec<crate::ui::constraints::Constraint>,
+    pub constraints: Vec<crate::ui::drawing::constraints::Constraint>,
     /// Lines across the job to draw against.
     #[serde(default)]
-    pub guides: Vec<crate::ui::snap::Guide>,
+    pub guides: Vec<crate::ui::drawing::snap::Guide>,
     /// The material being cut (a key of `rates::MATERIALS`): tools with rates of their own for it
     /// take them when chosen.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -548,7 +548,7 @@ pub struct Doc {
     pub no_go_gap: f64,
     /// Pictures placed on the job.
     #[serde(default)]
-    pub bitmaps: Vec<crate::ui::bitmap::BitmapRef>,
+    pub bitmaps: Vec<crate::ui::drawing::bitmap::BitmapRef>,
     /// New shapes are drawn as construction geometry.
     #[serde(default)]
     pub new_construction: bool,
@@ -576,7 +576,7 @@ pub struct Doc {
     /// The corners rounded with Create Fillets, as they were: a click on one later puts it back or
     /// changes its fillet.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub fillets: Vec<crate::ui::filletmarks::FilletMark>,
+    pub fillets: Vec<crate::ui::drawing::filletmarks::FilletMark>,
     /// How many of a shape nesting lays out, when more than one (set per object from the nesting
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]

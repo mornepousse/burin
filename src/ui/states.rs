@@ -158,7 +158,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                 app.view2d.cursor = Some([w * 0.2 + w * 0.08 + 0.5, h * 0.25 + 0.5]);
                 app.measure.cursor = app.view2d.cursor;
             } else {
-                app.measure.mode = measure::MeasureMode::Shape;
+                app.measure.mode = drawing::measure::MeasureMode::Shape;
                 let path = app.doc.vectors[0].paths[0].clone();
                 // The edge in the middle of the top right rounded corner.
                 let target = [
@@ -175,7 +175,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                         ))
                     })
                     .unwrap_or(0);
-                app.measure.inspected = Some(measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
+                app.measure.inspected = Some(drawing::measure::Inspected { vector: app.doc.vectors[0].id, path: 0, edge });
             }
         }
         "circle" => {
@@ -339,7 +339,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.left = LeftForm::Draw(f);
         }
         "trim_before" | "trim_after" => {
-            use constraints::{DimMode, Elem, Kind};
+            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let plate = app.doc.add_vector(
@@ -358,7 +358,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             }
         }
         "tee_before" | "tee_after" => {
-            use constraints::{DimMode, Elem, Kind};
+            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
@@ -426,8 +426,8 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                 f.color = true;
             }
             if state == "traced" {
-                let mut f = bitmap::TraceForm { color: true, ..bitmap::TraceForm::new() };
-                f.sorted = Some(bitmap::sort_colors(&demo_picture(), 4));
+                let mut f = drawing::bitmap::TraceForm { color: true, ..drawing::bitmap::TraceForm::new() };
+                f.sorted = Some(drawing::bitmap::sort_colors(&demo_picture(), 4));
                 f.ticked = vec![true, true, true, false];
                 app.apply_trace(&f);
                 app.selected.clear();
@@ -441,7 +441,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.selected = vec![word];
             app.start_xform(app::Xform::Distort);
             if state == "distorted" {
-                app.apply_envelope(distort::EnvelopeKind::BoundingBox);
+                app.apply_envelope(drawing::distort::EnvelopeKind::BoundingBox);
                 let c = app.envelope.as_ref().unwrap().corners;
                 app.move_envelope_corner(2, [c[2][0] + 0.5, c[2][1] + 2.2]);
                 app.move_envelope_corner(3, [c[3][0] - 0.5, c[3][1] + 0.6]);
@@ -457,7 +457,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.view3d = state == "grid3d";
         }
         "sketch" => {
-            use constraints::{DimMode, Elem, Kind};
+            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             app.right_open = false;
@@ -509,7 +509,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                     app.select_similar(0.01);
                 }
                 "rules" => {
-                    use constraints::{Elem, Kind};
+                    use drawing::constraints::{Elem, Kind};
                     let round = |v| Elem::Round { v };
                     app.add_constraint(Kind::Equal, vec![round(holes[0]), round(holes[1])]);
                     app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
@@ -571,7 +571,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             );
             let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
             (f.size, f.distance) = (0.35, 0.8);
-            app.add_dimension([2.0, 6.5], [6.0, 6.5], edit::DimKind::Length, &f);
+            app.add_dimension([2.0, 6.5], [6.0, 6.5], drawing::edit::DimKind::Length, &f);
         }
         // A text on an arch, slid along it, its settings open.
         "text-on-curve" => {
@@ -706,7 +706,7 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             }
         }
         "anglearc" => {
-            use constraints::{Elem, Kind};
+            use drawing::constraints::{Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
@@ -735,8 +735,8 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.left = LeftForm::None;
             let (w, h) = (app.doc.job.width, app.doc.job.height);
             app.doc.add_vector(vec![geom::Path::closed(geom::rect([w * 0.5, h * 0.5], w / 3.0, h / 3.0, 0.0))], Prim::Free);
-            app.doc.guides.push(snap::Guide::straight(false, h / 3.0));
-            let mut g = snap::Guide::straight(true, w / 3.0);
+            app.doc.guides.push(drawing::snap::Guide::straight(false, h / 3.0));
+            let mut g = drawing::snap::Guide::straight(true, w / 3.0);
             g.pivot = h / 3.0;
             g.set_angle(60.0);
             app.doc.guides.push(g);
@@ -835,7 +835,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.shown.drawing3d = true;
             app.shown.flat = true;
             app.right = RightMode::List;
-            app.doc.guides.push(snap::Guide::straight(true, 2.0));
+            app.doc.guides.push(drawing::snap::Guide::straight(true, 2.0));
             app.selected = app.doc.vectors.first().map(|v| v.id).into_iter().collect();
             app.handles_on = Some(app.selected.clone());
             app.doc.toolpaths.clear();
@@ -1178,7 +1178,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.selected_comp = Some(1);
             app.start_xform(app::Xform::Distort);
             app.selected_comp = Some(1);
-            app.apply_envelope(distort::EnvelopeKind::BoundingBox);
+            app.apply_envelope(drawing::distort::EnvelopeKind::BoundingBox);
             if let Some(c) = app.envelope.as_ref().map(|e| e.corners[2]) {
                 app.move_envelope_corner(2, [c[0] + 2.0, c[1] + 1.0]);
             }
@@ -1697,7 +1697,7 @@ fn job_scenes(app: &mut App, state: &str) -> bool {
             app.open_plates();
             if let Some(f) = &mut app.plates {
                 f.data = "Name;Room\nAnna;12\nBob;7\n".into();
-                f.separator = plates::Separator::Semicolon;
+                f.separator = drawing::plates::Separator::Semicolon;
                 f.titles = true;
             }
         }
@@ -2153,7 +2153,7 @@ fn dialog_scenes(app: &mut App, state: &str) -> bool {
 }
 
 /// A small made-up picture for checking the trace screen.
-fn demo_picture() -> bitmap::Image {
+fn demo_picture() -> drawing::bitmap::Image {
     let (w, h) = (400usize, 300usize);
     let mut rgba = Vec::with_capacity(w * h * 4);
     for y in 0..h {
@@ -2172,5 +2172,5 @@ fn demo_picture() -> bitmap::Image {
             rgba.extend_from_slice(&[c[0], c[1], c[2], 255]);
         }
     }
-    bitmap::Image { w, h, rgba: std::sync::Arc::new(rgba) }
+    drawing::bitmap::Image { w, h, rgba: std::sync::Arc::new(rgba) }
 }

@@ -3,7 +3,7 @@
 
 use crate::i18n::tr;
 use crate::ui::app::{App, Job, MATERIALS};
-use crate::ui::bitmap::{own_bytes, Image};
+use crate::ui::drawing::bitmap::{own_bytes, Image};
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

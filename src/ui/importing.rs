@@ -91,7 +91,7 @@ impl App {
             }
             // Unless it was asked for on the drawing, a picture becomes a relief.
             e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => {
-                match crate::ui::bitmap::Image::load(&path) {
+                match crate::ui::drawing::bitmap::Image::load(&path) {
                     Ok(img) => {
                         self.open_relief_picture(crate::ui::relief_import::short_name(&path), &img);
                         Ok(())

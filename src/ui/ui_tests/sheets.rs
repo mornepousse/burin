@@ -219,8 +219,8 @@ fn nesting_may_turn_parts() {
 /// A negative border, clearance or tool size counts as 0 when nesting.
 #[test]
 fn nesting_settings_below_zero_count_as_zero() {
-    assert_eq!(crate::ui::nesting::nest_value(-2.0), 0.0);
-    assert_eq!(crate::ui::nesting::nest_value(0.3), 0.3);
+    assert_eq!(crate::ui::drawing::nesting::nest_value(-2.0), 0.0);
+    assert_eq!(crate::ui::drawing::nesting::nest_value(0.3), 0.3);
     let mut h = harness();
     h.state_mut().new_file();
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
@@ -504,7 +504,7 @@ fn plates_from_data_lay_out_the_design_and_fill_its_texts() {
     f.data = "Anna\nBob\nChloé\n".into();
     f.margins = [10.0; 4];
     f.gaps = [5.0, 5.0];
-    f.texts[0].2 = crate::ui::plates::Fill::Column(0);
+    f.texts[0].2 = crate::ui::drawing::plates::Fill::Column(0);
     a.make_plates(&f);
     h.run();
     let a = h.state();
@@ -685,7 +685,7 @@ fn changing_a_variable_redraws_what_uses_it() {
     });
     // A line with a dimension typed as {len}*2.
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
-    use crate::ui::constraints::{DimMode, Elem};
+    use crate::ui::drawing::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{len}*2".into();
@@ -732,7 +732,7 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     let round = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.run();
     // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
-    use crate::ui::constraints::{DimMode, Elem};
+    use crate::ui::drawing::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{d}".into();
@@ -910,7 +910,7 @@ fn nesting_fills_the_room_left_with_copies() {
 
 #[test]
 fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
-    use crate::ui::nesting::OnSheet;
+    use crate::ui::drawing::nesting::OnSheet;
     for by_shape in [false, true] {
         let (mut h, ids) = squares_to_nest(&[3.0, 3.0, 3.0]);
         h.state_mut().add_sheet();
@@ -926,7 +926,7 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         assert_eq!(h.state().selected.len(), 3);
         // On a new sheet.
         let f = crate::ui::app::XformForm {
-            nest: crate::ui::nesting::Where { sheet: OnSheet::New, ..Default::default() },
+            nest: crate::ui::drawing::nesting::Where { sheet: OnSheet::New, ..Default::default() },
             ..nest_form_like(&h)
         };
         h.state_mut().left = LeftForm::Xform(f);

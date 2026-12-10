@@ -144,7 +144,7 @@ impl App {
 
     fn sketch_section(&mut self, ui: &mut Ui, some: bool) {
         if self.section_open(ui, crate::i18n::tr("Sketch")) {
-            use crate::ui::constraints::{relation_icon, RELATIONS};
+            use crate::ui::drawing::constraints::{relation_icon, RELATIONS};
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
                     self.start_sketch_tool(None, true);
@@ -152,7 +152,7 @@ impl App {
                 // Every rule in one menu, each with its picture and its name.
                 let rules = icon_button(ui, Icon::RCoincident, crate::i18n::tr("Rules"), true, false);
                 egui::Popup::menu(&rules).width(230.0).show(|ui| {
-                    for kind in RELATIONS.into_iter().chain([crate::ui::constraints::Kind::Angle]) {
+                    for kind in RELATIONS.into_iter().chain([crate::ui::drawing::constraints::Kind::Angle]) {
                         if crate::ui::worded_button(ui, true, relation_icon(kind), kind.name()).clicked() {
                             self.start_sketch_tool(Some(kind), false);
                             ui.close();

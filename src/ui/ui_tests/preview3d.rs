@@ -24,7 +24,7 @@ fn a_relief_form_goes_from_picture_to_3d_shape() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::ui::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::ui::drawing::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     h.get_by_label("Dark is high (lithophane)");
@@ -39,7 +39,7 @@ fn closing_the_relief_form_adds_nothing() {
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
-    let img = crate::ui::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
+    let img = crate::ui::drawing::bitmap::Image { w: 4, h: 4, rgba: std::sync::Arc::new(vec![200; 64]) };
     h.state_mut().open_relief_picture("wood.png".into(), &img);
     h.run();
     click(&mut h, "Close");
@@ -308,9 +308,9 @@ fn a_component_bends_inside_an_envelope() {
     app.selected_comp = Some(1);
     app.start_xform(crate::ui::app::Xform::Distort);
     app.selected_comp = Some(1);
-    assert!(app.envelope_check(crate::ui::distort::EnvelopeKind::BoundingBox).is_ok());
+    assert!(app.envelope_check(crate::ui::drawing::distort::EnvelopeKind::BoundingBox).is_ok());
     let before = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
-    assert!(app.apply_envelope(crate::ui::distort::EnvelopeKind::BoundingBox));
+    assert!(app.apply_envelope(crate::ui::drawing::distort::EnvelopeKind::BoundingBox));
     let same = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((same.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "a new envelope leaves it where it was");
     // Pulling the top right corner out to the right: the disc reaches further that way.
