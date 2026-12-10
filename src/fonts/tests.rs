@@ -205,6 +205,21 @@ fn a_font_in_several_weights_is_written_in_the_one_asked() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Burin's own font has its kerning in the newer table, which only texts that ask for it look at.
+#[test]
+fn kerning_brings_the_pairs_the_font_says_closer() {
+    let wide = |text: &str, kerning: bool| {
+        let style = TextStyle { kerning, ..Default::default() };
+        let carets = letter_carets(text, 10.0, [0.0, 0.0], &style);
+        carets[1].x - carets[0].x
+    };
+    assert!(wide("AV", true) < wide("AV", false) - 0.1, "{} {}", wide("AV", true), wide("AV", false));
+    assert_eq!(wide("HH", true), wide("HH", false), "a pair it says nothing of");
+    // A text saved before keeps its letters where they were, and says nothing more in its file.
+    let old: TextStyle = serde_json::from_str("{}").unwrap();
+    assert!(!old.kerning && !serde_json::to_string(&old).unwrap().contains("kerning"));
+}
+
 #[test]
 fn a_font_added_from_its_file_can_be_written_with() {
     let dir = std::env::temp_dir().join(format!("burin-added-fonts-{}", std::process::id()));

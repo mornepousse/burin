@@ -1,5 +1,6 @@
 //! The outlines of a text's letters, from a TrueType font.
 
+use super::kerning::Kerning;
 use super::{line_start, Caret, TextStyle, SLANT};
 use crate::geom::{Path, P};
 use ab_glyph::{Font, OutlineCurve};
@@ -18,6 +19,7 @@ pub(super) fn outlines(
     height: f64,
     origin: P,
     font: &impl Font,
+    kerning: Option<&Kerning>,
     lean: bool,
     style: &TextStyle,
     carets: &mut Vec<Caret>,
@@ -27,7 +29,7 @@ pub(super) fn outlines(
     let mut paths = Vec::new();
     let mut first = 0;
     for (row, line) in text.split('\n').enumerate() {
-        let LineLayout { ids, places, kerns, width } = line_layout(line, first, font, k, height, style);
+        let LineLayout { ids, places, kerns, width } = line_layout(line, first, font, kerning, k, height, style);
         let start = line_start(style.align, width);
         let y = -style.line_drop(row, height);
         for (i, id) in ids.iter().enumerate() {
@@ -79,9 +81,17 @@ fn cap_height(font: &impl Font) -> f64 {
 }
 
 /// Each letter's place in a line: its width times the spacing asked for, with the font's own kerning between
-/// pairs, and any space added by clicking between the letters. `first` is the line's first
+/// pairs (from `kerning`, or the table old fonts have), and any space added by clicking between the letters. `first` is the line's first
 /// letter's place in the whole text, `k` the size of one font unit.
-fn line_layout(line: &str, first: usize, font: &impl Font, k: f64, height: f64, style: &TextStyle) -> LineLayout {
+fn line_layout(
+    line: &str,
+    first: usize,
+    font: &impl Font,
+    kerning: Option<&Kerning>,
+    k: f64,
+    height: f64,
+    style: &TextStyle,
+) -> LineLayout {
     let ids: Vec<_> = line.chars().map(|ch| font.glyph_id(ch)).collect();
     let mut places = Vec::with_capacity(ids.len());
     let mut kerns = Vec::with_capacity(ids.len());
@@ -89,7 +99,7 @@ fn line_layout(line: &str, first: usize, font: &impl Font, k: f64, height: f64, 
     for (i, id) in ids.iter().enumerate() {
         let mut kern = 0.0;
         if i > 0 {
-            kern = font.kern_unscaled(ids[i - 1], *id) as f64 * k;
+            kern = kerning.map_or_else(|| font.kern_unscaled(ids[i - 1], *id) as f64, |pairs| pairs.between(ids[i - 1], *id)) * k;
             caret += kern + style.letter_gap(first + i) * height;
         }
         places.push(caret);

@@ -2287,6 +2287,8 @@ pub(crate) const FR: &[(&str, &str)] = &[
     ("{} isn't a font Burin can read.", "{} n'est pas une police que Burin sait lire."),
     ("{} is a font packed for web pages (WOFF2), which Burin can't read: take its TTF or OTF file.", "{} est une police compressée pour les pages web (WOFF2), que Burin ne sait pas lire : prenez son fichier TTF ou OTF."),
     ("The font {} could not be kept: {}", "La police {} n'a pas pu être gardée : {}"),
+    ("Kerning", "Crénage"),
+    ("Brings closer the pairs of letters the font's maker said to, such as A and V.", "Rapproche les paires de lettres que la police prévoit, comme A et V."),
     ("Thin", "Très fin"),
     ("Extra light", "Extra-fin"),
     ("Light weight", "Fin"),

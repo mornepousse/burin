@@ -56,6 +56,8 @@ included.
   be written with, without installing it.
 - A font that comes in several weights, or a variable one, is written in the one chosen, thin to
   black. Only plain and bold could be had, and plain could be any of them.
+- Kerning: the letters of most fonts are now set as their maker meant (AV closer). Texts already drawn
+  stay as they are, with a box to turn it on.
 
 **Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
 scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,

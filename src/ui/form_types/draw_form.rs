@@ -93,7 +93,7 @@ impl DrawForm {
             turns: 3.0,
             text: crate::i18n::tr("Text").into(),
             text_height: size * 0.1,
-            text_style: Default::default(),
+            text_style: crate::fonts::TextStyle { kerning: true, ..Default::default() },
             fill_percent: crate::fonts::FILL_PERCENT,
             text_margin: crate::fonts::Margin::None,
             spread_letters: false,

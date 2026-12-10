@@ -26,6 +26,10 @@ pub struct TextStyle {
     /// asked for at 0, when `bold` says it.
     #[serde(default, skip_serializing_if = "is_none_asked")]
     pub weight: u16,
+    /// The pairs of letters the font brings closer are, whatever table it keeps them in. Texts drawn
+    /// before this was looked at keep the old tables alone.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kerning: bool,
     #[serde(default)]
     pub align: TextAlign,
     /// How far apart the letters are, as a share of their own widths: 1 as the font has them, which is
@@ -74,6 +78,7 @@ impl Default for TextStyle {
             bold: false,
             italic: false,
             weight: 0,
+            kerning: false,
             align: TextAlign::Left,
             spacing: 1.0,
             line_spacing: LINE_GAP,

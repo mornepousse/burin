@@ -8,6 +8,8 @@ license = "GPL-3.0-or-later"
 eframe = { version = "0.37", features = ["glow"] }
 egui = "0.37"
 ab_glyph = "0.2"
+# The kerning of fonts, which ab_glyph reads only from the table old ones have.
+ttf-parser = { version = "0.25", default-features = false, features = ["std", "opentype-layout", "variable-fonts"] }
 epaint_default_fonts = "0.37"
 png = "0.18"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }

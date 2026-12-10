@@ -11,11 +11,12 @@
 //! come from is in `assets/fonts/single-line/LICENCES.txt`.
 
 use crate::geom::{Path, P};
-use ab_glyph::FontRef;
+use ab_glyph::{Font, FontRef};
 pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
 pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
 pub use installed::{add_font, face_of_weight, families, keep_added_fonts_in, Face, Family, BOLD, NORMAL};
 use installed::{loaded, pick_face};
+use kerning::Kerning;
 use outline::outlines;
 use single_line::single_line;
 pub use single_line::{is_single_line, single_line_font, SingleLineFont, SingleLineKind, SINGLE_LINE};
@@ -24,6 +25,7 @@ pub use text_style::{TextAlign, TextStyle};
 mod box_layout;
 mod gaps;
 mod installed;
+mod kerning;
 mod outline;
 mod single_line;
 mod text_style;
@@ -86,12 +88,16 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
         };
         if let Some((face, lean)) = picked {
             if let Some(font) = loaded(&face, weight) {
-                return outlines(text, height, origin, font.as_ref(), lean, style, carets);
+                let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, face.index));
+                return outlines(text, height, origin, font.as_ref(), kerning.as_ref(), lean, style, carets);
             }
         }
     }
     match FontRef::try_from_slice(epaint_default_fonts::UBUNTU_LIGHT) {
-        Ok(font) => outlines(text, height, origin, &font, style.italic, style, carets),
+        Ok(font) => {
+            let kerning = Some(font.font_data()).filter(|_| style.kerning).and_then(|bytes| Kerning::of(bytes, 0));
+            outlines(text, height, origin, &font, kerning.as_ref(), style.italic, style, carets)
+        }
         Err(_) => Vec::new(),
     }
 }

@@ -58,6 +58,7 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
         ui.selectable_value(&mut style.align, TextAlign::Right, crate::i18n::tr("Right"));
     });
     text_spacing_row(ui, style);
+    ui.horizontal_wrapped(|ui| letter_choices(ui, style));
     font_notes(ui, style);
     *style != before
 }
@@ -230,6 +231,15 @@ fn text_spacing_row(ui: &mut egui::Ui, style: &mut TextStyle) {
     })
     .response
     .on_hover_text(crate::i18n::tr("How far apart the letters are, as a share of their widths, and the lines, in capital heights."));
+}
+
+/// How the letters sit by each other: the choices only outlined letters have.
+fn letter_choices(ui: &mut egui::Ui, style: &mut TextStyle) {
+    if is_single_line(&style.font) {
+        return;
+    }
+    ui.checkbox(&mut style.kerning, crate::i18n::tr("Kerning"))
+        .on_hover_text(crate::i18n::tr("Brings closer the pairs of letters the font's maker said to, such as A and V."));
 }
 
 /// What to know about the chosen font: its letters are lines, or this computer doesn't have it.
