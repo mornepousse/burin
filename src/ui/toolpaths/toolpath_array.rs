@@ -30,6 +30,10 @@ pub(crate) struct ArrayForm {
     pub problem: Option<String>,
 }
 
+/// A new toolpath of copies before it is made: the toolpath it copies, its name, and the cuts of
+/// each copy it holds.
+type ArrayCuts = (usize, String, Vec<Vec<Move>>);
+
 impl App {
     /// The toolpaths that would be copied: those showing, on the side being worked on.
     fn array_sources(&self) -> Vec<usize> {
@@ -126,67 +130,11 @@ impl App {
         let overlap = if form.gap { dx < 0.0 || dy < 0.0 } else { (form.columns > 1 && dx.abs() < w) || (form.rows > 1 && dy.abs() < h) };
         let name = if form.name.trim().is_empty() { self.next_array_name() } else { form.name.trim().to_string() };
         let machine = self.doc.machine_on_job();
-        let moved = |moves: &[Move], at: P| -> Vec<Move> {
-            moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect()
-        };
-        // Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
-        let mut made: Vec<(usize, String, Vec<Vec<Move>>)> = Vec::new();
-        let label = |src: &str| if sources.len() == 1 { name.clone() } else { format!("{name} - {src}") };
-        if form.fewer_tool_changes || sources.len() == 1 {
-            for &i in &sources {
-                let t = &self.doc.toolpaths[i];
-                made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
-            }
-        } else {
-            // A copy at a time; toolpaths next to each other with the same tool stay one toolpath.
-            for (k, at) in offsets.iter().enumerate() {
-                let mut group: Vec<usize> = Vec::new();
-                let flush = |group: &mut Vec<usize>, made: &mut Vec<(usize, String, Vec<Vec<Move>>)>| {
-                    if let Some(&first) = group.first() {
-                        let lists = group.iter().map(|i| moved(&self.doc.toolpaths[*i].moves, *at)).collect();
-                        made.push((first, format!("{} {}", label(&self.doc.toolpaths[first].op.name), k + 1), lists));
-                    }
-                    group.clear();
-                };
-                for &i in &sources {
-                    let same = group.last().is_some_and(|g| self.doc.toolpaths[*g].op.tool.same_cutter(&self.doc.toolpaths[i].op.tool));
-                    if !same {
-                        flush(&mut group, &mut made);
-                    }
-                    group.push(i);
-                }
-                flush(&mut group, &mut made);
-            }
-        }
+        let made = self.array_cuts(form, &sources, &offsets, &name);
         self.checkpoint();
         let first_new = self.doc.toolpaths.len();
         for (from, title, lists) in made {
-            let src = self.doc.toolpaths[from].clone();
-            let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
-            // In the order given, each copy's cuts kept together.
-            let moves = Arc::new(toolpath::merged_moves(
-                &slices,
-                OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false },
-                true,
-                machine,
-                src.op.tool.metric,
-            ));
-            let mut op = src.op.clone();
-            op.name = title;
-            op.merged = true;
-            op.selector = None;
-            let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-            self.doc.toolpaths.push(Toolpath {
-                group: src.group.clone(),
-                op,
-                visible: true,
-                color,
-                kept_moves: Some(moves.clone()),
-                kept_steps: None,
-                moves,
-                face: src.face,
-                sheet: src.sheet,
-            });
+            self.add_array_toolpath(from, title, &lists, machine);
         }
         for i in &sources {
             self.doc.toolpaths[*i].visible = false;
@@ -204,6 +152,73 @@ impl App {
         }
         self.status = status;
         Ok(())
+    }
+
+    /// Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
+    fn array_cuts(&self, form: &ArrayForm, sources: &[usize], offsets: &[P], name: &str) -> Vec<ArrayCuts> {
+        let moved = |moves: &[Move], at: P| -> Vec<Move> {
+            moves.iter().map(|m| Move { p: [m.p[0] + at[0], m.p[1] + at[1], m.p[2]], rapid: m.rapid, join: m.join }).collect()
+        };
+        // Each new toolpath: a source's settings, and the cuts of the copies it holds in turn.
+        let mut made: Vec<ArrayCuts> = Vec::new();
+        let label = |src: &str| if sources.len() == 1 { name.to_string() } else { format!("{name} - {src}") };
+        if form.fewer_tool_changes || sources.len() == 1 {
+            for &i in sources {
+                let t = &self.doc.toolpaths[i];
+                made.push((i, label(&t.op.name), offsets.iter().map(|at| moved(&t.moves, *at)).collect()));
+            }
+        } else {
+            // A copy at a time; toolpaths next to each other with the same tool stay one toolpath.
+            for (k, at) in offsets.iter().enumerate() {
+                let mut group: Vec<usize> = Vec::new();
+                let flush = |group: &mut Vec<usize>, made: &mut Vec<ArrayCuts>| {
+                    if let Some(&first) = group.first() {
+                        let lists = group.iter().map(|i| moved(&self.doc.toolpaths[*i].moves, *at)).collect();
+                        made.push((first, format!("{} {}", label(&self.doc.toolpaths[first].op.name), k + 1), lists));
+                    }
+                    group.clear();
+                };
+                for &i in sources {
+                    let same = group.last().is_some_and(|g| self.doc.toolpaths[*g].op.tool.same_cutter(&self.doc.toolpaths[i].op.tool));
+                    if !same {
+                        flush(&mut group, &mut made);
+                    }
+                    group.push(i);
+                }
+                flush(&mut group, &mut made);
+            }
+        }
+        made
+    }
+
+    /// One new toolpath of copies: its cuts joined in the order given.
+    fn add_array_toolpath(&mut self, from: usize, title: String, lists: &[Vec<Move>], machine: toolpath::Machine) {
+        let src = self.doc.toolpaths[from].clone();
+        let slices: Vec<&[Move]> = lists.iter().map(|l| l.as_slice()).collect();
+        // In the order given, each copy's cuts kept together.
+        let moves = Arc::new(toolpath::merged_moves(
+            &slices,
+            OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: false },
+            true,
+            machine,
+            src.op.tool.metric,
+        ));
+        let mut op = src.op.clone();
+        op.name = title;
+        op.merged = true;
+        op.selector = None;
+        let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
+        self.doc.toolpaths.push(Toolpath {
+            group: src.group.clone(),
+            op,
+            visible: true,
+            color,
+            kept_moves: Some(moves.clone()),
+            kept_steps: None,
+            moves,
+            face: src.face,
+            sheet: src.sheet,
+        });
     }
 
     /// The copies' places on the sheet while the window is open: a box round each.
@@ -253,42 +268,7 @@ impl App {
                     }
                 }
                 ui.separator();
-                crate::ui::icon_caps(ui, crate::ui::icons::Icon::BlockCopy, tr("Copies"));
-                let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
-                    ui.horizontal(|ui| {
-                        ui.add_sized([110.0, 18.0], egui::Label::new(label));
-                        ui.add(egui::DragValue::new(v).range(1..=MOST_ROWS_OR_COLUMNS).speed(0.1));
-                    });
-                };
-                whole(ui, tr("Rows (Y)"), &mut form.rows);
-                whole(ui, tr("Columns (X)"), &mut form.columns);
-                ui.add_space(2.0);
-                if let Some(k) =
-                    crate::ui::pictured_pills(ui, &[(None, tr("From copy to copy")), (None, tr("Gap between"))], form.gap as usize)
-                {
-                    form.gap = k == 1;
-                }
-                crate::ui::labelled(ui, "X", 30.0, &mut form.x, 70.0, unit);
-                crate::ui::labelled(ui, "Y", 30.0, &mut form.y, 70.0, unit);
-                ui.separator();
-                ui.add_enabled_ui(sources.len() > 1, |ui| {
-                    ui.checkbox(&mut form.fewer_tool_changes, tr("Fewer tool changes"));
-                });
-                let says = if sources.len() < 2 {
-                    tr("One toolpath: its copies are cut one after the other.")
-                } else if form.fewer_tool_changes {
-                    tr("Each toolpath's copies are cut one after the other, in a new toolpath each.")
-                } else {
-                    tr("Each copy is finished before the next starts: a new toolpath for each copy and tool.")
-                };
-                ui.label(RichText::new(says).size(12.0).color(theme::MUTED()));
-                ui.horizontal(|ui| {
-                    ui.label(tr("Name"));
-                    ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(240.0));
-                });
-                if let Some(problem) = &form.problem {
-                    ui.label(RichText::new(problem).color(theme::ERROR));
-                }
+                array_fields(ui, &mut form, unit, sources.len());
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     if ui.add_enabled(!sources.is_empty(), egui::Button::new(tr("Calculate"))).clicked() {
@@ -309,5 +289,43 @@ impl App {
         if open && !close {
             self.tp_tools.array = Some(form);
         }
+    }
+}
+
+/// The fields of the grid: rows and columns, the step between copies, the order and the name.
+fn array_fields(ui: &mut egui::Ui, form: &mut ArrayForm, unit: &str, sources: usize) {
+    crate::ui::icon_caps(ui, crate::ui::icons::Icon::BlockCopy, tr("Copies"));
+    let whole = |ui: &mut egui::Ui, label: &str, v: &mut u32| {
+        ui.horizontal(|ui| {
+            ui.add_sized([110.0, 18.0], egui::Label::new(label));
+            ui.add(egui::DragValue::new(v).range(1..=MOST_ROWS_OR_COLUMNS).speed(0.1));
+        });
+    };
+    whole(ui, tr("Rows (Y)"), &mut form.rows);
+    whole(ui, tr("Columns (X)"), &mut form.columns);
+    ui.add_space(2.0);
+    if let Some(k) = crate::ui::pictured_pills(ui, &[(None, tr("From copy to copy")), (None, tr("Gap between"))], form.gap as usize) {
+        form.gap = k == 1;
+    }
+    crate::ui::labelled(ui, "X", 30.0, &mut form.x, 70.0, unit);
+    crate::ui::labelled(ui, "Y", 30.0, &mut form.y, 70.0, unit);
+    ui.separator();
+    ui.add_enabled_ui(sources > 1, |ui| {
+        ui.checkbox(&mut form.fewer_tool_changes, tr("Fewer tool changes"));
+    });
+    let says = if sources < 2 {
+        tr("One toolpath: its copies are cut one after the other.")
+    } else if form.fewer_tool_changes {
+        tr("Each toolpath's copies are cut one after the other, in a new toolpath each.")
+    } else {
+        tr("Each copy is finished before the next starts: a new toolpath for each copy and tool.")
+    };
+    ui.label(RichText::new(says).size(12.0).color(theme::MUTED()));
+    ui.horizontal(|ui| {
+        ui.label(tr("Name"));
+        ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(240.0));
+    });
+    if let Some(problem) = &form.problem {
+        ui.label(RichText::new(problem).color(theme::ERROR));
     }
 }

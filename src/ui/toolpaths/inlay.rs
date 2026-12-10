@@ -62,19 +62,7 @@ impl App {
     /// Makes the two toolpaths. The pocket goes on this sheet; the plug's shapes and toolpath on a
     /// new sheet, or here.
     pub(crate) fn make_inlay(&mut self, form: &InlayForm) -> Result<(), String> {
-        let chosen: Vec<u64> = self
-            .selected
-            .iter()
-            .copied()
-            .filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
-            .collect();
-        let shapes: Vec<Path> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| chosen.contains(&v.id))
-            .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
-            .collect();
+        let (chosen, shapes) = self.inlay_shapes();
         if shapes.is_empty() {
             return Err(tr("Select the closed shapes to inlay first.").into());
         }
@@ -90,16 +78,57 @@ impl App {
             return Err(tr("The glue gap has to be less than the pocket's depth, and the depth more than 0.").into());
         }
         self.checkpoint();
-        let machine = self.doc.machine_on_job();
         let base = self.doc.toolpaths.iter().filter(|t| t.op.name.starts_with(tr("Inlay"))).count() / 2 + 1;
+        self.make_inlay_pocket(form, tool.clone(), base, chosen, &shapes)?;
+        self.make_inlay_plug(form, tool, base, &shapes)?;
+        self.status = if form.own_sheet {
+            tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into()
+        } else {
+            tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
+        };
+        Ok(())
+    }
+
+    /// The closed shapes among those selected: their ids and their outlines.
+    fn inlay_shapes(&self) -> (Vec<u64>, Vec<Path>) {
+        let chosen: Vec<u64> = self
+            .selected
+            .iter()
+            .copied()
+            .filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.paths.iter().any(|p| p.closed)))
+            .collect();
+        let shapes: Vec<Path> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| chosen.contains(&v.id))
+            .flat_map(|v| v.paths.iter().filter(|p| p.closed && p.pts.len() >= 3).cloned())
+            .collect();
+        (chosen, shapes)
+    }
+
+    /// The pocket the plug goes into.
+    fn make_inlay_pocket(
+        &mut self,
+        form: &InlayForm,
+        tool: toolpath::Tool,
+        base: usize,
+        chosen: Vec<u64>,
+        shapes: &[Path],
+    ) -> Result<(), String> {
         // The pocket: the shapes as drawn, a flat bottom at its depth, the V-bit clearing it.
-        let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool.clone(), form.pocket_depth, shapes.clone());
+        let mut pocket = toolpath::blank_op(OpKind::VCarve, tf!("Inlay {} pocket", base), tool, form.pocket_depth, shapes.to_vec());
         (pocket.start_depth, pocket.flat_depth, pocket.clear_flat, pocket.source) = (0.0, form.pocket_depth, true, chosen);
         let size = toolpath::JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
-        let pocket_moves = toolpath::generate(&pocket, machine, &size, None)?;
+        let pocket_moves = toolpath::generate(&pocket, self.doc.machine_on_job(), &size, None)?;
         self.keep_calculated(vec![(pocket, std::sync::Arc::new(pocket_moves))], None);
+        Ok(())
+    }
+
+    /// The plug, with its shapes drawn beside the pocket or on a sheet of its own.
+    fn make_inlay_plug(&mut self, form: &InlayForm, tool: toolpath::Tool, base: usize, shapes: &[Path]) -> Result<(), String> {
         // The plug: turned over, inside a frame, started lower by the glue gap and as deep again.
-        let turned = mirrored(&shapes);
+        let turned = mirrored(shapes);
         let (lo, hi) = crate::geom::bbox(&turned).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
         let frame = Path::closed(crate::geom::rect(
             [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0],
@@ -120,11 +149,6 @@ impl App {
         let size = toolpath::JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
         let plug_moves = toolpath::generate(&plug, self.doc.machine_on_job(), &size, None)?;
         self.keep_calculated(vec![(plug, std::sync::Arc::new(plug_moves))], None);
-        self.status = if form.own_sheet {
-            tr("Inlay made: the pocket on this sheet, the plug on a new one, turned over.").into()
-        } else {
-            tr("Inlay made: the pocket and, beside it, the plug turned over.").into()
-        };
         Ok(())
     }
 

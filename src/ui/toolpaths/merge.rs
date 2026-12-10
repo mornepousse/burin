@@ -75,22 +75,8 @@ impl App {
                 empty.join("\n")
             ));
         }
-        let c = self.tp_tools.merge_choices;
-        let choices = OrderChoices {
-            selection: false,
-            left_to_right: c.left_to_right,
-            bottom_to_top: c.bottom_to_top,
-            grid: c.grid,
-            shortest: c.shortest,
-        };
-        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| self.doc.toolpaths[*i].moves.as_slice()).collect();
-        let moves = Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), tool.metric));
-        let mut source: Vec<u64> = Vec::new();
-        for id in chosen.iter().flat_map(|i| self.doc.toolpaths[*i].op.source.iter().copied()) {
-            if !source.contains(&id) {
-                source.push(id);
-            }
-        }
+        let moves = self.merged_moves_of(&chosen, tool.metric);
+        let source = self.merged_sources(&chosen);
         let mut op = first.op;
         op.name = name.trim().to_string();
         if op.name.is_empty() {
@@ -104,8 +90,40 @@ impl App {
         for i in &chosen {
             self.doc.toolpaths[*i].visible = false;
         }
+        self.add_merged_toolpath(op, moves, chosen.len());
+        Ok(())
+    }
+
+    /// The cuts of the chosen toolpaths joined in the order the form asks for.
+    fn merged_moves_of(&self, chosen: &[usize], metric: bool) -> Arc<Vec<toolpath::Move>> {
+        let c = self.tp_tools.merge_choices;
+        let choices = OrderChoices {
+            selection: false,
+            left_to_right: c.left_to_right,
+            bottom_to_top: c.bottom_to_top,
+            grid: c.grid,
+            shortest: c.shortest,
+        };
+        let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| self.doc.toolpaths[*i].moves.as_slice()).collect();
+        let moves = Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), metric));
+        moves
+    }
+
+    /// The shapes the chosen toolpaths were made from, each once.
+    fn merged_sources(&self, chosen: &[usize]) -> Vec<u64> {
+        let mut source: Vec<u64> = Vec::new();
+        for id in chosen.iter().flat_map(|i| self.doc.toolpaths[*i].op.source.iter().copied()) {
+            if !source.contains(&id) {
+                source.push(id);
+            }
+        }
+        source
+    }
+
+    /// The merged toolpath joins the list, selected, and the status says how many went in.
+    fn add_merged_toolpath(&mut self, op: toolpath::Op, moves: Arc<Vec<toolpath::Move>>, merged: usize) {
         let color = TOOLPATH_COLOURS[self.doc.toolpaths.len() % TOOLPATH_COLOURS.len()];
-        self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", chosen.len(), op.name);
+        self.status = tf!("{} toolpaths merged into {}. They are now hidden, so the file won't cut them twice.", merged, op.name);
         self.doc.toolpaths.push(Toolpath {
             group: None,
             op,
@@ -119,7 +137,6 @@ impl App {
         });
         self.selected_tp = Some(self.doc.toolpaths.len() - 1);
         self.reset_preview();
-        Ok(())
     }
 
     pub(crate) fn merge_window(&mut self, ctx: &egui::Context) {
