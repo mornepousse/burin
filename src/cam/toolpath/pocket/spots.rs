@@ -4,20 +4,61 @@ use super::*;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
+/// The eight cells round a cell: how far across and up, and how far away its middle is, in cells.
+const NEIGHBOURS: [(i64, i64, f32); 8] = [
+    (1, 0, 1.0),
+    (-1, 0, 1.0),
+    (0, 1, 1.0),
+    (0, -1, 1.0),
+    (1, 1, std::f32::consts::SQRT_2),
+    (1, -1, std::f32::consts::SQRT_2),
+    (-1, 1, std::f32::consts::SQRT_2),
+    (-1, -1, std::f32::consts::SQRT_2),
+];
+
+/// One detour to spots a pass missed: the move it goes before, how far along that move it leaves,
+/// from where, and the spots out and back.
+type Detour = (usize, f64, P, Vec<P>);
+
 /// Cuts each spot from the pass at this depth that comes nearest it, out and back on the way round,
 /// when it's within `reach` and the way keeps clear of the walls: corners a ring left are cleaned as
 /// the ring goes by, rather than by crossing the pocket to them afterwards. Returns the spots left for `cut_spots`.
 pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: &Field, centre_at: f64, reach: f64) -> Vec<P> {
-    let clear = |a: P, b: P| {
-        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
-        (0..=steps).all(|k| {
-            let t = k as f64 / steps as f64;
-            field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= centre_at - field.cell * 0.1
-        })
-    };
+    let clear = |a: P, b: P| keeps_clear(field, centre_at, a, b);
+    let mut detours: Vec<Detour> = Vec::new();
+    let mut missed = Vec::new();
+    for (_, row) in spot_rows(spots, 2.0 * centre_at.max(field.cell), &clear) {
+        let order = from_one_end(row);
+        let joined = order.windows(2).all(|w| clear(w[0], w[1]));
+        match nearest_cut(e, from, z, &order) {
+            Some((gap, i, t, q, k)) if joined && gap <= reach && clear(q, order[k]) => {
+                // Out to the nearest spot, to one end, along to the other, and back.
+                let mut way: Vec<P> = order[..=k].iter().rev().copied().collect();
+                way.extend(order[1..].iter().copied());
+                way.extend(order[k..order.len().saturating_sub(1)].iter().rev().copied());
+                detours.push((i, t, q, way));
+            }
+            _ => missed.extend(order),
+        }
+    }
+    splice_detours(e, detours, z);
+    missed
+}
+
+/// Whether the straight way from `a` to `b` keeps the tool's middle `centre_at` from the walls,
+/// within a tenth of a cell.
+fn keeps_clear(field: &Field, centre_at: f64, a: P, b: P) -> bool {
+    let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
+    (0..=steps).all(|k| {
+        let t = k as f64 / steps as f64;
+        field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= centre_at - field.cell * 0.1
+    })
+}
+
+/// The spots sorted into rows, each cut in one stroke.
+fn spot_rows(spots: &[P], link: f64, clear: &dyn Fn(P, P) -> bool) -> std::collections::BTreeMap<usize, Vec<P>> {
     // Spots in a row, as along a strip the passes missed, are cut in one stroke: those a tool's
     // width apart or less, with a clear way between, go together, in order from one end.
-    let link = 2.0 * centre_at.max(field.cell);
     let mut group: Vec<usize> = (0..spots.len()).collect();
     for i in 0..spots.len() {
         for j in i + 1..spots.len() {
@@ -33,56 +74,55 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
         let r = set_root(&mut group, i);
         rows.entry(r).or_default().push(*spot);
     }
-    // Each detour: the move it goes before, how far along that move it leaves, from where, and the
-    // spots out and back.
-    let mut detours: Vec<(usize, f64, P, Vec<P>)> = Vec::new();
-    let mut missed = Vec::new();
-    for (_, mut row) in rows {
-        // From one end: the spot furthest from the first, then on to the nearest each time.
-        let far_from = |p: P, row: &[P]| {
-            (0..row.len())
-                .max_by(|a, b| (row[*a][0] - p[0]).hypot(row[*a][1] - p[1]).total_cmp(&(row[*b][0] - p[0]).hypot(row[*b][1] - p[1])))
-                .unwrap_or(0)
-        };
-        let first = far_from(row[0], &row);
-        let mut order = vec![row.swap_remove(first)];
-        while !row.is_empty() {
-            let at = order[order.len() - 1];
-            let next = (0..row.len())
-                .min_by(|a, b| (row[*a][0] - at[0]).hypot(row[*a][1] - at[1]).total_cmp(&(row[*b][0] - at[0]).hypot(row[*b][1] - at[1])))
-                .unwrap_or(0);
-            order.push(row.swap_remove(next));
+    rows
+}
+
+/// A row's spots in the order they are cut.
+fn from_one_end(mut row: Vec<P>) -> Vec<P> {
+    // From one end: the spot furthest from the first, then on to the nearest each time.
+    let far_from = |p: P, row: &[P]| {
+        (0..row.len())
+            .max_by(|a, b| (row[*a][0] - p[0]).hypot(row[*a][1] - p[1]).total_cmp(&(row[*b][0] - p[0]).hypot(row[*b][1] - p[1])))
+            .unwrap_or(0)
+    };
+    let first = far_from(row[0], &row);
+    let mut order = vec![row.swap_remove(first)];
+    while !row.is_empty() {
+        let at = order[order.len() - 1];
+        let next = (0..row.len())
+            .min_by(|a, b| (row[*a][0] - at[0]).hypot(row[*a][1] - at[1]).total_cmp(&(row[*b][0] - at[0]).hypot(row[*b][1] - at[1])))
+            .unwrap_or(0);
+        order.push(row.swap_remove(next));
+    }
+    order
+}
+
+/// Where the moves since `from` come nearest one of these spots: how near, the move, how far
+/// along it, the point there, and the spot.
+fn nearest_cut(e: &Emit, from: usize, z: f64, order: &[P]) -> Option<(f64, usize, f64, P, usize)> {
+    // The nearest point of a move cutting at this depth from a point at this depth, to any spot.
+    let mut best: Option<(f64, usize, f64, P, usize)> = None;
+    for i in from + 1..e.moves.len() {
+        let (a, b) = (e.moves[i - 1].p, e.moves[i].p);
+        if e.moves[i].rapid || (a[2] - z).abs() > crate::geom::SAME || (b[2] - z).abs() > crate::geom::SAME {
+            continue;
         }
-        let joined = order.windows(2).all(|w| clear(w[0], w[1]));
-        // The nearest point of a move cutting at this depth from a point at this depth, to any spot.
-        let mut best: Option<(f64, usize, f64, P, usize)> = None;
-        for i in from + 1..e.moves.len() {
-            let (a, b) = (e.moves[i - 1].p, e.moves[i].p);
-            if e.moves[i].rapid || (a[2] - z).abs() > crate::geom::SAME || (b[2] - z).abs() > crate::geom::SAME {
-                continue;
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let len2 = d[0] * d[0] + d[1] * d[1];
+        for (k, s) in order.iter().enumerate() {
+            let t = if len2 < 1e-18 { 1.0 } else { (((s[0] - a[0]) * d[0] + (s[1] - a[1]) * d[1]) / len2).clamp(0.0, 1.0) };
+            let q = [a[0] + d[0] * t, a[1] + d[1] * t];
+            let gap = (q[0] - s[0]).hypot(q[1] - s[1]);
+            if best.is_none_or(|b| gap < b.0) {
+                best = Some((gap, i, t, q, k));
             }
-            let d = [b[0] - a[0], b[1] - a[1]];
-            let len2 = d[0] * d[0] + d[1] * d[1];
-            for (k, s) in order.iter().enumerate() {
-                let t = if len2 < 1e-18 { 1.0 } else { (((s[0] - a[0]) * d[0] + (s[1] - a[1]) * d[1]) / len2).clamp(0.0, 1.0) };
-                let q = [a[0] + d[0] * t, a[1] + d[1] * t];
-                let gap = (q[0] - s[0]).hypot(q[1] - s[1]);
-                if best.is_none_or(|b| gap < b.0) {
-                    best = Some((gap, i, t, q, k));
-                }
-            }
-        }
-        match best {
-            Some((gap, i, t, q, k)) if joined && gap <= reach && clear(q, order[k]) => {
-                // Out to the nearest spot, to one end, along to the other, and back.
-                let mut way: Vec<P> = order[..=k].iter().rev().copied().collect();
-                way.extend(order[1..].iter().copied());
-                way.extend(order[k..order.len().saturating_sub(1)].iter().rev().copied());
-                detours.push((i, t, q, way));
-            }
-            _ => missed.extend(order),
         }
     }
+    best
+}
+
+/// Puts each detour among the moves, before the move it leaves from, at height `z`.
+fn splice_detours(e: &mut Emit, mut detours: Vec<Detour>, z: f64) {
     // From the last, so the places found stay where they are; along one move, the furthest first.
     detours.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
     for (i, _, q, way) in detours.into_iter().rev() {
@@ -93,7 +133,6 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
         moves.dedup_by(|a, b| (a.p[0] - b.p[0]).hypot(a.p[1] - b.p[1]) < crate::geom::SAME);
         e.moves.splice(i..i, moves);
     }
-    missed
 }
 
 /// Cuts at the spots, staying down between those with a clear way from one to the next.
@@ -106,13 +145,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
     let mut at = [last[0], last[1]];
     // Already down in the pocket, when the rings have just been cut at this depth.
     let mut down = (last[2] - z).abs() < crate::geom::SAME;
-    let clear = |a: P, b: P| {
-        let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
-        (0..=steps).all(|k| {
-            let t = k as f64 / steps as f64;
-            field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= centre_at - field.cell * 0.1
-        })
-    };
+    let clear = |a: P, b: P| keeps_clear(field, centre_at, a, b);
     while !left.is_empty() {
         let far = |p: &P| (p[0] - at[0]).hypot(p[1] - at[1]);
         let i = (0..left.len()).min_by(|a, b| far(&left[*a]).total_cmp(&far(&left[*b]))).unwrap_or(0);
@@ -166,26 +199,10 @@ fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<P>> {
     heap.push(Reverse((guess(start).to_bits(), start)));
     while let Some(Reverse((_, i))) = heap.pop() {
         if i == goal {
-            let mut chain = vec![to];
-            let mut k = came[i];
-            while k != u32::MAX && k as usize != start {
-                chain.push(centre(k as usize));
-                k = came[k as usize];
-            }
-            chain.reverse();
-            return Some(chain);
+            return Some(chain_back(&came, start, i, to, &centre));
         }
         let (x, y) = ((i % nx) as i64, (i / nx) as i64);
-        for (dx, dy, step) in [
-            (1, 0, 1.0),
-            (-1, 0, 1.0),
-            (0, 1, 1.0),
-            (0, -1, 1.0),
-            (1, 1, std::f32::consts::SQRT_2),
-            (1, -1, std::f32::consts::SQRT_2),
-            (-1, 1, std::f32::consts::SQRT_2),
-            (-1, -1, std::f32::consts::SQRT_2),
-        ] {
+        for (dx, dy, step) in NEIGHBOURS {
             let (a, b) = (x + dx, y + dy);
             if a < 0 || b < 0 || a >= nx as i64 || b >= ny as i64 {
                 continue;
@@ -203,6 +220,19 @@ fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<P>> {
         }
     }
     None
+}
+
+/// The way back from cell `i` along the cells each was reached from, turned round: the middles
+/// of the cells after `start`, then `to` itself.
+fn chain_back(came: &[u32], start: usize, i: usize, to: P, centre: &dyn Fn(usize) -> P) -> Vec<P> {
+    let mut chain = vec![to];
+    let mut k = came[i];
+    while k != u32::MAX && k as usize != start {
+        chain.push(centre(k as usize));
+        k = came[k as usize];
+    }
+    chain.reverse();
+    chain
 }
 
 /// The fewest corners of a chain that still keep each straight stretch where `clear` allows.
