@@ -1,9 +1,9 @@
 //! Pieces as things of their own: named and listed, with what cuts them, and cut one at a time.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, JobSize};
 use crate::i18n::tr;
 use crate::icons::Icon;
-use crate::toolpath::{self, JobSize};
 use crate::ui::icon_button;
 use egui::{RichText, TextEdit, Ui};
 use std::sync::Arc;
@@ -76,9 +76,9 @@ impl Default for OutputChoices {
     fn default() -> Self {
         OutputChoices {
             corner_slow: false,
-            corner_share: crate::toolpath::CORNER_RATE_SHARE,
+            corner_share: crate::cam::toolpath::CORNER_RATE_SHARE,
             blend: false,
-            blend_mm: crate::toolpath::BLEND_TOLERANCE_MM,
+            blend_mm: crate::cam::toolpath::BLEND_TOLERANCE_MM,
         }
     }
 }
@@ -273,7 +273,7 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
         let Some(text) = self.gcode_from(&refs, &stem) else { return };
-        let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+        let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
         let written = crate::platform::write(&path, bytes);
         report_written(self, &path, written);
     }

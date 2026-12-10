@@ -181,7 +181,7 @@ pub const POSTS: [(&str, &str, bool); 7] = [
     ("GRBL (inch) (*.gcode)", "gcode", false),
     ("Mach3 (inch) (*.tap)", "tap", false),
     ("Mach3 (mm) (*.tap)", "tap", true),
-    (crate::planetcnc::NAME, "gcode", true),
+    (crate::cam::planetcnc::NAME, "gcode", true),
 ];
 
 /// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside

@@ -2,7 +2,7 @@
 //! All of those use one tool to a file, so what happens between two tools is a careful guess.
 
 use crate::arcs::{fit_arcs, Step};
-use crate::toolpath::{PostPath, Tool};
+use crate::cam::toolpath::{PostPath, Tool};
 use std::fmt::Write;
 
 /// The name it has in the list of machine file formats.
@@ -77,8 +77,8 @@ fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
 }
 
 pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
-    let own = crate::toolpath::tools_in_job_unit(paths, job.job_metric);
-    let paths = crate::toolpath::with_tools(paths, &own);
+    let own = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
+    let paths = crate::cam::toolpath::with_tools(paths, &own);
     let k = job.scale;
     let mut s = String::new();
     let mut tools: Vec<&Tool> = Vec::new();
@@ -109,9 +109,9 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
             written = Written::default();
         }
         let _ = write!(s, "({}){LINE}", path.name);
-        let moves = crate::toolpath::working_moves(path.moves);
+        let moves = crate::cam::toolpath::working_moves(path.moves);
         let steps: Vec<Step> = match (job.arcs, path.steps) {
-            (Some(_), Some(exact)) => crate::toolpath::working_steps(exact).to_vec(),
+            (Some(_), Some(exact)) => crate::cam::toolpath::working_steps(exact).to_vec(),
             (Some(tol), None) => fit_arcs(moves, tol),
             _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
         };
@@ -127,7 +127,7 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                     written.axis[1] = Some(mm(y));
                     // Only an arc that also goes down says so; the flat ones stay as in their files.
                     let height = written.axis(2, (end[2] + job.z_shift) * k);
-                    let feed = written.feed(crate::toolpath::arc_rate(tool) * k);
+                    let feed = written.feed(crate::cam::toolpath::arc_rate(tool) * k);
                     let _ = write!(
                         s,
                         "{} X{} Y{}{height} I{} J{}{feed}{LINE}",
@@ -149,7 +149,7 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                 }
             } else {
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
-                let rate = crate::toolpath::move_rate(tool, prev, m.p, path.slow) * k;
+                let rate = crate::cam::toolpath::move_rate(tool, prev, m.p, path.slow) * k;
                 if !words.is_empty() {
                     // Going straight down always states its speed, as every plunge in their files does.
                     if flat < crate::geom::SAME {
@@ -177,9 +177,9 @@ pub fn file_bytes(text: &str) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cam::toolpath::Move;
+    use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, OpKind};
     use crate::geom::{circle, rect, Path};
-    use crate::toolpath::Move;
-    use crate::toolpath::{blank_op, default_tools, generate, JobSize, Machine, OpKind};
 
     /// The start and end of a real job for this machine.
     const THEIR_FILE: &str = "(sample_job)\r\n(Created: Wednesday June 03 2026 09:47 AM)\r\n(Material Size: X=940.000, Y=1180.000, Z=13.000)\r\n(Tools:)\r\n(1 = End Mill (0.125 inch))\r\n\r\nG21 G17 G40 G49 G90 G91.1 G94\r\n\r\nT1 M6 (End Mill (0.125 inch))\r\nG43 H1\r\nS17000.00 M3\r\n(Trous travessants)\r\nG00 X39.924 Y-14.510 Z15.000\r\nG00 Z2.000\r\nG01 Z-3.450 F300.0\r\nG02 X40.337 Y-14.922 I0.000 J-0.412 F800.0\r\nG02 X39.924 Y-15.335 I-0.412 J0.000\r\nG01 Y-9.607 F800.0\r\nG01 X87.321\r\nG00 Z15.000\r\nG00 X73.012 Y-14.922\r\nM5\r\nG49\r\nG53 G00 Z#<_tc_safeheight>\r\nM2\r\n";

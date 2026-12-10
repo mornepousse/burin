@@ -1,9 +1,9 @@
 //! The menu bar, the quick actions row, the status bar and the update notice.
 
 use crate::app::*;
+use crate::cam::toolpath;
 use crate::icons::{self, Icon};
 use crate::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
-use crate::toolpath;
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 

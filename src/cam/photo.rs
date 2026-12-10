@@ -28,7 +28,7 @@ pub struct PhotoSource {
     /// The 3D model, seen from above, rather than a picture.
     #[serde(default)]
     pub from_model: bool,
-    /// Carved like a pencil drawing (crate::sketch) rather than as parallel grooves.
+    /// Carved like a pencil drawing (crate::cam::sketch) rather than as parallel grooves.
     #[serde(default)]
     pub sketch: bool,
     /// Sketch: how fine the outlines drawn are, from 0 (the main ones) to 1 (all of them).

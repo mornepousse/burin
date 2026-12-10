@@ -2,10 +2,10 @@
 //! mouse and the keys do just now, and the value changing while a handle is dragged.
 
 use crate::app::{App, Tool2};
+use crate::cam::toolpath::trim;
 use crate::i18n::tr;
 use crate::sculpt::SculptTool;
 use crate::theme;
-use crate::toolpath::trim;
 use egui::{pos2, vec2, Align2, FontId, Painter, Rect};
 
 /// A gesture, and what it does.

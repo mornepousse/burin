@@ -92,7 +92,7 @@ fn ps_paths(paths: &[Path], k: f64, moveto: &str, lineto: &str, stroke: &str) ->
 
 /// Today as these files write it ("%A, %B %d, %Y": "Sunday, November 08, 2026").
 pub fn long_date() -> String {
-    let (date, _) = crate::postp::now_strings();
+    let (date, _) = crate::cam::postp::now_strings();
     let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = parts[..] else { return date };
     const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

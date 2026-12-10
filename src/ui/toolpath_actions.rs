@@ -1,10 +1,10 @@
 //! The actions on the toolpaths, under their list on the right panel.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, OpKind};
 use crate::icons::Icon;
 use crate::panels::note;
 use crate::theme;
-use crate::toolpath::{self, OpKind};
 use crate::ui::{bold, icon_button, icon_row, label_widget, wide, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 

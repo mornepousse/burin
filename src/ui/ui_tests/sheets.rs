@@ -69,7 +69,7 @@ fn nesting_and_spacing_count_a_piece_once() {
 fn a_depth_typed_as_a_sum_follows_the_document_variables() {
     let mut h = job_with_square([4.0, 4.0]);
     h.state_mut().doc.variables = vec![crate::formula::Variable { name: "depth".into(), value: 0.4 }];
-    h.state_mut().start_op(crate::toolpath::OpKind::Profile);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     if let RightMode::Op { op, .. } = &mut h.state_mut().right {
         op.cut_depth = 0.371;
     }
@@ -113,10 +113,10 @@ fn sheets_keep_their_own_shapes_and_toolpaths() {
     // A toolpath made now belongs to this sheet.
     h.state_mut().doc.toolpaths.push(crate::app::Toolpath {
         group: None,
-        op: crate::toolpath::blank_op(
-            crate::toolpath::OpKind::Profile,
+        op: crate::cam::toolpath::blank_op(
+            crate::cam::toolpath::OpKind::Profile,
             "p".into(),
-            crate::toolpath::default_tools()[0].clone(),
+            crate::cam::toolpath::default_tools()[0].clone(),
             0.1,
             Vec::new(),
         ),
@@ -591,10 +591,10 @@ fn the_document_variables_open_from_the_draw_panel() {
 fn sheet_tabs_rename_and_duplicate() {
     let mut h = job_with_square([5.0, 5.0]);
     let square = h.state().doc.vectors[0].id;
-    let mut op = crate::toolpath::blank_op(
-        crate::toolpath::OpKind::Profile,
+    let mut op = crate::cam::toolpath::blank_op(
+        crate::cam::toolpath::OpKind::Profile,
         "Outline".into(),
-        crate::toolpath::default_tools()[0].clone(),
+        crate::cam::toolpath::default_tools()[0].clone(),
         0.5,
         Vec::new(),
     );
@@ -662,10 +662,10 @@ fn changing_a_variable_redraws_what_uses_it() {
     h.state_mut().apply_draw();
     let rect = h.state().doc.vectors[0].id;
     // A toolpath cuts it.
-    let mut op = crate::toolpath::blank_op(
-        crate::toolpath::OpKind::Profile,
+    let mut op = crate::cam::toolpath::blank_op(
+        crate::cam::toolpath::OpKind::Profile,
         "Outline".into(),
-        crate::toolpath::default_tools()[0].clone(),
+        crate::cam::toolpath::default_tools()[0].clone(),
         0.1,
         Vec::new(),
     );

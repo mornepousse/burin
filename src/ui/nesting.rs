@@ -1,9 +1,9 @@
 //! Nesting: laying the chosen parts out on the sheet, or in an outline, with the least waste.
 
 use crate::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
+use crate::cam::nest::{self, sort_tallest_first, turned, BoxPart, Settings, Shape, ShapeLaid, Sheet, INCH_PER_MM, RESOLUTION_MM};
 use crate::edit::Block;
 use crate::geom::{self, Path, P};
-use crate::nest::{self, sort_tallest_first, turned, BoxPart, Settings, Shape, ShapeLaid, Sheet, INCH_PER_MM, RESOLUTION_MM};
 
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

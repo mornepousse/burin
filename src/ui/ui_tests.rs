@@ -290,7 +290,7 @@ fn tabs_in_the_carve(app: &App) -> (f64, usize) {
         let (i, j) = ((x / sim.grid.cell).round() as usize, (y / sim.grid.cell).round() as usize);
         sim.grid.data[j * sim.grid.nx + i] as f64
     };
-    let moves = crate::toolpath::working_moves(&app.doc.toolpaths[0].moves);
+    let moves = crate::cam::toolpath::working_moves(&app.doc.toolpaths[0].moves);
     let bottom = moves.iter().position(|m| m.p[2] < -11.9).unwrap();
     let (mut standing, mut count, mut inside) = (0.0, 0, false);
     for w in moves[bottom..].windows(2).take_while(|w| !w[1].rapid) {
@@ -375,10 +375,10 @@ fn box_of(h: &Harness<'static, App>, id: u64) -> ([f64; 2], [f64; 2]) {
 fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
     let (mut h, outline, hole, beside) = sheet_with_a_piece();
     h.state_mut().selected = vec![hole];
-    h.state_mut().start_op(crate::toolpath::OpKind::Drill);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Drill);
     h.state_mut().calculate_op();
     h.state_mut().selected = vec![outline];
-    h.state_mut().start_op(crate::toolpath::OpKind::Profile);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.state_mut().view3d = false;
@@ -391,7 +391,7 @@ fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
 /// square further on with the same again, so the file has two parts.
 #[cfg(test)]
 fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
-    use crate::toolpath::{self, Move, OpKind};
+    use crate::cam::toolpath::{self, Move, OpKind};
     let square = |x: f64, y: f64, size: f64, z: f64| -> Vec<Move> {
         let mut m = vec![Move { p: [x, y, 0.2], rapid: true, join: false }, Move { p: [x, y, z], rapid: false, join: false }];
         for p in [[x + size, y], [x + size, y + size], [x, y + size], [x, y]] {
@@ -435,7 +435,7 @@ fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
 
 #[cfg(test)]
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
-    use crate::toolpath::{self, OpKind};
+    use crate::cam::toolpath::{self, OpKind};
     h.state_mut().doc.layers.push(crate::app::Layer::named("Outlines"));
     let on = h.state().doc.layers.len() - 1;
     let id = h.state().doc.vectors[0].id;
@@ -518,7 +518,7 @@ impl egui::DroppedFile for DroppedForTest {
 /// A 20 mm square cut out by a profile right through, with a pocket 3 mm deep and a hole drilled
 /// through, as a project to export parts from.
 fn part_with_pocket_and_hole() -> App {
-    use crate::toolpath::{blank_op, default_tools, OpKind, Side};
+    use crate::cam::toolpath::{blank_op, default_tools, OpKind, Side};
     let mut a = App::default();
     a.doc.job.width = 100.0;
     a.doc.job.height = 100.0;

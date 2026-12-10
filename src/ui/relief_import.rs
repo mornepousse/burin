@@ -564,7 +564,8 @@ impl App {
             labelled(ui, crate::i18n::tr("Width"), 44.0, &mut f.width, 60.0, unit);
             f.width = f.width.max(1e-3);
             ui.label(
-                RichText::new(tf!("Depth (Y): {} {unit}", crate::toolpath::trim(f.width * f.h as f64 / f.w as f64))).color(theme::MUTED()),
+                RichText::new(tf!("Depth (Y): {} {unit}", crate::cam::toolpath::trim(f.width * f.h as f64 / f.w as f64)))
+                    .color(theme::MUTED()),
             );
         });
         card(ui, |ui| {
@@ -576,7 +577,7 @@ impl App {
             f.base = f.base.max(0.0);
             if let Some(r) = f.true_ratio {
                 let natural = r * f.width;
-                ui.label(RichText::new(tf!("True proportions: {} {unit}", crate::toolpath::trim(natural))).color(theme::MUTED()));
+                ui.label(RichText::new(tf!("True proportions: {} {unit}", crate::cam::toolpath::trim(natural))).color(theme::MUTED()));
                 if ui.button(crate::i18n::tr("Use True Proportions")).clicked() {
                     f.height = natural;
                 }

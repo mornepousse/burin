@@ -1,9 +1,9 @@
 //! The interface's choices and forms: the screens, tools, tabs and the drawing, transform and shape forms.
 
 use crate::app::*;
+use crate::cam::toolpath::Op;
 use crate::geom::{self, P};
 use crate::relief::{Combine, Profile};
-use crate::toolpath::Op;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

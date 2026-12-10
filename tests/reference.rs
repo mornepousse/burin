@@ -8,15 +8,15 @@
 //! ```
 
 use burin::arcs::Step;
-use burin::geom::{circle, polygon, rect, star, Path, P};
-use burin::photo::PhotoSource;
-use burin::planetcnc::{self, PlanetJob};
-use burin::postp::{self, PostDef, PostJob};
-use burin::relief::{Grid, ToolKind};
-use burin::toolpath::{
+use burin::cam::photo::PhotoSource;
+use burin::cam::planetcnc::{self, PlanetJob};
+use burin::cam::postp::{self, PostDef, PostJob};
+use burin::cam::toolpath::{
     self, blank_op, default_tools, generate, Boundary, FluteEnds, JobSize, Machine, Move, Op, OpKind, OrderChoices, PostPath, PostSettings,
     ProfilePass, RampKind, Side, SlowMoves, Tool,
 };
+use burin::geom::{circle, polygon, rect, star, Path, P};
+use burin::relief::{Grid, ToolKind};
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
@@ -362,7 +362,7 @@ fn hold_picture() -> &'static str {
     });
     let mut bytes = std::io::Cursor::new(Vec::new());
     picture.write_to(&mut bytes, image::ImageFormat::Png).expect("the picture as a file");
-    burin::photo::hold("waves", &std::sync::Arc::new(bytes.into_inner()));
+    burin::cam::photo::hold("waves", &std::sync::Arc::new(bytes.into_inner()));
     "waves"
 }
 
@@ -483,7 +483,7 @@ fn post_of(writer: &str) -> Option<&'static PostDef> {
         "sinumerik-mm" => "Siemens Sinumerik (MM) (*.mpf)",
         _ => return None,
     };
-    Some(burin::postlib::library().iter().find(|d| d.name == name).expect("this post processor comes with Burin"))
+    Some(burin::cam::postlib::library().iter().find(|d| d.name == name).expect("this post processor comes with Burin"))
 }
 
 /// From the job's unit to a file's.

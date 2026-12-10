@@ -419,7 +419,7 @@ impl App {
         let c = self.doc.components.get(self.selected_comp?)?;
         let unit = self.doc.job.unit();
         let s = c.shaping.as_deref();
-        let number = crate::toolpath::trim;
+        let number = crate::cam::toolpath::trim;
         Some(match knob {
             Knob::Height => tf!("Height: {}", format!("{} {unit}", number(c.height))),
             Knob::Base => tf!("Base: {}", format!("{} {unit}", number(c.base))),
@@ -495,8 +495,8 @@ fn section_preview(ui: &mut Ui, f: &ShapeForm, unit: &str) {
     let tag = |y: f32, text: String| {
         p.text(pos2(area.right() - 6.0, y), Align2::RIGHT_CENTER, text, FontId::proportional(10.5), theme::MUTED());
     };
-    tag(top, format!("{} {unit}", crate::toolpath::trim(height + base)));
+    tag(top, format!("{} {unit}", crate::cam::toolpath::trim(height + base)));
     if base > 0.0 {
-        tag(base_top + 6.0, format!("{} {unit}", crate::toolpath::trim(base)));
+        tag(base_top + 6.0, format!("{} {unit}", crate::cam::toolpath::trim(base)));
     }
 }

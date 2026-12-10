@@ -1630,18 +1630,18 @@ impl App {
                     }
                 };
                 let mut line: Vec<Pos2> = Vec::new();
-                let mut fast = crate::toolpath::MoveKind::Cut;
+                let mut fast = crate::cam::toolpath::MoveKind::Cut;
                 let mut last: Option<Pos2> = None;
                 let mut last_at: Option<[f64; 3]> = None;
                 let shown = [true, self.shown.rapids, self.shown.plunges, self.shown.retracts, self.shown.joins];
-                let flush = |points: &mut Vec<Pos2>, kind: crate::toolpath::MoveKind| {
+                let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
                     if points.len() >= 2 && shown[kind as usize] {
                         let colour = match kind {
-                            crate::toolpath::MoveKind::Cut => crate::theme::CUT,
-                            crate::toolpath::MoveKind::Rapid => crate::theme::RAPID,
-                            crate::toolpath::MoveKind::Plunge => crate::theme::PLUNGE,
-                            crate::toolpath::MoveKind::Retract => crate::theme::RETRACT,
-                            crate::toolpath::MoveKind::Join => crate::theme::JOIN,
+                            crate::cam::toolpath::MoveKind::Cut => crate::theme::CUT,
+                            crate::cam::toolpath::MoveKind::Rapid => crate::theme::RAPID,
+                            crate::cam::toolpath::MoveKind::Plunge => crate::theme::PLUNGE,
+                            crate::cam::toolpath::MoveKind::Retract => crate::theme::RETRACT,
+                            crate::cam::toolpath::MoveKind::Join => crate::theme::JOIN,
                         };
                         painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, colour)));
                     } else {
@@ -1649,10 +1649,10 @@ impl App {
                     }
                 };
                 let round = self.moves_round_zones(&tp.moves, tp.op.tool.dia);
-                for m in crate::toolpath::working_moves(&round) {
+                for m in crate::cam::toolpath::working_moves(&round) {
                     let at = place(m.p);
                     let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
-                    let kind = last_at.map_or(crate::toolpath::MoveKind::Cut, |from| crate::toolpath::move_kind(from, m));
+                    let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
                     last_at = Some(m.p);
                     let Some(p) = last else {
                         last = Some(q);

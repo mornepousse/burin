@@ -1544,7 +1544,7 @@ impl App {
             self.dim.edit = Some(i);
             let shown = self.shown_value(c);
             self.dim.text =
-                if c.formula.is_empty() { crate::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
+                if c.formula.is_empty() { crate::cam::toolpath::trim((shown * 10_000.0).round() / 10_000.0) } else { c.formula.clone() };
             self.dim.focus = true;
         }
     }
@@ -1623,7 +1623,8 @@ impl App {
         let pins = self.current_pins();
         self.dim.anchor = saved;
         if !solve(&mut trial, &pins) && !solve(&mut trial, &Pins::default()) {
-            self.status = tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::toolpath::trim(value));
+            self.status =
+                tf!("{} can't be {} with the other rules. Remove a rule to free it.", kind.name(), crate::cam::toolpath::trim(value));
             return false;
         }
         self.checkpoint();
@@ -1722,7 +1723,7 @@ impl App {
     }
 
     fn dim_parts_of_value(&self, c: &Constraint) -> Option<DimParts> {
-        let unit_value = crate::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
+        let unit_value = crate::cam::toolpath::trim((c.value * 10_000.0).round() / 10_000.0);
         let place = vec2(c.place[0] as f32, -c.place[1] as f32) * self.view2d.scale;
         match c.kind {
             Kind::Distance | Kind::DistanceX | Kind::DistanceY | Kind::LineDistance => {
@@ -3425,7 +3426,7 @@ mod tests {
         let d1 = disc(&mut a, [2.0, 5.0], 0.5);
         let d2 = disc(&mut a, [7.0, 5.0], 0.5);
         a.selected = vec![d2];
-        a.start_op(crate::toolpath::OpKind::Drill);
+        a.start_op(crate::cam::toolpath::OpKind::Drill);
         a.calculate_op();
         a.selected = vec![d1];
         assert!(a.add_constraint(Kind::Fixed, vec![Elem::Centre { v: d1 }]));
@@ -3586,11 +3587,11 @@ mod tests {
         a.set_construction(true);
         assert!(a.doc.vectors.iter().find(|v| v.id == guide).unwrap().construction);
         // Alone, it can't make a toolpath.
-        a.start_op(crate::toolpath::OpKind::Profile);
+        a.start_op(crate::cam::toolpath::OpKind::Profile);
         a.calculate_op();
         assert!(a.doc.toolpaths.is_empty(), "construction only: nothing to cut");
         a.selected = vec![keep, guide];
-        a.start_op(crate::toolpath::OpKind::Profile);
+        a.start_op(crate::cam::toolpath::OpKind::Profile);
         a.calculate_op();
         let far = a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p[0]).fold(0.0, f64::max);
         assert!(far < 5.0, "only the normal circle is cut: {far}");

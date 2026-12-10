@@ -2,8 +2,8 @@
 //! usual chip load rule: feed = chip load per tooth × teeth × spindle speed. General figures for
 //! router bits; a tool maker's own are better.
 
+use crate::cam::toolpath::Tool;
 use crate::relief::ToolKind;
-use crate::toolpath::Tool;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn rates_follow_the_chip_load_rule() {
-        let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        let mut t = crate::cam::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
         t.dia = 6.0;
         t.rpm = 18000.0;
         let s = suggest(&t, Material::Mdf, 2);
@@ -164,7 +164,7 @@ mod own_rates_tests {
 
     #[test]
     fn a_tool_keeps_its_own_rates_for_each_material() {
-        let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        let mut t = crate::cam::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
         (t.feed, t.plunge, t.rpm) = (2000.0, 600.0, 18000.0);
         keep_for(&mut t, Material::Mdf, None);
         (t.feed, t.plunge, t.rpm) = (900.0, 300.0, 16000.0);
@@ -186,7 +186,7 @@ mod own_rates_tests {
 
     #[test]
     fn a_machines_own_rates_come_before_those_for_any_machine() {
-        let mut t = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        let mut t = crate::cam::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
         t.feed = 1000.0;
         keep_for(&mut t, Material::Mdf, None);
         t.feed = 2500.0;
@@ -199,7 +199,7 @@ mod own_rates_tests {
         assert!(use_for(&mut t, Material::Mdf, None));
         assert_eq!(t.feed, 1000.0, "no machine: those for any");
         // Only for a machine: other machines keep their rates as they are.
-        let mut only = crate::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
+        let mut only = crate::cam::toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
         only.feed = 700.0;
         keep_for(&mut only, Material::Mdf, Some("Big router"));
         only.feed = 1.0;

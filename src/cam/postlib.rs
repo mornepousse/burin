@@ -2,7 +2,7 @@
 //! in assets/posts, read with the same reader as the files people load, so they can serve as
 //! examples to start a machine's own from.
 
-use crate::postp::PostDef;
+use crate::cam::postp::PostDef;
 use std::sync::OnceLock;
 
 /// The files, in the order they're listed.
@@ -72,8 +72,8 @@ pub fn renamed(text: &str, name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::postp::{render, PostJob};
-    use crate::toolpath::{default_tools, Move, PostPath};
+    use crate::cam::postp::{render, PostJob};
+    use crate::cam::toolpath::{default_tools, Move, PostPath};
 
     fn job() -> PostJob<'static> {
         PostJob {
@@ -127,7 +127,7 @@ mod tests {
         let mut names = std::collections::BTreeSet::new();
         for def in library() {
             assert!(names.insert(def.name.clone()), "{} twice", def.name);
-            assert!(!crate::toolpath::POSTS.iter().any(|p| p.0 == def.name), "{} is also one of Burin's own", def.name);
+            assert!(!crate::cam::toolpath::POSTS.iter().any(|p| p.0 == def.name), "{} is also one of Burin's own", def.name);
             assert!(def.notes.is_empty(), "{}: {:?}", def.name, def.notes);
             // In its own unit, or in the job's with the code that says which.
             let head = def.blocks.get("HEADER").map(|l| l.join(" ")).unwrap_or_default();

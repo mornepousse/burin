@@ -1,9 +1,9 @@
 //! Finding shapes that are alike, and changing them all at once.
 
 use crate::app::*;
+use crate::cam::toolpath;
 use crate::edit::anchor_point;
 use crate::geom::{self, as_circle, is_rectangle, Path};
-use crate::toolpath;
 
 /// What a shape is, judged from its geometry so imported or scaled shapes count too.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -184,7 +184,7 @@ impl App {
                 let mut op = tp.op.clone();
                 // Tabs put on the shapes go where the shapes went, at the same place along them,
                 // as a tab is kept as a piece of its shape and how far along it.
-                op.tab_spots = crate::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
+                op.tab_spots = crate::cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
                 op.paths = paths;
                 tasks.push((i, op));
             }

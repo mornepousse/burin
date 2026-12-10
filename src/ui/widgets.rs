@@ -1,10 +1,10 @@
 //! The small reusable widgets: number fields, labelled rows, buttons and cards.
 
 use crate::app::*;
+use crate::cam::toolpath;
 use crate::geom;
 use crate::icons::{self, Icon};
 use crate::theme::{self, ACCENT, LINE, MUTED, TEXT};
-use crate::toolpath;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, TextEdit, Ui};
 
 impl App {

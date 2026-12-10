@@ -2,9 +2,9 @@
 //! to the job as a toolpath of its own.
 
 use crate::app::*;
-use crate::gcodein::read;
+use crate::cam::gcodein::read;
+use crate::cam::toolpath::{self, Move, OpKind};
 use crate::i18n::tr;
-use crate::toolpath::{self, Move, OpKind};
 use std::sync::Arc;
 
 impl App {

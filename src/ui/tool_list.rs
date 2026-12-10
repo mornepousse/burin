@@ -1,11 +1,11 @@
 //! The tool list window: the tree of tools and groups, the tool form, and the pure group helpers.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, OpKind, Tool};
 use crate::icons::Icon;
 use crate::op_cards::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
 use crate::relief::ToolKind;
 use crate::theme;
-use crate::toolpath::{self, OpKind, Tool};
 use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -25,14 +25,14 @@ impl App {
             .doc
             .cut_material
             .as_deref()
-            .and_then(crate::rates::Material::from_key)
-            .and_then(|m| crate::rates::MATERIALS.iter().position(|x| *x == m))
+            .and_then(crate::cam::rates::Material::from_key)
+            .and_then(|m| crate::cam::rates::MATERIALS.iter().position(|x| *x == m))
             .unwrap_or(0);
         let chosen_before = chosen;
         // The CNC machine in use, whose own rates a tool may keep.
         let machine: Option<String> = self.machine_in_use().map(|m| m.name.clone());
         // Only the tools set for the job's material, when asked.
-        let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::rates::MATERIALS[chosen].key().to_string());
+        let keep_to: Option<String> = self.tool_list.for_material.then(|| crate::cam::rates::MATERIALS[chosen].key().to_string());
         let mut close: Option<bool> = None;
         let mut open = true;
         self.tool_list.index = self.tool_list.index.min(tools.len().saturating_sub(1));
@@ -60,7 +60,7 @@ impl App {
             close = Some(false);
         }
         if chosen != chosen_before {
-            self.doc.cut_material = Some(crate::rates::MATERIALS[chosen].key().to_string());
+            self.doc.cut_material = Some(crate::cam::rates::MATERIALS[chosen].key().to_string());
             self.dirty = true;
         }
         self.tool_list_finish(tools, close);
@@ -69,7 +69,7 @@ impl App {
     /// The tree of the tools on the left, with its buttons.
     fn tool_tree_column(&mut self, ui: &mut Ui, tools: &mut Vec<Tool>, chosen: usize, keep_to: Option<&str>) {
         ui.set_width(226.0);
-        let material_name = crate::rates::MATERIALS[chosen].name();
+        let material_name = crate::cam::rates::MATERIALS[chosen].name();
         ui.checkbox(&mut self.tool_list.for_material, tf!("Only those set for {}", material_name)).on_hover_text(crate::i18n::tr(
             "Lists only the tools with rates of their own for the material being cut (Keep for ... in a tool's form).",
         ));
@@ -470,10 +470,10 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
     let before = *chosen;
     let mut flutes: u32 = ui.data(|d| d.get_temp(memory.with("flutes"))).unwrap_or(2);
     ui.horizontal(|ui| {
-        egui::ComboBox::from_id_salt("rates-material").selected_text(crate::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(
+        egui::ComboBox::from_id_salt("rates-material").selected_text(crate::cam::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(
             ui,
             |ui| {
-                for (i, m) in crate::rates::MATERIALS.iter().enumerate() {
+                for (i, m) in crate::cam::rates::MATERIALS.iter().enumerate() {
                     let own = if t.for_materials.iter().any(|r| r.material == m.key()) {
                         format!("{} ✓", m.name())
                     } else {
@@ -493,14 +493,14 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
                 size. Starting points: your tool maker's figures come first.",
         );
         if ui.button(crate::i18n::tr("Suggest")).on_hover_text(tooltip).clicked() {
-            *t = crate::rates::suggest(t, crate::rates::MATERIALS[*chosen], flutes);
+            *t = crate::cam::rates::suggest(t, crate::cam::rates::MATERIALS[*chosen], flutes);
         }
     });
-    let material = crate::rates::MATERIALS[*chosen];
+    let material = crate::cam::rates::MATERIALS[*chosen];
     // Kept for the machine in use alone, when asked.
     let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
     if *chosen != before {
-        crate::rates::use_for(t, material, machine);
+        crate::cam::rates::use_for(t, material, machine);
     }
     if let Some(name) = machine {
         ui.checkbox(&mut on_machine, tf!("Only on {}", name)).on_hover_text(crate::i18n::tr(
@@ -514,13 +514,13 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
                 material again, or this tool while cutting it, brings them back.",
         );
         if ui.button(tf!("Keep for {}", material.name())).on_hover_text(tooltip).clicked() {
-            crate::rates::keep_for(t, material, only_on);
+            crate::cam::rates::keep_for(t, material, only_on);
         }
         let kept: Vec<String> = t
             .for_materials
             .iter()
             .filter_map(|r| {
-                let name = crate::rates::Material::from_key(&r.material)?.name();
+                let name = crate::cam::rates::Material::from_key(&r.material)?.name();
                 Some(if r.machine.is_empty() { name.to_string() } else { format!("{name} ({})", r.machine) })
             })
             .collect();

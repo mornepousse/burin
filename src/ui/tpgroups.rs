@@ -116,7 +116,7 @@ impl App {
     }
 
     /// The tool of a group: its first toolpath's (but `leaving`'s, which is on its way out).
-    pub(crate) fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::toolpath::Tool> {
+    pub(crate) fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::cam::toolpath::Tool> {
         self.group_members(name).into_iter().find(|i| Some(*i) != leaving).map(|i| self.doc.toolpaths[i].op.tool.clone())
     }
 
@@ -506,16 +506,16 @@ impl App {
             }
             for kind in kinds {
                 let first = kind[0];
-                let lists: Vec<&[crate::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
-                if lists.iter().all(|m| crate::toolpath::cuts_of(m, 0).is_empty()) {
+                let lists: Vec<&[crate::cam::toolpath::Move]> = kind.iter().map(|t| t.moves.as_slice()).collect();
+                if lists.iter().all(|m| crate::cam::toolpath::cuts_of(m, 0).is_empty()) {
                     continue;
                 }
                 // Part by part: each part's cuts in the list's order (passes depth by depth), the
                 // parts in the shortest way found, from where the tool before ended.
                 let metric = first.op.tool.metric;
-                let same_spot = if metric { crate::toolpath::SAME_SPOT_MM } else { crate::toolpath::SAME_SPOT_MM / 25.4 };
+                let same_spot = if metric { crate::cam::toolpath::SAME_SPOT_MM } else { crate::cam::toolpath::SAME_SPOT_MM / 25.4 };
                 let ordered = parts_in_order(&lists, at);
-                let moves = std::sync::Arc::new(crate::toolpath::join_cuts(ordered.iter(), machine, same_spot));
+                let moves = std::sync::Arc::new(crate::cam::toolpath::join_cuts(ordered.iter(), machine, same_spot));
                 if let Some(m) = moves.iter().rev().find(|m| !m.rapid) {
                     at = m.p;
                 }
@@ -542,8 +542,8 @@ impl App {
 /// (a pocket's passes, the holes and pockets inside an outline and the outline itself); its cuts go
 /// in the order of the list, so a pocket listed before its outline is cut first, each pass before
 /// the deeper one. The parts go in the shortest way found, starting from `from`.
-pub(crate) fn parts_in_order(lists: &[&[crate::toolpath::Move]], from: [f64; 3]) -> Vec<crate::toolpath::Cut> {
-    let cuts: Vec<crate::toolpath::Cut> = lists.iter().enumerate().flat_map(|(t, m)| crate::toolpath::cuts_of(m, t)).collect();
+pub(crate) fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Vec<crate::cam::toolpath::Cut> {
+    let cuts: Vec<crate::cam::toolpath::Cut> = lists.iter().enumerate().flat_map(|(t, m)| crate::cam::toolpath::cuts_of(m, t)).collect();
     if cuts.is_empty() {
         return cuts;
     }
@@ -604,7 +604,7 @@ pub(crate) fn parts_in_order(lists: &[&[crate::toolpath::Move]], from: [f64; 3])
     let starts: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[0]].moves[0].p)).collect();
     let ends: Vec<[f64; 2]> = parts.iter().map(|p| xy(cuts[p[p.len() - 1]].moves[cuts[p[p.len() - 1]].moves.len() - 1].p)).collect();
     let order = route(&starts, &ends, xy(from));
-    let mut slots: Vec<Option<crate::toolpath::Cut>> = cuts.into_iter().map(Some).collect();
+    let mut slots: Vec<Option<crate::cam::toolpath::Cut>> = cuts.into_iter().map(Some).collect();
     order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
 }
 
@@ -689,6 +689,6 @@ const MOST_PLACES_IMPROVED: usize = 120;
 const IMPROVING_ROUNDS: usize = 6;
 
 /// Whether two tools are the same cutter: kind, diameter, angle and units.
-pub(crate) fn same_tool(a: &crate::toolpath::Tool, b: &crate::toolpath::Tool) -> bool {
+pub(crate) fn same_tool(a: &crate::cam::toolpath::Tool, b: &crate::cam::toolpath::Tool) -> bool {
     a.same_cutter(b)
 }

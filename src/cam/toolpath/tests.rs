@@ -3803,7 +3803,7 @@ fn op_with_every_field_set() -> Op {
     let mm = |label: &str| tool(label).in_units(true);
     let mut cutter = mm("End Mill (0.25 inch)");
     (cutter.flute_length, cutter.clear_step) = (22.0, 0.8);
-    cutter.for_materials = vec![crate::rates::MaterialRates {
+    cutter.for_materials = vec![crate::cam::rates::MaterialRates {
         material: "oak".into(),
         machine: String::new(),
         feed: 900.0,
@@ -3832,14 +3832,14 @@ fn op_with_every_field_set() -> Op {
     o.more_clearance = vec![mm("End Mill (0.125 inch)"), tool("End Mill (0.25 inch)")];
     o.order_choices = Some(OrderChoices::default());
     o.selector = Some(VectorFilter { diameter: 8.0, tolerance: 0.1, layers: vec![2], ..VectorFilter::default() });
-    o.photo = Some(crate::photo::PhotoSource {
+    o.photo = Some(crate::cam::photo::PhotoSource {
         file: "p".into(),
         at: [12.0, 24.0],
         size: [96.0, 72.0],
         angle: 15.0,
         contrast: 1.3,
         detail: 0.7,
-        ..crate::photo::PhotoSource::default()
+        ..crate::cam::photo::PhotoSource::default()
     });
     o.source = vec![3, 4];
     o.notes = "n".into();
@@ -4895,7 +4895,7 @@ fn a_photo_carving_keeps_to_its_depth_and_its_shape() {
     let mut vee = tool("End Mill (0.25 inch)");
     (vee.kind, vee.angle, vee.pass_depth) = (ToolKind::VBit, 90.0, 10.0);
     let mut o = blank_op(OpKind::Photo, "t".into(), vee, 0.05, vec![Path::closed(circle([5.0, 5.0], 2.5))]);
-    o.photo = Some(crate::photo::PhotoSource { from_model: true, ..crate::photo::PhotoSource::default() });
+    o.photo = Some(crate::cam::photo::PhotoSource { from_model: true, ..crate::cam::photo::PhotoSource::default() });
     o.stepover = 0.1;
     let moves = generate(&o, M, &J, Some(&model)).unwrap();
     let limits = Limits { m: M, tool: &o.tool, deepest: 0.05, on_model: false };

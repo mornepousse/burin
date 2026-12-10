@@ -6,11 +6,11 @@
 //! the first copy (where they were) isn't cut twice.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, Move, OrderChoices};
 use crate::dialog;
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::theme;
-use crate::toolpath::{self, Move, OrderChoices};
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 

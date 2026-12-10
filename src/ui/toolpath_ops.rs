@@ -1,9 +1,9 @@
 //! Making toolpaths: starting and editing an operation, calculating (in the background or at once), keeping the results, and the checks on what the machine file may hold.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, blank_op, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::Path;
 use crate::relief::{self};
-use crate::toolpath::{self, blank_op, default_tools, Move, Op, OpKind, Tool};
 use std::sync::Arc;
 
 impl App {
@@ -315,7 +315,7 @@ impl App {
     }
 
     pub fn is_planetcnc(&self) -> bool {
-        toolpath::POSTS.get(self.posts.index).is_some_and(|p| p.0 == crate::planetcnc::NAME)
+        toolpath::POSTS.get(self.posts.index).is_some_and(|p| p.0 == crate::cam::planetcnc::NAME)
     }
 
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.

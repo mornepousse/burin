@@ -255,7 +255,7 @@ pub(super) fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
 }
 
 /// Photo V-carve: the picture as parallel grooves, deeper and wider where it is darker
-/// (crate::photo). Chosen shapes, when there are any, keep the carving inside them.
+/// (crate::cam::photo). Chosen shapes, when there are any, keep the carving inside them.
 pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), String> {
     let Some(src) = &op.photo else {
         return Err(crate::i18n::tr("Choose a picture placed on the job to carve.").into());
@@ -267,30 +267,30 @@ pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), S
     if depth <= 0.0 {
         return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
-    let auto = if src.sketch { crate::sketch::spacing_for } else { crate::photo::spacing_for };
+    let auto = if src.sketch { crate::cam::sketch::spacing_for } else { crate::cam::photo::spacing_for };
     let spacing = if op.stepover > 0.0 { op.stepover } else { auto(depth, op.tool.angle) };
     let mut src = src.clone();
     let shades = if src.from_model {
         let Some(grid) = model else {
             return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
         };
-        (src.at, src.size) = crate::sketch::model_source(grid);
-        std::sync::Arc::new(crate::sketch::shades_of_model(grid))
+        (src.at, src.size) = crate::cam::sketch::model_source(grid);
+        std::sync::Arc::new(crate::cam::sketch::shades_of_model(grid))
     } else {
-        crate::photo::shades(&src.file)?
+        crate::cam::photo::shades(&src.file)?
     };
     let shapes: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();
     // Worked out with the picture upright, then turned as it is on the job.
     let middle = [src.at[0] + src.size[0] / 2.0, src.at[1] + src.size[1] / 2.0];
     let turn = if src.from_model { 0.0 } else { src.angle };
-    let place = |p: P| if turn == 0.0 { p } else { crate::photo::turned(p, middle, turn) };
+    let place = |p: P| if turn == 0.0 { p } else { crate::cam::photo::turned(p, middle, turn) };
     let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), place(p));
     let top = -op.start_depth;
     let along = op.raster_angle - turn;
     let runs = if src.sketch {
-        crate::sketch::strokes(&src, &shades, depth, spacing, along, &inside)
+        crate::cam::sketch::strokes(&src, &shades, depth, spacing, along, &inside)
     } else {
-        crate::photo::grooves(&src, &shades, depth, spacing, along, &inside).concat()
+        crate::cam::photo::grooves(&src, &shades, depth, spacing, along, &inside).concat()
     };
     let runs = runs.into_iter().map(|run| run.into_iter().map(|(p, d)| (place(p), d)).collect::<Vec<_>>());
     for run in runs {

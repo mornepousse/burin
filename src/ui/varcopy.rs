@@ -144,7 +144,7 @@ impl App {
                     .variables
                     .iter()
                     .find(|v| v.name == name)
-                    .map(|v| crate::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
+                    .map(|v| crate::cam::toolpath::trim((v.value * 10_000.0).round() / 10_000.0).trim_end_matches(".0").to_string())
             };
             let column = |name: &str| -> Option<String> { line.and_then(|l| column_of(name).and_then(|c| l.get(c).cloned())) };
             contexts.push(context.clone());
@@ -263,7 +263,7 @@ impl App {
             let has_data = !read_data(&f.data, f.titles).1.is_empty();
             let shown_rows = if has_data { (Self::var_copy_count(&f) + 1).div_ceil(f.cols.max(1)) } else { f.rows.max(1) };
             crate::panels::copies_grid_preview(ui, shown_rows, f.cols.max(1), f.shift);
-            ui.label(RichText::new(tf!("Each one is {} × {} {unit}.", crate::toolpath::trim(size[0]), crate::toolpath::trim(size[1]))).size(12.0).color(crate::theme::MUTED()));
+            ui.label(RichText::new(tf!("Each one is {} × {} {unit}.", crate::cam::toolpath::trim(size[0]), crate::cam::toolpath::trim(size[1]))).size(12.0).color(crate::theme::MUTED()));
             crate::ui::icon_caps(ui, crate::icons::Icon::BlockCopy, tr("How many"));
             ui.horizontal(|ui| {
                 ui.label(tr("Rows (Y)"));
@@ -306,7 +306,7 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("{name} = {name} +")).monospace());
                     crate::ui::number(ui, step, 56.0);
-                    ui.label(RichText::new(tf!("(now {})", crate::toolpath::trim(now))).size(11.5).color(crate::theme::MUTED()));
+                    ui.label(RichText::new(tf!("(now {})", crate::cam::toolpath::trim(now))).size(11.5).color(crate::theme::MUTED()));
                 });
             }
             ui.separator();

@@ -147,8 +147,8 @@ impl App {
         self.selected = vec![id];
         self.status = tf!(
             "Drew the model's section: {} long, {} high at most.",
-            crate::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),
-            crate::toolpath::trim(high)
+            crate::cam::toolpath::trim((b[0] - a[0]).hypot(b[1] - a[1])),
+            crate::cam::toolpath::trim(high)
         );
     }
 

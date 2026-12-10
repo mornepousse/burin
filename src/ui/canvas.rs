@@ -1968,7 +1968,7 @@ impl App {
                 painter.text(
                     label,
                     Align2::LEFT_BOTTOM,
-                    format!("{}°", crate::toolpath::trim(a)),
+                    format!("{}°", crate::cam::toolpath::trim(a)),
                     FontId::proportional(12.0),
                     theme::ACCENT,
                 );
@@ -2148,7 +2148,7 @@ impl App {
         }
         if let Drag::Tab(i) = drag {
             if let Some(at) = pointer {
-                if let (Some((q, _)), Some(spot)) = (crate::toolpath::nearest_on_paths(&op.paths, at), op.tab_spots.get_mut(i)) {
+                if let (Some((q, _)), Some(spot)) = (crate::cam::toolpath::nearest_on_paths(&op.paths, at), op.tab_spots.get_mut(i)) {
                     *spot = q;
                 }
             }
@@ -2162,7 +2162,7 @@ impl App {
             let Some(at) = pointer else { return };
             if let Some(i) = nearest_tab(&op.tab_spots, at) {
                 op.tab_spots.remove(i);
-            } else if let Some((q, d)) = crate::toolpath::nearest_on_paths(&op.paths, at) {
+            } else if let Some((q, d)) = crate::cam::toolpath::nearest_on_paths(&op.paths, at) {
                 if d <= reach {
                     op.tab_spots.push(q);
                 }
@@ -2172,7 +2172,7 @@ impl App {
 
     /// The tabs put on the drawing, as small bars across the shape where each one stands, its
     /// length along the shape there.
-    fn paint_tabs(&self, painter: &egui::Painter, op: &crate::toolpath::Op, view: Rect) {
+    fn paint_tabs(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op, view: Rect) {
         let half = (op.tab_length / 2.0) as f32 * self.view2d.scale;
         for spot in &op.tab_spots {
             let c = self.to_screen(*spot);
@@ -2208,7 +2208,7 @@ impl App {
                 let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
                 let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
                 let mut run: Vec<Pos2> = Vec::new();
-                for m in crate::toolpath::working_moves(&tp.moves) {
+                for m in crate::cam::toolpath::working_moves(&tp.moves) {
                     let q = self.to_screen([m.p[0], m.p[1]]);
                     if m.rapid {
                         if run.len() >= 2 {
@@ -2231,17 +2231,17 @@ impl App {
                 self.paint_tabs(painter, op, view);
             }
             // A moulding being set up: the strip each rail carves, and its profile picked out.
-            if op.kind == crate::toolpath::OpKind::Moulding {
+            if op.kind == crate::cam::toolpath::OpKind::Moulding {
                 let mut shaped = (**op).clone();
                 shaped.paths = self.op_paths(op);
                 let edge = egui::Stroke::new(1.2, crate::theme::HUE_AMBER());
-                for band in crate::toolpath::moulding_band(&shaped) {
+                for band in crate::cam::toolpath::moulding_band(&shaped) {
                     for side in band {
                         let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
                         painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
                     }
                 }
-                if let Some((profile, _)) = crate::toolpath::moulding_parts(&shaped) {
+                if let Some((profile, _)) = crate::cam::toolpath::moulding_parts(&shaped) {
                     let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.to_screen(*q)).collect();
                     if profile.closed {
                         pts.extend(pts.first().copied());
@@ -2262,7 +2262,7 @@ impl App {
                     points.clear();
                 }
             };
-            for m in crate::toolpath::working_moves(&tp.moves) {
+            for m in crate::cam::toolpath::working_moves(&tp.moves) {
                 let q = self.to_screen([m.p[0], m.p[1]]);
                 if m.rapid {
                     flush(&mut line_points);
@@ -2578,7 +2578,7 @@ impl App {
                     _ => so_far,
                 };
                 self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
-                self.status = tf!("Moved {}, {}", crate::toolpath::trim(wanted[0]), crate::toolpath::trim(wanted[1]));
+                self.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
             }
             Drag::Rotate { centre, so_far, orig, .. } => {
                 self.turn_from(&orig, centre, values[0], so_far);
@@ -2604,7 +2604,8 @@ impl App {
                     v.paths[path].pts[index] = wanted;
                     v.prim = Prim::Free;
                 }
-                self.status = tf!("Moved the point to {}, {}", crate::toolpath::trim(wanted[0]), crate::toolpath::trim(wanted[1]));
+                self.status =
+                    tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
             }
             Drag::Scale { anchor, angle, orig, .. } => {
                 let (sx, sy) = match values.as_slice() {
@@ -2613,7 +2614,7 @@ impl App {
                     _ => (1.0, 1.0),
                 };
                 self.stretch_from(&orig, anchor, [sx, sy], angle);
-                self.status = tf!("Resized to {}%", crate::toolpath::trim(sx * 100.0));
+                self.status = tf!("Resized to {}%", crate::cam::toolpath::trim(sx * 100.0));
             }
             _ => {}
         }

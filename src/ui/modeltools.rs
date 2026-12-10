@@ -641,7 +641,7 @@ impl App {
         let top = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
         let unit = self.doc.job.unit();
         dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show(ctx, |ui| {
-            ui.label(tf!("The model's highest point is {} {} now.", crate::toolpath::trim(top), unit));
+            ui.label(tf!("The model's highest point is {} {} now.", crate::cam::toolpath::trim(top), unit));
             ui.horizontal(|ui| {
                 ui.label(tr("New height:"));
                 crate::ui::number(ui, &mut wanted, 60.0);
@@ -969,8 +969,8 @@ impl App {
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
         let material = self.doc.job.thickness;
         dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show(ctx, |ui| {
-            ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
-            ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
+            ui.label(tf!("Model Thickness: {} {}", crate::cam::toolpath::trim(height), unit));
+            ui.label(tf!("Material Thickness: {} {}", crate::cam::toolpath::trim(material), unit));
             if ui.radio(!form.uneven && !form.by_count, tr("Slice Thickness")).clicked() {
                 (form.uneven, form.by_count) = (false, false);
             }
@@ -1027,12 +1027,12 @@ impl App {
                 ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
                 if !form.uneven {
                     ui.label(
-                        egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
+                        egui::RichText::new(tf!("Slice Thickness: {} {}", crate::cam::toolpath::trim(first.1 - first.0), unit))
                             .color(crate::theme::MUTED()),
                     );
                 }
                 ui.label(
-                    egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit))
+                    egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::cam::toolpath::trim(hi - top.0), unit))
                         .color(crate::theme::MUTED()),
                 );
             }
@@ -1064,7 +1064,7 @@ impl App {
         let (w, h) = (j.width, j.height);
         let most = w.min(h) * OFFSET_MOST_SHARE;
         if d.abs() > most {
-            self.message = Some(tf!("The largest offset is 10% of the model's size ({}).", crate::toolpath::trim(most)));
+            self.message = Some(tf!("The largest offset is 10% of the model's size ({}).", crate::cam::toolpath::trim(most)));
             return false;
         }
         if d == 0.0 {

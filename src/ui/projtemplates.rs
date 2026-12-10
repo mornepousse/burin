@@ -231,7 +231,7 @@ impl App {
             let here: Vec<(usize, &SheetSize)> = kept.iter().enumerate().filter(|(_, s)| s.units == units).collect();
             for (k, s) in &here {
                 ui.horizontal(|ui| {
-                    let says = [s.width, s.height, s.thickness].map(crate::toolpath::trim).join(" × ");
+                    let says = [s.width, s.height, s.thickness].map(crate::cam::toolpath::trim).join(" × ");
                     if size_row(ui, s.width * scale, s.height * scale, &says) {
                         chosen = Some((s.width, s.height, Some(s.thickness)));
                     }
@@ -244,7 +244,7 @@ impl App {
                 ui.separator();
             }
             for (w, h) in common_sizes(units) {
-                let says = format!("{} × {}", crate::toolpath::trim(*w), crate::toolpath::trim(*h));
+                let says = format!("{} × {}", crate::cam::toolpath::trim(*w), crate::cam::toolpath::trim(*h));
                 if size_row(ui, w * scale, h * scale, &says) {
                     chosen = Some((*w, *h, None));
                 }

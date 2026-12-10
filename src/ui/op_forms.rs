@@ -1,6 +1,7 @@
 //! The toolpath operation form: its tabs for shapes, depths, tool and the footer, and the cards they share.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::icons::Icon;
 use crate::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
@@ -8,7 +9,6 @@ use crate::op_cards::{
 use crate::panels::note;
 use crate::relief::ToolKind;
 use crate::theme;
-use crate::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::ui::{bold, card, icon_button, labelled, labelled_formula, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
@@ -102,8 +102,8 @@ impl App {
         let unit = self.doc.job.unit();
         if let Some((target, mut tool)) = self.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
-            if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::rates::Material::from_key) {
-                crate::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
+            if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
+                crate::cam::rates::use_for(&mut tool, m, self.machine_in_use().map(|x| x.name.as_str()));
             }
             let tool = tool.in_units(self.doc.job.units == Units::Mm);
             if target == 0 {

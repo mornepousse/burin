@@ -3,10 +3,10 @@
 //! the person decides, once told.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, OpKind};
 use crate::dialog;
 use crate::i18n::tr;
 use crate::relief::ToolKind;
-use crate::toolpath::{self, OpKind};
 use egui::RichText;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -150,7 +150,7 @@ fn file_follows(app: &App, tp: &Toolpath) -> Option<Finding> {
         return None;
     }
     let text = app.gcode_from(&[tp], &tp.op.name)?;
-    let read = crate::gcodein::read(&text);
+    let read = crate::cam::gcodein::read(&text);
     if !read.moves.iter().any(|m| !m.rapid) {
         return None;
     }
@@ -418,7 +418,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::toolpath::Move;
+    use crate::cam::toolpath::Move;
 
     fn toolpath(points: &[([f64; 3], bool)]) -> Toolpath {
         let mut tool = toolpath::default_tools().into_iter().find(|t| t.metric).unwrap();
@@ -534,17 +534,17 @@ mod tests {
             .collect();
         // A wall written as a wide arc: right at its ends, a millimetre off in its middle.
         let text = "G21 G90 G91.1\nG0 X0 Y0 Z5\nG1 Z-2 F100\nG1 X50\nG3 X50 Y50 I-312 J25\nG1 X0\nG1 Y0\n";
-        let read = crate::gcodein::read(text);
+        let read = crate::cam::gcodein::read(text);
         let points: Vec<[f64; 3]> = read.moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
         let (off, first) = strays(&points, &square, 0.2);
         assert!(off > 0, "the bulge is found");
         assert!((first.unwrap()[0] - 50.0).abs() > 0.2, "{first:?}");
         // The same file with the wall straight says nothing.
-        let read = crate::gcodein::read(&text.replace("G3 X50 Y50 I-312 J25", "G1 Y50"));
+        let read = crate::cam::gcodein::read(&text.replace("G3 X50 Y50 I-312 J25", "G1 Y50"));
         let points: Vec<[f64; 3]> = read.moves.iter().filter(|m| !m.rapid).map(|m| m.p).collect();
         assert_eq!(strays(&points, &square, 0.2).0, 0);
         // Arc centres given from zero (G90.1) are read as such.
-        let abs = crate::gcodein::read("G21 G90 G90.1\nG0 X10 Y0\nG3 X0 Y10 I0 J0\n");
+        let abs = crate::cam::gcodein::read("G21 G90 G90.1\nG0 X10 Y0\nG3 X0 Y10 I0 J0\n");
         assert!(abs.moves.iter().all(|m| (m.p[0].hypot(m.p[1]) - 10.0).abs() < 0.02), "{:?}", abs.moves.last());
     }
 

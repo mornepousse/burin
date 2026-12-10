@@ -7,9 +7,8 @@
 #[macro_use]
 extern crate burin;
 use burin::{
-    arcs, base64, bezier, clip3d, corners, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, gridtools, i18n, layers,
-    levels, machinelist, mesh, nest, pcbin, pdfin, photo, places, planetcnc, postlib, postp, rates, relief, render3d, shapepiece, shaping,
-    sketch, solid, spelling, svg, sweep, toolpath,
+    arcs, base64, bezier, cam, clip3d, corners, crv3d, curvetext, dxfin, export, fit, fonts, formula, geom, gridtools, i18n, layers,
+    levels, mesh, pcbin, pdfin, places, relief, render3d, shapepiece, shaping, solid, spelling, svg, sweep,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's

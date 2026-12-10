@@ -33,7 +33,7 @@ const TURN_OFF: f32 = 26.0;
 
 /// `p` turned about `c`, anticlockwise.
 fn turned(p: P, c: P, degrees: f64) -> P {
-    crate::photo::turned(p, c, degrees)
+    crate::cam::photo::turned(p, c, degrees)
 }
 
 impl BitmapRef {
@@ -156,7 +156,7 @@ impl App {
                 let c = [stays[0] + (middle[0] - stays[0]) * grown, stays[1] + (middle[1] - stays[1]) * grown];
                 b.width *= grown;
                 b.at = [c[0] - b.width / 2.0, c[1] - held.tall * grown / 2.0];
-                self.status = tf!("{} wide", format!("{} {}", crate::toolpath::trim(b.width), self.doc.job.unit()));
+                self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.doc.job.unit()));
             }
             Part::Turn => {
                 let by = crate::canvas::turned_degrees(middle, held.from, now, alt);

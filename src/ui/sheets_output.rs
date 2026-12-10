@@ -1,8 +1,8 @@
 //! Sheets (show, add, delete, move shapes and toolpaths between them), machining time estimates, and writing the machine file text for the toolpaths.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
-use crate::toolpath::{self, Move};
 
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
@@ -292,8 +292,8 @@ impl App {
                 (false, true) => 25.4,
                 _ => 1.0,
             };
-            let (date, time) = crate::postp::now_strings();
-            let info = crate::postp::PostJob {
+            let (date, time) = crate::cam::postp::now_strings();
+            let info = crate::cam::postp::PostJob {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
@@ -313,11 +313,11 @@ impl App {
                 time,
             };
             let tol = if job_metric { 0.012 } else { 0.0005 };
-            return Some(crate::postp::render(def, &items, &info, self.output.arcs.then_some(tol)));
+            return Some(crate::cam::postp::render(def, &items, &info, self.output.arcs.then_some(tol)));
         }
         if self.is_planetcnc() {
             let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
-            let (date, time) = crate::postp::now_strings();
+            let (date, time) = crate::cam::postp::now_strings();
             // This file never visits the home position, not even at its start and end.
             let planet: Vec<(Vec<Move>, Option<toolpath::SlowMoves>)> = chosen
                 .iter()
@@ -343,7 +343,7 @@ impl App {
                     slow: slow.as_ref(),
                 })
                 .collect();
-            let info = crate::planetcnc::PlanetJob {
+            let info = crate::cam::planetcnc::PlanetJob {
                 name: file_name,
                 created: format!("{date} {time}"),
                 material: [j.width * scale, j.height * scale, j.thickness * scale],
@@ -353,7 +353,7 @@ impl App {
                 job_metric: j.units == Units::Mm,
                 arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
             };
-            return Some(crate::planetcnc::gcode(&items, &info));
+            return Some(crate::cam::planetcnc::gcode(&items, &info));
         }
         let (_, _, metric) = toolpath::POSTS[self.posts.index.min(toolpath::POSTS.len() - 1)];
         let scale = match (j.units == Units::Mm, metric) {

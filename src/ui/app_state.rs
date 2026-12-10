@@ -1,9 +1,9 @@
 //! The small state structs the interface keeps for its tabs (clipart, posts, output, tool and toolpath lists, carve), and the 3D quality and new-job choices.
 
 use crate::app::*;
+use crate::cam::toolpath::Tool;
 use crate::geom::{Path, P};
 use crate::relief::Sim;
-use crate::toolpath::Tool;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -42,7 +42,7 @@ pub struct PostsState {
     /// one, rather than being written for a machine picked by default.
     pub never_chosen: bool,
     /// Post processor files the user has loaded; they follow the built-in formats in the list.
-    pub loaded: Vec<crate::postp::PostDef>,
+    pub loaded: Vec<crate::cam::postp::PostDef>,
     /// The post processors chosen last, newest first (5 at most), at the top of the list.
     pub recent: Vec<String>,
 }
@@ -114,7 +114,7 @@ pub struct ToolpathListState {
     /// The deepest cut, while the warning about going through the material is up.
     pub through_warning: Option<f64>,
     pub passes_dialog: Option<crate::opdialogs::PassesDialog>,
-    pub selector_dialog: Option<crate::toolpath::VectorFilter>,
+    pub selector_dialog: Option<crate::cam::toolpath::VectorFilter>,
     pub edit_passes: bool,
     /// Toolpath groups folded away in the list.
     pub folded: Vec<String>,

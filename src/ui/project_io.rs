@@ -1,9 +1,9 @@
 //! Undo and redo, new, open and save a project (including reading a saved project file back into a document), the sample project, and the helpers that turn saved toolpaths back into this program's types.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path, P};
 use crate::relief::{self, Combine, Profile};
-use crate::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use std::path::PathBuf;
 use std::sync::Arc;
 

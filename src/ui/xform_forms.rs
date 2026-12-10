@@ -501,7 +501,7 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Turned shape"));
-            let turn = crate::toolpath::trim((b.angle * 10.0).round() / 10.0);
+            let turn = crate::cam::toolpath::trim((b.angle * 10.0).round() / 10.0);
             ui.checkbox(&mut f.own_box, tf!("Follow its turn ({turn}°)"));
             if worded_button(ui, true, Icon::Rect, crate::i18n::tr("Straighten its box"))
                 .on_hover_text(crate::i18n::tr("The shape stays as it is; its handles are straight on the sheet again."))

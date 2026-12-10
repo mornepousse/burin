@@ -4,11 +4,11 @@
 //! own: cut from another board, turned over and glued into the pocket.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, OpKind};
 use crate::dialog;
 use crate::geom::{Path, P};
 use crate::i18n::tr;
 use crate::relief::ToolKind;
-use crate::toolpath::{self, OpKind};
 use egui::RichText;
 
 #[derive(Clone, Debug)]

@@ -1,7 +1,7 @@
 //! What the program remembers between runs: clipart folders, the tool list, folded sections, recent files, and the machine file (post processor) list.
 
 use crate::app::*;
-use crate::toolpath::{self, Tool};
+use crate::cam::toolpath::{self, Tool};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -35,14 +35,14 @@ impl App {
     /// How many entries the machine file list has: the formats written by Burin's own code, the
     /// files the person loaded, then the post processor files that come with Burin.
     pub fn post_count(&self) -> usize {
-        toolpath::POSTS.len() + self.posts.loaded.len() + crate::postlib::library().len()
+        toolpath::POSTS.len() + self.posts.loaded.len() + crate::cam::postlib::library().len()
     }
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
-    pub fn post_def(&self, i: usize) -> Option<&crate::postp::PostDef> {
+    pub fn post_def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
-        self.posts.loaded.get(k).or_else(|| crate::postlib::library().get(k - self.posts.loaded.len()))
+        self.posts.loaded.get(k).or_else(|| crate::cam::postlib::library().get(k - self.posts.loaded.len()))
     }
 
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
@@ -73,7 +73,7 @@ impl App {
             if self.posts.loaded.iter().any(|p| p.source.as_ref() == Some(&file)) {
                 continue;
             }
-            match crate::postp::PostDef::load(&file) {
+            match crate::cam::postp::PostDef::load(&file) {
                 Ok(def) => {
                     self.posts.loaded.push(def);
                     added += 1;
@@ -146,7 +146,7 @@ impl App {
         let mut lines = text.lines();
         let chosen = lines.next().unwrap_or_default().to_string();
         for line in lines {
-            if let Ok(def) = crate::postp::PostDef::load(std::path::Path::new(line)) {
+            if let Ok(def) = crate::cam::postp::PostDef::load(std::path::Path::new(line)) {
                 self.posts.loaded.push(def);
             }
         }

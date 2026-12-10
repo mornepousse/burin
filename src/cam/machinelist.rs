@@ -118,7 +118,8 @@ mod tests {
     #[test]
     fn every_model_writes_with_a_post_processor_burin_has() {
         for m in MODELS {
-            let known = crate::toolpath::POSTS.iter().any(|p| p.0 == m.post) || crate::postlib::library().iter().any(|d| d.name == m.post);
+            let known = crate::cam::toolpath::POSTS.iter().any(|p| p.0 == m.post)
+                || crate::cam::postlib::library().iter().any(|d| d.name == m.post);
             assert!(known, "{}: {}", m.name(), m.post);
             assert!(m.travel.iter().all(|v| *v > 0.0) && m.max_feed <= m.rapid && m.spindle[0] < m.spindle[1], "{}", m.name());
         }

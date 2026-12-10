@@ -85,7 +85,7 @@ impl App {
                 for t in self.doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
                     let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
                     let mut run: Vec<Pos2> = Vec::new();
-                    for m in crate::toolpath::working_moves(&t.moves) {
+                    for m in crate::cam::toolpath::working_moves(&t.moves) {
                         if m.rapid {
                             if run.len() >= 2 {
                                 painter.add(Shape::line(std::mem::take(&mut run), Stroke::new(1.0, c)));
@@ -346,7 +346,7 @@ impl App {
             // A sheet's name may hold characters a file name can't.
             let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {safe}.{ext}"));
-            let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
@@ -412,7 +412,7 @@ impl App {
         egui::Popup::menu(&resp).width(260.0).show(|ui| {
             for k in 0..count {
                 let job = self.doc.sheet_job(k);
-                let n = |v: f64| crate::toolpath::trim(v);
+                let n = |v: f64| crate::cam::toolpath::trim(v);
                 let line =
                     format!("{}   {} × {} × {} {}", self.doc.sheet_name(k), n(job.width), n(job.height), n(job.thickness), job.unit());
                 if ui.selectable_label(k == self.doc.active_sheet as usize, line).clicked() {

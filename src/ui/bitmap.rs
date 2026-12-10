@@ -435,17 +435,17 @@ impl App {
     pub(crate) fn hold_pictures(&self) {
         for b in &self.doc.bitmaps {
             if let Some(bytes) = &b.data {
-                crate::photo::hold(&b.file, bytes);
+                crate::cam::photo::hold(&b.file, bytes);
             }
         }
     }
 
     /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
-    pub fn photo_source(&mut self, index: usize) -> Option<crate::photo::PhotoSource> {
+    pub fn photo_source(&mut self, index: usize) -> Option<crate::cam::photo::PhotoSource> {
         let index = if self.doc.bitmaps.get(index).is_some() { index } else { self.doc.bitmaps.iter().position(|b| b.visible)? };
         let img = self.bitmap_image(index)?;
         let b = &self.doc.bitmaps[index];
-        Some(crate::photo::PhotoSource {
+        Some(crate::cam::photo::PhotoSource {
             file: b.file.clone(),
             at: b.at,
             size: [b.width, b.width * img.h as f64 / img.w as f64],
@@ -455,8 +455,8 @@ impl App {
     }
 
     /// The 3D model, seen from above, as a photo V-carve takes it.
-    pub fn photo_of_model(&self) -> crate::photo::PhotoSource {
-        crate::photo::PhotoSource { from_model: true, size: [self.doc.job.width, self.doc.job.height], ..Default::default() }
+    pub fn photo_of_model(&self) -> crate::cam::photo::PhotoSource {
+        crate::cam::photo::PhotoSource { from_model: true, size: [self.doc.job.width, self.doc.job.height], ..Default::default() }
     }
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
@@ -519,7 +519,7 @@ impl App {
                 if let Some(tall) = self.picture_tall(self.pictures.active).filter(|_| b.angle != 0.0) {
                     let middle = [b.at[0] + b.width / 2.0, b.at[1] + tall / 2.0];
                     for q in loops.iter_mut().flat_map(|l| l.pts.iter_mut()) {
-                        *q = crate::photo::turned(*q, middle, b.angle);
+                        *q = crate::cam::photo::turned(*q, middle, b.angle);
                     }
                 }
                 loops
@@ -767,7 +767,7 @@ impl App {
                         for i in 0..=n {
                             let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
                             let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
-                            let at = crate::photo::turned(at, middle, b.angle);
+                            let at = crate::cam::photo::turned(at, middle, b.angle);
                             sheet.vertices.push(egui::epaint::Vertex { pos: self.to_screen(at), uv: egui::pos2(u, v), color: tint });
                             if i < n && j < n {
                                 let k = j * (n + 1) + i;
@@ -980,7 +980,7 @@ mod tests {
 
     #[test]
     fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
-        use crate::toolpath::OpKind;
+        use crate::cam::toolpath::OpKind;
         let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("ball.png");
@@ -1025,7 +1025,7 @@ mod tests {
     /// With a 3D model and no picture, the model is what's carved, drawn like a pencil drawing.
     #[test]
     fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
-        use crate::toolpath::OpKind;
+        use crate::cam::toolpath::OpKind;
         let mut a = App::default();
         a.new_file();
         a.confirm_job();
@@ -1063,7 +1063,7 @@ mod tests {
 
     #[test]
     fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
-        use crate::toolpath::OpKind;
+        use crate::cam::toolpath::OpKind;
         let mut a = App::default();
         a.new_file();
         a.confirm_job();

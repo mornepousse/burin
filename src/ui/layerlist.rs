@@ -317,9 +317,9 @@ mod tests {
     #[test]
     fn shapes_and_toolpath_filters_follow_a_layer_moved_in_the_list() {
         let mut a = layered();
-        let tool = crate::toolpath::default_tools().remove(0);
-        let mut op = crate::toolpath::blank_op(crate::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
-        op.selector = Some(crate::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
+        let tool = crate::cam::toolpath::default_tools().remove(0);
+        let mut op = crate::cam::toolpath::blank_op(crate::cam::toolpath::OpKind::Pocket, "Pocket".into(), tool, 1.0, Vec::new());
+        op.selector = Some(crate::cam::toolpath::VectorFilter { layers: vec![1], ..Default::default() });
         a.doc.toolpaths.push(crate::app::Toolpath {
             group: None,
             op,

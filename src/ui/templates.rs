@@ -1,9 +1,9 @@
 //! Toolpath settings kept in a file of their own, to use on other jobs. Burin writes its own format.
 
 use crate::app::*;
+use crate::cam::toolpath::{Op, VectorFilter};
 use crate::dialog;
 use crate::i18n::tr;
-use crate::toolpath::{Op, VectorFilter};
 use egui::RichText;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;

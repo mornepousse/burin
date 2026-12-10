@@ -1,15 +1,15 @@
 //! The cards of the profile toolpath form: sides, tabs, ramps, leads, order, start and corners.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, Order, Side};
 use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::theme::{ACCENT, INPUT, LINE, MUTED};
-use crate::toolpath::{self, Order, Side};
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
 impl App {
-    pub(crate) fn profile_cards(&mut self, ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str, tab: &mut usize) {
+    pub(crate) fn profile_cards(&mut self, ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str, tab: &mut usize) {
         // Burin's own layout: pills for the side and the direction, then what to leave on the wall.
         profile_side_card(ui, op, unit);
         if !self.show_advanced {
@@ -48,7 +48,7 @@ impl App {
     }
 
     /// The tabs that hold the part: whether to leave them, how many and how big.
-    fn tab_fields(&mut self, ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
+    fn tab_fields(&mut self, ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
         ui.checkbox(&mut op.tabs, crate::i18n::tr("Tabs to hold the part"));
         if op.tabs {
             ui.horizontal_wrapped(|ui| {
@@ -72,7 +72,7 @@ impl App {
 
     /// Placing tabs by hand: on the drawing, a click on a shape puts a tab there, a click on a tab
     /// takes it off, and a tab dragged slides along its shape.
-    fn place_tabs_row(&mut self, ui: &mut Ui, op: &mut crate::toolpath::Op) {
+    fn place_tabs_row(&mut self, ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
         ui.horizontal_wrapped(|ui| {
             let label = if self.tp_list.placing_tabs { crate::i18n::tr("Done placing") } else { crate::i18n::tr("Place by hand") };
             if ui
@@ -84,7 +84,7 @@ impl App {
             {
                 self.tp_list.placing_tabs = !self.tp_list.placing_tabs;
                 if self.tp_list.placing_tabs && op.tab_spots.is_empty() {
-                    op.tab_spots = crate::toolpath::spread_tabs(&op.paths, op.tab_count);
+                    op.tab_spots = crate::cam::toolpath::spread_tabs(&op.paths, op.tab_count);
                 }
             }
             if !op.tab_spots.is_empty()
@@ -119,7 +119,7 @@ impl App {
 }
 
 /// The side the tool runs on and its direction, then what to leave on the wall.
-fn profile_side_card(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
+fn profile_side_card(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         icon_caps(ui, Icon::TpProfile, crate::i18n::tr("Cut"));
@@ -167,7 +167,7 @@ fn profile_side_card(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
 }
 
 /// The finishing pass: a last cut that takes off a little more.
-fn finishing_pass_fields(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
+fn finishing_pass_fields(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
     ui.checkbox(&mut op.last_pass, crate::i18n::tr("Finishing pass"));
     if op.last_pass {
         labelled(ui, crate::i18n::tr("It takes off"), 0.0, &mut op.last_allowance, 50.0, unit);
@@ -176,7 +176,7 @@ fn finishing_pass_fields(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) 
 }
 
 /// Open lines: how a line that doesn't close is gone over.
-fn open_lines_card(ui: &mut Ui, op: &mut crate::toolpath::Op) {
+fn open_lines_card(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         icon_caps(ui, Icon::Lines, crate::i18n::tr("Open lines"));
@@ -200,7 +200,7 @@ fn open_lines_card(ui: &mut Ui, op: &mut crate::toolpath::Op) {
 }
 
 /// One of the rarer sections of a profile's form.
-fn profile_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str, section: usize) {
+fn profile_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str, section: usize) {
     match section {
         0 => ramp_section(ui, op, unit),
         1 => lead_section(ui, op, unit),
@@ -211,9 +211,9 @@ fn profile_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str, sectio
 }
 
 /// Ramping down into the wood instead of plunging.
-fn ramp_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
+fn ramp_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    use crate::toolpath::RampKind;
+    use crate::cam::toolpath::RampKind;
     ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
     if op.ramp {
         let kinds = [RampKind::Smooth, RampKind::ZigZag, RampKind::Spiral];
@@ -263,7 +263,7 @@ fn ramp_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
 }
 
 /// Coming in from the side, and leaving the same way.
-fn lead_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
+fn lead_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
     ui.checkbox(&mut op.lead, crate::i18n::tr("Come in from the side"));
     if op.lead {
@@ -318,7 +318,7 @@ fn lead_section(ui: &mut Ui, op: &mut crate::toolpath::Op, unit: &str) {
 }
 
 /// The orders to try the shapes in.
-fn order_section(ui: &mut Ui, op: &mut crate::toolpath::Op) {
+fn order_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
     ui.spacing_mut().item_spacing.y = 2.0;
     ui.label(
         RichText::new(crate::i18n::tr(
@@ -339,8 +339,8 @@ fn order_section(ui: &mut Ui, op: &mut crate::toolpath::Op) {
 }
 
 /// Where each shape starts.
-fn start_section(ui: &mut Ui, op: &mut crate::toolpath::Op) {
-    use crate::toolpath::StartAt;
+fn start_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
+    use crate::cam::toolpath::StartAt;
     ui.spacing_mut().item_spacing.y = 2.0;
     let chosen = match op.start_at {
         StartAt::Keep => 0,
@@ -396,7 +396,7 @@ fn start_section(ui: &mut Ui, op: &mut crate::toolpath::Op) {
 }
 
 /// Sharp outside corners.
-fn corners_section(ui: &mut Ui, op: &mut crate::toolpath::Op) {
+fn corners_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
     ui.spacing_mut().item_spacing.y = 3.0;
     ui.add_enabled_ui(op.side == Side::Outside, |ui| {
         ui.checkbox(&mut op.sharp_corners, crate::i18n::tr("Sharp external corners"));

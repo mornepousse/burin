@@ -4,7 +4,7 @@
 //! and blocks of quoted lines (`begin RAPID_MOVE`) with fields in square brackets.
 
 use crate::arcs::Step;
-use crate::toolpath::{Move, PostPath, Tool};
+use crate::cam::toolpath::{Move, PostPath, Tool};
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -595,8 +595,8 @@ impl Writer<'_> {
 
 /// Writes the machine file the way the post processor describes.
 pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
-    let tools = crate::toolpath::tools_in_job_unit(paths, job.job_metric);
-    let paths = crate::toolpath::with_tools(paths, &tools);
+    let tools = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
+    let paths = crate::cam::toolpath::with_tools(paths, &tools);
     let mut w = Writer {
         wrote: Wrote::Header,
         written_rate: None,
@@ -716,7 +716,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
                 let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
                 w.arc = Some(ArcFields { centre: *centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
                 w.at = *end;
-                w.rate = crate::toolpath::arc_rate(tool);
+                w.rate = crate::cam::toolpath::arc_rate(tool);
                 w.note_rate();
                 let kind = if *counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
                 let names: [&str; 2] = match (*counter_clockwise, w.wrote != kind) {
@@ -750,7 +750,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
             }
             continue;
         }
-        w.rate = crate::toolpath::move_rate(tool, before, m.p, path.slow);
+        w.rate = crate::cam::toolpath::move_rate(tool, before, m.p, path.slow);
         w.note_rate();
         if flat < crate::geom::SAME && rise < 0.0 {
             w.plunge();
@@ -785,7 +785,7 @@ pub fn now_strings() -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::toolpath::default_tools;
+    use crate::cam::toolpath::default_tools;
 
     const SAMPLE: &str = r#"
 + A made-up machine, written for this test.
@@ -922,7 +922,7 @@ begin FOOTER
     #[test]
     fn notes_go_in_line_by_line_and_cannot_close_a_comment() {
         let text = "POST_NAME = \"x\"\nFILE_EXTENSION = \"nc\"\nbegin HEADER\n\"([FILE_NOTES])\"\n\"[TOOL_NOTES]!\"\n\"<[TOOLPATH_NOTES]>\"\n\"G0 X1\"\nbegin RAPID_MOVE\n\"G0\"\nbegin FEED_MOVE\n\"G1\"\nbegin FOOTER\n\"M30\"\n";
-        let tool = crate::toolpath::Tool { notes: "One\nTwo".into(), ..crate::toolpath::default_tools().remove(0) };
+        let tool = crate::cam::toolpath::Tool { notes: "One\nTwo".into(), ..crate::cam::toolpath::default_tools().remove(0) };
         let moves = [Move { p: [0.0, 0.0, 5.0], rapid: true, join: false }];
         let paths =
             [PostPath { name: "a", tool: &tool, moves: &moves, dwell: 0.0, steps: None, notes: "Climb (careful)\nThen clean", slow: None }];

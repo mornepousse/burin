@@ -241,9 +241,13 @@ impl App {
     /// The left column: the sizes, the margins, the gaps and how many plates.
     fn plates_sizes(&mut self, ui: &mut egui::Ui, f: &mut PlatesForm, plate: [f64; 2], unit: &str) {
         ui.label(RichText::new(tr("Material size")).strong());
-        ui.label(format!("{} × {} {unit}", crate::toolpath::trim(self.doc.job.width), crate::toolpath::trim(self.doc.job.height)));
+        ui.label(format!(
+            "{} × {} {unit}",
+            crate::cam::toolpath::trim(self.doc.job.width),
+            crate::cam::toolpath::trim(self.doc.job.height)
+        ));
         ui.label(RichText::new(tr("Plate size (the selected design)")).strong());
-        ui.label(format!("{} × {} {unit}", crate::toolpath::trim(plate[0]), crate::toolpath::trim(plate[1])));
+        ui.label(format!("{} × {} {unit}", crate::cam::toolpath::trim(plate[0]), crate::cam::toolpath::trim(plate[1])));
         ui.add_space(6.0);
         ui.label(RichText::new(tr("Margins")).strong());
         ui.checkbox(&mut f.equal_margins, tr("Equal margins"));

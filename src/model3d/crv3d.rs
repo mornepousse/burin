@@ -4,8 +4,8 @@
 //! compound document holding named streams: the material in one, the vectors in another.
 
 use crate::arcs::Step;
+use crate::cam::toolpath::Move;
 use crate::geom::{bow_points, Path, P};
-use crate::toolpath::Move;
 use std::collections::HashSet;
 
 /// A layer as the file has it.

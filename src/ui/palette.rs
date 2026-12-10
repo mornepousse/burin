@@ -3,10 +3,10 @@
 //! them as their key or button would. Burin's own.
 
 use crate::app::*;
+use crate::cam::toolpath::OpKind;
 use crate::i18n::tr;
 use crate::keys::Action;
 use crate::theme;
-use crate::toolpath::OpKind;
 use egui::{Align2, Key, RichText};
 
 #[derive(Clone, Copy, Debug, PartialEq)]

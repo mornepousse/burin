@@ -1,11 +1,11 @@
 //! The cards of the toolpath operation form that belong to one kind of operation (drill, engrave, photo, thread, texture, moulding, model...).
 
 use crate::app::*;
+use crate::cam::toolpath::{self, Boundary, Op, OpKind, ProfilePass};
 use crate::icons::Icon;
 use crate::panels::note;
 use crate::relief::ToolKind;
 use crate::theme;
-use crate::toolpath::{self, Boundary, Op, OpKind, ProfilePass};
 use crate::ui::{bold, card, count_box, labelled, labelled_formula};
 use egui::{RichText, Ui};
 
@@ -93,7 +93,7 @@ pub(crate) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
 }
 
 pub(crate) fn flute_cards(ui: &mut Ui, op: &mut Op) {
-    use crate::toolpath::FluteEnds;
+    use crate::cam::toolpath::FluteEnds;
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpFlute, crate::i18n::tr("Ramps at"));
@@ -291,7 +291,7 @@ impl App {
                 crate::i18n::tr("degrees"),
             );
             let sketch = op.photo.as_ref().is_some_and(|p| p.sketch);
-            let spacing = if sketch { crate::sketch::spacing_for } else { crate::photo::spacing_for };
+            let spacing = if sketch { crate::cam::sketch::spacing_for } else { crate::cam::photo::spacing_for };
             let auto = spacing(op.cut_depth - op.start_depth, op.tool.angle);
             let mut own = op.stepover > 0.0;
             if ui.checkbox(&mut own, crate::i18n::tr("Choose the spacing")).changed() {
@@ -324,7 +324,7 @@ pub(crate) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
             op.thread_inside = k == 0;
         }
         labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
-        let mut depth = crate::toolpath::thread_depth(op);
+        let mut depth = crate::cam::toolpath::thread_depth(op);
         if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
             op.thread_depth = depth.max(0.0);
         }
@@ -511,7 +511,7 @@ pub(crate) fn op_icon(kind: OpKind) -> Icon {
 }
 
 /// The feed and plunge rates of a tool, per minute or per second as chosen.
-pub(crate) fn rate_fields(ui: &mut Ui, tool: &mut crate::toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
+pub(crate) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Rates in"));
         ui.radio_value(&mut tool.per_second, false, format!("{unit}/min"));

@@ -1,10 +1,10 @@
 //! The material form: the size of the stock and the heights it sets for the job.
 
 use crate::app::*;
+use crate::cam::toolpath::{self};
 use crate::icons::Icon;
 use crate::panels::{datum_grid, note};
 use crate::theme;
-use crate::toolpath::{self};
 use crate::ui::{card, labelled, primary, wide};
 use egui::{vec2, Sense, Ui};
 

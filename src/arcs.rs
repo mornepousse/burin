@@ -1,6 +1,6 @@
 //! Turning runs of small straight moves back into true arcs, for machines that cut them smoothly.
 
-use crate::toolpath::Move;
+use crate::cam::toolpath::Move;
 
 /// One thing the machine does.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

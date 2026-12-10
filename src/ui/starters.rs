@@ -2,8 +2,8 @@
 //! and with its toolpaths worked out, in millimetres, ready to change. Burin's own.
 
 use crate::app::*;
+use crate::cam::toolpath::OpKind;
 use crate::geom::{self, Path};
-use crate::toolpath::OpKind;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Starter {

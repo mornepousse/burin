@@ -66,10 +66,10 @@ fn the_carve_preview_is_as_fine_as_the_smallest_tool_needs() {
     h.state_mut().doc.set_units(Units::Mm);
     h.state_mut().doc.job.width = 600.0;
     h.state_mut().doc.job.height = 400.0;
-    let mut op = crate::toolpath::blank_op(
-        crate::toolpath::OpKind::Profile,
+    let mut op = crate::cam::toolpath::blank_op(
+        crate::cam::toolpath::OpKind::Profile,
         "p".into(),
-        crate::toolpath::default_tools()[0].in_units(true),
+        crate::cam::toolpath::default_tools()[0].in_units(true),
         3.0,
         Vec::new(),
     );
@@ -185,10 +185,10 @@ fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
 fn going_to_the_end_of_a_big_carve_never_holds_the_window_long() {
     let mut h = square_with_profile();
     // Many tiny moves, as in a real job.
-    let cut: Vec<crate::toolpath::Move> = (0..400_000)
+    let cut: Vec<crate::cam::toolpath::Move> = (0..400_000)
         .map(|i| {
             let a = i as f64 * 0.001;
-            crate::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
+            crate::cam::toolpath::Move { p: [5.0 + 3.0 * a.cos(), 5.0 + 3.0 * a.sin(), -0.1], rapid: false, join: false }
         })
         .collect();
     h.state_mut().doc.toolpaths[0].moves = std::sync::Arc::new(cut);
@@ -621,7 +621,7 @@ fn a_two_sided_job_keeps_each_side_apart() {
     assert_eq!(h.state().selected, vec![bottom]);
     // A toolpath made now is the bottom side's, and is listed only there.
     h.state_mut().right_open = true;
-    h.state_mut().start_op(crate::toolpath::OpKind::Profile);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Profile);
     h.state_mut().calculate_op();
     h.state_mut().right = RightMode::List;
     h.run();
@@ -695,7 +695,7 @@ fn what_is_copied_to_the_other_face_lies_behind() {
 /// the way the job flips, and where the two sides' cuts meet the material is gone.
 #[test]
 fn both_sides_preview_as_one_block() {
-    use crate::toolpath::{Move, OpKind};
+    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().doc.job.two_sided = true;
     h.state_mut().right_open = true;
@@ -709,7 +709,8 @@ fn both_sides_preview_as_one_block() {
         m.push(Move { p: [9.0, y, 0.5], rapid: true, join: false });
         m
     };
-    let mut op = crate::toolpath::blank_op(OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+    let mut op =
+        crate::cam::toolpath::blank_op(OpKind::Profile, "p".into(), crate::cam::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
     op.tool.dia = 0.5;
     for (face, y) in [(0u8, 3.0), (1u8, 10.0 - 3.0)] {
         let moves = std::sync::Arc::new(slot(y));
@@ -762,7 +763,7 @@ fn both_sides_preview_as_one_block() {
 /// top side's cuts meet it from the other side, the active side first.
 #[test]
 fn both_sides_preview_from_the_active_side() {
-    use crate::toolpath::{Move, OpKind};
+    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().doc.job.two_sided = true;
     let slot = |y: f64| -> std::sync::Arc<Vec<Move>> {
@@ -773,7 +774,8 @@ fn both_sides_preview_from_the_active_side() {
             Move { p: [9.0, y, 0.5], rapid: true, join: false },
         ])
     };
-    let mut op = crate::toolpath::blank_op(OpKind::Profile, "p".into(), crate::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
+    let mut op =
+        crate::cam::toolpath::blank_op(OpKind::Profile, "p".into(), crate::cam::toolpath::default_tools()[0].clone(), 0.5, Vec::new());
     op.tool.dia = 0.5;
     // From the top at y = 3 (on the bottom that's y = 7), and a top-only slot at y = 8.
     for (face, y) in [(0u8, 3.0), (1u8, 7.0), (0u8, 8.0)] {

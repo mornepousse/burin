@@ -1,11 +1,11 @@
 //! The menu bar, and the small things only it starts.
 
 use crate::app::*;
+use crate::cam::toolpath::OpKind;
 use crate::edit::Edge;
 use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::keys::Action;
-use crate::toolpath::OpKind;
 use egui::Ui;
 use std::path::{Path as FilePath, PathBuf};
 
@@ -368,8 +368,8 @@ impl App {
     /// the tool's width. V-carves, 3D and textures aren't shapes a CAD program models this way and
     /// are left out.
     pub fn machined_parts(&self) -> Vec<(crate::solid::Shapes, Vec<crate::solid::Removal>)> {
+        use crate::cam::toolpath::{OpKind, Side};
         use crate::solid::{band, loops_of, overlay, Removal};
-        use crate::toolpath::{OpKind, Side};
         use i_overlay::core::overlay_rule::OverlayRule;
         let thickness = self.doc.job.thickness;
         let through = |d: f64| d >= thickness - crate::geom::NEAR;
@@ -1149,13 +1149,13 @@ impl App {
             ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
             ui.checkbox(&mut self.auto_open_3d, tr("Auto Open 3D View"));
             ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
-            ui.push_id(crate::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
+            ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
                 ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
             });
-            ui.push_id(crate::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
+            ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
                 ui.checkbox(&mut self.shown.retracts, tr("Draw retract moves"));
             });
-            ui.push_id(crate::toolpath::DRAW_JOINS_COMMAND, |ui| {
+            ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
                 ui.checkbox(&mut self.shown.joins, tr("Draw join moves"));
             });
         });

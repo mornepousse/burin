@@ -2,7 +2,7 @@
 //! and send it out again. Burin's own reading; the menu entry and adding the toolpath are in
 //! gcodeimport.rs.
 
-use crate::toolpath::Move;
+use crate::cam::toolpath::Move;
 
 /// Arcs become straight pieces no further than this from the true curve, in millimetres.
 const ARC_TOLERANCE_MM: f64 = 0.01;

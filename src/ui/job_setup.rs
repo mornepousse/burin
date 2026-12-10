@@ -232,7 +232,7 @@ impl App {
         face([at(a, 0.0, 0.0), at(a, b, 0.0), at(a, b, t), at(a, 0.0, t)], Color32::from_rgb(224, 74, 0));
         face([at(0.0, 0.0, t), at(a, 0.0, t), at(a, b, t), at(0.0, b, t)], Color32::from_rgb(255, 180, 0));
         let unit = job.unit();
-        let size = |v: f64| format!("{} {unit}", crate::toolpath::trim(v));
+        let size = |v: f64| format!("{} {unit}", crate::cam::toolpath::trim(v));
         let caption = |pos: egui::Pos2, text: String, align: Align2| {
             p.text(pos, align, text, FontId::proportional(11.5), TEXT());
         };

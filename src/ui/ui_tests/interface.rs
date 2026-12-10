@@ -44,11 +44,11 @@ fn the_new_toolpath_icons_open_their_forms() {
     h.state_mut().right_open = true;
     h.run();
     click(&mut h, "Fluting toolpath");
-    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::toolpath::OpKind::Flute));
+    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Flute));
     h.state_mut().right = RightMode::List;
     h.run();
     click(&mut h, "Chamfer toolpath");
-    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::toolpath::OpKind::Chamfer));
+    assert!(matches!(&h.state().right, RightMode::Op { op, .. } if op.kind == crate::cam::toolpath::OpKind::Chamfer));
 }
 
 #[test]
@@ -592,10 +592,10 @@ fn equals_toggles_the_multi_sided_view() {
     h.key_press(egui::Key::Equals);
     h.run();
     assert!(!h.state().carve.multi_sided);
-    let mut op = crate::toolpath::blank_op(
-        crate::toolpath::OpKind::Profile,
+    let mut op = crate::cam::toolpath::blank_op(
+        crate::cam::toolpath::OpKind::Profile,
         "p".into(),
-        crate::toolpath::default_tools()[0].clone(),
+        crate::cam::toolpath::default_tools()[0].clone(),
         0.5,
         Vec::new(),
     );

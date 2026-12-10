@@ -1,11 +1,11 @@
-//! Setting up a machine: the person picks theirs among the common ones (crate::machinelist), or
+//! Setting up a machine: the person picks theirs among the common ones (crate::cam::machinelist), or
 //! what drives it when it isn't there, checks its size, and it becomes the machine in use.
 
 use crate::app::*;
+use crate::cam::machinelist::{MachineModel, MODELS};
 use crate::dialog;
 use crate::i18n::tr;
 use crate::icons::Icon;
-use crate::machinelist::{MachineModel, MODELS};
 use crate::machines::MachineProfile;
 use crate::theme;
 use egui::RichText;
@@ -90,7 +90,7 @@ impl App {
                     maker = m.maker;
                     crate::ui::icon_caps(ui, Icon::Machine, if maker.is_empty() { tr("Sold under many names") } else { maker });
                 }
-                let trim = crate::toolpath::trim;
+                let trim = crate::cam::toolpath::trim;
                 let name = if m.maker.is_empty() { m.name() } else { m.model.to_string() };
                 ui.horizontal(|ui| {
                     if ui.selectable_label(false, name).clicked() {

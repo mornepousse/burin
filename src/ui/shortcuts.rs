@@ -1,8 +1,8 @@
 //! Keyboard shortcuts: the keys checked every frame and what each one does.
 
 use crate::app::*;
+use crate::cam::toolpath;
 use crate::keys::Action;
-use crate::toolpath;
 use egui::Ui;
 
 impl App {

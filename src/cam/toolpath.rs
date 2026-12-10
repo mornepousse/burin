@@ -36,7 +36,7 @@ pub struct Tool {
     pub name_values: String,
     /// Its own rates for some materials, kept with it: chosen again with the material.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub for_materials: Vec<crate::rates::MaterialRates>,
+    pub for_materials: Vec<crate::cam::rates::MaterialRates>,
     /// How deep the tool can cut before its shank or holder would rub. 0 when not given.
     #[serde(default)]
     pub flute_length: f64,
@@ -443,7 +443,7 @@ pub struct Op {
     pub chamfer_width: f64,
     /// Photo V-carve: the picture carved, and where it sits on the job.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub photo: Option<crate::photo::PhotoSource>,
+    pub photo: Option<crate::cam::photo::PhotoSource>,
     pub kind: OpKind,
     pub name: String,
     pub tool: Tool,
@@ -597,7 +597,7 @@ pub struct Op {
     pub notes: String,
     /// Sums the depths were typed as, worked out again when the document's variables change: the start depth, cut depth,
     /// allowance and flat depth each keep their formula.
-    #[serde(default, skip_serializing_if = "crate::toolpath::Formulas::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::cam::toolpath::Formulas::is_empty")]
     pub formulas: Formulas,
     /// Read from another program's machine file: its moves are all there is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -1321,7 +1321,7 @@ impl Op {
             *tolerance *= k;
         }
         if let Some(p) = photo {
-            let crate::photo::PhotoSource {
+            let crate::cam::photo::PhotoSource {
                 at,
                 size,
                 file: _,
@@ -1531,27 +1531,16 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
 }
 
 // Each kind of cut in a file of its own; what they share stays here.
-#[path = "toolpath/cuts.rs"]
 mod cuts;
-#[path = "toolpath/leads.rs"]
 mod leads;
-#[path = "toolpath/model.rs"]
 mod model;
-#[path = "toolpath/ops.rs"]
 mod ops;
-#[path = "toolpath/order.rs"]
 mod order;
-#[path = "toolpath/output.rs"]
 mod output;
-#[path = "toolpath/pocket.rs"]
 mod pocket;
-#[path = "toolpath/profile.rs"]
 mod profile;
-#[path = "toolpath/rings.rs"]
 mod rings;
-#[path = "toolpath/route.rs"]
 mod route;
-#[path = "toolpath/vcarve.rs"]
 mod vcarve;
 pub use cuts::*;
 use leads::*;
@@ -1566,5 +1555,4 @@ pub use route::*;
 pub use vcarve::*;
 
 #[cfg(test)]
-#[path = "toolpath/tests.rs"]
 mod tests;

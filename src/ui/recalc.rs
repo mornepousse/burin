@@ -4,8 +4,8 @@
 //! meanwhile, since the bar covers the program, so results always fit the drawing they came from.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, JobSize, Move, Op};
 use crate::platform::Instant;
-use crate::toolpath::{self, JobSize, Move, Op};
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -358,7 +358,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::toolpath::OpKind;
+    use crate::cam::toolpath::OpKind;
 
     /// Invented shapes, each with its own toolpath: round profiles and rectangle pockets.
     fn many_toolpaths() -> App {
@@ -430,7 +430,7 @@ mod timing {
 #[cfg(test)]
 mod peck_tests {
     use super::*;
-    use crate::toolpath::OpKind;
+    use crate::cam::toolpath::OpKind;
 
     /// Step by step, the simulation shows a pecked hole as the tool goes down a little, comes up,
     /// and goes down further: each peck is a step of its own.

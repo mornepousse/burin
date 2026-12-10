@@ -62,7 +62,7 @@ struct Kept {
 pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
-    let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
+    let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let size = [mm(job.width), mm(job.height), mm(job.thickness)];
     for (k, axis) in ["X", "Y", "Z"].iter().enumerate() {
         if m.travel[k] > 0.0 && size[k] > m.travel[k] + crate::geom::NEAR {
@@ -77,7 +77,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
             trim(m.travel[2])
         ));
     }
-    let mut tools: Vec<&crate::toolpath::Tool> = Vec::new();
+    let mut tools: Vec<&crate::cam::toolpath::Tool> = Vec::new();
     for t in toolpaths {
         let tool = &t.op.tool;
         out.extend(tool_fits(m, tool).into_iter().map(|said| format!("{}: {said}", t.op.name)));
@@ -93,9 +93,9 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
 
 /// What a machine finds past it in one tool's rates: its feed and its spindle speed. The same
 /// words in a toolpath's form and in the checks.
-pub fn tool_fits(m: &MachineProfile, tool: &crate::toolpath::Tool) -> Vec<String> {
+pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
     let mut out = Vec::new();
-    let trim = |v: f64| crate::toolpath::trim((v * 10.0).round() / 10.0);
+    let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
     if m.max_feed > 0.0 && per_min(tool.feed) > m.max_feed + crate::geom::NEAR {
         out.push(tf!(
@@ -259,9 +259,9 @@ impl App {
                     RichText::new(format!(
                         "{}  ·  {} × {} × {} mm",
                         m.post,
-                        crate::toolpath::trim(m.travel[0]),
-                        crate::toolpath::trim(m.travel[1]),
-                        crate::toolpath::trim(m.travel[2])
+                        crate::cam::toolpath::trim(m.travel[0]),
+                        crate::cam::toolpath::trim(m.travel[1]),
+                        crate::cam::toolpath::trim(m.travel[2])
                     ))
                     .size(11.0)
                     .color(theme::MUTED()),
@@ -382,7 +382,7 @@ impl App {
                 if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
                     // The machine being edited takes the first one loaded; the one in use, if
                     // another, keeps writing with its own.
-                    let (before, first_new) = (self.posts.index, crate::toolpath::POSTS.len() + self.posts.loaded.len());
+                    let (before, first_new) = (self.posts.index, crate::cam::toolpath::POSTS.len() + self.posts.loaded.len());
                     self.report_loaded_posts(files);
                     if self.is_loaded_post(first_new) {
                         m.post = self.post_name(first_new);
@@ -496,7 +496,7 @@ mod tests {
     #[test]
     fn a_tool_and_a_machine_say_what_does_not_fit() {
         let mut m = MachineProfile::new("Small", "GRBL (mm) (*.gcode)");
-        let mut tool = crate::toolpath::default_tools().remove(0);
+        let mut tool = crate::cam::toolpath::default_tools().remove(0);
         (tool.metric, tool.feed, tool.rpm) = (true, 2000.0, 18000.0);
         assert!(tool_fits(&m, &tool).is_empty());
         m.max_feed = 1000.0;

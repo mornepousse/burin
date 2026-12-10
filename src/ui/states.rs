@@ -10,7 +10,7 @@ use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
 pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
-    use toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
+    use cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
     app.load_sample();
     app.doc = app::Doc::default();
     app.doc.set_units(app::Units::Mm);
@@ -519,12 +519,12 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                 }
                 _ => {
                     app.selected = vec![big];
-                    app.start_op(toolpath::OpKind::Pocket);
+                    app.start_op(cam::toolpath::OpKind::Pocket);
                     app.calculate_op();
                     app.view3d = false;
                     app.right = RightMode::List;
                     app.selected = vec![plate];
-                    app.start_op(toolpath::OpKind::Profile);
+                    app.start_op(cam::toolpath::OpKind::Profile);
                     app.calculate_op();
                     app.view3d = false;
                     app.right = RightMode::List;
@@ -968,7 +968,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             let line = geom::Path::open(vec![[2.0, 2.0], [8.0, 8.0]]);
             let shape = app.doc.add_vector(vec![line], Prim::Free);
             app.selected = vec![shape];
-            app.start_op(if state == "flute" { toolpath::OpKind::Flute } else { toolpath::OpKind::Chamfer });
+            app.start_op(if state == "flute" { cam::toolpath::OpKind::Flute } else { cam::toolpath::OpKind::Chamfer });
         }
         // Thread milling round a half inch hole.
         "thread" => {
@@ -977,7 +977,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             let hole =
                 app.doc.add_vector(vec![geom::Path::closed(geom::circle([5.0, 5.0], 0.25))], Prim::Circle { c: [5.0, 5.0], r: 0.25 });
             app.selected = vec![hole];
-            app.start_op(toolpath::OpKind::Thread);
+            app.start_op(cam::toolpath::OpKind::Thread);
         }
         // A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
         // with its form open.
@@ -995,7 +995,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
                 let (w, h) = (app.doc.job.width / 3.0, app.doc.job.width / 3.0 * 0.75);
                 app.doc.bitmaps[0].width = w;
                 app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
-                app.start_op(toolpath::OpKind::Photo);
+                app.start_op(cam::toolpath::OpKind::Photo);
                 if state.starts_with("engraving") {
                     if let RightMode::Op { op, .. } = &mut app.right {
                         if let Some(photo) = op.photo.as_mut() {
@@ -1047,7 +1047,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             let a = app.doc.add_vector(vec![profile], Prim::Free);
             let b = app.doc.add_vector(vec![rail], Prim::Free);
             app.selected = vec![a, b];
-            app.start_op(toolpath::OpKind::Moulding);
+            app.start_op(cam::toolpath::OpKind::Moulding);
         }
         "sharp3d" | "sharp3dfar" | "toodeep" => {
             app.metric_by_default = true;
@@ -1060,7 +1060,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
                 Prim::Free,
             );
             app.right_open = true;
-            let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut toolpath::Op)| {
+            let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut cam::toolpath::Op)| {
                 app.selected = ids;
                 app.start_op(kind);
                 if let RightMode::Op { op, .. } = &mut app.right {
@@ -1070,9 +1070,9 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
                 }
                 app.calculate_op();
             };
-            pass(app, vec![square], toolpath::OpKind::Pocket, 6.0, &|_| {});
-            pass(app, vec![round], toolpath::OpKind::Profile, 18.8, &|op| op.side = toolpath::Side::Inside);
-            pass(app, vec![star], toolpath::OpKind::Pocket, 2.0, &|_| {});
+            pass(app, vec![square], cam::toolpath::OpKind::Pocket, 6.0, &|_| {});
+            pass(app, vec![round], cam::toolpath::OpKind::Profile, 18.8, &|op| op.side = cam::toolpath::Side::Inside);
+            pass(app, vec![star], cam::toolpath::OpKind::Pocket, 2.0, &|_| {});
             app.selected.clear();
             if state == "toodeep" {
                 app.view3d = false;
@@ -1211,7 +1211,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.load_sample();
             app.view3d = false;
             app.doc.variables = vec![formula::Variable { name: "grain".into(), value: 0.25 }];
-            app.start_op(toolpath::OpKind::Texture);
+            app.start_op(cam::toolpath::OpKind::Texture);
             let context = app.formula_context();
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.formulas.texture_length = "{grain}*2".into();
@@ -1259,16 +1259,16 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let tool = toolpath::default_tools()
+            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let tool = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
-            let mut op = toolpath::blank_op(toolpath::OpKind::Pocket, "Adaptive Pocket".into(), tool, 0.25, vec![shape]);
+            let mut op = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Adaptive Pocket".into(), tool, 0.25, vec![shape]);
             op.adaptive = true;
             op.ramp = true;
-            op.ramp_kind = toolpath::RampKind::Spiral;
-            let moves = toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
+            op.ramp_kind = cam::toolpath::RampKind::Spiral;
+            let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
             app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
             app.message = None;
             app.selected.clear();
@@ -1281,8 +1281,8 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
                 geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let mut small = toolpath::default_tools()
+            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let mut small = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
@@ -1291,13 +1291,14 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let mut big = small.clone();
             big.dia = 1.0;
             big.name = "End Mill (1 inch)".into();
-            let mut clear = toolpath::blank_op(toolpath::OpKind::Pocket, "Pocket [Clear]".into(), big.clone(), 0.25, vec![shape.clone()]);
+            let mut clear =
+                cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket [Clear]".into(), big.clone(), 0.25, vec![shape.clone()]);
             clear.clearance_tool = None;
-            let mut rest = toolpath::blank_op(toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+            let mut rest = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
             rest.clearance_tool = Some(big);
             rest.rest_only = true;
-            let a = toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
-            let b = toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
+            let a = cam::toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
+            let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
             app.keep_calculated(vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
             app.message = None;
             app.view3d = true;
@@ -1326,8 +1327,8 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             ]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
-            let mut small = toolpath::default_tools()
+            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let mut small = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
@@ -1335,11 +1336,11 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             small.name = "End Mill (1/8 inch)".into();
             let (mut big, mut mid) = (small.clone(), small.clone());
             (big.dia, big.name, mid.dia, mid.name) = (1.0, "End Mill (1 inch)".into(), 0.375, "End Mill (3/8 inch)".into());
-            let mut own = toolpath::blank_op(toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+            let mut own = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
             own.clearance_tool = Some(big.clone());
             own.more_clearance = vec![mid.clone()];
             let chain = own.clearing_chain();
-            let mut ops: Vec<toolpath::Op> = chain
+            let mut ops: Vec<cam::toolpath::Op> = chain
                 .iter()
                 .enumerate()
                 .map(|(k, t)| {
@@ -1354,10 +1355,10 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
                 .collect();
             own.rest_only = true;
             ops.push(own.clone());
-            let made: Vec<(toolpath::Op, std::sync::Arc<Vec<toolpath::Move>>)> = ops
+            let made: Vec<(cam::toolpath::Op, std::sync::Arc<Vec<cam::toolpath::Move>>)> = ops
                 .into_iter()
                 .map(|o| {
-                    let m = toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
+                    let m = cam::toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
                     (o, std::sync::Arc::new(m))
                 })
                 .collect();
@@ -1384,13 +1385,13 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
                 app.selected = vec![first];
                 app.select_similar(0.01);
             }
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
         }
         "3d" | "cut" => {
             app.new_file();
             app.left = LeftForm::None;
             circle(app);
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.calculate_op();
             if state == "cut" {
                 app.preview(vec![0]);
@@ -1403,15 +1404,15 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             app.left = LeftForm::None;
             app.right_open = true;
             circle(app);
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
             let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
             let side = std::env::var("BURIN_SIDE").unwrap_or_default();
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
                 op.side = match side.as_str() {
-                    "inside" => toolpath::Side::Inside,
-                    "on" => toolpath::Side::On,
+                    "inside" => cam::toolpath::Side::Inside,
+                    "on" => cam::toolpath::Side::On,
                     _ => op.side,
                 };
             }
@@ -1443,7 +1444,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             app.confirm_job();
             circle(app);
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.tp_list.edit_passes = true;
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.tool.per_second = true;
@@ -1455,7 +1456,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             circle(app);
             app.right_open = true;
             app.show_advanced = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             if let RightMode::Op { tab, op, .. } = &mut app.right {
                 *tab = match state {
                     "leads" => 1,
@@ -1469,7 +1470,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
                 }
                 op.ramp = state == "ramp";
                 op.lead = state == "leads";
-                op.ramp_kind = toolpath::RampKind::Smooth;
+                op.ramp_kind = cam::toolpath::RampKind::Smooth;
             }
             if let RightMode::Op { op, .. } = app.right.clone() {
                 match state {
@@ -1490,7 +1491,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
         "pieces" | "savepiece" => {
             open_state(app, "piece");
             app.selected = app.doc.pieces()[0].shapes.iter().copied().skip(1).collect();
-            app.start_op(toolpath::OpKind::Drill);
+            app.start_op(cam::toolpath::OpKind::Drill);
             app.calculate_op();
             app.view3d = false;
             app.left_tab = app::LeftTab::Layers;
@@ -1513,11 +1514,11 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let r = app.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
             app.selected = vec![r];
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Pocket);
+            app.start_op(cam::toolpath::OpKind::Pocket);
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.raster = true;
                 op.cut_depth = 0.1;
-                op.profile_pass = toolpath::ProfilePass::None;
+                op.profile_pass = cam::toolpath::ProfilePass::None;
             }
             app.calculate_op();
             app.selected.clear();
@@ -1573,14 +1574,14 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             app.load_sample();
             app.view3d = false;
             app.set_persona(app::Persona::Machining);
-            app.start_op(toolpath::OpKind::Finish3D);
+            app.start_op(cam::toolpath::OpKind::Finish3D);
             let big = app.doc.tools.iter().find(|t| t.kind == relief::ToolKind::BallNose).cloned();
             if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
                 big.dia = op.tool.dia * 4.0;
-                big.name = format!("Ball Nose ({} inch)", toolpath::trim(big.dia));
+                big.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(big.dia));
                 let mut mid = big.clone();
                 mid.dia = op.tool.dia * 2.0;
-                mid.name = format!("Ball Nose ({} inch)", toolpath::trim(mid.dia));
+                mid.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(mid.dia));
                 op.clearance_tool = Some(big);
                 op.more_clearance = vec![mid];
             }
@@ -1629,10 +1630,10 @@ fn job_scenes(app: &mut App, state: &str) -> bool {
             let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
             app.selected = vec![id];
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.calculate_op();
             app.selected = vec![id];
-            app.start_op(toolpath::OpKind::Pocket);
+            app.start_op(cam::toolpath::OpKind::Pocket);
             app.calculate_op();
             app.view3d = false;
             app.start_xform(app::Xform::Move);
@@ -1653,7 +1654,7 @@ fn job_scenes(app: &mut App, state: &str) -> bool {
             let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle([300.0, 200.0], 80.0))], Prim::Free);
             app.selected = vec![id];
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             if let RightMode::Op { op, .. } = &mut app.right {
                 op.cut_depth = 16.5;
                 op.tool.pass_depth = 100.0;
@@ -1708,7 +1709,7 @@ fn job_scenes(app: &mut App, state: &str) -> bool {
                 app.doc.active_face = face;
                 let c = app.doc.add_vector(vec![geom::Path::closed(geom::circle([4.5, y], 2.0))], Prim::Free);
                 app.selected = vec![c];
-                app.start_op(toolpath::OpKind::Profile);
+                app.start_op(cam::toolpath::OpKind::Profile);
                 if let RightMode::Op { op, .. } = &mut app.right {
                     op.cut_depth = app.doc.job.thickness * 0.55;
                 }
@@ -1934,7 +1935,7 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             app.new_file();
             app.left = LeftForm::None;
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.open_tool_list(Some(0));
             // A link in the first tool's notes, shown under them.
             if let Some(tools) = app.tool_list.edit.as_mut() {
@@ -1959,7 +1960,7 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             app.new_file();
             app.left = LeftForm::None;
             app.right_open = true;
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.open_tool_list(Some(0));
             app.tool_list.groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
             if let Some(tools) = app.tool_list.edit.as_mut() {
@@ -1979,12 +1980,12 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
                 "clipart" => app.left_tab = app::LeftTab::Clipart,
                 "layers" => app.left_tab = app::LeftTab::Layers,
                 "material" => app.right = RightMode::Material(Box::new(app.doc.clone())),
-                "pocket" => app.start_op(toolpath::OpKind::Pocket),
-                "vcarve" => app.start_op(toolpath::OpKind::VCarve),
-                "rough" => app.start_op(toolpath::OpKind::Rough3D),
-                "finish" => app.start_op(toolpath::OpKind::Finish3D),
-                "drill" => app.start_op(toolpath::OpKind::Drill),
-                "engrave" => app.start_op(toolpath::OpKind::Engrave),
+                "pocket" => app.start_op(cam::toolpath::OpKind::Pocket),
+                "vcarve" => app.start_op(cam::toolpath::OpKind::VCarve),
+                "rough" => app.start_op(cam::toolpath::OpKind::Rough3D),
+                "finish" => app.start_op(cam::toolpath::OpKind::Finish3D),
+                "drill" => app.start_op(cam::toolpath::OpKind::Drill),
+                "engrave" => app.start_op(cam::toolpath::OpKind::Engrave),
                 // The Machining workspace with its list of operations.
                 "machining" => app.set_persona(app::Persona::Machining),
                 _ => app.right = RightMode::Save,
@@ -1995,13 +1996,13 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             app.new_file();
             app.left = LeftForm::None;
             circle(app);
-            app.start_op(toolpath::OpKind::Profile);
+            app.start_op(cam::toolpath::OpKind::Profile);
             app.calculate_op();
             app.view3d = false;
             app.right_open = true;
             app.right = RightMode::Save;
-            app.posts.loaded.push(postp::PostDef::parse(DEMO, &|_| None).unwrap());
-            app.posts.index = toolpath::POSTS.len();
+            app.posts.loaded.push(cam::postp::PostDef::parse(DEMO, &|_| None).unwrap());
+            app.posts.index = cam::toolpath::POSTS.len();
         }
         // The CNC machines tab: two machines, the first in use, its form open.
         "machines" | "savemachine" | "machinesetup" | "machinesetup2" => {
@@ -2022,7 +2023,7 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             if state.starts_with("machinesetup") {
                 app.open_machine_setup();
                 if state == "machinesetup2" {
-                    let model = machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
+                    let model = cam::machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
                     let machine = model.map(machinesetup::profile_of);
                     app.machines.setup = Some(machinesetup::MachineSetup { machine, ..Default::default() });
                 }

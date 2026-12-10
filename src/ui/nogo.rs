@@ -5,10 +5,10 @@
 //! way. Cutting inside a zone is pointed out by the checks before cutting.
 
 use crate::app::*;
+use crate::cam::toolpath::Move;
 use crate::dialog;
 use crate::geom::{Field, Path, P};
 use crate::i18n::tr;
-use crate::toolpath::Move;
 use egui::RichText;
 use std::borrow::Cow;
 

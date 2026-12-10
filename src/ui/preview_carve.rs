@@ -1,8 +1,8 @@
 //! The carve preview: stepping the simulated cut through the toolpaths, rewinding, finishing, and previewing both sides of a two-sided job.
 
 use crate::app::*;
+use crate::cam::toolpath::{self};
 use crate::relief::{self, Sim};
-use crate::toolpath::{self};
 
 impl App {
     // ----- Carve preview -----

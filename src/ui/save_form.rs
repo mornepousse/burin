@@ -1,10 +1,10 @@
 //! The save form for machine files: choosing the machine and post, the files it makes, and writing them.
 
 use crate::app::*;
+use crate::cam::toolpath::POSTS;
 use crate::icons::Icon;
 use crate::panels::note;
 use crate::theme;
-use crate::toolpath::POSTS;
 use crate::ui::wide;
 use egui::{vec2, RichText, Ui};
 
@@ -365,7 +365,7 @@ impl App {
     /// person's own under another name, and loads it.
     pub(crate) fn save_post_copy(&mut self) {
         let name = self.post_name(self.posts.index);
-        let Some(text) = crate::postlib::text_of(&name) else { return };
+        let Some(text) = crate::cam::postlib::text_of(&name) else { return };
         let ext = self.post_extension(self.posts.index);
         let file_name = format!("{}.pp", name.split(" (").next().unwrap_or("post").replace([' ', '/'], "-"));
         let Some(path) =
@@ -375,7 +375,7 @@ impl App {
         };
         // Its own name, so the list tells it from the one it was copied from.
         let own = tf!("{} (copy)", name.replace(&format!(" (*.{ext})"), ""));
-        let text = crate::postlib::renamed(text, &format!("{own} (*.{ext})"));
+        let text = crate::cam::postlib::renamed(text, &format!("{own} (*.{ext})"));
         if let Err(e) = crate::platform::write(&path, text) {
             self.message = Some(tf!("Could not write {}: {e}", path.display()));
             return;
@@ -477,7 +477,7 @@ impl App {
             let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
             let name = file.file_stem().map_or_else(|| stem.to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_of(run, &name) else { continue };
-            let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
@@ -541,7 +541,7 @@ impl App {
             let path = crate::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_named(only, &stem) else { return };
-            let bytes = if self.is_planetcnc() { crate::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
             let written = crate::platform::write(&path, bytes);
             if written.is_ok() {
                 self.note_recent_post();

@@ -1,9 +1,9 @@
 //! The project document and everything that can be done to it, without any drawing code.
 
 use crate::app::ShapeFormulas;
+use crate::cam::toolpath::{default_tools, Machine, Move, Op, Tool};
 use crate::geom::{self, BoolOp, Path, P};
 use crate::relief::Component;
-use crate::toolpath::{default_tools, Machine, Move, Op, Tool};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 

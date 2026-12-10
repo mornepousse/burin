@@ -1,9 +1,9 @@
 //! Sketch carving: a picture, or the 3D model seen from above, carved like a pencil drawing. Its
 //! outlines become strokes that start and end fine, and its shadows hatching, crossed where they
-//! are darkest. Burin's own: the strokes are found here from the picture's shades (crate::photo).
+//! are darkest. Burin's own: the strokes are found here from the picture's shades (crate::cam::photo).
 
+use crate::cam::photo::{PhotoSource, Run, Shades};
 use crate::geom::P;
-use crate::photo::{PhotoSource, Run, Shades};
 use crate::relief::Grid;
 
 /// The largest side of the picture the strokes are looked for in, in pixels.
@@ -69,7 +69,7 @@ pub fn strokes(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f64, ang
 
 /// The distance between hatching lines when none is given: a groove, then as much wood.
 pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
-    crate::photo::spacing_for(depth, tool_angle) * 1.4
+    crate::cam::photo::spacing_for(depth, tool_angle) * 1.4
 }
 
 fn length(run: &Run) -> f64 {

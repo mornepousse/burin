@@ -1,9 +1,9 @@
 //! The tests of the program's state: what a project keeps and how the commands move it, and the saved-project format.
 
 use crate::app::*;
+use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind};
 use crate::geom::{self, BoolOp, Path, P};
 use crate::relief::{Combine, Profile};
-use crate::toolpath::{self, blank_op, default_tools, Move, OpKind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -101,11 +101,11 @@ mod tests {
         let mut op = toolpath::blank_op(OpKind::Thread, "t".into(), mm, 5.0, vec![Path::closed(geom::circle([50.8, 25.4], 5.0))]);
         (op.thread_pitch, op.thread_depth) = (1.5, 0.92);
         op.tab_spots = vec![[50.8, 30.4], [25.4, 76.2]];
-        op.photo = Some(crate::photo::PhotoSource {
+        op.photo = Some(crate::cam::photo::PhotoSource {
             file: "p".into(),
             at: [25.4, 50.8],
             size: [101.6, 76.2],
-            ..crate::photo::PhotoSource::default()
+            ..crate::cam::photo::PhotoSource::default()
         });
         let mut a = working();
         a.doc.set_units(Units::Mm);
@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn toolpaths_go_on_following_shapes_put_in_a_group() {
-        use crate::toolpath::OpKind;
+        use crate::cam::toolpath::OpKind;
         let mut a = working();
         let (one, two) = (add_circle(&mut a, [3.0, 3.0], 1.0), add_circle(&mut a, [7.0, 3.0], 1.0));
         let tool = default_tools()[0].clone();
@@ -612,10 +612,10 @@ mod file_format_tests {
         let text = Prim::Text { at: [2.0, 8.0], height: 0.8, text: "Burin".into(), style: Default::default() };
         a.doc.add_vector(text.paths(), text);
         a.selected = vec![round];
-        a.start_op(crate::toolpath::OpKind::Profile);
+        a.start_op(crate::cam::toolpath::OpKind::Profile);
         a.calculate_op();
         a.selected = vec![pocket];
-        a.start_op(crate::toolpath::OpKind::Pocket);
+        a.start_op(crate::cam::toolpath::OpKind::Pocket);
         a.calculate_op();
         a.doc.notes = "An invented project for the file format tests.".into();
         a

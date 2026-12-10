@@ -219,7 +219,7 @@ impl App {
                 painter.circle(e, 3.0, Color32::WHITE, Stroke::new(1.0, blue));
             }
         }
-        let trim = crate::toolpath::trim;
+        let trim = crate::cam::toolpath::trim;
         let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
         let Some(last) = points.last().copied().filter(|_| !self.line_tool.pulling) else {
             if !self.typed.is_empty() {

@@ -1,10 +1,10 @@
 //! The transform forms that make copies (block, circular, along a path) and the nesting form.
 
 use crate::app::*;
+use crate::cam::toolpath::{self};
 use crate::icons::Icon;
 use crate::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
 use crate::theme;
-use crate::toolpath::{self};
 use crate::ui::{card, count_box, labelled};
 use egui::{vec2, RichText, Sense, Ui};
 

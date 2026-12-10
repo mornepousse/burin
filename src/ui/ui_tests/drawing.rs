@@ -1920,7 +1920,7 @@ fn a_piece_turns_as_one_from_the_handles() {
 
 #[test]
 fn each_kind_of_move_is_told_apart_for_drawing() {
-    use crate::toolpath::{move_kind, Move, MoveKind};
+    use crate::cam::toolpath::{move_kind, Move, MoveKind};
     let at = [1.0, 1.0, 5.0];
     assert_eq!(move_kind(at, &Move { p: [1.0, 1.0, -2.0], rapid: false, join: false }), MoveKind::Plunge);
     assert_eq!(move_kind([1.0, 1.0, -2.0], &Move { p: [1.0, 1.0, 5.0], rapid: true, join: false }), MoveKind::Retract);
@@ -2017,7 +2017,7 @@ fn single_line_text_is_engraved_along_its_lines() {
     let id = h.state_mut().doc.add_vector(prim.paths(), prim);
     assert!(h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths.iter().all(|p| !p.closed));
     h.state_mut().selected = vec![id];
-    h.state_mut().start_op(crate::toolpath::OpKind::Engrave);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Engrave);
     h.state_mut().calculate_op();
     h.run();
     let tp = h.state().doc.toolpaths.last().expect("a toolpath");
@@ -3236,7 +3236,7 @@ fn time_a_frame_with_a_big_drawing() {
     time(&mut h, "zoomed in");
     h.state_mut().view2d.auto_fit = true;
     h.state_mut().select_all();
-    h.state_mut().start_op(crate::toolpath::OpKind::Pocket);
+    h.state_mut().start_op(crate::cam::toolpath::OpKind::Pocket);
     time(&mut h, "toolpath form");
     // Its toolpath for a few of them.
     h.state_mut().selected.truncate(100);
