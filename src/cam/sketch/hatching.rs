@@ -26,13 +26,7 @@ pub(super) fn hatching(
     };
     let ((a0, a1), (b0, b1)) = (span(along), span(across));
     let step = (spacing / 4.0).max((a1 - a0) / 3000.0);
-    let mut seed = 0x9E37_79B9u64 ^ (angle.to_bits() >> 20);
-    let mut uneven = move || {
-        seed ^= seed << 13;
-        seed ^= seed >> 7;
-        seed ^= seed << 17;
-        (seed % 2001) as f64 / 1000.0 - 1.0
-    };
+    let mut uneven = uneven_for(angle);
     let mut out = Vec::new();
     let mut back = false;
     for k in 0..((b1 - b0) / spacing).floor() as usize {
@@ -52,12 +46,7 @@ pub(super) fn hatching(
                 (t > threshold).then(|| (on_job, depth * (0.3 + 0.4 * (t - threshold)).min(0.6)))
             })
             .collect();
-        let mut row: Vec<Run> = points
-            .split(|p| p.is_none())
-            .map(|r| r.iter().flatten().copied().collect::<Run>())
-            .filter(|r| length(r) > spacing * 1.5)
-            .map(|r| tapered(r, spacing * 1.5))
-            .collect();
+        let mut row = strokes_of_line(&points, spacing);
         if back {
             row.reverse();
             row.iter_mut().for_each(|r| r.reverse());
@@ -68,4 +57,25 @@ pub(super) fn hatching(
         out.extend(row);
     }
     out
+}
+
+/// Numbers from -1 to 1 that follow no order the eye can see, and always the same ones for the same angle.
+fn uneven_for(angle: f64) -> impl FnMut() -> f64 {
+    let mut seed = 0x9E37_79B9u64 ^ (angle.to_bits() >> 20);
+    move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % 2001) as f64 / 1000.0 - 1.0
+    }
+}
+
+/// The strokes of one hatching line: its stretches over the dark that are long enough to show, each with fine ends.
+fn strokes_of_line(points: &[Option<(P, f64)>], spacing: f64) -> Vec<Run> {
+    points
+        .split(|p| p.is_none())
+        .map(|r| r.iter().flatten().copied().collect::<Run>())
+        .filter(|r| length(r) > spacing * 1.5)
+        .map(|r| tapered(r, spacing * 1.5))
+        .collect()
 }
