@@ -1,0 +1,207 @@
+//! The cards of the kinds of cut that ask for a few fields only: drilling, engraving, fluting, threads, textures and mouldings.
+
+use crate::cam::toolpath::{self, FluteEnds, Op};
+use crate::ui::icons::Icon;
+use crate::ui::panels::note;
+use crate::ui::theme;
+use crate::ui::{bold, card, count_box, labelled, labelled_formula};
+use egui::{RichText, Ui};
+
+pub(in crate::ui::toolpaths) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpDrill, crate::i18n::tr("Drilling"));
+        ui.checkbox(&mut op.peck, crate::i18n::tr("Peck: come up to clear the chips"));
+        if op.peck {
+            ui.label(RichText::new(crate::i18n::tr("Between pecks, back up to")).size(12.0).color(theme::MUTED()));
+            if let Some(k) = crate::ui::pills(
+                ui,
+                &[crate::i18n::tr("the start"), crate::i18n::tr("the last peck")],
+                if op.retract_to_start { 0 } else { 1 },
+            ) {
+                op.retract_to_start = k == 0;
+            }
+            labelled(ui, crate::i18n::tr("plus a gap of"), theme::LABEL_AUTO, &mut op.retract_gap, theme::FIELD_OPTION, unit);
+            note(ui, &tf!("Each peck goes {} {unit} deeper: the tool's pass depth.", toolpath::trim(op.tool.pass_depth)));
+        }
+        let mut on = op.dwell > 0.0;
+        if ui.checkbox(&mut on, crate::i18n::tr("Pause at the bottom of each hole")).changed() {
+            op.dwell = if on { 0.5 } else { 0.0 };
+        }
+        if on {
+            labelled(ui, crate::i18n::tr("for"), theme::LABEL_AUTO, &mut op.dwell, theme::FIELD_OPTION, crate::i18n::tr("seconds"));
+        }
+    });
+}
+
+pub(in crate::ui::toolpaths) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpEngrave, crate::i18n::tr("Engraving"));
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[(Some(crate::ui::Pic::Outline), crate::i18n::tr("Outline")), (Some(crate::ui::Pic::Fill), crate::i18n::tr("Fill"))],
+            usize::from(op.fill),
+        ) {
+            op.fill = k == 1;
+        }
+        if op.fill {
+            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_AUTO, &mut op.stepover, theme::FIELD_OPTION, unit);
+            if let Some(k) = crate::ui::pictured_pills(
+                ui,
+                &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch"))],
+                usize::from(op.hatch),
+            ) {
+                op.hatch = k == 1;
+            }
+            if op.hatch {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::tr("Rows at"));
+                    crate::ui::number(ui, &mut op.raster_angle, 44.0);
+                    ui.label("°");
+                });
+                ui.checkbox(&mut op.cross_hatch, crate::i18n::tr("Cross Hatch"));
+            }
+        }
+    });
+}
+
+pub(in crate::ui::toolpaths) fn flute_cards(ui: &mut Ui, op: &mut Op) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpFlute, crate::i18n::tr("Ramps at"));
+        let k = match op.flute_ends {
+            FluteEnds::Both => 0,
+            FluteEnds::Start => 1,
+            FluteEnds::End => 2,
+        };
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[
+                (Some(crate::ui::Pic::FluteBoth), crate::i18n::tr("both ends")),
+                (Some(crate::ui::Pic::FluteStart), crate::i18n::tr("the start")),
+                (Some(crate::ui::Pic::FluteEnd), crate::i18n::tr("the end")),
+            ],
+            k,
+        ) {
+            op.flute_ends = [FluteEnds::Both, FluteEnds::Start, FluteEnds::End][k];
+        }
+        let mut share = op.flute_ramp as f32;
+        ui.label(crate::i18n::tr("Ramp length"));
+        ui.spacing_mut().slider_width = 120.0;
+        if ui.add(egui::Slider::new(&mut share, 1.0..=100.0).step_by(1.0).custom_formatter(|v, _| format!("{v:.0}%"))).changed() {
+            op.flute_ramp = share as f64;
+        }
+    });
+}
+
+pub(in crate::ui::toolpaths) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpThread, crate::i18n::tr("Thread"));
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[(None, crate::i18n::tr("In a hole (nut)")), (None, crate::i18n::tr("Round a post (bolt)"))],
+            usize::from(!op.thread_inside),
+        ) {
+            op.thread_inside = k == 0;
+        }
+        labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
+        let mut depth = toolpath::thread_depth(op);
+        if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
+            op.thread_depth = depth.max(0.0);
+        }
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Passes"));
+            count_box(ui, &mut op.thread_passes, 44.0);
+        });
+        op.thread_passes = op.thread_passes.max(1);
+        ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
+        let wording = crate::i18n::tr(
+            "Each circle is the thread's outside diameter. A hole must be drilled to the \
+            inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch \
+            matches.",
+        );
+        ui.label(RichText::new(wording).size(11.5).color(theme::MUTED()));
+    });
+}
+
+pub(in crate::ui::toolpaths) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        bold(ui, crate::i18n::tr("Texture"));
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Max. Cut"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.tex_cut[1],
+            &mut op.formulas.texture_depth,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(ui, crate::i18n::tr("Min. Cut"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_cut[0], theme::FIELD_FORM_WIDE, unit);
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Max. Length"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.tex_length[1],
+            &mut op.formulas.texture_length,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(ui, crate::i18n::tr("Min. Length"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_length[0], theme::FIELD_FORM_WIDE, unit);
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Max Overlap"));
+            ui.add(egui::Slider::new(&mut op.tex_variation, 0.0..=0.9).show_value(false));
+            ui.label(format!("{:.0} %", op.tex_variation * 100.0));
+        });
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Stepover"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.stepover,
+            &mut op.formulas.stepover,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(
+            ui,
+            crate::i18n::tr("Angle"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.raster_angle,
+            theme::FIELD_FORM_WIDE,
+            crate::i18n::tr("degrees"),
+        );
+    });
+    card(ui, |ui| {
+        bold(ui, crate::i18n::tr("Boundary Vector Offset"));
+        labelled(ui, "", theme::LABEL_INDENT_4, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
+        note(ui, crate::i18n::tr("With no selection, the texture covers the whole job."));
+    });
+}
+
+pub(in crate::ui::toolpaths) fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        crate::ui::icon_caps(ui, Icon::TpMoulding, crate::i18n::tr("Drive Rail"));
+        ui.checkbox(&mut op.moulding_auto, crate::i18n::tr("Find the profile among the shapes"));
+        if op.moulding_auto {
+            let wording = crate::i18n::tr(
+                "Select the rails and the profile in any order: the profile is the open \
+                line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra.",
+            );
+            note(ui, wording);
+        } else {
+            let wording = crate::i18n::tr(
+                "Select the drive rails for the toolpath followed by the profile you wish \
+                to extrude. You may select multiple rails. The last selected vector is the profile.",
+            );
+            note(ui, wording);
+        }
+    });
+    card(ui, |ui| {
+        crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Toolpath"));
+        labelled(ui, crate::i18n::tr("Gap Above Toolpath"), theme::LABEL_GAP_ROWS, &mut op.gap, theme::FIELD_TOOLPATH, unit);
+        labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_GAP_ROWS, &mut op.stepover, theme::FIELD_TOOLPATH, unit);
+    });
+}
