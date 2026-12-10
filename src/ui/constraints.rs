@@ -489,16 +489,7 @@ impl Constraint {
     fn project(&self, x: &mut Vars, doc: &Doc) {
         let items = &self.items;
         match self.kind {
-            Kind::Keep => {
-                let (Some(a), Some(b), Some(edge)) = (x.point(items[0]), x.point(items[1]), x.point(items[2])) else { return };
-                let wanted = keep_target(x, a, edge, self.at);
-                let e = [x.pts[b][0] - wanted[0], x.pts[b][1] - wanted[1]];
-                let total = x.free[a] + x.free[b];
-                if total > 0.0 {
-                    x.shift(a, [e[0] / total, e[1] / total]);
-                    x.shift(b, [-e[0] / total, -e[1] / total]);
-                }
-            }
+            Kind::Keep => self.project_keep(x),
             Kind::Collinear => {
                 let (Some(s1), Some(s2)) = (x.seg(items[0], doc), x.seg(items[1], doc)) else { return };
                 to_line(x, s2.0, s1, 0.0);
@@ -514,33 +505,8 @@ impl Constraint {
                 let r = x.radius[&v].0;
                 pull(x, p, c, r);
             }
-            Kind::Symmetric => {
-                let (Some(a), Some(b), Some(s)) = (x.point(items[0]), x.point(items[1]), x.seg(items[2], doc)) else { return };
-                let total = x.free[a] + x.free[b];
-                if total == 0.0 {
-                    return;
-                }
-                let mid = [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0];
-                let (gap, n) = line_gap(x, s, mid);
-                let dir = [n[1], -n[0]];
-                let along = (x.pts[b][0] - x.pts[a][0]) * dir[0] + (x.pts[b][1] - x.pts[a][1]) * dir[1];
-                let (step, slide) = (gap * 2.0 / total, along / total);
-                x.shift(a, [-n[0] * step + dir[0] * slide, -n[1] * step + dir[1] * slide]);
-                x.shift(b, [-n[0] * step - dir[0] * slide, -n[1] * step - dir[1] * slide]);
-            }
-            Kind::DistanceX | Kind::DistanceY => {
-                let Some((a, b)) = self.pair(x, doc) else { return };
-                let axis = usize::from(self.kind == Kind::DistanceY);
-                let now = x.pts[b][axis] - x.pts[a][axis];
-                let side = if now >= 0.0 { 1.0 } else { -1.0 };
-                let total = x.free[a] + x.free[b];
-                if total > 0.0 {
-                    let err = (now - side * self.value) / total;
-                    let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
-                    x.shift(a, d);
-                    x.shift(b, [-d[0], -d[1]]);
-                }
-            }
+            Kind::Symmetric => self.project_symmetric(x, doc),
+            Kind::DistanceX | Kind::DistanceY => self.project_distance_along(x, doc),
             Kind::Radius => {
                 if let Elem::Round { v } = items[0] {
                     let f = x.radius[&v].1;
@@ -552,107 +518,11 @@ impl Constraint {
                     pull(x, a, b, 0.0);
                 }
             }
-            Kind::Horizontal | Kind::Vertical => {
-                let Some((a, b)) = self.pair(x, doc) else { return };
-                // The coordinate both ends must share.
-                let axis = usize::from(self.kind == Kind::Horizontal);
-                let (fa, fb) = (x.free[a], x.free[b]);
-                if fa + fb > 0.0 {
-                    let shared = if fa == 0.0 {
-                        x.pts[a][axis]
-                    } else if fb == 0.0 {
-                        x.pts[b][axis]
-                    } else {
-                        (x.pts[a][axis] + x.pts[b][axis]) / 2.0
-                    };
-                    x.pts[a][axis] = shared;
-                    x.pts[b][axis] = shared;
-                }
-            }
-            Kind::Parallel | Kind::Perpendicular | Kind::Angle => {
-                let (Some(s1), Some(s2)) = (x.seg(items[0], doc), x.seg(items[1], doc)) else { return };
-                let wanted = match self.kind {
-                    Kind::Parallel => 0.0,
-                    Kind::Perpendicular => std::f64::consts::FRAC_PI_2,
-                    _ => self.value.to_radians(),
-                };
-                let err = wrap_half_turn(seg_angle(x, s2) - seg_angle(x, s1) - wanted);
-                let m1 = x.free[s1.0] + x.free[s1.1];
-                let m2 = x.free[s2.0] + x.free[s2.1];
-                if m1 + m2 > 0.0 {
-                    rotate_seg(x, s1, err * m1 / (m1 + m2));
-                    rotate_seg(x, s2, -err * m2 / (m1 + m2));
-                }
-            }
-            Kind::Equal => match (items[0], items[1]) {
-                (Elem::Round { v: a }, Elem::Round { v: b }) => {
-                    let ((ra, fa), (rb, fb)) = (x.radius[&a], x.radius[&b]);
-                    let target = if fa + fb == 0.0 { return } else { (ra * fa + rb * fb) / (fa + fb) };
-                    let target = if fa == 0.0 {
-                        ra
-                    } else if fb == 0.0 {
-                        rb
-                    } else {
-                        target
-                    };
-                    x.radius.insert(a, (target, fa));
-                    x.radius.insert(b, (target, fb));
-                }
-                _ => {
-                    let (Some(s1), Some(s2)) = (x.seg(items[0], doc), x.seg(items[1], doc)) else { return };
-                    let (l1, l2) = (seg_len(x, s1), seg_len(x, s2));
-                    let (m1, m2) = (x.free[s1.0] + x.free[s1.1], x.free[s2.0] + x.free[s2.1]);
-                    if m1 + m2 > 0.0 {
-                        let target = (l1 * m1 + l2 * m2) / (m1 + m2);
-                        let target = if m1 == 0.0 {
-                            l1
-                        } else if m2 == 0.0 {
-                            l2
-                        } else {
-                            target
-                        };
-                        set_len(x, s1, target);
-                        set_len(x, s2, target);
-                    }
-                }
-            },
-            Kind::Tangent => match (items[0], items[1]) {
-                (Elem::Round { v: a }, Elem::Round { v: b }) => {
-                    let (Some(i), Some(j)) = (x.point(items[0]), x.point(items[1])) else { return };
-                    let (ra, rb) = (x.radius[&a].0, x.radius[&b].0);
-                    let d = (x.pts[i][0] - x.pts[j][0]).hypot(x.pts[i][1] - x.pts[j][1]);
-                    let target = if d < (ra - rb).abs().max(ra.min(rb)) { (ra - rb).abs() } else { ra + rb };
-                    pull(x, i, j, target);
-                }
-                (line, Elem::Round { v }) | (Elem::Round { v }, line) => {
-                    let Some(s) = x.seg(line, doc) else { return };
-                    let Some(c) = x.point(Elem::Round { v }) else { return };
-                    let r = x.radius[&v].0;
-                    let (gap, n) = line_gap(x, s, x.pts[c]);
-                    let err = gap.abs() - r;
-                    let side = if gap >= 0.0 { 1.0 } else { -1.0 };
-                    let total = x.free[c] + x.free[s.0].min(x.free[s.1]);
-                    if total > 0.0 {
-                        let d = err * side / total;
-                        x.shift(c, [-n[0] * d, -n[1] * d]);
-                        x.shift(s.0, [n[0] * d, n[1] * d]);
-                        x.shift(s.1, [n[0] * d, n[1] * d]);
-                    }
-                }
-                _ => {}
-            },
-            Kind::Midpoint => {
-                let (Some(p), Some(s)) = (x.point(items[0]), x.seg(items[1], doc)) else { return };
-                let mid = [(x.pts[s.0][0] + x.pts[s.1][0]) / 2.0, (x.pts[s.0][1] + x.pts[s.1][1]) / 2.0];
-                let e = [x.pts[p][0] - mid[0], x.pts[p][1] - mid[1]];
-                let line = (x.free[s.0] + x.free[s.1]) / 2.0;
-                let total = x.free[p] + line;
-                if total > 0.0 {
-                    x.shift(p, [-e[0] / total, -e[1] / total]);
-                    x.shift(s.0, [e[0] / total, e[1] / total]);
-                    x.shift(s.1, [e[0] / total, e[1] / total]);
-                }
-            }
+            Kind::Horizontal | Kind::Vertical => self.project_aligned(x, doc),
+            Kind::Parallel | Kind::Perpendicular | Kind::Angle => self.project_angle(x, doc),
+            Kind::Equal => self.project_equal(x, doc),
+            Kind::Tangent => self.project_tangent(x, doc),
+            Kind::Midpoint => self.project_midpoint(x, doc),
             Kind::Fixed => {
                 if let Some(p) = x.point(items[0]) {
                     x.pts[p] = self.at;
@@ -677,6 +547,170 @@ impl Constraint {
                     x.radius.insert(v, (self.value / 2.0, f));
                 }
             }
+        }
+    }
+
+    /// Pulls the fillet's ends to the distance wanted.
+    fn project_keep(&self, x: &mut Vars) {
+        let items = &self.items;
+        let (Some(a), Some(b), Some(edge)) = (x.point(items[0]), x.point(items[1]), x.point(items[2])) else { return };
+        let wanted = keep_target(x, a, edge, self.at);
+        let e = [x.pts[b][0] - wanted[0], x.pts[b][1] - wanted[1]];
+        let total = x.free[a] + x.free[b];
+        if total > 0.0 {
+            x.shift(a, [e[0] / total, e[1] / total]);
+            x.shift(b, [-e[0] / total, -e[1] / total]);
+        }
+    }
+
+    /// Mirrors two points across a line.
+    fn project_symmetric(&self, x: &mut Vars, doc: &Doc) {
+        let items = &self.items;
+        let (Some(a), Some(b), Some(s)) = (x.point(items[0]), x.point(items[1]), x.seg(items[2], doc)) else { return };
+        let total = x.free[a] + x.free[b];
+        if total == 0.0 {
+            return;
+        }
+        let mid = [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0];
+        let (gap, n) = line_gap(x, s, mid);
+        let dir = [n[1], -n[0]];
+        let along = (x.pts[b][0] - x.pts[a][0]) * dir[0] + (x.pts[b][1] - x.pts[a][1]) * dir[1];
+        let (step, slide) = (gap * 2.0 / total, along / total);
+        x.shift(a, [-n[0] * step + dir[0] * slide, -n[1] * step + dir[1] * slide]);
+        x.shift(b, [-n[0] * step - dir[0] * slide, -n[1] * step - dir[1] * slide]);
+    }
+
+    /// Sets the distance between two points along one axis.
+    fn project_distance_along(&self, x: &mut Vars, doc: &Doc) {
+        let Some((a, b)) = self.pair(x, doc) else { return };
+        let axis = usize::from(self.kind == Kind::DistanceY);
+        let now = x.pts[b][axis] - x.pts[a][axis];
+        let side = if now >= 0.0 { 1.0 } else { -1.0 };
+        let total = x.free[a] + x.free[b];
+        if total > 0.0 {
+            let err = (now - side * self.value) / total;
+            let d = if axis == 0 { [err, 0.0] } else { [0.0, err] };
+            x.shift(a, d);
+            x.shift(b, [-d[0], -d[1]]);
+        }
+    }
+
+    /// Puts two points on one horizontal or vertical line.
+    fn project_aligned(&self, x: &mut Vars, doc: &Doc) {
+        let Some((a, b)) = self.pair(x, doc) else { return };
+        // The coordinate both ends must share.
+        let axis = usize::from(self.kind == Kind::Horizontal);
+        let (fa, fb) = (x.free[a], x.free[b]);
+        if fa + fb > 0.0 {
+            let shared = if fa == 0.0 {
+                x.pts[a][axis]
+            } else if fb == 0.0 {
+                x.pts[b][axis]
+            } else {
+                (x.pts[a][axis] + x.pts[b][axis]) / 2.0
+            };
+            x.pts[a][axis] = shared;
+            x.pts[b][axis] = shared;
+        }
+    }
+
+    /// Turns two lines towards the angle wanted between them.
+    fn project_angle(&self, x: &mut Vars, doc: &Doc) {
+        let items = &self.items;
+        let (Some(s1), Some(s2)) = (x.seg(items[0], doc), x.seg(items[1], doc)) else { return };
+        let wanted = match self.kind {
+            Kind::Parallel => 0.0,
+            Kind::Perpendicular => std::f64::consts::FRAC_PI_2,
+            _ => self.value.to_radians(),
+        };
+        let err = wrap_half_turn(seg_angle(x, s2) - seg_angle(x, s1) - wanted);
+        let m1 = x.free[s1.0] + x.free[s1.1];
+        let m2 = x.free[s2.0] + x.free[s2.1];
+        if m1 + m2 > 0.0 {
+            rotate_seg(x, s1, err * m1 / (m1 + m2));
+            rotate_seg(x, s2, -err * m2 / (m1 + m2));
+        }
+    }
+
+    /// Makes two circles, or two lines, the same size.
+    fn project_equal(&self, x: &mut Vars, doc: &Doc) {
+        let items = &self.items;
+        match (items[0], items[1]) {
+            (Elem::Round { v: a }, Elem::Round { v: b }) => {
+                let ((ra, fa), (rb, fb)) = (x.radius[&a], x.radius[&b]);
+                let target = if fa + fb == 0.0 { return } else { (ra * fa + rb * fb) / (fa + fb) };
+                let target = if fa == 0.0 {
+                    ra
+                } else if fb == 0.0 {
+                    rb
+                } else {
+                    target
+                };
+                x.radius.insert(a, (target, fa));
+                x.radius.insert(b, (target, fb));
+            }
+            _ => {
+                let (Some(s1), Some(s2)) = (x.seg(items[0], doc), x.seg(items[1], doc)) else { return };
+                let (l1, l2) = (seg_len(x, s1), seg_len(x, s2));
+                let (m1, m2) = (x.free[s1.0] + x.free[s1.1], x.free[s2.0] + x.free[s2.1]);
+                if m1 + m2 > 0.0 {
+                    let target = (l1 * m1 + l2 * m2) / (m1 + m2);
+                    let target = if m1 == 0.0 {
+                        l1
+                    } else if m2 == 0.0 {
+                        l2
+                    } else {
+                        target
+                    };
+                    set_len(x, s1, target);
+                    set_len(x, s2, target);
+                }
+            }
+        }
+    }
+
+    /// Brings a line and a circle, or two circles, to touch.
+    fn project_tangent(&self, x: &mut Vars, doc: &Doc) {
+        let items = &self.items;
+        match (items[0], items[1]) {
+            (Elem::Round { v: a }, Elem::Round { v: b }) => {
+                let (Some(i), Some(j)) = (x.point(items[0]), x.point(items[1])) else { return };
+                let (ra, rb) = (x.radius[&a].0, x.radius[&b].0);
+                let d = (x.pts[i][0] - x.pts[j][0]).hypot(x.pts[i][1] - x.pts[j][1]);
+                let target = if d < (ra - rb).abs().max(ra.min(rb)) { (ra - rb).abs() } else { ra + rb };
+                pull(x, i, j, target);
+            }
+            (line, Elem::Round { v }) | (Elem::Round { v }, line) => {
+                let Some(s) = x.seg(line, doc) else { return };
+                let Some(c) = x.point(Elem::Round { v }) else { return };
+                let r = x.radius[&v].0;
+                let (gap, n) = line_gap(x, s, x.pts[c]);
+                let err = gap.abs() - r;
+                let side = if gap >= 0.0 { 1.0 } else { -1.0 };
+                let total = x.free[c] + x.free[s.0].min(x.free[s.1]);
+                if total > 0.0 {
+                    let d = err * side / total;
+                    x.shift(c, [-n[0] * d, -n[1] * d]);
+                    x.shift(s.0, [n[0] * d, n[1] * d]);
+                    x.shift(s.1, [n[0] * d, n[1] * d]);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Brings a point to the middle of a line.
+    fn project_midpoint(&self, x: &mut Vars, doc: &Doc) {
+        let items = &self.items;
+        let (Some(p), Some(s)) = (x.point(items[0]), x.seg(items[1], doc)) else { return };
+        let mid = [(x.pts[s.0][0] + x.pts[s.1][0]) / 2.0, (x.pts[s.0][1] + x.pts[s.1][1]) / 2.0];
+        let e = [x.pts[p][0] - mid[0], x.pts[p][1] - mid[1]];
+        let line = (x.free[s.0] + x.free[s.1]) / 2.0;
+        let total = x.free[p] + line;
+        if total > 0.0 {
+            x.shift(p, [-e[0] / total, -e[1] / total]);
+            x.shift(s.0, [e[0] / total, e[1] / total]);
+            x.shift(s.1, [e[0] / total, e[1] / total]);
         }
     }
 
