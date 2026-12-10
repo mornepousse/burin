@@ -8,6 +8,17 @@ use egui::Ui;
 
 impl App {
     pub(super) fn toolpaths_menu(&mut self, ui: &mut Ui) {
+        self.toolpath_kind_items(ui);
+        ui.separator();
+        self.toolpath_list_items(ui);
+        ui.separator();
+        self.toolpath_work_items(ui);
+        ui.separator();
+        self.toolpath_machine_items(ui);
+    }
+
+    /// One entry per kind of toolpath.
+    fn toolpath_kind_items(&mut self, ui: &mut Ui) {
         for (kind, label) in [
             (OpKind::Profile, "Profile..."),
             (OpKind::Pocket, "Pocket..."),
@@ -28,7 +39,10 @@ impl App {
                 self.start_op(kind);
             }
         }
-        ui.separator();
+    }
+
+    /// The toolpath tab, the tools, recalculating, and how toolpaths are drawn.
+    fn toolpath_list_items(&mut self, ui: &mut Ui) {
         ui.checkbox(&mut self.right_open, tr("Show Toolpaths Tab"));
         if entry(ui, "Tool Database...", true, None) {
             self.open_tool_list(None);
@@ -36,35 +50,30 @@ impl App {
         if entry(ui, "Recalculate All", true, None) {
             self.recalculate_all();
         }
-        ui.menu_button(tr("Toolpath Drawing"), |ui| {
-            ui.checkbox(&mut self.shown.toolpaths, tr("Draw 2D Previews"));
-            ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
-            ui.checkbox(&mut self.auto_open_3d, tr("Auto Open 3D View"));
-            ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
-            ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
-                ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
-            });
-            ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
-                ui.checkbox(&mut self.shown.retracts, tr("Draw retract moves"));
-            });
-            ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
-                ui.checkbox(&mut self.shown.joins, tr("Draw join moves"));
-            });
-        });
+        ui.menu_button(tr("Toolpath Drawing"), |ui| self.toolpath_drawing_menu(ui));
         ui.menu_button(tr("Preview Simulation Quality"), |ui| self.quality_list(ui));
-        ui.separator();
-        ui.menu_button(tr("Templates"), |ui| {
-            let has_selected = self.selected_tp.is_some_and(|i| i < self.doc.toolpaths.len());
-            if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
-                self.save_template_dialog(true);
-            }
-            if entry(ui, "Save All Visible Toolpaths as Template...", self.doc.toolpaths.iter().any(|t| t.visible), None) {
-                self.save_template_dialog(false);
-            }
-            if entry(ui, "Load Template...", true, None) {
-                self.load_template_dialog();
-            }
+    }
+
+    /// The Toolpath Drawing sub menu: which moves the views draw.
+    fn toolpath_drawing_menu(&mut self, ui: &mut Ui) {
+        ui.checkbox(&mut self.shown.toolpaths, tr("Draw 2D Previews"));
+        ui.checkbox(&mut self.shown.solid_previews, tr("Make 2D Previews Solid"));
+        ui.checkbox(&mut self.auto_open_3d, tr("Auto Open 3D View"));
+        ui.checkbox(&mut self.shown.rapids, tr("Draw rapid moves"));
+        ui.push_id(crate::cam::toolpath::DRAW_PLUNGES_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.plunges, tr("Draw plunge moves"));
         });
+        ui.push_id(crate::cam::toolpath::DRAW_RETRACTS_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.retracts, tr("Draw retract moves"));
+        });
+        ui.push_id(crate::cam::toolpath::DRAW_JOINS_COMMAND, |ui| {
+            ui.checkbox(&mut self.shown.joins, tr("Draw join moves"));
+        });
+    }
+
+    /// Templates, merging, copies, the job sheet and the checks.
+    fn toolpath_work_items(&mut self, ui: &mut Ui) {
+        ui.menu_button(tr("Templates"), |ui| self.toolpath_templates_menu(ui));
         if entry(ui, "Merge Visible Toolpaths", true, None) {
             self.open_merge_form();
         }
@@ -82,7 +91,24 @@ impl App {
         if entry(ui, "Start Again From a Cut...", true, None) {
             self.resume.open = true;
         }
-        ui.separator();
+    }
+
+    /// The Templates sub menu.
+    fn toolpath_templates_menu(&mut self, ui: &mut Ui) {
+        let has_selected = self.selected_tp.is_some_and(|i| i < self.doc.toolpaths.len());
+        if entry(ui, "Save Selected Toolpath as Template...", has_selected, None) {
+            self.save_template_dialog(true);
+        }
+        if entry(ui, "Save All Visible Toolpaths as Template...", self.doc.toolpaths.iter().any(|t| t.visible), None) {
+            self.save_template_dialog(false);
+        }
+        if entry(ui, "Load Template...", true, None) {
+            self.load_template_dialog();
+        }
+    }
+
+    /// Post processors, inlays, no-go zones, machines and saving.
+    fn toolpath_machine_items(&mut self, ui: &mut Ui) {
         if entry(ui, "Install Post Processor...", true, None) {
             if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp"]).pick_files() {
                 self.report_loaded_posts(files);
