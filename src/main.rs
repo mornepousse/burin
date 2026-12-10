@@ -101,6 +101,8 @@ mod dialog;
 mod dimhandle;
 #[path = "ui/distort.rs"]
 mod distort;
+#[path = "ui/doc.rs"]
+mod doc;
 #[path = "ui/draw3d.rs"]
 mod draw3d;
 #[path = "ui/edit.rs"]
