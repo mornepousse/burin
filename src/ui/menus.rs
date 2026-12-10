@@ -814,8 +814,24 @@ impl App {
     }
 
     pub(crate) fn edit_menu(&mut self, ui: &mut Ui) {
-        let keys = self.keys;
         let some = !self.selected.is_empty();
+        self.edit_clipboard_items(ui, some);
+        ui.separator();
+        ui.menu_button(tr("Selection"), |ui| self.selection_menu(ui, some));
+        ui.menu_button(tr("Align Selected Objects"), |ui| self.align_menu(ui, some));
+        ui.separator();
+        self.edit_group_items(ui);
+        ui.separator();
+        self.edit_tool_items(ui);
+        ui.separator();
+        self.edit_job_items(ui, some);
+        ui.separator();
+        self.edit_misc_items(ui);
+    }
+
+    /// Undo, redo, cut, copy, paste and delete.
+    fn edit_clipboard_items(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
         if entry(ui, "Undo", !self.undo.is_empty(), Some(keys.text(Action::Undo))) {
             self.do_undo();
         }
@@ -836,75 +852,81 @@ impl App {
         if entry(ui, "Delete", some, Some(keys.text(Action::Delete))) {
             self.delete_selected();
         }
+    }
+
+    /// The Selection sub menu.
+    fn selection_menu(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
+        if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
+            self.select_all();
+        }
+        if entry(ui, "Select All Open Vectors", true, None) {
+            self.select_open();
+        }
+        if entry(ui, "Select All Duplicate Vectors", true, None) {
+            self.select_duplicates();
+        }
+        let adding = ui.input(|i| i.modifiers.shift);
+        if entry(ui, "Select All Vectors On Current Layer", true, None) {
+            self.select_on_active_layer(adding);
+        }
+        if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
+            let tol = self.default_similar_tolerance();
+            self.select_similar(tol);
+        }
+        if entry(ui, "Unselect All", some, None) {
+            self.selected.clear();
+            self.handles_on = None;
+        }
+        ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
+            .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
+    }
+
+    /// The Align Selected Objects sub menu.
+    fn align_menu(&mut self, ui: &mut Ui, some: bool) {
+        let keys = self.keys;
+        if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
+            self.align_selected(Some(0), Some(0));
+        }
+        if entry(ui, "Center Horizontally In Material", some, None) {
+            self.align_selected(Some(0), None);
+        }
+        if entry(ui, "Center Vertically In Material", some, None) {
+            self.align_selected(None, Some(0));
+        }
         ui.separator();
-        ui.menu_button(tr("Selection"), |ui| {
-            if entry(ui, "Select All", true, Some(keys.text(Action::SelectAll))) {
-                self.select_all();
+        // With Shift, the others move as one block instead of each on its own.
+        let together = ui.input(|i| i.modifiers.shift);
+        if entry(ui, "Center", some, None) {
+            self.align_to_last_center_as(true, true, together);
+        }
+        for (label, edge) in [("Left", Edge::Left), ("Right", Edge::Right), ("Top", Edge::Top), ("Bottom", Edge::Bottom)] {
+            if entry(ui, label, some, None) {
+                self.align_to_last_edge_as(edge, true, together);
             }
-            if entry(ui, "Select All Open Vectors", true, None) {
-                self.select_open();
+        }
+        if entry(ui, "Center Horizontally", some, None) {
+            self.align_to_last_center_as(true, false, together);
+        }
+        if entry(ui, "Center Vertically", some, None) {
+            self.align_to_last_center_as(false, true, together);
+        }
+        for (label, edge) in
+            [("Left To Right", Edge::Right), ("Right To Left", Edge::Left), ("Top To Bottom", Edge::Bottom), ("Bottom To Top", Edge::Top)]
+        {
+            if entry(ui, label, some, None) {
+                self.align_to_last_edge_as(edge, false, together);
             }
-            if entry(ui, "Select All Duplicate Vectors", true, None) {
-                self.select_duplicates();
-            }
-            let adding = ui.input(|i| i.modifiers.shift);
-            if entry(ui, "Select All Vectors On Current Layer", true, None) {
-                self.select_on_active_layer(adding);
-            }
-            if entry(ui, "Select Similar", some, Some(keys.text(Action::SelectSimilar))) {
-                let tol = self.default_similar_tolerance();
-                self.select_similar(tol);
-            }
-            if entry(ui, "Unselect All", some, None) {
-                self.selected.clear();
-                self.handles_on = None;
-            }
-            ui.add_enabled(false, egui::Button::new(tr("Vector Selector...")))
-                .on_disabled_hover_text(tr("It opens from the Selector button of a toolpath's form."));
-        });
-        ui.menu_button(tr("Align Selected Objects"), |ui| {
-            if entry(ui, "Center In Material", some, Some(keys.text(Action::CentreOnMaterial))) {
-                self.align_selected(Some(0), Some(0));
-            }
-            if entry(ui, "Center Horizontally In Material", some, None) {
-                self.align_selected(Some(0), None);
-            }
-            if entry(ui, "Center Vertically In Material", some, None) {
-                self.align_selected(None, Some(0));
-            }
-            ui.separator();
-            // With Shift, the others move as one block instead of each on its own.
-            let together = ui.input(|i| i.modifiers.shift);
-            if entry(ui, "Center", some, None) {
-                self.align_to_last_center_as(true, true, together);
-            }
-            for (label, edge) in [("Left", Edge::Left), ("Right", Edge::Right), ("Top", Edge::Top), ("Bottom", Edge::Bottom)] {
-                if entry(ui, label, some, None) {
-                    self.align_to_last_edge_as(edge, true, together);
-                }
-            }
-            if entry(ui, "Center Horizontally", some, None) {
-                self.align_to_last_center_as(true, false, together);
-            }
-            if entry(ui, "Center Vertically", some, None) {
-                self.align_to_last_center_as(false, true, together);
-            }
-            for (label, edge) in [
-                ("Left To Right", Edge::Right),
-                ("Right To Left", Edge::Left),
-                ("Top To Bottom", Edge::Bottom),
-                ("Bottom To Top", Edge::Top),
-            ] {
-                if entry(ui, label, some, None) {
-                    self.align_to_last_edge_as(edge, false, together);
-                }
-            }
-            ui.separator();
-            if entry(ui, "Alignment Tools", true, Some(keys.text(Action::AlignForm))) {
-                self.start_xform(Xform::Align);
-            }
-        });
+        }
         ui.separator();
+        if entry(ui, "Alignment Tools", true, Some(keys.text(Action::AlignForm))) {
+            self.start_xform(Xform::Align);
+        }
+    }
+
+    /// Group and ungroup, text to curves, and the Pieces sub menu.
+    fn edit_group_items(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
         if entry(ui, "Group", self.selected.len() > 1, Some(keys.text(Action::Group))) {
             self.group_selected();
         }
@@ -942,7 +964,11 @@ impl App {
                 self.release_piece();
             }
         });
-        ui.separator();
+    }
+
+    /// The tools that work on the shapes: join, plates, curve fit, nest, modify several, constraints.
+    fn edit_tool_items(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
             self.start_xform(Xform::Join);
         }
@@ -962,7 +988,10 @@ impl App {
             self.left_tab = LeftTab::Drawing;
             self.start_constraint_form();
         }
-        ui.separator();
+    }
+
+    /// The job: stock, the two faces, and the zero.
+    fn edit_job_items(&mut self, ui: &mut Ui, some: bool) {
         if entry(ui, "Stock & origin...", true, None) {
             self.open_job_setup();
         }
@@ -983,7 +1012,10 @@ impl App {
                 f.zero_only = true;
             }
         }
-        ui.separator();
+    }
+
+    /// Notes, variables, snapping and preferences.
+    fn edit_misc_items(&mut self, ui: &mut Ui) {
         if entry(ui, "Notes", true, None) {
             self.notes_open = true;
         }
