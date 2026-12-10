@@ -22,46 +22,6 @@ impl Default for ViewPrefs {
     }
 }
 
-pub fn from_text(text: &str) -> ViewPrefs {
-    let mut p = ViewPrefs::default();
-    for line in text.lines() {
-        let Some((key, value)) = line.split_once('=') else { continue };
-        let on = value.trim() == "yes";
-        match key.trim() {
-            "draw_origin" => p.draw_origin = on,
-            "draw_block" => p.draw_block = on,
-            "shaded_background" => p.shaded_background = on,
-            "flat" => p.flat = on,
-            "drawing3d" => p.drawing3d = on,
-            "live_help" => p.live_help = on,
-            _ => {}
-        }
-    }
-    p
-}
-
-pub fn to_text(p: ViewPrefs) -> String {
-    let word = |b: bool| if b { "yes" } else { "no" };
-    [
-        ("draw_origin", p.draw_origin),
-        ("draw_block", p.draw_block),
-        ("shaded_background", p.shaded_background),
-        ("flat", p.flat),
-        ("drawing3d", p.drawing3d),
-        ("live_help", p.live_help),
-    ]
-    .map(|(name, on)| format!("{name}={}\n", word(on)))
-    .concat()
-}
-
-pub fn load() -> ViewPrefs {
-    crate::ui::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
-}
-
-pub fn save(p: ViewPrefs) {
-    crate::ui::settings::write(FILE, to_text(p));
-}
-
 /// What the views show of toolpaths, the block and the model.
 pub struct ShownState {
     pub guides: bool,
@@ -121,6 +81,46 @@ impl Default for ShownState {
             rapids: true,
         }
     }
+}
+
+pub fn from_text(text: &str) -> ViewPrefs {
+    let mut p = ViewPrefs::default();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else { continue };
+        let on = value.trim() == "yes";
+        match key.trim() {
+            "draw_origin" => p.draw_origin = on,
+            "draw_block" => p.draw_block = on,
+            "shaded_background" => p.shaded_background = on,
+            "flat" => p.flat = on,
+            "drawing3d" => p.drawing3d = on,
+            "live_help" => p.live_help = on,
+            _ => {}
+        }
+    }
+    p
+}
+
+pub fn to_text(p: ViewPrefs) -> String {
+    let word = |b: bool| if b { "yes" } else { "no" };
+    [
+        ("draw_origin", p.draw_origin),
+        ("draw_block", p.draw_block),
+        ("shaded_background", p.shaded_background),
+        ("flat", p.flat),
+        ("drawing3d", p.drawing3d),
+        ("live_help", p.live_help),
+    ]
+    .map(|(name, on)| format!("{name}={}\n", word(on)))
+    .concat()
+}
+
+pub fn load() -> ViewPrefs {
+    crate::ui::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
+}
+
+pub fn save(p: ViewPrefs) {
+    crate::ui::settings::write(FILE, to_text(p));
 }
 
 #[cfg(test)]

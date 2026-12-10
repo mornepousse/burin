@@ -11,9 +11,6 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke
 /// Half the side of the cube, in points.
 const HALF: f32 = 21.0;
 
-/// A side of the cube: the way it faces, and the turn and tilt (in degrees) that look straight at it.
-type Side = ([f32; 3], &'static str, f32, f32);
-
 const SIDES: [Side; 5] = [
     ([0.0, 0.0, 1.0], "Top", 0.0, 0.0),
     ([0.0, -1.0, 0.0], "Front", 0.0, 90.0),
@@ -25,6 +22,9 @@ const SIDES: [Side; 5] = [
 /// The corners of the top, each with the turn that brings it to the front.
 const CORNERS: [([f32; 3], f32); 4] =
     [([-1.0, -1.0, 1.0], 45.0), ([1.0, -1.0, 1.0], -45.0), ([1.0, 1.0, 1.0], -135.0), ([-1.0, 1.0, 1.0], 135.0)];
+
+/// A side of the cube: the way it faces, and the turn and tilt (in degrees) that look straight at it.
+type Side = ([f32; 3], &'static str, f32, f32);
 
 /// What a click on the cube looks at.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,16 +68,6 @@ impl Seen {
         }
         SIDES.iter().position(|s| self.face(s.0).is_some_and(|f| inside(&f, p))).map(Spot::Side)
     }
-}
-
-/// Whether a point is inside a convex outline.
-fn inside(outline: &[Pos2], p: Pos2) -> bool {
-    let turn = |k: usize| {
-        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
-        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
-    };
-    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
-    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
 }
 
 impl App {
@@ -220,6 +210,16 @@ impl App {
         self.cam.yaw -= by.x * 0.008;
         self.cam.tilt = (self.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());
     }
+}
+
+/// Whether a point is inside a convex outline.
+fn inside(outline: &[Pos2], p: Pos2) -> bool {
+    let turn = |k: usize| {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+    };
+    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
+    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
 }
 
 #[cfg(test)]

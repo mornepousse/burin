@@ -12,10 +12,24 @@ use crate::i18n::tr;
 use crate::model3d::relief::{Grid, Profile};
 use crate::ui::app::App;
 use crate::ui::dialog;
+use crate::ui::{explain, icon_caps, pictured_pills, Pic};
+use egui::Key;
 use serde::{Deserialize, Serialize};
+use SculptMode::{Lower, Normal};
 
 /// Model > Sculpt Visible Model.
 pub const SCULPT_COMMAND: u32 = 33182;
+
+/// Burin's own starting numbers: the brush a tenth of the job's smaller side, at half strength
+/// and half smoothness, and each dab of Deposit or Remove a fiftieth of the brush's width at full
+/// strength.
+pub const SCULPT_DIAMETER_SHARE: f64 = 0.1;
+pub const SCULPT_STRENGTH: f64 = 0.5;
+pub const SCULPT_SMOOTHNESS: f64 = 0.5;
+pub const SCULPT_DAB_SHARE: f64 = 0.02;
+
+/// Where the person's own brushes are kept.
+const BRUSHES: &str = "brushes.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum SculptTool {
@@ -51,14 +65,6 @@ pub enum SculptMode {
     Lower,
 }
 
-/// Burin's own starting numbers: the brush a tenth of the job's smaller side, at half strength
-/// and half smoothness, and each dab of Deposit or Remove a fiftieth of the brush's width at full
-/// strength.
-pub const SCULPT_DIAMETER_SHARE: f64 = 0.1;
-pub const SCULPT_STRENGTH: f64 = 0.5;
-pub const SCULPT_SMOOTHNESS: f64 = 0.5;
-pub const SCULPT_DAB_SHARE: f64 = 0.02;
-
 /// The settings of a brush kept under a name.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BrushPreset {
@@ -69,24 +75,6 @@ pub struct BrushPreset {
     pub strength: f64,
     pub smoothness: f64,
     pub mode: SculptMode,
-}
-
-/// Where the person's own brushes are kept.
-const BRUSHES: &str = "brushes.json";
-
-/// The brushes that are always there.
-fn own_presets() -> Vec<(&'static str, BrushPreset)> {
-    use SculptMode::{Lower, Normal};
-    let one = |name: &'static str, tool, size, strength, smoothness, mode| {
-        (name, BrushPreset { name: name.into(), tool, size, strength, smoothness, mode })
-    };
-    vec![
-        one(tr("Even out softly"), SculptTool::Smooth, 0.2, 0.25, 1.0, Normal),
-        one(tr("Fine touch-up"), SculptTool::Smooth, 0.03, 0.6, 0.5, Normal),
-        one(tr("Wear the bumps down"), SculptTool::Smooth, 0.08, 0.7, 0.6, Lower),
-        one(tr("Build up gently"), SculptTool::Deposit, 0.12, 0.25, 1.0, Normal),
-        one(tr("Carve a fine line"), SculptTool::Remove, 0.02, 0.8, 0.3, Normal),
-    ]
 }
 
 /// A brush in the shape of a component: its heights, from 0 to 1, `grid.cell` apart.
@@ -155,20 +143,6 @@ pub struct Sculpt {
     presets: Vec<BrushPreset>,
     /// The name being given to a new preset.
     naming: String,
-}
-
-/// How much of the brush's effect reaches `t` (0 in the middle, 1 at the edge): full inside, then
-/// easing off over the outer part, which grows with the smoothness.
-pub fn falloff(t: f64, smoothness: f64) -> f64 {
-    if t >= 1.0 {
-        return 0.0;
-    }
-    let inner = (1.0 - smoothness).clamp(0.0, 1.0);
-    if t <= inner {
-        1.0
-    } else {
-        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(crate::geom::SAME)).cos())
-    }
 }
 
 impl Sculpt {
@@ -296,6 +270,20 @@ impl Sculpt {
         }
         self.last = Some(p);
         changed
+    }
+}
+
+/// How much of the brush's effect reaches `t` (0 in the middle, 1 at the edge): full inside, then
+/// easing off over the outer part, which grows with the smoothness.
+pub fn falloff(t: f64, smoothness: f64) -> f64 {
+    if t >= 1.0 {
+        return 0.0;
+    }
+    let inner = (1.0 - smoothness).clamp(0.0, 1.0);
+    if t <= inner {
+        1.0
+    } else {
+        0.5 * (1.0 + (std::f64::consts::PI * (t - inner) / (1.0 - inner).max(crate::geom::SAME)).cos())
     }
 }
 
@@ -440,7 +428,6 @@ impl App {
         if self.sculpt.is_none() || ctx.egui_wants_keyboard_input() {
             return;
         }
-        use egui::Key;
         let keys = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6];
         for (key, tool) in keys.into_iter().zip(SculptTool::ALL) {
             if ctx.input(|i| i.key_pressed(key)) {
@@ -475,7 +462,6 @@ impl App {
         )
         .show(ctx, |ui| {
             ui.set_max_width(260.0);
-            use crate::ui::{explain, icon_caps, pictured_pills, Pic};
             icon_caps(ui, crate::ui::icons::Icon::ReliefPicture, tr("Brush"));
             let pics = [
                 Pic::BrushSmooth,
@@ -581,6 +567,20 @@ impl App {
             self.status = tr("Sculpting finished.").into();
         }
     }
+}
+
+/// The brushes that are always there.
+fn own_presets() -> Vec<(&'static str, BrushPreset)> {
+    let one = |name: &'static str, tool, size, strength, smoothness, mode| {
+        (name, BrushPreset { name: name.into(), tool, size, strength, smoothness, mode })
+    };
+    vec![
+        one(tr("Even out softly"), SculptTool::Smooth, 0.2, 0.25, 1.0, Normal),
+        one(tr("Fine touch-up"), SculptTool::Smooth, 0.03, 0.6, 0.5, Normal),
+        one(tr("Wear the bumps down"), SculptTool::Smooth, 0.08, 0.7, 0.6, Lower),
+        one(tr("Build up gently"), SculptTool::Deposit, 0.12, 0.25, 1.0, Normal),
+        one(tr("Carve a fine line"), SculptTool::Remove, 0.02, 0.8, 0.3, Normal),
+    ]
 }
 
 #[cfg(test)]

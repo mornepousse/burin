@@ -77,6 +77,24 @@ pub const SLICE_COMMAND: u32 = 33237;
 pub const PREVIEW_COMPONENT_COMMAND: u32 = 33247;
 pub const DRAFT_COMMAND: u32 = 33608;
 pub const TURN_SPIN_COMMAND: u32 = 33708;
+
+/// The draft angle the form starts at, and the slider's largest.
+pub const DRAFT_ANGLE: f64 = 10.0;
+pub const DRAFT_SLIDER_MOST: f64 = 45.0;
+
+/// The Offset Model form's first distance, in inches and in millimetres.
+pub const OFFSET_DISTANCE_INCH: f64 = 0.125;
+pub const OFFSET_DISTANCE_MM: f64 = 2.5;
+/// The longest offset, as a share of the model's smaller side.
+pub const OFFSET_MOST_SHARE: f64 = 0.1;
+/// Burin works the offset out on a grid where the ball spans at most this many cells, so a large offset
+/// doesn't take minutes. **Chosen for Burin.**
+pub const OFFSET_MOST_CELLS: f64 = 32.0;
+
+/// How much a smoothed component takes from its softened self, at first: it
+/// starts at 0.5 and shows as a percentage.
+pub const SMOOTH_BLEND: f64 = 0.5;
+
 /// The Turn and Spin window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TurnForm {
@@ -85,9 +103,6 @@ pub struct TurnForm {
     pub height: f64,
 }
 
-/// The draft angle the form starts at, and the slider's largest.
-pub const DRAFT_ANGLE: f64 = 10.0;
-pub const DRAFT_SLIDER_MOST: f64 = 45.0;
 /// The Slice Model window's choices.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SliceForm {
@@ -111,24 +126,11 @@ impl SliceForm {
     }
 }
 
-/// The Offset Model form's first distance, in inches and in millimetres.
-pub const OFFSET_DISTANCE_INCH: f64 = 0.125;
-pub const OFFSET_DISTANCE_MM: f64 = 2.5;
-/// The longest offset, as a share of the model's smaller side.
-pub const OFFSET_MOST_SHARE: f64 = 0.1;
-/// Burin works the offset out on a grid where the ball spans at most this many cells, so a large offset
-/// doesn't take minutes. **Chosen for Burin.**
-pub const OFFSET_MOST_CELLS: f64 = 32.0;
-
 /// The Offset Model window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct OffsetForm {
     pub distance: f64,
 }
-
-/// How much a smoothed component takes from its softened self, at first: it
-/// starts at 0.5 and shows as a percentage.
-pub const SMOOTH_BLEND: f64 = 0.5;
 
 /// The Smooth window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]

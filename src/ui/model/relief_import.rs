@@ -1,6 +1,7 @@
 //! 3D reliefs from outside: pictures turned into height, and STL models seen from above.
 
 use crate::geom::{rect, Path as Outline};
+use crate::i18n::tr;
 use crate::import::mesh::{self, ModelFile, Triangle, Up};
 use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::ui::app::*;
@@ -12,8 +13,69 @@ use egui::{vec2, Color32, RichText, Ui};
 use std::path::Path;
 use std::sync::Arc;
 
+/// The longest side of the preview of what's being brought in, in screen points.
+const SIDE: f32 = 120.0;
+
 /// The longest side of an imported height grid.
 const MAX_SIDE: usize = 800;
+
+/// How many pieces of a model can be 3D shapes of their own.
+const MOST_PIECES: usize = 40;
+
+type Kept = Option<(usize, bool, egui::TextureHandle)>;
+
+/// A model seen from straight above: heights, and its size in the file's own units.
+#[derive(Clone, Debug)]
+pub struct TopView {
+    pub w: usize,
+    pub h: usize,
+    /// Rows from the low Y upward. 0 is nothing there; 1 to 65535 go from lowest to highest.
+    pub heights: Vec<u16>,
+    pub size: [f64; 3],
+}
+
+/// The values of the open relief form.
+#[derive(Clone, Debug)]
+pub struct ReliefForm {
+    pub name: String,
+    pub is_picture: bool,
+    pub w: usize,
+    pub h: usize,
+    pub heights: Arc<Vec<u16>>,
+    /// The height that keeps a model's true proportions, as a share of its width.
+    pub true_ratio: Option<f64>,
+    pub at: [f64; 2],
+    pub width: f64,
+    pub height: f64,
+    pub base: f64,
+    pub combine: Combine,
+    pub invert: bool,
+    pub smooth: usize,
+    /// The model's triangles as they are in its file, for a model.
+    pub model: Option<Arc<Vec<Triangle>>>,
+    /// Its separate pieces, when it has several.
+    pub pieces: Arc<Vec<Vec<usize>>>,
+    /// Each piece as a 3D shape of its own.
+    pub apart: bool,
+    /// Where it comes from, and how it's laid.
+    pub file: ModelFile,
+}
+
+impl ReliefForm {
+    /// Reads the model's heights again, its laying having changed. When it can't be, it stays as it was.
+    fn lay_again(&mut self, j: &Job) -> Result<(), String> {
+        let Some(tris) = self.model.clone() else { return Ok(()) };
+        let view = laid_view(&tris, &self.pieces, &self.file)?;
+        self.file.size = view.size;
+        (self.w, self.h, self.heights) = (view.w, view.h, Arc::new(view.heights));
+        self.true_ratio = Some(view.size[2] / view.size[0]);
+        let ratio = self.h as f64 / self.w as f64;
+        self.width = j.width.min(j.height / ratio);
+        self.height = (view.size[2] / view.size[0] * self.width).min(j.thickness);
+        self.at = [(j.width - self.width) / 2.0, (j.height - self.width * ratio) / 2.0];
+        Ok(())
+    }
+}
 
 /// The triangles of an STL file, in either of its two forms.
 pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
@@ -46,16 +108,6 @@ pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
         return Err(crate::i18n::tr("This file has no 3D surface this program can read.").into());
     }
     Ok(tris)
-}
-
-/// A model seen from straight above: heights, and its size in the file's own units.
-#[derive(Clone, Debug)]
-pub struct TopView {
-    pub w: usize,
-    pub h: usize,
-    /// Rows from the low Y upward. 0 is nothing there; 1 to 65535 go from lowest to highest.
-    pub heights: Vec<u16>,
-    pub size: [f64; 3],
 }
 
 pub fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
@@ -156,104 +208,6 @@ pub fn smoothed(heights: &[u16], w: usize, h: usize, passes: usize) -> Vec<u16> 
         }
     }
     now
-}
-
-/// The values of the open relief form.
-#[derive(Clone, Debug)]
-pub struct ReliefForm {
-    pub name: String,
-    pub is_picture: bool,
-    pub w: usize,
-    pub h: usize,
-    pub heights: Arc<Vec<u16>>,
-    /// The height that keeps a model's true proportions, as a share of its width.
-    pub true_ratio: Option<f64>,
-    pub at: [f64; 2],
-    pub width: f64,
-    pub height: f64,
-    pub base: f64,
-    pub combine: Combine,
-    pub invert: bool,
-    pub smooth: usize,
-    /// The model's triangles as they are in its file, for a model.
-    pub model: Option<Arc<Vec<Triangle>>>,
-    /// Its separate pieces, when it has several.
-    pub pieces: Arc<Vec<Vec<usize>>>,
-    /// Each piece as a 3D shape of its own.
-    pub apart: bool,
-    /// Where it comes from, and how it's laid.
-    pub file: ModelFile,
-}
-
-/// How many pieces of a model can be 3D shapes of their own.
-const MOST_PIECES: usize = 40;
-
-/// The triangles of an STL or OBJ file.
-fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
-    if !name.to_ascii_lowercase().ends_with(".obj") {
-        return parse_stl(bytes);
-    }
-    let tris = mesh::parse_obj(&String::from_utf8_lossy(bytes));
-    if tris.is_empty() {
-        return Err(crate::i18n::tr("This file has no 3D surface this program can read.").into());
-    }
-    Ok(tris)
-}
-
-/// The heights of a model laid as `how` says.
-fn laid_view(tris: &[Triangle], pieces: &[Vec<usize>], how: &ModelFile) -> Result<TopView, String> {
-    let own: Vec<Triangle> = match how.piece.and_then(|k| pieces.get(k)) {
-        Some(p) => p.iter().map(|i| tris[*i]).collect(),
-        None => tris.to_vec(),
-    };
-    top_view(&mesh::laid(&own, how.up, how.turn), MAX_SIDE)
-}
-
-/// The box two 3D shapes both cover, if any.
-fn overlap(a: &HeightMap, b: &HeightMap) -> bool {
-    let tall = |m: &HeightMap| m.width * m.h as f64 / m.w as f64;
-    a.at[0] < b.at[0] + b.width && b.at[0] < a.at[0] + a.width && a.at[1] < b.at[1] + tall(b) && b.at[1] < a.at[1] + tall(a)
-}
-
-/// Heights as a small picture, lit from the top left; nothing is see-through.
-fn relief_picture(w: usize, h: usize, heights: &[u16], side: usize) -> egui::ColorImage {
-    let k = (w.max(h) as f64 / side as f64).max(1.0);
-    let (pw, ph) = (((w as f64 / k) as usize).max(1), ((h as f64 / k) as usize).max(1));
-    let at = |x: isize, y: isize| {
-        let (x, y) = (x.clamp(0, pw as isize - 1) as f64, y.clamp(0, ph as isize - 1) as f64);
-        heights[((h - 1) - ((y * k) as usize).min(h - 1)) * w + ((x * k) as usize).min(w - 1)]
-    };
-    let mut out = egui::ColorImage::filled([pw, ph], Color32::TRANSPARENT);
-    for y in 0..ph {
-        for x in 0..pw {
-            let (px, py) = (x as isize, y as isize);
-            let v = at(px, py);
-            if v == 0 {
-                continue;
-            }
-            let high = v as f32 / 65535.0;
-            let slope = (at(px - 1, py) as f32 - at(px + 1, py) as f32 + at(px, py - 1) as f32 - at(px, py + 1) as f32) / 65535.0;
-            let light = (0.25 + 0.5 * high - slope * 1.5).clamp(0.05, 1.0);
-            out.pixels[y * pw + x] = Color32::from_rgb((235.0 * light) as u8, (205.0 * light) as u8, (165.0 * light) as u8);
-        }
-    }
-    out
-}
-
-impl ReliefForm {
-    /// Reads the model's heights again, its laying having changed. When it can't be, it stays as it was.
-    fn lay_again(&mut self, j: &Job) -> Result<(), String> {
-        let Some(tris) = self.model.clone() else { return Ok(()) };
-        let view = laid_view(&tris, &self.pieces, &self.file)?;
-        self.file.size = view.size;
-        (self.w, self.h, self.heights) = (view.w, view.h, Arc::new(view.heights));
-        self.true_ratio = Some(view.size[2] / view.size[0]);
-        let ratio = self.h as f64 / self.w as f64;
-        self.width = j.width.min(j.height / ratio);
-        self.height = (view.size[2] / view.size[0] * self.width).min(j.thickness);
-        self.at = [(j.width - self.width) / 2.0, (j.height - self.width * ratio) / 2.0];
-        Ok(())
-    }
 }
 
 impl App {
@@ -463,8 +417,6 @@ impl App {
 
     /// What's being brought in, seen from above.
     fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
-        const SIDE: f32 = 120.0;
-        type Kept = Option<(usize, bool, egui::TextureHandle)>;
         let id = egui::Id::unique("relief preview");
         let key = Arc::as_ptr(&f.heights) as usize;
         let kept: Kept = ui.data(|d| d.get_temp(id)).flatten().filter(|k: &(usize, bool, _)| k.0 == key && k.1 == f.invert);
@@ -488,7 +440,6 @@ impl App {
 
     /// Which side of the model is up, how it's turned, and which of its pieces are brought in.
     fn model_laying(&mut self, ui: &mut Ui, f: &mut ReliefForm) {
-        use crate::i18n::tr;
         let before = f.file.clone();
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
@@ -619,6 +570,58 @@ impl App {
 
 pub(crate) fn short_name(file: &Path) -> String {
     file.file_name().map_or_else(|| file.display().to_string(), |n| n.to_string_lossy().to_string())
+}
+
+/// The triangles of an STL or OBJ file.
+fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
+    if !name.to_ascii_lowercase().ends_with(".obj") {
+        return parse_stl(bytes);
+    }
+    let tris = mesh::parse_obj(&String::from_utf8_lossy(bytes));
+    if tris.is_empty() {
+        return Err(crate::i18n::tr("This file has no 3D surface this program can read.").into());
+    }
+    Ok(tris)
+}
+
+/// The heights of a model laid as `how` says.
+fn laid_view(tris: &[Triangle], pieces: &[Vec<usize>], how: &ModelFile) -> Result<TopView, String> {
+    let own: Vec<Triangle> = match how.piece.and_then(|k| pieces.get(k)) {
+        Some(p) => p.iter().map(|i| tris[*i]).collect(),
+        None => tris.to_vec(),
+    };
+    top_view(&mesh::laid(&own, how.up, how.turn), MAX_SIDE)
+}
+
+/// The box two 3D shapes both cover, if any.
+fn overlap(a: &HeightMap, b: &HeightMap) -> bool {
+    let tall = |m: &HeightMap| m.width * m.h as f64 / m.w as f64;
+    a.at[0] < b.at[0] + b.width && b.at[0] < a.at[0] + a.width && a.at[1] < b.at[1] + tall(b) && b.at[1] < a.at[1] + tall(a)
+}
+
+/// Heights as a small picture, lit from the top left; nothing is see-through.
+fn relief_picture(w: usize, h: usize, heights: &[u16], side: usize) -> egui::ColorImage {
+    let k = (w.max(h) as f64 / side as f64).max(1.0);
+    let (pw, ph) = (((w as f64 / k) as usize).max(1), ((h as f64 / k) as usize).max(1));
+    let at = |x: isize, y: isize| {
+        let (x, y) = (x.clamp(0, pw as isize - 1) as f64, y.clamp(0, ph as isize - 1) as f64);
+        heights[((h - 1) - ((y * k) as usize).min(h - 1)) * w + ((x * k) as usize).min(w - 1)]
+    };
+    let mut out = egui::ColorImage::filled([pw, ph], Color32::TRANSPARENT);
+    for y in 0..ph {
+        for x in 0..pw {
+            let (px, py) = (x as isize, y as isize);
+            let v = at(px, py);
+            if v == 0 {
+                continue;
+            }
+            let high = v as f32 / 65535.0;
+            let slope = (at(px - 1, py) as f32 - at(px + 1, py) as f32 + at(px, py - 1) as f32 - at(px, py + 1) as f32) / 65535.0;
+            let light = (0.25 + 0.5 * high - slope * 1.5).clamp(0.05, 1.0);
+            out.pixels[y * pw + x] = Color32::from_rgb((235.0 * light) as u8, (205.0 * light) as u8, (165.0 * light) as u8);
+        }
+    }
+    out
 }
 
 #[cfg(test)]

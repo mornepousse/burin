@@ -70,10 +70,6 @@ impl ShapeForm {
     }
 }
 
-fn point(p: [f64; 3], proj: &Projection) -> Pos2 {
-    proj.project(p[0] as f32, p[1] as f32, p[2] as f32)
-}
-
 impl App {
     /// Makes a shape with this section across, straight from the shapes selected, and opens its form.
     pub(crate) fn make_shape(&mut self, profile: Profile, curve: Option<Curve>) {
@@ -454,6 +450,10 @@ pub(crate) fn combine_choices(ui: &mut Ui, combine: &mut Combine) {
         Combine::Low => tr("Keeps whichever is lower at each point."),
     };
     explain(ui, pics[at], said);
+}
+
+fn point(p: [f64; 3], proj: &Projection) -> Pos2 {
+    proj.project(p[0] as f32, p[1] as f32, p[2] as f32)
 }
 
 /// A cut through the shape, with its heights.

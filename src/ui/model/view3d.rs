@@ -9,6 +9,75 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 
+/// How much of the 3D view the board takes when the view is fitted, along the side that limits it
+/// (642 of 953 pixels in a reference 3D view; estimated from that one picture).
+const VIEW_FILL: f32 = 0.67;
+
+/// Spots per side of a pixel on edges, in the first full-sized picture.
+const FIRST_EDGE_SAMPLES: usize = 3;
+
+/// How long a slice of a picture made between frames may take, so a page with no threads keeps
+/// answering while it sharpens: 12 ms leaves room in a 60-frame second for drawing the rest.
+/// Burin's choice.
+pub const PICTURE_SLICE_MS: f32 = 12.0;
+
+/// The most pixels of the quick picture; fewer on a computer that can't keep up.
+pub const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
+const FEWEST_QUICK_PIXELS: f32 = 60_000.0;
+/// How long a quick picture may take, so that moving the view stays smooth.
+const QUICK_PICTURE_MS: f32 = 22.0;
+
+const WHITE_UV: Pos2 = egui::epaint::WHITE_UV;
+
+/// Grain runs through the wood: each level down shows a slightly different layer.
+const GRAIN_PER_DEPTH: f32 = 1.2;
+
+/// Main light, from the viewer's side so the walls they look at are lit, and a weak one
+/// from the other side so nothing goes black (`render3d::FILL_LIGHT`).
+const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
+
+/// The Light Follows Viewer and Use Shadow Shading commands.
+pub const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;
+pub const SHADOW_SHADING_COMMAND: u32 = 33698;
+/// How close to the modeling plane, in cells, a point of the surface counts as lying on it. The
+/// rays find a flat surface only to about this much, so a whole job at 0 (a zero plane) would
+/// otherwise come out striped.
+const PLANE_REACH: f32 = 0.05;
+
+/// Multi-Sided View: flips a flag of the job's sides, offered
+/// only when there are two sides, and turned on by Preview All Sides at its end.
+pub const MULTI_SIDED_COMMAND: u32 = 33839;
+
+/// The Draw Modeling Plane command, and how see-through the plane is.
+pub const MODELING_PLANE_COMMAND: u32 = 33188;
+pub const MODELING_PLANE_OPACITY: f32 = 0.4;
+
+/// How wide, in cells, the two rings are that tell how hollow a spot is.
+const NEAR_RING: usize = 6;
+const FAR_RING: usize = 30;
+
+/// How much the true surface may cost: the share of the surface it is needed on times the moves
+/// each look-up goes through. Past this a picture would take many seconds, as for a whole 3D finish,
+/// and the grid draws those parts. Upright walls show the most, so they get more.
+const MOST_SHAPE_WORK: f32 = 8.0;
+const MOST_WALL_WORK: f32 = 30.0;
+/// Even a little of it is too slow when each look-up goes through this many moves.
+const MOST_CROWDING: f32 = 150.0;
+
+/// How far along the light's beam a cast shadow is looked for, in cells of the shading grid.
+const REACH: [f32; 16] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 27.0, 36.0, 48.0, 64.0, 85.0, 113.0, 150.0];
+
+/// How many cells the soft part of the light is worked out on, however fine the surface is.
+const SHADE_CELLS: usize = 1_000_000;
+
+/// Spots per side of a pixel on edges, in the sharpest picture.
+#[cfg(test)]
+const EDGE_SAMPLES: usize = 6;
+
+/// The finished picture in a browser: at most this many pixels and samples. Burin's choice.
+const WEB_FINE_PIXELS: f32 = 1_500_000.0;
+const WEB_FINE_SAMPLES: usize = 2_000_000;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Camera {
     pub yaw: f32,
@@ -20,12 +89,6 @@ pub struct Camera {
     pub flat: bool,
 }
 
-impl Default for Camera {
-    fn default() -> Self {
-        Camera::iso()
-    }
-}
-
 impl Camera {
     pub fn iso() -> Self {
         Camera { yaw: (-26f32).to_radians(), tilt: 30f32.to_radians(), zoom: 1.0, pan: vec2(0.0, 0.0), flat: false }
@@ -35,9 +98,11 @@ impl Camera {
     }
 }
 
-/// How much of the 3D view the board takes when the view is fitted, along the side that limits it
-/// (642 of 953 pixels in a reference 3D view; estimated from that one picture).
-const VIEW_FILL: f32 = 0.67;
+impl Default for Camera {
+    fn default() -> Self {
+        Camera::iso()
+    }
+}
 
 /// Turns job positions into screen positions.
 #[derive(Clone, Copy)]
@@ -251,20 +316,6 @@ struct Order {
     plane: Option<f32>,
 }
 
-/// How far along a picture is.
-#[derive(Clone, Copy, PartialEq)]
-enum Stage {
-    /// Small, while the view moves.
-    Moving,
-    /// Every pixel, from the grid alone: much quicker, and already free of the small copy's blur.
-    First,
-    /// As good as the chosen quality asks.
-    Last,
-}
-
-/// Spots per side of a pixel on edges, in the first full-sized picture.
-const FIRST_EDGE_SAMPLES: usize = 3;
-
 impl Order {
     fn scene<'a>(&'a self, baked: &'a Baked, wood: Option<&'a WoodTable>, stage: Stage, stop: Option<&'a AtomicBool>) -> Scene<'a> {
         Scene {
@@ -399,10 +450,16 @@ impl Order {
     }
 }
 
-/// How long a slice of a picture made between frames may take, so a page with no threads keeps
-/// answering while it sharpens: 12 ms leaves room in a 60-frame second for drawing the rest.
-/// Burin's choice.
-pub const PICTURE_SLICE_MS: f32 = 12.0;
+/// How far along a picture is.
+#[derive(Clone, Copy, PartialEq)]
+enum Stage {
+    /// Small, while the view moves.
+    Moving,
+    /// Every pixel, from the grid alone: much quicker, and already free of the small copy's blur.
+    First,
+    /// As good as the chosen quality asks.
+    Last,
+}
 
 /// A picture made a few rows at a time, for a browser: there, nothing runs beside the page, so a
 /// whole sharp picture at once would freeze it for seconds after every move.
@@ -415,36 +472,6 @@ pub struct Steps {
     pass: Option<Pass>,
     send: Sender<Finished>,
     started: crate::platform::Instant,
-}
-
-/// One stage of a picture, part made.
-struct Pass {
-    stage: Stage,
-    width: usize,
-    height: usize,
-    samples: usize,
-    refine: usize,
-    out: Vec<Color32>,
-    /// The picture before its edges were looked at again, once that has begun.
-    first: Option<Vec<Color32>>,
-    row: usize,
-}
-
-/// A picture being made: the rectangle on the screen it covers, how big a pixel of it is there,
-/// and its size in pixels.
-#[derive(Clone, Copy)]
-struct Raster {
-    rect: Rect,
-    pw: f32,
-    ph: f32,
-    width: usize,
-    height: usize,
-}
-
-impl Raster {
-    fn new(rect: Rect, width: usize, height: usize) -> Raster {
-        Raster { rect, pw: rect.width() / width as f32, ph: rect.height() / height as f32, width, height }
-    }
 }
 
 impl Steps {
@@ -518,62 +545,35 @@ impl Steps {
     }
 }
 
-/// The most pixels of the quick picture; fewer on a computer that can't keep up.
-pub const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
-const FEWEST_QUICK_PIXELS: f32 = 60_000.0;
-/// How long a quick picture may take, so that moving the view stays smooth.
-const QUICK_PICTURE_MS: f32 = 22.0;
-
-const WHITE_UV: Pos2 = egui::epaint::WHITE_UV;
-
-/// Grain runs through the wood: each level down shows a slightly different layer.
-const GRAIN_PER_DEPTH: f32 = 1.2;
-
-/// Main light, from the viewer's side so the walls they look at are lit, and a weak one
-/// from the other side so nothing goes black (`render3d::FILL_LIGHT`).
-const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
-
-/// The Light Follows Viewer and Use Shadow Shading commands.
-pub const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;
-pub const SHADOW_SHADING_COMMAND: u32 = 33698;
-/// How close to the modeling plane, in cells, a point of the surface counts as lying on it. The
-/// rays find a flat surface only to about this much, so a whole job at 0 (a zero plane) would
-/// otherwise come out striped.
-const PLANE_REACH: f32 = 0.05;
-
-/// Multi-Sided View: flips a flag of the job's sides, offered
-/// only when there are two sides, and turned on by Preview All Sides at its end.
-pub const MULTI_SIDED_COMMAND: u32 = 33839;
-
-/// The Draw Modeling Plane command, and how see-through the plane is.
-pub const MODELING_PLANE_COMMAND: u32 = 33188;
-pub const MODELING_PLANE_OPACITY: f32 = 0.4;
-
-/// Where the main light comes from. Fixed on the job at the start; when it follows
-/// the viewer, it turns with the view so it stays where it is at the starting view.
-pub fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
-    if !follows_viewer {
-        return KEY_LIGHT;
-    }
-    let a = Camera::iso().yaw - cam.yaw;
-    let (s, c) = a.sin_cos();
-    [KEY_LIGHT[0] * c - KEY_LIGHT[1] * s, KEY_LIGHT[0] * s + KEY_LIGHT[1] * c, KEY_LIGHT[2]]
+/// One stage of a picture, part made.
+struct Pass {
+    stage: Stage,
+    width: usize,
+    height: usize,
+    samples: usize,
+    refine: usize,
+    out: Vec<Color32>,
+    /// The picture before its edges were looked at again, once that has begun.
+    first: Option<Vec<Color32>>,
+    row: usize,
 }
 
-/// How wide, in cells, the two rings are that tell how hollow a spot is.
-const NEAR_RING: usize = 6;
-const FAR_RING: usize = 30;
+/// A picture being made: the rectangle on the screen it covers, how big a pixel of it is there,
+/// and its size in pixels.
+#[derive(Clone, Copy)]
+struct Raster {
+    rect: Rect,
+    pw: f32,
+    ph: f32,
+    width: usize,
+    height: usize,
+}
 
-/// How much the true surface may cost: the share of the surface it is needed on times the moves
-/// each look-up goes through. Past this a picture would take many seconds, as for a whole 3D finish,
-/// and the grid draws those parts. Upright walls show the most, so they get more.
-const MOST_SHAPE_WORK: f32 = 8.0;
-const MOST_WALL_WORK: f32 = 30.0;
-/// Even a little of it is too slow when each look-up goes through this many moves.
-const MOST_CROWDING: f32 = 150.0;
-
-/// How many cells the soft part of the light is worked out on, however fine the surface is.
-const SHADE_CELLS: usize = 1_000_000;
+impl Raster {
+    fn new(rect: Rect, width: usize, height: usize) -> Raster {
+        Raster { rect, pw: rect.width() / width as f32, ph: rect.height() / height as f32, width, height }
+    }
+}
 
 /// The surface ready for drawing: its heights, and what its lighting is worked out from.
 pub struct Baked {
@@ -647,7 +647,6 @@ impl Baked {
             let light = shadow_light.unwrap_or(KEY_LIGHT);
             let flat_xy = light[0].hypot(light[1]);
             let (sun_x, sun_y, rise) = (light[0] / flat_xy, light[1] / flat_xy, light[2] / flat_xy);
-            const REACH: [f32; 16] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 27.0, 36.0, 48.0, 64.0, 85.0, 113.0, 150.0];
             let z_ref = &small;
             // Follow the light from each spot; anything higher than its beam casts a shadow.
             let mut shadows = vec![0f32; small.len()];
@@ -1072,40 +1071,6 @@ impl Scene<'_> {
     }
 }
 
-/// Spots per side of a pixel on edges, in the sharpest picture.
-#[cfg(test)]
-const EDGE_SAMPLES: usize = 6;
-
-/// The finished picture in a browser: at most this many pixels and samples. Burin's choice.
-const WEB_FINE_PIXELS: f32 = 1_500_000.0;
-const WEB_FINE_SAMPLES: usize = 2_000_000;
-
-/// Picture size and samples per pixel: quick while things move, sharp once they stop.
-fn picture_size(rect: Rect, pixels_per_point: f32, scale: f32, cell: f32, fine: bool, quick_pixels: f32) -> (usize, usize, usize) {
-    // A browser works it out on one core: fewer samples, and no more pixels than this.
-    let fine_samples: usize = if crate::platform::WEB { WEB_FINE_SAMPLES } else { 8_000_000 };
-    let (mut w, mut h) = ((rect.width() * pixels_per_point).max(1.0), (rect.height() * pixels_per_point).max(1.0));
-    if fine && crate::platform::WEB && w * h > WEB_FINE_PIXELS {
-        let shrink = (WEB_FINE_PIXELS / (w * h)).sqrt();
-        w *= shrink;
-        h *= shrink;
-    }
-    if !fine {
-        let shrink = (quick_pixels / (w * h)).sqrt().min(1.0);
-        w *= shrink;
-        h *= shrink;
-        return ((w as usize).max(1), (h as usize).max(1), 1);
-    }
-    let (w, h) = (w.round() as usize, h.round() as usize);
-    // Fine enough to land on every cell of the simulation, so thin grooves don't vanish.
-    let cells_per_pixel = 1.0 / (pixels_per_point * scale * cell).max(1e-6);
-    let mut samples = (cells_per_pixel.ceil() as usize).clamp(1, 3);
-    while samples > 1 && w * h * samples * samples > fine_samples {
-        samples -= 1;
-    }
-    (w, h, samples)
-}
-
 /// The 3D view's pictures: the last one, the one being made, and how long they take.
 pub struct SurfaceState {
     pub mesh: Option<crate::ui::model::view3d::SurfaceCache>,
@@ -1153,6 +1118,17 @@ impl Default for SurfaceState {
             ornament: None,
         }
     }
+}
+
+/// Where the main light comes from. Fixed on the job at the start; when it follows
+/// the viewer, it turns with the view so it stays where it is at the starting view.
+pub fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
+    if !follows_viewer {
+        return KEY_LIGHT;
+    }
+    let a = Camera::iso().yaw - cam.yaw;
+    let (s, c) = a.sin_cos();
+    [KEY_LIGHT[0] * c - KEY_LIGHT[1] * s, KEY_LIGHT[0] * s + KEY_LIGHT[1] * c, KEY_LIGHT[2]]
 }
 
 impl App {
@@ -1704,9 +1680,36 @@ impl App {
     }
 }
 
+/// Picture size and samples per pixel: quick while things move, sharp once they stop.
+fn picture_size(rect: Rect, pixels_per_point: f32, scale: f32, cell: f32, fine: bool, quick_pixels: f32) -> (usize, usize, usize) {
+    // A browser works it out on one core: fewer samples, and no more pixels than this.
+    let fine_samples: usize = if crate::platform::WEB { WEB_FINE_SAMPLES } else { 8_000_000 };
+    let (mut w, mut h) = ((rect.width() * pixels_per_point).max(1.0), (rect.height() * pixels_per_point).max(1.0));
+    if fine && crate::platform::WEB && w * h > WEB_FINE_PIXELS {
+        let shrink = (WEB_FINE_PIXELS / (w * h)).sqrt();
+        w *= shrink;
+        h *= shrink;
+    }
+    if !fine {
+        let shrink = (quick_pixels / (w * h)).sqrt().min(1.0);
+        w *= shrink;
+        h *= shrink;
+        return ((w as usize).max(1), (h as usize).max(1), 1);
+    }
+    let (w, h) = (w.round() as usize, h.round() as usize);
+    // Fine enough to land on every cell of the simulation, so thin grooves don't vanish.
+    let cells_per_pixel = 1.0 / (pixels_per_point * scale * cell).max(1e-6);
+    let mut samples = (cells_per_pixel.ceil() as usize).clamp(1, 3);
+    while samples > 1 && w * h * samples * samples > fine_samples {
+        samples -= 1;
+    }
+    (w, h, samples)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model3d::relief::{CutIndex, Cutter, Sim, ToolKind, WALL};
 
     #[test]
     fn a_place_on_the_material_is_found_back_with_and_without_perspective() {
@@ -2138,7 +2141,6 @@ mod tests {
 
     #[test]
     fn walls_stand_upright_and_stay_where_the_tool_left_them() {
-        use crate::model3d::relief::ToolKind;
         let sim = cut_pocket(ToolKind::EndMill, 0.5, 0.0, 0.2);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         let cell = baked.cell;
@@ -2161,7 +2163,6 @@ mod tests {
 
     #[test]
     fn the_flat_beside_a_wall_is_lit_like_any_other_flat() {
-        use crate::model3d::relief::ToolKind;
         let sim = cut_pocket(ToolKind::EndMill, 0.5, 0.0, 0.2);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         let wall = 3.037 - 0.25;
@@ -2173,7 +2174,6 @@ mod tests {
 
     #[test]
     fn the_real_slope_of_a_tool_stays_a_slope() {
-        use crate::model3d::relief::ToolKind;
         // A groove from a 90 degree V-bit, not as deep as its cone: its sides are true slopes, not walls.
         let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
         let cutter = crate::model3d::relief::Cutter::new(ToolKind::VBit, 1.0, 90.0, sim.grid.cell);
@@ -2193,7 +2193,6 @@ mod tests {
 
     #[test]
     fn a_ball_nose_groove_has_the_tools_true_curve() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 8.0, 0.0, sim.grid.cell);
         sim.cut_move(&ball, &mut [], [20.0, 50.03, -2.0], [80.0, 50.03, -2.0], 0);
@@ -2209,7 +2208,6 @@ mod tests {
 
     #[test]
     fn a_pointed_tool_only_counts_as_far_as_it_reaches() {
-        use crate::model3d::relief::{CutIndex, Cutter, Sim, ToolKind};
         // A wide V-bit barely touching: moves far from a point are not gone through for it.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let bit = Cutter::new(ToolKind::VBit, 60.0, 90.0, sim.grid.cell);
@@ -2223,7 +2221,6 @@ mod tests {
 
     #[test]
     fn a_surface_too_crowded_with_moves_is_drawn_from_the_grid_and_stays_quick() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind, WALL};
         // A thick raster of a round tool over a small sheet, beside an upright cut.
         let mut sim = Sim::new(20.0, 20.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 8.0, 0.0, sim.grid.cell);
@@ -2245,7 +2242,6 @@ mod tests {
 
     #[test]
     fn a_wall_beside_a_light_cut_is_still_exact_when_a_shape_costs_too_much() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         // Round cuts over much of the sheet, not very crowded, beside a wall.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 10.0, 0.0, sim.grid.cell);
@@ -2274,7 +2270,6 @@ mod tests {
 
     #[test]
     fn a_fine_surface_keeps_its_detail_but_a_small_lighting_grid() {
-        use crate::model3d::relief::ToolKind;
         let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 4_000_000);
         let cutter = crate::model3d::relief::Cutter::new(ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
         sim.cut_move(&cutter, &mut [], [5.0, 5.0, -0.5], [5.0, 5.0, -0.5], 0);
@@ -2290,7 +2285,6 @@ mod tests {
 
     #[test]
     fn the_flat_all_around_a_hole_is_lit_evenly_with_no_collar() {
-        use crate::model3d::relief::ToolKind;
         // Drilled like a real hole: one plunge, deep, on a fine grid.
         let mut sim = crate::model3d::relief::Sim::new(100.0, 100.0, 13.0, 4_000_000);
         let cutter = crate::model3d::relief::Cutter::new(ToolKind::EndMill, 3.175, 0.0, sim.grid.cell);
@@ -2357,7 +2351,6 @@ mod tests {
 
     #[test]
     fn a_step_between_two_depths_is_as_clean_as_a_wall_to_the_top() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let wide = Cutter::new(ToolKind::EndMill, 12.0, 0.0, sim.grid.cell);
         let thin = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
@@ -2381,7 +2374,6 @@ mod tests {
 
     #[test]
     fn a_round_tool_keeps_its_round_shape_near_its_edge() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let ball = Cutter::new(ToolKind::BallNose, 6.0, 0.0, sim.grid.cell);
         sim.cut_move(&ball, &mut [], [20.0, 50.0, -8.0], [80.0, 50.0, -8.0], 0);
@@ -2409,7 +2401,6 @@ mod tests {
 
     #[test]
     fn a_removed_piece_stays_removed_on_screen() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let cutter = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
         let corners = [[30.0, 30.0], [70.0, 30.0], [70.0, 70.0], [30.0, 70.0], [30.0, 30.0]];
@@ -2430,7 +2421,6 @@ mod tests {
 
     #[test]
     fn a_small_step_at_an_angle_is_as_clean_as_a_big_one() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let wide = Cutter::new(ToolKind::EndMill, 12.0, 0.0, sim.grid.cell);
         let thin = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
@@ -2474,7 +2464,6 @@ mod tests {
 
     #[test]
     fn nothing_is_left_of_a_removed_piece_all_around_it() {
-        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         // A part cut out of the sheet with a rounded, slanted outline, nothing lining up with the grid.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let cutter = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);

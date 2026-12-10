@@ -43,6 +43,14 @@ impl ReplaceBelow {
     }
 }
 
+/// Where the plane's outline and handle are on the screen.
+struct PlaneSpots {
+    corners: [Pos2; 4],
+    handle: Pos2,
+    /// The middle of the plane on the job.
+    mid: [f64; 3],
+}
+
 /// The heights with everything under `plane` replaced. With another component, that one shows
 /// wherever the first isn't higher than the plane; otherwise only where the first stood at all.
 pub fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Grid {
@@ -147,14 +155,6 @@ impl App {
         }
         self.dirty = true;
     }
-}
-
-/// Where the plane's outline and handle are on the screen.
-struct PlaneSpots {
-    corners: [Pos2; 4],
-    handle: Pos2,
-    /// The middle of the plane on the job.
-    mid: [f64; 3],
 }
 
 impl App {

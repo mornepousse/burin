@@ -25,9 +25,6 @@ pub struct BoardPicture {
     pub wide: f64,
 }
 
-/// What tells a board's picture from another: its bytes, and its width.
-pub type BoardKey = Option<(usize, u64)>;
-
 impl BoardPicture {
     pub fn key(&self) -> (usize, u64) {
         (self.data.as_ref().map_or(0, |d| Arc::as_ptr(d) as usize), self.wide.to_bits())
@@ -46,6 +43,9 @@ impl BoardPicture {
         Ok(BoardPicture { name, data: Some(Arc::new(out.into_inner())), wide })
     }
 }
+
+/// What tells a board's picture from another: its bytes, and its width.
+pub type BoardKey = Option<(usize, u64)>;
 
 /// The colour of a board's picture at a place, its first copy's bottom left corner at 0, 0.
 pub fn board_colour(img: &Image, wide: f32, x: f32, y: f32) -> [f32; 3] {
@@ -66,37 +66,6 @@ pub fn board_colour(img: &Image, wide: f32, x: f32, y: f32) -> [f32; 3] {
     let at = |x: usize, y: usize| img.pixel(x, y);
     let (a, b, c, d) = (at(ix, iy), at(jx, iy), at(ix, jy), at(jx, jy));
     std::array::from_fn(|k| (a[k] * (1.0 - tx) + b[k] * tx) * (1.0 - ty) + (c[k] * (1.0 - tx) + d[k] * tx) * ty)
-}
-
-/// The pictures used before, by name.
-fn kept() -> Vec<(String, PathBuf)> {
-    if crate::platform::WEB || cfg!(test) {
-        return Vec::new();
-    }
-    let Some(entries) = crate::ui::settings::folder().and_then(|f| std::fs::read_dir(f.join(FOLDER)).ok()) else { return Vec::new() };
-    let mut out: Vec<(String, PathBuf)> = entries
-        .flatten()
-        .map(|e| e.path())
-        .filter(|p| crate::ui::files::importing::ending(p) == "jpg")
-        .filter_map(|p| Some((p.file_stem()?.to_string_lossy().to_string(), p)))
-        .collect();
-    out.sort();
-    out
-}
-
-/// Keeps a picture with the settings, for other projects.
-fn keep(p: &BoardPicture) {
-    let (Some(folder), Some(bytes)) = (crate::ui::settings::folder().map(|f| f.join(FOLDER)), &p.data) else { return };
-    if crate::platform::WEB || cfg!(test) {
-        return;
-    }
-    // Only letters, digits and the like in the file's name.
-    let name: String = p.name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
-    let file = folder.join(format!("{}.jpg", name.trim()));
-    let written = crate::platform::create_folder(&folder).and_then(|()| crate::platform::write(file, bytes.as_slice()));
-    if let Err(e) = written {
-        crate::ui::settings::tell("boards", tf!("Burin can't keep this picture for other projects ({}).", e));
-    }
 }
 
 impl Job {
@@ -189,6 +158,37 @@ impl App {
         self.doc.job.picture = Some(picture);
         self.set_look(Some(OWN_LOOK), carved);
         Ok(())
+    }
+}
+
+/// The pictures used before, by name.
+fn kept() -> Vec<(String, PathBuf)> {
+    if crate::platform::WEB || cfg!(test) {
+        return Vec::new();
+    }
+    let Some(entries) = crate::ui::settings::folder().and_then(|f| std::fs::read_dir(f.join(FOLDER)).ok()) else { return Vec::new() };
+    let mut out: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| crate::ui::files::importing::ending(p) == "jpg")
+        .filter_map(|p| Some((p.file_stem()?.to_string_lossy().to_string(), p)))
+        .collect();
+    out.sort();
+    out
+}
+
+/// Keeps a picture with the settings, for other projects.
+fn keep(p: &BoardPicture) {
+    let (Some(folder), Some(bytes)) = (crate::ui::settings::folder().map(|f| f.join(FOLDER)), &p.data) else { return };
+    if crate::platform::WEB || cfg!(test) {
+        return;
+    }
+    // Only letters, digits and the like in the file's name.
+    let name: String = p.name.chars().map(|c| if c.is_alphanumeric() || " -_".contains(c) { c } else { '_' }).collect();
+    let file = folder.join(format!("{}.jpg", name.trim()));
+    let written = crate::platform::create_folder(&folder).and_then(|()| crate::platform::write(file, bytes.as_slice()));
+    if let Err(e) = written {
+        crate::ui::settings::tell("boards", tf!("Burin can't keep this picture for other projects ({}).", e));
     }
 }
 
