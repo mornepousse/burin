@@ -24,46 +24,8 @@ impl App {
         });
         let unit = self.doc.job.unit();
         section_preview(ui, &f, unit);
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            icon_caps(ui, Icon::Dome, tr("Shape across"));
-            self.section_choices(ui, &mut f);
-            labelled(ui, tr("Height"), 0.0, &mut f.height, 54.0, unit);
-            labelled(ui, tr("On a base of"), 0.0, &mut f.base, 54.0, unit);
-            let mut limited = f.shaping.limit.is_some();
-            if ui.checkbox(&mut limited, tr("No higher than")).changed() {
-                f.shaping.limit = limited.then_some(f.height * 0.5);
-            }
-            if let Some(limit) = &mut f.shaping.limit {
-                labelled(ui, tr("Cut off level at"), 18.0, limit, 54.0, unit);
-            }
-            ui.checkbox(&mut f.shaping.to_inner, tr("Rise to the outlines inside it"))
-                .on_hover_text(tr("An outline inside the shape is its top, rather than a hole in it."));
-        });
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            icon_caps(ui, Icon::Rotate, tr("To one side"));
-            let mut fades = f.shaping.fade.is_some();
-            if ui.checkbox(&mut fades, tr("Fade")).changed() {
-                f.shaping.fade = fades.then_some(Fade { dir: 0.0, left: 0.0 });
-            }
-            if let Some(fade) = &mut f.shaping.fade {
-                let mut percent = fade.left * 100.0;
-                if labelled(ui, tr("Height left at the far side"), 0.0, &mut percent, 48.0, "%") {
-                    fade.left = (percent / 100.0).clamp(0.0, 5.0);
-                }
-                labelled(ui, tr("Toward"), 0.0, &mut fade.dir, 48.0, "°");
-            }
-            let mut tilts = f.shaping.tilt.is_some();
-            if ui.checkbox(&mut tilts, tr("Tilt")).changed() {
-                f.shaping.tilt = tilts.then_some(Tilt { dir: 0.0, angle: 5.0 });
-            }
-            if let Some(tilt) = &mut f.shaping.tilt {
-                labelled(ui, tr("Rising by"), 0.0, &mut tilt.angle, 48.0, "°");
-                tilt.angle = tilt.angle.clamp(-80.0, 80.0);
-                labelled(ui, tr("Toward"), 0.0, &mut tilt.dir, 48.0, "°");
-            }
-        });
+        card(ui, |ui| self.shape_across(ui, &mut f, unit));
+        card(ui, |ui| fade_and_tilt(ui, &mut f));
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Layer, tr("Combine with the model"));
@@ -91,6 +53,25 @@ impl App {
                 self.left = LeftForm::None;
             }
         });
+    }
+
+    /// The card of the form for the shape across: its section, its height and base, and where it
+    /// stops rising.
+    fn shape_across(&mut self, ui: &mut Ui, f: &mut ShapeForm, unit: &str) {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        icon_caps(ui, Icon::Dome, tr("Shape across"));
+        self.section_choices(ui, f);
+        labelled(ui, tr("Height"), 0.0, &mut f.height, 54.0, unit);
+        labelled(ui, tr("On a base of"), 0.0, &mut f.base, 54.0, unit);
+        let mut limited = f.shaping.limit.is_some();
+        if ui.checkbox(&mut limited, tr("No higher than")).changed() {
+            f.shaping.limit = limited.then_some(f.height * 0.5);
+        }
+        if let Some(limit) = &mut f.shaping.limit {
+            labelled(ui, tr("Cut off level at"), 18.0, limit, 54.0, unit);
+        }
+        ui.checkbox(&mut f.shaping.to_inner, tr("Rise to the outlines inside it"))
+            .on_hover_text(tr("An outline inside the shape is its top, rather than a hole in it."));
     }
 
     /// What the form changes shows at once: one step of undo for each thing changed, not for each
@@ -145,6 +126,32 @@ impl App {
                 f.shaping.curve = Some(curve);
             }
         }
+    }
+}
+
+/// The card of the form for what changes toward one side: fading and tilting.
+fn fade_and_tilt(ui: &mut Ui, f: &mut ShapeForm) {
+    ui.spacing_mut().item_spacing.y = 4.0;
+    icon_caps(ui, Icon::Rotate, tr("To one side"));
+    let mut fades = f.shaping.fade.is_some();
+    if ui.checkbox(&mut fades, tr("Fade")).changed() {
+        f.shaping.fade = fades.then_some(Fade { dir: 0.0, left: 0.0 });
+    }
+    if let Some(fade) = &mut f.shaping.fade {
+        let mut percent = fade.left * 100.0;
+        if labelled(ui, tr("Height left at the far side"), 0.0, &mut percent, 48.0, "%") {
+            fade.left = (percent / 100.0).clamp(0.0, 5.0);
+        }
+        labelled(ui, tr("Toward"), 0.0, &mut fade.dir, 48.0, "°");
+    }
+    let mut tilts = f.shaping.tilt.is_some();
+    if ui.checkbox(&mut tilts, tr("Tilt")).changed() {
+        f.shaping.tilt = tilts.then_some(Tilt { dir: 0.0, angle: 5.0 });
+    }
+    if let Some(tilt) = &mut f.shaping.tilt {
+        labelled(ui, tr("Rising by"), 0.0, &mut tilt.angle, 48.0, "°");
+        tilt.angle = tilt.angle.clamp(-80.0, 80.0);
+        labelled(ui, tr("Toward"), 0.0, &mut tilt.dir, 48.0, "°");
     }
 }
 
