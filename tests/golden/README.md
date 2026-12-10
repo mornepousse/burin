@@ -1,7 +1,7 @@
 # Machine files to compare with
 
-`tests/reference.rs` makes a few invented jobs, writes each one as a machine file in several
-ways, and compares every file byte for byte with the one kept here. A change that only moves
+`tests/reference.rs` makes ten invented jobs, writes each one as a machine file in seven
+ways (70 files), and compares every file byte for byte with the one kept here. A change that only moves
 code about (a split, a rename) must leave them all as they are.
 
 Each file is `<job>.<writer>.txt`:
@@ -15,6 +15,9 @@ Each file is `<job>.<writer>.txt`:
 | `strokes` | flutes, a texture, a moulding |
 | `relief` | a small 3D model roughed and finished, and an outline following it |
 | `inches` | a job drawn in inches |
+| `pictures` | pictures carved with a V-bit: a picture as grooves and as pencil strokes, and the 3D model seen from above the same two ways |
+| `merged` | toolpaths with one tool merged into one: part by part, in the order they were picked, and one taken up again from its fifth cut |
+| `kept-arcs` | a path kept with its true arcs: a slot with round ends and a round hole |
 
 | Writer | Is |
 |---|---|
