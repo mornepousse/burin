@@ -2,6 +2,15 @@
 
 use super::{arc, circle, smooth_curve, unbow, Path, ARC_SAG_MM, NEAR, NIL, P};
 
+/// What the pairs of a line, arc, circle or polyline give: its numbers by their code, or for a
+/// polyline its points, how much each side bows out and its flags.
+struct PlainEntity {
+    fields: Vec<(i32, f64)>,
+    poly: Vec<P>,
+    bulges: Vec<f64>,
+    flags: i64,
+}
+
 /// Reads a DXF spline: its control points when it has them, otherwise the points it passes through.
 pub(crate) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
@@ -73,7 +82,6 @@ fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -
 pub fn dxf_read(text: &str) -> Vec<Path> {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let pairs: Vec<(i32, &str)> = lines.chunks_exact(2).filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1]))).collect();
-    let num = |s: &str| s.parse::<f64>().unwrap_or(0.0);
     let mut out = Vec::new();
     let mut in_entities = false;
     let mut i = 0;
@@ -104,64 +112,80 @@ pub fn dxf_read(text: &str) -> Vec<Path> {
             }
             continue;
         }
-        let mut fields: Vec<(i32, f64)> = Vec::new();
-        let mut poly: Vec<P> = Vec::new();
-        // How much each side of a polyline bows out, by the point it starts from.
-        let mut bulges: Vec<f64> = Vec::new();
-        let mut flags = 0i64;
-        let mut pending_x = None;
-        while i < pairs.len() {
-            let (c, v) = pairs[i];
-            if c == 0 && !(kind == "POLYLINE" && v == "VERTEX") {
-                break;
-            }
-            i += 1;
-            if c == 70 {
-                flags = v.parse().unwrap_or(0);
-            }
-            if kind == "LWPOLYLINE" || kind == "POLYLINE" {
-                if c == 10 {
-                    pending_x = Some(num(v));
-                } else if c == 20 {
-                    if let Some(x) = pending_x.take() {
-                        poly.push([x, num(v)]);
-                        bulges.resize(poly.len(), 0.0);
-                    }
-                } else if c == 42 && !poly.is_empty() {
-                    let last = poly.len() - 1;
-                    bulges[last] = num(v);
-                }
-            } else {
-                fields.push((c, num(v)));
-            }
-        }
-        if kind == "POLYLINE" {
-            // The POLYLINE header's own 10/20 is a dummy origin, not a vertex.
-            if poly.len() > 1 {
-                poly.remove(0);
-                bulges.remove(0);
-            }
-            while i < pairs.len() && pairs[i].1 != "ENTITIES" && pairs[i].0 == 0 && pairs[i].1 == "SEQEND" {
-                i += 1;
-            }
-        }
-        let get = |c: i32| fields.iter().find(|f| f.0 == c).map_or(0.0, |f| f.1);
-        match kind {
-            "LINE" => out.push(Path::open(vec![[get(10), get(20)], [get(11), get(21)]])),
-            "CIRCLE" => out.push(Path::closed(circle([get(10), get(20)], get(40)))),
-            "ARC" => {
-                let sweep = (get(51) - get(50)).rem_euclid(360.0);
-                out.push(Path::open(arc([get(10), get(20)], get(40), get(50), sweep)));
-            }
-            _ if poly.len() >= 2 => {
-                let closed = flags & 1 == 1;
-                // This plain reader isn't told the job's unit: its numbers are followed as millimetres.
-                out.push(Path { pts: unbow(&poly, &bulges, closed, ARC_SAG_MM), closed });
-            }
-            _ => {}
-        }
+        let entity = plain_entity(&pairs, &mut i, kind);
+        out.extend(plain_path(kind, &entity));
     }
     out
+}
+
+/// A number as a DXF file writes it; nought when it can't be read.
+fn number(s: &str) -> f64 {
+    s.parse::<f64>().unwrap_or(0.0)
+}
+
+/// Reads the pairs of the entity of this kind from pair `i` on, leaving `i` after them.
+fn plain_entity(pairs: &[(i32, &str)], i: &mut usize, kind: &str) -> PlainEntity {
+    let mut fields: Vec<(i32, f64)> = Vec::new();
+    let mut poly: Vec<P> = Vec::new();
+    // How much each side of a polyline bows out, by the point it starts from.
+    let mut bulges: Vec<f64> = Vec::new();
+    let mut flags = 0i64;
+    let mut pending_x = None;
+    while *i < pairs.len() {
+        let (c, v) = pairs[*i];
+        if c == 0 && !(kind == "POLYLINE" && v == "VERTEX") {
+            break;
+        }
+        *i += 1;
+        if c == 70 {
+            flags = v.parse().unwrap_or(0);
+        }
+        if kind == "LWPOLYLINE" || kind == "POLYLINE" {
+            if c == 10 {
+                pending_x = Some(number(v));
+            } else if c == 20 {
+                if let Some(x) = pending_x.take() {
+                    poly.push([x, number(v)]);
+                    bulges.resize(poly.len(), 0.0);
+                }
+            } else if c == 42 && !poly.is_empty() {
+                let last = poly.len() - 1;
+                bulges[last] = number(v);
+            }
+        } else {
+            fields.push((c, number(v)));
+        }
+    }
+    if kind == "POLYLINE" {
+        // The POLYLINE header's own 10/20 is a dummy origin, not a vertex.
+        if poly.len() > 1 {
+            poly.remove(0);
+            bulges.remove(0);
+        }
+        while *i < pairs.len() && pairs[*i].1 != "ENTITIES" && pairs[*i].0 == 0 && pairs[*i].1 == "SEQEND" {
+            *i += 1;
+        }
+    }
+    PlainEntity { fields, poly, bulges, flags }
+}
+
+/// The line an entity of this kind draws, if it draws one.
+fn plain_path(kind: &str, entity: &PlainEntity) -> Option<Path> {
+    let get = |c: i32| entity.fields.iter().find(|f| f.0 == c).map_or(0.0, |f| f.1);
+    match kind {
+        "LINE" => Some(Path::open(vec![[get(10), get(20)], [get(11), get(21)]])),
+        "CIRCLE" => Some(Path::closed(circle([get(10), get(20)], get(40)))),
+        "ARC" => {
+            let sweep = (get(51) - get(50)).rem_euclid(360.0);
+            Some(Path::open(arc([get(10), get(20)], get(40), get(50), sweep)))
+        }
+        _ if entity.poly.len() >= 2 => {
+            let closed = entity.flags & 1 == 1;
+            // This plain reader isn't told the job's unit: its numbers are followed as millimetres.
+            Some(Path { pts: unbow(&entity.poly, &entity.bulges, closed, ARC_SAG_MM), closed })
+        }
+        _ => None,
+    }
 }
 
 pub fn dxf_write(paths: &[Path]) -> String {
