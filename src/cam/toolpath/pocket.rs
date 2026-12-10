@@ -97,6 +97,7 @@ pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)>
 /// Cuts every row back and forth at height `z`.
 /// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
 /// down a slope along its first row and back, instead of straight down.
+// Hatching calls this from another file with these same arguments, each one thing about the rows: they stay apart.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn cut_rows(
     e: &mut Emit,
@@ -468,7 +469,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
     for z in &zs {
         let depth_from = e.moves.len();
         if op.rest_only {
-            rings.ring(e, radius, *z, previous);
+            rings.ring(e, radius, Pass { z: *z, from: previous });
             // Then what the larger tool couldn't reach: corners and slots too narrow for it, as
             // other CAM programs' rest machining does. Both tools are worked out in one go.
             if let Some(big) = &op.last_clearance() {
@@ -504,10 +505,10 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
                 }
             }
             // A last pass round the wall leaves it clean.
-            rings.ring(e, radius, *z, *z);
+            rings.ring(e, radius, Pass { z: *z, from: *z });
         } else if op.raster {
             if op.profile_pass == ProfilePass::First {
-                rings.ring(e, radius, *z, previous);
+                rings.ring(e, radius, Pass { z: *z, from: previous });
             }
             // An outline pass cleans up after the rows, so they can stop short of it.
             let extra = if op.profile_pass == ProfilePass::None { 0.0 } else { op.raster_allowance.abs() };
@@ -536,7 +537,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
                 cut_rows(e, across, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
             }
             if op.profile_pass == ProfilePass::Last {
-                rings.ring(e, radius, *z, *z);
+                rings.ring(e, radius, Pass { z: *z, from: *z });
             }
         } else {
             // Clear from the middle outward, so the last ring cleans the wall.
@@ -546,7 +547,7 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
                 levels.push(level);
                 level += step;
             }
-            rings.ring_tree(e, &levels, *z, previous);
+            rings.ring_tree(e, &levels, Pass { z: *z, from: previous });
         }
         // There, a circle of a hundredth of the tool's radius, as the saved test job has (a 3 mm
         // hole with a 3 mm end mill: a circle 0.015 mm round its middle). Its size is estimated
@@ -576,6 +577,14 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
     }
 }
 
+/// One depth of a pocket's rings: the height they are cut at, and the height the tool starts
+/// down from (the depth before, or the same height when it is already there).
+#[derive(Clone, Copy)]
+struct Pass {
+    z: f64,
+    from: f64,
+}
+
 /// What cutting a pocket's rings needs: its settings, the distance field of its shapes, the
 /// stepover, how far from the walls the tool's middle stays, and the exact outlines when every
 /// shape is closed.
@@ -593,9 +602,8 @@ impl Rings<'_> {
     /// the start is within 1.001 stepovers, or further when the straight way crosses none of `walls`.
     /// Never closer to a wall than the tool's radius.
     /// `at`: where the ring is to start, its point nearest there; None for its point nearest the tool.
-    // Each argument is one thing about this one ring; a struct for them would serve this call alone.
-    #[allow(clippy::too_many_arguments)]
-    fn cut_ring(&self, e: &mut Emit, ring: Vec<P>, z: f64, from: f64, link: Link, walls: &[&[P]], at: Option<P>) {
+    fn cut_ring(&self, e: &mut Emit, ring: Vec<P>, pass: Pass, link: Link, walls: &[&[P]], at: Option<P>) {
+        let (z, from) = (pass.z, pass.from);
         let ramp = (self.op.ramp && self.op.ramp_distance > 0.0).then_some(from);
         let last = e.last();
         let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
@@ -674,7 +682,7 @@ impl Rings<'_> {
     }
 
     /// One level's rings, nearest first; only the first may go on from what came before.
-    fn ring(&self, e: &mut Emit, level: f64, z: f64, from: f64) {
+    fn ring(&self, e: &mut Emit, level: f64, pass: Pass) {
         let mut rings = area_contours(self.field, level, toolpath_tolerance(self.op), self.exact);
         let inner = area_contours(self.field, level + self.step, toolpath_tolerance(self.op), self.exact);
         // Kept apart from `rings`, which empties as they're cut.
@@ -683,7 +691,7 @@ impl Rings<'_> {
         let mut first = true;
         while !rings.is_empty() {
             let i = nearest_of(e, &rings.iter().collect::<Vec<_>>());
-            self.cut_ring(e, rings.swap_remove(i), z, from, if first { Link::Clear } else { Link::No }, &walls, None);
+            self.cut_ring(e, rings.swap_remove(i), pass, if first { Link::Clear } else { Link::No }, &walls, None);
             first = false;
         }
     }
@@ -692,7 +700,7 @@ impl Rings<'_> {
     /// turns the same way and lies nearest. Each branch is cut from the inside out and a ring right
     /// after one of its own, so the tool goes on from the last child to its parent and lifts only to
     /// start another branch, as rings chain from parent to child.
-    fn ring_tree(&self, e: &mut Emit, levels: &[f64], z: f64, from: f64) {
+    fn ring_tree(&self, e: &mut Emit, levels: &[f64], pass: Pass) {
         let (mut rings, leftovers) = self.rings_with_ears(levels);
         let stroke_from = self.add_middle_strokes(&mut rings, &leftovers, levels);
         let (children, after) = ring_parents(&rings, &stroke_from);
@@ -705,7 +713,7 @@ impl Rings<'_> {
         let mut roots: Vec<usize> = (0..top.len()).collect();
         while !roots.is_empty() {
             let r = roots.swap_remove(nearest_of(e, &roots.iter().map(|k| &top[*k]).collect::<Vec<_>>()));
-            self.cut_branch(e, &tree, r, z, from);
+            self.cut_branch(e, &tree, r, pass);
         }
     }
 
@@ -865,7 +873,7 @@ impl Rings<'_> {
 
     /// One branch of the tree, from the top ring `r` down: its rings from the inside out, each
     /// after its own inner rings and strokes, then the plunges left waiting.
-    fn cut_branch(&self, e: &mut Emit, tree: &Tree, r: usize, z: f64, from: f64) {
+    fn cut_branch(&self, e: &mut Emit, tree: &Tree, r: usize, pass: Pass) {
         let (rings, children) = (&tree.rings, &tree.children);
         let mut stack: Vec<(usize, usize, Vec<usize>)> = vec![(0, r, children[0][r].clone())];
         let mut first_ring = true;
@@ -882,14 +890,14 @@ impl Rings<'_> {
                     std::iter::once(&rings[i][j]).chain(children[i][j].iter().map(|c| &rings[i + 1][*c])).map(|w| w.as_slice()).collect();
                 let (strokes, plunges) = self.strokes_and_plunges(tree, i, j);
                 waiting.extend(plunges.iter().map(|s| (i + 1, *s)));
-                self.cut_strokes(e, tree, i + 1, &strokes, z, from);
+                self.cut_strokes(e, tree, i + 1, &strokes, pass);
                 let link = if !strokes.is_empty() || children[i][j].is_empty() { Link::Near } else { Link::Clear };
                 if !self.is_speck(tree, i, j) {
                     // Only the first ring of a branch starts on the side of the shape's start;
                     // every ring after it starts where the tool is.
                     let at = first_ring.then_some(tree.starts[i][j]);
                     first_ring = false;
-                    self.cut_ring(e, rings[i][j].clone(), z, from, link, &walls, at);
+                    self.cut_ring(e, rings[i][j].clone(), pass, link, &walls, at);
                 }
             } else {
                 let rest = &stack[at].2;
@@ -901,7 +909,7 @@ impl Rings<'_> {
         while !waiting.is_empty() {
             let k = nearest_of(e, &waiting.iter().map(|(i, j)| &rings[*i][*j]).collect::<Vec<_>>());
             let (i, j) = waiting.swap_remove(k);
-            self.cut_ring(e, rings[i][j].clone(), z, from, Link::Near, &[rings[i][j].as_slice()], None);
+            self.cut_ring(e, rings[i][j].clone(), pass, Link::Near, &[rings[i][j].as_slice()], None);
         }
     }
 
@@ -923,12 +931,12 @@ impl Rings<'_> {
     }
 
     /// Cuts these strokes among the rings of level `i`, the nearest to the tool first, each on its own.
-    fn cut_strokes(&self, e: &mut Emit, tree: &Tree, i: usize, strokes: &[usize], z: f64, from: f64) {
+    fn cut_strokes(&self, e: &mut Emit, tree: &Tree, i: usize, strokes: &[usize], pass: Pass) {
         let rings = &tree.rings;
         let mut left = strokes.to_vec();
         while !left.is_empty() {
             let k = left.swap_remove(nearest_of(e, &left.iter().map(|s| &rings[i][*s]).collect::<Vec<_>>()));
-            self.cut_ring(e, rings[i][k].clone(), z, from, Link::No, &[rings[i][k].as_slice()], None);
+            self.cut_ring(e, rings[i][k].clone(), pass, Link::No, &[rings[i][k].as_slice()], None);
         }
     }
 
