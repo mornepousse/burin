@@ -56,46 +56,7 @@ impl App {
         ui.add_space(6.0);
         Frame::new().inner_margin(Margin { left: 12, right: 2, top: 2, bottom: 2 }).show(ui, |ui| {
             ui.set_width(width - 14.0);
-            ui.horizontal(|ui| {
-                let side = |d: &Doc, t: &Toolpath| d.toolpath_on_side(t);
-                let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t))
-                    && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
-                let mut toggle = all;
-                if ui.checkbox(&mut toggle, "").on_hover_text(crate::i18n::tr("Show or hide all toolpaths")).changed() {
-                    let doc = &mut self.doc;
-                    let (two, face) = (doc.job.two_sided, doc.active_face);
-                    for t in doc.toolpaths.iter_mut().filter(|t| !two || t.face == face) {
-                        t.visible = toggle;
-                    }
-                }
-                // A two-sided job lists one side's toolpaths, and says which.
-                let title = match (self.doc.job.two_sided, self.doc.active_face) {
-                    (false, _) => crate::i18n::tr("Toolpaths").to_string(),
-                    (true, 0) => crate::i18n::tr("Toolpaths (Top)").to_string(),
-                    (true, _) => crate::i18n::tr("Toolpaths (Bottom)").to_string(),
-                };
-                let r = bold_sized(ui, &title, 13.5, TEXT());
-                label_widget(&r, &title);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let some = self.selected_tp.is_some_and(|i| i > 0);
-                    if icon_button(ui, Icon::Up, crate::i18n::tr("Move toolpath up"), some, false).clicked() {
-                        if let Some(i) = self.selected_tp {
-                            self.checkpoint();
-                            self.doc.toolpaths.swap(i, i - 1);
-                            self.selected_tp = Some(i - 1);
-                            self.tidy_toolpath_groups();
-                        }
-                    }
-                    // Only toolpaths with the same tool make a group.
-                    let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.toolpath_on_side(t)) && self.visible_share_a_tool();
-                    let resp = icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false);
-                    if !any {
-                        resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));
-                    } else if resp.clicked() {
-                        self.group_visible_toolpaths();
-                    }
-                });
-            });
+            self.toolpath_list_head(ui);
             let r = ui.available_rect_before_wrap();
             ui.painter().line_segment([r.left_top(), r.right_top() - vec2(0.0, 0.0)], Stroke::new(1.0, LINE()));
             ui.add_space(4.0);
@@ -112,29 +73,7 @@ impl App {
             }
             let mut clicked_edit = None;
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
-                let sheets = self.doc.sheet_count();
-                for k in 0..sheets {
-                    if sheets > 1 && !self.sheet_header(ui, k) {
-                        continue;
-                    }
-                    if sheets > 1 && k != self.doc.active_sheet as usize {
-                        continue;
-                    }
-                    if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
-                        ui.label(RichText::new(crate::i18n::tr("No Toolpaths Created Yet")).size(12.0).color(MUTED()));
-                    }
-                    self.toolpath_rows(ui, &mut clicked_edit);
-                }
-                // Dropped under the list: last, in no group.
-                let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
-                if rest.dnd_hover_payload::<usize>().is_some() {
-                    let y = rest.rect.top() + 1.0;
-                    ui.painter().line_segment([pos2(rest.rect.left() + 4.0, y), pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
-                }
-                if let Some(src) = rest.dnd_release_payload::<usize>() {
-                    self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
-                }
+                self.toolpath_sheets(ui, &mut clicked_edit);
             });
             if let Some((src, drop)) = self.tp_list.drop.take() {
                 self.drop_toolpath(src, drop);
@@ -144,6 +83,77 @@ impl App {
                 self.edit_toolpath();
             }
         });
+    }
+
+    /// The list's head: showing or hiding them all, the title, and the buttons that move and group.
+    fn toolpath_list_head(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            let side = |d: &Doc, t: &Toolpath| d.toolpath_on_side(t);
+            let all = self.doc.toolpaths.iter().any(|t| side(&self.doc, t))
+                && self.doc.toolpaths.iter().filter(|t| side(&self.doc, t)).all(|t| t.visible);
+            let mut toggle = all;
+            if ui.checkbox(&mut toggle, "").on_hover_text(crate::i18n::tr("Show or hide all toolpaths")).changed() {
+                let doc = &mut self.doc;
+                let (two, face) = (doc.job.two_sided, doc.active_face);
+                for t in doc.toolpaths.iter_mut().filter(|t| !two || t.face == face) {
+                    t.visible = toggle;
+                }
+            }
+            // A two-sided job lists one side's toolpaths, and says which.
+            let title = match (self.doc.job.two_sided, self.doc.active_face) {
+                (false, _) => crate::i18n::tr("Toolpaths").to_string(),
+                (true, 0) => crate::i18n::tr("Toolpaths (Top)").to_string(),
+                (true, _) => crate::i18n::tr("Toolpaths (Bottom)").to_string(),
+            };
+            let r = bold_sized(ui, &title, 13.5, TEXT());
+            label_widget(&r, &title);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let some = self.selected_tp.is_some_and(|i| i > 0);
+                if icon_button(ui, Icon::Up, crate::i18n::tr("Move toolpath up"), some, false).clicked() {
+                    if let Some(i) = self.selected_tp {
+                        self.checkpoint();
+                        self.doc.toolpaths.swap(i, i - 1);
+                        self.selected_tp = Some(i - 1);
+                        self.tidy_toolpath_groups();
+                    }
+                }
+                // Only toolpaths with the same tool make a group.
+                let any = self.doc.toolpaths.iter().any(|t| t.visible && self.doc.toolpath_on_side(t)) && self.visible_share_a_tool();
+                let resp = icon_button(ui, Icon::TpGroup, crate::i18n::tr("Group the visible toolpaths"), any, false);
+                if !any {
+                    resp.on_disabled_hover_text(crate::i18n::tr("The visible toolpaths must all use the same tool to make a group."));
+                } else if resp.clicked() {
+                    self.group_visible_toolpaths();
+                }
+            });
+        });
+    }
+
+    /// The toolpaths under their sheets, and the room under the list where one can be dropped.
+    fn toolpath_sheets(&mut self, ui: &mut Ui, clicked_edit: &mut Option<usize>) {
+        // Several sheets: a line for each, named after it, the one shown open with its toolpaths.
+        let sheets = self.doc.sheet_count();
+        for k in 0..sheets {
+            if sheets > 1 && !self.sheet_header(ui, k) {
+                continue;
+            }
+            if sheets > 1 && k != self.doc.active_sheet as usize {
+                continue;
+            }
+            if sheets > 1 && !self.doc.toolpaths.iter().any(|t| self.doc.toolpath_on_side(t)) {
+                ui.label(RichText::new(crate::i18n::tr("No Toolpaths Created Yet")).size(12.0).color(MUTED()));
+            }
+            self.toolpath_rows(ui, clicked_edit);
+        }
+        // Dropped under the list: last, in no group.
+        let rest = ui.allocate_response(vec2(ui.available_width(), ui.available_height().max(30.0)), Sense::hover());
+        if rest.dnd_hover_payload::<usize>().is_some() {
+            let y = rest.rect.top() + 1.0;
+            ui.painter().line_segment([pos2(rest.rect.left() + 4.0, y), pos2(rest.rect.right(), y)], Stroke::new(2.0, ACCENT));
+        }
+        if let Some(src) = rest.dnd_release_payload::<usize>() {
+            self.tp_list.drop = Some((*src, crate::ui::toolpaths::tpgroups::TpDrop::End));
+        }
     }
 
     /// The toolpaths of the side being worked on, each group under its own line.
@@ -213,53 +223,66 @@ impl App {
                 icons::paint(ui.painter(), r, crate::ui::panels::op_icon(kind), true);
                 label_widget(&kind_resp, kind.title());
                 kind_resp.on_hover_text(kind.title());
-                let name = self.doc.toolpaths[i].op.name.clone();
-                let selected = self.selected_tp == Some(i);
-                let behind = self.stale.behind.contains(&i);
-                let colour = if behind {
-                    theme::ERROR
-                } else if selected {
-                    ACCENT
-                } else {
-                    TEXT()
-                };
-                let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
-                // Dragged by its name, it moves in the list (and into or out of a group).
-                let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
-                if resp.drag_started() {
-                    egui::DragAndDrop::set_payload(ui.ctx(), i);
-                }
-                if resp.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-                }
-                if selected {
-                    ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
-                }
-                ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
-                label_widget(&resp, &name);
-                let resp = if behind {
-                    resp.on_hover_text(crate::i18n::tr(
-                        "Its shapes have changed since it was calculated. Use Recalculate when you're ready.",
-                    ))
-                } else {
-                    resp
-                };
-                if resp.clicked() {
-                    self.selected_tp = Some(i);
-                }
-                if resp.double_clicked() {
-                    *clicked_edit = Some(i);
-                }
-                resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
-                // Its allowance, when it leaves some (or cuts past the line), in plain sight.
-                let op = &self.doc.toolpaths[i].op;
-                if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > crate::geom::NIL) {
-                    let unit = self.doc.job.unit();
-                    let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
-                    badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
-                }
+                self.toolpath_name(ui, i, clicked_edit);
+                self.allowance_badge(ui, i);
             })
             .response;
+        self.toolpath_row_drop(ui, &row, i, indent);
+    }
+
+    /// A toolpath's name in its line: clicked to select it, dragged to move it, its menu.
+    fn toolpath_name(&mut self, ui: &mut Ui, i: usize, clicked_edit: &mut Option<usize>) {
+        let name = self.doc.toolpaths[i].op.name.clone();
+        let selected = self.selected_tp == Some(i);
+        let behind = self.stale.behind.contains(&i);
+        let colour = if behind {
+            theme::ERROR
+        } else if selected {
+            ACCENT
+        } else {
+            TEXT()
+        };
+        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(13.5), colour);
+        // Dragged by its name, it moves in the list (and into or out of a group).
+        let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(6.0, 2.0), Sense::click_and_drag());
+        if resp.drag_started() {
+            egui::DragAndDrop::set_payload(ui.ctx(), i);
+        }
+        if resp.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        }
+        if selected {
+            ui.painter().rect_filled(rect, 3.0, theme::ACCENT_SOFT());
+        }
+        ui.painter().galley(rect.min + vec2(3.0, 1.0), galley, TEXT());
+        label_widget(&resp, &name);
+        let resp = if behind {
+            resp.on_hover_text(crate::i18n::tr("Its shapes have changed since it was calculated. Use Recalculate when you're ready."))
+        } else {
+            resp
+        };
+        if resp.clicked() {
+            self.selected_tp = Some(i);
+        }
+        if resp.double_clicked() {
+            *clicked_edit = Some(i);
+        }
+        resp.context_menu(|ui| self.toolpath_group_menu(ui, i));
+    }
+
+    /// Its allowance, when it leaves some (or cuts past the line), in plain sight.
+    fn allowance_badge(&self, ui: &mut Ui, i: usize) {
+        // Its allowance, when it leaves some (or cuts past the line), in plain sight.
+        let op = &self.doc.toolpaths[i].op;
+        if let Some(on) = allowance_on(op).filter(|_| op.allowance.abs() > crate::geom::NIL) {
+            let unit = self.doc.job.unit();
+            let badge = ui.label(RichText::new(allowance_short(op.allowance, unit)).size(11.5).color(ACCENT));
+            badge.on_hover_text(tf!("Allowance: {}", allowance_says(op.allowance, on, unit)));
+        }
+    }
+
+    /// Another toolpath dragged over this line: where it would go, and its drop.
+    fn toolpath_row_drop(&mut self, ui: &Ui, row: &egui::Response, i: usize, indent: f32) {
         // Another toolpath dragged over it: a line where it would go, above or below.
         if let Some(src) = row.dnd_hover_payload::<usize>() {
             if *src != i {
@@ -280,54 +303,12 @@ impl App {
         let unit = self.doc.job.unit();
         let thickness = self.doc.job.thickness;
         let layers = &mut self.doc.job.layers;
-        let chosen = match layers.kind {
-            LayerKind::Plain => 0,
-            LayerKind::Painted => 1,
-            LayerKind::Laminated => 2,
-            LayerKind::Backlit => 3,
-        };
-        ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
-        if let Some(k) = pictured_pills(
-            ui,
-            &[
-                (Some(Pic::BoardPlain), crate::i18n::tr("one material")),
-                (Some(Pic::BoardPainted), crate::i18n::tr("painted")),
-                (Some(Pic::BoardLaminated), crate::i18n::tr("plies")),
-                (Some(Pic::BoardBacklit), crate::i18n::tr("lit from behind")),
-            ],
-            chosen,
-        ) {
-            *layers = match k {
-                1 if layers.kind != LayerKind::Painted => BoardLayers::painted(thickness),
-                2 if layers.kind != LayerKind::Laminated => BoardLayers::laminated(thickness),
-                3 if layers.kind != LayerKind::Backlit => BoardLayers::backlit(thickness),
-                0 => BoardLayers::default(),
-                _ => layers.clone(),
-            };
-        }
+        board_kind_pills(ui, layers, thickness);
         if layers.kind == LayerKind::Plain {
             return;
         }
         if layers.kind == LayerKind::Backlit {
-            explain(
-                ui,
-                Pic::BoardBacklit,
-                crate::i18n::tr(
-                    "A lamp behind the board, as a lithophane is seen: thin spots glow, thick ones stay dark. Burin's own extra.",
-                ),
-            );
-            if let Some(lamp) = layers.coats.first_mut() {
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Lamp"));
-                    ui.color_edit_button_srgb(&mut lamp.colour);
-                });
-                ui.label(crate::i18n::tr("Half the light gets through"));
-                ui.horizontal(|ui| {
-                    crate::ui::number(ui, &mut lamp.thickness, 54.0);
-                    lamp.thickness = lamp.thickness.max(0.0);
-                    ui.label(unit);
-                });
-            }
+            backlit_fields(ui, layers, unit);
             return;
         }
         explain(
@@ -341,24 +322,79 @@ impl App {
                 )
             },
         );
-        let mut gone = None;
-        for (i, coat) in layers.coats.iter_mut().enumerate() {
-            ui.horizontal(|ui| {
-                ui.color_edit_button_srgb(&mut coat.colour);
-                crate::ui::number(ui, &mut coat.thickness, 54.0);
-                coat.thickness = coat.thickness.max(0.0);
-                ui.label(unit);
-                if ui.small_button("×").on_hover_text(crate::i18n::tr("Remove this layer")).clicked() {
-                    gone = Some(i);
-                }
-            });
-        }
-        if let Some(i) = gone.filter(|_| layers.coats.len() > 1) {
-            layers.coats.remove(i);
-        }
-        if worded_button(ui, true, Icon::Layer, crate::i18n::tr("Add a layer")).clicked() {
-            let last = layers.coats.last().copied().unwrap_or(Coat { thickness: thickness / 20.0, colour: [200, 200, 200] });
-            layers.coats.push(Coat { colour: last.colour.map(|v| 255 - v), ..last });
-        }
+        coat_rows(ui, layers, thickness, unit);
+    }
+}
+
+/// What the board is made of: one material, painted, plies, or lit from behind.
+fn board_kind_pills(ui: &mut Ui, layers: &mut BoardLayers, thickness: f64) {
+    let chosen = match layers.kind {
+        LayerKind::Plain => 0,
+        LayerKind::Painted => 1,
+        LayerKind::Laminated => 2,
+        LayerKind::Backlit => 3,
+    };
+    ui.label(RichText::new(crate::i18n::tr("The board")).size(12.0).color(MUTED()));
+    if let Some(k) = pictured_pills(
+        ui,
+        &[
+            (Some(Pic::BoardPlain), crate::i18n::tr("one material")),
+            (Some(Pic::BoardPainted), crate::i18n::tr("painted")),
+            (Some(Pic::BoardLaminated), crate::i18n::tr("plies")),
+            (Some(Pic::BoardBacklit), crate::i18n::tr("lit from behind")),
+        ],
+        chosen,
+    ) {
+        *layers = match k {
+            1 if layers.kind != LayerKind::Painted => BoardLayers::painted(thickness),
+            2 if layers.kind != LayerKind::Laminated => BoardLayers::laminated(thickness),
+            3 if layers.kind != LayerKind::Backlit => BoardLayers::backlit(thickness),
+            0 => BoardLayers::default(),
+            _ => layers.clone(),
+        };
+    }
+}
+
+/// A board lit from behind: the lamp and how much light gets through.
+fn backlit_fields(ui: &mut Ui, layers: &mut BoardLayers, unit: &str) {
+    explain(
+        ui,
+        Pic::BoardBacklit,
+        crate::i18n::tr("A lamp behind the board, as a lithophane is seen: thin spots glow, thick ones stay dark. Burin's own extra."),
+    );
+    if let Some(lamp) = layers.coats.first_mut() {
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Lamp"));
+            ui.color_edit_button_srgb(&mut lamp.colour);
+        });
+        ui.label(crate::i18n::tr("Half the light gets through"));
+        ui.horizontal(|ui| {
+            crate::ui::number(ui, &mut lamp.thickness, 54.0);
+            lamp.thickness = lamp.thickness.max(0.0);
+            ui.label(unit);
+        });
+    }
+}
+
+/// The board's layers from the top down, each with its colour and thickness.
+fn coat_rows(ui: &mut Ui, layers: &mut BoardLayers, thickness: f64, unit: &str) {
+    let mut gone = None;
+    for (i, coat) in layers.coats.iter_mut().enumerate() {
+        ui.horizontal(|ui| {
+            ui.color_edit_button_srgb(&mut coat.colour);
+            crate::ui::number(ui, &mut coat.thickness, 54.0);
+            coat.thickness = coat.thickness.max(0.0);
+            ui.label(unit);
+            if ui.small_button("×").on_hover_text(crate::i18n::tr("Remove this layer")).clicked() {
+                gone = Some(i);
+            }
+        });
+    }
+    if let Some(i) = gone.filter(|_| layers.coats.len() > 1) {
+        layers.coats.remove(i);
+    }
+    if worded_button(ui, true, Icon::Layer, crate::i18n::tr("Add a layer")).clicked() {
+        let last = layers.coats.last().copied().unwrap_or(Coat { thickness: thickness / 20.0, colour: [200, 200, 200] });
+        layers.coats.push(Coat { colour: last.colour.map(|v| 255 - v), ..last });
     }
 }
