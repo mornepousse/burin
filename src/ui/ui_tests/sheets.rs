@@ -407,8 +407,8 @@ fn nesting_leaves_open_lines_alone() {
     assert!(lo[0] < 1.0 && lo[1] < 1.0, "the square was nested: {lo:?}");
 }
 
-/// Copies per part: a square asked for three times is nested three times; nesting from another
-/// sheet than the first, or into an outline with an open line, is refused.
+/// Copies per part: a square asked for three times is nested three times; nesting into an outline
+/// with an open line is refused.
 #[test]
 fn nesting_makes_the_copies_each_part_asks_for() {
     let mut h = harness();
@@ -428,15 +428,7 @@ fn nesting_makes_the_copies_each_part_asks_for() {
             assert!(a.1[0] <= b.0[0] || b.1[0] <= a.0[0] || a.1[1] <= b.0[1] || b.1[1] <= a.0[1], "copies overlap");
         }
     }
-    // From the second sheet: refused.
-    h.state_mut().add_sheet();
-    let other = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 1.0, 1.0, 0.0))], Prim::Free);
-    h.state_mut().selected = vec![other];
-    h.state_mut().start_xform(Xform::Nest);
-    h.state_mut().apply_xform();
-    assert!(h.state().status.contains("first sheet"), "{}", h.state().status);
     // An outline with an open line in it: refused.
-    h.state_mut().show_sheet(0);
     let open_outline = h.state_mut().doc.add_vector(
         vec![
             crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 8.0, 8.0, 0.0)),
@@ -856,4 +848,123 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
             h.state_mut().do_undo();
         }
     }
+}
+
+/// A job with squares of these sizes, all chosen, about to be nested.
+fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
+    let mut h = harness();
+    h.state_mut().new_file();
+    let ids: Vec<u64> = sizes
+        .iter()
+        .map(|s| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], *s, *s, 0.0))], Prim::Free))
+        .collect();
+    h.state_mut().selected = ids.clone();
+    h.state_mut().start_xform(Xform::Nest);
+    (h, ids)
+}
+
+fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::app::XformForm {
+    match &mut h.state_mut().left {
+        LeftForm::Xform(f) => f,
+        _ => panic!("no form"),
+    }
+}
+
+fn none_overlap(a: &App, sheet: u8) -> usize {
+    let on: Vec<_> = a.doc.vectors.iter().filter(|v| v.sheet == sheet).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
+    for i in 0..on.len() {
+        for j in i + 1..on.len() {
+            let (p, q) = (on[i], on[j]);
+            let apart = p.1[0] <= q.0[0] || q.1[0] <= p.0[0] || p.1[1] <= q.0[1] || q.1[1] <= p.0[1];
+            assert!(apart, "{p:?} {q:?}");
+        }
+    }
+    on.len()
+}
+
+#[test]
+fn nesting_fills_the_room_left_with_copies() {
+    for by_shape in [false, true] {
+        let (mut h, ids) = squares_to_nest(&[6.0, 1.0]);
+        h.state_mut().doc.nest_fill.insert(ids[1]);
+        let f = nest_form(&mut h);
+        (f.by_shape, f.nest_turn) = (by_shape, false);
+        h.state_mut().apply_xform();
+        let n = none_overlap(h.state(), 0);
+        // The sheet is 10 by 10; a square takes 1.25 with its gap, the big one 6.25.
+        assert!((20..=40).contains(&n), "by shape {by_shape}: {n} on the sheet, {}", h.state().status);
+        assert_eq!(h.state().doc.sheet_count(), 1);
+        assert!(h.state().doc.nest_fill.is_empty(), "asked for once");
+    }
+    // In an outline too.
+    let (mut h, ids) = squares_to_nest(&[1.0, 8.0]);
+    h.state_mut().doc.nest_fill.insert(ids[0]);
+    nest_form(&mut h).into_boundary = true;
+    h.state_mut().apply_xform();
+    h.state_mut().doc.vectors.retain(|v| v.id != ids[1]);
+    let n = none_overlap(h.state(), 0);
+    assert!((25..=36).contains(&n), "{n} in the outline");
+}
+
+#[test]
+fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
+    use crate::nesting::OnSheet;
+    for by_shape in [false, true] {
+        let (mut h, ids) = squares_to_nest(&[3.0, 3.0, 3.0]);
+        h.state_mut().add_sheet();
+        h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([2.0, 2.0], 3.0, 3.0, 0.0))], Prim::Free);
+        h.state_mut().show_sheet(0);
+        h.state_mut().selected = ids.clone();
+        h.state_mut().start_xform(Xform::Nest);
+        let f = nest_form(&mut h);
+        (f.nest.sheet, f.nest.around, f.by_shape, f.nest_turn) = (OnSheet::Number(1), true, by_shape, false);
+        h.state_mut().apply_xform();
+        assert_eq!(none_overlap(h.state(), 1), 4, "by shape {by_shape}: {}", h.state().status);
+        assert_eq!(h.state().doc.active_sheet, 1, "the sheet filled is the one shown");
+        assert_eq!(h.state().selected.len(), 3);
+        // On a new sheet.
+        let f = crate::app::XformForm { nest: crate::nesting::Where { sheet: OnSheet::New, ..Default::default() }, ..nest_form_like(&h) };
+        h.state_mut().left = LeftForm::Xform(f);
+        h.state_mut().apply_xform();
+        assert_eq!((h.state().doc.sheet_count(), none_overlap(h.state(), 2)), (3, 3));
+    }
+}
+
+fn nest_form_like(h: &Harness<'static, App>) -> crate::app::XformForm {
+    crate::app::XformForm::new(Xform::Nest, &h.state().doc.job)
+}
+
+#[test]
+fn nesting_takes_along_the_other_face_and_the_3d_shapes() {
+    let (mut h, ids) = squares_to_nest(&[4.0]);
+    let a = h.state_mut();
+    (a.doc.job.two_sided, a.doc.job.flip_around_y) = (true, true);
+    // On the other face, seen turned over: the same place mirrored.
+    let back = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([4.5, 5.0], 0.5))], Prim::Free);
+    a.doc.vectors.last_mut().unwrap().face = 1;
+    let circle = vec![crate::geom::Path::closed(crate::geom::circle([5.5, 5.0], 0.5))];
+    a.doc.components.push(crate::relief::Component {
+        name: "Dome".into(),
+        paths: circle,
+        profile: crate::relief::Profile::Flat,
+        height: 0.2,
+        base: 0.0,
+        combine: crate::relief::Combine::Add,
+        visible: true,
+        surface: None,
+        whole: false,
+    });
+    let f = nest_form(&mut h);
+    (f.nest_turn, f.border) = (false, 0.5);
+    h.state_mut().apply_xform();
+    let a = h.state();
+    let middle = |paths: &[crate::geom::Path]| {
+        let (lo, hi) = crate::geom::bbox(paths).unwrap();
+        [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]
+    };
+    let of = |id: u64| middle(&a.doc.vectors.iter().find(|v| v.id == id).unwrap().paths);
+    let close = |p: [f64; 2], q: [f64; 2]| assert!((p[0] - q[0]).abs() < 1e-6 && (p[1] - q[1]).abs() < 1e-6, "{p:?} {q:?}");
+    close(of(ids[0]), [2.5, 2.5]);
+    close(middle(&a.doc.components[0].paths), [3.0, 2.5]);
+    close(of(back), [7.0, 2.5]);
 }

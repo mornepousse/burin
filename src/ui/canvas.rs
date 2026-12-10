@@ -1695,6 +1695,7 @@ impl App {
         // Handles of the current tool.
         self.paint_corner_handles(&painter);
         self.paint_dimension_handles(&painter);
+        self.paint_nest_parts(&painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
             for (h, _) in self.handle_rects() {

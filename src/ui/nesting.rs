@@ -1,15 +1,161 @@
 //! Nesting: laying the chosen parts out on the sheet, or in an outline, with the least waste.
 
-use crate::app::{App, Datum, Units, Vector, XformForm};
+use crate::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
 use crate::edit::Block;
 use crate::geom::{self, Path, P};
+
+/// The sheet nesting lays the parts out on.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum OnSheet {
+    /// The one showing.
+    #[default]
+    Shown,
+    Number(usize),
+    New,
+}
+
+/// Where nesting lays the parts out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Where {
+    pub sheet: OnSheet,
+    /// Keeps clear of the shapes that are on the sheet already.
+    pub around: bool,
+    /// The 3D shapes a part holds, and what's drawn on the other face of it, go along with it.
+    pub along: bool,
+}
+
+impl Default for Where {
+    fn default() -> Self {
+        Where { sheet: OnSheet::Shown, around: false, along: true }
+    }
+}
+
+/// The sheet being filled: its size, and the outlines on it to keep clear of.
+struct Space {
+    sheet: usize,
+    w: f64,
+    h: f64,
+    there: Vec<Path>,
+}
+
+/// What goes along with a part: the 3D shapes over it, and the shapes on the job's other face.
+#[derive(Clone, Debug, Default)]
+struct Company {
+    /// By a part's first shape.
+    by_part: std::collections::HashMap<u64, (Vec<usize>, Vec<u64>)>,
+}
+
+impl Company {
+    fn of(&self, ids: &[u64]) -> (Vec<usize>, Vec<u64>) {
+        ids.iter().find_map(|id| self.by_part.get(id)).cloned().unwrap_or_default()
+    }
+}
+
+/// Room for boxes on a sheet, seen from the corner nesting starts in: along the rows, then across
+/// them.
+struct Board {
+    run: f64,
+    depth: f64,
+    taken: Vec<(P, P)>,
+}
+
+/// How a box on a sheet turns into one on its `Board`, and back.
+#[derive(Clone, Copy)]
+struct Corner {
+    w: f64,
+    h: f64,
+    border: f64,
+    right: bool,
+    top: bool,
+    along_x: bool,
+}
+
+impl Corner {
+    fn new(space: &Space, f: &XformForm, border: f64) -> Corner {
+        let (right, top) = match f.anchor {
+            Datum::BottomRight => (true, false),
+            Datum::TopLeft => (false, true),
+            Datum::TopRight => (true, true),
+            _ => (false, false),
+        };
+        Corner { w: space.w, h: space.h, border, right, top, along_x: f.along_x }
+    }
+
+    fn on_board(&self, lo: P, hi: P) -> (P, P) {
+        let x = if self.right { [self.w - hi[0], self.w - lo[0]] } else { [lo[0], hi[0]] };
+        let y = if self.top { [self.h - hi[1], self.h - lo[1]] } else { [lo[1], hi[1]] };
+        let (u, v) = if self.along_x { (x, y) } else { (y, x) };
+        ([u[0] - self.border, v[0] - self.border], [u[1] - self.border, v[1] - self.border])
+    }
+
+    /// The bottom left corner, on the sheet, of a box `size` wide and high at `at` on the board.
+    fn on_sheet(&self, at: P, size: P) -> P {
+        let (x, y) = if self.along_x { (at[0], at[1]) } else { (at[1], at[0]) };
+        let (x, y) = (x + self.border, y + self.border);
+        [if self.right { self.w - x - size[0] } else { x }, if self.top { self.h - y - size[1] } else { y }]
+    }
+
+    fn board(&self, taken: Vec<(P, P)>) -> Board {
+        let (w, h) = (self.w - 2.0 * self.border, self.h - 2.0 * self.border);
+        let (run, depth) = if self.along_x { (w, h) } else { (h, w) };
+        Board { run, depth, taken }
+    }
+
+    /// The first free place on the board for a box `size` wide and high, `clear` away from the
+    /// others: taken, and given as its bottom left corner on the sheet.
+    fn take(&self, board: &mut Board, size: P, clear: f64) -> Option<P> {
+        let (run, depth) = if self.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
+        let at = board.spot(run, depth, clear)?;
+        board.taken.push((at, [at[0] + run, at[1] + depth]));
+        Some(self.on_sheet(at, size))
+    }
+}
+
+impl Board {
+    fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
+        const HAIR: f64 = 1e-9;
+        // A box sits on the edge, or just past another one.
+        let mut rows: Vec<f64> = std::iter::once(0.0).chain(self.taken.iter().map(|t| t.1[1] + clear)).filter(|v| *v >= 0.0).collect();
+        rows.sort_by(f64::total_cmp);
+        rows.dedup();
+        for v in rows {
+            if v + depth > self.depth + HAIR {
+                break;
+            }
+            let beside: Vec<&(P, P)> =
+                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - HAIR && hi[1] + clear > v + HAIR).collect();
+            let mut u = 0.0;
+            while u + run <= self.run + HAIR {
+                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - HAIR && hi[0] + clear > u + HAIR) {
+                    Some((_, hi)) => u = hi[0] + clear,
+                    None => return Some([u, v]),
+                }
+            }
+        }
+        None
+    }
+}
+
+/// What nesting would lay out, as `nest_parts` finds it.
+#[derive(Default)]
+pub(crate) struct NestParts {
+    pub parts: usize,
+    pub left_out: usize,
+    pub outlines: Vec<Path>,
+    pub holes: Vec<Path>,
+    /// The outline to nest in, when one was chosen.
+    pub sheet: Option<Vec<Path>>,
+}
+
+/// The most copies nesting fills the room left with.
+const MOST_FILL: usize = 1000;
 
 impl App {
     /// Makes the extra copies the chosen parts ask for (their nesting copies), so they're laid
     /// out with the rest, and adds them to the selection. A piece is copied whole, as a new
     /// piece. The counts go back to one once the copies are made, so nesting again doesn't
     /// multiply them.
-    fn make_nest_copies(&mut self, boundary: Option<u64>) {
+    fn make_nest_copies(&mut self, boundary: Option<u64>, company: &mut Company) {
         let items: Vec<Vector> = self.selection_in_click_order().into_iter().filter(|v| Some(v.id) != boundary).collect();
         for b in self.blocks(&items, None) {
             let copies = b.ids.iter().filter_map(|id| self.doc.nest_copies.get(id)).copied().max().unwrap_or(1);
@@ -17,18 +163,189 @@ impl App {
                 self.doc.nest_copies.remove(id);
             }
             for _ in 1..copies {
-                let originals: Vec<Vector> = self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id)).cloned().collect();
-                let piece = originals.iter().find_map(|v| v.piece).map(|_| self.doc.new_id());
-                for mut v in originals {
-                    v.id = self.doc.new_id();
-                    if v.piece.is_some() {
-                        v.piece = piece;
-                    }
-                    self.selected.push(v.id);
-                    self.doc.vectors.push(v);
+                self.copy_part(&b.ids, company);
+            }
+        }
+    }
+
+    /// Copies a part where it is, with what goes along with it, and adds the copy to the selection:
+    /// its shapes.
+    fn copy_part(&mut self, ids: &[u64], company: &mut Company) -> Vec<u64> {
+        let originals: Vec<Vector> = self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).cloned().collect();
+        let piece = originals.iter().find_map(|v| v.piece).map(|_| self.doc.new_id());
+        let mut made = Vec::new();
+        for mut v in originals {
+            v.id = self.doc.new_id();
+            if v.piece.is_some() {
+                v.piece = piece;
+            }
+            made.push(v.id);
+            self.doc.vectors.push(v);
+        }
+        self.selected.extend(&made);
+        let (comps, others) = company.of(ids);
+        if let Some(first) = made.first() {
+            let mut along: (Vec<usize>, Vec<u64>) = Default::default();
+            for c in comps {
+                along.0.push(self.doc.components.len());
+                self.doc.components.push(self.doc.components[c].clone());
+            }
+            for mut v in self.doc.vectors.iter().filter(|v| others.contains(&v.id)).cloned().collect::<Vec<_>>() {
+                v.id = self.doc.new_id();
+                along.1.push(v.id);
+                self.doc.vectors.push(v);
+            }
+            company.by_part.insert(*first, along);
+        }
+        made
+    }
+
+    /// What goes along with each part: the 3D shapes wholly over it, and the shapes wholly over it
+    /// on the other face of a two-sided job.
+    fn nest_company(&self, parts: &[Block], f: &XformForm) -> Company {
+        let mut out = Company::default();
+        if !f.nest.along {
+            return out;
+        }
+        // The smallest part that holds a box: a part may lie in another's hole.
+        let holder = |lo: P, hi: P| {
+            let e = 1e-6 * (hi[0] - lo[0] + hi[1] - lo[1]);
+            parts
+                .iter()
+                .filter(|b| lo[0] >= b.lo[0] - e && lo[1] >= b.lo[1] - e && hi[0] <= b.hi[0] + e && hi[1] <= b.hi[1] + e)
+                .min_by(|a, b| {
+                    let area = |x: &Block| (x.hi[0] - x.lo[0]) * (x.hi[1] - x.lo[1]);
+                    area(a).total_cmp(&area(b))
+                })
+                .and_then(|b| b.ids.first().copied())
+        };
+        for (i, c) in self.doc.components.iter().enumerate().filter(|(_, c)| !c.whole) {
+            if let Some(id) = geom::bbox(&c.paths).and_then(|(lo, hi)| holder(lo, hi)) {
+                out.by_part.entry(id).or_default().0.push(i);
+            }
+        }
+        if self.doc.job.two_sided {
+            let chosen: Vec<u64> = parts.iter().flat_map(|b| b.ids.iter().copied()).collect();
+            let other = |v: &&Vector| v.sheet == self.doc.active_sheet && v.face != self.doc.active_face && !chosen.contains(&v.id);
+            for v in self.doc.vectors.iter().filter(other) {
+                let Some((lo, hi)) = geom::bbox(&v.paths) else { continue };
+                let (a, b) = (self.through(lo), self.through(hi));
+                let (lo, hi) = ([a[0].min(b[0]), a[1].min(b[1])], [a[0].max(b[0]), a[1].max(b[1])]);
+                if let Some(id) = holder(lo, hi) {
+                    out.by_part.entry(id).or_default().1.push(v.id);
                 }
             }
         }
+        out
+    }
+
+    /// Where a place on one face of the job is on its other face.
+    fn through(&self, p: P) -> P {
+        if self.doc.job.flip_around_y {
+            [self.doc.job.width - p[0], p[1]]
+        } else {
+            [p[0], self.doc.job.height - p[1]]
+        }
+    }
+
+    /// Moves a part, and what goes along with it.
+    fn shift_part(&mut self, ids: &[u64], company: &Company, dx: f64, dy: f64) {
+        self.translate_ids(ids, dx, dy);
+        let (comps, others) = company.of(ids);
+        for c in comps {
+            crate::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
+            self.model_dirty = true;
+        }
+        let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };
+        self.translate_ids(&others, ox, oy);
+    }
+
+    /// Turns a part, and what goes along with it.
+    fn turn_part(&mut self, ids: &[u64], company: &Company, f: impl Fn(P) -> P) {
+        let keep = std::mem::replace(&mut self.selected, ids.to_vec());
+        self.map_selected(&f);
+        let (comps, others) = company.of(ids);
+        for c in comps {
+            for p in self.doc.components[c].paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                *p = f(*p);
+            }
+            self.model_dirty = true;
+        }
+        self.selected = others;
+        let (w, h, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.flip_around_y);
+        let through = move |p: P| if around_y { [w - p[0], p[1]] } else { [p[0], h - p[1]] };
+        self.map_selected(|p| through(f(through(p))));
+        self.selected = keep;
+    }
+
+    /// Whether a part may be turned: not with a 3D shape made from a picture or a model, whose
+    /// heights only go straight along the sheet.
+    fn may_turn(&self, ids: &[u64], company: &Company) -> bool {
+        company.of(ids).0.iter().all(|c| self.doc.components[*c].surface.is_none())
+    }
+
+    /// The sheet the form asks to fill, made if it's a new one, and what's on it besides `parts`.
+    fn nest_space(&mut self, f: &XformForm, parts: &[u64]) -> Space {
+        self.doc.keep_active_job();
+        let sheet = match f.nest.sheet {
+            OnSheet::Number(k) if k < self.doc.sheet_count() => k,
+            OnSheet::New if self.doc.sheet_count() < u8::MAX as usize => {
+                self.doc.extra_sheets += 1;
+                self.doc.sheet_jobs.push(self.doc.job.clone());
+                self.doc.sheet_count() - 1
+            }
+            _ => self.doc.active_sheet as usize,
+        };
+        let there = if f.nest.around {
+            let mut there = Vec::new();
+            for v in &self.doc.vectors {
+                let same_face = !self.doc.job.two_sided || v.face == self.doc.active_face;
+                if v.sheet as usize == sheet && same_face && !parts.contains(&v.id) && !v.construction {
+                    there.extend(v.paths.iter().filter(|p| p.closed && p.pts.len() > 2).cloned());
+                }
+            }
+            there
+        } else {
+            Vec::new()
+        };
+        let job = self.doc.sheet_job(sheet);
+        Space { sheet, w: job.width, h: job.height, there }
+    }
+
+    /// Puts the parts on their sheets: `landed` says each one's, 0 for the sheet being filled and
+    /// the others new ones after the job's last.
+    fn put_on_sheets(&mut self, landed: &[(Vec<u64>, usize)], space: &Space, company: &Company) {
+        let first_new = self.doc.sheet_count();
+        let more = landed.iter().map(|l| l.1).max().unwrap_or(0);
+        for _ in 0..more {
+            if self.doc.sheet_count() < u8::MAX as usize {
+                self.doc.extra_sheets += 1;
+                self.doc.sheet_jobs.push(self.doc.sheet_job(space.sheet).clone());
+            }
+        }
+        let last = self.doc.sheet_count() - 1;
+        for (ids, s) in landed {
+            let sheet = if *s == 0 { space.sheet } else { (first_new + s - 1).min(last) };
+            let others = company.of(ids).1;
+            if sheet != self.doc.active_sheet as usize && !others.is_empty() {
+                // The other face of a sheet of another size lies elsewhere.
+                let (job, to) = (&self.doc.job, self.doc.sheet_job(sheet));
+                let (dx, dy) = if job.flip_around_y { (to.width - job.width, 0.0) } else { (0.0, to.height - job.height) };
+                self.translate_ids(&others, dx, dy);
+            }
+            for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id) || others.contains(&v.id)) {
+                v.sheet = sheet as u8;
+            }
+        }
+        let away: Vec<u64> = landed.iter().filter(|(_, s)| *s > 0).flat_map(|(ids, _)| ids.iter().copied()).collect();
+        self.selected.retain(|id| !away.contains(id));
+        if space.sheet != self.doc.active_sheet as usize {
+            let chosen = std::mem::take(&mut self.selected);
+            self.show_sheet(space.sheet);
+            let here: Vec<u64> = self.doc.vectors.iter().filter(|v| v.sheet as usize == space.sheet).map(|v| v.id).collect();
+            self.selected = chosen.into_iter().filter(|id| here.contains(id)).collect();
+        }
+        self.dirty = true;
     }
 
     /// Nests by true shape. The sheet (or the chosen outline) and each part are drawn on a grid of
@@ -38,8 +355,19 @@ impl App {
     /// corner, in rows along the chosen direction; the turn that lands earliest wins. With part in
     /// part, holes stay free for smaller parts; without, a part is filled in. A part with no room
     /// left starts a new sheet (or, in an outline, stays where it was).
-    fn nest_by_shape(&mut self, parts: Vec<Vec<u64>>, f: &XformForm, outline: Option<&Path>, border: f64, clear: f64) {
-        let (jw, jh) = (self.doc.job.width, self.doc.job.height);
+    #[allow(clippy::too_many_arguments)] // Everything it needs to know, each thing once.
+    fn nest_by_shape(
+        &mut self,
+        parts: Vec<Vec<u64>>,
+        fill: &[u64],
+        f: &XformForm,
+        space: &Space,
+        outline: Option<&Path>,
+        border: f64,
+        clear: f64,
+        company: &mut Company,
+    ) {
+        let (jw, jh) = (space.w, space.h);
         let (area_lo, area_hi) = match outline.and_then(|o| geom::bbox(std::slice::from_ref(o))) {
             Some(b) => b,
             None => ([0.0, 0.0], [jw, jh]),
@@ -89,12 +417,13 @@ impl App {
             }
             true
         };
-        let fill = |rows: &mut [Vec<u64>], y: usize, a: usize, b: usize| {
+        let fill_cells = |rows: &mut [Vec<u64>], y: usize, a: usize, b: usize| {
             for i in a..b {
                 rows[y][i / 64] |= 1 << (i % 64);
             }
         };
         // Each part: its closed outlines, area for the order.
+        let is_fill = |ids: &[u64]| ids.iter().any(|id| fill.contains(id));
         let mut items: Vec<(Vec<u64>, Vec<Path>, f64)> = parts
             .into_iter()
             .map(|ids| {
@@ -110,7 +439,8 @@ impl App {
             })
             .filter(|(_, paths, _)| !paths.is_empty())
             .collect();
-        items.sort_by(|a, b| b.2.total_cmp(&a.2));
+        // What fills the room left comes last.
+        items.sort_by(|a, b| is_fill(&a.0).cmp(&is_fill(&b.0)).then(b.2.total_cmp(&a.2)));
         let step = nest_value(f.nest_step);
         let step = if f.nest_turn && step > 0.0 { step } else { NEST_NO_TURN };
         let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NEST_NO_TURN - 1e-9).collect();
@@ -122,15 +452,29 @@ impl App {
             _ => (false, false),
         };
         let mut sheets: Vec<Vec<Vec<u64>>> = vec![blank(outline)];
-        let mut first_new = None;
-        let (mut placed, mut left) = (0, 0);
+        // What's on the sheet already takes its room first.
+        if !space.there.is_empty() {
+            for iy in 0..ny {
+                for ix in 0..nx {
+                    let c = [area_lo[0] + (ix as f64 + 0.5) * cell, area_lo[1] + (iy as f64 + 0.5) * cell];
+                    let taken = geom::inside_even_odd(space.there.iter(), c)
+                        || space.there.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= clear - pad + reach));
+                    if taken {
+                        fill_cells(&mut sheets[0], iy, ix, ix + 1);
+                    }
+                }
+            }
+        }
+        let mut landed: Vec<(Vec<u64>, usize)> = Vec::new();
+        let (mut placed, mut left, mut copied) = (0, 0, 0);
         for (ids, paths, _) in items {
             // A part with no points takes no room.
             let Some((lo, hi)) = geom::bbox(&paths) else { continue };
             let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
             // Each way the part may lie: its cells as runs per row, and the transform.
             let mut ways = Vec::new();
-            for &turn in &turns {
+            let (turns, flips): (&[f64], &[bool]) = if self.may_turn(&ids, company) { (&turns, flips) } else { (&[0.0], &[false]) };
+            for &turn in turns {
                 for &flip in flips {
                     let (s, k) = turn.to_radians().sin_cos();
                     let map = move |p: P| {
@@ -221,33 +565,49 @@ impl App {
                 left += 1;
                 continue;
             };
-            let (turn, flip, origin, _, _, runs) = &ways[w];
-            for (y, a, b) in runs {
-                fill(&mut sheets[si], oy + y, ox + a, ox + b);
-            }
-            // Turn and mirror the part as chosen, then move it into place.
-            let (s, k) = turn.to_radians().sin_cos();
-            let flip = *flip;
-            let keep = std::mem::replace(&mut self.selected, ids.clone());
-            self.map_selected(|p| {
-                let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
-                let (dx, dy) = (x - centre[0], p[1] - centre[1]);
-                [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
-            });
-            self.selected = keep;
-            let to = [area_lo[0] + ox as f64 * cell, area_lo[1] + oy as f64 * cell];
-            self.translate_ids(&ids, to[0] - origin[0], to[1] - origin[1]);
-            if si > 0 {
-                let base = *first_new.get_or_insert(self.doc.sheet_count());
-                let target = (base + si - 1).min(u8::MAX as usize - 1);
-                self.doc.extra_sheets = self.doc.extra_sheets.max(target as u8);
-                for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-                    v.sheet = target as u8;
+            // Each place it takes: the first for itself, the others for its copies if it fills the room left.
+            let mut places = vec![(si, (w, ox, oy))];
+            let take = |sheets: &mut Vec<Vec<Vec<u64>>>, (si, (w, ox, oy)): (usize, (usize, usize, usize))| {
+                let runs: &Vec<(usize, usize, usize)> = &ways[w].5;
+                for (y, a, b) in runs {
+                    fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
                 }
-                self.selected.retain(|id| !ids.contains(id));
+            };
+            take(&mut sheets, places[0]);
+            if is_fill(&ids) {
+                let mut k = 0;
+                while k < sheets.len() && copied < MOST_FILL {
+                    match find(&sheets[k]) {
+                        Some(found) => {
+                            take(&mut sheets, (k, found));
+                            places.push((k, found));
+                            copied += 1;
+                        }
+                        None => k += 1,
+                    }
+                }
             }
-            placed += 1;
+            // The copies first, while the part is still as it was.
+            for (k, (si, (w, ox, oy))) in places.into_iter().enumerate().rev() {
+                let ids = if k > 0 { self.copy_part(&ids, company) } else { ids.clone() };
+                let (turn, flip, origin, ..) = &ways[w];
+                // Turn and mirror the part as chosen, then move it into place.
+                let (s, k) = turn.to_radians().sin_cos();
+                let flip = *flip;
+                if flip || *turn != 0.0 {
+                    self.turn_part(&ids, company, |p| {
+                        let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
+                        let (dx, dy) = (x - centre[0], p[1] - centre[1]);
+                        [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
+                    });
+                }
+                let to = [area_lo[0] + ox as f64 * cell, area_lo[1] + oy as f64 * cell];
+                self.shift_part(&ids, company, to[0] - origin[0], to[1] - origin[1]);
+                landed.push((ids, si));
+                placed += 1;
+            }
         }
+        self.put_on_sheets(&landed, space, company);
         let used = sheets.len();
         self.status = if left > 0 {
             tf!("Nested {placed} parts by shape; {left} didn't fit.")
@@ -262,14 +622,17 @@ impl App {
     /// from the chosen corner where its box, kept the border gap from the outline and the tool's
     /// gap from the parts already in, fits wholly inside. Places are tried at the nester's
     /// resolution, coarser only for a very big outline. Parts that don't fit stay where they were.
+    #[allow(clippy::too_many_arguments)] // Everything it needs to know, each thing once.
     fn nest_in_outline(
         &mut self,
         outline: &Path,
         mut sized: Vec<Block>,
         guests: &[(Vec<u64>, usize)],
+        fill: &[u64],
         f: &XformForm,
         border: f64,
         clear: f64,
+        company: &mut Company,
     ) {
         let Some((ol, oh)) = geom::bbox(std::slice::from_ref(outline)) else { return };
         let resolution = if self.doc.job.units == Units::Mm { NEST_RESOLUTION_MM } else { NEST_RESOLUTION_MM * INCH_PER_MM };
@@ -279,7 +642,8 @@ impl App {
         let mut by_area = order.clone();
         by_area.sort_by(|a, b| {
             let area = |x: &Block| (x.hi[0] - x.lo[0]) * (x.hi[1] - x.lo[1]);
-            area(&sized[*b]).total_cmp(&area(&sized[*a]))
+            let last = |x: &Block| x.ids.iter().any(|id| fill.contains(id));
+            last(&sized[*a]).cmp(&last(&sized[*b])).then(area(&sized[*b]).total_cmp(&area(&sized[*a])))
         });
         let (from_right, from_top) = match f.anchor {
             Datum::BottomRight => (true, false),
@@ -303,29 +667,40 @@ impl App {
                 taken.iter().all(|(c, d)| b[0] + clear <= c[0] || a[0] >= d[0] + clear || b[1] + clear <= c[1] || a[1] >= d[1] + clear)
                     && box_fits_in(outline, a, b, border)
             };
-            let mut spot = None;
-            // Rows along the nesting direction, from the chosen corner.
-            'search: for outer in 0..=(if f.along_x { ny } else { nx }).max(-1) {
-                for inner in 0..=(if f.along_x { nx } else { ny }).max(-1) {
+            let filling = ids.iter().any(|id| fill.contains(id));
+            // Rows along the nesting direction, from the chosen corner; copies that fill the room
+            // left go on from where the one before went.
+            let (outer_n, inner_n) = if f.along_x { (ny, nx) } else { (nx, ny) };
+            let (mut outer, mut inner, mut count) = (0, 0, 0);
+            'search: while outer <= outer_n {
+                while inner <= inner_n {
                     let p = if f.along_x { at(inner, outer) } else { at(outer, inner) };
                     if fits(p, &taken) {
-                        spot = Some(p);
-                        break 'search;
-                    }
-                }
-            }
-            match spot {
-                Some(p) => {
-                    let (dx, dy) = (p[0] - lo[0], p[1] - lo[1]);
-                    self.translate_ids(&ids, dx, dy);
-                    for (gids, _) in guests.iter().filter(|(_, h)| *h == i) {
-                        self.translate_ids(gids, dx, dy);
+                        let ids = if count > 0 { self.copy_part(&ids, company) } else { ids.clone() };
+                        // A copy starts from where the part was put, with nothing in its holes.
+                        let from = if count > 0 { taken[taken.len() - count].0 } else { lo };
+                        let (dx, dy) = (p[0] - from[0], p[1] - from[1]);
+                        self.shift_part(&ids, company, dx, dy);
+                        if count == 0 {
+                            for (gids, _) in guests.iter().filter(|(_, h)| *h == i) {
+                                self.shift_part(gids, company, dx, dy);
+                                placed += 1;
+                            }
+                        }
+                        taken.push((p, [p[0] + bw, p[1] + bh]));
                         placed += 1;
+                        count += 1;
+                        if !filling || count >= MOST_FILL {
+                            break 'search;
+                        }
                     }
-                    taken.push((p, [p[0] + bw, p[1] + bh]));
-                    placed += 1;
+                    inner += 1;
                 }
-                None => left += 1,
+                inner = 0;
+                outer += 1;
+            }
+            if count == 0 {
+                left += 1;
             }
         }
         self.status = if left > 0 {
@@ -337,9 +712,9 @@ impl App {
 
     /// Turns each part, in steps of the form's angle, to the turn that makes its row shallowest
     /// while it still fits across the sheet (the smallest box when no turn fits).
-    fn turn_parts_to_nest(&mut self, items: &[Vector], f: &XformForm) {
+    fn turn_parts_to_nest(&mut self, items: &[Vector], f: &XformForm, space: &Space, company: &Company) {
         let border = nest_value(f.border);
-        let (w, h) = (self.doc.job.width - 2.0 * border, self.doc.job.height - 2.0 * border);
+        let (w, h) = (space.w - 2.0 * border, space.h - 2.0 * border);
         let (primary, secondary) = if f.along_x { (w, h) } else { (h, w) };
         // Each part gets the form's step when turning is on and the step is above 0, otherwise a
         // full turn (360), which is no turning.
@@ -350,6 +725,9 @@ impl App {
         for Block { ids, lo, hi } in self.blocks(items, None) {
             // Open lines are never parts, so they aren't turned either.
             if !self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
+                continue;
+            }
+            if !self.may_turn(&ids, company) {
                 continue;
             }
             let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
@@ -389,14 +767,50 @@ impl App {
                     })
                 });
             let Some(a) = best.filter(|a| a.abs() > 1e-9) else { continue };
-            let keep = std::mem::replace(&mut self.selected, ids.clone());
             let (s, k) = a.to_radians().sin_cos();
-            self.map_selected(|p| {
+            self.turn_part(&ids, company, |p| {
                 let (x, y) = (p[0] - c[0], p[1] - c[1]);
                 [c[0] + x * k - y * s, c[1] + x * s + y * k]
             });
-            self.selected = keep;
         }
+    }
+
+    /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,
+    /// and how many chosen shapes hold nothing closed.
+    pub(crate) fn nest_parts(&self) -> NestParts {
+        let mut out = NestParts::default();
+        let LeftForm::Xform(f) = &self.left else { return out };
+        if f.kind != Xform::Nest {
+            return out;
+        }
+        let mut items = self.selection_in_click_order();
+        if f.into_boundary {
+            out.sheet = items.pop().map(|v| v.paths);
+        }
+        for b in self.blocks(&items, None) {
+            let shapes = self.doc.vectors.iter().filter(|v| b.ids.contains(&v.id));
+            let closed: Vec<&Path> = shapes.flat_map(|v| v.paths.iter()).filter(|p| p.closed && p.pts.len() > 2).collect();
+            if closed.is_empty() {
+                out.left_out += 1;
+                continue;
+            }
+            out.parts += 1;
+            let boxes: Vec<Option<(P, P)>> = closed.iter().map(|p| geom::bbox(std::slice::from_ref(*p))).collect();
+            for (k, p) in closed.iter().enumerate() {
+                // Inside an odd number of the others, it's a hole.
+                let at = p.pts[0];
+                let around = closed.iter().enumerate().filter(|(o, q)| {
+                    let near = |(lo, hi): (P, P)| at[0] >= lo[0] && at[0] <= hi[0] && at[1] >= lo[1] && at[1] <= hi[1];
+                    *o != k && boxes[*o].is_some_and(near) && geom::inside_even_odd(std::iter::once(**q), at)
+                });
+                if around.count() % 2 == 1 {
+                    out.holes.push((*p).clone());
+                } else {
+                    out.outlines.push((*p).clone());
+                }
+            }
+        }
+        out
     }
 
     /// Lays the selected parts out in rows from the chosen corner. Parts that don't fit go onto
@@ -409,11 +823,6 @@ impl App {
             return;
         }
         // With "Last vector is nest boundary", the last shape chosen is the outline to fill.
-        // Only shapes on the first sheet are nested.
-        if self.doc.active_sheet != 0 {
-            self.status = crate::i18n::tr("Only shapes on the first sheet can be nested.").into();
-            return;
-        }
         // A boundary with an open line in it is refused (string 1086).
         if f.into_boundary && items.last().is_some_and(|v| v.paths.iter().any(|p| !p.closed)) {
             self.status = crate::i18n::tr("Invalid boundary for nesting: the boundary contains open lines.").into();
@@ -431,20 +840,36 @@ impl App {
             None
         };
         self.checkpoint();
-        self.make_nest_copies(boundary.as_ref().map(|b| b.0));
-        let keep_selection = self.selected.clone();
-        if let Some((bid, _)) = &boundary {
-            self.selected.retain(|id| id != bid);
+        let bid = boundary.as_ref().map(|b| b.0);
+        // What fills the room left; asked for once.
+        let fill: Vec<u64> = self.selected.iter().copied().filter(|id| self.doc.nest_fill.remove(id) && Some(*id) != bid).collect();
+        let parts: Vec<Vector> = items.into_iter().filter(|v| Some(v.id) != bid).collect();
+        if !parts.iter().any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
+            self.status = crate::i18n::tr("No suitable parts to nest are selected").into();
+            return;
         }
+        let mut company = self.nest_company(&self.blocks(&parts, None), f);
+        self.make_nest_copies(bid, &mut company);
+        // An outline chosen to nest in is on the sheet showing.
+        let mut space = if bid.is_some() {
+            let job = &self.doc.job;
+            Space { sheet: self.doc.active_sheet as usize, w: job.width, h: job.height, there: Vec::new() }
+        } else {
+            let chosen: Vec<Vector> = self.selection_in_click_order();
+            let parts: Vec<u64> = self.blocks(&chosen, None).into_iter().flat_map(|b| b.ids).collect();
+            self.nest_space(f, &parts)
+        };
+        let keep_selection = self.selected.clone();
+        self.selected.retain(|id| Some(*id) != bid);
         let items = self.selection_in_click_order();
         if f.nest_turn && !f.by_shape {
-            self.turn_parts_to_nest(&items, f);
+            self.turn_parts_to_nest(&items, f, &space, &company);
         }
         let items = self.selection_in_click_order();
         self.selected = keep_selection;
         let nv = nest_value;
         let (border, clear) = (nv(f.border), nv(f.tool_dia) + nv(f.clearance));
-        let (w, h) = (self.doc.job.width - 2.0 * border, self.doc.job.height - 2.0 * border);
+        let (w, h) = (space.w - 2.0 * border, space.h - 2.0 * border);
         let (primary, secondary) = if f.along_x { (w, h) } else { (h, w) };
         let (mut u, mut v, mut row) = (0.0f64, 0.0f64, 0.0f64);
         let mut sheet = 0usize;
@@ -462,7 +887,7 @@ impl App {
         }
         if f.by_shape {
             let parts: Vec<Vec<u64>> = sized.into_iter().map(|b| b.ids).collect();
-            self.nest_by_shape(parts, f, boundary.as_ref().map(|b| &b.1), border, clear);
+            self.nest_by_shape(parts, &fill, f, &space, boundary.as_ref().map(|b| &b.1), border, clear, &mut company);
             return;
         }
         sized.sort_by(|a, b| {
@@ -498,6 +923,10 @@ impl App {
             }
             let mut is_guest = vec![false; sized.len()];
             for g in 1..sized.len() {
+                // What fills the room left has nothing to do in a hole.
+                if sized[g].ids.iter().any(|id| fill.contains(id)) {
+                    continue;
+                }
                 let (glo, ghi) = (sized[g].lo, sized[g].hi);
                 let (gw, gh) = (ghi[0] - glo[0], ghi[1] - glo[1]);
                 // The nester works at a resolution of 0.5 mm; positions in a hole are tried that far apart, coarser only for a
@@ -525,7 +954,7 @@ impl App {
                                 });
                                 if free && box_fits_in(hole, lo, hi, clear) {
                                     let ids = sized[g].ids.clone();
-                                    self.translate_ids(&ids, x - glo[0], y - glo[1]);
+                                    self.shift_part(&ids, &company, x - glo[0], y - glo[1]);
                                     taken[h].push((lo, hi));
                                     is_guest[g] = true;
                                     guests.push((ids, h));
@@ -558,63 +987,87 @@ impl App {
             }
         }
         if let Some((_, outline)) = &boundary {
-            self.nest_in_outline(outline, sized, &guests, f, border, clear);
+            self.nest_in_outline(outline, sized, &guests, &fill, f, border, clear, &mut company);
             return;
         }
+        let corner = Corner::new(&space, f, border);
+        let there = std::mem::take(&mut space.there);
+        let there: Vec<(P, P)> =
+            there.iter().filter_map(|p| geom::bbox(std::slice::from_ref(p))).map(|(lo, hi)| corner.on_board(lo, hi)).collect();
+        let mut boards = vec![corner.board(there.clone())];
+        // Around what's there already each part takes the first free place; on a clear sheet they
+        // go in plain rows, ready to saw apart.
+        let around = !there.is_empty();
+        let mut filler: Vec<(Vec<u64>, P, P)> = Vec::new();
         for (bi, Block { ids, lo, hi }) in sized.into_iter().enumerate() {
-            let (bw, bh) = (hi[0] - lo[0], hi[1] - lo[1]);
-            let (run, depth) = if f.along_x { (bw, bh) } else { (bh, bw) };
-            if u > 0.0 && u + run > primary {
-                u = 0.0;
-                v += row + clear;
-                row = 0.0;
-            }
-            // No room left on this sheet: start the next one.
-            if v > 0.0 && v + depth > secondary {
-                sheet += 1;
-                u = 0.0;
-                v = 0.0;
-                row = 0.0;
-            }
-            let (x, y) = if f.along_x { (u, v) } else { (v, u) };
-            // Coordinates from the chosen corner of the sheet.
-            let (tx, ty) = match f.anchor {
-                Datum::BottomRight => (self.doc.job.width - border - x - bw, border + y),
-                Datum::TopLeft => (border + x, self.doc.job.height - border - y - bh),
-                Datum::TopRight => (self.doc.job.width - border - x - bw, self.doc.job.height - border - y - bh),
-                _ => (border + x, border + y),
+            let size = [hi[0] - lo[0], hi[1] - lo[1]];
+            let (run, depth) = if f.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
+            let fits = run <= primary + 1e-9 && depth <= secondary + 1e-9;
+            let (to, on) = if around && fits {
+                let mut k = 0;
+                loop {
+                    if k == boards.len() {
+                        boards.push(corner.board(Vec::new()));
+                    }
+                    if let Some(to) = corner.take(&mut boards[k], size, clear) {
+                        break (to, k);
+                    }
+                    k += 1;
+                }
+            } else {
+                if u > 0.0 && u + run > primary {
+                    u = 0.0;
+                    v += row + clear;
+                    row = 0.0;
+                }
+                // No room left on this sheet: start the next one.
+                if v > 0.0 && v + depth > secondary {
+                    sheet += 1;
+                    u = 0.0;
+                    v = 0.0;
+                    row = 0.0;
+                }
+                let at = [u, v];
+                u += run + clear;
+                row = row.max(depth);
+                while boards.len() <= sheet {
+                    boards.push(corner.board(Vec::new()));
+                }
+                boards[sheet].taken.push((at, [at[0] + run, at[1] + depth]));
+                (corner.on_sheet(at, size), sheet)
             };
-            self.translate_ids(&ids, tx - lo[0], ty - lo[1]);
+            let (dx, dy) = (to[0] - lo[0], to[1] - lo[1]);
+            self.shift_part(&ids, &company, dx, dy);
             if run <= primary && depth <= secondary {
                 placed += 1;
             }
             // The parts in its holes come along, onto its sheet.
             for (gids, _) in guests.iter().filter(|(_, h)| *h == bi) {
-                self.translate_ids(gids, tx - lo[0], ty - lo[1]);
+                self.shift_part(gids, &company, dx, dy);
                 placed += 1;
-                landed.push((gids.clone(), sheet));
+                landed.push((gids.clone(), on));
             }
-            landed.push((ids, sheet));
-            u += run + clear;
-            row = row.max(depth);
+            if ids.iter().any(|id| fill.contains(id)) && fits {
+                filler.push((ids.clone(), to, size));
+            }
+            landed.push((ids, on));
         }
-        // The first sheet is the one showing; the others are added after the job's last sheet.
-        let first_new = self.doc.sheet_count();
-        let sheets = sheet + 1;
-        if sheets > 1 {
-            let wanted = (first_new + sheets - 1).min(u8::MAX as usize);
-            self.doc.extra_sheets = (wanted - 1) as u8;
-            for (ids, s) in &landed {
-                if *s > 0 {
-                    let target = (first_new + s - 1).min(u8::MAX as usize - 1) as u8;
-                    for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-                        v.sheet = target;
-                    }
+        // The room left, filled with copies.
+        let mut copied = 0;
+        for (ids, at, size) in filler {
+            for (on, board) in boards.iter_mut().enumerate() {
+                while copied < MOST_FILL {
+                    let Some(to) = corner.take(board, size, clear) else { break };
+                    let copy = self.copy_part(&ids, &mut company);
+                    self.shift_part(&copy, &company, to[0] - at[0], to[1] - at[1]);
+                    landed.push((copy, on));
+                    copied += 1;
+                    placed += 1;
                 }
             }
-            let moved: Vec<u64> = landed.iter().filter(|(_, s)| *s > 0).flat_map(|(ids, _)| ids.iter().copied()).collect();
-            self.selected.retain(|id| !moved.contains(id));
         }
+        let sheets = landed.iter().map(|l| l.1).max().unwrap_or(0) + 1;
+        self.put_on_sheets(&landed, &space, &company);
         let over = v + row > secondary;
         self.status = if sheets > 1 {
             tf!("Nested {placed} parts on {sheets} sheets.")
@@ -623,6 +1076,28 @@ impl App {
         } else {
             tf!("Nested {placed} parts.")
         };
+    }
+}
+
+impl App {
+    /// The parts nesting would lay out, and their holes, while its form is open.
+    pub(crate) fn paint_nest_parts(&self, painter: &egui::Painter) {
+        let found = self.nest_parts();
+        let draw = |paths: &[Path], colour: egui::Color32| {
+            for p in paths {
+                let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                line.push(line[0]);
+                painter.add(egui::Shape::line(line, egui::Stroke::new(2.5, colour)));
+            }
+        };
+        draw(&found.outlines, crate::theme::ACCENT);
+        draw(&found.holes, crate::theme::NEST_HOLE);
+        for p in found.sheet.iter().flatten().filter(|p| p.pts.len() > 1) {
+            let mut line: Vec<egui::Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+            line.push(line[0]);
+            let stroke = egui::Stroke::new(2.5, crate::theme::MUTED());
+            painter.extend(crate::canvas::dashed_within(&line, stroke, 8.0, 5.0, painter.clip_rect()));
+        }
     }
 }
 

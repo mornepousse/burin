@@ -42,11 +42,11 @@ impl App {
         ui.separator();
         let holds = self.shapes_per_layer();
         let mut wanted = None;
-        for i in 0..count {
-            if self.shown.full_layers_only && holds[i] == 0 && i != self.doc.active_layer {
+        for (i, shapes) in holds.iter().copied().enumerate() {
+            if self.shown.full_layers_only && shapes == 0 && i != self.doc.active_layer {
                 continue;
             }
-            self.layer_row(ui, i, holds[i], &mut wanted);
+            self.layer_row(ui, i, shapes, &mut wanted);
         }
         if holds.contains(&0) {
             ui.checkbox(&mut self.shown.full_layers_only, tr("Leave out the empty layers"));

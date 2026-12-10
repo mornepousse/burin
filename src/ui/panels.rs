@@ -1699,6 +1699,32 @@ impl App {
         });
     }
 
+    /// Which sheet nesting fills.
+    fn nest_where(&mut self, ui: &mut Ui, f: &mut XformForm) {
+        use crate::nesting::OnSheet;
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Nest on"));
+            let before = f.nest.sheet;
+            let says = |app: &App, s: OnSheet| match s {
+                OnSheet::Number(k) if k < app.doc.sheet_count() && k != app.doc.active_sheet as usize => app.doc.sheet_name(k),
+                OnSheet::New => crate::i18n::tr("A new sheet").to_string(),
+                _ => crate::i18n::tr("This sheet").to_string(),
+            };
+            egui::ComboBox::from_id_salt("nest-sheet").selected_text(says(self, f.nest.sheet)).width(130.0).show_ui(ui, |ui| {
+                ui.selectable_value(&mut f.nest.sheet, OnSheet::Shown, says(self, OnSheet::Shown));
+                for k in (0..self.doc.sheet_count()).filter(|k| *k != self.doc.active_sheet as usize) {
+                    ui.selectable_value(&mut f.nest.sheet, OnSheet::Number(k), says(self, OnSheet::Number(k)));
+                }
+                ui.selectable_value(&mut f.nest.sheet, OnSheet::New, says(self, OnSheet::New));
+            });
+            // Another sheet may well hold something.
+            if f.nest.sheet != before && matches!(f.nest.sheet, OnSheet::Number(_)) {
+                f.nest.around = true;
+            }
+        });
+        ui.checkbox(&mut f.nest.around, crate::i18n::tr("Keep clear of what is on it already"));
+    }
+
     /// The settings of Xform::Nest.
     fn xform_nest(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Nest"));
@@ -1710,6 +1736,7 @@ impl App {
             labelled(ui, crate::i18n::tr("Clearance"), 74.0, &mut f.clearance, 54.0, unit);
             labelled(ui, crate::i18n::tr("Border Gap"), 74.0, &mut f.border, 54.0, unit);
             icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the sheet"));
+            ui.add_enabled_ui(!f.into_boundary, |ui| self.nest_where(ui, f));
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Nest from"));
                 ui.add_space(14.0);
@@ -1725,9 +1752,10 @@ impl App {
             ) {
                 f.along_x = k == 0;
             }
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut f.nest_turn, crate::i18n::tr("Allow rotation"));
-                ui.add_enabled_ui(f.nest_turn, |ui| {
+            ui.checkbox(&mut f.nest_turn, crate::i18n::tr("Allow rotation"));
+            ui.add_enabled_ui(f.nest_turn, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(20.0);
                     ui.label(crate::i18n::tr("Angle step"));
                     crate::ui::number(ui, &mut f.nest_step, 44.0);
                     ui.label("°");
@@ -1760,6 +1788,30 @@ impl App {
                 }
                 self.dirty = true;
             }
+            // Ticked when every chosen shape fills the room left.
+            let mut fills = first.is_some() && self.selected.iter().all(|id| self.doc.nest_fill.contains(id));
+            let tick = ui
+                .add_enabled(
+                    first.is_some(),
+                    egui::Checkbox::new(&mut fills, crate::i18n::tr("Fill the room left with the selected parts")),
+                )
+                .on_hover_text(crate::i18n::tr(
+                    "Choose the parts to copy and tick this, then choose them all and nest: the others are laid out first. Asked for once.",
+                ));
+            if tick.changed() {
+                for id in &self.selected {
+                    if fills {
+                        self.doc.nest_fill.insert(*id);
+                    } else {
+                        self.doc.nest_fill.remove(id);
+                    }
+                }
+                self.dirty = true;
+            }
+            if self.doc.job.two_sided || !self.doc.components.is_empty() {
+                ui.checkbox(&mut f.nest.along, crate::i18n::tr("3D shapes and the other face go along"))
+                    .on_hover_text(crate::i18n::tr("The 3D shapes over a part, and what is drawn on its other face, move with it."));
+            }
             ui.checkbox(&mut f.part_in_part, crate::i18n::tr("Part in part"))
                 .on_hover_text(crate::i18n::tr("Small parts go in the holes of bigger ones."));
             ui.checkbox(&mut f.by_shape, crate::i18n::tr("Nest by true shape"))
@@ -1770,6 +1822,20 @@ impl App {
             ui.checkbox(&mut f.into_boundary, crate::i18n::tr("Last vector is nest boundary"))
                 .on_hover_text(crate::i18n::tr("Select the parts, then the closed outline to nest them in, last."));
             note(ui, crate::i18n::tr("Parts are packed in rows by their outer box. Those that don't fit go on new sheets."));
+            let found = self.nest_parts();
+            ui.horizontal_wrapped(|ui| {
+                let dot = |ui: &mut Ui, colour: egui::Color32| {
+                    let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
+                    ui.painter().circle_stroke(r.center(), 4.0, egui::Stroke::new(2.0, colour));
+                };
+                dot(ui, theme::ACCENT);
+                ui.label(tf!("Parts: {}", found.parts));
+                dot(ui, theme::NEST_HOLE);
+                ui.label(tf!("Holes: {}", found.holes.len()));
+            });
+            if found.left_out > 0 {
+                note(ui, &tf!("Left where they are, having no closed outline: {}", found.left_out));
+            }
             // None of these goes below 0.
             for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
                 *v = crate::nesting::nest_value(*v);

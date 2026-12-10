@@ -118,6 +118,8 @@ pub fn FAINT() -> Color32 {
 }
 /// The one bright colour: what is active or chosen. The orange of the logo's block, exactly.
 pub const ACCENT: Color32 = Color32::from_rgb(255, 122, 0);
+/// The holes of the parts about to be nested.
+pub const NEST_HOLE: Color32 = Color32::from_rgb(62, 178, 196);
 #[allow(non_snake_case)]
 pub fn ACCENT_SOFT() -> Color32 {
     if light() {

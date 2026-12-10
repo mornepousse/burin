@@ -408,6 +408,16 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             }
             app.apply_xform();
         }
+        "nestfill" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            let frame = vec![geom::Path::closed(geom::rect([3.0, 6.5], 4.5, 4.5, 0.3)), geom::Path::closed(geom::circle([3.0, 6.5], 1.4))];
+            let mut ids = vec![app.doc.add_vector(frame, Prim::Free)];
+            ids.push(app.doc.add_vector(vec![geom::Path::closed(geom::circle([8.0, 2.0], 0.6))], Prim::Free));
+            app.doc.nest_fill.insert(ids[1]);
+            app.selected = ids;
+            app.start_xform(app::Xform::Nest);
+        }
         "nestoutline" => {
             app.new_file();
             // Parts nested inside a round outline chosen last.

@@ -562,6 +562,9 @@ pub struct Doc {
     /// form).
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub nest_copies: std::collections::BTreeMap<u64, u16>,
+    /// Shapes the next nesting fills the room left with, copying them as often as they fit.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub nest_fill: std::collections::BTreeSet<u64>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub active_sheet: u8,
     /// The person's notes about the job, which go on the job sheet.
@@ -601,6 +604,7 @@ impl Default for Doc {
             shape_formulas: Default::default(),
             fillets: Vec::new(),
             nest_copies: Default::default(),
+            nest_fill: Default::default(),
             active_sheet: 0,
             bitmaps: Vec::new(),
             guides: Vec::new(),
@@ -1350,6 +1354,8 @@ pub struct XformForm {
     /// ("Mirror parts to find best fit").
     pub by_shape: bool,
     pub nest_mirror: bool,
+    /// Which sheet nesting fills, and what it does with what's there.
+    pub nest: crate::nesting::Where,
     /// Set Size and Rotate: treat each selected shape on its own.
     pub each: bool,
     pub constraint: Option<crate::constraints::Kind>,
@@ -1436,6 +1442,7 @@ impl XformForm {
             into_boundary: false,
             by_shape: false,
             nest_mirror: false,
+            nest: Default::default(),
             nest_step: crate::nesting::NEST_FORM_STEP,
             each: false,
             constraint: None,
