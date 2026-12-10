@@ -3,7 +3,7 @@
 use super::arcs::Arcs;
 use super::keys::{k2, kz, PointKey};
 use super::writer::Writer;
-use super::{Ring, Solid, SNAP_GRID};
+use super::{Flat, Ring, Solid, SNAP_GRID};
 use crate::geom::P;
 use std::collections::HashMap;
 
@@ -92,61 +92,73 @@ fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
     let arcs = Arcs::find(&solid.flats, &rings, SNAP_GRID * 4.0 * 25.4);
     w.vertices.clear();
     w.edges.clear();
-    let lift = |p: P, z: f64| {
-        let p = arcs.at(p);
-        [p[0], p[1], z]
-    };
     let mut faces: Vec<usize> = Vec::new();
     for flat in &solid.flats {
-        let mut bounds = Vec::new();
-        for (k, l) in flat.loops.iter().enumerate() {
-            let edges: Vec<(usize, bool)> = arcs
-                .pieces(l, flat.z)
-                .into_iter()
-                .map(|(pts, c)| {
-                    let pts: Vec<[f64; 3]> = pts.iter().map(|p| lift(*p, flat.z)).collect();
-                    w.edge(&pts, c.map(|c| (c, arcs.circles[c])))
-                })
-                .collect();
-            bounds.push(format!("#{}", w.bound(&edges, k == 0)));
-        }
-        let axis = w.placement([0.0, 0.0, flat.z], [0.0, 0.0, if flat.up { 1.0 } else { -1.0 }], [1.0, 0.0, 0.0]);
-        let plane = w.add(format!("PLANE('',#{axis})"));
-        faces.push(w.add(format!("ADVANCED_FACE('',({}),#{plane},.T.)", bounds.join(","))));
+        faces.push(flat_face_into(w, &arcs, flat));
     }
     // Each wall from one end to the next: its foot along, up, its top back, down.
     for ring in &rings {
         let pieces = arcs.pieces(&ring.pts, ring.top);
         for (pts, c) in pieces {
-            let low: Vec<[f64; 3]> = pts.iter().map(|p| lift(*p, ring.low)).collect();
-            let top: Vec<[f64; 3]> = pts.iter().rev().map(|p| lift(*p, ring.top)).collect();
-            let circle = c.map(|c| (c, arcs.circles[c]));
-            let (a, b) = (low[0], low[low.len() - 1]);
-            let edges = [w.edge(&low, circle), w.edge(&[b, top[0]], None), w.edge(&top, circle), w.edge(&[top[top.len() - 1], a], None)];
-            let bound = w.bound(&edges, true);
-            let (dx, dy) = (low[1][0] - a[0], low[1][1] - a[1]);
-            let face = match circle {
-                None => {
-                    let len = dx.hypot(dy).max(crate::geom::NIL);
-                    let axis = w.placement(a, [dy / len, -dx / len, 0.0], [0.0, 0.0, 1.0]);
-                    let plane = w.add(format!("PLANE('',#{axis})"));
-                    w.add(format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))
-                }
-                Some((_, c)) => {
-                    let axis = w.placement([c.c[0], c.c[1], 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
-                    let surface = w.add(format!("CYLINDRICAL_SURFACE('',#{axis},{:.6})", c.r));
-                    // Facing away from the axis where the part is on the axis's side.
-                    let mid = [(a[0] + low[1][0]) / 2.0, (a[1] + low[1][1]) / 2.0];
-                    let outwards = dy * (mid[0] - c.c[0]) - dx * (mid[1] - c.c[1]) > 0.0;
-                    w.add(format!("ADVANCED_FACE('',(#{bound}),#{surface},{})", if outwards { ".T." } else { ".F." }))
-                }
-            };
-            faces.push(face);
+            faces.push(wall_face_into(w, &arcs, ring, &pts, c));
         }
     }
     let list: Vec<String> = faces.iter().map(|f| format!("#{f}")).collect();
     let shell = w.add(format!("CLOSED_SHELL('',({}))", list.join(",")));
     w.add(format!("MANIFOLD_SOLID_BREP('{name}',#{shell})"))
+}
+
+/// A point of the drawing at the height `z`, put on its circle when it ends an arc.
+fn lifted(arcs: &Arcs, p: P, z: f64) -> [f64; 3] {
+    let p = arcs.at(p);
+    [p[0], p[1], z]
+}
+
+/// One flat face written out: its loops as bounds, on its plane.
+fn flat_face_into(w: &mut Writer, arcs: &Arcs, flat: &Flat) -> usize {
+    let mut bounds = Vec::new();
+    for (k, l) in flat.loops.iter().enumerate() {
+        let edges: Vec<(usize, bool)> = arcs
+            .pieces(l, flat.z)
+            .into_iter()
+            .map(|(pts, c)| {
+                let pts: Vec<[f64; 3]> = pts.iter().map(|p| lifted(arcs, *p, flat.z)).collect();
+                w.edge(&pts, c.map(|c| (c, arcs.circles[c])))
+            })
+            .collect();
+        bounds.push(format!("#{}", w.bound(&edges, k == 0)));
+    }
+    let axis = w.placement([0.0, 0.0, flat.z], [0.0, 0.0, if flat.up { 1.0 } else { -1.0 }], [1.0, 0.0, 0.0]);
+    let plane = w.add(format!("PLANE('',#{axis})"));
+    w.add(format!("ADVANCED_FACE('',({}),#{plane},.T.)", bounds.join(",")))
+}
+
+/// One piece of a wall written out, from one end of an edge to the next: flat along a line, a
+/// cylinder along an arc of the circle `c`.
+fn wall_face_into(w: &mut Writer, arcs: &Arcs, ring: &Ring, pts: &[P], c: Option<usize>) -> usize {
+    let low: Vec<[f64; 3]> = pts.iter().map(|p| lifted(arcs, *p, ring.low)).collect();
+    let top: Vec<[f64; 3]> = pts.iter().rev().map(|p| lifted(arcs, *p, ring.top)).collect();
+    let circle = c.map(|c| (c, arcs.circles[c]));
+    let (a, b) = (low[0], low[low.len() - 1]);
+    let edges = [w.edge(&low, circle), w.edge(&[b, top[0]], None), w.edge(&top, circle), w.edge(&[top[top.len() - 1], a], None)];
+    let bound = w.bound(&edges, true);
+    let (dx, dy) = (low[1][0] - a[0], low[1][1] - a[1]);
+    match circle {
+        None => {
+            let len = dx.hypot(dy).max(crate::geom::NIL);
+            let axis = w.placement(a, [dy / len, -dx / len, 0.0], [0.0, 0.0, 1.0]);
+            let plane = w.add(format!("PLANE('',#{axis})"));
+            w.add(format!("ADVANCED_FACE('',(#{bound}),#{plane},.T.)"))
+        }
+        Some((_, c)) => {
+            let axis = w.placement([c.c[0], c.c[1], 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
+            let surface = w.add(format!("CYLINDRICAL_SURFACE('',#{axis},{:.6})", c.r));
+            // Facing away from the axis where the part is on the axis's side.
+            let mid = [(a[0] + low[1][0]) / 2.0, (a[1] + low[1][1]) / 2.0];
+            let outwards = dy * (mid[0] - c.c[0]) - dx * (mid[1] - c.c[1]) > 0.0;
+            w.add(format!("ADVANCED_FACE('',(#{bound}),#{surface},{})", if outwards { ".T." } else { ".F." }))
+        }
+    }
 }
 
 fn contexts_into(w: &mut Writer) -> StepContexts {
