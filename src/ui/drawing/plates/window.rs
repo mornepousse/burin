@@ -1,0 +1,203 @@
+//! The plates window: the sizes, and the data that fills the plates.
+
+use super::plates_form::{Fill, PlatesForm};
+use super::separator::Separator;
+use super::{counted, layout};
+use crate::i18n::tr;
+use crate::ui::app::*;
+use egui::{Align2, RichText};
+
+impl App {
+    pub(crate) fn plates_window(&mut self, ctx: &egui::Context) {
+        let Some(mut f) = self.plates.take() else { return };
+        let unit = self.doc.job.unit();
+        let plate = self.plate_size();
+        let mut open = true;
+        let mut make = false;
+        egui::Window::new(tr("Plates from Data"))
+            .id(egui::Id::unique("plates"))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(720.0)
+            .pivot(Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .show(ctx, |ui| {
+                ui.columns(2, |cols| {
+                    self.plates_sizes(&mut cols[0], &mut f, plate, unit);
+                    make = self.plates_data(&mut cols[1], &mut f);
+                });
+            });
+        if make {
+            self.make_plates(&f);
+        }
+        if open && !make {
+            self.plates = Some(f);
+        }
+    }
+
+    /// The left column: the sizes, the margins, the gaps and how many plates.
+    fn plates_sizes(&mut self, ui: &mut egui::Ui, f: &mut PlatesForm, plate: [f64; 2], unit: &str) {
+        ui.label(RichText::new(tr("Material size")).strong());
+        ui.label(format!(
+            "{} × {} {unit}",
+            crate::cam::toolpath::trim(self.doc.job.width),
+            crate::cam::toolpath::trim(self.doc.job.height)
+        ));
+        ui.label(RichText::new(tr("Plate size (the selected design)")).strong());
+        ui.label(format!("{} × {} {unit}", crate::cam::toolpath::trim(plate[0]), crate::cam::toolpath::trim(plate[1])));
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("Margins")).strong());
+        ui.checkbox(&mut f.equal_margins, tr("Equal margins"));
+        let names = [tr("Top"), tr("Left"), tr("Right"), tr("Bottom")];
+        for (k, name) in names.iter().enumerate() {
+            if f.equal_margins && k > 0 {
+                continue;
+            }
+            ui.horizontal(|ui| {
+                ui.label(if f.equal_margins { tr("All sides") } else { name });
+                crate::ui::number(ui, &mut f.margins[k], 60.0);
+                ui.label(unit);
+            });
+        }
+        if f.equal_margins {
+            f.margins = [f.margins[0]; 4];
+        }
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("Gap between plates")).strong());
+        ui.horizontal(|ui| {
+            ui.label(tr("Across"));
+            crate::ui::number(ui, &mut f.gaps[0], 54.0);
+            ui.label(tr("Up and down"));
+            crate::ui::number(ui, &mut f.gaps[1], 54.0);
+            ui.label(unit);
+        });
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("Number of plates")).strong());
+        ui.checkbox(&mut f.auto_count, tr("As many as fit"));
+        let (across, down, _) = layout([self.doc.job.width, self.doc.job.height], plate, f, 0);
+        if f.auto_count {
+            (f.across, f.down) = (across, down);
+        }
+        ui.add_enabled_ui(!f.auto_count, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Across"));
+                crate::ui::count_box(ui, &mut f.across, 40.0);
+                ui.label(tr("Down"));
+                crate::ui::count_box(ui, &mut f.down, 40.0);
+            });
+        });
+        let count = self.plate_count(f, plate);
+        let per_sheet = (f.across * f.down).max(1);
+        ui.label(
+            RichText::new(tf!("{} plates, on {} sheet(s).", count, count.div_ceil(per_sheet).max(1))).color(crate::ui::theme::MUTED()),
+        );
+    }
+
+    /// The right column: the data, what each text becomes, and the button. Says whether the plates are to be made.
+    fn plates_data(&mut self, ui: &mut egui::Ui, f: &mut PlatesForm) -> bool {
+        let mut make = false;
+        ui.label(RichText::new(tr("Data to engrave")).strong());
+        ui.add(
+            egui::TextEdit::multiline(&mut f.data)
+                .desired_rows(6)
+                .desired_width(f32::INFINITY)
+                .hint_text(tr("One plate per line, values separated as chosen below.")),
+        );
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("Separator"));
+            for (s, name) in [
+                (Separator::Comma, tr("Comma")),
+                (Separator::Tab, tr("Tab")),
+                (Separator::Semicolon, tr("Semicolon")),
+                (Separator::Space, tr("Space")),
+            ] {
+                ui.radio_value(&mut f.separator, s, name);
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.checkbox(&mut f.titles, tr("First line = column names"));
+            if ui.button(tr("Import from a file...")).clicked() {
+                if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
+                    match crate::platform::read(&path) {
+                        Ok(bytes) => {
+                            f.data = String::from_utf8_lossy(&bytes).to_string();
+                            if f.data.lines().next().is_some_and(|l| l.contains('\t')) {
+                                f.separator = Separator::Tab;
+                            } else if f.data.lines().next().is_some_and(|l| l.contains(';') && !l.contains(',')) {
+                                f.separator = Separator::Semicolon;
+                            }
+                        }
+                        Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
+                    }
+                }
+            }
+        });
+        let (names, rows) = f.rows();
+        ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("What each text becomes")).strong());
+        if f.texts.is_empty() {
+            ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
+        }
+        let chosen = f.chosen_text.min(f.texts.len().saturating_sub(1));
+        for (k, (_, now, _)) in f.texts.iter().enumerate() {
+            if ui.selectable_label(k == chosen, format!("“{now}”")).clicked() {
+                f.chosen_text = k;
+            }
+        }
+        if let Some((_, _, fill)) = f.texts.get_mut(chosen) {
+            let label = match fill {
+                Fill::Same => tr("Unchanged").to_string(),
+                Fill::Column(c) => tf!("Column {}", names.get(*c).cloned().unwrap_or_else(|| (*c + 1).to_string())),
+                Fill::Counter { .. } => tr("Counter").to_string(),
+            };
+            egui::ComboBox::from_id_salt("plate-fill").selected_text(label).show_ui(ui, |ui| {
+                ui.selectable_value(fill, Fill::Same, tr("Unchanged"));
+                for (c, name) in names.iter().enumerate() {
+                    ui.selectable_value(fill, Fill::Column(c), tf!("Column {}", name));
+                }
+                if !matches!(fill, Fill::Counter { .. }) && ui.selectable_label(false, tr("Counter")).clicked() {
+                    *fill = Fill::Counter { start: 1.0, step: 1.0, digits: 1, decimals: 0 };
+                }
+            });
+            if let Fill::Counter { start, step, digits, decimals } = fill {
+                ui.horizontal(|ui| {
+                    ui.label(tr("Start"));
+                    crate::ui::number(ui, start, 50.0);
+                    ui.label(tr("Step"));
+                    crate::ui::number(ui, step, 50.0);
+                });
+                ui.horizontal(|ui| {
+                    ui.label(tr("Digits"));
+                    crate::ui::count_box(ui, digits, 30.0);
+                    ui.label(tr("Decimals"));
+                    crate::ui::count_box(ui, decimals, 30.0);
+                    *digits = (*digits).clamp(1, 12);
+                    *decimals = (*decimals).min(6);
+                });
+                ui.label(
+                    RichText::new(tf!(
+                        "First plates: {}, {}, {}",
+                        counted(*start, *step, *digits, *decimals, 0),
+                        counted(*start, *step, *digits, *decimals, 1),
+                        counted(*start, *step, *digits, *decimals, 2)
+                    ))
+                    .color(crate::ui::theme::MUTED()),
+                );
+            }
+        }
+        ui.add_space(8.0);
+        if ui
+            .add_enabled(
+                !self.selected.is_empty(),
+                egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
+                    .fill(crate::ui::theme::ACCENT),
+            )
+            .clicked()
+        {
+            make = true;
+        }
+        make
+    }
+}
