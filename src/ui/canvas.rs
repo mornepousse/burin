@@ -265,6 +265,15 @@ impl Default for View2dState {
     }
 }
 
+/// How one path of a shape is drawn.
+#[derive(Clone, Copy)]
+enum PathLook {
+    Chosen,
+    PieceMate,
+    Construction,
+    Plain,
+}
+
 impl App {
     pub fn to_screen(&self, p: P) -> Pos2 {
         if let Some(lens) = &self.view2d.lens {
@@ -1602,87 +1611,143 @@ impl App {
     /// measured. `sheet` is where the sheet is in the view, `rect`.
     pub(crate) fn paint_drawing(&self, ui: &egui::Ui, painter: &egui::Painter, rect: Rect, sheet: Rect) {
         if self.shown.vectors {
-            let dash = Stroke::new(1.2, MAGENTA);
-            let in_selected_piece: std::collections::HashSet<u64> = self.doc.with_their_pieces(&self.selected).into_iter().collect();
-            let all_chosen = self.chosen();
-            for v in self.visible_vectors() {
-                let chosen = all_chosen.has(v.id);
-                let piece_mate = !chosen && in_selected_piece.contains(&v.id);
-                let colour = self.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
-                // Lines under rules show how settled they are: blue can still move, red disagrees.
-                let colour = match (self.rules.conflict, self.rules.defined.get(&v.id)) {
-                    (true, Some(_)) => [200, 50, 40],
-                    (_, Some(false)) => [28, 92, 196],
-                    _ => colour,
-                };
-                let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
-                for p in &v.paths {
-                    let mut pts = self.on_screen(p);
-                    if chosen {
-                        if p.closed && !pts.is_empty() {
-                            pts.push(pts[0]);
-                        }
-                        // Too small for dashes to show.
-                        let reach = Rect::from_points(&pts);
-                        if reach.width().max(reach.height()) < 12.0 {
-                            painter.add(Shape::line(pts, dash));
-                            continue;
-                        }
-                        painter.extend(dashed_within(&pts, dash, 4.0, 3.0, painter.clip_rect()));
-                    } else if piece_mate {
-                        if p.closed && !pts.is_empty() {
-                            pts.push(pts[0]);
-                        }
-                        painter.add(Shape::line(pts, Stroke::new(1.6, theme::PIECE)));
-                    } else if v.construction {
-                        if p.closed && !pts.is_empty() {
-                            pts.push(pts[0]);
-                        }
-                        painter.extend(dashed_within(&pts, Stroke::new(1.0, theme::CONSTRUCTION), 9.0, 4.0, painter.clip_rect()));
+            self.paint_vectors(painter, sheet);
+            self.paint_piece_frames(painter);
+        }
+        self.paint_issues(painter);
+        self.paint_constraints(painter);
+        self.paint_guides(painter, rect);
+        self.paint_zones(painter);
+        self.paint_snap(painter);
+        self.paint_tool_previews(painter);
+
+        // Handles of the current tool.
+        self.paint_corner_handles(painter);
+        self.paint_dimension_handles(painter);
+        self.paint_nest_parts(painter);
+        self.paint_curve_text_handle(painter);
+        let draw_open = matches!(self.left, LeftForm::Draw(_));
+        if !draw_open && self.tool == Tool2::Select {
+            self.paint_selection_handles(ui, painter);
+        }
+        if self.tool == Tool2::Nodes {
+            self.paint_node_handles(painter);
+        }
+
+        // What is being drawn right now.
+        if let LeftForm::Draw(f) = &self.left {
+            self.paint_shape_in_progress(painter, f);
+        }
+        self.paint_drag_box(ui, painter);
+        self.paint_measure(painter);
+        self.paint_pencil(painter);
+        self.paint_array_preview(painter);
+        self.paint_edit_reticle(painter);
+        self.paint_curve_fit_preview(painter);
+    }
+
+    /// Every visible shape in its own look: chosen ones dashed, the rest by layer colour.
+    fn paint_vectors(&self, painter: &egui::Painter, sheet: Rect) {
+        let in_selected_piece: std::collections::HashSet<u64> = self.doc.with_their_pieces(&self.selected).into_iter().collect();
+        let all_chosen = self.chosen();
+        for v in self.visible_vectors() {
+            let chosen = all_chosen.has(v.id);
+            let piece_mate = !chosen && in_selected_piece.contains(&v.id);
+            let colour = self.doc.layers.get(v.layer).map_or([24, 26, 30], |l| l.color);
+            // Lines under rules show how settled they are: blue can still move, red disagrees.
+            let colour = match (self.rules.conflict, self.rules.defined.get(&v.id)) {
+                (true, Some(_)) => [200, 50, 40],
+                (_, Some(false)) => [28, 92, 196],
+                _ => colour,
+            };
+            let line = Stroke::new(1.0, Color32::from_rgb(colour[0], colour[1], colour[2]));
+            let look = if chosen {
+                PathLook::Chosen
+            } else if piece_mate {
+                PathLook::PieceMate
+            } else if v.construction {
+                PathLook::Construction
+            } else {
+                PathLook::Plain
+            };
+            for p in &v.paths {
+                self.paint_vector_path(painter, sheet, p, look, line);
+            }
+        }
+    }
+
+    fn paint_vector_path(&self, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
+        let mut pts = self.on_screen(p);
+        match look {
+            PathLook::Chosen => {
+                let dash = Stroke::new(1.2, MAGENTA);
+                if p.closed && !pts.is_empty() {
+                    pts.push(pts[0]);
+                }
+                // Too small for dashes to show.
+                let reach = Rect::from_points(&pts);
+                if reach.width().max(reach.height()) < 12.0 {
+                    painter.add(Shape::line(pts, dash));
+                    return;
+                }
+                painter.extend(dashed_within(&pts, dash, 4.0, 3.0, painter.clip_rect()));
+            }
+            PathLook::PieceMate => {
+                if p.closed && !pts.is_empty() {
+                    pts.push(pts[0]);
+                }
+                painter.add(Shape::line(pts, Stroke::new(1.6, theme::PIECE)));
+            }
+            PathLook::Construction => {
+                if p.closed && !pts.is_empty() {
+                    pts.push(pts[0]);
+                }
+                painter.extend(dashed_within(&pts, Stroke::new(1.0, theme::CONSTRUCTION), 9.0, 4.0, painter.clip_rect()));
+            }
+            PathLook::Plain => {
+                // On the sheet a line keeps its layer's colour (the ground is white
+                // all round). Off the sheet the ground is the bench's, dark
+                // in the dark look: a black or dark blue layer vanished there (a big job
+                // of the person's drawn over 17 m). There the line is drawn in its colour
+                // made readable on that ground, then again in its own colour within the sheet.
+                let reach = pts.iter().fold(Rect::NOTHING, |r, q| r.union(Rect::from_min_max(*q, *q)));
+                let shape = |stroke: Stroke| {
+                    if p.closed {
+                        Shape::closed_line(pts.clone(), stroke)
                     } else {
-                        // On the sheet a line keeps its layer's colour (the ground is white
-                        // all round). Off the sheet the ground is the bench's, dark
-                        // in the dark look: a black or dark blue layer vanished there (a big job
-                        // of the person's drawn over 17 m). There the line is drawn in its colour
-                        // made readable on that ground, then again in its own colour within the sheet.
-                        let reach = pts.iter().fold(Rect::NOTHING, |r, q| r.union(Rect::from_min_max(*q, *q)));
-                        let shape = |stroke: Stroke| {
-                            if p.closed {
-                                Shape::closed_line(pts.clone(), stroke)
-                            } else {
-                                Shape::line(pts.clone(), stroke)
-                            }
-                        };
-                        if sheet.contains_rect(reach) {
-                            painter.add(shape(line));
-                        } else {
-                            painter.add(shape(Stroke::new(1.0, readable_on(line.color, theme::WORKSPACE()))));
-                            painter.with_clip_rect(painter.clip_rect().intersect(sheet)).add(shape(line));
-                        }
+                        Shape::line(pts.clone(), stroke)
                     }
+                };
+                if sheet.contains_rect(reach) {
+                    painter.add(shape(line));
+                } else {
+                    painter.add(shape(Stroke::new(1.0, readable_on(line.color, theme::WORKSPACE()))));
+                    painter.with_clip_rect(painter.clip_rect().intersect(sheet)).add(shape(line));
                 }
             }
         }
+    }
 
-        // A frame around each piece with something selected in it.
-        if self.shown.vectors {
-            let mut pieces: Vec<u64> = self.chosen_vectors().filter_map(|v| v.piece).collect();
-            pieces.sort_unstable();
-            pieces.dedup();
-            for piece in pieces {
-                let lines = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
-                let Some((lo, hi)) = geom::bbox(lines) else { continue };
-                let (a, b) = (self.to_screen(lo), self.to_screen(hi));
-                let frame = Rect::from_two_pos(a, b).expand(7.0);
-                let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
-                painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
-                let name = self.doc.piece_name(piece);
-                let label = if self.adjust_piece { tf!("{}: adjusting", name) } else { name };
-                painter.text(frame.left_top() + vec2(2.0, -3.0), Align2::LEFT_BOTTOM, label, FontId::proportional(12.0), theme::PIECE);
-            }
+    /// A frame around each piece with something selected in it.
+    fn paint_piece_frames(&self, painter: &egui::Painter) {
+        let mut pieces: Vec<u64> = self.chosen_vectors().filter_map(|v| v.piece).collect();
+        pieces.sort_unstable();
+        pieces.dedup();
+        for piece in pieces {
+            let lines = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
+            let Some((lo, hi)) = geom::bbox(lines) else { continue };
+            let (a, b) = (self.to_screen(lo), self.to_screen(hi));
+            let frame = Rect::from_two_pos(a, b).expand(7.0);
+            let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
+            painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
+            let name = self.doc.piece_name(piece);
+            let label = if self.adjust_piece { tf!("{}: adjusting", name) } else { name };
+            painter.text(frame.left_top() + vec2(2.0, -3.0), Align2::LEFT_BOTTOM, label, FontId::proportional(12.0), theme::PIECE);
         }
+    }
 
-        // What the vector validator found.
+    /// What the vector validator found.
+    fn paint_issues(&self, painter: &egui::Painter) {
         for issue in &self.issues {
             let colour = match issue.kind {
                 crate::edit::IssueKind::ZeroLength => theme::RAPID,
@@ -1692,11 +1757,11 @@ impl App {
             let at = self.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
         }
+    }
 
-        self.paint_constraints(painter);
-        self.paint_guides(painter, rect);
-        self.paint_zones(painter);
-        self.paint_snap(painter);
+    /// What a tool will make, shown over the shapes before it is applied: an imported relief's
+    /// place, the traced outlines, a distortion's corners, the trim stroke.
+    fn paint_tool_previews(&self, painter: &egui::Painter) {
         // Where an imported relief will land.
         if let LeftForm::Relief(f) = &self.left {
             let far = [f.at[0] + f.width, f.at[1] + f.width * f.h as f64 / f.w as f64];
@@ -1726,161 +1791,170 @@ impl App {
         if let Some(stroke) = &self.trim_stroke {
             painter.add(Shape::line(stroke.trail.clone(), Stroke::new(1.5, theme::PICK)));
         }
+    }
 
-        // Handles of the current tool.
-        self.paint_corner_handles(painter);
-        self.paint_dimension_handles(painter);
-        self.paint_nest_parts(painter);
-        self.paint_curve_text_handle(painter);
-        let draw_open = matches!(self.left, LeftForm::Draw(_));
-        if !draw_open && self.tool == Tool2::Select {
-            // A turned box is drawn, as its handles alone don't tell how far it's turned.
-            if let Some(b) = self.handle_box().filter(TurnedBox::is_turned) {
-                let mut edge = b.corners().map(|c| self.to_screen(c)).to_vec();
-                edge.push(edge[0]);
-                painter.extend(Shape::dashed_line(&edge, Stroke::new(1.0, theme::PICK.gamma_multiply(0.6)), 3.0, 4.0));
-            }
-            for (h, _) in self.handle_rects() {
-                let r = Rect::from_center_size(h, vec2(8.0, 8.0));
-                painter.rect_filled(r, 0.0, Color32::WHITE);
-                painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
-            }
-            if matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
-                if let Some(at) = ui.ctx().pointer_latest_pos() {
-                    let shown =
-                        if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
-                    let r =
-                        painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
-                    painter.rect_filled(r.expand(4.0), 4.0, theme::CARD());
-                    painter.text(
-                        at + vec2(16.0, 18.0),
-                        egui::Align2::LEFT_TOP,
-                        if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() },
-                        egui::FontId::proportional(12.5),
-                        theme::TEXT(),
-                    );
-                }
-            }
-            let turning = self.rotate_handles();
-            for h in &turning {
-                painter.circle(*h, 4.5, Color32::WHITE, Stroke::new(1.0, theme::PICK));
-            }
-            if let (false, Some(c)) = (turning.is_empty(), self.rotation_centre()) {
-                let c = self.to_screen(c);
-                let line = Stroke::new(1.5, theme::PICK);
-                painter.circle_stroke(c, 5.0, line);
-                painter.line_segment([c - vec2(8.0, 0.0), c + vec2(8.0, 0.0)], line);
-                painter.line_segment([c - vec2(0.0, 8.0), c + vec2(0.0, 8.0)], line);
+    /// The Select tool's frame, resize and turn handles, and the box where a typed value shows.
+    fn paint_selection_handles(&self, ui: &egui::Ui, painter: &egui::Painter) {
+        // A turned box is drawn, as its handles alone don't tell how far it's turned.
+        if let Some(b) = self.handle_box().filter(TurnedBox::is_turned) {
+            let mut edge = b.corners().map(|c| self.to_screen(c)).to_vec();
+            edge.push(edge[0]);
+            painter.extend(Shape::dashed_line(&edge, Stroke::new(1.0, theme::PICK.gamma_multiply(0.6)), 3.0, 4.0));
+        }
+        for (h, _) in self.handle_rects() {
+            let r = Rect::from_center_size(h, vec2(8.0, 8.0));
+            painter.rect_filled(r, 0.0, Color32::WHITE);
+            painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
+        }
+        if matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. }) {
+            if let Some(at) = ui.ctx().pointer_latest_pos() {
+                let shown =
+                    if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() };
+                let r = painter.text(at + vec2(16.0, 18.0), egui::Align2::LEFT_TOP, shown, egui::FontId::proportional(12.5), theme::TEXT());
+                painter.rect_filled(r.expand(4.0), 4.0, theme::CARD());
+                painter.text(
+                    at + vec2(16.0, 18.0),
+                    egui::Align2::LEFT_TOP,
+                    if self.typed.is_empty() { crate::i18n::tr("Type a value, then Enter").to_string() } else { self.typed.clone() },
+                    egui::FontId::proportional(12.5),
+                    theme::TEXT(),
+                );
             }
         }
-        if self.tool == Tool2::Nodes {
-            let blue = Color32::from_rgb(40, 80, 220);
-            for v in self.chosen_vectors() {
-                if let Prim::Bezier { anchors, .. } = &v.prim {
-                    // A curve: its anchors, each with its handles on thin lines.
-                    for a in anchors {
-                        let at = self.to_screen(a.at);
-                        for h in [a.back, a.on] {
-                            if h != a.at {
-                                let hs = self.to_screen(h);
-                                painter.line_segment([at, hs], Stroke::new(1.0, Color32::from_rgb(120, 130, 150)));
-                                painter.circle_filled(hs, 3.5, Color32::WHITE);
-                                painter.circle_stroke(hs, 3.5, Stroke::new(1.2, blue));
-                            }
+        let turning = self.rotate_handles();
+        for h in &turning {
+            painter.circle(*h, 4.5, Color32::WHITE, Stroke::new(1.0, theme::PICK));
+        }
+        if let (false, Some(c)) = (turning.is_empty(), self.rotation_centre()) {
+            let c = self.to_screen(c);
+            let line = Stroke::new(1.5, theme::PICK);
+            painter.circle_stroke(c, 5.0, line);
+            painter.line_segment([c - vec2(8.0, 0.0), c + vec2(8.0, 0.0)], line);
+            painter.line_segment([c - vec2(0.0, 8.0), c + vec2(0.0, 8.0)], line);
+        }
+    }
+
+    /// The Nodes tool: the points of the chosen shapes, a curve's with their handles.
+    fn paint_node_handles(&self, painter: &egui::Painter) {
+        let blue = Color32::from_rgb(40, 80, 220);
+        for v in self.chosen_vectors() {
+            if let Prim::Bezier { anchors, .. } = &v.prim {
+                // A curve: its anchors, each with its handles on thin lines.
+                for a in anchors {
+                    let at = self.to_screen(a.at);
+                    for h in [a.back, a.on] {
+                        if h != a.at {
+                            let hs = self.to_screen(h);
+                            painter.line_segment([at, hs], Stroke::new(1.0, Color32::from_rgb(120, 130, 150)));
+                            painter.circle_filled(hs, 3.5, Color32::WHITE);
+                            painter.circle_stroke(hs, 3.5, Stroke::new(1.2, blue));
                         }
                     }
-                    for (k, a) in anchors.iter().enumerate() {
-                        let at = self.to_screen(a.at);
-                        // Picked points are drawn hollow and larger, in the accent colour.
-                        let picked = self.picked_nodes.contains(&(v.id, k));
-                        let (size, colour) = if picked { (5.5, theme::ACCENT) } else { (4.0, blue) };
-                        let ring = Stroke::new(2.0, colour);
-                        match a.kind() {
-                            crate::bezier::Kind::Smooth => {
-                                painter.circle_filled(at, size, if picked { Color32::WHITE } else { colour });
-                                if picked {
-                                    painter.circle_stroke(at, size, ring);
-                                }
-                            }
-                            crate::bezier::Kind::Smart => {
-                                let d = size + 1.0;
-                                let diamond = vec![at + vec2(0.0, -d), at + vec2(d, 0.0), at + vec2(0.0, d), at + vec2(-d, 0.0)];
-                                painter.add(Shape::convex_polygon(
-                                    diamond,
-                                    if picked { Color32::WHITE } else { colour },
-                                    if picked { ring } else { Stroke::NONE },
-                                ));
-                            }
-                            crate::bezier::Kind::Sharp => {
-                                let r = Rect::from_center_size(at, vec2(size * 1.75, size * 1.75));
-                                painter.rect_filled(r, CornerRadius::ZERO, if picked { Color32::WHITE } else { colour });
-                                if picked {
-                                    painter.rect_stroke(r, CornerRadius::ZERO, ring, egui::StrokeKind::Middle);
-                                }
-                            }
-                        }
-                    }
-                    continue;
                 }
-                for n in v.paths.iter().flat_map(|p| p.pts.iter()) {
-                    let r = Rect::from_center_size(self.to_screen(*n), vec2(6.0, 6.0));
-                    painter.rect_filled(r, CornerRadius::ZERO, blue);
+                for (k, a) in anchors.iter().enumerate() {
+                    let picked = self.picked_nodes.contains(&(v.id, k));
+                    self.paint_anchor(painter, a, picked, blue);
+                }
+                continue;
+            }
+            for n in v.paths.iter().flat_map(|p| p.pts.iter()) {
+                let r = Rect::from_center_size(self.to_screen(*n), vec2(6.0, 6.0));
+                painter.rect_filled(r, CornerRadius::ZERO, blue);
+            }
+        }
+    }
+
+    fn paint_anchor(&self, painter: &egui::Painter, a: &crate::bezier::Anchor, picked: bool, blue: Color32) {
+        let at = self.to_screen(a.at);
+        // Picked points are drawn hollow and larger, in the accent colour.
+        let (size, colour) = if picked { (5.5, theme::ACCENT) } else { (4.0, blue) };
+        let ring = Stroke::new(2.0, colour);
+        match a.kind() {
+            crate::bezier::Kind::Smooth => {
+                painter.circle_filled(at, size, if picked { Color32::WHITE } else { colour });
+                if picked {
+                    painter.circle_stroke(at, size, ring);
+                }
+            }
+            crate::bezier::Kind::Smart => {
+                let d = size + 1.0;
+                let diamond = vec![at + vec2(0.0, -d), at + vec2(d, 0.0), at + vec2(0.0, d), at + vec2(-d, 0.0)];
+                painter.add(Shape::convex_polygon(
+                    diamond,
+                    if picked { Color32::WHITE } else { colour },
+                    if picked { ring } else { Stroke::NONE },
+                ));
+            }
+            crate::bezier::Kind::Sharp => {
+                let r = Rect::from_center_size(at, vec2(size * 1.75, size * 1.75));
+                painter.rect_filled(r, CornerRadius::ZERO, if picked { Color32::WHITE } else { colour });
+                if picked {
+                    painter.rect_stroke(r, CornerRadius::ZERO, ring, egui::StrokeKind::Middle);
                 }
             }
         }
+    }
 
-        // What is being drawn right now.
+    /// The shape the Draw form is making: its outline, the points of a line so far, the cursor's place.
+    fn paint_shape_in_progress(&self, painter: &egui::Painter, f: &crate::app::DrawForm) {
         let preview = Stroke::new(1.0, Color32::from_rgb(0, 110, 230));
-        if let LeftForm::Draw(f) = &self.left {
-            // A text shows as it will be while its form is open: its font, size and place change it.
-            if matches!(self.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
-                if let Some(prim) = f.prim() {
-                    for p in prim.paths() {
-                        let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
-                        if p.closed && !pts.is_empty() {
-                            pts.push(pts[0]);
-                        }
-                        painter.add(Shape::line(pts, preview));
+        // A text shows as it will be while its form is open: its font, size and place change it.
+        if matches!(self.view2d.drag, Drag::Draw { .. }) || (f.kind == DrawKind::Text && !f.text.trim().is_empty()) {
+            if let Some(prim) = f.prim() {
+                for p in prim.paths() {
+                    let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                    if p.closed && !pts.is_empty() {
+                        pts.push(pts[0]);
                     }
+                    painter.add(Shape::line(pts, preview));
                 }
             }
-            if !f.points.is_empty() {
-                let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
-                let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
-                if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
-                    // Where the click would put the next point, its angle said when it is held.
-                    let (at, held) = self.line_point(c, f.points.last().copied());
-                    pts.push(at);
-                    if let Some(a) = held {
-                        let label = self.to_screen(at) + vec2(14.0, -18.0);
-                        painter.text(
-                            label,
-                            Align2::LEFT_BOTTOM,
-                            format!("{}°", crate::toolpath::trim(a)),
-                            FontId::proportional(12.0),
-                            theme::ACCENT,
-                        );
-                    }
-                }
-                // Bent: the same points, the last one the pointer's, with their handles.
-                if let Some(mut anchors) = bent {
-                    anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
-                    pts = crate::bezier::sample(&anchors, false);
-                }
-                painter.add(Shape::line(pts.iter().map(|q| self.to_screen(*q)).collect(), preview));
-                for q in &f.points {
-                    painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
-                }
-            }
-            if let Some(c) = self.view2d.cursor {
-                let at = self.to_screen(c) + vec2(14.0, 14.0);
-                let zero = self.doc.job.origin();
-                let ink = if self.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
-                let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
-                painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
-            }
-            self.paint_line_tool(painter);
         }
+        if !f.points.is_empty() {
+            self.paint_line_so_far(painter, f, preview);
+        }
+        if let Some(c) = self.view2d.cursor {
+            let at = self.to_screen(c) + vec2(14.0, 14.0);
+            let zero = self.doc.job.origin();
+            let ink = if self.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
+            let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
+            painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
+        }
+        self.paint_line_tool(painter);
+    }
+
+    /// A polyline or curve's points so far, with where the next click would put one.
+    fn paint_line_so_far(&self, painter: &egui::Painter, f: &crate::app::DrawForm, preview: Stroke) {
+        let bent = self.bent_line(&f.points).filter(|_| f.kind == DrawKind::Polyline);
+        let mut pts: Vec<P> = if f.kind == DrawKind::Curve { geom::smooth_curve(&f.points) } else { f.points.clone() };
+        if let Some(c) = self.view2d.cursor.filter(|_| !self.line_tool.pulling) {
+            // Where the click would put the next point, its angle said when it is held.
+            let (at, held) = self.line_point(c, f.points.last().copied());
+            pts.push(at);
+            if let Some(a) = held {
+                let label = self.to_screen(at) + vec2(14.0, -18.0);
+                painter.text(
+                    label,
+                    Align2::LEFT_BOTTOM,
+                    format!("{}°", crate::toolpath::trim(a)),
+                    FontId::proportional(12.0),
+                    theme::ACCENT,
+                );
+            }
+        }
+        // Bent: the same points, the last one the pointer's, with their handles.
+        if let Some(mut anchors) = bent {
+            anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
+            pts = crate::bezier::sample(&anchors, false);
+        }
+        painter.add(Shape::line(pts.iter().map(|q| self.to_screen(*q)).collect(), preview));
+        for q in &f.points {
+            painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
+        }
+    }
+
+    /// The rubber band of a box drag (node box, selection box, zoom box).
+    fn paint_drag_box(&self, ui: &egui::Ui, painter: &egui::Painter) {
         match &self.view2d.drag {
             Drag::NodeBox(start) => {
                 if let Some(p) = ui.input(|i| i.pointer.latest_pos()) {
@@ -1911,11 +1985,10 @@ impl App {
             }
             _ => {}
         }
-        self.paint_measure(painter);
-        self.paint_pencil(painter);
-        self.paint_array_preview(painter);
-        self.paint_edit_reticle(painter);
-        // What Curve Fit Vectors would make, over the shapes, before it's applied.
+    }
+
+    /// What Curve Fit Vectors would make, over the shapes, before it's applied.
+    fn paint_curve_fit_preview(&self, painter: &egui::Painter) {
         if let Some((_, paths)) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
             let ink = Stroke::new(1.4, Color32::from_rgb(220, 0, 200));
             for p in paths {
