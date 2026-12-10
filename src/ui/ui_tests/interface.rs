@@ -229,6 +229,7 @@ fn french_wordings_stay_inside_their_panels() {
         "replacebelow",
         "modelimport",
         "picturehandles",
+        "boardpicture",
         "modeltrim",
         "textfit",
         "fonts",

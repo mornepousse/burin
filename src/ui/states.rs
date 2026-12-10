@@ -189,6 +189,18 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.message = Some(why);
             }
         }
+        "boardpicture" => {
+            app.load_sample();
+            let file = std::env::temp_dir().join("burin-photo-sample.png");
+            let _ = invented_picture().save(&file);
+            let _ = app.look_like_picture(&file, true);
+            if let Some(p) = &mut app.doc.job.picture {
+                p.wide = 3.0;
+            }
+            for t in &mut app.doc.toolpaths {
+                t.visible = false;
+            }
+        }
         "picturehandles" => {
             app.new_file();
             app.place_bitmap("photo".into(), "photo".into(), demo_picture());

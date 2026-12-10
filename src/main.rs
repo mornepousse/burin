@@ -75,6 +75,8 @@ mod app;
 mod backups;
 #[path = "import/bitmap.rs"]
 mod bitmap;
+#[path = "ui/boardpicture.rs"]
+mod boardpicture;
 #[path = "ui/bulk.rs"]
 mod bulk;
 #[path = "ui/canvas.rs"]

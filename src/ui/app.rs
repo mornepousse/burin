@@ -80,6 +80,9 @@ pub struct Job {
     pub solid: [u8; 3],
     /// How the wood looks in the carve preview: `None` means the solid colour.
     pub preview_material: Option<usize>,
+    /// The board's own picture, for the look after those of `MATERIALS`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<crate::boardpicture::BoardPicture>,
     /// The board as layers in the carve preview: coats of paint on top, or plies.
     #[serde(default, skip_serializing_if = "crate::layers::BoardLayers::is_plain")]
     pub layers: crate::layers::BoardLayers,
@@ -108,6 +111,7 @@ impl Default for Job {
             material: None,
             solid: [122, 122, 62],
             preview_material: Some(0),
+            picture: None,
             layers: Default::default(),
             two_sided: false,
             flip_around_y: false,
@@ -738,6 +742,9 @@ impl Doc {
             j.thickness *= k;
             j.spoil_board *= k;
             j.offset = [j.offset[0] * k, j.offset[1] * k];
+            if let Some(p) = &mut j.picture {
+                p.wide *= k;
+            }
         }
         for g in &mut self.guides {
             g.at *= k;

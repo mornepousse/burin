@@ -3312,17 +3312,9 @@ impl App {
                     ui.label(RichText::new(tr(RESOLUTIONS[self.doc.job.resolution.min(3)].1)).size(11.0).color(MUTED()));
                     ui.horizontal(|ui| {
                         ui.label(crate::i18n::tr("Looks like"));
-                        let name = self.doc.job.material.map_or(crate::i18n::tr("Solid Color"), |m| tr(MATERIALS[m.min(4)].0));
-                        egui::ComboBox::from_id_salt("appearance").selected_text(name).width(130.0).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.doc.job.material, None, crate::i18n::tr("Solid Color"));
-                            for (i, m) in MATERIALS.iter().enumerate() {
-                                ui.selectable_value(&mut self.doc.job.material, Some(i), tr(m.0));
-                            }
-                        });
-                        if self.doc.job.material.is_none() {
-                            ui.color_edit_button_srgb(&mut self.doc.job.solid);
-                        }
+                        self.look_choice(ui, false);
                     });
+                    self.look_width(ui, false);
                 });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -4721,17 +4713,9 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             ui.add_space(4.0);
             icon_caps(ui, Icon::Eye, crate::i18n::tr("Look"));
             ui.horizontal(|ui| {
-                let name = self.doc.job.preview_material.map_or(crate::i18n::tr("Solid Material"), |m| tr(MATERIALS[m.min(4)].0));
-                egui::ComboBox::from_id_salt("preview_material").selected_text(name).width(130.0).show_ui(ui, |ui| {
-                    for (i, m) in MATERIALS.iter().enumerate() {
-                        ui.selectable_value(&mut self.doc.job.preview_material, Some(i), tr(m.0));
-                    }
-                    ui.selectable_value(&mut self.doc.job.preview_material, None, crate::i18n::tr("Solid Material"));
-                });
-                if self.doc.job.preview_material.is_none() {
-                    ui.color_edit_button_srgb(&mut self.doc.job.solid);
-                }
+                self.look_choice(ui, true);
             });
+            self.look_width(ui, true);
             self.board_layers_card(ui);
             ui.label(RichText::new(crate::i18n::tr("Cut areas")).size(12.0).color(MUTED()));
             let chosen = match self.carve.machined {

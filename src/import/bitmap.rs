@@ -30,7 +30,7 @@ pub struct BitmapRef {
 }
 
 /// A project's own picture, written in it as base64.
-mod own_bytes {
+pub(crate) mod own_bytes {
     use serde::{Deserialize, Deserializer, Serializer};
     use std::sync::Arc;
 

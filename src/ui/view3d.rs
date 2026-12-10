@@ -151,6 +151,7 @@ struct ImageKey {
     pixels_per_point: f32,
     size: [f64; 3],
     material: Option<usize>,
+    picture: crate::boardpicture::BoardKey,
     solid: [u8; 3],
     layers: crate::layers::BoardLayers,
     machined: Machined,
@@ -167,7 +168,7 @@ struct ImageKey {
 /// What a surface was made from, whether it is only the small copy, and whether the true surface
 /// was left out for the lightest pictures.
 type BakedFor = (u64, [f64; 3], bool, u32, bool, bool, Option<[u32; 3]>);
-type WoodFor = (Option<usize>, [f64; 3]);
+type WoodFor = (Option<usize>, [f64; 3], crate::boardpicture::BoardKey);
 
 pub struct SurfaceCache {
     key: ImageKey,
@@ -230,6 +231,8 @@ struct Order {
     h: f32,
     wood_for: WoodFor,
     wood: Option<Arc<WoodTable>>,
+    /// The board's own picture, when it looks like one.
+    picture: Option<crate::boardpicture::BoardPicture>,
     /// Which toolpath cut each cell, only when the machined area is coloured.
     tags: Option<Vec<u8>>,
     proj: Projection,
@@ -315,8 +318,13 @@ impl Order {
     fn prepare(&self) -> (Arc<Baked>, Option<Arc<WoodTable>>) {
         let wood = self.wood.clone().or_else(|| {
             self.wood_for.0.map(|m| {
+                if let Some((img, p)) = self.picture.as_ref().and_then(|p| Some((p.image()?, p))) {
+                    let wide = p.wide as f32;
+                    return Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| crate::boardpicture::board_colour(&img, wide, x, y)));
+                }
                 let (_, a, b) = MATERIALS[m.min(MATERIALS.len() - 1)];
-                Arc::new(WoodTable::new(a, b, self.w, self.h, self.thick))
+                let size = self.w.max(self.h);
+                Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| wood(a, b, x / size * 10.0, y / size * 10.0)))
             })
         });
         let (top, thick, w, h) = (self.top, self.thick, self.w, self.h);
@@ -877,7 +885,8 @@ pub struct WoodTable {
 }
 
 impl WoodTable {
-    fn new(a: [u8; 3], b: [u8; 3], w: f32, h: f32, thick: f32) -> WoodTable {
+    /// The colours of a board, as `colour` gives them at each place.
+    fn of(w: f32, h: f32, thick: f32, colour: impl Fn(f32, f32) -> [f32; 3] + Sync) -> WoodTable {
         let size = w.max(h);
         let step = size / 1024.0;
         let y0 = -thick * GRAIN_PER_DEPTH - step;
@@ -885,7 +894,7 @@ impl WoodTable {
         let mut rgb = vec![[0f32; 3]; nx * ny];
         par_rows(&mut rgb, nx, |y, row| {
             for (x, out) in row.iter_mut().enumerate() {
-                *out = wood(a, b, x as f32 * step / size * 10.0, (y0 + y as f32 * step) / size * 10.0);
+                *out = colour(x as f32 * step, y0 + y as f32 * step);
             }
         });
         WoodTable { nx, ny, step, y0, rgb }
@@ -1267,7 +1276,8 @@ impl App {
     fn order(&self, proj: &Projection, rect: Rect, key: ImageKey) -> Order {
         let job = &self.doc.job;
         let (baked_for, top) = self.wanted_baked(&key);
-        let wood_for = (self.shown_material(), key.size);
+        let picture = self.board_picture(self.shown_material());
+        let wood_for = (self.shown_material(), key.size, picture.map(|p| p.key()));
         let old = self.surface.mesh.as_ref();
         let source = match old.filter(|c| c.baked_for == baked_for) {
             Some(c) => Source::Ready(c.baked.clone()),
@@ -1288,6 +1298,7 @@ impl App {
             h: job.height as f32,
             wood_for,
             wood: old.filter(|c| c.wood_for == wood_for).and_then(|c| c.wood.clone()),
+            picture: picture.cloned(),
             // Only when it shows: on a fine carve this is many millions of cells.
             tags: (self.carve.sim.is_some() && self.carve.machined != Machined::Material).then(|| self.carve.tag.clone()),
             proj: *proj,
@@ -1453,6 +1464,7 @@ impl App {
             pixels_per_point,
             size: [job.width, job.height, job.thickness],
             material: self.shown_material(),
+            picture: self.board_picture(self.shown_material()).map(|p| p.key()),
             solid: job.solid,
             layers: job.layers.clone(),
             machined: self.carve.machined,
