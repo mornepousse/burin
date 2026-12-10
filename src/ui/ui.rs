@@ -510,7 +510,6 @@ pub(crate) enum Pic {
     LineDashed,
 }
 
-/// Draws a choice's picture into a square, in the given colour.
 /// The allowance pictures' colours, shared with their key.
 const ALLOWANCE_WOOD: Color32 = Color32::from_rgb(236, 200, 150);
 const ALLOWANCE_CUT: Color32 = Color32::from_rgb(255, 138, 40);
@@ -546,6 +545,7 @@ macro_rules! pic_pen {
     };
 }
 
+/// Draws a choice's picture into a square, in the given colour.
 pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     if let Pic::Icon(icon) = pic {
         icons::paint(p, r, icon, true);
@@ -557,86 +557,142 @@ pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
 
 /// The pictures of the toolpath forms: allowances, sides, clearing, ramps, leads, starts, faces, walls, what is cut. False for a picture of another family.
 fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    allowance_pic(p, r, pic, c)
+        || side_and_direction_pics(p, r, pic, c)
+        || photo_pics(p, r, pic, c)
+        || open_line_and_clearing_pics(p, r, pic, c)
+        || ramp_lead_start_pics(p, r, pic, c)
+        || face_flip_margin_pics(p, r, pic, c)
+        || outline_flute_wall_pics(p, r, pic, c)
+        || cut_colour_pics(p, r, pic, c)
+}
+
+/// The allowance pictures: what is left on a part, a hole, a pocket, a line or a model.
+fn allowance_pic(p: &egui::Painter, r: Rect, pic: Pic, _c: Color32) -> bool {
+    let Pic::Allowance { on, more } = pic else {
+        return false;
+    };
+    let pen = AllowancePen { p, r };
+    let d = if more { 0.08 } else { -0.08 };
+    match on {
+        AllowanceOn::Part => allowance_part(&pen, d),
+        AllowanceOn::Hole | AllowanceOn::Pocket => allowance_hole(&pen, on, d),
+        AllowanceOn::Line => allowance_line(&pen, more),
+        AllowanceOn::Model => allowance_model(&pen, more),
+    }
+    true
+}
+
+/// What the allowance pictures are drawn with. Colours are chosen to read on the dark panel and on
+/// the wood alike: the material in light wood with a darker edge, a hole dark, the line drawn as
+/// white dashes edged in dark, the cut a thick orange edged in dark, the tool a filled circle.
+struct AllowancePen<'a> {
+    p: &'a egui::Painter,
+    r: Rect,
+}
+
+impl AllowancePen<'_> {
+    const EDGE: Color32 = Color32::from_rgb(150, 105, 62);
+    const HOLE: Color32 = Color32::from_rgb(28, 31, 38);
+    const FLOOR: Color32 = Color32::from_rgb(150, 105, 62);
+    const INK: Color32 = Color32::from_rgb(20, 20, 24);
+
+    /// A point given as shares of the square.
+    fn at(&self, x: f32, y: f32) -> egui::Pos2 {
+        pos2(self.r.left() + x * self.r.width(), self.r.top() + y * self.r.height())
+    }
+
+    fn points(&self, pts: &[(f32, f32)]) -> Vec<egui::Pos2> {
+        pts.iter().map(|(x, y)| self.at(*x, *y)).collect()
+    }
+
+    /// The line being offset, as white dashes edged in dark.
+    fn drawn_line(&self, pts: &[(f32, f32)]) {
+        let pts = self.points(pts);
+        self.p.extend(Shape::dashed_line(&pts, Stroke::new(3.0, Self::INK), 3.5, 2.5));
+        self.p.extend(Shape::dashed_line(&pts, Stroke::new(1.4, Color32::WHITE), 3.5, 2.5));
+    }
+
+    /// The cut, a thick orange line edged in dark.
+    fn cut_line(&self, pts: &[(f32, f32)]) {
+        let pts = self.points(pts);
+        self.p.add(Shape::line(pts.clone(), Stroke::new(3.6, Self::INK)));
+        self.p.add(Shape::line(pts, Stroke::new(2.2, ALLOWANCE_CUT)));
+    }
+
+    fn tool(&self, x: f32, y: f32) {
+        self.p.circle(self.at(x, y), self.r.width() * 0.1, ALLOWANCE_TOOL, Stroke::new(1.2, Self::INK));
+    }
+
+    /// A block of material with a margin `m` all round.
+    fn block(&self, m: f32, fill: Color32, border: Color32) {
+        let r = Rect::from_two_pos(self.at(m, m), self.at(1.0 - m, 1.0 - m));
+        self.p.rect(r, 1.0, fill, Stroke::new(1.0, border), StrokeKind::Inside);
+    }
+}
+
+/// The corners of a square with margin `m`, as a closed line.
+fn allowance_square(m: f32) -> [(f32, f32); 5] {
+    [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)]
+}
+
+/// The part in the middle: it comes out bigger with material left.
+fn allowance_part(pen: &AllowancePen, d: f32) {
+    let m = 0.28 - d;
+    pen.block(m, ALLOWANCE_WOOD, AllowancePen::EDGE);
+    pen.drawn_line(&allowance_square(0.28));
+    pen.cut_line(&allowance_square(m));
+    pen.tool(1.0 - m + 0.1, 0.5);
+}
+
+/// Wood all round, the hole (or pocket) in the middle: it comes out smaller with material left.
+fn allowance_hole(pen: &AllowancePen, on: AllowanceOn, d: f32) {
+    pen.block(0.02, ALLOWANCE_WOOD, AllowancePen::EDGE);
+    let m = 0.28 + d;
+    pen.block(m, if on == AllowanceOn::Pocket { AllowancePen::FLOOR } else { AllowancePen::HOLE }, AllowancePen::INK);
+    pen.drawn_line(&allowance_square(0.28));
+    pen.cut_line(&allowance_square(m));
+    pen.tool(1.0 - m - 0.1, 0.5);
+}
+
+/// A profile on the line: the cut runs beside it.
+fn allowance_line(pen: &AllowancePen, more: bool) {
+    let wood = Rect::from_two_pos(pen.at(0.02, 0.1), pen.at(0.98, 0.9));
+    pen.p.rect(wood, 1.0, ALLOWANCE_WOOD, Stroke::new(1.0, AllowancePen::EDGE), StrokeKind::Inside);
+    pen.drawn_line(&[(0.5, 0.05), (0.5, 0.95)]);
+    let x = 0.5 + if more { 0.18 } else { -0.18 };
+    pen.cut_line(&[(x, 0.05), (x, 0.95)]);
+    pen.tool(x, 0.5);
+}
+
+/// The model's surface, and where the roughing stops above it (or below).
+fn allowance_model(pen: &AllowancePen, more: bool) {
+    let wave = |y0: f32| -> Vec<(f32, f32)> {
+        (0..=12)
+            .map(|k| {
+                let x = k as f32 / 12.0;
+                (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin())
+            })
+            .collect()
+    };
+    let surface = wave(0.62);
+    let mut fill = pen.points(&surface);
+    fill.push(pen.at(1.0, 0.98));
+    fill.push(pen.at(0.0, 0.98));
+    pen.p.add(Shape::Path(egui::epaint::PathShape {
+        points: fill,
+        closed: true,
+        fill: ALLOWANCE_WOOD,
+        stroke: egui::epaint::PathStroke::NONE,
+    }));
+    pen.drawn_line(&surface);
+    pen.cut_line(&wave(if more { 0.44 } else { 0.78 }));
+}
+
+/// Which side of the line the cutter runs, and which way it turns along the wall.
+fn side_and_direction_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
-        Pic::Allowance { on, more } => {
-            // Colours chosen to read on the dark panel and on the wood alike: the material in light
-            // wood with a darker edge, a hole dark, the line drawn as white dashes edged in dark,
-            // the cut a thick orange edged in dark, the tool a filled circle.
-            let (wood, edge) = (ALLOWANCE_WOOD, Color32::from_rgb(150, 105, 62));
-            let hole = Color32::from_rgb(28, 31, 38);
-            let floor = Color32::from_rgb(150, 105, 62);
-            let ink = Color32::from_rgb(20, 20, 24);
-            let cut = Stroke::new(2.2, ALLOWANCE_CUT);
-            let drawn_line = |pts: &[(f32, f32)]| {
-                let pts: Vec<egui::Pos2> = pts.iter().map(|(x, y)| at(*x, *y)).collect();
-                p.extend(Shape::dashed_line(&pts, Stroke::new(3.0, ink), 3.5, 2.5));
-                p.extend(Shape::dashed_line(&pts, Stroke::new(1.4, Color32::WHITE), 3.5, 2.5));
-            };
-            let cut_line = |pts: &[(f32, f32)]| {
-                let pts: Vec<egui::Pos2> = pts.iter().map(|(x, y)| at(*x, *y)).collect();
-                p.add(Shape::line(pts.clone(), Stroke::new(3.6, ink)));
-                p.add(Shape::line(pts, cut));
-            };
-            let tool = |x: f32, y: f32| {
-                p.circle(at(x, y), w * 0.1, ALLOWANCE_TOOL, Stroke::new(1.2, ink));
-            };
-            let block = |m: f32, fill: Color32, border: Color32| {
-                let r = Rect::from_two_pos(at(m, m), at(1.0 - m, 1.0 - m));
-                p.rect(r, 1.0, fill, Stroke::new(1.0, border), StrokeKind::Inside);
-            };
-            let square = |m: f32| [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)];
-            let d = if more { 0.08 } else { -0.08 };
-            match on {
-                AllowanceOn::Part => {
-                    // The part in the middle: it comes out bigger with material left.
-                    let m = 0.28 - d;
-                    block(m, wood, edge);
-                    drawn_line(&square(0.28));
-                    cut_line(&square(m));
-                    tool(1.0 - m + 0.1, 0.5);
-                }
-                AllowanceOn::Hole | AllowanceOn::Pocket => {
-                    // Wood all round, the hole in the middle: it comes out smaller with material left.
-                    block(0.02, wood, edge);
-                    let m = 0.28 + d;
-                    block(m, if on == AllowanceOn::Pocket { floor } else { hole }, ink);
-                    drawn_line(&square(0.28));
-                    cut_line(&square(m));
-                    tool(1.0 - m - 0.1, 0.5);
-                }
-                AllowanceOn::Line => {
-                    p.rect(Rect::from_two_pos(at(0.02, 0.1), at(0.98, 0.9)), 1.0, wood, Stroke::new(1.0, edge), StrokeKind::Inside);
-                    drawn_line(&[(0.5, 0.05), (0.5, 0.95)]);
-                    let x = 0.5 + if more { 0.18 } else { -0.18 };
-                    cut_line(&[(x, 0.05), (x, 0.95)]);
-                    tool(x, 0.5);
-                }
-                AllowanceOn::Model => {
-                    // The model's surface, and where the roughing stops above it (or below).
-                    let wave = |y0: f32| -> Vec<(f32, f32)> {
-                        (0..=12)
-                            .map(|k| {
-                                let x = k as f32 / 12.0;
-                                (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin())
-                            })
-                            .collect()
-                    };
-                    let surface = wave(0.62);
-                    let mut fill: Vec<egui::Pos2> = surface.iter().map(|(x, y)| at(*x, *y)).collect();
-                    fill.push(at(1.0, 0.98));
-                    fill.push(at(0.0, 0.98));
-                    p.add(Shape::Path(egui::epaint::PathShape {
-                        points: fill,
-                        closed: true,
-                        fill: wood,
-                        stroke: egui::epaint::PathStroke::NONE,
-                    }));
-                    drawn_line(&surface);
-                    cut_line(&wave(if more { 0.44 } else { 0.78 }));
-                }
-            }
-        }
         Pic::SideOutside | Pic::SideInside | Pic::SideOn => {
             p.rect_filled(Rect::from_two_pos(at(0.5, 0.15), at(1.0, 0.85)), 1.0, theme::BUTTON());
             line(&[(0.5, 0.1), (0.5, 0.9)], s);
@@ -659,6 +715,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             line(&[(0.15, 0.82), (0.85, 0.82)], s);
             line(&[(0.72, 0.74), (0.85, 0.82), (0.72, 0.9)], s);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// The photo V-carve pictures: the strip, the sources and the line styles.
+fn photo_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::PhotoDarkDeep | Pic::PhotoLightDeep => {
             // Dark on the left fading to light on the right, and three grooves across it, each
             // widening toward the end that is carved deep.
@@ -711,6 +776,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 line(&[(0.42 + o * 0.6, 0.82 - o * 0.2), (0.82 - o * 0.1, 0.42 + o * 0.45)], faint);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Open lines, the direction of the lines, and the ways of clearing a pocket.
+fn open_line_and_clearing_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::OpenThereAndBack => {
             // A line, and the tool's way along it and back, a little lower each time.
             line(&[(0.1, 0.2), (0.9, 0.2)], faint);
@@ -756,6 +830,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 arc(x, 0.5, 0.13, 0.0, 330.0, s);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Ramps down into the wood, leads in and out, and where a cut starts.
+fn ramp_lead_start_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::RampSmooth => {
             line(&[(0.0, 0.25), (1.0, 0.25)], faint);
             line(&[(0.08, 0.25), (0.92, 0.85)], s);
@@ -806,6 +889,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 }
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Faces cut, how the stock is flipped, radius or diameter, and margins.
+fn face_flip_margin_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::OneFace | Pic::TwoFaces => {
             rect(0.05, 0.35, 0.95, 0.65, faint);
             line(&[(0.05, 0.35), (0.95, 0.35)], Stroke::new(2.2, c));
@@ -841,6 +933,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             };
             p.rect_filled(Rect::from_two_pos(at(m, 0.35), at(1.0 - m, 0.65)), 1.0, c);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Outline, fill and hatch, the fluting ends and which wall is cut first.
+fn outline_flute_wall_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::Outline => {
             rect(0.15, 0.15, 0.85, 0.85, s);
         }
@@ -871,6 +972,15 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 rect(0.05, 0.12, 0.95, 0.88, faint);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// What the cut shows: the board, one colour or a colour per toolpath.
+fn cut_colour_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::CutBoard => {
             p.rect_filled(Rect::from_two_pos(at(0.1, 0.2), at(0.9, 0.8)), 2.0, Color32::from_rgb(214, 160, 104));
         }
@@ -893,6 +1003,16 @@ fn toolpath_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
 
 /// The pictures of the drawing tools: moving, lining up, copies, fillets, nesting, envelopes, text, joins. False for a picture of another family.
 fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    move_and_offset_pics(p, r, pic, c)
+        || align_and_space_pics(p, r, pic, c)
+        || grid_angle_flip_pics(p, r, pic, c)
+        || copy_along_pics(p, r, pic, c)
+        || fillet_and_nest_pics(p, r, pic, c)
+        || envelope_text_join_pics(p, r, pic, c)
+}
+
+/// Moving, corners and offsets.
+fn move_and_offset_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
         Pic::MoveTo => {
@@ -931,6 +1051,15 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 rect(0.3, 0.3, 0.7, 0.7, inner);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Lining up and spacing out.
+fn align_and_space_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::AlignLeft | Pic::AlignCentreX | Pic::AlignRight => {
             let x = match pic {
                 Pic::AlignLeft => 0.1,
@@ -976,6 +1105,15 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 rect(0.3, y, 0.7, y + 0.2, s);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Grid copies, angles and the edge a copy is flipped on.
+fn grid_angle_flip_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::GridGap | Pic::GridOffset => {
             for (x, y) in [(0.05, 0.05), (0.55, 0.05), (0.05, 0.55), (0.55, 0.55)] {
                 rect(x, y, x + 0.4, y + 0.4, faint);
@@ -1004,6 +1142,15 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 _ => line(&[(0.0, 0.7), (1.0, 0.7)], Stroke::new(2.0, c)),
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Copies along a line, by distance or by count.
+fn copy_along_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::AlongObjects | Pic::AlongCircles => {
             arc(0.5, 1.2, 0.85, 145.0, 35.0, faint);
             for (x, y) in [(0.18, 0.62), (0.5, 0.38), (0.82, 0.62)] {
@@ -1026,6 +1173,15 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 p.circle_filled(at(x, 0.5), 2.2, c);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Fillet kinds and nesting.
+fn fillet_and_nest_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::FilletNormal | Pic::FilletDogBone | Pic::FilletTBone | Pic::FilletLoop => {
             match pic {
                 Pic::FilletNormal => {
@@ -1064,6 +1220,15 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 line(&[(0.6, 0.85), (0.6, 0.15)], Stroke::new(1.0, c));
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Envelopes, text along a curve and joins.
+fn envelope_text_join_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::EnvelopeBox => {
             rect(0.1, 0.25, 0.9, 0.75, s);
             line(&[(0.25, 0.6), (0.4, 0.4), (0.55, 0.6), (0.7, 0.4)], faint);
@@ -1097,6 +1262,16 @@ fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
 
 /// The pictures of the 3D tools and the rest: profiles, combining, points, brushes, bits, the model's place. False for a picture of another family.
 fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    board_pic(p, r, pic, c)
+        || profile_pics(p, r, pic, c)
+        || combine_and_point_pics(p, r, pic, c)
+        || brush_pics(p, r, pic, c)
+        || line_and_dimension_pics(p, r, pic, c)
+        || issue_bit_z_pics(p, r, pic, c)
+}
+
+/// A board seen from the side, with a V cut down into it.
+fn board_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
     match pic {
         Pic::BoardPlain | Pic::BoardPainted | Pic::BoardLaminated | Pic::BoardBacklit => {
@@ -1127,6 +1302,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             p.add(Shape::convex_polygon(notch, theme::PANEL(), Stroke::NONE));
             rect(0.05, 0.3, 0.95, 0.9, s);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// The shapes a profile can have.
+fn profile_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::ProfileRound => {
             line(&[(0.0, 0.85), (1.0, 0.85)], faint);
             arc(0.5, 0.85, 0.42, 180.0, 0.0, s);
@@ -1165,6 +1349,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             line(&[(0.0, 0.85), (1.0, 0.85)], faint);
             line(&[(0.1, 0.85), (0.1, 0.4), (0.9, 0.4), (0.9, 0.85)], s);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// How shapes combine with the model, and how a point is given.
+fn combine_and_point_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::CombineAdd | Pic::CombineSubtract | Pic::CombineHighest | Pic::CombineLowest => {
             // The model as a low hump, the new shape over it.
             line(&[(0.0, 0.7), (0.3, 0.55), (0.7, 0.55), (1.0, 0.7)], faint);
@@ -1190,6 +1383,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             p.circle_filled(at(0.15, 0.8), 2.0, MUTED());
             line(&[(0.15, 0.8), (0.85, 0.8), (0.85, 0.25)], s);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// The sculpting brushes.
+fn brush_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::BrushSmooth => {
             line(&[(0.0, 0.5), (0.2, 0.3), (0.35, 0.7), (0.5, 0.5)], faint);
             line(&[(0.5, 0.55), (1.0, 0.55)], s);
@@ -1226,6 +1428,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
                 line(&[(0.58, 0.78), (0.7, 0.9), (0.82, 0.78)], s);
             }
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Line styles and dimensions.
+fn line_and_dimension_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::LineSolid => {
             line(&[(0.05, 0.8), (0.95, 0.2)], Stroke::new(1.8, c));
             p.circle_filled(at(0.05, 0.8), 2.0, c);
@@ -1257,6 +1468,15 @@ fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
             line(&[(0.1, 0.15), (0.1, 0.45)], s);
             line(&[(0.9, 0.15), (0.9, 0.45)], s);
         }
+        _ => return false,
+    }
+    true
+}
+
+/// Problems found, bit kinds, and where Z is measured from.
+fn issue_bit_z_pics(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+    pic_pen!(p, r, c, at, s, faint, line, rect, arc, w);
+    match pic {
         Pic::IssueZero => {
             line(&[(0.05, 0.5), (0.45, 0.5)], faint);
             line(&[(0.55, 0.5), (0.95, 0.5)], faint);
