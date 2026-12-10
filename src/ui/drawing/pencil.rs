@@ -112,51 +112,10 @@ impl App {
         let tol = (self.pencil.fidelity / self.view2d.scale as f64).max(crate::geom::NEAR);
         let continues = self.pencil_continues(start);
         self.checkpoint();
-        if let Some((id, pi, from_start)) = continues {
+        if let Some(line) = continues {
             // Carried on from the selected line's end: the old line as it was, then the new part.
             let added = crate::bezier::fit(&stroke, false, tol, PENCIL_CORNER);
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                match &mut v.prim {
-                    Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
-                        if from_start {
-                            anchors.reverse();
-                            for a in anchors.iter_mut() {
-                                std::mem::swap(&mut a.back, &mut a.on);
-                            }
-                        }
-                        // The joint is a corner: the new part may leave in any direction.
-                        if let (Some(last), Some(first)) = (anchors.last_mut(), added.first()) {
-                            last.on = first.on;
-                            last.smooth = false;
-                        }
-                        anchors.extend(added.into_iter().skip(1));
-                        let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
-                        if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && anchors.len() > 2) {
-                            // The line carried on has anchors, read just above.
-                            let last = anchors.pop().unwrap();
-                            anchors[0].back = last.back;
-                            *closed = true;
-                        }
-                        v.paths = v.prim.paths();
-                    }
-                    _ => {
-                        let line = crate::bezier::sample(&added, false);
-                        let old = &mut v.paths[pi];
-                        if from_start {
-                            old.pts.reverse();
-                        }
-                        old.pts.extend(line.into_iter().skip(1));
-                        let (s, e) = (old.pts[0], old.pts[old.pts.len() - 1]);
-                        if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && old.pts.len() > 3) {
-                            old.pts.pop();
-                            old.closed = true;
-                        }
-                        v.prim = Prim::Free;
-                    }
-                }
-            }
-            self.selected = vec![id];
-            self.status = tr("Line carried on.").into();
+            self.carry_line_on(line, added, close_reach, alt);
             return;
         }
         let closed = alt || ends_meet;
@@ -171,6 +130,53 @@ impl App {
         let id = self.doc.add_vector(prim.paths(), prim);
         self.selected = vec![id];
         self.status = if closed { tr("Closed shape drawn.").into() } else { tr("Line drawn.").into() };
+    }
+
+    /// Carries the selected line on from its end with the part just drawn, and closes it when asked
+    /// or when its ends meet.
+    fn carry_line_on(&mut self, (id, pi, from_start): (u64, usize, bool), added: Vec<crate::bezier::Anchor>, close_reach: f64, alt: bool) {
+        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            match &mut v.prim {
+                Prim::Bezier { anchors, closed } if pi == 0 && !*closed => {
+                    if from_start {
+                        anchors.reverse();
+                        for a in anchors.iter_mut() {
+                            std::mem::swap(&mut a.back, &mut a.on);
+                        }
+                    }
+                    // The joint is a corner: the new part may leave in any direction.
+                    if let (Some(last), Some(first)) = (anchors.last_mut(), added.first()) {
+                        last.on = first.on;
+                        last.smooth = false;
+                    }
+                    anchors.extend(added.into_iter().skip(1));
+                    let (s, e) = (anchors[0].at, anchors[anchors.len() - 1].at);
+                    if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && anchors.len() > 2) {
+                        // The line carried on has anchors, read just above.
+                        let last = anchors.pop().unwrap();
+                        anchors[0].back = last.back;
+                        *closed = true;
+                    }
+                    v.paths = v.prim.paths();
+                }
+                _ => {
+                    let line = crate::bezier::sample(&added, false);
+                    let old = &mut v.paths[pi];
+                    if from_start {
+                        old.pts.reverse();
+                    }
+                    old.pts.extend(line.into_iter().skip(1));
+                    let (s, e) = (old.pts[0], old.pts[old.pts.len() - 1]);
+                    if alt || ((s[0] - e[0]).hypot(s[1] - e[1]) <= close_reach && old.pts.len() > 3) {
+                        old.pts.pop();
+                        old.closed = true;
+                    }
+                    v.prim = Prim::Free;
+                }
+            }
+        }
+        self.selected = vec![id];
+        self.status = tr("Line carried on.").into();
     }
 
     /// The line being drawn, smoothed; and where it began, ringed when letting go there would close it.
