@@ -1,6 +1,7 @@
 //! Tests of the PlanetCNC machine file.
 
 use super::*;
+use crate::arcs::Step;
 use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, Machine, Move, OpKind};
 use crate::geom::{circle, rect, Path};
 
