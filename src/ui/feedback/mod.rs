@@ -178,126 +178,26 @@ impl App {
         let details = self.support_text();
         let mut open = true;
         dialog::tool_window(ctx, tr("Send Feedback"), "feedback", &mut open).resizable(true).default_width(560.0).show(ctx, |ui| {
-            if form.crash.is_none() {
-                ui.horizontal(|ui| {
-                    for kind in [Kind::Problem, Kind::Idea, Kind::Question] {
-                        ui.radio_value(&mut form.kind, kind, kind.name());
-                    }
-                });
-            }
-            ui.add_space(4.0);
-            ui.label(tr("In a few words"));
-            ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(f32::INFINITY));
-            ui.add_space(4.0);
-            ui.label(tr("Tell us more"));
-            ui.add(egui::TextEdit::multiline(&mut form.text).desired_width(f32::INFINITY).desired_rows(5));
-            ui.add_space(4.0);
-            if form.crash.is_none() {
-                ui.checkbox(&mut form.with_details, tr("Add the technical details below"));
-            }
+            feedback_fields(ui, &mut form);
             let body = form.body(&details);
-            egui::CollapsingHeader::new(tr("Exactly what would be in the draft")).id_salt("draft-text").show(ui, |ui| {
-                egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
-                    let mut shown = body.as_str();
-                    ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
-                });
-            });
+            draft_preview(ui, &body);
             ui.add_space(4.0);
-            let by_mail = self.report.address.clone();
-            let relay = self.report.relay.clone();
-            let note = if relay.is_some() {
-                tr("Nothing leaves until you press Send. Then exactly the text shown above goes to Burin's author over the internet, and nothing else: your job and its file names are never in it.")
-            } else if by_mail.is_some() {
-                tr("Burin sends nothing by itself. The message opens in your mail program, addressed to Burin's author, and goes nowhere until you send it. Your job and its file names are never in it.")
-            } else {
-                tr("Burin sends nothing by itself. The draft opens in your browser and goes nowhere until you submit it. Your job and its file names are never in it.")
-            };
-            ui.label(RichText::new(note).size(12.0).color(theme::MUTED()));
+            ui.label(RichText::new(self.sending_note()).size(12.0).color(theme::MUTED()));
             ui.add_space(6.0);
-            let ready = !form.title.trim().is_empty();
-            // How a report sent to the relay went.
-            if let Some(answer) = form.sending.as_ref().and_then(|s| s.lock().ok().and_then(|mut a| a.take())) {
-                form.sending = None;
-                match answer {
-                    Ok(()) => {
-                        form.sent = true;
-                        form.said = Some(tr("Sent. Thank you!").to_string());
-                    }
-                    Err(why) => form.said = Some(why),
-                }
-            }
-            let on_its_way = form.sending.is_some();
+            relay_answered(&mut form);
             ui.horizontal_wrapped(|ui| {
-                if let Some(url) = relay.clone() {
-                    let label = if form.sent { tr("Sent") } else { tr("Send") };
-                    if ui.add_enabled(ready && !on_its_way && !form.sent, egui::Button::new(RichText::new(label).strong().color(theme::ON_ACCENT)).fill(theme::ACCENT)).clicked() {
-                        crash::note("Send");
-                        let kind = if form.crash.is_some() { "Crash" } else { form.kind.tag() };
-                        let message = relay_message(kind, form.title.trim(), &body);
-                        let answer = Arc::new(Mutex::new(None));
-                        form.sending = Some(answer.clone());
-                        form.said = None;
-                        self.report.last_draft = Some(message.clone());
-                        let ctx = ui.ctx().clone();
-                        std::thread::spawn(move || {
-                            let result = post_report(&url, &message);
-                            if let Ok(mut a) = answer.lock() {
-                                *a = Some(result);
-                            }
-                            ctx.request_repaint();
-                        });
-                    }
-                    if on_its_way {
-                        ui.spinner();
-                        ui.label(tr("Sending..."));
-                    }
-                }
-                if let Some(to) = by_mail.clone() {
-                    let button = if relay.is_some() { egui::Button::new(tr("Send by Mail")) } else { egui::Button::new(RichText::new(tr("Send by Mail")).strong().color(theme::ON_ACCENT)).fill(theme::ACCENT) };
-                    if ui.add_enabled(ready, button).clicked() {
-                        crash::note("Send by Mail");
-                        let (link, too_long) = mail_link(&to, &format!("Burin: {}", form.title_of_draft()), &body);
-                        if too_long {
-                            ui.ctx().copy_text(body.clone());
-                            form.said = Some(tr("The text is too long for a mail link, so it has been copied. Paste it into the message, then send it.").to_string());
-                        } else {
-                            form.said = Some(tr("The message is open in your mail program. Send it when you're happy with it.").to_string());
-                        }
-                        self.report.last_draft = Some(link.clone());
-                        ui.ctx().open_url(egui::OpenUrl::same_tab(link));
-                    }
-                }
-                if let Some(page) = self.report.issues_page.clone().filter(|_| by_mail.is_none()) {
-                    if ui.add_enabled(ready, egui::Button::new(tr("Open a Draft in the Browser"))).clicked() {
-                        crash::note("Open a Draft in the Browser");
-                        let (address, too_long) = draft_address(&page, &form.title_of_draft(), &body);
-                        if too_long {
-                            ui.ctx().copy_text(body.clone());
-                            form.said = Some(tr("The text is too long for the address, so it has been copied. Paste it into the draft.").to_string());
-                        } else {
-                            form.said = Some(tr("The draft is open in your browser. Submit it there when you're happy with it.").to_string());
-                        }
-                        self.report.last_draft = Some(address.clone());
-                        ui.ctx().open_url(egui::OpenUrl::new_tab(address));
-                    }
-                }
-                if ui.button(tr("Copy the Text")).clicked() {
-                    ui.ctx().copy_text(format!("{}\n\n{body}", form.title_of_draft()));
-                    form.said = Some(tr("Copied.").to_string());
-                }
-                let has_picture = form.picture.lock().is_ok_and(|p| p.is_some());
-                if ui.add_enabled(has_picture, egui::Button::new(tr("Save a Picture of the Window..."))).on_hover_text(tr("Pictures can show your work, so none goes in the draft. Add this one yourself if you want to.")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter("PNG", &["png"]).set_file_name("burin.png").save_file() {
-                        let image = form.picture.lock().ok().and_then(|p| p.clone());
-                        form.said = image.map(|image| match crate::write_png(&crate::ui::pieces::with_extension(path, "png"), &image) {
-                            Ok(()) => tr("Saved.").to_string(),
-                            Err(e) => e,
-                        });
-                    }
-                }
+                let ready = !form.title.trim().is_empty();
+                self.send_button(ui, &mut form, &body, ready);
+                self.mail_button(ui, &mut form, &body, ready);
+                self.browser_button(ui, &mut form, &body, ready);
+                copy_and_picture_buttons(ui, &mut form, &body);
             });
             if self.report.issues_page.is_none() && self.report.address.is_none() && self.report.relay.is_none() {
-                ui.label(RichText::new(tr("This copy of Burin doesn't know where to send drafts. Copy the text instead.")).size(12.0).color(theme::MUTED()));
+                ui.label(
+                    RichText::new(tr("This copy of Burin doesn't know where to send drafts. Copy the text instead."))
+                        .size(12.0)
+                        .color(theme::MUTED()),
+                );
             }
             if let Some(said) = &form.said {
                 ui.label(RichText::new(said).color(theme::ACCENT));
@@ -305,6 +205,166 @@ impl App {
         });
         if open {
             self.report.form = Some(form);
+        }
+    }
+
+    /// What is said under the draft about where it goes, and that nothing goes by itself.
+    fn sending_note(&self) -> &'static str {
+        let by_mail = self.report.address.clone();
+        let relay = self.report.relay.clone();
+        if relay.is_some() {
+            tr("Nothing leaves until you press Send. Then exactly the text shown above goes to Burin's author over the internet, and nothing else: your job and its file names are never in it.")
+        } else if by_mail.is_some() {
+            tr("Burin sends nothing by itself. The message opens in your mail program, addressed to Burin's author, and goes nowhere until you send it. Your job and its file names are never in it.")
+        } else {
+            tr("Burin sends nothing by itself. The draft opens in your browser and goes nowhere until you submit it. Your job and its file names are never in it.")
+        }
+    }
+
+    /// The button that sends the report through the relay, and the wait for its answer.
+    fn send_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
+        let on_its_way = form.sending.is_some();
+        if let Some(url) = self.report.relay.clone() {
+            let label = if form.sent { tr("Sent") } else { tr("Send") };
+            if ui
+                .add_enabled(
+                    ready && !on_its_way && !form.sent,
+                    egui::Button::new(RichText::new(label).strong().color(theme::ON_ACCENT)).fill(theme::ACCENT),
+                )
+                .clicked()
+            {
+                crash::note("Send");
+                let kind = if form.crash.is_some() { "Crash" } else { form.kind.tag() };
+                let message = relay_message(kind, form.title.trim(), body);
+                let answer = Arc::new(Mutex::new(None));
+                form.sending = Some(answer.clone());
+                form.said = None;
+                self.report.last_draft = Some(message.clone());
+                let ctx = ui.ctx().clone();
+                std::thread::spawn(move || {
+                    let result = post_report(&url, &message);
+                    if let Ok(mut a) = answer.lock() {
+                        *a = Some(result);
+                    }
+                    ctx.request_repaint();
+                });
+            }
+            if on_its_way {
+                ui.spinner();
+                ui.label(tr("Sending..."));
+            }
+        }
+    }
+
+    /// The button that opens the report as a message in the mail program.
+    fn mail_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
+        if let Some(to) = self.report.address.clone() {
+            let button = if self.report.relay.is_some() {
+                egui::Button::new(tr("Send by Mail"))
+            } else {
+                egui::Button::new(RichText::new(tr("Send by Mail")).strong().color(theme::ON_ACCENT)).fill(theme::ACCENT)
+            };
+            if ui.add_enabled(ready, button).clicked() {
+                crash::note("Send by Mail");
+                let (link, too_long) = mail_link(&to, &format!("Burin: {}", form.title_of_draft()), body);
+                if too_long {
+                    ui.ctx().copy_text(body.to_string());
+                    form.said = Some(
+                        tr("The text is too long for a mail link, so it has been copied. Paste it into the message, then send it.")
+                            .to_string(),
+                    );
+                } else {
+                    form.said = Some(tr("The message is open in your mail program. Send it when you're happy with it.").to_string());
+                }
+                self.report.last_draft = Some(link.clone());
+                ui.ctx().open_url(egui::OpenUrl::same_tab(link));
+            }
+        }
+    }
+
+    /// The button that opens the report as a draft on the project's page, when there is no address to mail.
+    fn browser_button(&mut self, ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str, ready: bool) {
+        if let Some(page) = self.report.issues_page.clone().filter(|_| self.report.address.is_none()) {
+            if ui.add_enabled(ready, egui::Button::new(tr("Open a Draft in the Browser"))).clicked() {
+                crash::note("Open a Draft in the Browser");
+                let (address, too_long) = draft_address(&page, &form.title_of_draft(), body);
+                if too_long {
+                    ui.ctx().copy_text(body.to_string());
+                    form.said =
+                        Some(tr("The text is too long for the address, so it has been copied. Paste it into the draft.").to_string());
+                } else {
+                    form.said = Some(tr("The draft is open in your browser. Submit it there when you're happy with it.").to_string());
+                }
+                self.report.last_draft = Some(address.clone());
+                ui.ctx().open_url(egui::OpenUrl::new_tab(address));
+            }
+        }
+    }
+}
+
+/// What the person fills in: the kind of message, its title and its text.
+fn feedback_fields(ui: &mut egui::Ui, form: &mut FeedbackForm) {
+    if form.crash.is_none() {
+        ui.horizontal(|ui| {
+            for kind in [Kind::Problem, Kind::Idea, Kind::Question] {
+                ui.radio_value(&mut form.kind, kind, kind.name());
+            }
+        });
+    }
+    ui.add_space(4.0);
+    ui.label(tr("In a few words"));
+    ui.add(egui::TextEdit::singleline(&mut form.title).desired_width(f32::INFINITY));
+    ui.add_space(4.0);
+    ui.label(tr("Tell us more"));
+    ui.add(egui::TextEdit::multiline(&mut form.text).desired_width(f32::INFINITY).desired_rows(5));
+    ui.add_space(4.0);
+    if form.crash.is_none() {
+        ui.checkbox(&mut form.with_details, tr("Add the technical details below"));
+    }
+}
+
+/// The text of the draft, to read before sending.
+fn draft_preview(ui: &mut egui::Ui, body: &str) {
+    egui::CollapsingHeader::new(tr("Exactly what would be in the draft")).id_salt("draft-text").show(ui, |ui| {
+        egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+            let mut shown = body;
+            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
+        });
+    });
+}
+
+/// How a report sent to the relay went.
+fn relay_answered(form: &mut FeedbackForm) {
+    if let Some(answer) = form.sending.as_ref().and_then(|s| s.lock().ok().and_then(|mut a| a.take())) {
+        form.sending = None;
+        match answer {
+            Ok(()) => {
+                form.sent = true;
+                form.said = Some(tr("Sent. Thank you!").to_string());
+            }
+            Err(why) => form.said = Some(why),
+        }
+    }
+}
+
+/// The buttons that copy the text and save a picture of the window.
+fn copy_and_picture_buttons(ui: &mut egui::Ui, form: &mut FeedbackForm, body: &str) {
+    if ui.button(tr("Copy the Text")).clicked() {
+        ui.ctx().copy_text(format!("{}\n\n{body}", form.title_of_draft()));
+        form.said = Some(tr("Copied.").to_string());
+    }
+    let has_picture = form.picture.lock().is_ok_and(|p| p.is_some());
+    if ui
+        .add_enabled(has_picture, egui::Button::new(tr("Save a Picture of the Window...")))
+        .on_hover_text(tr("Pictures can show your work, so none goes in the draft. Add this one yourself if you want to."))
+        .clicked()
+    {
+        if let Some(path) = crate::platform::FileDialog::new().add_filter("PNG", &["png"]).set_file_name("burin.png").save_file() {
+            let image = form.picture.lock().ok().and_then(|p| p.clone());
+            form.said = image.map(|image| match crate::write_png(&crate::ui::pieces::with_extension(path, "png"), &image) {
+                Ok(()) => tr("Saved.").to_string(),
+                Err(e) => e,
+            });
         }
     }
 }
