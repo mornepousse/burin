@@ -116,44 +116,9 @@ impl App {
         let versions = self.path.as_deref().map(list).unwrap_or_default();
         let now = crate::platform::seconds_now();
         dialog::tool_window(ctx, tr("Project Backups"), "backups", &mut open).resizable(true).default_width(520.0).show(ctx, |ui| {
-            let mut s = self.backup_settings;
-            ui.checkbox(&mut s.on, tr("Keep the earlier version each time a project is saved"));
-            ui.horizontal(|ui| {
-                ui.label(tr("At most, for each project (MB)"));
-                let mut most = s.most_mb as usize;
-                if crate::ui::count_box(ui, &mut most, 60.0) {
-                    s.most_mb = most.clamp(10, 10000) as u64;
-                }
-            });
-            if s != self.backup_settings {
-                self.backup_settings = s;
-                save_settings(s);
-            }
-            ui.label(RichText::new(tr("They go in a folder beside the project. Every version from the last hour is kept, then one an hour for a day, one a day for a month, and one a week after that.")).size(12.0).color(crate::ui::theme::MUTED()));
+            self.backup_settings_fields(ui);
             ui.separator();
-            match &self.path {
-                None => {
-                    ui.label(tr("Save the project first: its backups are kept beside its file."));
-                }
-                Some(_) if versions.is_empty() => {
-                    ui.label(tr("No backups yet: the first is kept the next time this project is saved."));
-                }
-                Some(_) => {
-                    egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
-                        egui::Grid::new("backup-list").num_columns(4).spacing([14.0, 6.0]).show(ui, |ui| {
-                            for v in &versions {
-                                ui.label(how_long_ago(now.saturating_sub(v.time)));
-                                ui.label(RichText::new(format!("{} UTC", &crate::ui::crash::stamp(v.time)[..16])).color(crate::ui::theme::MUTED()));
-                                ui.label(tf!("{:.1} MB", v.size as f64 / 1_048_576.0));
-                                if ui.button(tr("Open This Version")).clicked() {
-                                    chosen = Some(v.clone());
-                                }
-                                ui.end_row();
-                            }
-                        });
-                    });
-                }
-            }
+            self.backup_list(ui, &versions, now, &mut chosen);
             if let Some(project) = &self.path {
                 let folder = folder_for(project);
                 if folder.is_dir() && ui.button(tr("Show the Folder")).clicked() {
@@ -172,6 +137,53 @@ impl App {
                 self.message = Some(why);
             } else {
                 self.backups_open = false;
+            }
+        }
+    }
+
+    /// Whether earlier versions are kept, and how much room they may take.
+    fn backup_settings_fields(&mut self, ui: &mut egui::Ui) {
+        let mut s = self.backup_settings;
+        ui.checkbox(&mut s.on, tr("Keep the earlier version each time a project is saved"));
+        ui.horizontal(|ui| {
+            ui.label(tr("At most, for each project (MB)"));
+            let mut most = s.most_mb as usize;
+            if crate::ui::count_box(ui, &mut most, 60.0) {
+                s.most_mb = most.clamp(10, 10000) as u64;
+            }
+        });
+        if s != self.backup_settings {
+            self.backup_settings = s;
+            save_settings(s);
+        }
+        ui.label(RichText::new(tr("They go in a folder beside the project. Every version from the last hour is kept, then one an hour for a day, one a day for a month, and one a week after that.")).size(12.0).color(crate::ui::theme::MUTED()));
+    }
+
+    /// The project's earlier versions, newest first, each with its button to open it.
+    fn backup_list(&self, ui: &mut egui::Ui, versions: &[Version], now: u64, chosen: &mut Option<Version>) {
+        match &self.path {
+            None => {
+                ui.label(tr("Save the project first: its backups are kept beside its file."));
+            }
+            Some(_) if versions.is_empty() => {
+                ui.label(tr("No backups yet: the first is kept the next time this project is saved."));
+            }
+            Some(_) => {
+                egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                    egui::Grid::new("backup-list").num_columns(4).spacing([14.0, 6.0]).show(ui, |ui| {
+                        for v in versions {
+                            ui.label(how_long_ago(now.saturating_sub(v.time)));
+                            ui.label(
+                                RichText::new(format!("{} UTC", &crate::ui::crash::stamp(v.time)[..16])).color(crate::ui::theme::MUTED()),
+                            );
+                            ui.label(tf!("{:.1} MB", v.size as f64 / 1_048_576.0));
+                            if ui.button(tr("Open This Version")).clicked() {
+                                *chosen = Some(v.clone());
+                            }
+                            ui.end_row();
+                        }
+                    });
+                });
             }
         }
     }

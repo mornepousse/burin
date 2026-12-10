@@ -20,57 +20,67 @@ pub(in crate::ui::toolpaths) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str
             bold(ui, crate::i18n::tr("Machining Allowance"));
             allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Model, unit);
         });
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, crate::i18n::tr("Roughing Strategy"));
-            ui.horizontal(|ui| {
-                ui.radio_value(&mut op.z_level, true, crate::i18n::tr("Z Level"));
-                ui.radio_value(&mut op.z_level, false, crate::i18n::tr("3D Raster"));
-            });
-            if op.z_level {
-                let tooltip = crate::i18n::tr(
-                    "Each separate area is roughed down to the bottom before the next, \
-                    rather than every area at one level before the next level: far fewer moves across the model when \
-                    its areas are apart.",
-                );
-                ui.checkbox(&mut op.depth_first, crate::i18n::tr("Depth first")).on_hover_text(tooltip);
-            }
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr("Raster"));
-                ui.radio_value(&mut op.raster_along_x, true, crate::i18n::tr("Along X"));
-                ui.radio_value(&mut op.raster_along_x, false, crate::i18n::tr("Along Y"));
-            });
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr("Profile ..."));
-                profile_combo(ui, &mut op.profile_pass, "rough_profile");
-            });
-        });
+        roughing_card(ui, op);
     } else {
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, crate::i18n::tr("Area Machine Strategy"));
-            ui.horizontal(|ui| {
-                ui.radio_value(&mut op.raster, false, crate::i18n::tr("Offset"));
-                ui.radio_value(&mut op.raster, true, crate::i18n::tr("Raster"));
-            });
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr("Cut Direction"));
-                ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
-                ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
-            });
-            ui.add_enabled_ui(op.raster, |ui| {
-                labelled(
-                    ui,
-                    crate::i18n::tr("Raster"),
-                    theme::LABEL_RASTER_ROWS,
-                    &mut op.raster_angle,
-                    theme::FIELD_FORM_WIDE,
-                    crate::i18n::tr("degrees"),
-                );
-            });
-            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_RASTER_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDE, unit);
-        });
+        finishing_card(ui, op, unit);
     }
+}
+
+/// How the model is roughed: level by level or in rows, and its profile pass.
+fn roughing_card(ui: &mut Ui, op: &mut Op) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        bold(ui, crate::i18n::tr("Roughing Strategy"));
+        ui.horizontal(|ui| {
+            ui.radio_value(&mut op.z_level, true, crate::i18n::tr("Z Level"));
+            ui.radio_value(&mut op.z_level, false, crate::i18n::tr("3D Raster"));
+        });
+        if op.z_level {
+            let tooltip = crate::i18n::tr(
+                "Each separate area is roughed down to the bottom before the next, \
+                rather than every area at one level before the next level: far fewer moves across the model when \
+                its areas are apart.",
+            );
+            ui.checkbox(&mut op.depth_first, crate::i18n::tr("Depth first")).on_hover_text(tooltip);
+        }
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Raster"));
+            ui.radio_value(&mut op.raster_along_x, true, crate::i18n::tr("Along X"));
+            ui.radio_value(&mut op.raster_along_x, false, crate::i18n::tr("Along Y"));
+        });
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Profile ..."));
+            profile_combo(ui, &mut op.profile_pass, "rough_profile");
+        });
+    });
+}
+
+/// How the model is finished: offsets or rows, the cut direction and the stepover.
+fn finishing_card(ui: &mut Ui, op: &mut Op, unit: &str) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.0;
+        bold(ui, crate::i18n::tr("Area Machine Strategy"));
+        ui.horizontal(|ui| {
+            ui.radio_value(&mut op.raster, false, crate::i18n::tr("Offset"));
+            ui.radio_value(&mut op.raster, true, crate::i18n::tr("Raster"));
+        });
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Cut Direction"));
+            ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
+            ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
+        });
+        ui.add_enabled_ui(op.raster, |ui| {
+            labelled(
+                ui,
+                crate::i18n::tr("Raster"),
+                theme::LABEL_RASTER_ROWS,
+                &mut op.raster_angle,
+                theme::FIELD_FORM_WIDE,
+                crate::i18n::tr("degrees"),
+            );
+        });
+        labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_RASTER_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDE, unit);
+    });
 }
 
 fn profile_combo(ui: &mut Ui, value: &mut ProfilePass, salt: &str) {
