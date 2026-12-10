@@ -113,6 +113,10 @@ pub(super) struct Doc {
     /// What each piece is called, by the mark on its shapes.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub piece_names: std::collections::BTreeMap<u64, String>,
+    /// The size chosen for an import, by its number, when it isn't the first one taken: here so
+    /// that undo brings it back. Not saved: it lasts as long as the window about the import.
+    #[serde(skip)]
+    pub import_sizes: std::collections::BTreeMap<u64, usize>,
 }
 
 impl Doc {
@@ -184,6 +188,7 @@ impl Default for Doc {
             job: Job::default(),
             vectors: Vec::new(),
             piece_names: Default::default(),
+            import_sizes: Default::default(),
             notes: String::new(),
             variables: Vec::new(),
             layers: vec![Layer::named(crate::i18n::tr("Layer 1"))],

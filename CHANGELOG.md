@@ -8,9 +8,9 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 **Drawings from other programs.**
 - A DXF comes in at its real size: the unit its file gives (inches, centimetres, metres...) is read
-  and converted. When a DXF or an SVG doesn't say its size, or is in another
-  unit than the job, a window says how it was taken and
-  lets it be counted another way.
+  and converted. When the size is in doubt, as in a drill file that doesn't say how its numbers are
+  written, a window says how it was taken and lets it be counted another way; File > About the
+  import opens it again.
 - SVG: the 72 dots an inch of Adobe Illustrator and the 90 of older Inkscape are recognised, and
   copies, frames within the drawing, style sheets, sizes in mm or %, and packed files (.svgz) are read.
 - DXF: binary files, the old polylines of every program, mirrored blocks and ellipses come in

@@ -214,6 +214,7 @@ const SCREENS: &[Screen] = &[
     // Files, preferences, help and the other dialogs.
     ("unsaved", dialogs::unsaved),
     ("import", dialogs::import),
+    ("importdrill", dialogs::importdrill),
     ("preferences", dialogs::preferences),
     ("backups", dialogs::backups),
     ("feedback", dialogs::feedback),

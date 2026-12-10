@@ -210,3 +210,14 @@ fn old_line_ends_and_stray_lines_do_not_lose_the_drawing() {
     bytes.iter_mut().filter(|b| **b == b'~').for_each(|b| *b = 0xE9);
     assert_eq!(read(&bytes, true).unwrap().shapes[0].layer, "é");
 }
+
+#[test]
+fn how_much_the_size_is_doubted_goes_by_what_the_file_says() {
+    use crate::import::Weight;
+    let weight = |header: &str| read(whole(header, "", "", &line("0", 10.0)).as_bytes(), true).unwrap().size_doubt.map(|d| d.weight);
+    assert_eq!(weight(""), Some(Weight::IfOdd));
+    assert_eq!(weight("9\n$INSUNITS\n70\n4\n9\n$MEASUREMENT\n70\n1\n"), None);
+    assert_eq!(weight("9\n$INSUNITS\n70\n1\n"), Some(Weight::Real));
+    // Millimetres, but a drawing in inches.
+    assert_eq!(weight("9\n$MEASUREMENT\n70\n0\n9\n$INSUNITS\n70\n4\n"), Some(Weight::Real));
+}

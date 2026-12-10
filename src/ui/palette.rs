@@ -38,6 +38,7 @@ enum Command {
     Preview,
     SaveToolpaths,
     RecalculateAll,
+    AboutImport,
 }
 
 /// The command search (Ctrl+K).
@@ -61,6 +62,7 @@ fn commands() -> Vec<(Command, String)> {
     out.push((Command::Preview, tr("Preview toolpaths").to_string()));
     out.push((Command::SaveToolpaths, tr("Save toolpaths").to_string()));
     out.push((Command::RecalculateAll, tr("Recalculate all toolpaths").to_string()));
+    out.push((Command::AboutImport, tr("About the import").to_string()));
     out
 }
 
@@ -99,6 +101,8 @@ impl App {
                 self.right_open = true;
             }
             Command::RecalculateAll => self.recalculate_all(),
+            Command::AboutImport if self.import_notice.any() => self.import_notice.show(),
+            Command::AboutImport => self.status = tr("There is nothing to say of the last import.").into(),
         }
     }
 

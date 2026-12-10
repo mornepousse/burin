@@ -1,7 +1,7 @@
 //! The window that says what an import left out, and lets a drawing's size be chosen when its file
 //! doesn't say it.
 
-use crate::geom::{self, P};
+use crate::geom::P;
 use crate::i18n::tr;
 use crate::import::SizeDoubt;
 use crate::ui::app::App;
@@ -12,41 +12,81 @@ use egui::{vec2, Align2, RichText, Ui};
 #[derive(Default)]
 pub(crate) struct ImportNotice {
     files: Vec<FileNotice>,
+    /// The window is open.
+    shown: bool,
+    /// How many files have been imported, each having its number.
+    count: u64,
 }
 
 /// What there is to say of one file.
-struct FileNotice {
-    name: String,
-    said: Vec<String>,
-    doubt: Option<SizeDoubt>,
+#[derive(Default)]
+pub(in crate::ui) struct FileNotice {
+    pub(super) name: String,
+    pub(super) said: Vec<String>,
+    pub(super) doubt: Option<SizeDoubt>,
     /// Its shapes and its pictures (by their file), which grow or shrink when its size is chosen.
-    shapes: Vec<u64>,
-    pictures: Vec<String>,
+    pub(super) shapes: Vec<u64>,
+    pub(super) pictures: Vec<String>,
+    /// A drill file's text: counted another way, it is read again.
+    pub(super) drill: Option<String>,
+    /// The number of its import, the size taken then, and the lowest corner it had.
+    pub(super) number: u64,
+    pub(super) first: usize,
+    pub(super) corner: Option<P>,
+}
+
+impl FileNotice {
+    /// Nothing to say yet of the file at `path`.
+    pub(in crate::ui) fn of(path: &std::path::Path) -> FileNotice {
+        let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().to_string());
+        FileNotice { name, ..Default::default() }
+    }
 }
 
 impl ImportNotice {
     pub(crate) fn clear(&mut self) {
         self.files.clear();
+        self.shown = false;
     }
 
-    /// Another file imported: kept when there is something to say of it.
-    pub(in crate::ui) fn add(
-        &mut self,
-        name: String,
-        said: Vec<String>,
-        doubt: Option<SizeDoubt>,
-        shapes: Vec<u64>,
-        pictures: Vec<String>,
-    ) {
-        if !said.is_empty() || doubt.is_some() {
-            self.files.push(FileNotice { name, said, doubt, shapes, pictures });
+    /// Another file imported: kept when there is something to say of it, and said at once if `show`.
+    pub(in crate::ui) fn add(&mut self, mut file: FileNotice, show: bool) {
+        self.count += 1;
+        if !file.said.is_empty() || file.doubt.is_some() {
+            file.number = self.count;
+            file.first = file.doubt.as_ref().map_or(0, SizeDoubt::taken);
+            self.files.push(file);
+            self.shown |= show;
+        }
+    }
+
+    /// Whether there is something to show.
+    pub(in crate::ui) fn any(&self) -> bool {
+        !self.files.is_empty()
+    }
+
+    /// Opens the window.
+    pub(in crate::ui) fn show(&mut self) {
+        self.shown = true;
+    }
+
+    pub(super) fn file_mut(&mut self, k: usize) -> Option<&mut FileNotice> {
+        self.files.get_mut(k)
+    }
+
+    /// The sizes in force after undoing or redoing: those chosen, or the first ones.
+    pub(super) fn follow(&mut self, chosen: &std::collections::BTreeMap<u64, usize>) {
+        for file in &mut self.files {
+            if let Some(doubt) = &mut file.doubt {
+                doubt.take(chosen.get(&file.number).copied().unwrap_or(file.first));
+            }
         }
     }
 }
 
 impl App {
     pub(crate) fn import_notice_window(&mut self, ctx: &egui::Context) {
-        if self.import_notice.files.is_empty() {
+        if !self.import_notice.shown || !self.import_notice.any() {
             return;
         }
         let (mut open, mut done, mut chosen) = (true, false, None);
@@ -74,7 +114,7 @@ impl App {
             self.choose_import_size(k, choice);
         }
         if done || !open {
-            self.import_notice.clear();
+            self.import_notice.shown = false;
         }
     }
 
@@ -88,10 +128,10 @@ impl App {
         let mut chosen = None;
         ui.add_space(4.0);
         ui.label(&doubt.said);
-        if let Some([w, h]) = self.imported_size(file) {
-            let trim = crate::cam::toolpath::trim;
-            ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(w), trim(h), self.doc.job.unit())).strong());
-        }
+        // Gone from the drawing, there is nothing to choose.
+        let (lo, hi) = self.imported_box(file)?;
+        let trim = crate::cam::toolpath::trim;
+        ui.label(RichText::new(tf!("It is now {} × {} {}.", trim(hi[0] - lo[0]), trim(hi[1] - lo[1]), self.doc.job.unit())).strong());
         note(ui, tr("If that isn't right, choose how its numbers are counted:"));
         for (k, (name, now)) in doubt.choices().enumerate() {
             if ui.radio(now, name).clicked() && !now {
@@ -99,35 +139,5 @@ impl App {
             }
         }
         chosen
-    }
-
-    /// How wide and high a file's shapes are.
-    fn imported_size(&self, file: &FileNotice) -> Option<P> {
-        let ids: std::collections::HashSet<u64> = file.shapes.iter().copied().collect();
-        let own = self.doc.vectors.iter().filter(|v| ids.contains(&v.id));
-        let (lo, hi) = geom::bbox(own.flat_map(|v| v.paths.iter()))?;
-        Some([hi[0] - lo[0], hi[1] - lo[1]])
-    }
-
-    /// Counts the numbers of an imported file another way: its shapes and pictures grow or shrink
-    /// about the job's corner, as if they had been read that way.
-    pub(crate) fn choose_import_size(&mut self, file: usize, choice: usize) {
-        let Some(file) = self.import_notice.files.get_mut(file) else { return };
-        let Some(doubt) = &mut file.doubt else { return };
-        let k = doubt.take(choice);
-        let (shapes, pictures) = (file.shapes.clone(), file.pictures.clone());
-        self.checkpoint();
-        let larger = |p: P| [p[0] * k, p[1] * k];
-        for v in self.doc.vectors.iter_mut().filter(|v| shapes.contains(&v.id)) {
-            for p in v.paths.iter_mut().flat_map(|path| path.pts.iter_mut()) {
-                *p = larger(*p);
-            }
-            v.prim = crate::ui::app::Prim::Free;
-        }
-        for b in self.doc.bitmaps.iter_mut().filter(|b| pictures.contains(&b.file)) {
-            b.at = larger(b.at);
-            b.width *= k;
-        }
-        self.dirty = true;
     }
 }

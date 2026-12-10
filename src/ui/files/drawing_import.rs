@@ -1,9 +1,14 @@
 //! Bringing the shapes of a drawing file into the job.
 
 use crate::geom::{self, Path};
-use crate::import::{dxfin, pcbin, pdfin, svg, LeftOut, LeftOuts, SizeDoubt};
+use crate::import::{dxfin, pcbin, pdfin, svg, LeftOut, LeftOuts, SizeDoubt, Weight};
+use crate::ui::files::import_notice::FileNotice;
 use crate::ui::files::importing::ending;
 use crate::ui::*;
+
+/// A drawing under this part of the sheet's length is likely in another unit: a millimetre is a
+/// 25th of an inch.
+const SMALL_PART: f64 = 0.05;
 
 /// What a drawing file gave: its shapes, and what there is to say about how they came in.
 #[derive(Default)]
@@ -19,6 +24,8 @@ struct DrawingRead {
     said: Vec<String>,
     /// When the file doesn't say its real size, or says one in another unit.
     size_doubt: Option<SizeDoubt>,
+    /// A drill file's text, read again when its numbers are counted another way.
+    drill: Option<String>,
 }
 
 impl App {
@@ -26,7 +33,8 @@ impl App {
     /// file to the job, selected.
     pub(crate) fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
-        let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt } = read_drawing(path, &bytes, self.doc.job.units)?;
+        let DrawingRead { objects, layers, pictures, mut left_out, mut said, size_doubt, drill } =
+            read_drawing(path, &bytes, self.doc.job.units)?;
         let (objects, layers, impossible) = sane_objects(objects, layers);
         if objects.is_empty() && pictures.is_empty() {
             said.insert(0, tf!("{} has no lines, curves or shapes this program can read.", path.display()));
@@ -43,7 +51,9 @@ impl App {
         self.view3d = false;
         said.extend(left_out.sentence());
         let pictures = self.doc.bitmaps[first_picture..].iter().map(|b| b.file.clone()).collect();
-        self.say_imported(path, said, size_doubt, pictures);
+        let shapes = self.selected.clone();
+        let notice = FileNotice { said, doubt: size_doubt, shapes, pictures, drill, ..FileNotice::of(path) };
+        self.say_imported(notice);
         Ok(())
     }
 
@@ -68,26 +78,49 @@ impl App {
         }
     }
 
-    /// The status line after an import: what came in and what was left out. When there is
-    /// something to say or to choose, a window shows it too.
-    fn say_imported(&mut self, path: &std::path::Path, said: Vec<String>, doubt: Option<SizeDoubt>, pictures: Vec<String>) {
-        let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().to_string());
+    /// The status line after an import: what came in, how big, and what was left out. When
+    /// something was left out or the size is to be looked at, a window shows it too.
+    fn say_imported(&mut self, mut notice: FileNotice) {
+        let name = &notice.name;
         let mut note = tf!("Imported {name}.");
-        for sentence in said.iter().chain(doubt.as_ref().map(|d| &d.said)) {
+        for sentence in notice.said.iter().chain(notice.doubt.as_ref().map(|d| &d.said)) {
             note += " ";
             note += sentence;
         }
-        let (w, h) = (self.doc.job.width, self.doc.job.height);
         let picked = self.chosen_vectors();
-        if geom::bbox(picked.flat_map(|v| v.paths.iter()))
-            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + geom::NEAR || hi[1] > h + geom::NEAR)
-        {
-            note += crate::i18n::tr(" Part of it lies outside the job.");
+        let found = geom::bbox(picked.flat_map(|v| v.paths.iter()));
+        let sheet = [self.doc.job.width, self.doc.job.height];
+        let mut odd = false;
+        if let Some((lo, hi)) = found {
+            notice.corner = Some(lo);
+            let size = [hi[0] - lo[0], hi[1] - lo[1]];
+            odd = is_odd(size, sheet);
+            if notice.doubt.is_some() {
+                let trim = crate::cam::toolpath::trim;
+                note += " ";
+                note += &tf!("It is {} × {} {}.", trim(size[0]), trim(size[1]), self.doc.job.unit());
+            }
+            if lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > sheet[0] + geom::NEAR || hi[1] > sheet[1] + geom::NEAR {
+                note += crate::i18n::tr(" Part of it lies outside the job.");
+            }
         }
         self.status = note;
-        let shapes = self.selected.clone();
-        self.import_notice.add(name, said, doubt, shapes, pictures);
+        let doubtful = notice.doubt.as_ref().is_some_and(|d| match d.weight {
+            Weight::Slight => false,
+            Weight::IfOdd => odd,
+            Weight::Real => true,
+        });
+        let show = doubtful || !notice.said.is_empty();
+        self.import_notice.add(notice, show);
     }
+}
+
+/// Whether a drawing is far from the size of the sheet: larger than it whichever way it is
+/// turned, or a small part of it.
+fn is_odd(size: [f64; 2], sheet: [f64; 2]) -> bool {
+    let (long, short) = (size[0].max(size[1]), size[0].min(size[1]));
+    let (sheet_long, sheet_short) = (sheet[0].max(sheet[1]), sheet[0].min(sheet[1]));
+    long > sheet_long + geom::NEAR || short > sheet_short + geom::NEAR || long < sheet_long * SMALL_PART
 }
 
 /// Reads the file by its kind: a circuit board, a printed page, an SVG, or else a DXF.
@@ -97,7 +130,10 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
     let name = path.to_string_lossy();
     let as_board = || pcbin::text_of(bytes);
     if pcbin::is_board_file(&name) || pcbin::is_drill_text(&as_board()) {
-        return Ok(read_board(pcbin::read(&name, &as_board(), per_inch / 25.4)));
+        let text = as_board();
+        let board = pcbin::read(&name, &text, per_inch / 25.4);
+        let drill = board.size_doubt.is_some().then_some(text);
+        return Ok(DrawingRead { drill, ..read_board(board) });
     }
     match ending(path).as_str() {
         "pdf" | "ai" | "eps" => {
@@ -127,7 +163,7 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
 /// with different tools and stay lined up with each other.
 fn read_board(board: pcbin::Board) -> DrawingRead {
     let (layers, objects) = board.objects.into_iter().unzip();
-    DrawingRead { objects, layers, said: board.notes, ..Default::default() }
+    DrawingRead { objects, layers, said: board.notes, size_doubt: board.size_doubt, ..Default::default() }
 }
 
 /// A DXF's layers come in as layers of their own (one of the same name is used); a drawing on one

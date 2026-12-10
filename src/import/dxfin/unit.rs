@@ -2,7 +2,7 @@
 
 use crate::formula::MM_PER_INCH;
 use crate::i18n::tr;
-use crate::import::SizeDoubt;
+use crate::import::{SizeDoubt, Weight};
 
 /// A unit a drawing may be in.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -46,6 +46,11 @@ impl Unit {
         }
     }
 
+    /// Whether it is one of the metric ones.
+    fn is_metric(self) -> bool {
+        matches!(self, Unit::Millimetre | Unit::Centimetre | Unit::Decimetre | Unit::Metre)
+    }
+
     /// How many of the job's unit one of these is.
     pub(super) fn in_job(self, metric: bool) -> f64 {
         if metric {
@@ -69,18 +74,22 @@ impl Unit {
     }
 }
 
-/// What to say of a drawing's size: nothing when the file's unit is the job's.
-pub(super) fn doubt(unit: Option<Unit>, metric: bool) -> Option<SizeDoubt> {
+/// What to say of a drawing's size: nothing when the file's unit is the job's. `measured` is
+/// what its `$MEASUREMENT` says, metric or not, which may go against its unit.
+pub(super) fn doubt(unit: Option<Unit>, measured: Option<bool>, metric: bool) -> Option<SizeDoubt> {
     let of_job = if metric { Unit::Millimetre } else { Unit::Inch };
-    let said = match unit {
+    let taken = unit.unwrap_or(of_job);
+    let against = unit.is_some() && measured.is_some_and(|m| m != taken.is_metric());
+    let (said, weight) = match unit {
+        Some(u) if against => (tf!("The file says two things of its unit: its numbers were taken as {}.", u.name()), Weight::Real),
         Some(u) if u == of_job => return None,
-        Some(u) => tf!("The file says its numbers are in {}: they were converted to the job's unit.", u.name()),
-        None => tf!("The file doesn't say what unit its numbers are in: they were taken as {}.", of_job.name()),
+        Some(u) => (tf!("The file says its numbers are in {}: they were converted to the job's unit.", u.name()), Weight::Real),
+        None => (tf!("The file doesn't say what unit its numbers are in: they were taken as {}.", of_job.name()), Weight::IfOdd),
     };
     let mut choices = vec![Unit::Millimetre, Unit::Centimetre, Unit::Metre, Unit::Inch, Unit::Foot];
-    let taken = unit.unwrap_or(of_job);
     if !choices.contains(&taken) {
         choices.push(taken);
     }
-    Some(SizeDoubt::new(said, choices.into_iter().map(|u| (u.name().to_string(), u.in_job(metric))).collect(), taken.in_job(metric)))
+    let choices = choices.into_iter().map(|u| (u.name().to_string(), u.in_job(metric))).collect();
+    Some(SizeDoubt::new(said, weight, choices, taken.in_job(metric)))
 }

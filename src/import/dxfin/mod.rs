@@ -47,7 +47,7 @@ pub fn read(bytes: &[u8], metric: bool) -> Result<Drawing, String> {
     let mut placer = Placer::new(&sections, crate::geom::arc_sag(metric));
     placer.place_all(scale);
     let (shapes, left_out) = placer.finish();
-    Ok(Drawing { shapes, left_out, size_doubt: unit::doubt(unit, metric) })
+    Ok(Drawing { shapes, left_out, size_doubt: unit::doubt(unit, sections.metric, metric) })
 }
 
 #[cfg(test)]

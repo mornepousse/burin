@@ -134,6 +134,9 @@ impl App {
                 }
             });
         });
+        if entry(ui, "About the import", self.import_notice.any(), None) {
+            self.import_notice.show();
+        }
         if entry(ui, "Open Settings Folder...", true, None) {
             self.open_settings_folder();
         }

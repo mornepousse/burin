@@ -230,3 +230,27 @@ fn a_drill_file_in_the_code_of_punched_tapes_is_read() {
     // A plain file is left as it is.
     assert_eq!(text_of(b"M48\nMETRIC\n"), "M48\nMETRIC\n");
 }
+
+#[test]
+fn a_drill_file_with_no_number_format_says_so() {
+    let file = |header: &str, at: &str| format!("M48\n{header}\nT1C1.0\n%\nT1\n{at}\nM30\n");
+    let doubt = |header: &str, at: &str| read("plate.drl", &file(header, at), 1.0).size_doubt;
+    assert!(doubt("METRIC,TZ", "X1000Y2000").is_some_and(|d| d.said.contains("3 digits")));
+    assert!(doubt("INCH", "X1000Y2000").is_some_and(|d| d.said.contains("4 digits")));
+    for said in ["METRIC,LZ,000.000", ";FILE_FORMAT=3:3\nMETRIC", "; FORMAT={3:3/ absolute / metric / suppress leading zeros}\nMETRIC"] {
+        assert_eq!(doubt(said, "X1000Y2000"), None, "{said}");
+    }
+    assert_eq!(doubt("METRIC", "X1.0Y2.0"), None, "with points there is nothing to guess");
+    // Read with another: ten times off, the holes as big, whichever zeros are left out.
+    for zeros in ["METRIC,TZ", "METRIC,LZ"] {
+        let box_of = |choice| {
+            let b = read_drill_again("plate.drl", &file(zeros, "X010000Y020000"), 1.0, choice);
+            assert_eq!(b.size_doubt.unwrap().taken(), choice);
+            crate::geom::bbox(&b.objects[0].1).unwrap()
+        };
+        for (choice, middle) in [(0, 10.0), (1, 100.0), (2, 1.0)] {
+            let (lo, hi) = box_of(choice);
+            assert!(((lo[0] + hi[0]) / 2.0 - middle).abs() < 0.01 && (hi[0] - lo[0] - 1.0).abs() < 0.02, "{zeros} {lo:?} {hi:?}");
+        }
+    }
+}

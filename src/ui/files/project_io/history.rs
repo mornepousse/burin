@@ -47,6 +47,7 @@ impl App {
         self.pictures.trace_preview = Arc::new(Vec::new());
         let ids: Vec<u64> = self.doc.vectors.iter().map(|v| v.id).collect();
         self.selected.retain(|s| ids.contains(s));
+        self.import_notice.follow(&self.doc.import_sizes);
         self.model_dirty = true;
         self.selected_tp = self.selected_tp.filter(|i| *i < self.doc.toolpaths.len());
         self.selected_comp = self.selected_comp.filter(|i| *i < self.doc.components.len());

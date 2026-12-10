@@ -3,9 +3,14 @@
 use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
 use crate::geom::{Path, P};
+use crate::import::{SizeDoubt, Weight};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
 
+/// How numbers may be written, when the file doesn't say: digits before the point and after it,
+/// the usual one first.
+const METRIC_FORMATS: [(usize, usize); 3] = [(3, 3), (4, 2), (2, 4)];
+const INCH_FORMATS: [(usize, usize); 3] = [(2, 4), (3, 3), (1, 5)];
 /// The most holes one line repeats.
 const MOST_REPEATS: usize = 10_000;
 /// The most holes of a file.
@@ -17,6 +22,9 @@ struct Drill {
     per_mm: f64,
     metric: bool,
     format: Option<(usize, usize)>,
+    /// Which of the formats is taken when the file says none, and whether one had to be.
+    choice: usize,
+    guessed: bool,
     /// Excellon's LZ means the leading zeros are written, so the trailing ones may be left out.
     lead_omitted: bool,
     tools: HashMap<u32, f64>,
@@ -39,11 +47,13 @@ struct Drill {
 }
 
 impl Drill {
-    fn new(per_mm: f64) -> Drill {
+    fn new(per_mm: f64, choice: usize) -> Drill {
         Drill {
             per_mm,
             metric: false,
             format: None,
+            choice,
+            guessed: false,
             lead_omitted: true,
             tools: HashMap::new(),
             tool: 0u32,
@@ -85,8 +95,10 @@ impl Drill {
 
     /// A comment may say how the numbers are written.
     fn comment(&mut self, comment: &str) {
-        if let Some(f) = comment.trim().strip_prefix("FILE_FORMAT=") {
-            let mut it = f.split(':').filter_map(|v| v.trim().parse::<usize>().ok());
+        // Altium writes FILE_FORMAT=2:4, KiCad FORMAT={3:3/ absolute / metric / ...}.
+        let comment = comment.trim();
+        if let Some(f) = comment.strip_prefix("FILE_FORMAT=").or_else(|| comment.strip_prefix("FORMAT={")) {
+            let mut it = f.split('/').next().unwrap_or("").split(':').filter_map(|v| v.trim().parse::<usize>().ok());
             if let (Some(a), Some(b)) = (it.next(), it.next()) {
                 self.format = Some((a, b));
             }
@@ -213,9 +225,18 @@ impl Drill {
         ['X', 'Y'].map(|axis| self.number(s, axis).unwrap_or(0.0))
     }
 
+    /// How the numbers may be written when the file doesn't say.
+    fn formats(&self) -> [(usize, usize); 3] {
+        if self.metric {
+            METRIC_FORMATS
+        } else {
+            INCH_FORMATS
+        }
+    }
+
     /// The number after a letter, in the job's unit.
     fn number(&self, s: &str, letter: char) -> Option<f64> {
-        let (digits, decimals) = self.format.unwrap_or(if self.metric { (3, 3) } else { (2, 4) });
+        let (digits, decimals) = self.format.unwrap_or(self.formats()[self.choice]);
         let i = s.find(letter)?;
         let v: String = s[i + 1..].chars().take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.')).collect();
         Some(coordinate(&v, digits, decimals, self.lead_omitted)? * self.to_mm() * self.per_mm)
@@ -241,6 +262,7 @@ impl Drill {
             None => (upper, None),
         };
         let Some(p) = self.point(first, self.at) else { return };
+        self.guessed |= self.format.is_none() && !upper.contains('.');
         if let Some(end) = second {
             let q = self.point(end, p).unwrap_or(p);
             self.slots.push((self.tool, vec![p, q]));
@@ -269,14 +291,24 @@ impl Drill {
         }
     }
 
+    /// What to say of the holes' places when the file doesn't say how its numbers are written.
+    fn doubt(&self) -> Option<SizeDoubt> {
+        let formats = self.formats();
+        let (before, after) = formats[self.choice];
+        let said = tf!("The file doesn't say where the point goes in its numbers: they were taken with {} digits after it.", after);
+        let choices = formats.map(|(b, a)| (tf!("{} digits before the point, {} after", b, a), 10f64.powi(b as i32)));
+        self.guessed.then(|| SizeDoubt::new(said, Weight::Real, choices.to_vec(), 10f64.powi(before as i32)))
+    }
+
     /// What was read, as circles and slots on a layer per drill size named after `stem`.
     fn finish(self, stem: &str, tol: f64) -> Board {
+        let size_doubt = self.doubt();
         let (per_mm, holes, slots) = (self.per_mm, self.holes, self.slots);
         let mut unknown_tool = 0usize;
         let mut sizes: Vec<u32> = holes.iter().map(|h| h.0).chain(slots.iter().map(|s| s.0)).collect();
         sizes.sort();
         sizes.dedup();
-        let mut board = Board::default();
+        let mut board = Board { size_doubt, ..Default::default() };
         for t in sizes {
             let Some(&d) = self.tools.get(&t) else {
                 unknown_tool += holes.iter().filter(|h| h.0 == t).count() + slots.iter().filter(|s| s.0 == t).count();
@@ -302,9 +334,9 @@ impl Drill {
     }
 }
 
-/// An Excellon drill file: its holes and slots.
-pub(super) fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
-    let mut drill = Drill::new(per_mm);
+/// An Excellon drill file: its holes and slots. `choice` is how its numbers are taken when it doesn't say.
+pub(super) fn read_drill(name: &str, text: &str, per_mm: f64, choice: usize) -> Board {
+    let mut drill = Drill::new(per_mm, choice.min(METRIC_FORMATS.len() - 1));
     for raw in text.lines() {
         if drill.holes.len() > MOST_HOLES {
             break;

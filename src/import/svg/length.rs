@@ -1,6 +1,6 @@
 //! Lengths as SVG writes them, with their unit, and what a dot is worth in the program that wrote them.
 
-use crate::import::SizeDoubt;
+use crate::import::{SizeDoubt, Weight};
 
 /// Dots in an inch by the standard.
 const STANDARD_DOTS: f64 = 96.0;
@@ -64,5 +64,7 @@ pub(super) fn doubt(dots: f64, units_per_inch: f64) -> SizeDoubt {
     let mut choices: Vec<(String, f64)> =
         [96.0, 90.0, 72.0].into_iter().map(|d| (tf!("{} dots to the inch", d), units_per_inch / d)).collect();
     choices.push((crate::i18n::tr("1 dot = 1 mm").to_string(), units_per_inch / 25.4));
-    SizeDoubt::new(said, choices, units_per_inch / dots)
+    // Another count than the standard's is a thing to look at.
+    let weight = if dots == STANDARD_DOTS { Weight::Slight } else { Weight::Real };
+    SizeDoubt::new(said, weight, choices, units_per_inch / dots)
 }

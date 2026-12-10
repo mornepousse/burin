@@ -11,4 +11,4 @@ mod text;
 pub mod threemf;
 
 pub use left_out::{LeftOut, LeftOuts};
-pub use size_doubt::SizeDoubt;
+pub use size_doubt::{SizeDoubt, Weight};

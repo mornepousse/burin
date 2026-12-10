@@ -308,10 +308,78 @@ fn the_size_of_a_drawing_can_be_put_right_after_the_import() {
     assert!(h.get_all_by_label_contains("Left out: texts (1)").count() >= 1);
     click(&mut h, "millimetres");
     assert!((wide(&h) - 2.0).abs() < 1e-9);
+    // Undone, the choice goes back too: the other one can be taken again.
+    h.state_mut().do_undo();
+    h.run();
+    assert!((wide(&h) - 50.8).abs() < 1e-9);
+    click(&mut h, "millimetres");
+    assert!((wide(&h) - 2.0).abs() < 1e-9);
     click(&mut h, "inches");
     assert!((wide(&h) - 50.8).abs() < 1e-9);
     click(&mut h, "OK");
     h.run();
     assert_eq!(h.query_all_by_label("About the import").count(), 0);
+    // Closed, it can be opened again.
+    click(&mut h, "File");
+    click(&mut h, "About the import");
+    h.run();
+    h.get_by_label_contains("Left out: texts (1)");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Writes a file, imports it in a job in millimetres of the sample's size, and gives the window's state.
+fn imported(name: &str, text: &str) -> (egui_kittest::Harness<'static, App>, bool) {
+    let dir = scratch_folder(&format!("import-{name}"));
+    let file = dir.join(name);
+    std::fs::write(&file, text).unwrap();
+    let mut h = job_with_square([3.0, 3.0]);
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().import_files(&[file]);
+    h.run();
+    let _ = std::fs::remove_dir_all(&dir);
+    let shown = h.query_all_by_label("OK").count() > 0;
+    (h, shown)
+}
+
+#[test]
+fn the_window_about_an_import_opens_only_for_what_matters() {
+    let (h, shown) = imported("plain.svg", r#"<svg width="96" height="48" viewBox="0 0 96 48"><rect width="96" height="48"/></svg>"#);
+    assert!(!shown, "a size in dots is only said");
+    let status = &h.state().status;
+    assert!(status.contains("96 dots to the inch") && status.contains("It is 25.4 × 12.7 mm."), "{status}");
+    assert!(h.state().import_notice.any(), "it can still be opened");
+    let (h, shown) = imported("real.svg", r#"<svg width="9mm" height="9mm" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>"#);
+    assert!(!shown && !h.state().import_notice.any());
+    let (_, shown) = imported("words.svg", r#"<svg width="96" height="48"><rect width="96" height="48"/><text>a</text></svg>"#);
+    assert!(shown, "something was left out");
+    let dxf = |to: f64| format!("0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n{to}\n21\n1\n0\nENDSEC\n0\nEOF\n");
+    // The sheet is 254 mm.
+    for (to, odd) in [(100.0, false), (4.0, true), (2540.0, true)] {
+        assert_eq!(imported("unit.dxf", &dxf(to)).1, odd, "{to}");
+    }
+}
+
+#[test]
+fn a_drill_files_holes_can_be_spread_another_way() {
+    let (mut h, shown) = imported("plate.drl", "M48\nMETRIC,TZ\nT1C2.0\n%\nT1\nX10000Y10000\nX20000Y10000\nM30\n");
+    assert!(shown);
+    let spread = |h: &egui_kittest::Harness<App>| {
+        let v = &h.state().doc.vectors;
+        let [a, b] = [&v[v.len() - 2], &v[v.len() - 1]].map(|v| crate::geom::bbox(&v.paths).unwrap());
+        assert!((a.1[0] - a.0[0] - 2.0).abs() < 0.02, "as big as they were");
+        (b.0[0] - a.0[0]).round()
+    };
+    assert_eq!(spread(&h), 10.0);
+    click(&mut h, "4 digits before the point, 2 after");
+    assert_eq!(spread(&h), 100.0);
+    h.state_mut().do_undo();
+    h.run();
+    assert_eq!(spread(&h), 10.0);
+    click(&mut h, "2 digits before the point, 4 after");
+    assert_eq!(spread(&h), 1.0);
+    h.state_mut().do_undo();
+    h.state_mut().do_redo();
+    h.run();
+    click(&mut h, "3 digits before the point, 3 after");
+    assert_eq!(spread(&h), 10.0);
 }

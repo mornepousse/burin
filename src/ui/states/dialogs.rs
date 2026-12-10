@@ -24,6 +24,18 @@ pub(super) fn import(app: &mut App) {
     app.import_files(&[file]);
 }
 
+/// A drill file that doesn't say how its numbers are written.
+pub(super) fn importdrill(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.doc.set_units(Units::Mm);
+    let dir = std::env::temp_dir().join("burin-sample-import");
+    let _ = std::fs::create_dir_all(&dir);
+    let file = dir.join("plate.drl");
+    std::fs::write(&file, "M48\nMETRIC,TZ\nT1C3.0\n%\nT1\nX10000Y10000\nX90000Y10000\nX90000Y60000\nX10000Y60000\nM30\n").unwrap();
+    app.import_files(&[file]);
+}
+
 /// The sample's shapes in a group, selected.
 pub(super) fn preferences(app: &mut App) {
     app.load_sample();

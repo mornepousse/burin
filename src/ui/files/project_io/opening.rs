@@ -14,6 +14,7 @@ use crate::geom::{self, Path, P};
 use crate::i18n::tr;
 use crate::model3d::crv3d::{Project, SavedToolpath};
 use crate::ui::app::*;
+use crate::ui::files::import_notice::FileNotice;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -68,9 +69,9 @@ impl App {
         }
         saved_look(&mut doc.job, &p);
         self.show_opened(doc, &p, shapes.impossible);
-        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
         self.import_notice.clear();
-        self.import_notice.add(name, not_read(&p), None, Vec::new(), Vec::new());
+        let notice = FileNotice { said: not_read(&p), ..FileNotice::of(path) };
+        self.import_notice.add(notice, true);
         self.remember(path.to_path_buf());
         Ok(())
     }

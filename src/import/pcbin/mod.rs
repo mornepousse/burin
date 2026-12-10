@@ -3,6 +3,7 @@
 //! (copper and the like as the outlines of what stays, the board's outline as its lines).
 //! Burin's own reader; coordinates are kept as they are, so a board's files line up.
 
+use super::SizeDoubt;
 use crate::geom::Path;
 use drill::read_drill;
 use gerber::read_gerber;
@@ -31,6 +32,8 @@ const ROUNDNESS_MM: f64 = 0.005;
 pub struct Board {
     pub objects: Vec<(String, Vec<Path>)>,
     pub notes: Vec<String>,
+    /// When a drill file doesn't say how its numbers are written.
+    pub size_doubt: Option<SizeDoubt>,
 }
 
 /// Whether a file name is a drill file's or a Gerber file's.
@@ -53,10 +56,16 @@ pub fn is_drill_text(text: &str) -> bool {
 /// in millimetres' worth (1 for millimetres, 1/25.4 for inches).
 pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
     if is_drill_text(text) || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
-        read_drill(name, text, per_mm)
+        read_drill(name, text, per_mm, 0)
     } else {
         read_gerber(name, text, per_mm)
     }
+}
+
+/// Reads a drill file that doesn't say how its numbers are written, with another of the choices
+/// its `size_doubt` gives. Its holes come in the same order, as big as they were.
+pub fn read_drill_again(name: &str, text: &str, per_mm: f64, choice: usize) -> Board {
+    read_drill(name, text, per_mm, choice)
 }
 
 /// A whole number written with or without its point: `digits` whole digits and `decimals` after,

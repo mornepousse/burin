@@ -9,6 +9,8 @@ use std::collections::{HashMap, HashSet};
 pub(super) struct Sections<'a> {
     /// `$INSUNITS`, the unit of the numbers.
     pub(super) unit_code: Option<i64>,
+    /// `$MEASUREMENT`: whether the drawing is metric.
+    pub(super) metric: Option<bool>,
     /// The layers turned off: what is on them doesn't show.
     pub(super) off: HashSet<String>,
     /// The layers frozen: what is inserted on them doesn't show either, whatever its own layer.
@@ -34,6 +36,10 @@ impl<'a> Sections<'a> {
                 }
                 ("HEADER", (9, "$INSUNITS")) => {
                     out.unit_code = pairs.get(i + 1).filter(|p| p.0 == 70).and_then(|p| p.1.parse().ok());
+                    i += 1;
+                }
+                ("HEADER", (9, "$MEASUREMENT")) => {
+                    out.metric = pairs.get(i + 1).filter(|p| p.0 == 70).map(|p| p.1 == "1");
                     i += 1;
                 }
                 ("TABLES", (0, "LAYER")) => {

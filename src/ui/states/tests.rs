@@ -184,6 +184,7 @@ const NAMES: &[&str] = &[
     "postlib",
     "unsaved",
     "import",
+    "importdrill",
     "preferences",
     "backups",
     "feedback",
