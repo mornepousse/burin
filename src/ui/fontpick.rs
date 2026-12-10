@@ -17,7 +17,7 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
             egui::Popup::open_id(ui.ctx(), button.with("popup"));
             ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("text-font-filter"), filter));
         }
-        egui::ComboBox::from_id_salt("text-font").width(150.0).selected_text(shown_name(&style.font)).height(320.0).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("text-font").width(150.0).selected_text(shown_name(&style.font)).show_ui(ui, |ui| {
             let filter_id = egui::Id::unique("text-font-filter");
             let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
             ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));

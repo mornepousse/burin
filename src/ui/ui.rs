@@ -17,6 +17,12 @@ pub const SIDE_W: f32 = 272.0;
 pub const RAIL_W: f32 = 44.0;
 pub const RIGHT_W: f32 = 306.0;
 
+/// How tall a drop-down list may be in a window of this height: never cut off short while there
+/// is room, and never out of the window, whichever way it opens.
+pub(crate) fn list_height(window: f32) -> f32 {
+    (window * 0.6).round().max(160.0)
+}
+
 /// Gives a painted control a name for screen readers and tests.
 pub fn label_widget(resp: &egui::Response, name: &str) {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, resp.enabled(), name));
@@ -1698,6 +1704,12 @@ impl App {
 
     pub fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
+        // Drop-down lists go as far down as the window lets them.
+        let tall = list_height(ui.max_rect().height());
+        ui.spacing_mut().combo_height = tall;
+        if ctx.global_style().spacing.combo_height != tall {
+            ctx.all_styles_mut(|s| s.spacing.combo_height = tall);
+        }
         if self.doc.job.keep_sizes_sane() {
             self.status = tf!(
                 "The job's sizes are kept between 1 mm and {} m across, and up to {} m thick.",

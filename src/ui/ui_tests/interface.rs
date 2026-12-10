@@ -768,3 +768,15 @@ fn a_layer_is_dragged_by_its_dots_in_the_list() {
     assert_eq!(names[0], "Third");
     assert_eq!(h.state().doc.vectors[0].layer, 2, "its shapes go with it");
 }
+
+#[test]
+fn lists_are_as_tall_as_the_window_allows() {
+    let mut h = harness();
+    h.run();
+    let tall = h.ctx.global_style().spacing.combo_height;
+    assert!(tall > 600.0, "{tall}");
+    h.set_size(vec2(1200.0, 600.0));
+    h.run();
+    let tall = h.ctx.global_style().spacing.combo_height;
+    assert!((300.0..=360.0).contains(&tall), "{tall}");
+}
