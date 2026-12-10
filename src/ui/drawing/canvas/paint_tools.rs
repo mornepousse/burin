@@ -88,6 +88,7 @@ impl App {
     /// The Nodes tool: the points of the chosen shapes, a curve's with their handles.
     pub(super) fn paint_node_handles(&self, painter: &egui::Painter) {
         let blue = Color32::from_rgb(40, 80, 220);
+        self.paint_picked_parts(painter);
         for v in self.chosen_vectors() {
             if let Prim::Bezier { anchors, .. } = &v.prim {
                 // A curve: its anchors, each with its handles on thin lines.
@@ -112,6 +113,19 @@ impl App {
                 let r = Rect::from_center_size(self.to_screen(*n), vec2(6.0, 6.0));
                 painter.rect_filled(r, CornerRadius::ZERO, blue);
             }
+            for (id, k) in self.live_picked_nodes() {
+                if let Some(p) = v.paths.first().filter(|_| id == v.id).and_then(|p| p.pts.get(k)) {
+                    self.paint_anchor(painter, &crate::bezier::Anchor::corner(*p), true, blue);
+                }
+            }
+        }
+    }
+
+    /// The parts of lines between the picked points, which the point tool can make arcs or smooth.
+    fn paint_picked_parts(&self, painter: &egui::Painter) {
+        for part in self.picked_part_lines() {
+            let pts: Vec<Pos2> = part.iter().map(|q| self.to_screen(*q)).collect();
+            painter.add(Shape::line(pts, Stroke::new(3.0, theme::ACCENT.gamma_multiply(0.6))));
         }
     }
 
@@ -238,11 +252,12 @@ impl App {
         }
     }
 
-    /// What Curve Fit Vectors would make, over the shapes, before it's applied.
+    /// What the Smooth Shapes window would make, over the shapes, before it's applied.
     pub(super) fn paint_curve_fit_preview(&self, painter: &egui::Painter) {
-        if let Some((_, paths)) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
-            let ink = Stroke::new(1.4, Color32::from_rgb(220, 0, 200));
-            for p in paths {
+        if let Some(preview) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
+            let pink = Color32::from_rgb(220, 0, 200);
+            let ink = Stroke::new(1.4, pink);
+            for p in preview.result.shapes.iter().flat_map(|s| &s.1.paths) {
                 let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
                 if p.closed {
                     if let Some(first) = pts.first().copied() {
@@ -250,6 +265,10 @@ impl App {
                     }
                 }
                 painter.add(egui::Shape::line(pts, ink));
+            }
+            // The few points the line now has.
+            for at in preview.result.anchors() {
+                painter.rect_filled(Rect::from_center_size(self.to_screen(at), vec2(5.0, 5.0)), CornerRadius::ZERO, pink);
             }
         }
     }

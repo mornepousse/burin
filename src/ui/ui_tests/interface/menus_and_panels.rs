@@ -106,7 +106,7 @@ fn the_menus_have_all_their_entries() {
     let mut h = job_with_square([1.0, 1.0]);
     for (menu, entries) in [
         ("File", &["Close", "Increment and Save", "Import", "Export", "Recent Files", "Print..."][..]),
-        ("Edit", &["Selection", "Align Selected Objects", "Join Vectors", "Curve Fit Vectors", "Snap Options", "Preferences..."][..]),
+        ("Edit", &["Selection", "Align Selected Objects", "Join Vectors", "Smooth Shapes...", "Snap Options", "Preferences..."][..]),
         ("Model", &["Create Component", "Export as STL", "Sculpt Visible Model", "Selected Component Properties"][..]),
         ("Toolpaths", &["Toolpath Drawing", "Preview Simulation Quality", "Templates", "Install Post Processor...", "CNC Machines..."][..]),
         ("View", &["Guide Lines", "Refresh 2D View", "Draw Origin", "Save Shaded Image"][..]),

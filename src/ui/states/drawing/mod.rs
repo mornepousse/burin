@@ -446,6 +446,48 @@ pub(super) fn anchors(app: &mut App) {
     }
 }
 
+/// A millimetre job with a plate drawn as short straight lines: a rounded corner each side of a
+/// half-round notch, and a wavy bottom.
+fn stepped_plate(app: &mut App) -> u64 {
+    app.new_file();
+    app.left = LeftForm::None;
+    app.doc.job.units = app::Units::Mm;
+    (app.doc.job.width, app.doc.job.height, app.doc.job.thickness) = (140.0, 90.0, 10.0);
+    let round = |c: [f64; 2], r: f64, start: f64, sweep: f64, sides: usize| {
+        (0..=sides).map(move |k| {
+            let a = (start + sweep * k as f64 / sides as f64).to_radians();
+            [c[0] + r * a.cos(), c[1] + r * a.sin()]
+        })
+    };
+    let mut pts: Vec<[f64; 2]> = (0..=24).map(|k| [20.0 + 100.0 * k as f64 / 24.0, 16.0 + 5.0 * (k as f64 / 24.0 * 9.42).sin()]).collect();
+    pts.extend(round([105.0, 60.0], 15.0, 0.0, 90.0, 6));
+    pts.extend(round([70.0, 75.0], 14.0, 0.0, -180.0, 10));
+    pts.extend(round([35.0, 60.0], 15.0, 90.0, 90.0, 6));
+    let id = app.doc.add_vector(vec![geom::Path::closed(pts)], Prim::Free);
+    app.selected = vec![id];
+    id
+}
+
+/// The Smooth Shapes window open on a plate of short straight lines.
+pub(super) fn smooth_shapes(app: &mut App) {
+    stepped_plate(app);
+    app.open_curve_fit();
+}
+
+/// The node tool on that plate, the two ends of one rounded corner picked.
+pub(super) fn smooth_part(app: &mut App) {
+    let id = stepped_plate(app);
+    app.tool = app::Tool2::Nodes;
+    app.picked_nodes = vec![(id, 25), (id, 31)];
+}
+
+/// That plate once smoothed, its few points shown.
+pub(super) fn smoothed(app: &mut App) {
+    stepped_plate(app);
+    app.apply_smoothing();
+    app.tool = app::Tool2::Nodes;
+}
+
 /// The 3D shape form open on a selected circle.
 pub(super) fn shapeform(app: &mut App) {
     app.new_file();

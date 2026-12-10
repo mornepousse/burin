@@ -28,13 +28,20 @@ pub(crate) fn simplify_loop(pts: &[P], tol: f64) -> Vec<P> {
 /// a chain whose ends meet is closed, and two ends a little apart meet halfway, leaving no tiny
 /// step at the joint.
 pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
+    joined_from(paths, tolerance).into_iter().map(|j| j.0).collect()
+}
+
+/// The same, each line with which of `paths` it is made of.
+pub fn joined_from(paths: Vec<Path>, tolerance: f64) -> Vec<(Path, Vec<usize>)> {
     let mut keep = Vec::new();
     let mut open: Vec<Vec<P>> = Vec::new();
-    for p in paths {
+    let mut place = Vec::new();
+    for (i, p) in paths.into_iter().enumerate() {
         if p.closed {
-            keep.push(p);
+            keep.push((p, vec![i]));
         } else if p.pts.len() >= 2 {
             open.push(p.pts);
+            place.push(i);
         }
     }
     let n = open.len();
@@ -43,14 +50,15 @@ pub fn join_paths(paths: Vec<Path>, tolerance: f64) -> Vec<Path> {
     // Chains with a loose end first, then what's left goes round in loops.
     for e in 0..2 * n {
         if link[e].is_none() && !used[e / 2] {
-            let (pts, closed) = walk_chain(&open, &link, e, &mut used);
-            keep.push(if closed { Path::closed(pts) } else { Path::open(pts) });
+            let (pts, closed, from) = walk_chain(&open, &link, e, &mut used);
+            keep.push((if closed { Path::closed(pts) } else { Path::open(pts) }, from.into_iter().map(|k| place[k]).collect()));
         }
     }
     for k in 0..n {
         if !used[k] {
-            let (pts, closed) = walk_chain(&open, &link, 2 * k, &mut used);
-            keep.push(if closed && pts.len() >= 3 { Path::closed(pts) } else { Path::open(pts) });
+            let (pts, closed, from) = walk_chain(&open, &link, 2 * k, &mut used);
+            let path = if closed && pts.len() >= 3 { Path::closed(pts) } else { Path::open(pts) };
+            keep.push((path, from.into_iter().map(|k| place[k]).collect()));
         }
     }
     keep
@@ -113,8 +121,8 @@ fn linked_ends(open: &[Vec<P>], tolerance: f64) -> Vec<Option<usize>> {
 }
 
 /// Walks from end `e` of its line, along it and on through the joints. True when it came back
-/// round to where it started (a closed chain).
-fn walk_chain(open: &[Vec<P>], link: &[Option<usize>], e: usize, used: &mut [bool]) -> (Vec<P>, bool) {
+/// round to where it started (a closed chain); then the lines walked along.
+fn walk_chain(open: &[Vec<P>], link: &[Option<usize>], e: usize, used: &mut [bool]) -> (Vec<P>, bool, Vec<usize>) {
     let mid = |a: P, b: P| [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
     let oriented = |k: usize, from_start: bool| -> Vec<P> {
         let mut pts = open[k].clone();
@@ -125,10 +133,12 @@ fn walk_chain(open: &[Vec<P>], link: &[Option<usize>], e: usize, used: &mut [boo
     };
     let first = e / 2;
     let mut out: Vec<P> = Vec::new();
+    let mut walked = Vec::new();
     let mut at = e;
     loop {
         let k = at / 2;
         used[k] = true;
+        walked.push(k);
         let seq = oriented(k, at.is_multiple_of(2));
         match out.last_mut() {
             Some(last) => {
@@ -144,10 +154,10 @@ fn walk_chain(open: &[Vec<P>], link: &[Option<usize>], e: usize, used: &mut [boo
                 // `out` holds at least this line's points by now.
                 let last = out.pop().unwrap();
                 out[0] = mid(last, out[0]);
-                return (out, true);
+                return (out, true, walked);
             }
             Some(next) if !used[next / 2] => at = next,
-            _ => return (out, false),
+            _ => return (out, false, walked),
         }
     }
 }

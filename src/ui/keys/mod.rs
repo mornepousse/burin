@@ -9,7 +9,7 @@ mod shortcut;
 #[cfg(test)]
 mod tests;
 
-pub(super) use action::{action_name, all_actions, Action, SECTIONS};
+pub(super) use action::{action_name, all_actions, search_words, Action, SECTIONS};
 use action::{ACTIONS, ACTION_COUNT};
 pub(super) use bindings::Keys;
 #[cfg(test)]

@@ -1,6 +1,6 @@
 //! The panel of the node tool.
 
-use super::joints;
+use super::{becomes, joints};
 use crate::bezier::Kind;
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -16,6 +16,8 @@ impl App {
         ui.add_space(6.0);
         points_of_line_help(ui);
         self.node_buttons(ui, picked);
+        ui.add_space(6.0);
+        self.part_buttons(ui);
         ui.add_space(6.0);
         self.join_ends_buttons(ui);
         ui.add_space(6.0);
@@ -93,6 +95,28 @@ impl App {
                 self.convert_to_curves();
             }
         });
+    }
+
+    /// The buttons that change the part of a line between picked points.
+    fn part_buttons(&mut self, ui: &mut Ui) {
+        ui.label(egui::RichText::new(tr("Between the picked points")).strong());
+        ui.label(
+            egui::RichText::new(tr("Pick the two ends of a part of the line (the second with Shift), or draw a box around its points."))
+                .size(12.0)
+                .color(crate::ui::theme::MUTED()),
+        );
+        let can = self.can_change_part();
+        let mut chosen = None;
+        ui.horizontal_wrapped(|ui| {
+            for (into, icon, name) in becomes() {
+                if crate::ui::worded_button(ui, can, icon, name).clicked() {
+                    chosen = Some(into);
+                }
+            }
+        });
+        if let Some(into) = chosen {
+            self.change_parts(into);
+        }
     }
 
     /// The buttons that join two picked ends of lines, one for each way of joining.

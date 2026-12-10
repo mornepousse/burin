@@ -64,13 +64,14 @@ fn commands() -> Vec<(Command, String)> {
     out
 }
 
-/// The commands whose name holds every word typed, those starting with the first word first.
+/// The commands whose name, or other words for it, hold every word typed, those starting with the first word first.
 fn matching(query: &str) -> Vec<(Command, String)> {
     let words: Vec<String> = plain(query).split_whitespace().map(String::from).collect();
     let mut found: Vec<(bool, Command, String)> = commands()
         .into_iter()
-        .filter(|(_, name)| {
-            let name = plain(name);
+        .filter(|(command, name)| {
+            let more = if let Command::Act(a) = command { crate::ui::keys::search_words(*a) } else { "" };
+            let name = plain(&format!("{name} {more}"));
             words.iter().all(|w| name.contains(w.as_str()))
         })
         .map(|(c, name)| (words.first().is_some_and(|w| plain(&name).starts_with(w.as_str())), c, name))
@@ -229,6 +230,8 @@ mod tests {
         assert!(matching("draw circ").iter().any(|f| f.0 == Command::Act(Action::DrawCircle)));
         assert!(matching("zzqx").is_empty());
         assert_eq!(plain("Décaler Ç"), "decaler c");
+        // Found by what it is for, too.
+        assert!(matching("curve fit").iter().any(|f| f.0 == Command::Act(Action::SmoothShapes)));
         // What starts with the word comes first.
         assert_eq!(matching("save").first().map(|f| f.1.starts_with("Save")), Some(true));
     }

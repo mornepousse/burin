@@ -125,6 +125,7 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::Offset
         | Icon::Trim
         | Icon::Fillet
+        | Icon::Smooth
         | Icon::Distort => node_icons(&g, icon),
         Icon::Move
         | Icon::Scale

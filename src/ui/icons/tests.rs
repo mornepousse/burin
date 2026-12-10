@@ -112,6 +112,7 @@ fn every_icon_stays_in_its_square() {
             Dimension,
             Trim,
             Fillet,
+            Smooth,
             Validate,
             CopyAlong,
             Nest,

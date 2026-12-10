@@ -8,30 +8,22 @@ use crate::ui::app::*;
 mod curves;
 mod joining;
 mod panel;
+mod part;
+mod picks;
 mod stretch;
 
 pub(crate) use joining::joints;
+pub(crate) use part::{becomes, Become};
+use picks::anchors_of;
 pub(crate) use stretch::Stretch;
 
 impl App {
-    /// The picked points still on a selected curve, as (shape, anchor).
-    pub(crate) fn live_picked_nodes(&self) -> Vec<(u64, usize)> {
-        self.picked_nodes
-            .iter()
-            .copied()
-            .filter(|(id, k)| {
-                self.selected.contains(id)
-                    && self.doc.vectors.iter().any(|v| v.id == *id && matches!(&v.prim, Prim::Bezier { anchors, .. } if *k < anchors.len()))
-            })
-            .collect()
-    }
-
     /// The kind the picked points share, or None when they differ or none is picked.
     fn picked_kind(&self) -> Option<Kind> {
         let mut kinds =
             self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
                 Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
-                _ => None,
+                _ => Some(Kind::Sharp),
             });
         let first = kinds.next()?;
         kinds.all(|k| k == first).then_some(first)
@@ -48,6 +40,10 @@ impl App {
             let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             if mine.is_empty() {
                 continue;
+            }
+            // A plain line becomes a curve first, its points corners.
+            if let Some((anchors, closed)) = anchors_of(v) {
+                v.prim = Prim::Bezier { anchors, closed };
             }
             if let Prim::Bezier { anchors, closed } = &mut v.prim {
                 for k in mine {
@@ -107,8 +103,12 @@ impl App {
                     }
                 }
                 crate::bezier::refresh_smart(anchors, *closed);
+                v.paths = v.prim.paths();
+            } else {
+                let went = App::delete_plain_points(v, &mine);
+                gone += went;
+                kept += mine.len() - went;
             }
-            v.paths = v.prim.paths();
         }
         self.picked_nodes.clear();
         self.status = if kept > 0 {
@@ -118,22 +118,14 @@ impl App {
         };
     }
 
-    /// Picks the points of the selected curves inside `r` (a rectangle on the screen); with `add`,
+    /// Picks the points of the selected shapes inside `r` (a rectangle on the screen); with `add`,
     /// as well as those already picked.
     pub(super) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
         if !add {
             self.picked_nodes.clear();
         }
-        let mut found = Vec::new();
-        for v in self.chosen_vectors() {
-            if let Prim::Bezier { anchors, .. } = &v.prim {
-                for (k, a) in anchors.iter().enumerate() {
-                    if r.contains(self.to_screen(a.at)) {
-                        found.push((v.id, k));
-                    }
-                }
-            }
-        }
+        let found: Vec<(u64, usize)> =
+            self.pickable_points().filter(|(_, _, at)| r.contains(self.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
         for n in found {
             if !self.picked_nodes.contains(&n) {
                 self.picked_nodes.push(n);
@@ -141,27 +133,13 @@ impl App {
         }
     }
 
-    /// Moves the picked points by `d`, their handles with them.
+    /// Moves the picked points by `d`, as one step to undo.
     pub(crate) fn nudge_picked_nodes(&mut self, d: crate::geom::P) {
-        let picked = self.live_picked_nodes();
-        if picked.is_empty() {
+        if self.live_picked_nodes().is_empty() {
             return;
         }
         self.checkpoint();
-        for v in self.doc.vectors.iter_mut() {
-            let mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
-            if mine.is_empty() {
-                continue;
-            }
-            if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                for k in mine {
-                    let a = anchors[k];
-                    crate::bezier::drag(&mut anchors[k], 0, [a.at[0] + d[0], a.at[1] + d[1]], false);
-                }
-                crate::bezier::refresh_smart(anchors, *closed);
-            }
-            v.paths = v.prim.paths();
-        }
+        self.move_picked_nodes(d);
     }
 
     /// The one picked point, when exactly one is picked.

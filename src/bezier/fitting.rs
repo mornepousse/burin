@@ -98,7 +98,7 @@ fn distinct_points(points: &[P], closed: bool) -> Vec<P> {
 /// a loop where it is farthest from its start. The second list is the splits that are no corners.
 fn run_bounds(pts: &[P], closed: bool, tol: f64, corner_degrees: f64) -> (Vec<usize>, Vec<usize>) {
     // Split at the corners; each run fitted on its own.
-    let corners = crate::fit::sharp_corners(pts, false, tol, corner_degrees);
+    let corners = crate::fit::sharp_corners(pts, false, tol * 3.0, corner_degrees);
     let mut bounds = vec![0];
     bounds.extend(corners.iter().copied().filter(|c| *c > 0 && *c < pts.len() - 1));
     // A loop is split where it is farthest from its start too (smoothly): one piece of curve can't
@@ -171,10 +171,18 @@ fn fit_run(d: &[P], tol: f64, out: &mut Vec<[P; 4]>) {
     fit_cubic(d, t1, t2, tol * tol, out, 0);
 }
 
+/// Pieces of curve along `d`, within `tol` of its points, leaving its first point towards `t1` and
+/// its last one towards `t2` (both pointing into the line).
+pub(crate) fn fit_between(d: &[P], t1: P, t2: P, tol: f64) -> Vec<[P; 4]> {
+    let mut out = Vec::new();
+    fit_cubic(d, t1, t2, tol * tol, &mut out, 0);
+    out
+}
+
 /// The direction a line leaves its first point in, read over its first `span` of length: a small
 /// parabola laid through those points (by least squares, from the first point), whose slope at the
 /// start is the answer. A hand's shake and the line's bend both fool the next point alone.
-fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
+pub(crate) fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
     let mut pts = pts;
     let Some(first) = pts.next() else { return [1.0, 0.0] };
     let (mut s, mut prev) = (0.0, first);

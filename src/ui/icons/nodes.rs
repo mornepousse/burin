@@ -102,6 +102,14 @@ pub(super) fn node_icons(g: &Ctx, icon: Icon) {
             g.line(&[(-8.0, 0.0), (-8.0, 9.0)], BLUE, 1.6);
             g.line(&[(0.0, -8.0), (9.0, -8.0)], BLUE, 1.6);
         }
+        Icon::Smooth => {
+            // Straight steps, and the curve they stand for.
+            let hump = |x: f32, high: f32| (x, 7.0 - high * (std::f32::consts::FRAC_PI_2 * (x + 10.0) / 10.0).sin());
+            let steps: Vec<(f32, f32)> = (0..=4).map(|i| hump(-10.0 + 5.0 * i as f32, 8.0)).collect();
+            g.line(&steps, BLACK, 1.0);
+            let curve: Vec<(f32, f32)> = (0..=20).map(|i| hump(-10.0 + i as f32, 15.0)).collect();
+            g.line(&curve, TEAL, 2.2);
+        }
         Icon::Distort => {
             // A grid bent into a wave.
             let bend = |x: f32, y: f32| (x, y + 2.5 * (std::f32::consts::PI * (x + 9.0) / 9.0).sin());

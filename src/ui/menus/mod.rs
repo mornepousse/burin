@@ -100,7 +100,8 @@ fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -
 /// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
 /// counts as its key pressed (`forced_action`), so it does exactly what the key does.
 fn action_row(ui: &mut Ui, keys: &crate::ui::keys::Keys, icon: crate::ui::icons::Icon, action: Action, enabled: bool) -> bool {
-    pictured_row(ui, icon, crate::ui::keys::action_name(action), keys.text(action), enabled)
+    let key = if keys.get(action).is_some() { keys.text(action) } else { String::new() };
+    pictured_row(ui, icon, crate::ui::keys::action_name(action), key, enabled)
 }
 
 /// An entry that Burin doesn't do yet. It stays in its place, greyed.

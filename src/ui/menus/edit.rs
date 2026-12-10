@@ -162,7 +162,7 @@ impl App {
         });
     }
 
-    /// The tools that work on the shapes: join, plates, curve fit, nest, modify several, constraints.
+    /// The tools that work on the shapes: join, plates, smooth, nest, modify several, constraints.
     fn edit_tool_items(&mut self, ui: &mut Ui) {
         let keys = self.keys;
         if entry(ui, "Join Vectors", true, Some(keys.text(Action::JoinForm))) {
@@ -171,8 +171,8 @@ impl App {
         if entry(ui, "Plates from Data...", !self.selected.is_empty(), None) {
             self.open_plates();
         }
-        if entry(ui, "Curve Fit Vectors", true, None) {
-            self.curve_fit.open = true;
+        if entry(ui, "Smooth Shapes...", true, None) {
+            self.open_curve_fit();
         }
         if entry(ui, "Nest Selected Objects", true, None) {
             self.start_xform(Xform::Nest);

@@ -110,6 +110,7 @@ pub(in crate::ui) enum Icon {
     Dimension,
     Trim,
     Fillet,
+    Smooth,
     Validate,
     CopyAlong,
     Nest,

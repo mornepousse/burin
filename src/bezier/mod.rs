@@ -6,16 +6,21 @@
 
 pub use anchor::{Anchor, Kind};
 pub use editing::{bend_piece, drag, insert, nearest, refresh_smart, remove, set_kind, shift_piece, toggle_smooth};
+pub(crate) use fitting::{end_direction, fit_between};
 pub use fitting::{fit, from_points, through};
 pub use joining::{close, join, reversed, Joint};
+pub use part::part_points;
+pub(crate) use part::put_part;
+pub(crate) use sampling::at;
 pub use sampling::sample;
 
 mod anchor;
 mod editing;
 mod fitting;
 mod joining;
+mod part;
 mod sampling;
-mod vectors;
+pub(crate) mod vectors;
 
 #[cfg(test)]
 mod tests;

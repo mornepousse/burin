@@ -1,0 +1,111 @@
+//! The Smooth Shapes window: short straight lines that stand for a curve made arcs and curves
+//! again. Its settings, what it would make shown on the sheet, and putting that in place of the
+//! chosen shapes. The fitting itself is in the core's fit/.
+
+use crate::fit::FitKind;
+use crate::i18n::tr;
+use crate::ui::app::*;
+use crate::ui::dialog;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
+use egui::{vec2, RichText, Sense};
+pub(crate) use state::CurveFitState;
+
+mod joining;
+mod smoothing;
+mod state;
+
+impl App {
+    /// Opens the window, on the drawing.
+    pub(crate) fn open_curve_fit(&mut self) {
+        self.show_drawing();
+        self.curve_fit.open = true;
+    }
+
+    pub(crate) fn curve_fit_window(&mut self, ctx: &egui::Context) {
+        if !self.curve_fit.open {
+            self.curve_fit.preview = None;
+            return;
+        }
+        self.refresh_smoothing();
+        let mut open = true;
+        let mut apply = false;
+        dialog::tool_window(ctx, tr("Smooth Shapes"), "curve-fit", &mut open).default_width(360.0).show(ctx, |ui| {
+            self.curve_fit_settings(ui);
+            ui.add_space(6.0);
+            let some = self.smoothing_result(ui);
+            ui.add_space(4.0);
+            apply = ui.add_enabled(some, egui::Button::new(tr("Apply"))).clicked();
+        });
+        if apply {
+            self.apply_smoothing();
+        }
+        self.curve_fit.open = open;
+    }
+
+    /// What to make, how far it may pass from the shape, the corners kept, and what becomes of the shapes.
+    fn curve_fit_settings(&mut self, ui: &mut egui::Ui) {
+        ui.label(
+            RichText::new(tr("Short straight lines that stand for a curve become true arcs and curves again; straight sides and corners stay. The result shows in pink on the sheet before you apply it."))
+                .color(theme::MUTED()),
+        );
+        ui.add_space(4.0);
+        for (kind, icon, label) in [
+            (FitKind::Arcs, Icon::Arc, tr("Arcs and straight lines")),
+            (FitKind::Bezier, Icon::Curve, tr("Smooth curves and straight lines")),
+            (FitKind::Lines, Icon::Lines, tr("Straight lines only")),
+        ] {
+            ui.horizontal(|ui| {
+                let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
+                crate::ui::icons::paint(ui.painter(), r, icon, true);
+                ui.radio_value(&mut self.curve_fit.kind, kind, label);
+            });
+        }
+        let metric = self.doc.job.units == Units::Mm;
+        ui.horizontal(|ui| {
+            ui.label(tr("Allowed distance"))
+                .on_hover_text(tr("How far from the points of the shape the result may pass. Larger smooths more."));
+            let mut shown = self.curve_fit.tolerance(metric);
+            if crate::ui::number(ui, &mut shown, 60.0) {
+                self.curve_fit.set_tolerance(shown, metric);
+            }
+            ui.label(self.doc.job.unit());
+        });
+        ui.checkbox(&mut self.curve_fit.corners, tr("Keep sharp corners"));
+        ui.add_enabled_ui(self.curve_fit.corners, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Turning more than"));
+                if crate::ui::number(ui, &mut self.curve_fit.corner_angle, 46.0) {
+                    self.curve_fit.corner_angle = self.curve_fit.corner_angle.clamp(1.0, 179.0);
+                }
+                ui.label(tr("degrees"));
+            });
+        });
+        ui.checkbox(&mut self.curve_fit.join, tr("First join the lines that touch"))
+            .on_hover_text(tr("A drawing often comes in as separate little lines, each a shape of its own."));
+        ui.checkbox(&mut self.curve_fit.replace, tr("Replace the selected shapes"));
+    }
+
+    /// What it would come to, in words. Whether there is anything to do.
+    fn smoothing_result(&self, ui: &mut egui::Ui) -> bool {
+        let Some(result) = self.curve_fit.preview.as_ref().map(|p| &p.result) else { return false };
+        let some = !result.shapes.is_empty();
+        if some {
+            ui.label(RichText::new(tf!("{} points before, {} now.", result.before, result.after)).strong());
+            let far = crate::cam::toolpath::trim((result.gap * 1000.0).ceil() / 1000.0);
+            ui.label(tf!("At most {} {} from the lines there were.", far, self.doc.job.unit()));
+            if result.gap > 1.1 * self.curve_fit.tolerance(self.doc.job.units == Units::Mm) {
+                let why = tr("More than the allowed distance: between the points, a curve bulges out from the straight lines.");
+                ui.label(RichText::new(why).color(theme::MUTED()));
+            }
+        } else if self.selected.is_empty() {
+            ui.label(tr("Select the shapes to smooth."));
+        } else {
+            ui.label(tr("Nothing to smooth: these shapes have no short lines in a curve."));
+        }
+        if some && result.left > 0 {
+            ui.label(RichText::new(tf!("{} of the shapes stay as they are.", result.left)).color(theme::MUTED()));
+        }
+        some
+    }
+}

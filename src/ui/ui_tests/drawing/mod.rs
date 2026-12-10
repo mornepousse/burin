@@ -20,6 +20,7 @@ mod rules;
 mod selection;
 mod shape_forms;
 mod sheet;
+mod smoothing;
 mod snapping_and_guides;
 mod text;
 mod transforms;

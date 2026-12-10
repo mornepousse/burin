@@ -14,6 +14,8 @@ impl App {
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
         let mut chosen = None;
+        // The part of a line between the points picked with the node tool.
+        let part = (self.tool == Tool2::Nodes).then(|| self.can_change_part());
         let mut row = |ui: &mut Ui, icon: Icon, action: Action, enabled: bool| {
             if action_row(ui, &keys, icon, action, enabled) {
                 chosen = Some(action);
@@ -29,6 +31,11 @@ impl App {
             }
             ui.separator();
         }
+        if let Some(can) = part {
+            row(ui, Icon::Arc, Action::ArcPart, can);
+            row(ui, Icon::Smooth, Action::SmoothPart, can);
+            ui.separator();
+        }
         row(ui, Icon::Cut, Action::Cut, some);
         row(ui, Icon::Copy, Action::Copy, some);
         row(ui, Icon::Paste, Action::Paste, !self.clipboard.is_empty());
@@ -37,6 +44,7 @@ impl App {
         row(ui, Icon::SelectAll, Action::SelectAll, !self.doc.vectors.is_empty());
         row(ui, Icon::Similar, Action::SelectSimilar, some);
         row(ui, Icon::Edit, Action::EditShape, self.selected_shape_tool().is_some());
+        row(ui, Icon::Smooth, Action::SmoothShapes, some);
         ui.separator();
         row(ui, Icon::Group, Action::Group, many);
         row(ui, Icon::Ungroup, Action::Ungroup, some);

@@ -17,8 +17,8 @@ pub use path::Path;
 pub use recognise::{as_circle, as_ellipse, is_rectangle, same_line, same_points};
 pub(crate) use shapes::arc_through;
 pub use shapes::{arc, circle, ellipse, polygon, rect, smooth_curve, spiral, star, text_paths};
-pub use tidy::join_paths;
 pub(crate) use tidy::simplify_loop;
+pub use tidy::{join_paths, joined_from};
 
 mod bows;
 mod combine;

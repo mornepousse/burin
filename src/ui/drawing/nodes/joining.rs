@@ -1,5 +1,6 @@
 //! Breaking a shape at a node, and joining two ends.
 
+use super::anchors_of;
 use crate::bezier::Joint;
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -23,7 +24,7 @@ impl App {
             return;
         };
         let Some(vi) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
-        let Prim::Bezier { anchors, closed } = self.doc.vectors[vi].prim.clone() else { return };
+        let Some((anchors, closed)) = anchors_of(&self.doc.vectors[vi]) else { return };
         let n = anchors.len();
         if closed {
             // Opened at the point: it starts and ends there.
@@ -77,9 +78,10 @@ impl App {
         let picked = self.live_picked_nodes();
         let [a, b] = picked.as_slice() else { return None };
         let ends = |(id, k): (u64, usize)| {
-            self.doc.vectors.iter().any(|v| {
-                v.id == id && matches!(&v.prim, Prim::Bezier { anchors, closed: false } if anchors.len() >= 2 && (k == 0 || k + 1 == anchors.len()))
-            })
+            self.doc
+                .vectors
+                .iter()
+                .any(|v| v.id == id && anchors_of(v).is_some_and(|(a, closed)| !closed && a.len() >= 2 && (k == 0 || k + 1 == a.len())))
         };
         (ends(*a) && ends(*b)).then_some([*a, *b])
     }
@@ -87,11 +89,8 @@ impl App {
     /// Joins the two picked ends: two curves become one, or a curve's own ends close it.
     pub(crate) fn join_ends(&mut self, how: Joint) {
         let Some([(a, ka), (b, kb)]) = self.ends_to_join() else { return };
-        let anchors_of = |app: &App, id: u64| match app.doc.vectors.iter().find(|v| v.id == id).map(|v| &v.prim) {
-            Some(Prim::Bezier { anchors, .. }) => Some(anchors.clone()),
-            _ => None,
-        };
-        let (Some(first), Some(second)) = (anchors_of(self, a), anchors_of(self, b)) else { return };
+        let anchors_of = |id: u64| Some(anchors_of(self.doc.vectors.iter().find(|v| v.id == id)?)?.0);
+        let (Some(first), Some(second)) = (anchors_of(a), anchors_of(b)) else { return };
         let (anchors, closed) = if a == b {
             let Some(loop_) = crate::bezier::close(&first, how) else {
                 self.status = tr("These two ends would enclose nothing.").into();

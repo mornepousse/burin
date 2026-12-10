@@ -5,7 +5,7 @@ use crate::i18n::tr;
 use egui::Key;
 
 /// How many actions there are (a count): each has a line in `ACTIONS` and a key in `Keys`.
-pub(super) const ACTION_COUNT: usize = 70;
+pub(super) const ACTION_COUNT: usize = 73;
 
 /// Each action: its name in the file, what it's called, and its key to begin with.
 pub(super) const ACTIONS: [(Action, &str, &str, Option<Shortcut>); ACTION_COUNT] = [
@@ -83,6 +83,9 @@ pub(super) const ACTIONS: [(Action, &str, &str, Option<Shortcut>); ACTION_COUNT]
     (Action::AdjustPiece, "adjust_piece", "Adjust Alone", Some(plain(Key::D))),
     (Action::ReleasePiece, "release_piece", "Release Piece", Some(Shortcut { ctrl: true, shift: false, alt: true, key: Key::G })),
     (Action::EditShape, "edit_shape", "Change the selected shape with its tool", Some(shift(Key::E))),
+    (Action::SmoothShapes, "smooth_shapes", "Smooth Shapes", None),
+    (Action::ArcPart, "arc_part", "Turn this part into an arc", None),
+    (Action::SmoothPart, "smooth_part", "Smooth this part", None),
 ];
 
 /// The actions as the list shows them.
@@ -140,6 +143,9 @@ pub(in crate::ui) const SECTIONS: [(&str, &[Action]); 8] = [
         "Tools",
         &[
             Action::NodesOrSelect,
+            Action::ArcPart,
+            Action::SmoothPart,
+            Action::SmoothShapes,
             Action::MoveForm,
             Action::SizeForm,
             Action::RotateForm,
@@ -244,6 +250,9 @@ pub(in crate::ui) enum Action {
     AdjustPiece,
     ReleasePiece,
     EditShape,
+    SmoothShapes,
+    ArcPart,
+    SmoothPart,
 }
 
 /// Every action, in the order of the list of keys.
@@ -253,4 +262,13 @@ pub(in crate::ui) fn all_actions() -> impl Iterator<Item = Action> {
 
 pub(in crate::ui) fn action_name(action: Action) -> &'static str {
     tr(ACTIONS[action as usize].2)
+}
+
+/// Other words people look for an action by, for the command search.
+pub(in crate::ui) fn search_words(action: Action) -> &'static str {
+    match action {
+        Action::SmoothShapes | Action::SmoothPart => tr("smooth smoothing curve arc fit round segments polyline"),
+        Action::ArcPart => tr("arc round smooth smoothing curve segments"),
+        _ => "",
+    }
 }

@@ -58,6 +58,9 @@ impl App {
                 }
                 self.checkpoint();
                 self.view2d.drag = Drag::Handle { id, anchor, part };
+            } else if let Some((id, k)) = self.plain_point_at(p) {
+                let shift = response.ctx.input(|i| i.modifiers.shift);
+                self.pick_node(id, k, shift);
             }
         }
         if self.follow_curve_drags(response, pointer) {
@@ -73,9 +76,7 @@ impl App {
             response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
         if let Some(p) = press {
-            let on_shape = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Bezier { .. }))
-                && self.chosen_vectors().all(|v| matches!(v.prim, Prim::Bezier { .. }));
-            if on_shape {
+            if self.all_pickable() && !self.plain_point_near(p) {
                 self.view2d.drag = Drag::NodeBox(p);
                 return;
             }
@@ -90,7 +91,18 @@ impl App {
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
             let world = self.snapped(self.to_world(p));
+            // The other points picked on the same shape move along with the one held.
+            let along: Vec<usize> = if self.picked_nodes.contains(&(id, index)) {
+                self.live_picked_nodes().iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
+            } else {
+                Vec::new()
+            };
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                let was = v.paths[path].pts[index];
+                for k in along {
+                    let q = &mut v.paths[path].pts[k];
+                    *q = [q[0] + world[0] - was[0], q[1] + world[1] - was[1]];
+                }
                 v.paths[path].pts[index] = world;
                 v.prim = Prim::Free;
             }
@@ -133,6 +145,11 @@ impl App {
                 let shift = response.ctx.input(|i| i.modifiers.shift);
                 self.pick_node(id, anchor, shift);
             }
+            return;
+        }
+        if let Some((id, k)) = pointer.and_then(|p| self.plain_point_at(p)) {
+            let shift = response.ctx.input(|i| i.modifiers.shift);
+            self.pick_node(id, k, shift);
             return;
         }
         let hit = pointer.and_then(|p| self.pick(p));
@@ -213,6 +230,17 @@ impl App {
             }
             v.paths = v.prim.paths();
         }
+    }
+
+    /// The point of a plain line under `p` that can be picked: (shape, point).
+    fn plain_point_at(&self, p: Pos2) -> Option<(u64, usize)> {
+        let is_curve = |id: u64| self.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
+        self.pickable_points()
+            .filter(|(id, _, _)| !is_curve(*id))
+            .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
+            .filter(|(d, _, _)| *d < 8.0)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id, k)| (id, k))
     }
 
     /// Whether a point of a plain shape (not a curve) being edited is under `p`.

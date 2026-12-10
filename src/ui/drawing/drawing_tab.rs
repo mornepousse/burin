@@ -97,6 +97,11 @@ impl App {
                 if icon_button(ui, Icon::Close, crate::i18n::tr("Close open lines"), some, false).clicked() {
                     self.close_selected();
                 }
+                let wording =
+                    crate::i18n::tr("Smooth Shapes\nShort straight lines that stand for a curve become true arcs and curves again.");
+                if icon_button_saying(ui, Icon::Smooth, crate::i18n::tr("Smooth Shapes"), wording, true, self.curve_fit.open).clicked() {
+                    self.curve_fit.open = !self.curve_fit.open;
+                }
                 if icon_button(ui, Icon::Validate, crate::i18n::tr("Vector validator"), true, false).clicked() {
                     self.start_xform(Xform::Validate);
                 }

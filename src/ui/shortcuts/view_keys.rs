@@ -1,6 +1,7 @@
 //! The keys that change what shows: views, sides, zoom, tabs, panels, tools and forms.
 
 use super::*;
+use crate::ui::drawing::nodes::Become;
 use crate::ui::keys::Action;
 
 impl App {
@@ -123,6 +124,14 @@ impl App {
         }
         if k.fired(Action::CentreOnMaterial) {
             self.align_selected(Some(0), Some(0));
+        }
+        if k.fired(Action::SmoothShapes) {
+            self.open_curve_fit();
+        }
+        for (action, into) in [(Action::ArcPart, Become::Arc), (Action::SmoothPart, Become::Smooth)] {
+            if k.fired(action) {
+                self.change_parts(into);
+            }
         }
         if k.fired(Action::EditShape) {
             self.edit_selected_shape();
