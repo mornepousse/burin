@@ -1072,6 +1072,42 @@ fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
     crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
 }
 
+/// Replace below: the plane's change shows at once, Cancel takes it back, OK is one step of undo.
+#[test]
+fn what_is_under_a_plane_is_replaced() {
+    let mut h = two_components();
+    h.state_mut().selected_comp = Some(1);
+    h.state_mut().open_replace_below();
+    h.state_mut().replace_below.as_mut().unwrap().plane = 0.1;
+    h.state_mut().replace_below_now();
+    h.run();
+    // Taller than the plane, it's all still there.
+    let at = |h: &mut Harness<'static, App>, x: f64| {
+        h.state_mut().refresh_model();
+        h.state().model.as_ref().unwrap().sample(x, 5.0)
+    };
+    assert!((at(&mut h, 7.0) - 0.3).abs() < 1e-3);
+    click(&mut h, "Another component");
+    assert!((at(&mut h, 3.0) - 0.4).abs() < 1e-3, "the other one's shape twice, until OK");
+    click(&mut h, "OK");
+    assert!((at(&mut h, 3.0) - 0.2).abs() < 1e-3);
+    assert!(!h.state().doc.components[0].visible && h.state().replace_below.is_none());
+    h.state_mut().do_undo();
+    assert!(h.state().doc.components[0].visible && h.state().doc.components[1].surface.is_none());
+    // Taken back by Cancel, and the plane put where the model is double-clicked.
+    h.state_mut().open_replace_below();
+    h.run();
+    let a = h.state();
+    let proj = crate::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height);
+    let top = 0.3 - a.model_sunk();
+    let p = proj.project(7.0, 5.0, top as f32);
+    let found = proj.meets(p, a.model.as_ref().unwrap(), a.model_sunk()).unwrap();
+    assert!((found[0] - 7.0).abs() < 0.05 && (found[1] - 5.0).abs() < 0.05, "{found:?}");
+    h.run();
+    click(&mut h, "Cancel");
+    assert!(h.state().doc.components[1].surface.is_none());
+}
+
 #[test]
 fn the_drawing_is_worked_on_in_the_3d_view() {
     let mut h = harness();

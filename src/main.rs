@@ -177,6 +177,8 @@ mod recalc;
 mod recovery;
 #[path = "import/relief_import.rs"]
 mod relief_import;
+#[path = "ui/replacebelow.rs"]
+mod replacebelow;
 #[path = "model3d/sculpt.rs"]
 mod sculpt;
 #[path = "ui/settings.rs"]

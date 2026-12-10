@@ -260,13 +260,18 @@ impl App {
     /// Where the chosen shape's handles are, in the 3D view.
     fn shape_knobs(&self, proj: &Projection) -> Vec<Spot> {
         let Some(c) = self.selected_comp.and_then(|i| self.doc.components.get(i)) else { return Vec::new() };
-        if self.left_tab != LeftTab::Modeling || self.sculpt.is_some() || self.carve.sim.is_some() || c.whole || !self.doc.is_in_model(c) {
+        if self.left_tab != LeftTab::Modeling
+            || self.sculpt.is_some()
+            || self.replace_below.is_some()
+            || self.carve.sim.is_some()
+            || c.whole
+            || !self.doc.is_in_model(c)
+        {
             return Vec::new();
         }
         let Some((lo, hi)) = crate::shaping::extent(c) else { return Vec::new() };
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let highest = self.model.as_ref().map_or(0.0, |g| g.max() as f64);
-        let sunk = self.doc.machine.model_top(self.doc.job.thickness, highest);
+        let sunk = self.model_sunk();
         let mut spots = Vec::new();
         // The height's stands off its top, to be told from the base's on a low shape.
         let off = |knob| if knob == Knob::Height { vec2(0.0, -HEIGHT_OFF) } else { egui::Vec2::ZERO };
@@ -426,7 +431,7 @@ impl App {
 }
 
 /// Which way on the screen, and how far, a unit of height goes at a place.
-fn rise(proj: &Projection, at: [f64; 3]) -> egui::Vec2 {
+pub(crate) fn rise(proj: &Projection, at: [f64; 3]) -> egui::Vec2 {
     // Measured on a short height, for the perspective.
     let k = 0.05;
     (point([at[0], at[1], at[2] + k], proj) - point(at, proj)) / k as f32

@@ -1750,6 +1750,7 @@ impl App {
         self.offset_model_window(&ctx);
         self.texture_area_window(&ctx);
         self.sculpt_window(&ctx);
+        self.replace_below_window(&ctx);
         self.emboss_window(&ctx);
         self.sweep_window(&ctx);
         self.extrude_window(&ctx);

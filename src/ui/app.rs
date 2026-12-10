@@ -1753,6 +1753,7 @@ pub struct App {
     /// The text on a curve whose change, still going on, is already a step of undo.
     pub curve_text_kept: Option<u64>,
     pub shape_handles: crate::shapeform::ShapeHandles,
+    pub replace_below: Option<crate::replacebelow::ReplaceBelow>,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -2084,6 +2085,7 @@ impl Default for App {
             project_templates: Default::default(),
             curve_text_kept: None,
             shape_handles: Default::default(),
+            replace_below: None,
             inspector_editing: false,
             inspector_keep_ratio: true,
             thumbs: std::collections::HashMap::new(),
@@ -3509,7 +3511,12 @@ impl App {
         self.doc.put_on_levels();
         // Coarser while one of its handles is dragged, to keep up with it.
         let points = self.doc.job.points();
-        self.model = self.doc.model_heights(if self.shape_handles.held.is_some() { points.min(80_000) } else { points });
+        self.model =
+            self.doc.model_heights(if self.shape_handles.held.is_some() || self.replace_below.as_ref().is_some_and(|r| r.is_held()) {
+                points.min(80_000)
+            } else {
+                points
+            });
         self.bump_surface();
     }
 

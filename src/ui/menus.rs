@@ -1087,6 +1087,9 @@ impl App {
         if ui.push_id(crate::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
             self.split_component();
         }
+        if entry(ui, "Replace Below...", has_model, None) {
+            self.open_replace_below();
+        }
         if ui
             .push_id(crate::modeltools::BOUNDARY_COMMAND, |ui| entry(ui, "Create Vector Boundary Around Selected Components", comp, None))
             .inner

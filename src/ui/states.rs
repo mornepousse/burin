@@ -175,6 +175,13 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.model_tools.smooth = Some(modeltools::SmoothForm::default());
             app.view3d = false;
         }
+        "replacebelow" => {
+            app.load_sample();
+            app.selected_comp = Some(0);
+            app.refresh_model();
+            app.left_tab = crate::app::LeftTab::Modeling;
+            app.open_replace_below();
+        }
         "modeltrim" => {
             app.load_sample();
             let cut = app.doc.add_vector(vec![geom::Path::closed(geom::rect([6.2, 6.0], 2.4, 5.0, 0.0))], Prim::Free);

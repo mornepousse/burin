@@ -20,6 +20,7 @@ enum Wanted {
     Move(usize, Option<usize>, u64, bool),
     Edit(usize),
     Copy(usize),
+    Below(usize),
     Bake(usize),
     Outline(usize),
     Delete(usize),
@@ -128,6 +129,10 @@ impl App {
                 self.open_shape_form(Some(i));
             }
             Some(Wanted::Copy(i)) => self.copy_component(i),
+            Some(Wanted::Below(i)) => {
+                self.selected_comp = Some(i);
+                self.open_replace_below();
+            }
             Some(Wanted::Bake(i)) => {
                 self.selected_comp = Some(i);
                 self.bake_component();
@@ -168,6 +173,7 @@ impl App {
                         (Icon::Edit, tr("Change its shape..."), Wanted::Edit(i)),
                         (Icon::Duplicate, tr("Copy shape"), Wanted::Copy(i)),
                         (Icon::Dome, tr("Bake its shape and heights into it"), Wanted::Bake(i)),
+                        (Icon::ZeroPlane, tr("Replace what's below a height..."), Wanted::Below(i)),
                         (Icon::Select, tr("Draw its outline"), Wanted::Outline(i)),
                         (Icon::Trash, tr("Delete shape"), Wanted::Delete(i)),
                     ] {

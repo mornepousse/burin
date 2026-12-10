@@ -104,6 +104,25 @@ impl Projection {
         ([eye[0] + self.mid[0], eye[1] + self.mid[1], eye[2]], dir)
     }
 
+    /// Where the line of sight through a screen point first meets a model whose base is `sunk`
+    /// under the material's top.
+    pub fn meets(&self, at: Pos2, model: &crate::relief::Grid, sunk: f64) -> Option<[f64; 3]> {
+        let (eye, dir) = self.ray(at);
+        let sunk = sunk as f32;
+        let (low, high) = model.data.iter().fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
+        let tall = (high - low).max(1e-4);
+        let cross = |z: f32| (z - sunk - eye[2]) / dir[2].min(-1e-4);
+        let (from, to) = (cross(high + tall * 0.01).max(0.0), cross(low - tall * 0.01));
+        let (wide, deep) = ((model.nx - 1) as f32 * model.cell as f32, (model.ny - 1) as f32 * model.cell as f32);
+        let steps = 2000;
+        (0..=steps).find_map(|k| {
+            let t = from + (to - from) * k as f32 / steps as f32;
+            let p = [eye[0] + dir[0] * t, eye[1] + dir[1] * t, eye[2] + dir[2] * t];
+            let on = (0.0..=wide).contains(&p[0]) && (0.0..=deep).contains(&p[1]);
+            (on && p[2] <= model.sample(p[0] as f64, p[1] as f64) - sunk).then(|| p.map(|v| v as f64))
+        })
+    }
+
     /// The job position on the material's top under a screen point.
     pub fn unproject(&self, p: Pos2) -> [f64; 2] {
         let (px, py) = ((p.x - self.centre.x) as f64 / self.scale as f64, (self.centre.y - p.y) as f64 / self.scale as f64);
@@ -1501,6 +1520,8 @@ impl App {
                     }
                 }
             }
+        } else if self.drag_plane(ui, &response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+            // The drag is the cutting plane's.
         } else if self.drag_shape_handles(ui, &response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is a shape's.
         } else if self.draw_in_3d(ui, &response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
@@ -1523,7 +1544,7 @@ impl App {
 
         let job = self.doc.job.clone();
         let proj = Projection::new(self.cam, rect, job.width, job.height);
-        if response.double_clicked() {
+        if response.double_clicked() && self.replace_below.is_none() {
             if let Some(p) = response.interact_pointer_pos() {
                 let at = proj.unproject(p);
                 let removed = self.carve.sim.as_mut().is_some_and(|sim| sim.remove_waste(at[0], at[1]));
@@ -1711,6 +1732,7 @@ impl App {
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
         self.paint_shape_handles(&painter, &proj);
+        self.paint_plane(&painter, &proj);
         self.view_controls(ui, rect);
     }
 }

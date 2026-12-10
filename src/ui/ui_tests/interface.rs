@@ -226,6 +226,7 @@ fn french_wordings_stay_inside_their_panels() {
     let mut too_wide = Vec::new();
     for state in [
         "smooth",
+        "replacebelow",
         "modeltrim",
         "textfit",
         "fonts",
