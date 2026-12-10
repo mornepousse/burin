@@ -232,6 +232,10 @@ pub struct View2dState {
     pub drag: crate::canvas::Drag,
     pub cursor: Option<P>,
     pub guides_locked: bool,
+    /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
+    pub lens: Option<crate::view3d::Projection>,
+    /// A drag in the 3D view is the drawing's, rather than turning the view.
+    pub lens_held: bool,
 }
 
 impl Default for View2dState {
@@ -250,12 +254,17 @@ impl Default for View2dState {
             drag: crate::canvas::Drag::None,
             cursor: None,
             guides_locked: false,
+            lens: None,
+            lens_held: false,
         }
     }
 }
 
 impl App {
     pub fn to_screen(&self, p: P) -> Pos2 {
+        if let Some(lens) = &self.view2d.lens {
+            return lens.project(p[0] as f32, p[1] as f32, 0.0);
+        }
         pos2(self.view2d.origin.x + p[0] as f32 * self.view2d.scale, self.view2d.origin.y - p[1] as f32 * self.view2d.scale)
     }
 
@@ -273,6 +282,9 @@ impl App {
     }
 
     pub fn to_world(&self, p: Pos2) -> P {
+        if let Some(lens) = &self.view2d.lens {
+            return lens.unproject(p);
+        }
         [((p.x - self.view2d.origin.x) / self.view2d.scale) as f64, ((self.view2d.origin.y - p.y) / self.view2d.scale) as f64]
     }
 
@@ -470,7 +482,7 @@ impl App {
     }
 
     /// The shape whose outline is under the pointer.
-    fn pick_edge(&self, at: Pos2) -> Option<u64> {
+    pub(crate) fn pick_edge(&self, at: Pos2) -> Option<u64> {
         let w = self.to_world(at);
         let reach = (6.0 / self.view2d.scale) as f64;
         let mut best: Option<(f64, u64)> = None;
@@ -497,7 +509,7 @@ impl App {
     }
 
     /// The shape under the pointer: nearest edge first, then the smallest shape around it.
-    fn pick(&self, at: Pos2) -> Option<u64> {
+    pub(crate) fn pick(&self, at: Pos2) -> Option<u64> {
         if let Some(id) = self.pick_edge(at) {
             return Some(id);
         }
@@ -644,55 +656,25 @@ impl App {
 
         let response = ui.allocate_rect(sheet_rect, Sense::click_and_drag());
         self.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
-        // A right click ends a line being drawn; otherwise it opens the menu below.
-        let drawing_line = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
-        // A right click leaves a shape's form (circle, rectangle...), as Escape does.
-        let shape_form = matches!(&self.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
-        self.handle_pointer(ui, &response, sheet_rect);
-        if shape_form && response.secondary_clicked() {
-            self.close_left_form();
-            self.tool = Tool2::Select;
-            self.status = crate::i18n::tr("Form closed.").into();
-        }
-        if !drawing_line && !shape_form && self.tool != Tool2::Pan {
-            // The shape under the pointer is what the menu is about, unless it is already among
-            // the chosen ones.
-            if response.secondary_clicked() {
-                let at = response.interact_pointer_pos();
-                let shape = at.and_then(|p| self.pick(p));
-                if let Some(id) = shape {
-                    if !self.selected.contains(&id) {
-                        self.selected = vec![id];
-                    }
-                }
-                // On a dimension, or a guide with no shape under it: their own menus.
-                self.dim.menu = at.and_then(|p| self.dim_at(p));
-                self.menu_guide = if shape.is_none() && self.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
-            }
-            response.context_menu(|ui| match (self.dim.menu, self.menu_guide) {
-                (Some(i), _) => self.dimension_menu(ui, i),
-                (None, Some(i)) => self.guide_menu(ui, i),
-                (None, None) => self.canvas_menu(ui),
-            });
-            // For a picture of a menu: BURIN_MENU_SHOT=1 shows the right-click menu open in the
-            // middle of the view, BURIN_MENU_SHOT=edit or file a menu of the top bar.
-            if let Some(which) = std::env::var_os("BURIN_MENU_SHOT") {
-                let at = sheet_rect.center();
-                egui::Area::new(egui::Id::unique("menu-shot")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
-                    egui::Frame::menu(ui.style()).show(ui, |ui| {
-                        // Laid out as a menu of the top bar: entries the menu's width.
-                        ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
-                            ui.set_max_width(320.0);
-                            match which.to_str() {
-                                Some("edit") => self.edit_menu(ui),
-                                Some("file") => self.file_menu(ui, true),
-                                Some("help") => self.help_menu(ui),
-                                _ => self.canvas_menu(ui),
-                            }
-                        });
+        self.point_at_drawing(ui, &response, sheet_rect);
+        // For a picture of a menu: BURIN_MENU_SHOT=1 shows the right-click menu open in the
+        // middle of the view, BURIN_MENU_SHOT=edit or file a menu of the top bar.
+        if let Some(which) = std::env::var_os("BURIN_MENU_SHOT") {
+            let at = sheet_rect.center();
+            egui::Area::new(egui::Id::unique("menu-shot")).fixed_pos(at).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
+                egui::Frame::menu(ui.style()).show(ui, |ui| {
+                    // Laid out as a menu of the top bar: entries the menu's width.
+                    ui.with_layout(egui::Layout::top_down_justified(egui::Align::LEFT), |ui| {
+                        ui.set_max_width(320.0);
+                        match which.to_str() {
+                            Some("edit") => self.edit_menu(ui),
+                            Some("file") => self.file_menu(ui, true),
+                            Some("help") => self.help_menu(ui),
+                            _ => self.canvas_menu(ui),
+                        }
                     });
                 });
-            }
+            });
         }
         // Guides are pulled out of the rulers.
         let top = Rect::from_min_max(pos2(sheet_rect.left(), full.top()), pos2(sheet_rect.right(), sheet_rect.top()));
@@ -719,12 +701,47 @@ impl App {
         self.scrollbars(ui, sheet_rect);
     }
 
+    /// What the pointer does to the drawing, its right clicks too.
+    pub(crate) fn point_at_drawing(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+        // A right click ends a line being drawn; otherwise it opens the menu below.
+        let drawing_line = matches!(&self.left, LeftForm::Draw(f) if matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        // A right click leaves a shape's form (circle, rectangle...), as Escape does.
+        let shape_form = matches!(&self.left, LeftForm::Draw(f) if !matches!(f.kind, DrawKind::Polyline | DrawKind::Curve));
+        self.handle_pointer(ui, response, rect);
+        if shape_form && response.secondary_clicked() {
+            self.close_left_form();
+            self.tool = Tool2::Select;
+            self.status = crate::i18n::tr("Form closed.").into();
+        }
+        if !drawing_line && !shape_form && self.tool != Tool2::Pan {
+            // The shape under the pointer is what the menu is about, unless it is already among
+            // the chosen ones.
+            if response.secondary_clicked() {
+                let at = response.interact_pointer_pos();
+                let shape = at.and_then(|p| self.pick(p));
+                if let Some(id) = shape {
+                    if !self.selected.contains(&id) {
+                        self.selected = vec![id];
+                    }
+                }
+                // On a dimension, or a guide with no shape under it: their own menus.
+                self.dim.menu = at.and_then(|p| self.dim_at(p));
+                self.menu_guide = if shape.is_none() && self.dim.menu.is_none() { at.and_then(|p| self.any_guide_at(p)) } else { None };
+            }
+            response.context_menu(|ui| match (self.dim.menu, self.menu_guide) {
+                (Some(i), _) => self.dimension_menu(ui, i),
+                (None, Some(i)) => self.guide_menu(ui, i),
+                (None, None) => self.canvas_menu(ui),
+            });
+        }
+    }
+
     fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
         self.view2d.cursor = hover.map(|p| self.to_world(p));
         if let Some(p) = hover {
-            if scroll != 0.0 {
+            if scroll != 0.0 && self.view2d.lens.is_none() {
                 self.zoom_about(p, (scroll * 0.002).exp());
                 self.view2d.auto_fit = false;
             }
@@ -733,8 +750,10 @@ impl App {
             || response.dragged_by(egui::PointerButton::Secondary)
             || (self.tool == Tool2::Pan && response.dragged_by(egui::PointerButton::Primary))
         {
-            self.view2d.origin += response.drag_delta();
-            self.view2d.auto_fit = false;
+            if self.view2d.lens.is_none() {
+                self.view2d.origin += response.drag_delta();
+                self.view2d.auto_fit = false;
+            }
             return;
         }
         if self.tool == Tool2::Pan {
@@ -1576,6 +1595,12 @@ impl App {
             self.paint_toolpaths_2d(&painter);
         }
 
+        self.paint_drawing(ui, &painter, rect, sheet);
+    }
+
+    /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or
+    /// measured. `sheet` is where the sheet is in the view, `rect`.
+    pub(crate) fn paint_drawing(&self, ui: &egui::Ui, painter: &egui::Painter, rect: Rect, sheet: Rect) {
         if self.shown.vectors {
             let dash = Stroke::new(1.2, MAGENTA);
             let in_selected_piece: std::collections::HashSet<u64> = self.doc.with_their_pieces(&self.selected).into_iter().collect();
@@ -1668,10 +1693,10 @@ impl App {
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
         }
 
-        self.paint_constraints(&painter);
-        self.paint_guides(&painter, rect);
-        self.paint_zones(&painter);
-        self.paint_snap(&painter);
+        self.paint_constraints(painter);
+        self.paint_guides(painter, rect);
+        self.paint_zones(painter);
+        self.paint_snap(painter);
         // Where an imported relief will land.
         if let LeftForm::Relief(f) = &self.left {
             let far = [f.at[0] + f.width, f.at[1] + f.width * f.h as f64 / f.w as f64];
@@ -1703,10 +1728,10 @@ impl App {
         }
 
         // Handles of the current tool.
-        self.paint_corner_handles(&painter);
-        self.paint_dimension_handles(&painter);
-        self.paint_nest_parts(&painter);
-        self.paint_curve_text_handle(&painter);
+        self.paint_corner_handles(painter);
+        self.paint_dimension_handles(painter);
+        self.paint_nest_parts(painter);
+        self.paint_curve_text_handle(painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
             for (h, _) in self.handle_rects() {
@@ -1844,10 +1869,11 @@ impl App {
             if let Some(c) = self.view2d.cursor {
                 let at = self.to_screen(c) + vec2(14.0, 14.0);
                 let zero = self.doc.job.origin();
+                let ink = if self.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
                 let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
-                painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), Color32::BLACK);
+                painter.text(at, Align2::LEFT_TOP, text, FontId::proportional(12.0), ink);
             }
-            self.paint_line_tool(&painter);
+            self.paint_line_tool(painter);
         }
         match &self.view2d.drag {
             Drag::NodeBox(start) => {
@@ -1879,10 +1905,10 @@ impl App {
             }
             _ => {}
         }
-        self.paint_measure(&painter);
-        self.paint_pencil(&painter);
-        self.paint_array_preview(&painter);
-        self.paint_edit_reticle(&painter);
+        self.paint_measure(painter);
+        self.paint_pencil(painter);
+        self.paint_array_preview(painter);
+        self.paint_edit_reticle(painter);
         // What Curve Fit Vectors would make, over the shapes, before it's applied.
         if let Some((_, paths)) = self.curve_fit.preview.as_ref().filter(|_| self.curve_fit.open) {
             let ink = Stroke::new(1.4, Color32::from_rgb(220, 0, 200));

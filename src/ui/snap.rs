@@ -493,6 +493,16 @@ impl App {
         let locked = Stroke::new(1.0, Color32::from_rgb(120, 140, 150));
         for g in &self.doc.guides {
             let stroke = if g.locked || self.view2d.guides_locked { locked } else { stroke };
+            // In the 3D view, as far as well past the sheet.
+            if self.view2d.lens.is_some() {
+                let (o, d) = (g.point(), g.dir());
+                let reach = (self.doc.job.width + self.doc.job.height) * 0.6;
+                let mid = [self.doc.job.width / 2.0 - o[0], self.doc.job.height / 2.0 - o[1]];
+                let along = mid[0] * d[0] + mid[1] * d[1];
+                let end = |s: f64| self.to_screen([o[0] + d[0] * (along + s), o[1] + d[1] * (along + s)]);
+                painter.extend(crate::canvas::dashed_within(&[end(-reach), end(reach)], stroke, 8.0, 4.0, painter.clip_rect()));
+                continue;
+            }
             if !g.is_straight() {
                 if let Some(ends) = g.ends_in(rect, |p| self.to_screen(p)) {
                     painter.extend(crate::canvas::dashed_within(&ends, stroke, 8.0, 4.0, painter.clip_rect()));
@@ -527,7 +537,7 @@ impl App {
             return None;
         }
         self.doc.guides.iter().position(|g| {
-            if !g.is_straight() {
+            if !g.is_straight() || self.view2d.lens.is_some() {
                 (g.distance(self.to_world(p)) * self.view2d.scale as f64) < 5.0
             } else if g.vertical {
                 (self.to_screen([g.at, 0.0]).x - p.x).abs() < 5.0

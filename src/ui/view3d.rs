@@ -15,6 +15,8 @@ pub struct Camera {
     pub tilt: f32,
     pub zoom: f32,
     pub pan: egui::Vec2,
+    /// Without perspective: what's far is as big as what's near.
+    pub flat: bool,
 }
 
 impl Default for Camera {
@@ -25,10 +27,10 @@ impl Default for Camera {
 
 impl Camera {
     pub fn iso() -> Self {
-        Camera { yaw: (-26f32).to_radians(), tilt: 30f32.to_radians(), zoom: 1.0, pan: vec2(0.0, 0.0) }
+        Camera { yaw: (-26f32).to_radians(), tilt: 30f32.to_radians(), zoom: 1.0, pan: vec2(0.0, 0.0), flat: false }
     }
     pub fn look(yaw: f32, tilt: f32) -> Self {
-        Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom: 1.0, pan: egui::Vec2::ZERO }
+        Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom: 1.0, pan: egui::Vec2::ZERO, flat: false }
     }
 }
 
@@ -47,6 +49,7 @@ pub struct Projection {
     tilt_cos: f32,
     scale: f32,
     distance: f32,
+    flat: bool,
 }
 
 impl Projection {
@@ -61,6 +64,7 @@ impl Projection {
             tilt_cos: cam.tilt.cos(),
             scale: 1.0,
             distance: size * 3.5,
+            flat: cam.flat,
         };
         // The board as it is turned, fitted to the view and centred in it: the board's outline
         // takes about two thirds of the view (642 of 953 pixels high for a 10 x 10 inch job).
@@ -80,7 +84,7 @@ impl Projection {
         let vy = dx * self.sin + dy * self.cos;
         let up = vy * self.tilt_cos + z * self.tilt_sin;
         let depth = -vy * self.tilt_sin + z * self.tilt_cos;
-        let k = self.distance / (self.distance - depth).max(self.distance * 0.1) * self.scale;
+        let k = if self.flat { 1.0 } else { self.distance / (self.distance - depth).max(self.distance * 0.1) } * self.scale;
         pos2(self.centre.x + vx * k, self.centre.y - up * k)
     }
 
@@ -92,24 +96,30 @@ impl Projection {
             let z = up * self.tilt_sin + depth * self.tilt_cos;
             [vx * self.cos + vy * self.sin, -vx * self.sin + vy * self.cos, z]
         };
-        let eye = world(0.0, 0.0, self.distance);
-        let dir = world(px, py, -self.distance);
+        let (eye, dir) = if self.flat {
+            (world(px, py, self.distance), world(0.0, 0.0, -self.distance))
+        } else {
+            (world(0.0, 0.0, self.distance), world(px, py, -self.distance))
+        };
         ([eye[0] + self.mid[0], eye[1] + self.mid[1], eye[2]], dir)
     }
 
     /// The job position on the material's top under a screen point.
     pub fn unproject(&self, p: Pos2) -> [f64; 2] {
-        let mut k = self.scale;
-        let (mut vx, mut vy) = (0.0, 0.0);
-        for _ in 0..4 {
-            vx = (p.x - self.centre.x) / k;
-            vy = -(p.y - self.centre.y) / k / self.tilt_cos.max(0.05);
-            let depth = -vy * self.tilt_sin;
-            k = self.distance / (self.distance - depth).max(self.distance * 0.1) * self.scale;
-        }
-        let dx = vx * self.cos + vy * self.sin;
-        let dy = -vx * self.sin + vy * self.cos;
-        [(dx + self.mid[0]) as f64, (dy + self.mid[1]) as f64]
+        let (px, py) = ((p.x - self.centre.x) as f64 / self.scale as f64, (self.centre.y - p.y) as f64 / self.scale as f64);
+        let (ts, tc) = (self.tilt_sin as f64, self.tilt_cos as f64);
+        // Seen nearly edge on, or past the horizon, it's as if it were seen at a slight angle.
+        let least = 0.02;
+        let lean = if self.flat { 0.0 } else { ts / self.distance as f64 };
+        let vy = py / (tc - py * lean).max(least);
+        let vx = px * (1.0 + vy * lean);
+        let (sin, cos) = (self.sin as f64, self.cos as f64);
+        [vx * cos + vy * sin + self.mid[0] as f64, -vx * sin + vy * cos + self.mid[1] as f64]
+    }
+
+    /// How many points long a unit of the job is at its middle.
+    pub fn scale(&self) -> f32 {
+        self.scale
     }
 }
 
@@ -1439,6 +1449,7 @@ impl App {
 
     pub fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
         self.refresh_model();
+        self.cam.flat = self.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let painter = ui.painter_at(rect);
         if self.shown.shaded_background {
@@ -1490,12 +1501,15 @@ impl App {
                     }
                 }
             }
+        } else if self.draw_in_3d(ui, &response, rect, Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
+            // The drag is the drawing's.
         } else if response.dragged_by(egui::PointerButton::Primary) {
-            let d = response.drag_delta();
-            self.cam.yaw -= d.x * 0.008;
-            self.cam.tilt = (self.cam.tilt - d.y * 0.008).clamp(0.0, 88f32.to_radians());
+            self.turn_view(response.drag_delta());
         }
-        if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) {
+        // While drawing here the left button draws: the wheel's turns the view.
+        if self.shown.drawing3d && response.dragged_by(egui::PointerButton::Middle) {
+            self.turn_view(response.drag_delta());
+        } else if response.dragged_by(egui::PointerButton::Secondary) || response.dragged_by(egui::PointerButton::Middle) {
             self.cam.pan += response.drag_delta();
         }
         if response.hovered() && !sculpting {
@@ -1693,37 +1707,32 @@ impl App {
             }
         }
 
-        // View direction buttons, top right.
-        use crate::icons::Icon;
-        let buttons = [
-            (Icon::ViewFit, crate::i18n::tr("Fit view"), None),
-            (Icon::ViewIso, crate::i18n::tr("Angled view"), Some(Camera::iso())),
-            (Icon::ViewZ, crate::i18n::tr("View from above"), Some(Camera::look(0.0, 0.0))),
-            (Icon::ViewX, crate::i18n::tr("View along X"), Some(Camera::look(-90.0, 85.0))),
-            (Icon::ViewY, crate::i18n::tr("View along Y"), Some(Camera::look(0.0, 85.0))),
-        ];
-        for (i, (icon, tip, cam)) in buttons.into_iter().enumerate() {
-            let r = Rect::from_min_size(rect.right_top() + vec2(-133.0 + i as f32 * 25.0, 6.0), vec2(24.0, 24.0));
-            let id = ui.scope_id().with(("view3d", i));
-            let resp = ui.interact(r, id, Sense::click()).on_hover_text(tip);
-            crate::icons::paint(ui.painter(), r, icon, true);
-            crate::ui::label_widget(&resp, tip);
-            if resp.clicked() {
-                match cam {
-                    Some(c) => self.cam = c,
-                    None => {
-                        self.cam.zoom = 1.0;
-                        self.cam.pan = egui::Vec2::ZERO;
-                    }
-                }
-            }
-        }
+        self.paint_drawing_in_3d(ui, &painter, rect, proj);
+        self.view_controls(ui, rect);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_place_on_the_material_is_found_back_with_and_without_perspective() {
+        for flat in [false, true] {
+            for (yaw, tilt) in [(0.0, 0.0), (-26.0, 30.0), (120.0, 75.0)] {
+                let cam = Camera { flat, zoom: 2.0, ..Camera::look(yaw, tilt) };
+                let proj = Projection::new(cam, VIEW, 10.0, 10.0);
+                for (x, y) in [(0.0, 0.0), (9.5, 2.0), (3.0, 8.0)] {
+                    let back = proj.unproject(proj.project(x, y, 0.0));
+                    assert!((back[0] - x as f64).abs() < 1e-2 && (back[1] - y as f64).abs() < 1e-2, "{cam:?} {back:?}");
+                    let (eye, dir) = proj.ray(proj.project(x, y, 0.5));
+                    let t = (0.5 - eye[2]) / dir[2];
+                    let at = [eye[0] + dir[0] * t, eye[1] + dir[1] * t];
+                    assert!((at[0] - x).abs() < 1e-2 && (at[1] - y).abs() < 1e-2, "{cam:?} {at:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn unproject_undoes_project_on_the_top_surface() {

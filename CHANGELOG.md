@@ -49,6 +49,9 @@ material's form has common sheet sizes, and keeps yours.
 **3D modelling.** The model's components can be put on levels, each made on its own before it goes over the
 others, and clipped to a shape. Drag components in their list (Ctrl copies), and right-click them.
 
+**3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
+corner, perspective can be left out, and an eye button lists what is shown.
+
 **3D preview.** Painted and layered boards, backlit lithophanes and lit boards.
 
 **Sturdier.** Damaged files of every kind no longer close Burin. A project from a newer Burin is

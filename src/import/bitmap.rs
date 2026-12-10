@@ -633,6 +633,9 @@ impl App {
 
     /// Draws the pictures under everything else on the sheet.
     pub fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
+        if !self.shown.pictures {
+            return;
+        }
         for i in 0..self.doc.bitmaps.len() {
             let b = self.doc.bitmaps[i].clone();
             if !b.visible {
@@ -650,6 +653,25 @@ impl App {
             let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
             if let Some(tex) = self.pictures.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(1.0 - b.fade);
+                if self.view2d.lens.is_some() {
+                    let mut sheet = egui::Mesh::with_texture(tex.id());
+                    // In squares, for the perspective.
+                    const N: u32 = 12;
+                    for j in 0..=N {
+                        for i in 0..=N {
+                            let (u, v) = (i as f32 / N as f32, j as f32 / N as f32);
+                            let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
+                            sheet.vertices.push(egui::epaint::Vertex { pos: self.to_screen(at), uv: egui::pos2(u, v), color: tint });
+                            if i < N && j < N {
+                                let k = j * (N + 1) + i;
+                                sheet.add_triangle(k, k + 1, k + N + 1);
+                                sheet.add_triangle(k + 1, k + N + 2, k + N + 1);
+                            }
+                        }
+                    }
+                    painter.add(sheet);
+                    continue;
+                }
                 painter.image(tex.id(), rect, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), tint);
             }
         }

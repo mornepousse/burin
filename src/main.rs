@@ -100,6 +100,8 @@ mod desktop;
 mod dimhandle;
 #[path = "ui/distort.rs"]
 mod distort;
+#[path = "ui/draw3d.rs"]
+mod draw3d;
 #[path = "ui/edit.rs"]
 mod edit;
 #[path = "ui/feedback.rs"]
@@ -218,6 +220,8 @@ mod varcopy;
 mod variables;
 #[path = "ui/view3d.rs"]
 mod view3d;
+#[path = "ui/viewcube.rs"]
+mod viewcube;
 #[path = "ui/viewprefs.rs"]
 mod viewprefs;
 #[path = "ui/wavetexture.rs"]

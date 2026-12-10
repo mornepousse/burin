@@ -2489,6 +2489,8 @@ impl App {
             draw_origin: self.shown.origin,
             draw_block: self.shown.block,
             shaded_background: self.shown.shaded_background,
+            flat: self.shown.flat,
+            drawing3d: self.shown.drawing3d,
         }
     }
 

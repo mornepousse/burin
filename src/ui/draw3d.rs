@@ -1,0 +1,96 @@
+//! The drawing in the 3D view: shown on the top of the material, and worked on there with the
+//! same tools as in the 2D view. While it's being worked on, the 2D view's way from the drawing to
+//! the screen goes through the 3D view's (`View2dState::lens`).
+
+use crate::app::{App, LeftForm, Tool2};
+use crate::view3d::Projection;
+use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
+
+impl App {
+    /// Whether the drawing is worked on in the view in use: the 2D one, or the 3D one when asked for.
+    pub(crate) fn drawing_here(&self) -> bool {
+        !self.view3d || self.shown.drawing3d
+    }
+
+    /// Goes to a view the drawing can be worked on in.
+    pub(crate) fn show_drawing(&mut self) {
+        if !self.drawing_here() {
+            self.view3d = false;
+        }
+    }
+
+    /// Whether what's under the pointer in the 3D view is the drawing's, rather than a way to turn
+    /// the view.
+    fn takes_press(&self, p: Pos2) -> bool {
+        match (&self.left, self.tool) {
+            (_, Tool2::Pan | Tool2::ZoomBox) => return false,
+            (LeftForm::Draw(_) | LeftForm::Xform(_), _) => return true,
+            (_, Tool2::Select) => {}
+            _ => return true,
+        }
+        let near = |at: Pos2| (at - p).length() < 8.0;
+        self.pick_edge(p).is_some()
+            || self.pick(p).is_some_and(|id| self.selected.contains(&id))
+            || self.handle_rects().iter().any(|(at, _)| near(*at))
+            || self.rotate_handles().into_iter().any(near)
+            || (!self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| near(self.to_screen(c))))
+            || self.corner_handles().into_iter().any(near)
+            || self.dimension_handles().iter().any(|(_, at)| near(*at))
+            || self.curve_text_handle().is_some_and(|(_, at)| near(at))
+            || self.dim_at(p).is_some()
+            || self.guide_at(p).is_some()
+    }
+
+    /// Does something with the drawing as the 3D view sees it.
+    fn through_lens<R>(&mut self, proj: Projection, rect: Rect, f: impl FnOnce(&mut App) -> R) -> R {
+        let (scale, flat_rect) = (self.view2d.scale, self.view2d.rect);
+        self.view2d.lens = Some(proj);
+        self.view2d.scale = proj.scale();
+        self.view2d.rect = rect;
+        let out = f(self);
+        self.view2d.lens = None;
+        self.view2d.scale = scale;
+        self.view2d.rect = flat_rect;
+        out
+    }
+
+    /// Lets the drawing's tools work in the 3D view: whether the pointer is taken up by them.
+    pub(crate) fn draw_in_3d(&mut self, ui: &mut Ui, response: &Response, rect: Rect, proj: Projection) -> bool {
+        if !self.view3d || !self.shown.drawing3d {
+            return false;
+        }
+        let press = response.drag_started_by(PointerButton::Primary).then(|| ui.input(|i| i.pointer.press_origin())).flatten();
+        let cursor = self.view2d.cursor;
+        self.through_lens(proj, rect, |a| {
+            if let Some(p) = press {
+                a.view2d.lens_held = a.takes_press(p);
+            }
+            let dragging = response.dragged_by(PointerButton::Primary) || response.drag_stopped_by(PointerButton::Primary);
+            if a.view2d.lens_held || !dragging {
+                a.view2d.snap_held_off = ui.input(|i| i.modifiers.alt);
+                a.point_at_drawing(ui, response, rect);
+            }
+        });
+        if response.hover_pos().is_none() {
+            self.view2d.cursor = cursor;
+        }
+        let held = self.view2d.lens_held;
+        if !response.dragged() {
+            self.view2d.lens_held = false;
+        }
+        held
+    }
+
+    /// The drawing, over the picture of the 3D view.
+    pub(crate) fn paint_drawing_in_3d(&mut self, ui: &mut Ui, painter: &Painter, rect: Rect, proj: Projection) {
+        if !self.shown.drawing3d {
+            return;
+        }
+        self.through_lens(proj, rect, |a| {
+            if a.carve.sim.is_none() {
+                a.paint_bitmaps(ui, painter);
+            }
+            a.paint_drawing(ui, painter, rect, rect);
+        });
+    }
+}

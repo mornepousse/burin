@@ -1,5 +1,4 @@
-//! The 3D view's choices that are kept from one session to the next: `3dViewDrawOrigin` and `3dViewDrawMaterialBlock`, both off at
-//! first, and `3dViewShadedBackgroundStyle`, on at first. Light Follows Viewer isn't
+//! The 3D view's choices that are kept from one session to the next. Light Follows Viewer isn't
 //! among them: each session starts with it off.
 
 const FILE: &str = "view3d.txt";
@@ -9,11 +8,15 @@ pub struct ViewPrefs {
     pub draw_origin: bool,
     pub draw_block: bool,
     pub shaded_background: bool,
+    /// Without perspective.
+    pub flat: bool,
+    /// The drawing shows in the 3D view, and is worked on there.
+    pub drawing3d: bool,
 }
 
 impl Default for ViewPrefs {
     fn default() -> Self {
-        ViewPrefs { draw_origin: false, draw_block: false, shaded_background: true }
+        ViewPrefs { draw_origin: false, draw_block: false, shaded_background: true, flat: false, drawing3d: false }
     }
 }
 
@@ -26,6 +29,8 @@ pub fn from_text(text: &str) -> ViewPrefs {
             "draw_origin" => p.draw_origin = on,
             "draw_block" => p.draw_block = on,
             "shaded_background" => p.shaded_background = on,
+            "flat" => p.flat = on,
+            "drawing3d" => p.drawing3d = on,
             _ => {}
         }
     }
@@ -34,7 +39,15 @@ pub fn from_text(text: &str) -> ViewPrefs {
 
 pub fn to_text(p: ViewPrefs) -> String {
     let word = |b: bool| if b { "yes" } else { "no" };
-    format!("draw_origin={}\ndraw_block={}\nshaded_background={}\n", word(p.draw_origin), word(p.draw_block), word(p.shaded_background))
+    [
+        ("draw_origin", p.draw_origin),
+        ("draw_block", p.draw_block),
+        ("shaded_background", p.shaded_background),
+        ("flat", p.flat),
+        ("drawing3d", p.drawing3d),
+    ]
+    .map(|(name, on)| format!("{name}={}\n", word(on)))
+    .concat()
 }
 
 pub fn load() -> ViewPrefs {
@@ -49,6 +62,7 @@ pub fn save(p: ViewPrefs) {
 pub struct ShownState {
     pub guides: bool,
     pub vectors: bool,
+    pub pictures: bool,
     pub toolpaths: bool,
     pub model2d: bool,
     pub tool: bool,
@@ -69,14 +83,21 @@ pub struct ShownState {
     pub rapids: bool,
     /// The list of layers leaves out those that hold nothing.
     pub full_layers_only: bool,
+    /// The 3D view without perspective.
+    pub flat: bool,
+    /// The drawing shows in the 3D view, and is worked on there.
+    pub drawing3d: bool,
 }
 
 impl Default for ShownState {
     fn default() -> Self {
         ShownState {
             full_layers_only: false,
+            flat: crate::viewprefs::load().flat,
+            drawing3d: crate::viewprefs::load().drawing3d,
             guides: true,
             vectors: true,
+            pictures: true,
             toolpaths: true,
             model2d: false,
             tool: true,
@@ -101,7 +122,7 @@ mod tests {
 
     #[test]
     fn view_choices_are_written_and_read_back() {
-        let p = ViewPrefs { draw_origin: true, draw_block: false, shaded_background: false };
+        let p = ViewPrefs { draw_origin: true, draw_block: false, shaded_background: false, flat: true, drawing3d: true };
         assert_eq!(from_text(&to_text(p)), p);
         assert_eq!(from_text(""), ViewPrefs::default(), "at the start: no origin, no block, shaded");
         assert_eq!(from_text("draw_block=yes\nsomething=else"), ViewPrefs { draw_block: true, ..ViewPrefs::default() });

@@ -1908,7 +1908,7 @@ impl App {
             self.nudging = false;
             ctx.request_repaint();
         }
-        if self.selected.is_empty() || self.view3d || self.recalc.is_some() || ctx.egui_wants_keyboard_input() {
+        if self.selected.is_empty() || !self.drawing_here() || self.recalc.is_some() || ctx.egui_wants_keyboard_input() {
             return;
         }
         // While a line is drawn the arrows are the line's.
@@ -2009,14 +2009,14 @@ impl App {
         ) {
             return;
         }
-        if !self.view3d && self.line_tool_keys(&ctx) {
+        if self.drawing_here() && self.line_tool_keys(&ctx) {
             return;
         }
         let keys = self.keys;
         // An action chosen in the command search counts as its key pressed.
         let forced = self.palette.action.take();
         let fired = |action: Action| forced == Some(action) || ctx.input(|i| keys.fired(action, i));
-        if !self.view3d {
+        if self.drawing_here() {
             if fired(Action::Group) {
                 self.group_selected();
             }
@@ -2165,7 +2165,7 @@ impl App {
         }
         // Space opens the last drawing form again; with a line
         // being drawn it finishes the line instead, which is handled by the line tool.
-        if !self.view3d
+        if self.drawing_here()
             && matches!(self.left, LeftForm::None)
             && matches!(self.view2d.drag, crate::canvas::Drag::None)
             && ctx.input(|i| i.key_pressed(egui::Key::Space))
@@ -2225,8 +2225,8 @@ impl App {
             }
             self.view2d.auto_fit = true;
         }
-        if !self.view3d {
-            if fired(Action::ZoomBox) {
+        if self.drawing_here() {
+            if fired(Action::ZoomBox) && !self.view3d {
                 self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
             }
             if fired(Action::NodesOrSelect) && !self.form_to_nodes() {
@@ -2633,7 +2633,7 @@ impl App {
         let line = Stroke::new(1.0, LINE());
         p.line_segment([pos2(x - 6.0, rect.top()), pos2(x - 6.0, rect.bottom())], line);
         p.line_segment([pos2(y - 6.0, rect.top()), pos2(y - 6.0, rect.bottom())], line);
-        if !self.view3d {
+        if self.drawing_here() {
             if let Some(cursor) = self.view2d.cursor {
                 let zero = self.doc.job.origin();
                 p.text(
@@ -3119,11 +3119,11 @@ impl App {
                 );
                 if form_open {
                     self.left_form(ui);
-                } else if self.tool == Tool2::Measure && !self.view3d && self.left_tab == LeftTab::Drawing {
+                } else if self.tool == Tool2::Measure && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.measure_panel(ui);
-                } else if self.tool == Tool2::Pencil && !self.view3d && self.left_tab == LeftTab::Drawing {
+                } else if self.tool == Tool2::Pencil && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.pencil_panel(ui);
-                } else if self.tool == Tool2::Nodes && !self.view3d && self.left_tab == LeftTab::Drawing {
+                } else if self.tool == Tool2::Nodes && self.drawing_here() && self.left_tab == LeftTab::Drawing {
                     self.nodes_panel(ui);
                 } else {
                     match self.left_tab {
@@ -3583,7 +3583,7 @@ impl App {
             }
         }
         self.left = LeftForm::Draw(form);
-        self.view3d = false;
+        self.show_drawing();
         self.last_draw = Some(kind);
     }
 
@@ -5024,9 +5024,8 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
         } else {
             ((top.left() + top.width() * 0.482).max(layer_at.x + 138.0), top.top() + 4.0)
         };
-        let mut x = start;
         let view3d = self.view3d;
-        let items: [(Icon, &str, bool, bool, f32); 13] = [
+        let items: [(Icon, &str, bool, bool, f32); 14] = [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.view2d.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.view2d.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
@@ -5037,21 +5036,24 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             (Icon::ZoomSel, crate::i18n::tr("Zoom to selection"), !view3d, false, 34.0),
             (Icon::ShowVectors, crate::i18n::tr("Show shapes"), true, self.shown.vectors, 27.0),
             (Icon::ShowPaths, crate::i18n::tr("Show toolpaths"), true, self.shown.toolpaths, 34.0),
-            (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 36.0),
+            (Icon::ShowModel, crate::i18n::tr("Show the 3D model"), true, false, 27.0),
+            (Icon::Eye, crate::i18n::tr("What's shown"), true, false, 36.0),
             // The view toolbar ends with Tile Vertical, then Tile Horizontal.
             (Icon::TileSide, crate::i18n::tr("Tile Windows Vertical"), true, self.tiled == Some(crate::app::Tiling::SideBySide), 27.0),
             (Icon::TileStacked, crate::i18n::tr("Tile Windows Horizontal"), true, self.tiled == Some(crate::app::Tiling::Stacked), 27.0),
         ];
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
-        // the panel on the right; each keeps its own 24 points.
-        let room = top.right() - 8.0 - start;
+        // the panel on the right.
         let wanted: f32 = items.iter().map(|i| i.4).sum();
-        let squeeze = if two_rows && wanted > room { room / wanted } else { 1.0 };
+        let start = if two_rows { start } else { start.min(top.right() - 8.0 - wanted).max(layer_at.x + 138.0) };
+        let room = top.right() - 8.0 - start;
+        let squeeze = if wanted > room { room / wanted } else { 1.0 };
+        let mut x = start;
         // The view's own tools in blue, apart from the drawing and machining ones.
         icons::set_tint(Some(theme::HUE_BLUE()));
         for (i, (icon, tip, enabled, active, step)) in items.into_iter().enumerate() {
-            let step = (step * squeeze).max(24.5);
-            let rect = Rect::from_min_size(pos2(x, tools_y), vec2(24.0, 24.0));
+            let step = (step * squeeze).max(21.0);
+            let rect = Rect::from_min_size(pos2(x, tools_y), vec2(step.min(24.0), 24.0));
             let resp = ui
                 .interact(rect, ui.scope_id().with(("toolbar", i)), if enabled { Sense::click() } else { Sense::hover() })
                 .on_hover_text(tip);
@@ -5062,6 +5064,13 @@ explain(ui, [Pic::StartDrawn, Pic::StartNearest, Pic::StartPoint][chosen], match
             }
             icons::paint(ui.painter(), rect.shrink(1.0), icon, enabled);
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tip));
+            if icon == Icon::Eye {
+                icons::set_tint(None);
+                egui::Popup::menu(&resp).width(270.0).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+                    self.shown_menu(ui);
+                });
+                icons::set_tint(Some(theme::HUE_BLUE()));
+            }
             if resp.clicked() {
                 match icon {
                     Icon::Snap => self.view2d.snap = !self.view2d.snap,

@@ -93,6 +93,7 @@ pub enum Icon {
     SideBottom,
     ViewFit,
     ViewIso,
+    ViewFlat,
     ViewZ,
     ViewX,
     ViewY,
@@ -960,6 +961,11 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
             boxed(-9.0, -9.0, 9.0, 9.0, BLACK, 1.5);
             boxed(-4.0, -4.0, 4.0, 4.0, BLACK, 1.2);
         }
+        Icon::ViewFlat => {
+            boxed(-9.0, -4.0, 4.0, 9.0, BLACK, 1.4);
+            line(&[(-9.0, -4.0), (-4.0, -9.0), (9.0, -9.0), (9.0, 4.0), (4.0, 9.0)], BLACK, 1.4);
+            line(&[(4.0, -4.0), (9.0, -9.0)], BLACK, 1.4);
+        }
         Icon::ViewIso | Icon::ViewZ | Icon::ViewX | Icon::ViewY => {
             line(&[(-4.0, 6.0), (-4.0, -8.0)], Color32::from_rgb(40, 140, 60), 1.4);
             line(&[(-4.0, 6.0), (8.0, 8.0)], Color32::from_rgb(40, 60, 210), 1.4);
@@ -1435,6 +1441,7 @@ mod tests {
                 SideBottom,
                 ViewFit,
                 ViewIso,
+                ViewFlat,
                 ViewZ,
                 ViewX,
                 ViewY,

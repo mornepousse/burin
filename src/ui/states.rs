@@ -52,7 +52,7 @@ pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
     app.finish_preview();
     app.doc.toolpaths[0].visible = false;
     app.right_open = false;
-    app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO };
+    app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 35f32.to_radians(), zoom: 12.0, pan: egui::Vec2::ZERO, flat: false };
 }
 
 /// A made-up picture for the photo V-carve scenes and tests: a ball lit from the top left on a
@@ -111,7 +111,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
         }
         let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
         if let [zoom, yaw, tilt, x, y] = cam[..] {
-            app.cam = view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y) };
+            app.cam = view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
         }
         return;
     }
@@ -212,7 +212,19 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
+        }
+        // Drawing in the 3D view, seen without perspective.
+        "draw-in-3d" => {
+            app.load_sample();
+            app.view3d = true;
+            app.shown.drawing3d = true;
+            app.shown.flat = true;
+            app.right = RightMode::List;
+            app.doc.guides.push(snap::Guide::straight(true, 2.0));
+            app.selected = app.doc.vectors.first().map(|v| v.id).into_iter().collect();
+            app.handles_on = Some(app.selected.clone());
+            app.doc.toolpaths.clear();
         }
         // The 3D model on two levels, the second clipped to a ring.
         "model-levels" => {
@@ -275,7 +287,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
         }
         "adaptive" => {
             app.new_file();
@@ -328,7 +340,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = true;
             app.preview(vec![0, 1]);
             app.finish_preview();
-            app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
         }
         // Three clearing steps in a room with two slots: a 1 inch tool clears the room, a 3/8 inch
         // one the wide slot, the 1/8 inch toolpath tool the narrow one; the form lists them.
@@ -391,7 +403,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.view3d = true;
             app.preview(vec![0, 1, 2]);
             app.finish_preview();
-            app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
             app.show_advanced = true;
             app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
         }
@@ -572,7 +584,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected.clear();
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
         }
         "railsweep" => {
             app.new_file();
@@ -593,7 +605,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             }
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
         }
         "emboss" => {
             app.load_sample();
@@ -609,7 +621,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.shown.toolpaths = false;
             app.view3d = true;
             app.right_open = false;
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 50f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
         }
         "sculpt" => {
             app.new_file();
@@ -644,7 +656,7 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             if let Some(s) = app.sculpt.as_mut() {
                 s.tool = sculpt::SculptTool::Smooth;
             }
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 45f32.to_radians(), zoom: 1.4, pan: egui::Vec2::ZERO, flat: false };
         }
         "kerning" => {
             app.new_file();
@@ -1582,11 +1594,12 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.preview_all_sides();
             app.message = None;
             app.finish_preview();
-            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
+            app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 40f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
             if state == "multisided" {
                 app.reset_preview();
                 app.view3d = true;
-                app.cam = view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO };
+                app.cam =
+                    view3d::Camera { yaw: 25f32.to_radians(), tilt: 75f32.to_radians(), zoom: 1.3, pan: egui::Vec2::ZERO, flat: false };
             }
         }
         "bottomside" => {
@@ -1613,7 +1626,13 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.calculate_op();
             app.selected.clear();
             app.view3d = true;
-            app.cam = view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0) };
+            app.cam = view3d::Camera {
+                yaw: 20f32.to_radians(),
+                tilt: 50f32.to_radians(),
+                zoom: 6.0,
+                pan: egui::vec2(-900.0, 300.0),
+                flat: false,
+            };
         }
         // The 3D shape form open on a selected circle.
         "shapeform" => {

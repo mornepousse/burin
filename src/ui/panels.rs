@@ -173,7 +173,7 @@ impl App {
         }
         self.tool = Tool2::Select;
         self.left = LeftForm::Xform(form);
-        self.view3d = false;
+        self.show_drawing();
     }
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
@@ -219,7 +219,7 @@ impl App {
                 if icon_button(ui, Icon::Pencil, crate::i18n::tr("Pencil: draw by hand"), true, self.tool == Tool2::Pencil).clicked() {
                     self.tool = Tool2::Pencil;
                     self.left = LeftForm::None;
-                    self.view3d = false;
+                    self.show_drawing();
                 }
             });
             icon_row(ui, |ui| {
@@ -232,7 +232,7 @@ impl App {
                 if icon_button(ui, Icon::Measure, crate::i18n::tr("Measure distance"), true, self.tool == Tool2::Measure).clicked() {
                     self.tool = Tool2::Measure;
                     self.left = LeftForm::None;
-                    self.view3d = false;
+                    self.show_drawing();
                 }
                 if icon_button(ui, Icon::Dimension, crate::i18n::tr("Dimensions"), true, false).clicked() {
                     self.start_xform(Xform::Dimension);
@@ -395,7 +395,7 @@ impl App {
             if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.tool == Tool2::Nodes).clicked() {
                 self.tool = Tool2::Nodes;
                 self.left = LeftForm::None;
-                self.view3d = false;
+                self.show_drawing();
             }
             if icon_button_saying(
                 ui,

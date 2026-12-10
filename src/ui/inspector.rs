@@ -24,7 +24,7 @@ impl App {
 
     pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
         if self.screen != Screen::Work
-            || self.view3d
+            || !self.drawing_here()
             || self.persona == Persona::Machining
             || self.selected.is_empty()
             || self.view_rect.width() < 2.0 * CARD_W
@@ -34,7 +34,7 @@ impl App {
         }
         let Some((lo, hi)) = self.moving_bbox() else { return };
         let unit = self.doc.job.unit();
-        let at = pos2(self.view_rect.right() - CARD_W - 10.0, self.view_rect.top() + 10.0);
+        let at = pos2(self.view_rect.right() - CARD_W - 10.0, self.view_rect.top() + if self.view3d { 138.0 } else { 10.0 });
         // Places counted from the job's zero, as on the rulers.
         let zero = self.doc.job.origin();
         let (mut x, mut y, mut w, mut h) = (lo[0] - zero[0], lo[1] - zero[1], hi[0] - lo[0], hi[1] - lo[1]);
