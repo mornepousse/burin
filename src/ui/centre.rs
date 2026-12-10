@@ -134,6 +134,17 @@ impl App {
 
     fn top_row(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool) {
         ui.painter().rect_filled(top, 0.0, CHROME());
+        let layer_at = self.view_tabs_and_layer(ui, top);
+        let (x, tools_y) = self.view_tools(ui, top, view, two_rows, layer_at);
+        // A two-sided job adds two buttons: which way the block turns over, and which side is in use
+        // ("Change flip direction" and "Toggle Top / Bottom Side").
+        if self.doc.job.two_sided {
+            self.side_buttons(ui, top, two_rows, x, tools_y);
+        }
+    }
+
+    /// The 2D and 3D tabs, then the layer (or the level) new work goes on. Returns where the layer starts.
+    fn view_tabs_and_layer(&mut self, ui: &mut Ui, top: Rect) -> egui::Pos2 {
         let tab_y = top.top() + 8.0;
         let two = Rect::from_min_size(pos2(top.left() + 12.0, tab_y), vec2(76.0, 22.0));
         let three = Rect::from_min_size(pos2(two.right() - 4.0, tab_y), vec2(66.0, 22.0));
@@ -153,14 +164,13 @@ impl App {
         } else {
             self.layer_menu(&mut layer_ui);
         }
-        // View tools, placed as in the pictures.
-        let (start, tools_y) = if two_rows {
-            (top.left() + 12.0, top.top() + 33.0)
-        } else {
-            ((top.left() + top.width() * 0.482).max(layer_at.x + 138.0), top.top() + 4.0)
-        };
+        layer_at
+    }
+
+    /// The view toolbar: each tool's icon, its hint, whether it can be used and is on, and the room it takes.
+    fn view_tool_items(&self) -> [(Icon, &'static str, bool, bool, f32); 14] {
         let view3d = self.view3d;
-        let items: [(Icon, &str, bool, bool, f32); 14] = [
+        [
             (Icon::Snap, crate::i18n::tr("Snap to grid"), true, self.view2d.snap, 27.0),
             (Icon::SnapShapes, crate::i18n::tr("Snap to shapes"), !view3d, self.view2d.snap_shapes, 27.0),
             (Icon::SnapObjects, crate::i18n::tr("Show model outlines in 2D"), true, self.shown.model2d, 27.0),
@@ -182,7 +192,17 @@ impl App {
                 self.tiled == Some(crate::ui::app::Tiling::Stacked),
                 27.0,
             ),
-        ];
+        ]
+    }
+
+    /// The view tools, placed as in the pictures. Returns where the row of tools ends, and its height.
+    fn view_tools(&mut self, ui: &mut Ui, top: Rect, view: Rect, two_rows: bool, layer_at: egui::Pos2) -> (f32, f32) {
+        let (start, tools_y) = if two_rows {
+            (top.left() + 12.0, top.top() + 33.0)
+        } else {
+            ((top.left() + top.width() * 0.482).max(layer_at.x + 138.0), top.top() + 4.0)
+        };
+        let items = self.view_tool_items();
         // In a narrow window the gaps between groups close up first, so every tool stays clear of
         // the panel on the right.
         let wanted: f32 = items.iter().map(|i| i.4).sum();
@@ -213,65 +233,70 @@ impl App {
                 icons::set_tint(Some(theme::HUE_BLUE()));
             }
             if resp.clicked() {
-                match icon {
-                    Icon::Snap => self.view2d.snap = !self.view2d.snap,
-                    Icon::SnapShapes => self.view2d.snap_shapes = !self.view2d.snap_shapes,
-                    Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
-                    Icon::Grid => self.view2d.grid = !self.view2d.grid,
-                    Icon::Pan => self.tool = if self.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
-                    Icon::ZoomBox => self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
-                    Icon::ZoomFit => self.zoom_to_job(),
-                    Icon::ZoomSel => {
-                        let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
-                        self.fit_selection(inner);
-                    }
-                    Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
-                    Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
-                    Icon::ShowModel => {
-                        self.view3d = true;
-                        self.carve.sim = None;
-                        self.carve.anim = Anim::default();
-                        self.bump_surface();
-                    }
-                    Icon::TileSide => self.tile(crate::ui::app::Tiling::SideBySide),
-                    Icon::TileStacked => self.tile(crate::ui::app::Tiling::Stacked),
-                    _ => {}
-                }
+                self.view_tool_clicked(icon, view);
             }
             x += step;
         }
         icons::set_tint(None);
-        // A two-sided job adds two buttons: which way the block turns over, and which side is in use
-        // ("Change flip direction" and "Toggle Top / Bottom Side").
-        if self.doc.job.two_sided {
-            // When they don't fit after the tools, they go at the end of the row above.
-            let (mut x, tools_y) = if x + 7.0 + 2.0 * 27.0 > top.right() - 4.0 && two_rows {
-                (top.right() - 7.0 - 2.0 * 27.0 - 4.0, top.top() + 4.0)
-            } else {
-                (x, tools_y)
-            };
-            let flip = if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX };
-            let side = if self.doc.active_face == 0 { Icon::SideTop } else { Icon::SideBottom };
-            for (i, (icon, tip)) in [(flip, crate::i18n::tr("Change flip direction")), (side, crate::i18n::tr("Toggle Top / Bottom Side"))]
-                .into_iter()
-                .enumerate()
-            {
-                let rect = Rect::from_min_size(pos2(x + 7.0, tools_y), vec2(24.0, 24.0));
-                let resp = ui.interact(rect, ui.scope_id().with(("sides", i)), Sense::click()).on_hover_text(tip);
-                if resp.hovered() {
-                    ui.painter().rect_filled(rect, 6.0, theme::BUTTON());
-                }
-                icons::paint(ui.painter(), rect.shrink(1.0), icon, true);
-                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
-                if resp.clicked() {
-                    if i == 0 {
-                        self.change_flip_direction();
-                    } else {
-                        self.set_active_face(1 - self.doc.active_face);
-                    }
-                }
-                x += 27.0;
+        (x, tools_y)
+    }
+
+    /// What a click on a view tool does.
+    fn view_tool_clicked(&mut self, icon: Icon, view: Rect) {
+        match icon {
+            Icon::Snap => self.view2d.snap = !self.view2d.snap,
+            Icon::SnapShapes => self.view2d.snap_shapes = !self.view2d.snap_shapes,
+            Icon::SnapObjects => self.shown.model2d = !self.shown.model2d,
+            Icon::Grid => self.view2d.grid = !self.view2d.grid,
+            Icon::Pan => self.tool = if self.tool == Tool2::Pan { Tool2::Select } else { Tool2::Pan },
+            Icon::ZoomBox => self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox },
+            Icon::ZoomFit => self.zoom_to_job(),
+            Icon::ZoomSel => {
+                let inner = Rect::from_min_max(view.min + vec2(25.0, 25.0), view.max - vec2(16.0, 16.0));
+                self.fit_selection(inner);
             }
+            Icon::ShowVectors => self.shown.vectors = !self.shown.vectors,
+            Icon::ShowPaths => self.shown.toolpaths = !self.shown.toolpaths,
+            Icon::ShowModel => {
+                self.view3d = true;
+                self.carve.sim = None;
+                self.carve.anim = Anim::default();
+                self.bump_surface();
+            }
+            Icon::TileSide => self.tile(crate::ui::app::Tiling::SideBySide),
+            Icon::TileStacked => self.tile(crate::ui::app::Tiling::Stacked),
+            _ => {}
+        }
+    }
+
+    /// The two buttons of a two-sided job, after the view tools.
+    fn side_buttons(&mut self, ui: &mut Ui, top: Rect, two_rows: bool, x: f32, tools_y: f32) {
+        // When they don't fit after the tools, they go at the end of the row above.
+        let (mut x, tools_y) = if x + 7.0 + 2.0 * 27.0 > top.right() - 4.0 && two_rows {
+            (top.right() - 7.0 - 2.0 * 27.0 - 4.0, top.top() + 4.0)
+        } else {
+            (x, tools_y)
+        };
+        let flip = if self.doc.job.flip_around_y { Icon::FlipAroundY } else { Icon::FlipAroundX };
+        let side = if self.doc.active_face == 0 { Icon::SideTop } else { Icon::SideBottom };
+        for (i, (icon, tip)) in
+            [(flip, crate::i18n::tr("Change flip direction")), (side, crate::i18n::tr("Toggle Top / Bottom Side"))].into_iter().enumerate()
+        {
+            let rect = Rect::from_min_size(pos2(x + 7.0, tools_y), vec2(24.0, 24.0));
+            let resp = ui.interact(rect, ui.scope_id().with(("sides", i)), Sense::click()).on_hover_text(tip);
+            if resp.hovered() {
+                ui.painter().rect_filled(rect, 6.0, theme::BUTTON());
+            }
+            icons::paint(ui.painter(), rect.shrink(1.0), icon, true);
+            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
+            if resp.clicked() {
+                if i == 0 {
+                    self.change_flip_direction();
+                } else {
+                    self.set_active_face(1 - self.doc.active_face);
+                }
+            }
+            x += 27.0;
         }
     }
 
