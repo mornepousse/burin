@@ -40,65 +40,18 @@ impl Rings<'_> {
         let (z, from) = (pass.z, pass.from);
         let ramp = (self.op.ramp && self.op.ramp_distance > 0.0).then_some(from);
         let last = e.last();
-        let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
         let mut pts = oriented(ring, self.op.climb);
         match at {
             Some(target) => start_loop_near_point(&mut pts, target),
-            None => {
-                let nearest = (0..pts.len()).min_by(|a, b| far(&pts[*a]).total_cmp(&far(&pts[*b]))).unwrap_or(0);
-                // Of the points about as near as the nearest (within half a stepover more),
-                // one the tool can go on to without crossing a ring: worked-out rings put their
-                // corners a hair apart on either side of a straight slot, and the nearest by a
-                // hair can be the one across the ring just cut.
-                let tie = far(&pts[nearest]) + 0.5 * self.step;
-                // Of those, a node if there is one: the rings are lines and arcs, and a
-                // ring starts where one of them does (it picks among span starts). The
-                // points only put in along a straight stretch are passed over.
-                let n = pts.len();
-                let node = |k: usize| {
-                    let (a, p, b) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
-                    let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-                    len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= crate::geom::NEAR
-                };
-                let candidates: Vec<usize> = (0..n)
-                    .filter(|k| far(&pts[*k]) <= tie && !matches!(link, Link::No))
-                    .filter(|k| !crosses_rings([last[0], last[1]], pts[*k], walls, self.step * RING_LINK_TRIM))
-                    .collect();
-                let closest = |ks: &mut dyn Iterator<Item = usize>| ks.min_by(|a, b| far(&pts[*a]).total_cmp(&far(&pts[*b])));
-                // A node only where the tool still goes on to it without lifting.
-                let goes_on = |k: usize| !matches!(link, Link::Near) || far(&pts[k]) <= self.step * RING_LINK_STEPS;
-                let reachable = closest(&mut candidates.iter().copied().filter(|k| node(*k) && goes_on(*k)))
-                    .or_else(|| closest(&mut candidates.iter().copied()));
-                pts.rotate_left(reachable.unwrap_or(nearest));
-            }
+            None => self.start_near_tool(&mut pts, last, link, walls),
         }
-        let across = far(&pts[0]);
-        let to = [pts[0][0], pts[0][1]];
-        let near = across <= self.step * RING_LINK_STEPS;
-        let linked = match link {
-            Link::No => false,
-            Link::Near => near,
-            Link::Clear => near || !crosses_rings([last[0], last[1]], to, walls, self.step * RING_LINK_TRIM),
-        };
-        let stays_down = ramp.is_none() && (last[2] - z).abs() < crate::geom::SAME && linked && {
-            let steps = ((across / self.field.cell).ceil() as usize).max(1);
-            (0..=steps).all(|k| {
-                let t = k as f64 / steps as f64;
-                self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t)
-                    >= self.radius - self.field.cell * 0.5
-            })
-        };
+        let stays_down = ramp.is_none()
+            && (last[2] - z).abs() < crate::geom::SAME
+            && self.goes_on(last, pts[0], link, walls)
+            && self.in_reach_across(last, pts[0]);
         // Starting the next depth down: the depth above has just been cleared, so a way that stays
         // inside what the tool reaches goes across at that depth, then down, without lifting.
-        let clear_way = |at_z: f64| {
-            let steps = ((across / self.field.cell).ceil() as usize).max(1);
-            (last[2] - at_z).abs() < crate::geom::SAME
-                && (0..=steps).all(|k| {
-                    let t = k as f64 / steps as f64;
-                    self.field.sample(last[0] + (pts[0][0] - last[0]) * t, last[1] + (pts[0][1] - last[1]) * t)
-                        >= self.radius - self.field.cell * 0.5
-                })
-        };
+        let clear_way = |at_z: f64| (last[2] - at_z).abs() < crate::geom::SAME && self.in_reach_across(last, pts[0]);
         let next_depth = self.op.fewer_lifts && !self.op.rest_only && from > z + crate::geom::SAME && clear_way(from);
         if stays_down {
             e.feed(pts[0][0], pts[0][1], z);
@@ -113,6 +66,60 @@ impl Rings<'_> {
         // The points only put in to choose the start from go again, its start kept.
         let pts = without_straight_points(pts);
         walk(e, &pts, true, z, self.op, ramp, None);
+    }
+
+    /// Turns the ring to start at its point nearest the tool, at `last`, or at one about as near
+    /// that the tool can go on to.
+    fn start_near_tool(&self, pts: &mut [P], last: [f64; 3], link: Link, walls: &[&[P]]) {
+        let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
+        let nearest = (0..pts.len()).min_by(|a, b| far(&pts[*a]).total_cmp(&far(&pts[*b]))).unwrap_or(0);
+        // Of the points about as near as the nearest (within half a stepover more),
+        // one the tool can go on to without crossing a ring: worked-out rings put their
+        // corners a hair apart on either side of a straight slot, and the nearest by a
+        // hair can be the one across the ring just cut.
+        let tie = far(&pts[nearest]) + 0.5 * self.step;
+        // Of those, a node if there is one: the rings are lines and arcs, and a
+        // ring starts where one of them does (it picks among span starts). The
+        // points only put in along a straight stretch are passed over.
+        let n = pts.len();
+        let node = |k: usize| {
+            let (a, p, b) = (pts[(k + n - 1) % n], pts[k], pts[(k + 1) % n]);
+            let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+            len <= 0.0 || ((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])).abs() / len >= crate::geom::NEAR
+        };
+        let candidates: Vec<usize> = (0..n)
+            .filter(|k| far(&pts[*k]) <= tie && !matches!(link, Link::No))
+            .filter(|k| !crosses_rings([last[0], last[1]], pts[*k], walls, self.step * RING_LINK_TRIM))
+            .collect();
+        let closest = |ks: &mut dyn Iterator<Item = usize>| ks.min_by(|a, b| far(&pts[*a]).total_cmp(&far(&pts[*b])));
+        // A node only where the tool still goes on to it without lifting.
+        let goes_on = |k: usize| !matches!(link, Link::Near) || far(&pts[k]) <= self.step * RING_LINK_STEPS;
+        let reachable = closest(&mut candidates.iter().copied().filter(|k| node(*k) && goes_on(*k)))
+            .or_else(|| closest(&mut candidates.iter().copied()));
+        pts.rotate_left(reachable.unwrap_or(nearest));
+    }
+
+    /// Whether the ring starting at `to` is linked to what the tool, at `last`, has just cut:
+    /// near enough, or with a straight way that crosses none of `walls`, as `link` asks.
+    fn goes_on(&self, last: [f64; 3], to: P, link: Link, walls: &[&[P]]) -> bool {
+        let across = (to[0] - last[0]).hypot(to[1] - last[1]);
+        let near = across <= self.step * RING_LINK_STEPS;
+        match link {
+            Link::No => false,
+            Link::Near => near,
+            Link::Clear => near || !crosses_rings([last[0], last[1]], to, walls, self.step * RING_LINK_TRIM),
+        }
+    }
+
+    /// Whether the straight way from the tool, at `last`, to `to` stays where the tool's middle
+    /// may be, within half a cell.
+    fn in_reach_across(&self, last: [f64; 3], to: P) -> bool {
+        let across = (to[0] - last[0]).hypot(to[1] - last[1]);
+        let steps = ((across / self.field.cell).ceil() as usize).max(1);
+        (0..=steps).all(|k| {
+            let t = k as f64 / steps as f64;
+            self.field.sample(last[0] + (to[0] - last[0]) * t, last[1] + (to[1] - last[1]) * t) >= self.radius - self.field.cell * 0.5
+        })
     }
 
     /// One level's rings, nearest first; only the first may go on from what came before.
