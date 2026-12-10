@@ -3420,7 +3420,7 @@ fn a_moulding_finds_its_profile_whatever_order_the_shapes_were_picked_in() {
 /// Times an offset pocket and a raster pocket on a large invented plate with holes. Run with
 /// `cargo test --release time_a_large_pocket -- --ignored --nocapture`.
 #[test]
-#[ignore]
+#[ignore = "timing probe: prints durations, run by hand"]
 fn time_a_large_pocket() {
     let mut shapes = vec![Path::closed(rect([6.0, 4.0], 12.0, 8.0, 0.0))];
     for i in 0..4 {
@@ -3449,7 +3449,7 @@ fn time_a_large_pocket() {
 /// How long toolpaths on many small shapes take:
 /// `cargo test --release time_many_shapes -- --ignored --nocapture`.
 #[test]
-#[ignore]
+#[ignore = "timing probe: prints durations, run by hand; BURIN_SIDE=<n> sets how many shapes a side"]
 fn time_many_shapes() {
     let side = std::env::var("BURIN_SIDE").ok().and_then(|v| v.parse().ok()).unwrap_or(20);
     let mut shapes = Vec::new();

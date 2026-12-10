@@ -296,7 +296,7 @@ mod tests {
 mod try_files {
     /// BURIN_DXF_LIST=<file of paths> cargo test try_dxf -- --ignored --nocapture
     #[test]
-    #[ignore]
+    #[ignore = "reads local files: set BURIN_DXF_LIST=<file listing DXF paths> and run with --ignored"]
     fn try_dxf() {
         let Some(list) = std::env::var_os("BURIN_DXF_LIST") else { return };
         for f in std::fs::read_to_string(list).unwrap().lines() {

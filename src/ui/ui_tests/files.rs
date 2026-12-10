@@ -1378,8 +1378,9 @@ fn print_setup_lays_the_drawing_on_the_paper_chosen() {
     assert!(h.query_by_label_contains("One page, at 74.8% of the real size.").is_some());
 }
 
-/// For looking into how far raster rows sit from the saved jobs': BURIN_JOBS=<folder> cargo test raster_rows_against -- --nocapture
+/// For looking into how far raster rows sit from the saved jobs': BURIN_JOBS=<folder> cargo test raster_rows_against -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOBS=<folder of jobs> and run with --ignored"]
 fn raster_rows_against_saved_jobs() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -1501,8 +1502,9 @@ fn raster_rows_against_saved_jobs() {
     }
 }
 
-/// Rapid travel of Shortest Path toolpaths against saved jobs: BURIN_JOBS=<folder> cargo test shortest_travel_against -- --nocapture
+/// Rapid travel of Shortest Path toolpaths against saved jobs: BURIN_JOBS=<folder> cargo test shortest_travel_against -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOBS=<folder of jobs> and run with --ignored"]
 fn shortest_travel_against_saved_jobs() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -1684,6 +1686,7 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
 /// Joins in saved jobs come through into the imported toolpaths, one for each
 /// stored move of that kind (`BURIN_JOBS` points at a folder of .crv3d jobs).
 #[test]
+#[ignore = "reads local files: set BURIN_JOBS=<folder of jobs> and run with --ignored"]
 fn joins_come_in_from_saved_jobs() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -1725,8 +1728,9 @@ fn the_version_shows_on_the_start_screen_and_in_about() {
     h.get_by_label_contains("GNU GPL");
 }
 
-/// V-Carve with an end mill against saved jobs: BURIN_JOBS=<folder> cargo test vcarve_flat_against -- --nocapture
+/// V-Carve with an end mill against saved jobs: BURIN_JOBS=<folder> cargo test vcarve_flat_against -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOBS=<folder of jobs> and run with --ignored; BURIN_ANY, BURIN_WHERE, BURIN_NEAR=<x,y> say more"]
 fn vcarve_flat_against_saved_jobs() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -1985,11 +1989,11 @@ fn vcarve_flat_against_saved_jobs() {
 
 /// The test drawing made for the person to run through their CAM program reads back whole: 15 holes
 /// from 4.8 to 7.6 mm across, and 5 closed shapes for the V-Carve test. (The folder stays out of
-/// the repository, so the test passes quietly without it.)
+/// the repository; without it the test says it was skipped.)
 #[test]
 fn the_test_drawing_reads_back() {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/01-entrees-et-vcarve.dxf");
-    let Ok(text) = std::fs::read_to_string(file) else { return };
+    let Some(file) = local_job("01-entrees-et-vcarve.dxf") else { return };
+    let text = std::fs::read_to_string(&file).unwrap();
     let paths = crate::geom::dxf_read(&text);
     assert_eq!(paths.len(), 20);
     assert!(paths.iter().all(|p| p.closed));
@@ -2004,7 +2008,7 @@ fn the_test_drawing_reads_back() {
     assert_eq!(holes.len(), 15);
     assert!((holes[0] - 4.8).abs() < 0.02 && (holes[14] - 7.6).abs() < 0.02, "{holes:?}");
     // The rest of the series reads back too, every shape closed, as many as were drawn.
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais");
+    let dir = file.parent().unwrap();
     for (name, count) in [("02-rampes.dxf", 6), ("03-attaches.dxf", 3), ("04-poche-balayage.dxf", 3), ("05-poche-ilots.dxf", 4)] {
         let text = std::fs::read_to_string(dir.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"));
         let paths = crate::geom::dxf_read(&text);
@@ -2014,8 +2018,9 @@ fn the_test_drawing_reads_back() {
 }
 
 /// Every toolpath of the projects in a folder, made again and compared with the saved moves, in
-/// XY and with depths: BURIN_SERIES=<folder> cargo test series_against_saved -- --nocapture
+/// XY and with depths: BURIN_SERIES=<folder> cargo test series_against_saved -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_SERIES=<folder of jobs> and run with --ignored; BURIN_DIST, BURIN_NEAR, BURIN_PTS, BURIN_AT, BURIN_ALL, BURIN_COVER, BURIN_FAR say more"]
 fn series_against_saved_projects() {
     let Ok(dir) = std::env::var("BURIN_SERIES") else { return };
     let mut files: Vec<_> =
@@ -2303,13 +2308,10 @@ fn series_against_saved_projects() {
 /// A centred word on one of the person's plates (text set to 2, the middle): its contour, cut on the
 /// letters, follows them once they're read where the saved job puts them, so it isn't shown as
 /// needing Recalculate, and Burin's cut lies on the saved one. (The job stays out of the
-/// repository; the test passes quietly without it.)
+/// repository; without it the test says it was skipped.)
 #[test]
 fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/texte-centre.crv3d");
-    if !file.exists() {
-        return;
-    }
+    let Some(file) = local_job("texte-centre.crv3d") else { return };
     let mut app = App::default();
     app.open_project(&file).unwrap();
     // The contour cut on the word: on its lines, 1 mm deep.
@@ -2344,13 +2346,10 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
 /// The 60 plate's two groups of 12 holes: their shapes carry no layer's mark in their heads,
 /// and their circles are drawn with few points. The contour on them finds every hole, and its
 /// leads go straight to the holes' middles as the saved ones do: every saved cut lies on
-/// Burin's. (The job stays out of the repository; the test passes quietly without it.)
+/// Burin's. (The job stays out of the repository; without it the test says it was skipped.)
 #[test]
 fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/trous-en-groupe.crv3d");
-    if !file.exists() {
-        return;
-    }
+    let Some(file) = local_job("trous-en-groupe.crv3d") else { return };
     let mut app = App::default();
     app.open_project(&file).unwrap();
     // The contour round the holes: inside, 13.5 mm deep in passes of 2.
@@ -2398,8 +2397,9 @@ fn a_chosen_file_is_opened_after_the_note() {
 }
 
 /// Which saved contours show as needing Recalculate when opened, because their moves were made
-/// from other shapes: BURIN_JOBS=<folder> cargo test contours_behind_on_open -- --nocapture
+/// from other shapes: BURIN_JOBS=<folder> cargo test contours_behind_on_open -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOBS=<folder of jobs> and run with --ignored"]
 fn contours_behind_on_open_in_saved_jobs() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -2498,7 +2498,7 @@ fn a_machined_part_comes_out_as_a_solidcraft_design() {
 /// For trying a whole job by hand: `BURIN_SC_JOB=job.crv3d BURIN_SC_OUT=parts.json cargo test
 /// --release a_job_as_a_solidcraft_script -- --ignored` writes its SolidCraft script.
 #[test]
-#[ignore]
+#[ignore = "probe: set BURIN_SC_JOB=<job file or starter> and BURIN_SC_OUT=<file to write> and run with --ignored"]
 fn a_job_as_a_solidcraft_script() {
     let (Some(job), Some(out)) = (std::env::var_os("BURIN_SC_JOB"), std::env::var_os("BURIN_SC_OUT")) else { return };
     let mut app = App::default();

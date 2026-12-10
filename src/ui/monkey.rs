@@ -213,9 +213,9 @@ fn good_files() -> Vec<(&'static str, Vec<u8>)> {
     }
     files.push(("stl", stl));
     // The test files kept on this computer, when they are there.
-    let local = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais");
-    for dir in [local.clone(), local.join("pcb")] {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+    for dir in ["", "pcb"] {
+        let Some(dir) = crate::ui_tests::local_job(dir) else { continue };
+        let entries = std::fs::read_dir(&dir).unwrap();
         let mut found: Vec<_> = entries.flatten().map(|e| e.path()).collect();
         found.sort();
         for path in found {
@@ -562,7 +562,7 @@ fn monkey_random_use_of_the_window_never_crashes_burin() {
 /// Opens one file the way the file monkey does, to look into a failure it kept:
 /// BURIN_PROBE=/tmp/x/failed-12.svg cargo test --release probe_a_kept_file -- --ignored --nocapture
 #[test]
-#[ignore]
+#[ignore = "probe: set BURIN_PROBE=<file> and run with --ignored"]
 fn probe_a_kept_file() {
     let Ok(file) = std::env::var("BURIN_PROBE") else { return };
     let path = std::path::PathBuf::from(&file);

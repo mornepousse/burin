@@ -4982,7 +4982,7 @@ mod tests {
     /// How long a step of undo takes to keep on a big drawing, and what sixty of them weigh:
     /// cargo test --release time_undo -- --ignored --nocapture
     #[test]
-    #[ignore]
+    #[ignore = "timing probe: prints durations and memory, run by hand"]
     fn time_undo_on_a_big_drawing() {
         let memory = || {
             let text = std::fs::read_to_string("/proc/self/statm").unwrap_or_default();
@@ -5580,7 +5580,7 @@ mod file_format_tests {
     /// BURIN_WRITE_SAMPLE=1 cargo test --release write_the_sample -- --ignored
     /// (BURIN_WRITE_SAMPLE=unstamped writes it as files were before format numbers.)
     #[test]
-    #[ignore]
+    #[ignore = "generator: set BURIN_WRITE_SAMPLE=1 to write this version's sample project into testdata/"]
     fn write_the_sample_project_of_this_version() {
         let Ok(how) = std::env::var("BURIN_WRITE_SAMPLE") else { return };
         let a = sample();

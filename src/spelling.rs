@@ -535,7 +535,7 @@ mod tests {
 
     /// With a real dictionary of this computer: `cargo test real_dictionary -- --ignored --nocapture`
     #[test]
-    #[ignore]
+    #[ignore = "reads local files: the spelling dictionaries installed on this computer"]
     fn real_dictionary() {
         for (name, dic) in installed() {
             let began = std::time::Instant::now();

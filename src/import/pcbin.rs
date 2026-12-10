@@ -955,10 +955,10 @@ mod tests {
 
     /// The board files in essais/pcb, when they are there.
     #[test]
-    #[ignore]
+    #[ignore = "reads local files: the boards in essais/pcb; BURIN_PCB_SVG=<folder> draws them there"]
     fn try_boards() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/pcb");
-        let Ok(entries) = std::fs::read_dir(&dir) else { return };
+        let Some(dir) = crate::crv3d::tests::local_job("pcb") else { return };
+        let entries = std::fs::read_dir(&dir).unwrap();
         let mut names: Vec<_> = entries.flatten().map(|e| e.path()).collect();
         names.sort();
         for path in names {

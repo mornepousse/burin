@@ -1236,8 +1236,9 @@ fn a_textures_maximums_and_stepover_can_be_sums() {
     assert!(op.formulas.uses("grain"));
 }
 
-/// Per pocket: BURIN_JOBS=<folder> cargo test raster_rows_by_pocket -- --nocapture
+/// Per pocket: BURIN_JOBS=<folder> cargo test raster_rows_by_pocket -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOBS=<folder of jobs> and run with --ignored"]
 fn raster_rows_by_pocket() {
     let Ok(dir) = std::env::var("BURIN_JOBS") else { return };
     let mut files = Vec::new();
@@ -1319,8 +1320,9 @@ fn raster_rows_by_pocket() {
     }
 }
 
-/// One toolpath's moves, for looking closely: BURIN_JOB=<file> BURIN_TP=<name> cargo test one_toolpath_moves -- --nocapture
+/// One toolpath's moves, for looking closely: BURIN_JOB=<file> BURIN_TP=<name> cargo test one_toolpath_moves -- --ignored --nocapture
 #[test]
+#[ignore = "probe: set BURIN_JOB=<job file> and BURIN_TP=<toolpath name> and run with --ignored"]
 fn one_toolpath_moves() {
     let (Ok(file), Ok(name)) = (std::env::var("BURIN_JOB"), std::env::var("BURIN_TP")) else { return };
     let mut app = App::default();
@@ -1368,13 +1370,11 @@ fn one_toolpath_moves() {
 /// A V-Carve saved with a clearing tool comes as two toolpaths; the clearing one clears the flat,
 /// which starts where the V reaches the flat depth. Opened, it keeps that far off the letters, as
 /// the saved rings do (a 90° V-bit at a 1 mm flat: 1 mm, then the clearing tool's radius), and
-/// Burin's cut lies on the saved one. (The job stays out of the repository.)
+/// Burin's cut lies on the saved one. (The job stays out of the repository; without it the test
+/// says it was skipped.)
 #[test]
 fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/vcarve-degagement.crv3d");
-    if !file.exists() {
-        return;
-    }
+    let Some(file) = local_job("vcarve-degagement.crv3d") else { return };
     let mut app = App::default();
     app.open_project(&file).unwrap();
     let carve = app.doc.toolpaths.iter().find(|t| t.op.kind == crate::toolpath::OpKind::VCarve && t.op.clearance_tool.is_some()).unwrap();

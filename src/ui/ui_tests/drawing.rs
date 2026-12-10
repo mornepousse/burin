@@ -3197,7 +3197,7 @@ fn an_angle_shows_and_takes_the_angle_seen() {
 /// How long a frame takes with a big drawing open, at rest and while the pointer moves:
 /// cargo test --release time_a_frame -- --ignored --nocapture
 #[test]
-#[ignore]
+#[ignore = "timing probe: prints durations, run by hand; BURIN_CHOSEN_ONLY=1 stops after the first two"]
 fn time_a_frame_with_a_big_drawing() {
     let mut h = harness();
     click(&mut h, "Start a new project");

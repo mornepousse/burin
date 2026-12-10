@@ -462,6 +462,21 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     on
 }
 
+/// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
+/// repository); a folder of them too. Where it is missing, says so and gives `None`, so that a
+/// test which then checks nothing isn't taken for one that checked.
+#[cfg(test)]
+pub(crate) fn local_job(name: &str) -> Option<std::path::PathBuf> {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
+    if file.exists() {
+        return Some(file);
+    }
+    // Written straight to stderr: what a passing test says with eprintln! is hidden.
+    use std::io::Write;
+    let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
+    None
+}
+
 #[cfg(test)]
 fn scratch_folder(name: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("burin-ui-{}-{name}", std::process::id()));

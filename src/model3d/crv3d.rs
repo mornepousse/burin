@@ -1743,8 +1743,24 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
 pub mod tests {
     use super::*;
 
-    /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --nocapture
+    /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
+    /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that
+    /// a test which then checks nothing isn't taken for one that checked.
+    #[cfg(test)]
+    pub fn local_job(name: &str) -> Option<std::path::PathBuf> {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
+        if file.exists() {
+            return Some(file);
+        }
+        // Written straight to stderr: what a passing test says with eprintln! is hidden.
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
+        None
+    }
+
+    /// Toolpaths naming shapes the reading didn't find: BURIN_JOB=<file> cargo test unfound_sources -- --ignored --nocapture
     #[test]
+    #[ignore = "probe: set BURIN_JOB=<job file> and run with --ignored"]
     fn unfound_sources() {
         let Ok(file) = std::env::var("BURIN_JOB") else { return };
         let bytes = std::fs::read(&file).unwrap();
@@ -2406,11 +2422,11 @@ pub mod tests {
 
     /// The person's flat V-Carve test: the word "test" typed in Times New Roman, kept as a text
     /// block. Its letters land where the saved moves reach: from 71.051 to 344.405 across and
-    /// up to 275.273 (the file stays out of the repository; the test passes quietly without it).
+    /// up to 275.273 (the file stays out of the repository; without it the test says it was skipped).
     #[test]
     fn a_text_block_is_read_as_its_letters_where_the_file_puts_them() {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/vcarve-plat.crv3d");
-        let Ok(bytes) = std::fs::read(file) else { return };
+        let Some(file) = local_job("vcarve-plat.crv3d") else { return };
+        let bytes = std::fs::read(file).unwrap();
         let p = read(&bytes).unwrap();
         assert_eq!(p.texts.len(), 1);
         // t, e (outside and its hole), s, t.
@@ -2428,8 +2444,8 @@ pub mod tests {
     /// down from the first, 1.5 font sizes apart, each starting at the box's left margin.
     #[test]
     fn a_text_block_of_several_lines_is_read_line_under_line() {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/texte-18-lignes.crv3d");
-        let Ok(bytes) = std::fs::read(file) else { return };
+        let Some(file) = local_job("texte-18-lignes.crv3d") else { return };
+        let bytes = std::fs::read(file).unwrap();
         let p = read(&bytes).unwrap();
         // The 18-line block, and eight small labels the job also has (brought in by the class's
         // number: they were missing before, the job's preview shows them all).
@@ -2450,8 +2466,8 @@ pub mod tests {
     /// on its own, with its letters.
     #[test]
     fn every_text_block_is_read_not_only_the_first() {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/quatre-textes.crv3d");
-        let Ok(bytes) = std::fs::read(file) else { return };
+        let Some(file) = local_job("quatre-textes.crv3d") else { return };
+        let bytes = std::fs::read(file).unwrap();
         assert_eq!(text_block_starts(&bytes).len(), 4);
         let blocks = text_blocks(&bytes);
         assert_eq!(blocks.len(), 4, "every text");
@@ -2470,8 +2486,8 @@ pub mod tests {
     /// read as a line of letters, and only the texts are kept as shapes.
     #[test]
     fn texts_are_read_and_dimensions_are_not_taken_for_texts() {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/textes-et-cotes.crv3d");
-        let Ok(bytes) = std::fs::read(file) else { return };
+        let Some(file) = local_job("textes-et-cotes.crv3d") else { return };
+        let bytes = std::fs::read(file).unwrap();
         let blocks = text_blocks(&bytes);
         let sizes: Vec<(usize, [f64; 2])> = blocks
             .iter()
@@ -2496,8 +2512,8 @@ pub mod tests {
     /// the base line's end (40 to 360 of the box), then in its middle.
     #[test]
     fn lines_of_text_are_aligned_as_the_block_says() {
-        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais/texte-18-lignes.crv3d");
-        let Ok(mut bytes) = std::fs::read(file) else { return };
+        let Some(file) = local_job("texte-18-lignes.crv3d") else { return };
+        let mut bytes = std::fs::read(file).unwrap();
         let name: Vec<u8> = "_txtAL_text_justify".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
         let at = bytes.windows(name.len()).position(|w| w == name.as_slice()).unwrap() + name.len();
         assert_eq!(u32_at(&bytes, at), Some(1));
@@ -2861,7 +2877,7 @@ pub mod tests {
 mod layer_dump {
     /// For looking at a job's layers: BURIN_LAYER_DUMP=<file> cargo test layer_dump -- --nocapture --ignored
     #[test]
-    #[ignore]
+    #[ignore = "probe: set BURIN_LAYER_DUMP=<job file> and run with --ignored"]
     fn layer_dump() {
         let Ok(f) = std::env::var("BURIN_LAYER_DUMP") else { return };
         let p = super::read(&std::fs::read(f).unwrap()).unwrap();
