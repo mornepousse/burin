@@ -16,42 +16,63 @@ pub struct Read {
     pub skipped: Vec<String>,
 }
 
-/// The moves a G-code file makes, in its own unit.
-pub fn read(text: &str) -> Read {
-    let mut at = [0.0f64; 3];
-    let mut motion = 0u8;
-    let mut absolute = true;
-    // Arc centres from where the arc starts (G91.1, the usual), or from zero (G90.1).
-    let mut centres_absolute = false;
-    let mut metric = None;
-    let mut moves = Vec::new();
-    let mut skipped = Vec::new();
-    for raw in text.lines() {
+/// What the machine has been told so far, as a file is read line by line.
+struct Reading {
+    at: [f64; 3],
+    /// The kind of move in force: 0 fast, 1 cutting, 2 and 3 arcs.
+    motion: u8,
+    absolute: bool,
+    /// Arc centres from where the arc starts (G91.1, the usual), or from zero (G90.1).
+    centres_absolute: bool,
+    metric: Option<bool>,
+    moves: Vec<Move>,
+    skipped: Vec<String>,
+}
+
+impl Reading {
+    /// Takes one line of the file: what it sets, and the move it makes when it names an axis.
+    fn line(&mut self, raw: &str) {
         let w = words(raw);
         if w.is_empty() {
-            continue;
+            return;
         }
+        let said = self.said_by(raw, &w);
+        if !said.has_axis {
+            return;
+        }
+        match self.motion {
+            0 => self.moves.push(Move { p: said.target, rapid: true, join: false }),
+            1 => self.moves.push(Move { p: said.target, rapid: false, join: false }),
+            _ => self.arc(&said),
+        }
+        self.at = said.target;
+    }
+
+    /// Takes what the words of a line set (the kind of move, the unit, absolute or relative), and
+    /// gives where the line goes and its arc's centre or radius.
+    fn said_by(&mut self, raw: &str, w: &[(char, f64)]) -> Said {
+        let at = self.at;
         let mut target = at;
         let mut has_axis = false;
         let (mut i, mut j, mut r) = (None, None, None);
-        for (letter, v) in &w {
+        for (letter, v) in w {
             match (letter, *v) {
-                ('G', g) if g == 0.0 || g == 1.0 || g == 2.0 || g == 3.0 => motion = g as u8,
-                ('G', 20.0) => metric = Some(false),
-                ('G', 21.0) => metric = Some(true),
-                ('G', 90.0) => absolute = true,
-                ('G', 91.0) => absolute = false,
-                ('G', g) if (g - 90.1).abs() < crate::geom::SAME => centres_absolute = true,
-                ('G', g) if (g - 91.1).abs() < crate::geom::SAME => centres_absolute = false,
+                ('G', g) if g == 0.0 || g == 1.0 || g == 2.0 || g == 3.0 => self.motion = g as u8,
+                ('G', 20.0) => self.metric = Some(false),
+                ('G', 21.0) => self.metric = Some(true),
+                ('G', 90.0) => self.absolute = true,
+                ('G', 91.0) => self.absolute = false,
+                ('G', g) if (g - 90.1).abs() < crate::geom::SAME => self.centres_absolute = true,
+                ('G', g) if (g - 91.1).abs() < crate::geom::SAME => self.centres_absolute = false,
                 ('G', g) if [17.0, 40.0, 43.0, 49.0, 54.0, 64.0, 80.0, 94.0, 61.0].contains(&g) => {}
-                ('G', _) => skipped.push(raw.trim().to_string()),
+                ('G', _) => self.skipped.push(raw.trim().to_string()),
                 ('X' | 'Y' | 'Z', v) => {
                     let k = match letter {
                         'X' => 0,
                         'Y' => 1,
                         _ => 2,
                     };
-                    target[k] = if absolute { v } else { at[k] + v };
+                    target[k] = if self.absolute { v } else { at[k] + v };
                     has_axis = true;
                 }
                 ('I', v) => i = Some(v),
@@ -60,33 +81,55 @@ pub fn read(text: &str) -> Read {
                 _ => {}
             }
         }
-        if !has_axis {
-            continue;
-        }
-        match motion {
-            0 => moves.push(Move { p: target, rapid: true, join: false }),
-            1 => moves.push(Move { p: target, rapid: false, join: false }),
-            _ => {
-                let clockwise = motion == 2;
-                let centre = match (i, j, r) {
-                    (_, _, Some(r)) => centre_from_radius(at, target, r, clockwise),
-                    (i, j, _) if centres_absolute => Some([i.unwrap_or(at[0]), j.unwrap_or(at[1])]),
-                    (i, j, _) => Some([at[0] + i.unwrap_or(0.0), at[1] + j.unwrap_or(0.0)]),
-                };
-                let tolerance = if metric == Some(false) { ARC_TOLERANCE_MM / 25.4 } else { ARC_TOLERANCE_MM };
-                match centre {
-                    Some(c) => moves.extend(arc_points(at, target, c, clockwise, tolerance).into_iter().map(|p| Move {
-                        p,
-                        rapid: false,
-                        join: false,
-                    })),
-                    None => moves.push(Move { p: target, rapid: false, join: false }),
-                }
-            }
-        }
-        at = target;
+        Said { target, has_axis, i, j, r }
     }
-    Read { moves, metric, skipped }
+
+    /// The straight pieces of an arc from where the machine is to where the line goes.
+    fn arc(&mut self, said: &Said) {
+        let (at, target) = (self.at, said.target);
+        let clockwise = self.motion == 2;
+        let centre = match (said.i, said.j, said.r) {
+            (_, _, Some(r)) => centre_from_radius(at, target, r, clockwise),
+            (i, j, _) if self.centres_absolute => Some([i.unwrap_or(at[0]), j.unwrap_or(at[1])]),
+            (i, j, _) => Some([at[0] + i.unwrap_or(0.0), at[1] + j.unwrap_or(0.0)]),
+        };
+        let tolerance = if self.metric == Some(false) { ARC_TOLERANCE_MM / 25.4 } else { ARC_TOLERANCE_MM };
+        match centre {
+            Some(c) => self.moves.extend(arc_points(at, target, c, clockwise, tolerance).into_iter().map(|p| Move {
+                p,
+                rapid: false,
+                join: false,
+            })),
+            None => self.moves.push(Move { p: target, rapid: false, join: false }),
+        }
+    }
+}
+
+/// What one line says about its move: where it goes, whether it names an axis at all, and an
+/// arc's centre (I, J) or radius (R).
+struct Said {
+    target: [f64; 3],
+    has_axis: bool,
+    i: Option<f64>,
+    j: Option<f64>,
+    r: Option<f64>,
+}
+
+/// The moves a G-code file makes, in its own unit.
+pub fn read(text: &str) -> Read {
+    let mut reading = Reading {
+        at: [0.0f64; 3],
+        motion: 0u8,
+        absolute: true,
+        centres_absolute: false,
+        metric: None,
+        moves: Vec::new(),
+        skipped: Vec::new(),
+    };
+    for raw in text.lines() {
+        reading.line(raw);
+    }
+    Read { moves: reading.moves, metric: reading.metric, skipped: reading.skipped }
 }
 
 /// The centre of an arc given by its radius: a negative radius takes the long way round.
