@@ -1,38 +1,8 @@
 //! Pockets: offset rings, raster rows, adaptive clearing, and what is left after them.
 
 use super::*;
-
-/// One straight line of a raster: start, direction and length.
-pub(super) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
-    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    let reach = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) / 2.0;
-    let (s, k) = angle.to_radians().sin_cos();
-    let (dir, normal) = ([k, s], [-s, k]);
-    let mut rows = Vec::new();
-    let mut v = -reach;
-    while v <= reach + crate::geom::SAME {
-        let start = [c[0] + normal[0] * v - dir[0] * reach, c[1] + normal[1] * v - dir[1] * reach];
-        rows.push((start, dir, reach * 2.0));
-        v += step.max(1e-5);
-    }
-    rows
-}
-
-/// A pocket's rows: a grid over everything the toolpath clears, reaching a little past its corners
-/// whatever the angle, with the first row beyond them.
-pub(super) fn pocket_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
-    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    let reach = (hi[0] - c[0]).hypot(hi[1] - c[1]) * POCKET_ROW_REACH;
-    let (s, k) = angle.to_radians().sin_cos();
-    let (dir, normal) = ([k, s], [-s, k]);
-    let step = step.max(1e-5);
-    // Each row runs down the middle of a band one stepover wide, so the first is half a step in.
-    let first = -reach + step / 2.0;
-    let start = [c[0] + first * normal[0] - reach * dir[0], c[1] + first * normal[1] - reach * dir[1]];
-    (0..=((reach * 2.0 / step) as usize))
-        .map(|i| ([start[0] + normal[0] * step * i as f64, start[1] + normal[1] * step * i as f64], dir, reach * 2.0))
-        .collect()
-}
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 
 /// How much short of the distance from the walls raster rows may go, in cells of the pocket's distance
 /// grid: half a cell (0.025 mm for a 3.175 mm tool), which matches saved jobs' rows and lifts.
@@ -41,130 +11,43 @@ pub(super) const RASTER_TOLERANCE_CELLS: f64 = 0.5;
 /// How far past the corners of what's being cleared a pocket's rows reach.
 pub(super) const POCKET_ROW_REACH: f64 = 1.05;
 
-/// The stretches of a raster row for which `inside` holds.
-pub(super) fn row_spans(row: (P, P, f64), sample: f64, inside: &dyn Fn(f64, f64) -> bool) -> Vec<(P, P)> {
-    let (start, dir, len) = row;
-    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
-    let mut spans = Vec::new();
-    let mut from: Option<f64> = None;
-    let mut u = 0.0;
-    while u <= len {
-        let p = at(u);
-        match (inside(p[0], p[1]), from) {
-            (true, None) => from = Some(u),
-            (false, Some(a)) => {
-                spans.push((at(a), at(u - sample)));
-                from = None;
-            }
-            _ => {}
-        }
-        u += sample;
-    }
-    if let Some(a) = from {
-        spans.push((at(a), at(len)));
-    }
-    spans
-}
+/// How far, in stepovers, the next ring's start may be for the tool to go straight there
+/// whatever lies between (the distance under the stepover times 1.001).
+pub const RING_LINK_STEPS: f64 = 1.001;
 
-/// The stretches of a row inside `loops` (even-odd), from where it crosses their sides: exact
-/// to the offsets, clipped to the offset outline, where
-/// samples a grid cell apart would end a row up to a cell short.
-pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
-    let (start, dir, len) = row;
-    let across = |q: P| (q[0] - start[0]) * -dir[1] + (q[1] - start[1]) * dir[0];
-    let along = |q: P| (q[0] - start[0]) * dir[0] + (q[1] - start[1]) * dir[1];
-    let mut hits: Vec<f64> = Vec::new();
-    for l in loops.iter().filter(|l| l.len() >= 3) {
-        for k in 0..l.len() {
-            let (a, b) = (l[k], l[(k + 1) % l.len()]);
-            let (na, nb) = (across(a), across(b));
-            if (na > 0.0) != (nb > 0.0) {
-                let t = na / (na - nb);
-                hits.push(along(a) + (along(b) - along(a)) * t);
-            }
-        }
-    }
-    hits.sort_by(f64::total_cmp);
-    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
-    hits.chunks(2)
-        .filter(|c| c.len() == 2)
-        .map(|c| (c[0].max(0.0), c[1].min(len)))
-        .filter(|(u0, u1)| u1 - u0 > crate::geom::SAME)
-        .map(|(u0, u1)| (at(u0), at(u1)))
-        .collect()
-}
+/// An innermost pocket ring smaller than this share of the tool's diameter, across its widest, is
+/// left to the passes around it. Burin's choice: its distance grid made such specks where a
+/// stroke's middle just touches a level. Its rings now come from exact offsets,
+/// which keep a real small ring: a round pocket's last ring is a circle of a few tenths at its
+/// middle (the saved lock pockets: 0.21 mm). So only true specks, under 2% of the tool, are left
+/// (it was 25%: those circles went uncut).
+pub const TINY_RING_SHARE: f64 = 0.02;
 
-/// Cuts every row back and forth at height `z`.
-/// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
-/// down a slope along its first row and back, instead of straight down.
-// Hatching calls this from another file with these same arguments, each one thing about the rows: they stay apart.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn cut_rows(
-    e: &mut Emit,
-    rows: Vec<(P, P, f64)>,
-    sample: f64,
-    z: f64,
-    edges: &[Vec<P>],
-    inside: &dyn Fn(f64, f64) -> bool,
-    exact: bool,
-    ramp: Option<(f64, f64)>,
-) {
-    // The stretches of each row, in the row's own direction: where it crosses the edges when
-    // these are exact offsets, else sampled.
-    let rows: Vec<Vec<(P, P)>> =
-        rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
-    let edge = Edge::new(edges, rows.iter().flatten().flat_map(|(a, b)| [*a, *b]), 2.0 * sample);
-    let mut done: Vec<Vec<bool>> = rows.iter().map(|r| vec![false; r.len()]).collect();
-    let mut forward = true;
-    let mut down = false;
-    // Region by region (the rows are sorted into regions, each cut whole): start at the first
-    // stretch not cut yet, then keep going to the stretch of
-    // the next row the edge leads to, and lift only to start the next region.
-    while let Some((mut r, mut k)) = (0..rows.len()).find_map(|r| done[r].iter().position(|d| !d).map(|k| (r, k))) {
-        let (a, b) = rows[r][k];
-        let (mut from, mut to) = if forward { (a, b) } else { (b, a) };
-        let mut walk: Option<Vec<P>> = None;
-        loop {
-            match walk.take() {
-                Some(points) if down => {
-                    for q in points {
-                        e.join(q[0], q[1], z);
-                    }
-                    e.join(from[0], from[1], z);
-                }
-                _ => match ramp {
-                    Some((top, distance)) if top > z + crate::geom::SAME => {
-                        // Down a slope toward the row's end, then back along it at depth.
-                        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
-                        let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
-                        e.go_to(from[0], from[1], top);
-                        e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
-                        e.feed(from[0], from[1], z);
-                    }
-                    _ => e.go_to(from[0], from[1], z),
-                },
-            }
-            e.feed(to[0], to[1], z);
-            done[r][k] = true;
-            down = true;
-            forward = !forward;
-            // The next row's stretch reached along the edge from here, with no other row end on the way.
-            let Some(next) = rows.get(r + 1) else { break };
-            let found = next
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| !done[r + 1][*j])
-                .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))));
-            let Some((j, s, t, w)) = found else { break };
-            r += 1;
-            k = j;
-            from = s;
-            to = t;
-            walk = Some(w);
-        }
-    }
-    e.retract();
-}
+/// How far the way in may turn before a point counts as on the middle line.
+pub(super) const MIDDLE_TURN_DEGREES: f64 = 25.0;
+
+/// How much of the way on, in stepovers, is left out at each end when looking for crossings
+/// (the stepover times 0.01).
+pub const RING_LINK_TRIM: f64 = 0.01;
+
+/// The radius of the helix an adaptive pocket comes down in: half the cutter's radius, less where
+/// the pocket is too tight round its deepest point. Burin's choice.
+pub const ADAPTIVE_HELIX_SHARE: f64 = 0.5;
+
+/// How much of the stepover's width an adaptive step may bite, at most: the angle search stops at
+/// the first direction that would take more.
+pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
+
+/// How much of the toolpath's tolerance a cut of an adaptive pocket may come nearer a wall than
+/// asked. Burin's choice: the pass round the wall keeps about as close.
+pub const ADAPTIVE_WALL_SHARE: f64 = 0.5;
+
+/// How far from a pass, in stepovers, a spot it missed may be for the pass to reach out to it on
+/// the way round. Burin's choice.
+pub const SPOT_DETOUR_STEPS: f64 = 2.0;
+
+/// A squared distance, in cells, greater than any grid holds: what a cell has before a marked cell is found for it.
+const FAR: f64 = 1e20;
 
 /// The outlines raster rows end on, with where each row end sits along them, for going from one
 /// row to the next along the edge.
@@ -256,115 +139,6 @@ impl<'a> Edge<'a> {
     }
 }
 
-/// How far, in stepovers, the next ring's start may be for the tool to go straight there
-/// whatever lies between (the distance under the stepover times 1.001).
-pub const RING_LINK_STEPS: f64 = 1.001;
-
-/// An innermost pocket ring smaller than this share of the tool's diameter, across its widest, is
-/// left to the passes around it. Burin's choice: its distance grid made such specks where a
-/// stroke's middle just touches a level. Its rings now come from exact offsets,
-/// which keep a real small ring: a round pocket's last ring is a circle of a few tenths at its
-/// middle (the saved lock pockets: 0.21 mm). So only true specks, under 2% of the tool, are left
-/// (it was 25%: those circles went uncut).
-pub const TINY_RING_SHARE: f64 = 0.02;
-
-/// A loop just inside an outline drawn onto the shape's middle line: each point climbs straight
-/// in, away from the outline, and stops where its way turns, on the middle line, so the points
-/// near a corner land along the line into that corner instead of sliding on to the deepest part.
-pub(super) fn onto_middle_line(field: &Field, ring: &[P]) -> Vec<P> {
-    middle_line_of(field, ring, false)
-}
-
-/// The same, with `keep_sharp`: the loop's sharp corners (turning `EAR_CORNER_DEGREES` or more)
-/// stay where they are. An exact offset's sharp corners lie on the middle line already, at the
-/// ends of its branches; climbing from there runs up the branch and leaves its end uncut.
-pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec<P> {
-    let h = field.cell * 0.5;
-    let grad = |q: P| {
-        let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
-        let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
-        let len = gx.hypot(gy);
-        if len > crate::geom::NIL {
-            [gx / len, gy / len]
-        } else {
-            [0.0, 0.0]
-        }
-    };
-    let pace = field.cell * 0.25;
-    let turned = MIDDLE_TURN_DEGREES.to_radians().cos();
-    // A point every grid cell along the loop: a long straight side has none between its ends.
-    let m = ring.len();
-    let sharp = |k: usize| {
-        let (a, p, b) = (ring[(k + m - 1) % m], ring[k], ring[(k + 1) % m]);
-        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
-        keep_sharp
-            && u[0].hypot(u[1]) > crate::geom::SAME
-            && v[0].hypot(v[1]) > crate::geom::SAME
-            && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
-    };
-    let mut dense: Vec<(P, bool)> = Vec::with_capacity(ring.len());
-    for k in 0..m {
-        let (a, b) = (ring[k], ring[(k + 1) % m]);
-        let n = ((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil().max(1.0) as usize;
-        let corner = sharp(k);
-        dense.extend((0..n).map(|i| {
-            let t = i as f64 / n as f64;
-            ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], i == 0 && corner)
-        }));
-    }
-    let mut out: Vec<P> = Vec::with_capacity(dense.len());
-    for &(p, stays) in &dense {
-        if stays {
-            out.push(p);
-            continue;
-        }
-        let start = grad(p);
-        let (mut q, mut v) = (p, field.sample(p[0], p[1]));
-        for _ in 0..1_000_000 {
-            let g = grad(q);
-            if g[0] * start[0] + g[1] * start[1] < turned {
-                break;
-            }
-            let next = [q[0] + g[0] * pace, q[1] + g[1] * pace];
-            let w = field.sample(next[0], next[1]);
-            if w <= v {
-                break;
-            }
-            (q, v) = (next, w);
-        }
-        if out.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > field.cell * 0.5) {
-            out.push(q);
-        }
-    }
-    while out.len() < 2 {
-        out.push(out.last().copied().unwrap_or(ring[0]));
-    }
-    out
-}
-
-/// How far the way in may turn before a point counts as on the middle line.
-pub(super) const MIDDLE_TURN_DEGREES: f64 = 25.0;
-
-/// Whether the field is higher inside this level's loop than on it: a loop round a part of the
-/// pocket, not round a hole in it.
-pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
-    let (a, b) = (ring[0], ring[1]);
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let len = dx.hypot(dy).max(crate::geom::NIL);
-    let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
-    let d = field.cell * 0.5;
-    let around = [Path::closed(ring.to_vec())];
-    [1.0, -1.0]
-        .iter()
-        .map(|s| [mid[0] - dy / len * d * s, mid[1] + dx / len * d * s])
-        .find(|q| inside_even_odd(around.iter(), *q))
-        .is_some_and(|q| field.sample(q[0], q[1]) > level)
-}
-
-/// How much of the way on, in stepovers, is left out at each end when looking for crossings
-/// (the stepover times 0.01).
-pub const RING_LINK_TRIM: f64 = 0.01;
-
 /// When a pocket's next ring may go on from the one before without lifting.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Link {
@@ -375,210 +149,6 @@ pub(super) enum Link {
     Near,
     /// Within 1.001 stepovers, or further when the straight way crosses no ring.
     Clear,
-}
-
-/// Whether the straight way from `a` to `b` crosses one of these loops anywhere but at its ends.
-pub(super) fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
-    let r = [b[0] - a[0], b[1] - a[1]];
-    let len = r[0].hypot(r[1]);
-    if len < crate::geom::SAME {
-        return false;
-    }
-    // The ends lie on rings themselves: crossings this close to them don't count. The way
-    // is shortened by 1% of the stepover at each end.
-    let end = (trim.max(crate::geom::NEAR) / len).max(crate::geom::NEAR);
-    loops.iter().any(|l| {
-        (0..l.len()).any(|i| {
-            let (c, d) = (l[i], l[(i + 1) % l.len()]);
-            let s = [d[0] - c[0], d[1] - c[1]];
-            let den = r[0] * s[1] - r[1] * s[0];
-            if den.abs() < crate::geom::NIL {
-                return false;
-            }
-            let q = [c[0] - a[0], c[1] - a[1]];
-            let t = (q[0] * s[1] - q[1] * s[0]) / den;
-            let u = (q[0] * r[1] - q[1] * r[0]) / den;
-            t > end && t < 1.0 - end && (0.0..=1.0).contains(&u)
-        })
-    })
-}
-
-pub(super) fn step_of(op: &Op) -> f64 {
-    if op.stepover > 0.0 {
-        op.stepover
-    } else {
-        (op.tool.dia * op.tool.stepover).max(1e-4)
-    }
-}
-
-/// Clears each separate pocket in turn, every one on a grid fitting just that pocket.
-pub(super) fn pocket(e: &mut Emit, op: &Op) {
-    // A pocket's rings grow from its walls and around its islands until they meet, so shapes one
-    // inside the other stay together, however far apart.
-    let mut sets = regions(&op.paths, 2.0 * op.tool.dia, true);
-    if let Some(choices) = op.order_choices {
-        let shapes: Vec<(Vec<P>, bool)> = sets.iter().map(|set| (op.paths[set[0]].pts.clone(), true)).collect();
-        let mut ordered: Vec<Vec<usize>> = Vec::with_capacity(sets.len());
-        for i in sequence_order(&shapes, wanted_order(op, choices), e.last()) {
-            ordered.push(std::mem::take(&mut sets[i]));
-        }
-        sets = ordered;
-    } else {
-        let at = e.last();
-        let far = |set: &Vec<usize>| {
-            let shapes: Vec<&Path> = set.iter().map(|i| &op.paths[*i]).collect();
-            bbox(shapes).map_or(f64::MAX, |(lo, hi)| ((lo[0] + hi[0]) / 2.0 - at[0]).hypot((lo[1] + hi[1]) / 2.0 - at[1]))
-        };
-        if op.order != Order::AsDrawn {
-            sets.sort_by(|a, b| far(a).total_cmp(&far(b)));
-        }
-    }
-    for set in sets {
-        let mut one = op.clone();
-        one.paths = set.iter().map(|i| op.paths[*i].clone()).collect();
-        pocket_set(e, &one);
-    }
-}
-
-/// What's ticked, or only the order of selection when that's what the form asks for.
-pub(super) fn wanted_order(op: &Op, choices: OrderChoices) -> OrderChoices {
-    if op.order == Order::AsDrawn && !choices.selection {
-        return OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false };
-    }
-    choices
-}
-
-pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
-    let radius = op.tool.dia / 2.0 + op.allowance;
-    let step = step_of(op);
-    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, op.tool.dia / 64.0) else { return };
-    let exact_loops: Option<Vec<Vec<P>>> = op.paths.iter().all(|p| p.closed).then(|| op.paths.iter().map(|p| p.pts.clone()).collect());
-    let exact = exact_loops.as_deref();
-    let zs = depths(op);
-    // Places only just as wide as the tool, a hole of its own diameter say, where the first ring
-    // shrinks to nothing: they are still cut (the widest
-    // point is tested against the radius less the tolerance).
-    let snug = if op.rest_only { Vec::new() } else { snug_spots(&field, &op.paths, radius, toolpath_tolerance(op)) };
-    // The field was built, so there are closed shapes and a box round them.
-    let (lo, hi) = bbox(&op.paths).unwrap();
-    let rings = Rings { op, field: &field, step, radius, exact };
-    let mut previous = -op.start_depth;
-    let cut_from = e.moves.len();
-    let mut spots: Option<Vec<P>> = None;
-    let mut adaptive: Option<Vec<(Vec<P>, bool)>> = None;
-    // With ramping on, where an adaptive pocket's first cut comes down and how wide a helix fits there.
-    let entry = (op.adaptive && op.ramp && !op.rest_only).then(|| adaptive_helix(&field, &op.paths, op.tool.dia / 2.0, radius));
-    for z in &zs {
-        let depth_from = e.moves.len();
-        if op.rest_only {
-            rings.ring(e, radius, Pass { z: *z, from: previous });
-            // Then what the larger tool couldn't reach: corners and slots too narrow for it, as
-            // other CAM programs' rest machining does. Both tools are worked out in one go.
-            if let Some(big) = &op.last_clearance() {
-                let big_r = big.dia / 2.0;
-                let rest = spots.get_or_insert_with(|| {
-                    leftovers_after(
-                        &field,
-                        op.tool.dia / 2.0,
-                        radius,
-                        op.allowance,
-                        &e.moves[cut_from..],
-                        Some((big_r, big_r + op.allowance)),
-                    )
-                });
-                e.retract();
-                cut_spots(e, rest, *z, &field, radius);
-            }
-        } else if op.adaptive {
-            let helix = entry.map_or(0.0, |(_, r)| r);
-            // A cut may come nearer a wall than asked by half the tolerance, as the pass round the wall does.
-            let walls = (op.paths.as_slice(), toolpath_tolerance(op) * ADAPTIVE_WALL_SHARE);
-            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, walls, op.tool.dia / 2.0, radius, step, op.climb, entry));
-            for (k, (pts, stay_down)) in paths.iter().enumerate() {
-                let Some(first) = pts.first() else { continue };
-                if k == 0 && helix > field.cell {
-                    // The first cut then comes down in that helix rather than straight.
-                    helix_down(e, op, *first, helix, previous, *z);
-                } else if *stay_down && k > 0 && (e.last()[2] - *z).abs() < crate::geom::SAME {
-                    e.join(first[0], first[1], *z);
-                } else {
-                    e.go_to(first[0], first[1], *z);
-                }
-                for p in &pts[1..] {
-                    e.feed(p[0], p[1], *z);
-                }
-            }
-            // A last pass round the wall leaves it clean.
-            rings.ring(e, radius, Pass { z: *z, from: *z });
-        } else if op.raster {
-            if op.profile_pass == ProfilePass::First {
-                rings.ring(e, radius, Pass { z: *z, from: previous });
-            }
-            // An outline pass cleans up after the rows, so they can stop short of it.
-            let extra = if op.profile_pass == ProfilePass::None { 0.0 } else { op.raster_allowance.abs() };
-            let clear = radius + extra;
-            // The rows' box is this pocket's own outline offset by that much, checked against saved jobs pocket by pocket.
-            // Exact offsets when every shape is closed, as for the rings: the rows then end right
-            // on the outline they are clipped to.
-            let offset: Vec<Path> = if exact.is_some() {
-                area_contours(&field, clear, toolpath_tolerance(op), exact).into_iter().map(Path::closed).collect()
-            } else {
-                field.contours(clear).into_iter().map(Path::closed).collect()
-            };
-            let rows_exact = exact.is_some();
-            let (box_lo, box_hi) = bbox(&offset).unwrap_or(([lo[0] + clear, lo[1] + clear], [hi[0] - clear, hi[1] - clear]));
-            let rows = pocket_rows(box_lo, box_hi, op.raster_angle, step);
-            // Rows may come short of the full distance by a hair, as the offset is made by the distance
-            // less its tolerance: a row that just touches the edge is still cut, as in saved jobs.
-            let reach = clear - field.cell * RASTER_TOLERANCE_CELLS;
-            let edges: Vec<Vec<P>> = offset.iter().map(|p| p.pts.clone()).collect();
-            let ramp = (op.ramp && op.ramp_distance > 0.0).then_some((previous, op.ramp_distance));
-            cut_rows(e, rows, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
-            // A second set of rows across the first, in the same box, added after them (the rows at
-            // the angle + 90 degrees join the first set).
-            if op.raster_second {
-                let across = pocket_rows(box_lo, box_hi, op.raster_angle + 90.0, step);
-                cut_rows(e, across, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
-            }
-            if op.profile_pass == ProfilePass::Last {
-                rings.ring(e, radius, Pass { z: *z, from: *z });
-            }
-        } else {
-            // Clear from the middle outward, so the last ring cleans the wall.
-            let mut levels = Vec::new();
-            let mut level = radius;
-            while !field.contours(level).is_empty() {
-                levels.push(level);
-                level += step;
-            }
-            rings.ring_tree(e, &levels, Pass { z: *z, from: previous });
-        }
-        // There, a circle of a hundredth of the tool's radius, as the saved test job has (a 3 mm
-        // hole with a 3 mm end mill: a circle 0.015 mm round its middle). Its size is estimated
-        // from that one job; it is only a plunge with a hair of movement.
-        for c in &snug {
-            let r = op.tool.dia / 2.0 * SNUG_CIRCLE_SHARE;
-            e.go_to(c[0] + r, c[1], *z);
-            for k in 1..=16 {
-                let a = std::f64::consts::TAU * k as f64 / 16.0 * if op.climb { 1.0 } else { -1.0 };
-                e.feed(c[0] + r * a.cos(), c[1] + r * a.sin(), *z);
-            }
-        }
-        // What the passes above didn't reach, worked out once and cut at every depth, going on from
-        // the passes without lifting. A pocket that only clears the rest of a larger tool leaves the
-        // other tool's share on purpose.
-        if !op.rest_only {
-            let spots = spots.get_or_insert_with(|| leftovers(&field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..]));
-            let missed = tuck_spots(e, spots, depth_from, *z, &field, radius, SPOT_DETOUR_STEPS * step);
-            cut_spots(e, &missed, *z, &field, radius);
-        }
-        // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
-        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < crate::geom::NIL);
-        if !op.fewer_lifts || op.rest_only || last_depth {
-            e.retract();
-        }
-        previous = *z;
-    }
 }
 
 /// One depth of a pocket's rings: the height they are cut at, and the height the tool starts
@@ -977,232 +547,6 @@ struct Tree {
     starts: Vec<Vec<P>>,
 }
 
-/// Each ring's parent, the ring of the level around it that turns the same way and lies nearest,
-/// as two lists per parent: its inner rings, and the strokes along the middle that follow it.
-/// The strokes are cut once the ring is: after the rings round
-/// a round pocket's centre, after the ring round a band's bend, as in the saved jobs (the
-/// tree of rings is walked from the outside in, a stroke starting
-/// a chain of its own).
-fn ring_parents(rings: &[Vec<Vec<P>>], stroke_from: &[usize]) -> (RingKin, RingKin) {
-    let is_stroke = |i: usize, j: usize| stroke_from.get(i).is_some_and(|from| j >= *from);
-    let mut children: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
-    let mut after: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
-    for i in 1..rings.len() {
-        let turns: Vec<bool> = rings[i - 1].iter().map(|r| signed_area(r) > 0.0).collect();
-        for (j, ring) in rings[i].iter().enumerate() {
-            let p = ring[0];
-            let gap = |k: &usize| rings[i - 1][*k].iter().map(|q| (q[0] - p[0]).hypot(q[1] - p[1])).fold(f64::MAX, f64::min);
-            let turn = signed_area(ring) > 0.0;
-            let all = (0..rings[i - 1].len()).filter(|k| !is_stroke(i - 1, *k));
-            let parent = all
-                .clone()
-                .filter(|k| turns[*k] == turn)
-                .min_by(|a, b| gap(a).total_cmp(&gap(b)))
-                .or_else(|| all.min_by(|a, b| gap(a).total_cmp(&gap(b))));
-            if let Some(k) = parent {
-                if is_stroke(i, j) {
-                    after[i - 1][k].push(j);
-                } else {
-                    children[i - 1][k].push(j);
-                }
-            }
-        }
-    }
-    (children, after)
-}
-
-/// The nearest of these rings to where the tool is.
-fn nearest_of(e: &Emit, rings: &[&Vec<P>]) -> usize {
-    let last = e.last();
-    let near = |pts: &Vec<P>| pts.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
-    (0..rings.len()).min_by(|a, b| near(rings[*a]).total_cmp(&near(rings[*b]))).unwrap_or(0)
-}
-
-/// Where the tool has to go to clear what the given moves left in a pocket: the middle of a bend or
-/// a point, say, too far from any pass. A spot the tool can't reach without cutting into a wall is
-/// left: a round tool can't get into a sharp corner.
-pub(super) fn leftovers(field: &Field, tool: f64, centre_at: f64, allowance: f64, moves: &[Move]) -> Vec<P> {
-    leftovers_after(field, tool, centre_at, allowance, moves, None)
-}
-
-/// The radius of the helix an adaptive pocket comes down in: half the cutter's radius, less where
-/// the pocket is too tight round its deepest point. Burin's choice.
-pub const ADAPTIVE_HELIX_SHARE: f64 = 0.5;
-
-/// The middle and the radius of the helix an adaptive pocket comes down in. The middle is where
-/// the adaptive paths start, the deepest point of their grid, when the whole helix fits round it.
-/// When it doesn't, the middle moves to where there is more room, as far as it needs to (in a
-/// slot, onto the slot's middle line), and the helix is as small as the room left there. The room
-/// is measured on the shapes themselves, so that the cutter's middle stays `centre_at` from every
-/// wall and island all the way round. A radius of nothing when no helix fits.
-pub(super) fn adaptive_helix(field: &Field, shapes: &[Path], tool: f64, centre_at: f64) -> (P, f64) {
-    let walls: Vec<&Path> = shapes.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
-    // How far the nearest wall is; less than nothing outside the pocket.
-    let room = |q: P| -> f64 {
-        if !inside_even_odd(walls.iter().copied(), q) {
-            return -1.0;
-        }
-        walls.iter().map(|p| distance_to_path(q, p)).fold(f64::MAX, f64::min)
-    };
-    let wanted = tool * ADAPTIVE_HELIX_SHARE;
-    let (cell, nx, ny) = Stock::grid(field, tool);
-    let mut p = deepest_on(field, cell, nx, ny);
-    let mut d = room(p);
-    // Each stride is shorter than the cutter's radius, the least there is to a wall from where
-    // the cutter may be: the middle can't step over a wall into another part of the pocket.
-    let mut stride = field.cell.min(centre_at / 2.0);
-    let finest = stride * 1e-4;
-    let mut tries = 0;
-    while d < centre_at + wanted && stride > finest && tries < 10_000 {
-        tries += 1;
-        let moved = (0..8)
-            .map(|k| {
-                let a = std::f64::consts::TAU * k as f64 / 8.0;
-                let q = [p[0] + stride * a.cos(), p[1] + stride * a.sin()];
-                (q, room(q))
-            })
-            .filter(|(_, dq)| *dq > d)
-            .max_by(|a, b| a.1.total_cmp(&b.1));
-        match moved {
-            Some((q, dq)) => (p, d) = (q, dq),
-            None => stride *= 0.5,
-        }
-    }
-    (p, wanted.min(d - centre_at).max(0.0))
-}
-
-/// Where the pocket is deepest, among the points of a grid of `nx` by `ny` cells of size `cell`
-/// laid over the field from its corner.
-fn deepest_on(field: &Field, cell: f64, nx: usize, ny: usize) -> P {
-    let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
-    for iy in 0..ny {
-        for ix in 0..nx {
-            let p = [field.x0 + ix as f64 * cell, field.y0 + iy as f64 * cell];
-            let f = field.sample(p[0], p[1]);
-            if f > best {
-                best = f;
-                start = p;
-            }
-        }
-    }
-    start
-}
-
-/// Comes down round a circle from `from` to `z`, over the ramp's length (once round when it has
-/// none, as a spiral ramp goes the whole way round), then goes once round at depth and back to
-/// the middle.
-pub(super) fn helix_down(e: &mut Emit, op: &Op, centre: P, r: f64, from: f64, z: f64) {
-    let round = std::f64::consts::TAU * r;
-    let length = ramp_distance(op, from, z).min(round * 50.0).max(round);
-    let turns = length / round;
-    let n = ((turns * 48.0).ceil() as usize).max(12);
-    e.go_to(centre[0] + r, centre[1], from);
-    for k in 1..=n {
-        let t = k as f64 / n as f64;
-        let a = std::f64::consts::TAU * turns * t;
-        e.feed(centre[0] + r * a.cos(), centre[1] + r * a.sin(), from + (z - from) * t);
-    }
-    let a0 = std::f64::consts::TAU * turns;
-    for k in 1..=48 {
-        let a = a0 + std::f64::consts::TAU * k as f64 / 48.0;
-        e.feed(centre[0] + r * a.cos(), centre[1] + r * a.sin(), z);
-    }
-    e.feed(centre[0], centre[1], z);
-}
-
-/// How much of the stepover's width an adaptive step may bite, at most: the angle search stops at
-/// the first direction that would take more.
-pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
-
-/// Adaptive clearing: the material left is kept on a grid, and the cutter moves on in small
-/// steps, each time turning to the direction where it removes no more than `load` across its
-/// path, keeping the material on its right for climb cutting (left for conventional). When
-/// nothing is left within reach it goes on to the nearest place where material starts. Returns
-/// the paths in order, each with whether the way to it from the end of the one before stays in
-/// cleared ground. `entry` is the middle and the radius of the helix the first cut comes down in
-/// (`adaptive_helix`); with none the first cut starts where the grid is deepest. `walls` are the
-/// pocket's shapes and how much nearer them than `centre_at` the cutter's middle may come: the
-/// grid of distances says where the cutter may be, and near a wall the shapes themselves have
-/// the last word, all along each step and not only where it ends.
-pub(super) fn adaptive_paths(
-    field: &Field,
-    walls: (&[Path], f64),
-    tool: f64,
-    centre_at: f64,
-    load: f64,
-    climb: bool,
-    entry: Option<(P, f64)>,
-) -> Vec<(Vec<P>, bool)> {
-    let Some(mut stock) = Stock::new(field, walls, tool, centre_at) else { return Vec::new() };
-    let cell = stock.cell;
-    let step = (tool / 4.0).max(cell);
-    // Cells a step may take: the load across the step's length, plus the front of the cutter.
-    let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
-    let side = if climb { -1.0 } else { 1.0 };
-    let mut out: Vec<(Vec<P>, bool)> = Vec::new();
-    // Start where the pocket is deepest: the most room around the first cut.
-    let mut p = entry.map_or_else(|| stock.deepest(), |(middle, _)| middle);
-    let mut heading = 0.0f64;
-    stock.clear(p);
-    // A helix down has already cleared the ring round the start.
-    if let Some((_, helix)) = entry.filter(|(_, helix)| *helix > 0.0) {
-        stock.clear_circle(p, helix);
-    }
-    let mut path = vec![p];
-    let mut stay_down = false;
-    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
-    let bites = Bites { step, target, floor, side };
-    let mut guard = 0usize;
-    while guard < 400_000 {
-        guard += 1;
-        if let Some((a, q, _)) = stock.next_step(p, heading, &bites, path.len() < 3) {
-            // Clear along the step, not only at its end.
-            let n = ((step / cell).ceil() as usize).max(1);
-            stock.clear_between(p, q, 1, n);
-            p = q;
-            heading = a;
-            path.push(p);
-            continue;
-        }
-        // Nothing to take here: on to the nearest place where material starts.
-        if !path.is_empty() {
-            out.push((std::mem::take(&mut path), stay_down));
-        }
-        path.clear();
-        if stock.left < floor {
-            break;
-        }
-        let starts = stock.starts_from(p, &bites);
-        if starts.is_empty() {
-            break;
-        }
-        // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
-        let nearest = starts[0];
-        let found =
-            starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, target)).copied();
-        let (d, q) = found.unwrap_or(nearest);
-        stay_down = found.is_some();
-        let n = ((d / cell).ceil() as usize).max(1);
-        if stay_down {
-            stock.clear_between(p, q, 0, n);
-        }
-        // Head along the edge of the material, with it on the cutting side.
-        heading = stock.towards_material(q) - side * std::f64::consts::FRAC_PI_2;
-        p = q;
-        // Coming down here takes what's in reach, so the search always moves on.
-        stock.clear(p);
-        path = vec![p];
-    }
-    if !path.is_empty() {
-        out.push((path, stay_down));
-    }
-    out
-}
-
-/// How much of the toolpath's tolerance a cut of an adaptive pocket may come nearer a wall than
-/// asked. Burin's choice: the pass round the wall keeps about as close.
-pub const ADAPTIVE_WALL_SHARE: f64 = 0.5;
-
 /// The walls of a pocket, sorted into squares so that the ones near a place are found at once.
 struct Walls {
     x0: f64,
@@ -1466,46 +810,616 @@ impl<'a> Stock<'a> {
     }
 }
 
+/// One straight line of a raster: start, direction and length.
+pub(super) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let reach = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) / 2.0;
+    let (s, k) = angle.to_radians().sin_cos();
+    let (dir, normal) = ([k, s], [-s, k]);
+    let mut rows = Vec::new();
+    let mut v = -reach;
+    while v <= reach + crate::geom::SAME {
+        let start = [c[0] + normal[0] * v - dir[0] * reach, c[1] + normal[1] * v - dir[1] * reach];
+        rows.push((start, dir, reach * 2.0));
+        v += step.max(1e-5);
+    }
+    rows
+}
+
+/// A pocket's rows: a grid over everything the toolpath clears, reaching a little past its corners
+/// whatever the angle, with the first row beyond them.
+pub(super) fn pocket_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let reach = (hi[0] - c[0]).hypot(hi[1] - c[1]) * POCKET_ROW_REACH;
+    let (s, k) = angle.to_radians().sin_cos();
+    let (dir, normal) = ([k, s], [-s, k]);
+    let step = step.max(1e-5);
+    // Each row runs down the middle of a band one stepover wide, so the first is half a step in.
+    let first = -reach + step / 2.0;
+    let start = [c[0] + first * normal[0] - reach * dir[0], c[1] + first * normal[1] - reach * dir[1]];
+    (0..=((reach * 2.0 / step) as usize))
+        .map(|i| ([start[0] + normal[0] * step * i as f64, start[1] + normal[1] * step * i as f64], dir, reach * 2.0))
+        .collect()
+}
+
+/// The stretches of a raster row for which `inside` holds.
+pub(super) fn row_spans(row: (P, P, f64), sample: f64, inside: &dyn Fn(f64, f64) -> bool) -> Vec<(P, P)> {
+    let (start, dir, len) = row;
+    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
+    let mut spans = Vec::new();
+    let mut from: Option<f64> = None;
+    let mut u = 0.0;
+    while u <= len {
+        let p = at(u);
+        match (inside(p[0], p[1]), from) {
+            (true, None) => from = Some(u),
+            (false, Some(a)) => {
+                spans.push((at(a), at(u - sample)));
+                from = None;
+            }
+            _ => {}
+        }
+        u += sample;
+    }
+    if let Some(a) = from {
+        spans.push((at(a), at(len)));
+    }
+    spans
+}
+
+/// The stretches of a row inside `loops` (even-odd), from where it crosses their sides: exact
+/// to the offsets, clipped to the offset outline, where
+/// samples a grid cell apart would end a row up to a cell short.
+pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
+    let (start, dir, len) = row;
+    let across = |q: P| (q[0] - start[0]) * -dir[1] + (q[1] - start[1]) * dir[0];
+    let along = |q: P| (q[0] - start[0]) * dir[0] + (q[1] - start[1]) * dir[1];
+    let mut hits: Vec<f64> = Vec::new();
+    for l in loops.iter().filter(|l| l.len() >= 3) {
+        for k in 0..l.len() {
+            let (a, b) = (l[k], l[(k + 1) % l.len()]);
+            let (na, nb) = (across(a), across(b));
+            if (na > 0.0) != (nb > 0.0) {
+                let t = na / (na - nb);
+                hits.push(along(a) + (along(b) - along(a)) * t);
+            }
+        }
+    }
+    hits.sort_by(f64::total_cmp);
+    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
+    hits.chunks(2)
+        .filter(|c| c.len() == 2)
+        .map(|c| (c[0].max(0.0), c[1].min(len)))
+        .filter(|(u0, u1)| u1 - u0 > crate::geom::SAME)
+        .map(|(u0, u1)| (at(u0), at(u1)))
+        .collect()
+}
+
+/// Cuts every row back and forth at height `z`.
+/// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
+/// down a slope along its first row and back, instead of straight down.
+// Hatching calls this from another file with these same arguments, each one thing about the rows: they stay apart.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn cut_rows(
+    e: &mut Emit,
+    rows: Vec<(P, P, f64)>,
+    sample: f64,
+    z: f64,
+    edges: &[Vec<P>],
+    inside: &dyn Fn(f64, f64) -> bool,
+    exact: bool,
+    ramp: Option<(f64, f64)>,
+) {
+    // The stretches of each row, in the row's own direction: where it crosses the edges when
+    // these are exact offsets, else sampled.
+    let rows: Vec<Vec<(P, P)>> =
+        rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
+    let edge = Edge::new(edges, rows.iter().flatten().flat_map(|(a, b)| [*a, *b]), 2.0 * sample);
+    let mut done: Vec<Vec<bool>> = rows.iter().map(|r| vec![false; r.len()]).collect();
+    let mut forward = true;
+    let mut down = false;
+    // Region by region (the rows are sorted into regions, each cut whole): start at the first
+    // stretch not cut yet, then keep going to the stretch of
+    // the next row the edge leads to, and lift only to start the next region.
+    while let Some((mut r, mut k)) = (0..rows.len()).find_map(|r| done[r].iter().position(|d| !d).map(|k| (r, k))) {
+        let (a, b) = rows[r][k];
+        let (mut from, mut to) = if forward { (a, b) } else { (b, a) };
+        let mut walk: Option<Vec<P>> = None;
+        loop {
+            match walk.take() {
+                Some(points) if down => {
+                    for q in points {
+                        e.join(q[0], q[1], z);
+                    }
+                    e.join(from[0], from[1], z);
+                }
+                _ => match ramp {
+                    Some((top, distance)) if top > z + crate::geom::SAME => {
+                        // Down a slope toward the row's end, then back along it at depth.
+                        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
+                        let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
+                        e.go_to(from[0], from[1], top);
+                        e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
+                        e.feed(from[0], from[1], z);
+                    }
+                    _ => e.go_to(from[0], from[1], z),
+                },
+            }
+            e.feed(to[0], to[1], z);
+            done[r][k] = true;
+            down = true;
+            forward = !forward;
+            // The next row's stretch reached along the edge from here, with no other row end on the way.
+            let Some(next) = rows.get(r + 1) else { break };
+            let found = next
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| !done[r + 1][*j])
+                .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))));
+            let Some((j, s, t, w)) = found else { break };
+            r += 1;
+            k = j;
+            from = s;
+            to = t;
+            walk = Some(w);
+        }
+    }
+    e.retract();
+}
+
+/// A loop just inside an outline drawn onto the shape's middle line: each point climbs straight
+/// in, away from the outline, and stops where its way turns, on the middle line, so the points
+/// near a corner land along the line into that corner instead of sliding on to the deepest part.
+pub(super) fn onto_middle_line(field: &Field, ring: &[P]) -> Vec<P> {
+    middle_line_of(field, ring, false)
+}
+
+/// The same, with `keep_sharp`: the loop's sharp corners (turning `EAR_CORNER_DEGREES` or more)
+/// stay where they are. An exact offset's sharp corners lie on the middle line already, at the
+/// ends of its branches; climbing from there runs up the branch and leaves its end uncut.
+pub(super) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec<P> {
+    let h = field.cell * 0.5;
+    let grad = |q: P| {
+        let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
+        let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
+        let len = gx.hypot(gy);
+        if len > crate::geom::NIL {
+            [gx / len, gy / len]
+        } else {
+            [0.0, 0.0]
+        }
+    };
+    let pace = field.cell * 0.25;
+    let turned = MIDDLE_TURN_DEGREES.to_radians().cos();
+    // A point every grid cell along the loop: a long straight side has none between its ends.
+    let m = ring.len();
+    let sharp = |k: usize| {
+        let (a, p, b) = (ring[(k + m - 1) % m], ring[k], ring[(k + 1) % m]);
+        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
+        keep_sharp
+            && u[0].hypot(u[1]) > crate::geom::SAME
+            && v[0].hypot(v[1]) > crate::geom::SAME
+            && (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]).abs() >= EAR_CORNER_DEGREES.to_radians()
+    };
+    let mut dense: Vec<(P, bool)> = Vec::with_capacity(ring.len());
+    for k in 0..m {
+        let (a, b) = (ring[k], ring[(k + 1) % m]);
+        let n = ((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil().max(1.0) as usize;
+        let corner = sharp(k);
+        dense.extend((0..n).map(|i| {
+            let t = i as f64 / n as f64;
+            ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], i == 0 && corner)
+        }));
+    }
+    let mut out: Vec<P> = Vec::with_capacity(dense.len());
+    for &(p, stays) in &dense {
+        if stays {
+            out.push(p);
+            continue;
+        }
+        let start = grad(p);
+        let (mut q, mut v) = (p, field.sample(p[0], p[1]));
+        for _ in 0..1_000_000 {
+            let g = grad(q);
+            if g[0] * start[0] + g[1] * start[1] < turned {
+                break;
+            }
+            let next = [q[0] + g[0] * pace, q[1] + g[1] * pace];
+            let w = field.sample(next[0], next[1]);
+            if w <= v {
+                break;
+            }
+            (q, v) = (next, w);
+        }
+        if out.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > field.cell * 0.5) {
+            out.push(q);
+        }
+    }
+    while out.len() < 2 {
+        out.push(out.last().copied().unwrap_or(ring[0]));
+    }
+    out
+}
+
+/// Whether the field is higher inside this level's loop than on it: a loop round a part of the
+/// pocket, not round a hole in it.
+pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
+    let (a, b) = (ring[0], ring[1]);
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let len = dx.hypot(dy).max(crate::geom::NIL);
+    let mid = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+    let d = field.cell * 0.5;
+    let around = [Path::closed(ring.to_vec())];
+    [1.0, -1.0]
+        .iter()
+        .map(|s| [mid[0] - dy / len * d * s, mid[1] + dx / len * d * s])
+        .find(|q| inside_even_odd(around.iter(), *q))
+        .is_some_and(|q| field.sample(q[0], q[1]) > level)
+}
+
+/// Whether the straight way from `a` to `b` crosses one of these loops anywhere but at its ends.
+pub(super) fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
+    let r = [b[0] - a[0], b[1] - a[1]];
+    let len = r[0].hypot(r[1]);
+    if len < crate::geom::SAME {
+        return false;
+    }
+    // The ends lie on rings themselves: crossings this close to them don't count. The way
+    // is shortened by 1% of the stepover at each end.
+    let end = (trim.max(crate::geom::NEAR) / len).max(crate::geom::NEAR);
+    loops.iter().any(|l| {
+        (0..l.len()).any(|i| {
+            let (c, d) = (l[i], l[(i + 1) % l.len()]);
+            let s = [d[0] - c[0], d[1] - c[1]];
+            let den = r[0] * s[1] - r[1] * s[0];
+            if den.abs() < crate::geom::NIL {
+                return false;
+            }
+            let q = [c[0] - a[0], c[1] - a[1]];
+            let t = (q[0] * s[1] - q[1] * s[0]) / den;
+            let u = (q[0] * r[1] - q[1] * r[0]) / den;
+            t > end && t < 1.0 - end && (0.0..=1.0).contains(&u)
+        })
+    })
+}
+
+pub(super) fn step_of(op: &Op) -> f64 {
+    if op.stepover > 0.0 {
+        op.stepover
+    } else {
+        (op.tool.dia * op.tool.stepover).max(1e-4)
+    }
+}
+
+/// Clears each separate pocket in turn, every one on a grid fitting just that pocket.
+pub(super) fn pocket(e: &mut Emit, op: &Op) {
+    // A pocket's rings grow from its walls and around its islands until they meet, so shapes one
+    // inside the other stay together, however far apart.
+    let mut sets = regions(&op.paths, 2.0 * op.tool.dia, true);
+    if let Some(choices) = op.order_choices {
+        let shapes: Vec<(Vec<P>, bool)> = sets.iter().map(|set| (op.paths[set[0]].pts.clone(), true)).collect();
+        let mut ordered: Vec<Vec<usize>> = Vec::with_capacity(sets.len());
+        for i in sequence_order(&shapes, wanted_order(op, choices), e.last()) {
+            ordered.push(std::mem::take(&mut sets[i]));
+        }
+        sets = ordered;
+    } else {
+        let at = e.last();
+        let far = |set: &Vec<usize>| {
+            let shapes: Vec<&Path> = set.iter().map(|i| &op.paths[*i]).collect();
+            bbox(shapes).map_or(f64::MAX, |(lo, hi)| ((lo[0] + hi[0]) / 2.0 - at[0]).hypot((lo[1] + hi[1]) / 2.0 - at[1]))
+        };
+        if op.order != Order::AsDrawn {
+            sets.sort_by(|a, b| far(a).total_cmp(&far(b)));
+        }
+    }
+    for set in sets {
+        let mut one = op.clone();
+        one.paths = set.iter().map(|i| op.paths[*i].clone()).collect();
+        pocket_set(e, &one);
+    }
+}
+
+/// What's ticked, or only the order of selection when that's what the form asks for.
+pub(super) fn wanted_order(op: &Op, choices: OrderChoices) -> OrderChoices {
+    if op.order == Order::AsDrawn && !choices.selection {
+        return OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false };
+    }
+    choices
+}
+
+pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
+    let radius = op.tool.dia / 2.0 + op.allowance;
+    let step = step_of(op);
+    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, op.tool.dia / 64.0) else { return };
+    let exact_loops: Option<Vec<Vec<P>>> = op.paths.iter().all(|p| p.closed).then(|| op.paths.iter().map(|p| p.pts.clone()).collect());
+    let exact = exact_loops.as_deref();
+    let zs = depths(op);
+    // Places only just as wide as the tool, a hole of its own diameter say, where the first ring
+    // shrinks to nothing: they are still cut (the widest
+    // point is tested against the radius less the tolerance).
+    let snug = if op.rest_only { Vec::new() } else { snug_spots(&field, &op.paths, radius, toolpath_tolerance(op)) };
+    // The field was built, so there are closed shapes and a box round them.
+    let (lo, hi) = bbox(&op.paths).unwrap();
+    let rings = Rings { op, field: &field, step, radius, exact };
+    let mut previous = -op.start_depth;
+    let cut_from = e.moves.len();
+    let mut spots: Option<Vec<P>> = None;
+    let mut adaptive: Option<Vec<(Vec<P>, bool)>> = None;
+    // With ramping on, where an adaptive pocket's first cut comes down and how wide a helix fits there.
+    let entry = (op.adaptive && op.ramp && !op.rest_only).then(|| adaptive_helix(&field, &op.paths, op.tool.dia / 2.0, radius));
+    for z in &zs {
+        let depth_from = e.moves.len();
+        if op.rest_only {
+            rings.ring(e, radius, Pass { z: *z, from: previous });
+            // Then what the larger tool couldn't reach: corners and slots too narrow for it, as
+            // other CAM programs' rest machining does. Both tools are worked out in one go.
+            if let Some(big) = &op.last_clearance() {
+                let big_r = big.dia / 2.0;
+                let rest = spots.get_or_insert_with(|| {
+                    leftovers_after(
+                        &field,
+                        op.tool.dia / 2.0,
+                        radius,
+                        op.allowance,
+                        &e.moves[cut_from..],
+                        Some((big_r, big_r + op.allowance)),
+                    )
+                });
+                e.retract();
+                cut_spots(e, rest, *z, &field, radius);
+            }
+        } else if op.adaptive {
+            let helix = entry.map_or(0.0, |(_, r)| r);
+            // A cut may come nearer a wall than asked by half the tolerance, as the pass round the wall does.
+            let walls = (op.paths.as_slice(), toolpath_tolerance(op) * ADAPTIVE_WALL_SHARE);
+            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, walls, op.tool.dia / 2.0, radius, step, op.climb, entry));
+            for (k, (pts, stay_down)) in paths.iter().enumerate() {
+                let Some(first) = pts.first() else { continue };
+                if k == 0 && helix > field.cell {
+                    // The first cut then comes down in that helix rather than straight.
+                    helix_down(e, op, *first, helix, previous, *z);
+                } else if *stay_down && k > 0 && (e.last()[2] - *z).abs() < crate::geom::SAME {
+                    e.join(first[0], first[1], *z);
+                } else {
+                    e.go_to(first[0], first[1], *z);
+                }
+                for p in &pts[1..] {
+                    e.feed(p[0], p[1], *z);
+                }
+            }
+            // A last pass round the wall leaves it clean.
+            rings.ring(e, radius, Pass { z: *z, from: *z });
+        } else if op.raster {
+            if op.profile_pass == ProfilePass::First {
+                rings.ring(e, radius, Pass { z: *z, from: previous });
+            }
+            // An outline pass cleans up after the rows, so they can stop short of it.
+            let extra = if op.profile_pass == ProfilePass::None { 0.0 } else { op.raster_allowance.abs() };
+            let clear = radius + extra;
+            // The rows' box is this pocket's own outline offset by that much, checked against saved jobs pocket by pocket.
+            // Exact offsets when every shape is closed, as for the rings: the rows then end right
+            // on the outline they are clipped to.
+            let offset: Vec<Path> = if exact.is_some() {
+                area_contours(&field, clear, toolpath_tolerance(op), exact).into_iter().map(Path::closed).collect()
+            } else {
+                field.contours(clear).into_iter().map(Path::closed).collect()
+            };
+            let rows_exact = exact.is_some();
+            let (box_lo, box_hi) = bbox(&offset).unwrap_or(([lo[0] + clear, lo[1] + clear], [hi[0] - clear, hi[1] - clear]));
+            let rows = pocket_rows(box_lo, box_hi, op.raster_angle, step);
+            // Rows may come short of the full distance by a hair, as the offset is made by the distance
+            // less its tolerance: a row that just touches the edge is still cut, as in saved jobs.
+            let reach = clear - field.cell * RASTER_TOLERANCE_CELLS;
+            let edges: Vec<Vec<P>> = offset.iter().map(|p| p.pts.clone()).collect();
+            let ramp = (op.ramp && op.ramp_distance > 0.0).then_some((previous, op.ramp_distance));
+            cut_rows(e, rows, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
+            // A second set of rows across the first, in the same box, added after them (the rows at
+            // the angle + 90 degrees join the first set).
+            if op.raster_second {
+                let across = pocket_rows(box_lo, box_hi, op.raster_angle + 90.0, step);
+                cut_rows(e, across, field.cell, *z, &edges, &|x, y| field.sample(x, y) >= reach, rows_exact, ramp);
+            }
+            if op.profile_pass == ProfilePass::Last {
+                rings.ring(e, radius, Pass { z: *z, from: *z });
+            }
+        } else {
+            // Clear from the middle outward, so the last ring cleans the wall.
+            let mut levels = Vec::new();
+            let mut level = radius;
+            while !field.contours(level).is_empty() {
+                levels.push(level);
+                level += step;
+            }
+            rings.ring_tree(e, &levels, Pass { z: *z, from: previous });
+        }
+        // There, a circle of a hundredth of the tool's radius, as the saved test job has (a 3 mm
+        // hole with a 3 mm end mill: a circle 0.015 mm round its middle). Its size is estimated
+        // from that one job; it is only a plunge with a hair of movement.
+        for c in &snug {
+            let r = op.tool.dia / 2.0 * SNUG_CIRCLE_SHARE;
+            e.go_to(c[0] + r, c[1], *z);
+            for k in 1..=16 {
+                let a = std::f64::consts::TAU * k as f64 / 16.0 * if op.climb { 1.0 } else { -1.0 };
+                e.feed(c[0] + r * a.cos(), c[1] + r * a.sin(), *z);
+            }
+        }
+        // What the passes above didn't reach, worked out once and cut at every depth, going on from
+        // the passes without lifting. A pocket that only clears the rest of a larger tool leaves the
+        // other tool's share on purpose.
+        if !op.rest_only {
+            let spots = spots.get_or_insert_with(|| leftovers(&field, op.tool.dia / 2.0, radius, op.allowance, &e.moves[cut_from..]));
+            let missed = tuck_spots(e, spots, depth_from, *z, &field, radius, SPOT_DETOUR_STEPS * step);
+            cut_spots(e, &missed, *z, &field, radius);
+        }
+        // Staying down for the next depth, the tool waits here: what comes next lifts if it must.
+        let last_depth = zs.last().is_none_or(|l| (l - z).abs() < crate::geom::NIL);
+        if !op.fewer_lifts || op.rest_only || last_depth {
+            e.retract();
+        }
+        previous = *z;
+    }
+}
+
+/// Where the tool has to go to clear what the given moves left in a pocket: the middle of a bend or
+/// a point, say, too far from any pass. A spot the tool can't reach without cutting into a wall is
+/// left: a round tool can't get into a sharp corner.
+pub(super) fn leftovers(field: &Field, tool: f64, centre_at: f64, allowance: f64, moves: &[Move]) -> Vec<P> {
+    leftovers_after(field, tool, centre_at, allowance, moves, None)
+}
+
+/// The middle and the radius of the helix an adaptive pocket comes down in. The middle is where
+/// the adaptive paths start, the deepest point of their grid, when the whole helix fits round it.
+/// When it doesn't, the middle moves to where there is more room, as far as it needs to (in a
+/// slot, onto the slot's middle line), and the helix is as small as the room left there. The room
+/// is measured on the shapes themselves, so that the cutter's middle stays `centre_at` from every
+/// wall and island all the way round. A radius of nothing when no helix fits.
+pub(super) fn adaptive_helix(field: &Field, shapes: &[Path], tool: f64, centre_at: f64) -> (P, f64) {
+    let walls: Vec<&Path> = shapes.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+    // How far the nearest wall is; less than nothing outside the pocket.
+    let room = |q: P| -> f64 {
+        if !inside_even_odd(walls.iter().copied(), q) {
+            return -1.0;
+        }
+        walls.iter().map(|p| distance_to_path(q, p)).fold(f64::MAX, f64::min)
+    };
+    let wanted = tool * ADAPTIVE_HELIX_SHARE;
+    let (cell, nx, ny) = Stock::grid(field, tool);
+    let mut p = deepest_on(field, cell, nx, ny);
+    let mut d = room(p);
+    // Each stride is shorter than the cutter's radius, the least there is to a wall from where
+    // the cutter may be: the middle can't step over a wall into another part of the pocket.
+    let mut stride = field.cell.min(centre_at / 2.0);
+    let finest = stride * 1e-4;
+    let mut tries = 0;
+    while d < centre_at + wanted && stride > finest && tries < 10_000 {
+        tries += 1;
+        let moved = (0..8)
+            .map(|k| {
+                let a = std::f64::consts::TAU * k as f64 / 8.0;
+                let q = [p[0] + stride * a.cos(), p[1] + stride * a.sin()];
+                (q, room(q))
+            })
+            .filter(|(_, dq)| *dq > d)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        match moved {
+            Some((q, dq)) => (p, d) = (q, dq),
+            None => stride *= 0.5,
+        }
+    }
+    (p, wanted.min(d - centre_at).max(0.0))
+}
+
+/// Comes down round a circle from `from` to `z`, over the ramp's length (once round when it has
+/// none, as a spiral ramp goes the whole way round), then goes once round at depth and back to
+/// the middle.
+pub(super) fn helix_down(e: &mut Emit, op: &Op, centre: P, r: f64, from: f64, z: f64) {
+    let round = std::f64::consts::TAU * r;
+    let length = ramp_distance(op, from, z).min(round * 50.0).max(round);
+    let turns = length / round;
+    let n = ((turns * 48.0).ceil() as usize).max(12);
+    e.go_to(centre[0] + r, centre[1], from);
+    for k in 1..=n {
+        let t = k as f64 / n as f64;
+        let a = std::f64::consts::TAU * turns * t;
+        e.feed(centre[0] + r * a.cos(), centre[1] + r * a.sin(), from + (z - from) * t);
+    }
+    let a0 = std::f64::consts::TAU * turns;
+    for k in 1..=48 {
+        let a = a0 + std::f64::consts::TAU * k as f64 / 48.0;
+        e.feed(centre[0] + r * a.cos(), centre[1] + r * a.sin(), z);
+    }
+    e.feed(centre[0], centre[1], z);
+}
+
+/// Adaptive clearing: the material left is kept on a grid, and the cutter moves on in small
+/// steps, each time turning to the direction where it removes no more than `load` across its
+/// path, keeping the material on its right for climb cutting (left for conventional). When
+/// nothing is left within reach it goes on to the nearest place where material starts. Returns
+/// the paths in order, each with whether the way to it from the end of the one before stays in
+/// cleared ground. `entry` is the middle and the radius of the helix the first cut comes down in
+/// (`adaptive_helix`); with none the first cut starts where the grid is deepest. `walls` are the
+/// pocket's shapes and how much nearer them than `centre_at` the cutter's middle may come: the
+/// grid of distances says where the cutter may be, and near a wall the shapes themselves have
+/// the last word, all along each step and not only where it ends.
+pub(super) fn adaptive_paths(
+    field: &Field,
+    walls: (&[Path], f64),
+    tool: f64,
+    centre_at: f64,
+    load: f64,
+    climb: bool,
+    entry: Option<(P, f64)>,
+) -> Vec<(Vec<P>, bool)> {
+    let Some(mut stock) = Stock::new(field, walls, tool, centre_at) else { return Vec::new() };
+    let cell = stock.cell;
+    let step = (tool / 4.0).max(cell);
+    // Cells a step may take: the load across the step's length, plus the front of the cutter.
+    let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
+    let side = if climb { -1.0 } else { 1.0 };
+    let mut out: Vec<(Vec<P>, bool)> = Vec::new();
+    // Start where the pocket is deepest: the most room around the first cut.
+    let mut p = entry.map_or_else(|| stock.deepest(), |(middle, _)| middle);
+    let mut heading = 0.0f64;
+    stock.clear(p);
+    // A helix down has already cleared the ring round the start.
+    if let Some((_, helix)) = entry.filter(|(_, helix)| *helix > 0.0) {
+        stock.clear_circle(p, helix);
+    }
+    let mut path = vec![p];
+    let mut stay_down = false;
+    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
+    let bites = Bites { step, target, floor, side };
+    let mut guard = 0usize;
+    while guard < 400_000 {
+        guard += 1;
+        if let Some((a, q, _)) = stock.next_step(p, heading, &bites, path.len() < 3) {
+            // Clear along the step, not only at its end.
+            let n = ((step / cell).ceil() as usize).max(1);
+            stock.clear_between(p, q, 1, n);
+            p = q;
+            heading = a;
+            path.push(p);
+            continue;
+        }
+        // Nothing to take here: on to the nearest place where material starts.
+        if !path.is_empty() {
+            out.push((std::mem::take(&mut path), stay_down));
+        }
+        path.clear();
+        if stock.left < floor {
+            break;
+        }
+        let starts = stock.starts_from(p, &bites);
+        if starts.is_empty() {
+            break;
+        }
+        // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
+        let nearest = starts[0];
+        let found =
+            starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, target)).copied();
+        let (d, q) = found.unwrap_or(nearest);
+        stay_down = found.is_some();
+        let n = ((d / cell).ceil() as usize).max(1);
+        if stay_down {
+            stock.clear_between(p, q, 0, n);
+        }
+        // Head along the edge of the material, with it on the cutting side.
+        heading = stock.towards_material(q) - side * std::f64::consts::FRAC_PI_2;
+        p = q;
+        // Coming down here takes what's in reach, so the search always moves on.
+        stock.clear(p);
+        path = vec![p];
+    }
+    if !path.is_empty() {
+        out.push((path, stay_down));
+    }
+    out
+}
+
 /// Squared distances to the nearest marked cell, in cells (an exact Euclidean distance transform,
 /// one pass along rows then one along columns).
 pub(super) fn squared_distances(marked: &[bool], nx: usize, ny: usize) -> Vec<f64> {
-    const FAR: f64 = 1e20;
-    // The lower envelope of parabolas along one line.
-    fn line(f: &[f64], out: &mut [f64]) {
-        let n = f.len();
-        let (mut v, mut z) = (vec![0usize; n], vec![0f64; n + 1]);
-        let mut k = 0usize;
-        z[0] = f64::NEG_INFINITY;
-        z[1] = f64::INFINITY;
-        for q in 1..n {
-            loop {
-                let p = v[k];
-                let s = ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * q as f64 - 2.0 * p as f64);
-                if s <= z[k] && k > 0 {
-                    k -= 1;
-                    continue;
-                }
-                if s <= z[k] {
-                    v[0] = q;
-                    z[1] = f64::INFINITY;
-                    break;
-                }
-                k += 1;
-                v[k] = q;
-                z[k] = s;
-                z[k + 1] = f64::INFINITY;
-                break;
-            }
-        }
-        k = 0;
-        for (q, o) in out.iter_mut().enumerate() {
-            while z[k + 1] < q as f64 {
-                k += 1;
-            }
-            let d = q as f64 - v[k] as f64;
-            *o = d * d + f[v[k]];
-        }
-    }
     let mut d: Vec<f64> = marked.iter().map(|m| if *m { 0.0 } else { FAR }).collect();
     let mut buf = vec![0.0; nx.max(ny)];
     for y in 0..ny {
@@ -1632,10 +1546,6 @@ pub(super) fn leftovers_after(
     }
     spots
 }
-
-/// How far from a pass, in stepovers, a spot it missed may be for the pass to reach out to it on
-/// the way round. Burin's choice.
-pub const SPOT_DETOUR_STEPS: f64 = 2.0;
 
 /// Cuts each spot from the pass at this depth that comes nearest it, out and back on the way round,
 /// when it's within `reach` and the way keeps clear of the walls: corners a ring left are cleaned as
@@ -1786,8 +1696,6 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
 /// A way from `from` to `to` through the cells of the pocket at least `min` from every wall, by the
 /// shortest chain of neighbouring cells, or None when there is none.
 pub(super) fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<P>> {
-    use std::cmp::Reverse;
-    use std::collections::BinaryHeap;
     let (nx, ny) = (field.nx, field.ny);
     let cell_of = |p: P| {
         let ix = ((p[0] - field.x0) / field.cell).round().clamp(0.0, (nx - 1) as f64) as usize;
@@ -1869,4 +1777,99 @@ pub(super) fn straighten(from: P, chain: &[P], clear: &dyn Fn(P, P) -> bool) -> 
         i = j + 1;
     }
     out
+}
+
+/// Each ring's parent, the ring of the level around it that turns the same way and lies nearest,
+/// as two lists per parent: its inner rings, and the strokes along the middle that follow it.
+/// The strokes are cut once the ring is: after the rings round
+/// a round pocket's centre, after the ring round a band's bend, as in the saved jobs (the
+/// tree of rings is walked from the outside in, a stroke starting
+/// a chain of its own).
+fn ring_parents(rings: &[Vec<Vec<P>>], stroke_from: &[usize]) -> (RingKin, RingKin) {
+    let is_stroke = |i: usize, j: usize| stroke_from.get(i).is_some_and(|from| j >= *from);
+    let mut children: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
+    let mut after: Vec<Vec<Vec<usize>>> = rings.iter().map(|r| vec![Vec::new(); r.len()]).collect();
+    for i in 1..rings.len() {
+        let turns: Vec<bool> = rings[i - 1].iter().map(|r| signed_area(r) > 0.0).collect();
+        for (j, ring) in rings[i].iter().enumerate() {
+            let p = ring[0];
+            let gap = |k: &usize| rings[i - 1][*k].iter().map(|q| (q[0] - p[0]).hypot(q[1] - p[1])).fold(f64::MAX, f64::min);
+            let turn = signed_area(ring) > 0.0;
+            let all = (0..rings[i - 1].len()).filter(|k| !is_stroke(i - 1, *k));
+            let parent = all
+                .clone()
+                .filter(|k| turns[*k] == turn)
+                .min_by(|a, b| gap(a).total_cmp(&gap(b)))
+                .or_else(|| all.min_by(|a, b| gap(a).total_cmp(&gap(b))));
+            if let Some(k) = parent {
+                if is_stroke(i, j) {
+                    after[i - 1][k].push(j);
+                } else {
+                    children[i - 1][k].push(j);
+                }
+            }
+        }
+    }
+    (children, after)
+}
+
+/// The nearest of these rings to where the tool is.
+fn nearest_of(e: &Emit, rings: &[&Vec<P>]) -> usize {
+    let last = e.last();
+    let near = |pts: &Vec<P>| pts.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
+    (0..rings.len()).min_by(|a, b| near(rings[*a]).total_cmp(&near(rings[*b]))).unwrap_or(0)
+}
+
+/// Where the pocket is deepest, among the points of a grid of `nx` by `ny` cells of size `cell`
+/// laid over the field from its corner.
+fn deepest_on(field: &Field, cell: f64, nx: usize, ny: usize) -> P {
+    let (mut best, mut start) = (f64::MIN, [0.0, 0.0]);
+    for iy in 0..ny {
+        for ix in 0..nx {
+            let p = [field.x0 + ix as f64 * cell, field.y0 + iy as f64 * cell];
+            let f = field.sample(p[0], p[1]);
+            if f > best {
+                best = f;
+                start = p;
+            }
+        }
+    }
+    start
+}
+
+// The lower envelope of parabolas along one line.
+fn line(f: &[f64], out: &mut [f64]) {
+    let n = f.len();
+    let (mut v, mut z) = (vec![0usize; n], vec![0f64; n + 1]);
+    let mut k = 0usize;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        loop {
+            let p = v[k];
+            let s = ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * q as f64 - 2.0 * p as f64);
+            if s <= z[k] && k > 0 {
+                k -= 1;
+                continue;
+            }
+            if s <= z[k] {
+                v[0] = q;
+                z[1] = f64::INFINITY;
+                break;
+            }
+            k += 1;
+            v[k] = q;
+            z[k] = s;
+            z[k + 1] = f64::INFINITY;
+            break;
+        }
+    }
+    k = 0;
+    for (q, o) in out.iter_mut().enumerate() {
+        while z[k + 1] < q as f64 {
+            k += 1;
+        }
+        let d = q as f64 - v[k] as f64;
+        *o = d * d + f[v[k]];
+    }
 }

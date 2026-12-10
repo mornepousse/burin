@@ -187,12 +187,6 @@ pub fn thread_depth(op: &Op) -> f64 {
     }
 }
 
-/// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
-fn round_of(p: &Path) -> Option<(P, f64)> {
-    let (lo, hi) = bbox(std::slice::from_ref(p))?;
-    Some(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], ((hi[0] - lo[0]) + (hi[1] - lo[1])) / 4.0))
-}
-
 /// Thread milling, round each closed shape taken as the thread's outside diameter: in a hole, the
 /// tool goes down the middle, out to the thread, and climbs a helix a pitch a turn to the top; round
 /// a post, it comes in from outside the same way. Passes share the thread's depth, the last one
@@ -396,44 +390,6 @@ pub fn moulding_band(op: &Op) -> Vec<[Vec<P>; 2]> {
         .collect()
 }
 
-/// A route moved `shift` to its left, each corner mitred so both sides keep their distance (a
-/// very sharp corner is held to four times the distance). `closed`: the route's last point is its
-/// first again, and that corner is mitred too.
-fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
-    let normal = |a: P, b: P| {
-        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
-        [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
-    };
-    let n = route.len();
-    (0..n)
-        .map(|i| {
-            let before = if i > 0 {
-                Some(normal(route[i - 1], route[i]))
-            } else if closed && n > 2 {
-                Some(normal(route[n - 2], route[0]))
-            } else {
-                None
-            };
-            let after = if i + 1 < n {
-                Some(normal(route[i], route[i + 1]))
-            } else if closed && n > 2 {
-                Some(normal(route[0], route[1]))
-            } else {
-                None
-            };
-            let m = match (before, after) {
-                (Some(a), Some(b)) => {
-                    let k = 1.0 / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.125);
-                    [(a[0] + b[0]) * k, (a[1] + b[1]) * k]
-                }
-                (Some(a), None) | (None, Some(a)) => a,
-                (None, None) => [0.0, 0.0],
-            };
-            [route[i][0] + m[0] * shift, route[i][1] + m[1] * shift]
-        })
-        .collect()
-}
-
 pub(super) fn moulding(e: &mut Emit, op: &Op) {
     let Some((profile, rails)) = moulding_parts(op) else { return };
     let Some((lo, hi)) = bbox([profile]) else { return };
@@ -477,4 +433,48 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
             e.retract();
         }
     }
+}
+
+/// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
+fn round_of(p: &Path) -> Option<(P, f64)> {
+    let (lo, hi) = bbox(std::slice::from_ref(p))?;
+    Some(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], ((hi[0] - lo[0]) + (hi[1] - lo[1])) / 4.0))
+}
+
+/// A route moved `shift` to its left, each corner mitred so both sides keep their distance (a
+/// very sharp corner is held to four times the distance). `closed`: the route's last point is its
+/// first again, and that corner is mitred too.
+fn beside_route(route: &[P], closed: bool, shift: f64) -> Vec<P> {
+    let normal = |a: P, b: P| {
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+        [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]
+    };
+    let n = route.len();
+    (0..n)
+        .map(|i| {
+            let before = if i > 0 {
+                Some(normal(route[i - 1], route[i]))
+            } else if closed && n > 2 {
+                Some(normal(route[n - 2], route[0]))
+            } else {
+                None
+            };
+            let after = if i + 1 < n {
+                Some(normal(route[i], route[i + 1]))
+            } else if closed && n > 2 {
+                Some(normal(route[0], route[1]))
+            } else {
+                None
+            };
+            let m = match (before, after) {
+                (Some(a), Some(b)) => {
+                    let k = 1.0 / (1.0 + a[0] * b[0] + a[1] * b[1]).max(0.125);
+                    [(a[0] + b[0]) * k, (a[1] + b[1]) * k]
+                }
+                (Some(a), None) | (None, Some(a)) => a,
+                (None, None) => [0.0, 0.0],
+            };
+            [route[i][0] + m[0] * shift, route[i][1] + m[1] * shift]
+        })
+        .collect()
 }

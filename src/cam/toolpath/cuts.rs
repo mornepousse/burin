@@ -2,6 +2,11 @@
 
 use super::*;
 
+/// The usual allowance: time spent cutting and lifting counts this many times over.
+pub const TIME_ALLOWANCE: f64 = 2.0;
+/// The speed of fast moves it assumes unless told otherwise, in millimetres a minute (100 a second).
+pub const RAPID_RATE_MM: f64 = 6000.0;
+
 /// What a move does, for drawing: each kind has its own colour.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MoveKind {
@@ -15,6 +20,14 @@ pub enum MoveKind {
     Join = 4,
 }
 
+/// One stretch of cutting: where the tool arrives by fast move, then everything until it next moves fast.
+#[derive(Clone, Debug)]
+pub struct Cut {
+    pub toolpath: usize,
+    pub number: usize,
+    pub moves: Vec<Move>,
+}
+
 pub fn move_kind(from: [f64; 3], m: &Move) -> MoveKind {
     let still = (m.p[0] - from[0]).hypot(m.p[1] - from[1]) < crate::geom::SAME;
     if m.join && !m.rapid {
@@ -26,14 +39,6 @@ pub fn move_kind(from: [f64; 3], m: &Move) -> MoveKind {
         (false, true) if m.p[2] < from[2] => MoveKind::Plunge,
         (false, _) => MoveKind::Cut,
     }
-}
-
-/// One stretch of cutting: where the tool arrives by fast move, then everything until it next moves fast.
-#[derive(Clone, Debug)]
-pub struct Cut {
-    pub toolpath: usize,
-    pub number: usize,
-    pub moves: Vec<Move>,
 }
 
 /// The stretches of cutting in a toolpath, in order.
@@ -57,96 +62,6 @@ pub fn cuts_of(moves: &[Move], toolpath: usize) -> Vec<Cut> {
         last = Some(m.p);
     }
     cuts
-}
-
-/// A cut seen from above, for ordering: once round if it comes back to where it began.
-fn seen_from_above(cut: &Cut, same_spot: f64) -> (Vec<P>, bool) {
-    let mut pts: Vec<P> = Vec::with_capacity(cut.moves.len());
-    for m in &cut.moves[1..] {
-        let p = [m.p[0], m.p[1]];
-        if pts.last().is_none_or(|l| (l[0] - p[0]).hypot(l[1] - p[1]) >= same_spot) {
-            pts.push(p);
-        }
-    }
-    if pts.is_empty() {
-        pts.push([cut.moves[0].p[0], cut.moves[0].p[1]]);
-    }
-    let start = pts[0];
-    match (3..pts.len()).find(|k| (pts[*k][0] - start[0]).hypot(pts[*k][1] - start[1]) < same_spot) {
-        Some(k) => {
-            pts.truncate(k);
-            (pts, true)
-        }
-        None => (pts, false),
-    }
-}
-
-/// Whether a part comes before another when no order was asked for: at the first toolpath they both
-/// have cuts in, the earlier cut goes first; with none in common, the part in the earlier toolpath.
-fn part_before(a: &[i64], b: &[i64]) -> bool {
-    if let Some(k) = (0..a.len()).find(|k| a[*k] >= 0 && b[*k] >= 0) {
-        return a[k] < b[k];
-    }
-    for k in 0..a.len() {
-        if a[k] < 0 && b[k] >= 0 {
-            return false;
-        }
-        if b[k] < 0 && a[k] >= 0 {
-            return true;
-        }
-    }
-    false
-}
-
-/// The order to make the cuts of several toolpaths in. With `by_part`, what lies inside a closed cut
-/// stays with it, and within a part the toolpaths keep their order.
-fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: bool, from: [f64; 3], same_spot: f64) -> Vec<usize> {
-    let shapes: Vec<(Vec<P>, bool)> = cuts.iter().map(|c| seen_from_above(c, same_spot)).collect();
-    let items: Vec<Placed> = shapes.iter().map(placed).collect();
-    let spot = [from[0], from[1]];
-    if !by_part {
-        let all: Vec<usize> = (0..cuts.len()).collect();
-        return order_level(&items, &all, choices, spot);
-    }
-    let parent = holders(&shapes, &items);
-    let top_of = |mut i: usize| {
-        while let Some(p) = parent[i] {
-            i = p;
-        }
-        i
-    };
-    let tops: Vec<usize> = (0..cuts.len()).filter(|i| parent[*i].is_none()).collect();
-    let mut parts: Vec<Vec<usize>> = order_level(&items, &tops, choices, spot)
-        .into_iter()
-        .map(|t| {
-            let mut part: Vec<usize> = (0..cuts.len()).filter(|i| top_of(*i) == t).collect();
-            part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
-            part
-        })
-        .collect();
-    let none_chosen = !(choices.left_to_right || choices.bottom_to_top || choices.grid || choices.shortest);
-    if none_chosen {
-        let row = |part: &Vec<usize>| {
-            let mut r = vec![-1i64; toolpaths];
-            for i in part {
-                let t = cuts[*i].toolpath;
-                let n = cuts[*i].number as i64;
-                if r[t] < 0 || r[t] > n {
-                    r[t] = n;
-                }
-            }
-            r
-        };
-        // One at a time: these comparisons don't make a strict ranking when parts share no toolpath.
-        let mut sorted: Vec<(Vec<i64>, Vec<usize>)> = Vec::with_capacity(parts.len());
-        for part in parts {
-            let r = row(&part);
-            let at = sorted.iter().position(|(other, _)| part_before(&r, other)).unwrap_or(sorted.len());
-            sorted.insert(at, (r, part));
-        }
-        parts = sorted.into_iter().map(|(_, part)| part).collect();
-    }
-    parts.into_iter().flatten().collect()
 }
 
 /// The moves of several toolpaths as one, joined the way the tool gets to any other cut.
@@ -215,11 +130,6 @@ pub fn join_cuts<'a>(cuts: impl IntoIterator<Item = &'a Cut>, machine: Machine, 
     out.push(Move { p: machine.home, rapid: true, join: false });
     out
 }
-
-/// The usual allowance: time spent cutting and lifting counts this many times over.
-pub const TIME_ALLOWANCE: f64 = 2.0;
-/// The speed of fast moves it assumes unless told otherwise, in millimetres a minute (100 a second).
-pub const RAPID_RATE_MM: f64 = 6000.0;
 
 /// Estimated machining time, in seconds: cuts, plunges and lifts with the allowance, then fast moves
 /// and pauses as they are. Lifts go at the fast rate.
@@ -328,4 +238,94 @@ pub fn estimate_moving(
         };
     }
     time
+}
+
+/// A cut seen from above, for ordering: once round if it comes back to where it began.
+fn seen_from_above(cut: &Cut, same_spot: f64) -> (Vec<P>, bool) {
+    let mut pts: Vec<P> = Vec::with_capacity(cut.moves.len());
+    for m in &cut.moves[1..] {
+        let p = [m.p[0], m.p[1]];
+        if pts.last().is_none_or(|l| (l[0] - p[0]).hypot(l[1] - p[1]) >= same_spot) {
+            pts.push(p);
+        }
+    }
+    if pts.is_empty() {
+        pts.push([cut.moves[0].p[0], cut.moves[0].p[1]]);
+    }
+    let start = pts[0];
+    match (3..pts.len()).find(|k| (pts[*k][0] - start[0]).hypot(pts[*k][1] - start[1]) < same_spot) {
+        Some(k) => {
+            pts.truncate(k);
+            (pts, true)
+        }
+        None => (pts, false),
+    }
+}
+
+/// Whether a part comes before another when no order was asked for: at the first toolpath they both
+/// have cuts in, the earlier cut goes first; with none in common, the part in the earlier toolpath.
+fn part_before(a: &[i64], b: &[i64]) -> bool {
+    if let Some(k) = (0..a.len()).find(|k| a[*k] >= 0 && b[*k] >= 0) {
+        return a[k] < b[k];
+    }
+    for k in 0..a.len() {
+        if a[k] < 0 && b[k] >= 0 {
+            return false;
+        }
+        if b[k] < 0 && a[k] >= 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// The order to make the cuts of several toolpaths in. With `by_part`, what lies inside a closed cut
+/// stays with it, and within a part the toolpaths keep their order.
+fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: bool, from: [f64; 3], same_spot: f64) -> Vec<usize> {
+    let shapes: Vec<(Vec<P>, bool)> = cuts.iter().map(|c| seen_from_above(c, same_spot)).collect();
+    let items: Vec<Placed> = shapes.iter().map(placed).collect();
+    let spot = [from[0], from[1]];
+    if !by_part {
+        let all: Vec<usize> = (0..cuts.len()).collect();
+        return order_level(&items, &all, choices, spot);
+    }
+    let parent = holders(&shapes, &items);
+    let top_of = |mut i: usize| {
+        while let Some(p) = parent[i] {
+            i = p;
+        }
+        i
+    };
+    let tops: Vec<usize> = (0..cuts.len()).filter(|i| parent[*i].is_none()).collect();
+    let mut parts: Vec<Vec<usize>> = order_level(&items, &tops, choices, spot)
+        .into_iter()
+        .map(|t| {
+            let mut part: Vec<usize> = (0..cuts.len()).filter(|i| top_of(*i) == t).collect();
+            part.sort_by_key(|i| (cuts[*i].toolpath, cuts[*i].number));
+            part
+        })
+        .collect();
+    let none_chosen = !(choices.left_to_right || choices.bottom_to_top || choices.grid || choices.shortest);
+    if none_chosen {
+        let row = |part: &Vec<usize>| {
+            let mut r = vec![-1i64; toolpaths];
+            for i in part {
+                let t = cuts[*i].toolpath;
+                let n = cuts[*i].number as i64;
+                if r[t] < 0 || r[t] > n {
+                    r[t] = n;
+                }
+            }
+            r
+        };
+        // One at a time: these comparisons don't make a strict ranking when parts share no toolpath.
+        let mut sorted: Vec<(Vec<i64>, Vec<usize>)> = Vec::with_capacity(parts.len());
+        for part in parts {
+            let r = row(&part);
+            let at = sorted.iter().position(|(other, _)| part_before(&r, other)).unwrap_or(sorted.len());
+            sorted.insert(at, (r, part));
+        }
+        parts = sorted.into_iter().map(|(_, part)| part).collect();
+    }
+    parts.into_iter().flatten().collect()
 }

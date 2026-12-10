@@ -3,6 +3,35 @@
 
 use super::*;
 
+/// The spacing of points along an exactly offset ring's straight stretches, in grid cells: 16, a
+/// quarter of the tool (the grid is 1/64 of it). Closer gives the same cuts with more points;
+/// none leaves a ring's start only at its corners, and rings stop linking.
+const EXACT_RING_SPACING_CELLS: f64 = 16.0;
+
+/// How many levels the branch into a corner is followed through for an ear.
+pub(super) const EAR_LEVELS: usize = 4;
+
+/// The least a ring turns at a corner for it to get an ear (degrees): offset arcs turn by under
+/// 30 degrees a piece.
+pub(super) const EAR_CORNER_DEGREES: f64 = 35.0;
+
+/// How far a pocket's stroke along the middle may wander from a straight line and still be
+/// drawn as one, in grid cells (the grid puts it a few hundredths of a millimetre either way).
+pub(super) const STROKE_THIN_CELLS: f64 = 0.3;
+
+/// The offset engine's tolerance as a share of the toolpath's.
+pub(super) const OFFSET_TOLERANCE_SHARE: f64 = 0.5;
+/// Pieces shorter than this share of the engine's tolerance are tidied away before offsetting.
+const TIDY_SHARE: f64 = 0.01;
+
+/// How far off a line a contour may wander and still be going back along it, as a share of the
+/// grid's cell.
+const BACK_TRACK_SHARE: f64 = 0.05;
+
+/// The size of the circle cut where a place is only just as wide as the tool, as a share of the
+/// tool's radius (estimated from one saved job: 0.015 mm with a 3 mm tool).
+pub(super) const SNUG_CIRCLE_SHARE: f64 = 0.01;
+
 /// A pocket's rings at `level`, as exact offsets make them: the outside
 /// geometry engine works to half the toolpath's tolerance (`× 0.5`),
 /// after each contour is tidied of pieces shorter than 1% of that
@@ -49,11 +78,6 @@ pub(super) fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Op
         .collect()
 }
 
-/// The spacing of points along an exactly offset ring's straight stretches, in grid cells: 16, a
-/// quarter of the tool (the grid is 1/64 of it). Closer gives the same cuts with more points;
-/// none leaves a ring's start only at its corners, and rings stop linking.
-const EXACT_RING_SPACING_CELLS: f64 = 16.0;
-
 /// A closed loop without the points that lie on the straight line through their neighbours
 /// (within a millionth of a millimetre), its first point kept.
 pub(super) fn without_straight_points(pts: Vec<P>) -> Vec<P> {
@@ -72,21 +96,6 @@ pub(super) fn without_straight_points(pts: Vec<P>) -> Vec<P> {
         // `out` starts with the first point, so it is never empty.
         if !on_line(*out.last().unwrap(), pts[k], pts[(k + 1) % n]) {
             out.push(pts[k]);
-        }
-    }
-    out
-}
-
-/// A closed loop with points put in along its pieces, no further apart than `step`.
-fn densify_loop(l: &[P], step: f64) -> Vec<P> {
-    let n = l.len();
-    let mut out = Vec::new();
-    for k in 0..n {
-        let (a, b) = (l[k], l[(k + 1) % n]);
-        let m = (((b[0] - a[0]).hypot(b[1] - a[1]) / step).ceil() as usize).max(1);
-        for i in 0..m {
-            let t = i as f64 / m as f64;
-            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
         }
     }
     out
@@ -217,13 +226,6 @@ pub(super) fn with_corner_ears(
     out
 }
 
-/// How many levels the branch into a corner is followed through for an ear.
-pub(super) const EAR_LEVELS: usize = 4;
-
-/// The least a ring turns at a corner for it to get an ear (degrees): offset arcs turn by under
-/// 30 degrees a piece.
-pub(super) const EAR_CORNER_DEGREES: f64 = 35.0;
-
 /// What lies past the reach of a ring at `level` (its level and the tool's `radius` in) and out
 /// of reach of the next, at `next_level` (its region grown by the radius): each piece's outline
 /// and its middle line, out and back. Slivers thinner than a grid cell are left out.
@@ -310,75 +312,6 @@ pub(super) fn without_repeats(pts: Vec<P>, same: f64) -> Vec<P> {
     }
     out
 }
-
-/// How far a pocket's stroke along the middle may wander from a straight line and still be
-/// drawn as one, in grid cells (the grid puts it a few hundredths of a millimetre either way).
-pub(super) const STROKE_THIN_CELLS: f64 = 0.3;
-
-/// The offset engine's tolerance as a share of the toolpath's.
-pub(super) const OFFSET_TOLERANCE_SHARE: f64 = 0.5;
-/// Pieces shorter than this share of the engine's tolerance are tidied away before offsetting.
-const TIDY_SHARE: f64 = 0.01;
-
-/// A closed loop with its pieces shorter than `shortest` taken out, as a contour is
-/// tidied: each such piece's ends are merged, again and again while any goes and at least three
-/// points are left.
-fn without_short_pieces(mut l: Vec<P>, shortest: f64) -> Vec<P> {
-    loop {
-        let n = l.len();
-        if n <= 3 {
-            return l;
-        }
-        let Some(k) = (0..n).find(|&k| (l[(k + 1) % n][0] - l[k][0]).hypot(l[(k + 1) % n][1] - l[k][1]) < shortest) else { return l };
-        l.remove((k + 1) % n);
-    }
-}
-
-/// How far off a line a contour may wander and still be going back along it, as a share of the
-/// grid's cell.
-const BACK_TRACK_SHARE: f64 = 0.05;
-
-/// A closed loop with the stretches where it goes out and comes straight back taken out: a point
-/// where the way turns right round (within `tol`) goes, again and again, all the way round.
-fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
-    let back = |a: P, p: P, b: P| {
-        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
-        let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
-        if lu < crate::geom::NIL || lv < crate::geom::NIL {
-            return true;
-        }
-        (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
-    };
-    let pass = |pts: Vec<P>| -> Vec<P> {
-        let mut out: Vec<P> = Vec::with_capacity(pts.len());
-        for p in pts {
-            while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
-                out.pop();
-            }
-            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geom::NIL) {
-                out.push(p);
-            }
-        }
-        out
-    };
-    // Twice, the second time from halfway round, so a run across the loop's start goes too.
-    let mut once = pass(l);
-    let half = once.len() / 2;
-    once.rotate_left(half);
-    let mut out = pass(once);
-    // The joint where it closes.
-    while out.len() >= 3 && back(out[out.len() - 1], out[0], out[1]) {
-        out.remove(0);
-    }
-    while out.len() >= 3 && back(out[out.len() - 2], out[out.len() - 1], out[0]) {
-        out.pop();
-    }
-    out
-}
-
-/// The size of the circle cut where a place is only just as wide as the tool, as a share of the
-/// tool's radius (estimated from one saved job: 0.015 mm with a 3 mm tool).
-pub(super) const SNUG_CIRCLE_SHARE: f64 = 0.01;
 
 /// The widest point of each part of the shape that is no wider than the tool but within
 /// `tolerance` of it: there the first ring, a radius in, comes to nothing, yet the tool fits. The
@@ -480,6 +413,73 @@ pub(super) fn sharp_offset(path: &Path, d: f64) -> Vec<P> {
             let k = d / cos_half / len;
             out.push([p[0] + mx * k, p[1] + my * k]);
         }
+    }
+    out
+}
+
+/// A closed loop with points put in along its pieces, no further apart than `step`.
+fn densify_loop(l: &[P], step: f64) -> Vec<P> {
+    let n = l.len();
+    let mut out = Vec::new();
+    for k in 0..n {
+        let (a, b) = (l[k], l[(k + 1) % n]);
+        let m = (((b[0] - a[0]).hypot(b[1] - a[1]) / step).ceil() as usize).max(1);
+        for i in 0..m {
+            let t = i as f64 / m as f64;
+            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+    }
+    out
+}
+
+/// A closed loop with its pieces shorter than `shortest` taken out, as a contour is
+/// tidied: each such piece's ends are merged, again and again while any goes and at least three
+/// points are left.
+fn without_short_pieces(mut l: Vec<P>, shortest: f64) -> Vec<P> {
+    loop {
+        let n = l.len();
+        if n <= 3 {
+            return l;
+        }
+        let Some(k) = (0..n).find(|&k| (l[(k + 1) % n][0] - l[k][0]).hypot(l[(k + 1) % n][1] - l[k][1]) < shortest) else { return l };
+        l.remove((k + 1) % n);
+    }
+}
+
+/// A closed loop with the stretches where it goes out and comes straight back taken out: a point
+/// where the way turns right round (within `tol`) goes, again and again, all the way round.
+fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
+    let back = |a: P, p: P, b: P| {
+        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
+        let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
+        if lu < crate::geom::NIL || lv < crate::geom::NIL {
+            return true;
+        }
+        (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
+    };
+    let pass = |pts: Vec<P>| -> Vec<P> {
+        let mut out: Vec<P> = Vec::with_capacity(pts.len());
+        for p in pts {
+            while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
+                out.pop();
+            }
+            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geom::NIL) {
+                out.push(p);
+            }
+        }
+        out
+    };
+    // Twice, the second time from halfway round, so a run across the loop's start goes too.
+    let mut once = pass(l);
+    let half = once.len() / 2;
+    once.rotate_left(half);
+    let mut out = pass(once);
+    // The joint where it closes.
+    while out.len() >= 3 && back(out[out.len() - 1], out[0], out[1]) {
+        out.remove(0);
+    }
+    while out.len() >= 3 && back(out[out.len() - 2], out[out.len() - 1], out[0]) {
+        out.pop();
     }
     out
 }

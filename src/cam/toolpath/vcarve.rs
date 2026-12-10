@@ -16,241 +16,6 @@ pub enum CarveStop {
     Material,
 }
 
-/// Whether this V-carve is cut by the tool's own profile (a V-bit's slope, a ball's curve) rather
-/// than by an end mill following the outlines.
-fn carved_by_profile(op: &Op) -> bool {
-    (op.tool.kind == ToolKind::BallNose && op.clearance_tool.is_none()) || op.tool.angle >= FLAT_TOOL_ANGLE
-}
-
-/// The deepest a V-carve may go below its start depth, and what sets that: the smallest of the
-/// depth asked for, a ball's radius and what is left of the material under the start depth.
-/// Wider parts of the shapes are cut flat there, as with a flat depth. `thickness`: the
-/// material's. A V-bit's cone is no limit: in passes, the straight part above it follows the
-/// point down (`carve_below_point` tells of it).
-pub fn carve_limit(op: &Op, thickness: f64) -> (f64, CarveStop) {
-    let radius = op.tool.dia / 2.0;
-    let mut limit = (f64::MAX, CarveStop::Asked);
-    if !carved_by_profile(op) {
-        limit.0 = if op.flat_depth > 0.0 { op.flat_depth } else { op.cut_depth }.max(0.0);
-    } else {
-        if op.flat_depth > 0.0 {
-            limit.0 = op.flat_depth;
-        }
-        if op.tool.kind == ToolKind::BallNose && radius < limit.0 {
-            limit = (radius, CarveStop::Ball);
-        }
-    }
-    let material = (thickness - op.start_depth).max(0.0);
-    if material < limit.0 {
-        limit = (material, CarveStop::Material);
-    }
-    limit
-}
-
-/// How deep below the material's top a V-carve goes at its deepest: as deep as the widest place
-/// of its shapes asks of the bit, and no deeper than `carve_limit` lets it. Without shapes yet,
-/// the depth asked for, if any.
-pub fn carve_depth(op: &Op, thickness: f64) -> f64 {
-    let (limit, _) = carve_limit(op, thickness);
-    if !carved_by_profile(op) {
-        return op.start_depth + limit;
-    }
-    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else {
-        return op.start_depth + if op.flat_depth > 0.0 { limit } else { 0.0 };
-    };
-    let (radius, half) = (op.tool.dia / 2.0, (op.tool.angle.to_radians() / 2.0).tan().max(1e-3));
-    let carve = Carve { op, field: &field, radius, half, ball: op.tool.kind == ToolKind::BallNose, cap: limit, join: 0.0 };
-    op.start_depth + carve.full_depth()
-}
-
-/// When the material, rather than the person, stopped this V-carve going as deep as its shapes
-/// are wide or as its flat depth asks: the depth below the start depth it was held to.
-/// `moves`: the toolpath as made, which tells whether that depth was reached.
-pub fn carve_held(op: &Op, moves: &[Move], thickness: f64) -> Option<f64> {
-    if op.kind != OpKind::VCarve || op.project {
-        return None;
-    }
-    let (limit, stop) = carve_limit(op, thickness);
-    (stop == CarveStop::Material && deepest_move(moves) - op.start_depth >= limit - same_spot_of(op)).then_some(limit)
-}
-
-/// When this V-carve goes deeper below its start depth than the cone of its V-bit is high (from
-/// the bit's diameter and angle): that depth and the cone's height. Below the cone the straight
-/// part of the bit cuts, in what the passes above have opened.
-pub fn carve_below_point(op: &Op, moves: &[Move]) -> Option<(f64, f64)> {
-    if op.kind != OpKind::VCarve || op.project || op.tool.kind == ToolKind::BallNose || op.tool.angle < FLAT_TOOL_ANGLE {
-        return None;
-    }
-    let cone = op.tool.dia / 2.0 / (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
-    let depth = deepest_move(moves) - op.start_depth;
-    (depth > cone + same_spot_of(op)).then_some((depth, cone))
-}
-
-/// Closer than this counts as the same spot, in the tool's unit.
-fn same_spot_of(op: &Op) -> f64 {
-    if op.tool.metric {
-        SAME_SPOT_MM
-    } else {
-        SAME_SPOT_MM / 25.4
-    }
-}
-
-/// The grid's cells no wider than half the stepover: a large V-bit with a fine stepover (31.75
-/// mm and 0.41 mm in the person's flat V-Carve test) would otherwise have rings closer than a
-/// cell.
-fn finest_cell(op: &Op) -> f64 {
-    (op.tool.dia / 64.0).min(op.tool.dia * op.tool.stepover / 2.0).max(op.tool.dia / 400.0)
-}
-
-pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
-    let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
-    let Some(field) = Field::build(&op.paths, op.tool.dia, 900) else { return };
-    let reach = op.tool.dia / 2.0;
-    // A ball nose carves by its own profile, as a V-bit does by its angle.
-    if op.kind == OpKind::VCarve && op.tool.kind == ToolKind::BallNose && op.clearance_tool.is_none() {
-        profile_carve(e, op, job.thickness);
-        return;
-    }
-    if op.tool.angle < FLAT_TOOL_ANGLE && op.kind == OpKind::VCarve {
-        // An end mill can't carve a slope: it follows each shape once, its radius inside, at the
-        // flat depth, as the saved jobs show (a 2 mm end mill: every cut 1.0 mm inside the letters,
-        // at the flat depth, one trace per outline). Passes by the tool's pass depth are Burin's.
-        // Never below the bottom of the material.
-        let (depth, _) = carve_limit(op, job.thickness);
-        if depth <= 0.0 {
-            return;
-        }
-        // Only the ring a radius inside, as in the saved jobs. With a flat bottom rings
-        // one stepover further in (levels `L + k * step`) might be added, yet the saved jobs
-        // clear nothing in the middle of big letters, so what stops it isn't known yet.
-        let mut rings: Vec<Vec<P>> = field.contours(reach).into_iter().map(|pts| oriented(pts, op.climb)).collect();
-        // With a clearing tool, the end mill also cuts where that tool can't get in: rings at
-        // L + k * stepover (k from 1) below L + the clearing tool's radius, each only along the
-        // parts of the shape too narrow for a disc of that size.
-        if let (Some(ct), true) = (&op.last_clearance(), op.flat_depth > 0.0) {
-            let limit = reach + ct.dia / 2.0;
-            let step = step_of(op).max(field.cell);
-            let reached = middle_reach(&field, reach + step, limit);
-            let mut level = reach + step;
-            while level < limit {
-                let mut band = field.clone();
-                for (i, v) in band.d.iter_mut().enumerate() {
-                    *v = (*v - level as f32).min(limit as f32 - reached[i]);
-                }
-                rings.extend(band.contours(0.0).into_iter().map(|pts| oriented(pts, op.climb)));
-                level += step;
-            }
-        }
-        // The flat bottom is cleared by the same end mill going on inwards, a ring every
-        // stepover, until nothing is left.
-        if op.clear_flat && op.flat_depth > 0.0 {
-            let step = step_of(op).max(field.cell);
-            let mut level = reach + step;
-            loop {
-                let found = field.contours(level);
-                if found.is_empty() {
-                    break;
-                }
-                rings.extend(found.into_iter().map(|pts| oriented(pts, op.climb)));
-                level += step;
-            }
-        }
-        for d in passes_for(depth, op.tool.pass_depth, false) {
-            let z = -(op.start_depth + d);
-            for pts in &rings {
-                e.go_to(pts[0][0], pts[0][1], z);
-                walk(e, pts, true, z, op, None, None);
-                e.retract();
-            }
-        }
-        return;
-    }
-    if op.kind == OpKind::VCarve {
-        profile_carve(e, op, job.thickness);
-        return;
-    }
-    // Fine enough to trace the middle of thin strokes, which set how deep the V goes.
-    let step = (op.tool.dia * op.tool.stepover).min(op.tool.dia * 0.02).max(field.cell * 0.5);
-    let limit = if op.kind == OpKind::Prism {
-        op.cut_depth
-    } else if op.flat_depth > 0.0 {
-        op.flat_depth
-    } else {
-        f64::MAX
-    };
-    let mut level = field.cell * 0.25;
-    loop {
-        let found = field.contours(level);
-        if found.is_empty() {
-            break;
-        }
-        let z = -(op.start_depth + (level.min(reach) / half).min(limit));
-        for pts in found {
-            let pts = oriented(pts, op.climb);
-            e.go_to(pts[0][0], pts[0][1], z);
-            walk(e, &pts, true, z, op, None, None);
-            e.retract();
-        }
-        level += step;
-    }
-}
-
-/// A V-carve by the tool's own profile (a V-bit, or a ball nose): the full depth is the middle's distance from the outline over the
-/// tangent of half the angle (a 3.8 mm hole, 60 degree bit: 6.58 mm), and no deeper than
-/// `carve_limit` lets it: the flat depth, a ball's radius, the material. Where that is
-/// deeper than the pass depth, every whole pass depth above it is cleared first: a ring where the
-/// V touches the outline at that depth (depth × tan(half angle) in), then rings a clearing step
-/// further in each while any are left, cut from the inside out in one go. The
-/// last pass walks the middle line at its own depth: in a round hole, a plunge
-/// in the middle.
-/// How far round a closed ring is.
-pub(super) fn ring_length(r: &[P]) -> f64 {
-    (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
-}
-
-pub(super) fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
-    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else { return };
-    // The tool's profile: how far in from the outline its side touches at a depth
-    // (for a V-bit, depth × tan(half the angle); for a ball nose, the
-    // ball's radius at that height, then the tool's radius below it), and how deep it goes where
-    // the middle is a distance in (distance / tan; for a ball nose, from
-    // the ball's profile, and no deeper than the ball's radius beyond it).
-    let radius = op.tool.dia / 2.0;
-    let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
-    let ball = op.tool.kind == ToolKind::BallNose;
-    // How deep it may go at all: the flat depth when asked for, a ball's own radius and the
-    // material. Wider parts are cut flat there.
-    let (cap, _) = carve_limit(op, thickness);
-    let join = toolpath_tolerance(op) * 10.0 + field.cell * 1.5;
-    let carve = Carve { op, field: &field, radius, half, ball, cap, join };
-    let deepest_middle = carve.deepest_middle();
-    let full = carve.full_depth();
-    // Capped where the middle lies further in than the tool's side reaches at its full depth.
-    let capped = deepest_middle - op.allowance > carve.offset_at(full) + crate::geom::NEAR;
-    // Between passes the tool's clearing stepover, else its usual one;
-    // at the full depth, its usual stepover.
-    let usual = (op.tool.dia * op.tool.stepover).max(field.cell);
-    let clearing = if op.tool.clear_step > 0.0 { op.tool.clear_step.max(field.cell) } else { usual };
-    // Every whole pass depth above the full depth, then, where the tool can't reach the middle
-    // (a flat depth, or a ball's radius), the full depth itself, cleared by rings.
-    let pass = op.tool.pass_depth;
-    let mut depths: Vec<f64> = Vec::new();
-    let mut k = 1;
-    while pass > 0.0 && k as f64 * pass < full - crate::geom::SAME {
-        depths.push(k as f64 * pass);
-        k += 1;
-    }
-    let passes = depths.len();
-    if capped {
-        depths.push(full);
-    }
-    // How deep the walk goes at a point, and how near two of its pieces' ends must be to be one cut
-    // (the tolerance times 10.0).
-    let mut walks = carve.middle_walks(full, capped);
-    carve.cut_rings(e, RingPasses { depths, passes, capped, clearing, usual }, &mut walks);
-    carve.cut_walks(e, walks);
-}
-
 /// What carving a prism takes: its settings, the distance field of its shapes, and the tool's
 /// shape (its radius, the tangent of half its angle, a ball nose or not), the deepest it may go and
 /// how near two pieces of the walk must be to join.
@@ -666,52 +431,217 @@ struct RingPass {
     capped_full: bool,
 }
 
-/// Which of these rings is nearest the tool. There must be one.
-fn nearest_ring(e: &Emit, rings: &[Vec<P>]) -> usize {
-    let last = e.last();
-    let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
-    // The caller's loop runs while there are rings, so there is a nearest.
-    (0..rings.len()).min_by(|a, b| near(&rings[*a]).total_cmp(&near(&rings[*b]))).unwrap()
+/// The deepest a V-carve may go below its start depth, and what sets that: the smallest of the
+/// depth asked for, a ball's radius and what is left of the material under the start depth.
+/// Wider parts of the shapes are cut flat there, as with a flat depth. `thickness`: the
+/// material's. A V-bit's cone is no limit: in passes, the straight part above it follows the
+/// point down (`carve_below_point` tells of it).
+pub fn carve_limit(op: &Op, thickness: f64) -> (f64, CarveStop) {
+    let radius = op.tool.dia / 2.0;
+    let mut limit = (f64::MAX, CarveStop::Asked);
+    if !carved_by_profile(op) {
+        limit.0 = if op.flat_depth > 0.0 { op.flat_depth } else { op.cut_depth }.max(0.0);
+    } else {
+        if op.flat_depth > 0.0 {
+            limit.0 = op.flat_depth;
+        }
+        if op.tool.kind == ToolKind::BallNose && radius < limit.0 {
+            limit = (radius, CarveStop::Ball);
+        }
+    }
+    let material = (thickness - op.start_depth).max(0.0);
+    if material < limit.0 {
+        limit = (material, CarveStop::Material);
+    }
+    limit
 }
 
-/// The rings that lie inside an outline's ring, taken out of `levels`, from the inside out, then
-/// the outline's ring itself.
-fn with_rings_inside(outline: Vec<P>, levels: &mut [Vec<Vec<P>>]) -> Vec<Vec<P>> {
-    let around = [Path::closed(outline.clone())];
-    let mut group: Vec<Vec<P>> = Vec::new();
-    for found in levels.iter_mut().rev() {
-        let (inside, rest): (Vec<Vec<P>>, Vec<Vec<P>>) = found.drain(..).partition(|r| inside_even_odd(around.iter(), r[0]));
-        *found = rest;
-        group.extend(inside);
+/// How deep below the material's top a V-carve goes at its deepest: as deep as the widest place
+/// of its shapes asks of the bit, and no deeper than `carve_limit` lets it. Without shapes yet,
+/// the depth asked for, if any.
+pub fn carve_depth(op: &Op, thickness: f64) -> f64 {
+    let (limit, _) = carve_limit(op, thickness);
+    if !carved_by_profile(op) {
+        return op.start_depth + limit;
     }
-    group.push(outline);
-    group
+    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else {
+        return op.start_depth + if op.flat_depth > 0.0 { limit } else { 0.0 };
+    };
+    let (radius, half) = (op.tool.dia / 2.0, (op.tool.angle.to_radians() / 2.0).tan().max(1e-3));
+    let carve = Carve { op, field: &field, radius, half, ball: op.tool.kind == ToolKind::BallNose, cap: limit, join: 0.0 };
+    op.start_depth + carve.full_depth()
 }
 
-/// The ring turned to start at the place on it nearest the tool, between its points if need be: its
-/// points are a grid cell apart, so the nearest point can be further than the ring.
-fn from_nearest_place(mut pts: Vec<P>, last: [f64; 3]) -> Vec<P> {
-    let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
-    let here = [last[0], last[1]];
-    let (seg, foot) = (0..pts.len())
-        .map(|k| {
-            let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let t = (((here[0] - a[0]) * dx + (here[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
-            (k, [a[0] + dx * t, a[1] + dy * t])
-        })
-        .min_by(|x, y| far(&x.1).total_cmp(&far(&y.1)))
-        .unwrap_or((0, pts[0]));
-    let n = pts.len();
-    pts.rotate_left((seg + 1) % n);
-    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geom::SAME
-        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME
-    {
-        pts.insert(0, foot);
-    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME {
-        pts.rotate_right(1);
+/// When the material, rather than the person, stopped this V-carve going as deep as its shapes
+/// are wide or as its flat depth asks: the depth below the start depth it was held to.
+/// `moves`: the toolpath as made, which tells whether that depth was reached.
+pub fn carve_held(op: &Op, moves: &[Move], thickness: f64) -> Option<f64> {
+    if op.kind != OpKind::VCarve || op.project {
+        return None;
     }
-    pts
+    let (limit, stop) = carve_limit(op, thickness);
+    (stop == CarveStop::Material && deepest_move(moves) - op.start_depth >= limit - same_spot_of(op)).then_some(limit)
+}
+
+/// When this V-carve goes deeper below its start depth than the cone of its V-bit is high (from
+/// the bit's diameter and angle): that depth and the cone's height. Below the cone the straight
+/// part of the bit cuts, in what the passes above have opened.
+pub fn carve_below_point(op: &Op, moves: &[Move]) -> Option<(f64, f64)> {
+    if op.kind != OpKind::VCarve || op.project || op.tool.kind == ToolKind::BallNose || op.tool.angle < FLAT_TOOL_ANGLE {
+        return None;
+    }
+    let cone = op.tool.dia / 2.0 / (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
+    let depth = deepest_move(moves) - op.start_depth;
+    (depth > cone + same_spot_of(op)).then_some((depth, cone))
+}
+
+pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
+    let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
+    let Some(field) = Field::build(&op.paths, op.tool.dia, 900) else { return };
+    let reach = op.tool.dia / 2.0;
+    // A ball nose carves by its own profile, as a V-bit does by its angle.
+    if op.kind == OpKind::VCarve && op.tool.kind == ToolKind::BallNose && op.clearance_tool.is_none() {
+        profile_carve(e, op, job.thickness);
+        return;
+    }
+    if op.tool.angle < FLAT_TOOL_ANGLE && op.kind == OpKind::VCarve {
+        // An end mill can't carve a slope: it follows each shape once, its radius inside, at the
+        // flat depth, as the saved jobs show (a 2 mm end mill: every cut 1.0 mm inside the letters,
+        // at the flat depth, one trace per outline). Passes by the tool's pass depth are Burin's.
+        // Never below the bottom of the material.
+        let (depth, _) = carve_limit(op, job.thickness);
+        if depth <= 0.0 {
+            return;
+        }
+        // Only the ring a radius inside, as in the saved jobs. With a flat bottom rings
+        // one stepover further in (levels `L + k * step`) might be added, yet the saved jobs
+        // clear nothing in the middle of big letters, so what stops it isn't known yet.
+        let mut rings: Vec<Vec<P>> = field.contours(reach).into_iter().map(|pts| oriented(pts, op.climb)).collect();
+        // With a clearing tool, the end mill also cuts where that tool can't get in: rings at
+        // L + k * stepover (k from 1) below L + the clearing tool's radius, each only along the
+        // parts of the shape too narrow for a disc of that size.
+        if let (Some(ct), true) = (&op.last_clearance(), op.flat_depth > 0.0) {
+            let limit = reach + ct.dia / 2.0;
+            let step = step_of(op).max(field.cell);
+            let reached = middle_reach(&field, reach + step, limit);
+            let mut level = reach + step;
+            while level < limit {
+                let mut band = field.clone();
+                for (i, v) in band.d.iter_mut().enumerate() {
+                    *v = (*v - level as f32).min(limit as f32 - reached[i]);
+                }
+                rings.extend(band.contours(0.0).into_iter().map(|pts| oriented(pts, op.climb)));
+                level += step;
+            }
+        }
+        // The flat bottom is cleared by the same end mill going on inwards, a ring every
+        // stepover, until nothing is left.
+        if op.clear_flat && op.flat_depth > 0.0 {
+            let step = step_of(op).max(field.cell);
+            let mut level = reach + step;
+            loop {
+                let found = field.contours(level);
+                if found.is_empty() {
+                    break;
+                }
+                rings.extend(found.into_iter().map(|pts| oriented(pts, op.climb)));
+                level += step;
+            }
+        }
+        for d in passes_for(depth, op.tool.pass_depth, false) {
+            let z = -(op.start_depth + d);
+            for pts in &rings {
+                e.go_to(pts[0][0], pts[0][1], z);
+                walk(e, pts, true, z, op, None, None);
+                e.retract();
+            }
+        }
+        return;
+    }
+    if op.kind == OpKind::VCarve {
+        profile_carve(e, op, job.thickness);
+        return;
+    }
+    // Fine enough to trace the middle of thin strokes, which set how deep the V goes.
+    let step = (op.tool.dia * op.tool.stepover).min(op.tool.dia * 0.02).max(field.cell * 0.5);
+    let limit = if op.kind == OpKind::Prism {
+        op.cut_depth
+    } else if op.flat_depth > 0.0 {
+        op.flat_depth
+    } else {
+        f64::MAX
+    };
+    let mut level = field.cell * 0.25;
+    loop {
+        let found = field.contours(level);
+        if found.is_empty() {
+            break;
+        }
+        let z = -(op.start_depth + (level.min(reach) / half).min(limit));
+        for pts in found {
+            let pts = oriented(pts, op.climb);
+            e.go_to(pts[0][0], pts[0][1], z);
+            walk(e, &pts, true, z, op, None, None);
+            e.retract();
+        }
+        level += step;
+    }
+}
+
+/// A V-carve by the tool's own profile (a V-bit, or a ball nose): the full depth is the middle's distance from the outline over the
+/// tangent of half the angle (a 3.8 mm hole, 60 degree bit: 6.58 mm), and no deeper than
+/// `carve_limit` lets it: the flat depth, a ball's radius, the material. Where that is
+/// deeper than the pass depth, every whole pass depth above it is cleared first: a ring where the
+/// V touches the outline at that depth (depth × tan(half angle) in), then rings a clearing step
+/// further in each while any are left, cut from the inside out in one go. The
+/// last pass walks the middle line at its own depth: in a round hole, a plunge
+/// in the middle.
+/// How far round a closed ring is.
+pub(super) fn ring_length(r: &[P]) -> f64 {
+    (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
+}
+
+pub(super) fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
+    let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else { return };
+    // The tool's profile: how far in from the outline its side touches at a depth
+    // (for a V-bit, depth × tan(half the angle); for a ball nose, the
+    // ball's radius at that height, then the tool's radius below it), and how deep it goes where
+    // the middle is a distance in (distance / tan; for a ball nose, from
+    // the ball's profile, and no deeper than the ball's radius beyond it).
+    let radius = op.tool.dia / 2.0;
+    let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
+    let ball = op.tool.kind == ToolKind::BallNose;
+    // How deep it may go at all: the flat depth when asked for, a ball's own radius and the
+    // material. Wider parts are cut flat there.
+    let (cap, _) = carve_limit(op, thickness);
+    let join = toolpath_tolerance(op) * 10.0 + field.cell * 1.5;
+    let carve = Carve { op, field: &field, radius, half, ball, cap, join };
+    let deepest_middle = carve.deepest_middle();
+    let full = carve.full_depth();
+    // Capped where the middle lies further in than the tool's side reaches at its full depth.
+    let capped = deepest_middle - op.allowance > carve.offset_at(full) + crate::geom::NEAR;
+    // Between passes the tool's clearing stepover, else its usual one;
+    // at the full depth, its usual stepover.
+    let usual = (op.tool.dia * op.tool.stepover).max(field.cell);
+    let clearing = if op.tool.clear_step > 0.0 { op.tool.clear_step.max(field.cell) } else { usual };
+    // Every whole pass depth above the full depth, then, where the tool can't reach the middle
+    // (a flat depth, or a ball's radius), the full depth itself, cleared by rings.
+    let pass = op.tool.pass_depth;
+    let mut depths: Vec<f64> = Vec::new();
+    let mut k = 1;
+    while pass > 0.0 && k as f64 * pass < full - crate::geom::SAME {
+        depths.push(k as f64 * pass);
+        k += 1;
+    }
+    let passes = depths.len();
+    if capped {
+        depths.push(full);
+    }
+    // How deep the walk goes at a point, and how near two of its pieces' ends must be to be one cut
+    // (the tolerance times 10.0).
+    let mut walks = carve.middle_walks(full, capped);
+    carve.cut_rings(e, RingPasses { depths, passes, capped, clearing, usual }, &mut walks);
+    carve.cut_walks(e, walks);
 }
 
 /// For each grid point between `from` and `limit` from the outline: how far from the outline the
@@ -780,4 +710,74 @@ pub(super) fn grow_marks(mark: &[bool], nx: usize, ny: usize, reach: usize) -> V
         }
     }
     out
+}
+
+/// Whether this V-carve is cut by the tool's own profile (a V-bit's slope, a ball's curve) rather
+/// than by an end mill following the outlines.
+fn carved_by_profile(op: &Op) -> bool {
+    (op.tool.kind == ToolKind::BallNose && op.clearance_tool.is_none()) || op.tool.angle >= FLAT_TOOL_ANGLE
+}
+
+/// Closer than this counts as the same spot, in the tool's unit.
+fn same_spot_of(op: &Op) -> f64 {
+    if op.tool.metric {
+        SAME_SPOT_MM
+    } else {
+        SAME_SPOT_MM / 25.4
+    }
+}
+
+/// The grid's cells no wider than half the stepover: a large V-bit with a fine stepover (31.75
+/// mm and 0.41 mm in the person's flat V-Carve test) would otherwise have rings closer than a
+/// cell.
+fn finest_cell(op: &Op) -> f64 {
+    (op.tool.dia / 64.0).min(op.tool.dia * op.tool.stepover / 2.0).max(op.tool.dia / 400.0)
+}
+
+/// Which of these rings is nearest the tool. There must be one.
+fn nearest_ring(e: &Emit, rings: &[Vec<P>]) -> usize {
+    let last = e.last();
+    let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
+    // The caller's loop runs while there are rings, so there is a nearest.
+    (0..rings.len()).min_by(|a, b| near(&rings[*a]).total_cmp(&near(&rings[*b]))).unwrap()
+}
+
+/// The rings that lie inside an outline's ring, taken out of `levels`, from the inside out, then
+/// the outline's ring itself.
+fn with_rings_inside(outline: Vec<P>, levels: &mut [Vec<Vec<P>>]) -> Vec<Vec<P>> {
+    let around = [Path::closed(outline.clone())];
+    let mut group: Vec<Vec<P>> = Vec::new();
+    for found in levels.iter_mut().rev() {
+        let (inside, rest): (Vec<Vec<P>>, Vec<Vec<P>>) = found.drain(..).partition(|r| inside_even_odd(around.iter(), r[0]));
+        *found = rest;
+        group.extend(inside);
+    }
+    group.push(outline);
+    group
+}
+
+/// The ring turned to start at the place on it nearest the tool, between its points if need be: its
+/// points are a grid cell apart, so the nearest point can be further than the ring.
+fn from_nearest_place(mut pts: Vec<P>, last: [f64; 3]) -> Vec<P> {
+    let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
+    let here = [last[0], last[1]];
+    let (seg, foot) = (0..pts.len())
+        .map(|k| {
+            let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let t = (((here[0] - a[0]) * dx + (here[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
+            (k, [a[0] + dx * t, a[1] + dy * t])
+        })
+        .min_by(|x, y| far(&x.1).total_cmp(&far(&y.1)))
+        .unwrap_or((0, pts[0]));
+    let n = pts.len();
+    pts.rotate_left((seg + 1) % n);
+    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geom::SAME
+        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME
+    {
+        pts.insert(0, foot);
+    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME {
+        pts.rotate_right(1);
+    }
+    pts
 }

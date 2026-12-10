@@ -2,6 +2,34 @@
 
 use super::*;
 
+/// How long the spindle is given to reach its speed after it starts, in seconds, at first.
+pub const SPIN_UP_SECONDS: f64 = 3.0;
+
+/// Slowing down in tight corners: where the path turns sharply the cutter takes a wider bite, so
+/// the rate drops near the corner. Off unless asked for. This is the least turn, in degrees, that
+/// counts as a tight corner.
+pub const CORNER_TURN_DEGREES: f64 = 45.0;
+/// The share of the cutting rate near a tight corner, at first.
+pub const CORNER_RATE_SHARE: f64 = 0.5;
+
+/// The corner tolerance offered for LinuxCNC's `G64 P`, in millimetres: what the person's own
+/// LinuxCNC files use (`G64 P0.03`).
+pub const BLEND_TOLERANCE_MM: f64 = 0.03;
+
+/// How far before and after the corner the rate stays down, in tool diameters.
+pub const CORNER_REACH: f64 = 1.0;
+
+/// The machine file formats on offer: name, file extension, and whether it is in millimetres.
+pub const POSTS: [(&str, &str, bool); 7] = [
+    ("Generic G-code (inch) (*.nc)", "nc", false),
+    ("Generic G-code (mm) (*.nc)", "nc", true),
+    ("GRBL (mm) (*.gcode)", "gcode", true),
+    ("GRBL (inch) (*.gcode)", "gcode", false),
+    ("Mach3 (inch) (*.tap)", "tap", false),
+    ("Mach3 (mm) (*.tap)", "tap", true),
+    (crate::cam::planetcnc::NAME, "gcode", true),
+];
+
 pub struct PostSettings {
     pub inches: bool,
     /// The job is in millimetres (else in inches): the unit its moves are in, and the one every
@@ -25,9 +53,6 @@ pub struct PostSettings {
     pub spin_up: f64,
 }
 
-/// How long the spindle is given to reach its speed after it starts, in seconds, at first.
-pub const SPIN_UP_SECONDS: f64 = 3.0;
-
 /// One cutting path ready for output.
 #[derive(Clone, Copy)]
 pub struct PostPath<'a> {
@@ -43,25 +68,6 @@ pub struct PostPath<'a> {
     /// Moves near a tight corner to cut more slowly, and the share of the cutting rate they get.
     pub slow: Option<&'a SlowMoves>,
 }
-
-/// Slowing down in tight corners: where the path turns sharply the cutter takes a wider bite, so
-/// the rate drops near the corner. Off unless asked for. This is the least turn, in degrees, that
-/// counts as a tight corner.
-pub const CORNER_TURN_DEGREES: f64 = 45.0;
-/// The share of the cutting rate near a tight corner, at first.
-pub const CORNER_RATE_SHARE: f64 = 0.5;
-
-/// The corner tolerance offered for LinuxCNC's `G64 P`, in millimetres: what the person's own
-/// LinuxCNC files use (`G64 P0.03`).
-pub const BLEND_TOLERANCE_MM: f64 = 0.03;
-
-/// Whether the built-in output with this index is plain G-code that LinuxCNC reads: GRBL and
-/// Mach3 don't take `G64 P`.
-pub fn post_takes_blend(index: usize) -> bool {
-    POSTS.get(index).is_some_and(|p| p.0.starts_with("Generic"))
-}
-/// How far before and after the corner the rate stays down, in tool diameters.
-pub const CORNER_REACH: f64 = 1.0;
 
 /// The end points of the moves that cut slowly, and their share of the cutting rate.
 #[derive(Clone, Debug, Default)]
@@ -79,6 +85,12 @@ impl SlowMoves {
     pub fn share_at(slow: Option<&SlowMoves>, p: [f64; 3]) -> f64 {
         slow.filter(|s| s.ends.contains(&Self::key(p))).map_or(1.0, |s| s.share)
     }
+}
+
+/// Whether the built-in output with this index is plain G-code that LinuxCNC reads: GRBL and
+/// Mach3 don't take `G64 P`.
+pub fn post_takes_blend(index: usize) -> bool {
+    POSTS.get(index).is_some_and(|p| p.0.starts_with("Generic"))
 }
 
 /// Splits the cutting moves near each tight corner so they can go slower. A corner is tight where
@@ -171,30 +183,6 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
         i = j;
     }
     (out, slow)
-}
-
-/// The machine file formats on offer: name, file extension, and whether it is in millimetres.
-pub const POSTS: [(&str, &str, bool); 7] = [
-    ("Generic G-code (inch) (*.nc)", "nc", false),
-    ("Generic G-code (mm) (*.nc)", "nc", true),
-    ("GRBL (mm) (*.gcode)", "gcode", true),
-    ("GRBL (inch) (*.gcode)", "gcode", false),
-    ("Mach3 (inch) (*.tap)", "tap", false),
-    ("Mach3 (mm) (*.tap)", "tap", true),
-    (crate::cam::planetcnc::NAME, "gcode", true),
-];
-
-/// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside
-/// another, and a tool's name often has brackets of its own.
-fn in_comment(name: &str) -> String {
-    name.chars()
-        .map(|c| match c {
-            '(' => '[',
-            ')' => ']',
-            '\n' | '\r' => ' ',
-            c => c,
-        })
-        .collect()
 }
 
 /// Each path's tool with its numbers in the job's unit. A tool says which unit its own numbers
@@ -325,4 +313,17 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
     }
     s.push_str("M5\nM30\n");
     s
+}
+
+/// A name as it can stand inside a G-code comment: LinuxCNC refuses a file with one comment inside
+/// another, and a tool's name often has brackets of its own.
+fn in_comment(name: &str) -> String {
+    name.chars()
+        .map(|c| match c {
+            '(' => '[',
+            ')' => ']',
+            '\n' | '\r' => ' ',
+            c => c,
+        })
+        .collect()
 }

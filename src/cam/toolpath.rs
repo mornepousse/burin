@@ -5,6 +5,81 @@ use crate::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
 use crate::model3d::relief::{tool_surface, Grid, ToolKind};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write;
+use ToolKind::*;
+
+pub use cuts::*;
+use leads::*;
+use model::*;
+pub use ops::*;
+use order::*;
+pub use output::*;
+pub use pocket::*;
+use profile::*;
+use rings::*;
+pub use route::*;
+pub use vcarve::*;
+
+// Each kind of cut in a file of its own; what they share stays here.
+mod cuts;
+mod leads;
+mod model;
+mod ops;
+mod order;
+mod output;
+mod pocket;
+mod profile;
+mod rings;
+mod route;
+mod vcarve;
+
+/// A single pass does if the tool's pass depth reaches this far past the depth.
+const ONE_PASS_MARGIN: f64 = 1.01;
+/// Keeping exactly to the pass depth only adds a shorter pass if what's left is over this share of it.
+const EXACT_LEFT_OVER: f64 = 0.01;
+/// Sharing evenly only adds a pass if what's left is over this share of the pass depth.
+const EVEN_LEFT_OVER: f64 = 0.1;
+/// Two passes this close are the same one.
+const SAME_PASS: f64 = 1e-5;
+/// Below this a pass depth means nothing, and counting by it would never end.
+const SMALLEST_PASS: f64 = 1e-6;
+
+/// How far a pass may be off the cut depth and still count as reaching it.
+const PASS_CHECK: f64 = 1e-4;
+
+/// A thousandth of a millimetre.
+pub const SAME_SPOT_MM: f64 = 0.001;
+
+const MOST_RAMP_ANGLE: f64 = 89.0;
+const FALLBACK_RAMP_ANGLE: f64 = 45.0;
+/// A leg more of zig-zag only if what's left is over this share of one there and back.
+const ZIG_LEFT_OVER: f64 = 0.1;
+/// How much of a lead a zig-zag on it goes along before it comes back.
+const ZIG_ON_LEAD: f64 = 0.95;
+/// A peck more only if what's left is over this share of the peck depth.
+const PECK_LEFT_OVER: f64 = 0.01;
+/// Shapes shorter than this many millimetres aren't ramped, nor passes under 1% of it.
+const SHORTEST_RAMP: f64 = 1.0;
+
+/// The tolerance a toolpath works to: the default,
+/// the same for 2D, 3D and V-Carve toolpaths, 0.0003937 inch, which is 0.01 mm (kept within
+/// 0.00004 and 0.02 inch when read back). The saved
+/// test job has it (0.010 mm).
+const DEFAULT_TOLERANCE_INCH: f64 = 0.00039370078740000005;
+
+/// The menu commands that switch plunge and retract drawing on and off.
+pub const DRAW_PLUNGES_COMMAND: u32 = 32907;
+pub const DRAW_RETRACTS_COMMAND: u32 = 32908;
+/// Draw join moves, in purple (colour `0x800080`).
+pub const DRAW_JOINS_COMMAND: u32 = 33776;
+
+/// The least stepover the interface gives a tool, as a share of its diameter (less a
+/// little for rounding): a tool with less was not made here.
+const SMALLEST_TOOL_STEPOVER: f64 = 0.005 - 1e-9;
+/// A stepover, pass depth or pitch typed for one toolpath can be finer, but under this
+/// share of the tool's diameter it is no step: counting by it would never end.
+const SMALLEST_STEP_SHARE: f64 = 0.001;
+/// More depth passes, or turns of a thread, than anything is cut in.
+const MOST_PASSES: f64 = 10_000.0;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Tool {
@@ -49,22 +124,6 @@ pub struct Tool {
     /// writes it just after its name (0.794 for a 3.175 mm V-bit whose stepover is 0.133).
     #[serde(default, skip_serializing_if = "is_zero_f64")]
     pub clear_step: f64,
-}
-
-fn is_zero_f64(v: &f64) -> bool {
-    *v == 0.0
-}
-
-impl ToolKind {
-    pub fn name(self) -> &'static str {
-        match self {
-            ToolKind::EndMill => crate::i18n::tr("End Mill"),
-            ToolKind::BallNose => crate::i18n::tr("Ball Nose"),
-            ToolKind::VBit => crate::i18n::tr("V-Bit"),
-            ToolKind::Drill => crate::i18n::tr("Drill"),
-            ToolKind::Engraving => crate::i18n::tr("Engraving"),
-        }
-    }
 }
 
 impl Tool {
@@ -134,64 +193,16 @@ impl Tool {
     }
 }
 
-pub fn trim(v: f64) -> String {
-    let s = format!("{v:.4}");
-    let s = s.trim_end_matches('0');
-    if s.ends_with('.') {
-        format!("{s}0")
-    } else {
-        s.to_string()
+impl ToolKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            ToolKind::EndMill => crate::i18n::tr("End Mill"),
+            ToolKind::BallNose => crate::i18n::tr("Ball Nose"),
+            ToolKind::VBit => crate::i18n::tr("V-Bit"),
+            ToolKind::Drill => crate::i18n::tr("Drill"),
+            ToolKind::Engraving => crate::i18n::tr("Engraving"),
+        }
     }
-}
-
-pub fn default_tools() -> Vec<Tool> {
-    let t = |kind, dia: f64, angle, pass_depth, stepover, feed, plunge, metric: bool, number| {
-        let mut tool = Tool {
-            per_second: false,
-            name: String::new(),
-            kind,
-            dia,
-            angle,
-            pass_depth,
-            stepover,
-            feed,
-            plunge,
-            rpm: 18000.0,
-            metric,
-            notes: String::new(),
-            number,
-            flute_length: 0.0,
-            for_materials: Vec::new(),
-            name_format: String::new(),
-            name_values: String::new(),
-            group: String::new(),
-            clear_step: 0.0,
-        };
-        tool.name = tool.label();
-        tool
-    };
-    use ToolKind::*;
-    vec![
-        t(EndMill, 0.125, 0.0, 0.0625, 0.4, 60.0, 20.0, false, 1),
-        t(EndMill, 0.25, 0.0, 0.125, 0.4, 100.0, 30.0, false, 2),
-        t(EndMill, 0.5, 0.0, 0.25, 0.4, 120.0, 30.0, false, 3),
-        t(BallNose, 0.0625, 0.0, 0.0625, 0.1, 60.0, 20.0, false, 4),
-        t(BallNose, 0.125, 0.0, 0.125, 0.1, 100.0, 30.0, false, 5),
-        t(BallNose, 0.25, 0.0, 0.25, 0.15, 120.0, 30.0, false, 6),
-        t(VBit, 0.5, 60.0, 0.125, 0.1, 80.0, 30.0, false, 7),
-        t(VBit, 1.25, 90.0, 0.25, 0.04, 80.0, 30.0, false, 8),
-        t(Engraving, 0.02, 90.0, 0.05, 0.5, 60.0, 20.0, false, 9),
-        t(Drill, 0.25, 0.0, 0.25, 1.0, 30.0, 15.0, false, 10),
-        t(EndMill, 2.0, 0.0, 2.0, 0.4, 1500.0, 500.0, true, 11),
-        t(EndMill, 3.0, 0.0, 3.0, 0.4, 2000.0, 600.0, true, 12),
-        t(EndMill, 6.0, 0.0, 6.0, 0.4, 2500.0, 800.0, true, 13),
-        t(EndMill, 12.0, 0.0, 6.0, 0.4, 3000.0, 800.0, true, 14),
-        t(BallNose, 3.0, 0.0, 3.0, 0.1, 2000.0, 600.0, true, 15),
-        t(BallNose, 6.0, 0.0, 6.0, 0.15, 2500.0, 800.0, true, 16),
-        t(VBit, 12.0, 60.0, 3.0, 0.1, 2000.0, 600.0, true, 17),
-        t(VBit, 25.0, 90.0, 6.0, 0.04, 2000.0, 600.0, true, 18),
-        t(Drill, 6.0, 0.0, 6.0, 1.0, 800.0, 400.0, true, 19),
-    ]
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -331,34 +342,6 @@ pub enum FluteEnds {
     Both,
     Start,
     End,
-}
-
-fn default_flute_ramp() -> f64 {
-    25.0
-}
-
-fn default_chamfer_width() -> f64 {
-    0.1
-}
-
-fn default_ramp_angle() -> f64 {
-    20.0
-}
-
-fn yes() -> bool {
-    true
-}
-
-fn one() -> usize {
-    1
-}
-
-fn default_lead_sweep() -> f64 {
-    90.0
-}
-
-fn default_lead_angle() -> f64 {
-    90.0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -604,568 +587,6 @@ pub struct Op {
     pub imported: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Move {
-    pub p: [f64; 3],
-    pub rapid: bool,
-    /// A join: cutting speed from one cut to the next without lifting, marked
-    /// as such (every one in the saved jobs goes across at
-    /// one depth between two cuts).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub join: bool,
-}
-
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-pub struct Machine {
-    pub safe_z: f64,
-    pub home: [f64; 3],
-    /// Fast moves come down to this height above the material before cutting.
-    #[serde(default = "default_plunge_gap")]
-    pub plunge_gap: f64,
-    /// Space left above the model's highest point.
-    #[serde(default)]
-    pub gap_above: f64,
-    /// When set, the model sits this far above the bottom of the material instead.
-    #[serde(default)]
-    pub gap_below: Option<f64>,
-}
-
-fn default_plunge_gap() -> f64 {
-    0.2
-}
-
-/// What is wrong with the heights the fast moves travel at. Heights count from the top of the
-/// material, wherever the machine file's Z zero is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HeightFault {
-    /// A number that is no height at all: not a number, or without end.
-    Impossible,
-    /// The clearance height is not above the top of the material.
-    ClearanceInMaterial,
-    /// The home position is below the clearance height.
-    HomeBelowClearance,
-}
-
-impl HeightFault {
-    /// What to tell the person.
-    pub fn text(self) -> &'static str {
-        crate::i18n::tr(match self {
-            HeightFault::Impossible => "The clearance height or the home position has an impossible number: the file may be damaged.",
-            HeightFault::ClearanceInMaterial => "The clearance height is at or below the top of the material.",
-            HeightFault::HomeBelowClearance => {
-                "The home position is lower than the clearance height: going there could drag across the material."
-            }
-        })
-    }
-}
-
-impl Machine {
-    /// Everything wrong with the heights fast moves travel at; empty when they are safe. No
-    /// toolpath is made while there is any: its fast moves would go through the material. The
-    /// one rule, for the core and for the checks shown before saving.
-    pub fn height_faults(&self) -> Vec<HeightFault> {
-        let numbers =
-            [self.safe_z, self.home[0], self.home[1], self.home[2], self.plunge_gap, self.gap_above, self.gap_below.unwrap_or(0.0)];
-        if !numbers.iter().all(|v| v.is_finite()) {
-            return vec![HeightFault::Impossible];
-        }
-        let mut faults = Vec::new();
-        if self.safe_z <= 0.0 {
-            faults.push(HeightFault::ClearanceInMaterial);
-        }
-        if self.home[2] < self.safe_z {
-            faults.push(HeightFault::HomeBelowClearance);
-        }
-        faults
-    }
-
-    /// Where the model's height 0 sits, as a distance below the material's top.
-    pub fn model_top(&self, thickness: f64, highest: f64) -> f64 {
-        match self.gap_below {
-            Some(gap) => thickness - gap,
-            None => highest + self.gap_above,
-        }
-    }
-}
-
-/// How many depth passes a cut takes.
-pub fn pass_count(start: f64, cut: f64, pass_depth: f64) -> usize {
-    passes_for(cut - start, pass_depth, false).len()
-}
-
-/// A single pass does if the tool's pass depth reaches this far past the depth.
-const ONE_PASS_MARGIN: f64 = 1.01;
-/// Keeping exactly to the pass depth only adds a shorter pass if what's left is over this share of it.
-const EXACT_LEFT_OVER: f64 = 0.01;
-/// Sharing evenly only adds a pass if what's left is over this share of the pass depth.
-const EVEN_LEFT_OVER: f64 = 0.1;
-/// Two passes this close are the same one.
-const SAME_PASS: f64 = 1e-5;
-/// Below this a pass depth means nothing, and counting by it would never end.
-const SMALLEST_PASS: f64 = 1e-6;
-
-/// The depth of each pass, shallowest first, for a total depth and the tool's pass depth.
-pub fn passes_for(total: f64, step: f64, keep_exact: bool) -> Vec<f64> {
-    if step < SMALLEST_PASS || step * ONE_PASS_MARGIN >= total {
-        return vec![total];
-    }
-    let mut count = (total / step) as usize;
-    let left = total - count as f64 * step;
-    if keep_exact && left > step * EXACT_LEFT_OVER {
-        let mut out = Vec::with_capacity(count + 1);
-        let mut at = step;
-        while total > at {
-            out.push(at);
-            at += step;
-        }
-        out.push(total);
-        return out;
-    }
-    if left > step * EVEN_LEFT_OVER {
-        count += 1;
-    }
-    let count = count.max(1);
-    let each = total / count as f64;
-    (1..=count).map(|i| i as f64 * each).collect()
-}
-
-/// As `passes_for`, with a set thickness left for the last pass. What comes before it is shared evenly.
-pub fn passes_with_last(total: f64, step: f64, last: f64) -> Vec<f64> {
-    if last <= 0.0 {
-        return passes_for(total, step, false);
-    }
-    let rest = total - last;
-    // A last pass as thick as the whole cut leaves nothing before it: one pass. A list
-    // starting with a pass at no depth at all would be wrong: the saved jobs never cut there, and
-    // a pass at the start depth removes nothing.
-    if rest < SAME_PASS {
-        return vec![total];
-    }
-    let mut out = passes_for(rest, step, false);
-    if out.last().is_none_or(|d| (d - total).abs() >= SAME_PASS) {
-        out.push(total);
-    }
-    out
-}
-
-/// How far a pass may be off the cut depth and still count as reaching it.
-const PASS_CHECK: f64 = 1e-4;
-
-/// The depth of each pass, shallowest first, as positive numbers.
-pub fn pass_list(op: &Op) -> Vec<f64> {
-    // Hand-set passes only hold for the depth they were set for.
-    if op.passes.last().is_some_and(|d| (d - op.cut_depth).abs() < PASS_CHECK) {
-        return op.passes.clone();
-    }
-    let total = op.cut_depth - op.start_depth;
-    let passes = if op.last_thickness > 0.0 {
-        passes_with_last(total, op.tool.pass_depth, op.last_thickness)
-    } else {
-        passes_for(total, op.tool.pass_depth, op.keep_exact)
-    };
-    passes.into_iter().map(|d| op.start_depth + d).collect()
-}
-
-fn depths(op: &Op) -> Vec<f64> {
-    pass_list(op).into_iter().map(|d| -d).collect()
-}
-
-/// How far below the material's top these moves really go.
-pub fn deepest_move(moves: &[Move]) -> f64 {
-    moves.iter().filter(|m| !m.rapid).map(|m| -m.p[2]).fold(0.0, f64::max)
-}
-
-/// How far below the material's top this toolpath goes; 0 when that depends on a 3D model. A
-/// V-carve: as deep as its shapes are wide, held by the flat depth; `deepest_cut_in` also holds
-/// it to the material, as the toolpath is.
-pub fn deepest_cut(op: &Op) -> f64 {
-    deepest_cut_in(op, f64::INFINITY)
-}
-
-/// The same, in material this thick.
-pub fn deepest_cut_in(op: &Op, thickness: f64) -> f64 {
-    match op.kind {
-        OpKind::Rough3D | OpKind::Finish3D | OpKind::Moulding => 0.0,
-        OpKind::VCarve => carve_depth(op, thickness),
-        OpKind::Chamfer => op.start_depth + chamfer_depth(op),
-        OpKind::Texture => op.start_depth + op.tex_cut[1],
-        _ => op.cut_depth.max(op.passes.iter().copied().fold(0.0, f64::max)),
-    }
-}
-
-struct Emit<'a> {
-    moves: Vec<Move>,
-    m: Machine,
-    /// Added to the cutting height when the path follows the 3D model.
-    project: Option<&'a Grid>,
-    top: f64,
-    /// Closer than this counts as the same spot.
-    same_spot: f64,
-}
-
-/// A thousandth of a millimetre.
-pub const SAME_SPOT_MM: f64 = 0.001;
-
-impl Emit<'_> {
-    fn z_at(&self, x: f64, y: f64, z: f64) -> f64 {
-        match self.project {
-            Some(g) => z + g.sample(x, y) as f64 - self.top,
-            None => z,
-        }
-    }
-    fn last(&self) -> [f64; 3] {
-        self.moves.last().map_or(self.m.home, |m| m.p)
-    }
-    fn rapid(&mut self, p: [f64; 3]) {
-        self.moves.push(Move { p, rapid: true, join: false });
-    }
-    fn feed(&mut self, x: f64, y: f64, z: f64) {
-        let z = self.z_at(x, y, z);
-        self.moves.push(Move { p: [x, y, z], rapid: false, join: false });
-    }
-    /// From one cut to the next at cutting speed without lifting: a join.
-    fn join(&mut self, x: f64, y: f64, z: f64) {
-        self.feed(x, y, z);
-        if let Some(m) = self.moves.last_mut() {
-            m.join = true;
-        }
-    }
-    fn retract(&mut self) {
-        let l = self.last();
-        if l[2] < self.m.safe_z {
-            self.rapid([l[0], l[1], self.m.safe_z]);
-        }
-    }
-    /// Lifts, travels, and comes down to the start of a cut.
-    fn go_to(&mut self, x: f64, y: f64, z: f64) {
-        // Already in the material right there: straight on down, with no need to lift.
-        let l = self.last();
-        if l[2] < self.m.safe_z && (l[0] - x).hypot(l[1] - y) < self.same_spot {
-            if (l[2] - z).abs() > self.same_spot {
-                self.feed(x, y, z);
-            }
-            return;
-        }
-        self.retract();
-        let safe = self.m.safe_z;
-        self.rapid([x, y, safe]);
-        let near = self.z_at(x, y, 0.0) + self.m.plunge_gap;
-        if near < safe && near > self.z_at(x, y, z) {
-            self.rapid([x, y, near]);
-        }
-        self.feed(x, y, z);
-    }
-}
-
-fn segments_meet(a: P, b: P, c: P, d: P) -> bool {
-    let side = |p: P, q: P, r: P| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    (side(a, b, c) > 0.0) != (side(a, b, d) > 0.0) && (side(c, d, a) > 0.0) != (side(c, d, b) > 0.0)
-}
-
-fn curves_within(a: &Path, b: &Path, limit: f64) -> bool {
-    let spans = |p: &Path| -> Vec<(P, P)> { (0..p.pts.len()).map(|i| (p.pts[i], p.pts[(i + 1) % p.pts.len()])).collect() };
-    let (sa, sb) = (spans(a), spans(b));
-    a.pts.iter().any(|q| distance_to_path(*q, b) < limit)
-        || b.pts.iter().any(|q| distance_to_path(*q, a) < limit)
-        || sa.iter().any(|s| sb.iter().any(|r| segments_meet(s.0, s.1, r.0, r.1)))
-}
-
-/// Sorts closed shapes into sets that can be worked out on their own, each on a grid fitting just
-/// that set, so a small hole on a big sheet isn't lost between the grid's points. Shapes go together
-/// when their lines come within `reach`; with `nested`, also when one lies inside the other.
-fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
-    let closed: Vec<usize> = (0..paths.len()).filter(|i| paths[*i].closed && paths[*i].pts.len() >= 3).collect();
-    let boxes: Vec<Option<(P, P)>> = closed.iter().map(|i| bbox([&paths[*i]])).collect();
-    let mut set: Vec<usize> = (0..closed.len()).collect();
-    fn root(set: &mut [usize], mut k: usize) -> usize {
-        while set[k] != k {
-            set[k] = set[set[k]];
-            k = set[k];
-        }
-        k
-    }
-    for i in 0..closed.len() {
-        for j in i + 1..closed.len() {
-            let (Some(a), Some(b)) = (boxes[i], boxes[j]) else { continue };
-            let apart = a.0[0] > b.1[0] + reach || b.0[0] > a.1[0] + reach || a.0[1] > b.1[1] + reach || b.0[1] > a.1[1] + reach;
-            if apart {
-                continue;
-            }
-            let (ri, rj) = (root(&mut set, i), root(&mut set, j));
-            if ri == rj {
-                continue;
-            }
-            let (a_path, b_path) = (&paths[closed[i]], &paths[closed[j]]);
-            let inside = nested
-                && (inside_even_odd(std::slice::from_ref(a_path), b_path.pts[0])
-                    || inside_even_odd(std::slice::from_ref(b_path), a_path.pts[0]));
-            if inside || curves_within(a_path, b_path, reach) {
-                set[ri] = rj;
-            }
-        }
-    }
-    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
-    for (k, &c) in closed.iter().enumerate() {
-        let r = root(&mut set, k);
-        match groups.iter_mut().find(|g| g.0 == r) {
-            Some(g) => g.1.push(c),
-            None => groups.push((r, vec![c])),
-        }
-    }
-    groups.into_iter().map(|g| g.1).collect()
-}
-
-/// The height a peck drill stops at each time, shallowest first.
-fn peck_depths(start: f64, cut: f64, step: f64) -> Vec<f64> {
-    let depth = cut - start;
-    let mut times = ((depth / step + 0.5) as usize).max(1);
-    if depth - times as f64 * step > step * PECK_LEFT_OVER {
-        times += 1;
-    }
-    (1..=times).map(|i| -(start + depth * i as f64 / times as f64)).collect()
-}
-
-const MOST_RAMP_ANGLE: f64 = 89.0;
-const FALLBACK_RAMP_ANGLE: f64 = 45.0;
-/// A leg more of zig-zag only if what's left is over this share of one there and back.
-const ZIG_LEFT_OVER: f64 = 0.1;
-/// How much of a lead a zig-zag on it goes along before it comes back.
-const ZIG_ON_LEAD: f64 = 0.95;
-/// A peck more only if what's left is over this share of the peck depth.
-const PECK_LEFT_OVER: f64 = 0.01;
-/// Shapes shorter than this many millimetres aren't ramped, nor passes under 1% of it.
-const SHORTEST_RAMP: f64 = 1.0;
-
-fn distance_to_path(q: P, path: &Path) -> f64 {
-    let n = path.pts.len();
-    let spans = if path.closed { n } else { n.saturating_sub(1) };
-    let mut best = path.pts.first().map_or(f64::MAX, |p| (p[0] - q[0]).hypot(p[1] - q[1]));
-    for i in 0..spans {
-        let (a, b) = (path.pts[i], path.pts[(i + 1) % n]);
-        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
-        best = best.min((a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]));
-    }
-    best
-}
-
-/// The tolerance a toolpath works to: the default,
-/// the same for 2D, 3D and V-Carve toolpaths, 0.0003937 inch, which is 0.01 mm (kept within
-/// 0.00004 and 0.02 inch when read back). The saved
-/// test job has it (0.010 mm).
-const DEFAULT_TOLERANCE_INCH: f64 = 0.00039370078740000005;
-
-fn toolpath_tolerance(op: &Op) -> f64 {
-    if op.tool.metric {
-        DEFAULT_TOLERANCE_INCH * 25.4
-    } else {
-        DEFAULT_TOLERANCE_INCH
-    }
-}
-
-pub struct JobSize {
-    pub width: f64,
-    pub height: f64,
-    pub thickness: f64,
-}
-
-/// Builds the moves of a cutting path; returns an explanation when it can't be made.
-pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
-    if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
-        return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
-    }
-    if let Some(fault) = machine.height_faults().first() {
-        return Err(fault.text().into());
-    }
-    if op.tool.dia <= 0.0 {
-        return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());
-    }
-    if op.tool.feed <= 0.0 || op.tool.plunge <= 0.0 {
-        return Err(crate::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
-    }
-    if op.tool.rpm < 0.0 {
-        return Err(crate::i18n::tr("The tool's spindle speed can't be below zero.").into());
-    }
-    if op.kind == OpKind::Pocket && (step_of(op) <= 0.0 || step_of(op) > op.tool.dia) {
-        return Err(crate::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
-    }
-    if op.kind == OpKind::Profile && op.tabs && op.tab_length <= 0.0 {
-        return Err(crate::i18n::tr("The tabs need a length of more than zero.").into());
-    }
-    if op.kind.uses_model() {
-        if model.is_none() {
-            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
-        }
-    } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
-        return Err(crate::i18n::tr("Select the shapes to cut in the 2D view first.").into());
-    }
-    let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
-    if needs_closed && !op.paths.iter().any(|p| p.closed) {
-        return Err(crate::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
-    }
-    if op.kind == OpKind::Moulding && op.paths.len() < 2 {
-        return Err(crate::i18n::tr("Select the drive rail first, then the profile shape last.").into());
-    }
-    if op.tool.dia <= 0.0 {
-        return Err(crate::i18n::tr("The tool needs a diameter above zero.").into());
-    }
-    if op.kind == OpKind::Chamfer {
-        if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
-            return Err(crate::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
-        }
-        if op.chamfer_width <= 0.0 {
-            return Err(crate::i18n::tr("The chamfer needs a width above zero.").into());
-        }
-        if op.chamfer_width > op.tool.dia / 2.0 {
-            return Err(tf!("This V-bit can cut a chamfer {} wide at most.", trim(op.tool.dia / 2.0)));
-        }
-    }
-    if op.kind == OpKind::Flute && op.cut_depth <= op.start_depth {
-        return Err(crate::i18n::tr("The flute depth must be deeper than the start depth.").into());
-    }
-    if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
-        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
-    }
-    let top = model.map_or(0.0, |g| machine.model_top(job.thickness, g.max() as f64));
-    let project = if op.project && !op.kind.uses_model() { model } else { None };
-    let same_spot = if op.tool.metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
-    let mut e = Emit { moves: Vec::new(), m: machine, project, top, same_spot };
-    let home = machine.home;
-    e.rapid(home);
-    match op.kind {
-        OpKind::Profile => profile_like(&mut e, op, op.side),
-        OpKind::Engrave => engrave(&mut e, op),
-        OpKind::Pocket => pocket(&mut e, op),
-        OpKind::Drill => drill(&mut e, op),
-        OpKind::VCarve | OpKind::Prism => vcarve(&mut e, op, job),
-        OpKind::Texture => texture(&mut e, op, job),
-        OpKind::Moulding => moulding(&mut e, op),
-        OpKind::Flute => flute(&mut e, op),
-        OpKind::Chamfer => chamfer(&mut e, op),
-        OpKind::Thread => thread(&mut e, op)?,
-        OpKind::Photo => photo(&mut e, op, model)?,
-        OpKind::Rough3D | OpKind::Finish3D => {
-            // Checked above: a toolpath that works from the model has one.
-            if let Some(model) = model {
-                machine_model(&mut e, op, model, top, job)
-            }
-        }
-    }
-    e.retract();
-    e.rapid(home);
-    if !e.moves.iter().any(|m| !m.rapid) {
-        return Err(tf!("No path fits: the {} is too wide for these shapes.", op.tool.label().to_lowercase()));
-    }
-    Ok(e.moves)
-}
-
-/// The moves that cut and travel, without the trip out from the home position and back to it.
-pub fn working_moves(moves: &[Move]) -> &[Move] {
-    let Some(home) = moves.first().filter(|m| m.rapid) else { return moves };
-    let mut end = moves.len();
-    if end > 1 && moves[end - 1].rapid && moves[end - 1].p == home.p {
-        end -= 1;
-    }
-    &moves[1..end]
-}
-
-/// The same, for a path whose exact arcs are known.
-pub fn working_steps(steps: &[Step]) -> &[Step] {
-    let home = match steps.first() {
-        Some(Step::Straight(m)) if m.rapid => m.p,
-        _ => return steps,
-    };
-    let mut end = steps.len();
-    if end > 1 && matches!(steps[end - 1], Step::Straight(m) if m.rapid && m.p == home) {
-        end -= 1;
-    }
-    &steps[1..end]
-}
-
-/// A toolpath as a machine file runs it: from the home position only if it's the first in the file,
-/// and back to it only if it's the last. Between them the tool goes straight on to the next cut.
-pub fn route_in_file(moves: &[Move], steps: Option<&[Step]>, home: [f64; 3], first: bool, last: bool) -> (Vec<Move>, Option<Vec<Step>>) {
-    let stop = Move { p: home, rapid: true, join: false };
-    let mut route = Vec::with_capacity(moves.len() + 2);
-    if first {
-        route.push(stop);
-    }
-    route.extend_from_slice(working_moves(moves));
-    if last {
-        route.push(stop);
-    }
-    let exact = steps.map(|steps| {
-        let mut exact = Vec::with_capacity(steps.len() + 2);
-        if first {
-            exact.push(Step::Straight(stop));
-        }
-        exact.extend_from_slice(working_steps(steps));
-        if last {
-            exact.push(Step::Straight(stop));
-        }
-        exact
-    });
-    (route, exact)
-}
-
-/// The menu commands that switch plunge and retract drawing on and off.
-pub const DRAW_PLUNGES_COMMAND: u32 = 32907;
-pub const DRAW_RETRACTS_COMMAND: u32 = 32908;
-/// Draw join moves, in purple (colour `0x800080`).
-pub const DRAW_JOINS_COMMAND: u32 = 33776;
-
-/// The sums a toolpath's depths were typed as; empty for a plain number.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Formulas {
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub start_depth: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub cut_depth: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub allowance: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub flat_depth: String,
-    /// A texture's Max. Cut Length, Max. Cut Depth and Stepover (`_tpdLengthFormula`, `_tpdDepthFormula`,
-    /// `_tpdStepoverFormula`, read from version 4 on). Each of those is kept as a
-    /// value with its smallest and largest share (`_Value`, `_MinRatio`, `_MaxRatio`), and the form
-    /// shows the value as the maximum, so the sums set Burin's maximums.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub texture_length: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub texture_depth: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub stepover: String,
-}
-
-impl Formulas {
-    fn texts(&self) -> [&String; 7] {
-        [&self.start_depth, &self.cut_depth, &self.allowance, &self.flat_depth, &self.texture_length, &self.texture_depth, &self.stepover]
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.texts().iter().all(|t| t.is_empty())
-    }
-
-    /// Works each one out again, setting the value it stands for. True if any value changed; the first
-    /// sum that can't be worked out is returned instead, and nothing is changed.
-    pub fn apply(&self, op: &mut Op, context: &crate::formula::Context) -> Result<bool, crate::formula::FormulaError> {
-        let old = [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover];
-        let mut values = old;
-        for (text, value) in self.texts().into_iter().zip(values.iter_mut()) {
-            if !text.is_empty() {
-                *value = crate::formula::evaluate(text, context)?;
-            }
-        }
-        [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover] = values;
-        Ok(values != old)
-    }
-
-    /// Whether any of them uses this variable.
-    pub fn uses(&self, name: &str) -> bool {
-        self.texts().iter().any(|t| crate::formula::uses(t, name))
-    }
-}
-
 impl Op {
     /// Puts its settings in the other unit: `k` is what lengths are multiplied by, `metric`
     /// whether the new unit is the millimetre. Every field is named here, so that a new one
@@ -1341,22 +762,6 @@ impl Op {
     /// Whether its sizes, depths and speeds are numbers something could be cut with. A damaged
     /// file can hold any.
     fn sane_settings(&self) -> bool {
-        fn sane(v: &serde_json::Value) -> bool {
-            match v {
-                serde_json::Value::Number(n) => !n.is_f64() || n.as_f64().is_some_and(|x| x.abs() <= 1e9),
-                serde_json::Value::Array(list) => list.iter().all(sane),
-                serde_json::Value::Object(fields) => fields.values().all(sane),
-                _ => true,
-            }
-        }
-        /// The least stepover the interface gives a tool, as a share of its diameter (less a
-        /// little for rounding): a tool with less was not made here.
-        const SMALLEST_TOOL_STEPOVER: f64 = 0.005 - 1e-9;
-        /// A stepover, pass depth or pitch typed for one toolpath can be finer, but under this
-        /// share of the tool's diameter it is no step: counting by it would never end.
-        const SMALLEST_STEP_SHARE: f64 = 0.001;
-        /// More depth passes, or turns of a thread, than anything is cut in.
-        const MOST_PASSES: f64 = 10_000.0;
         let settings = Op { paths: Vec::new(), ..self.clone() };
         let Ok(written) = serde_json::to_value(settings) else { return false };
         // A number that isn't one (a division by zero's result) is written as nothing, and nothing
@@ -1426,6 +831,490 @@ impl Op {
     pub fn last_clearance(&self) -> Option<Tool> {
         self.clearing_chain().pop()
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Move {
+    pub p: [f64; 3],
+    pub rapid: bool,
+    /// A join: cutting speed from one cut to the next without lifting, marked
+    /// as such (every one in the saved jobs goes across at
+    /// one depth between two cuts).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub join: bool,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Machine {
+    pub safe_z: f64,
+    pub home: [f64; 3],
+    /// Fast moves come down to this height above the material before cutting.
+    #[serde(default = "default_plunge_gap")]
+    pub plunge_gap: f64,
+    /// Space left above the model's highest point.
+    #[serde(default)]
+    pub gap_above: f64,
+    /// When set, the model sits this far above the bottom of the material instead.
+    #[serde(default)]
+    pub gap_below: Option<f64>,
+}
+
+impl Machine {
+    /// Everything wrong with the heights fast moves travel at; empty when they are safe. No
+    /// toolpath is made while there is any: its fast moves would go through the material. The
+    /// one rule, for the core and for the checks shown before saving.
+    pub fn height_faults(&self) -> Vec<HeightFault> {
+        let numbers =
+            [self.safe_z, self.home[0], self.home[1], self.home[2], self.plunge_gap, self.gap_above, self.gap_below.unwrap_or(0.0)];
+        if !numbers.iter().all(|v| v.is_finite()) {
+            return vec![HeightFault::Impossible];
+        }
+        let mut faults = Vec::new();
+        if self.safe_z <= 0.0 {
+            faults.push(HeightFault::ClearanceInMaterial);
+        }
+        if self.home[2] < self.safe_z {
+            faults.push(HeightFault::HomeBelowClearance);
+        }
+        faults
+    }
+
+    /// Where the model's height 0 sits, as a distance below the material's top.
+    pub fn model_top(&self, thickness: f64, highest: f64) -> f64 {
+        match self.gap_below {
+            Some(gap) => thickness - gap,
+            None => highest + self.gap_above,
+        }
+    }
+}
+
+/// What is wrong with the heights the fast moves travel at. Heights count from the top of the
+/// material, wherever the machine file's Z zero is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeightFault {
+    /// A number that is no height at all: not a number, or without end.
+    Impossible,
+    /// The clearance height is not above the top of the material.
+    ClearanceInMaterial,
+    /// The home position is below the clearance height.
+    HomeBelowClearance,
+}
+
+impl HeightFault {
+    /// What to tell the person.
+    pub fn text(self) -> &'static str {
+        crate::i18n::tr(match self {
+            HeightFault::Impossible => "The clearance height or the home position has an impossible number: the file may be damaged.",
+            HeightFault::ClearanceInMaterial => "The clearance height is at or below the top of the material.",
+            HeightFault::HomeBelowClearance => {
+                "The home position is lower than the clearance height: going there could drag across the material."
+            }
+        })
+    }
+}
+
+struct Emit<'a> {
+    moves: Vec<Move>,
+    m: Machine,
+    /// Added to the cutting height when the path follows the 3D model.
+    project: Option<&'a Grid>,
+    top: f64,
+    /// Closer than this counts as the same spot.
+    same_spot: f64,
+}
+
+impl Emit<'_> {
+    fn z_at(&self, x: f64, y: f64, z: f64) -> f64 {
+        match self.project {
+            Some(g) => z + g.sample(x, y) as f64 - self.top,
+            None => z,
+        }
+    }
+    fn last(&self) -> [f64; 3] {
+        self.moves.last().map_or(self.m.home, |m| m.p)
+    }
+    fn rapid(&mut self, p: [f64; 3]) {
+        self.moves.push(Move { p, rapid: true, join: false });
+    }
+    fn feed(&mut self, x: f64, y: f64, z: f64) {
+        let z = self.z_at(x, y, z);
+        self.moves.push(Move { p: [x, y, z], rapid: false, join: false });
+    }
+    /// From one cut to the next at cutting speed without lifting: a join.
+    fn join(&mut self, x: f64, y: f64, z: f64) {
+        self.feed(x, y, z);
+        if let Some(m) = self.moves.last_mut() {
+            m.join = true;
+        }
+    }
+    fn retract(&mut self) {
+        let l = self.last();
+        if l[2] < self.m.safe_z {
+            self.rapid([l[0], l[1], self.m.safe_z]);
+        }
+    }
+    /// Lifts, travels, and comes down to the start of a cut.
+    fn go_to(&mut self, x: f64, y: f64, z: f64) {
+        // Already in the material right there: straight on down, with no need to lift.
+        let l = self.last();
+        if l[2] < self.m.safe_z && (l[0] - x).hypot(l[1] - y) < self.same_spot {
+            if (l[2] - z).abs() > self.same_spot {
+                self.feed(x, y, z);
+            }
+            return;
+        }
+        self.retract();
+        let safe = self.m.safe_z;
+        self.rapid([x, y, safe]);
+        let near = self.z_at(x, y, 0.0) + self.m.plunge_gap;
+        if near < safe && near > self.z_at(x, y, z) {
+            self.rapid([x, y, near]);
+        }
+        self.feed(x, y, z);
+    }
+}
+
+pub struct JobSize {
+    pub width: f64,
+    pub height: f64,
+    pub thickness: f64,
+}
+
+/// The sums a toolpath's depths were typed as; empty for a plain number.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Formulas {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub start_depth: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub cut_depth: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub allowance: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub flat_depth: String,
+    /// A texture's Max. Cut Length, Max. Cut Depth and Stepover (`_tpdLengthFormula`, `_tpdDepthFormula`,
+    /// `_tpdStepoverFormula`, read from version 4 on). Each of those is kept as a
+    /// value with its smallest and largest share (`_Value`, `_MinRatio`, `_MaxRatio`), and the form
+    /// shows the value as the maximum, so the sums set Burin's maximums.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub texture_length: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub texture_depth: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub stepover: String,
+}
+
+impl Formulas {
+    fn texts(&self) -> [&String; 7] {
+        [&self.start_depth, &self.cut_depth, &self.allowance, &self.flat_depth, &self.texture_length, &self.texture_depth, &self.stepover]
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.texts().iter().all(|t| t.is_empty())
+    }
+
+    /// Works each one out again, setting the value it stands for. True if any value changed; the first
+    /// sum that can't be worked out is returned instead, and nothing is changed.
+    pub fn apply(&self, op: &mut Op, context: &crate::formula::Context) -> Result<bool, crate::formula::FormulaError> {
+        let old = [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover];
+        let mut values = old;
+        for (text, value) in self.texts().into_iter().zip(values.iter_mut()) {
+            if !text.is_empty() {
+                *value = crate::formula::evaluate(text, context)?;
+            }
+        }
+        [op.start_depth, op.cut_depth, op.allowance, op.flat_depth, op.tex_length[1], op.tex_cut[1], op.stepover] = values;
+        Ok(values != old)
+    }
+
+    /// Whether any of them uses this variable.
+    pub fn uses(&self, name: &str) -> bool {
+        self.texts().iter().any(|t| crate::formula::uses(t, name))
+    }
+}
+
+pub fn trim(v: f64) -> String {
+    let s = format!("{v:.4}");
+    let s = s.trim_end_matches('0');
+    if s.ends_with('.') {
+        format!("{s}0")
+    } else {
+        s.to_string()
+    }
+}
+
+pub fn default_tools() -> Vec<Tool> {
+    let t = |kind, dia: f64, angle, pass_depth, stepover, feed, plunge, metric: bool, number| {
+        let mut tool = Tool {
+            per_second: false,
+            name: String::new(),
+            kind,
+            dia,
+            angle,
+            pass_depth,
+            stepover,
+            feed,
+            plunge,
+            rpm: 18000.0,
+            metric,
+            notes: String::new(),
+            number,
+            flute_length: 0.0,
+            for_materials: Vec::new(),
+            name_format: String::new(),
+            name_values: String::new(),
+            group: String::new(),
+            clear_step: 0.0,
+        };
+        tool.name = tool.label();
+        tool
+    };
+    vec![
+        t(EndMill, 0.125, 0.0, 0.0625, 0.4, 60.0, 20.0, false, 1),
+        t(EndMill, 0.25, 0.0, 0.125, 0.4, 100.0, 30.0, false, 2),
+        t(EndMill, 0.5, 0.0, 0.25, 0.4, 120.0, 30.0, false, 3),
+        t(BallNose, 0.0625, 0.0, 0.0625, 0.1, 60.0, 20.0, false, 4),
+        t(BallNose, 0.125, 0.0, 0.125, 0.1, 100.0, 30.0, false, 5),
+        t(BallNose, 0.25, 0.0, 0.25, 0.15, 120.0, 30.0, false, 6),
+        t(VBit, 0.5, 60.0, 0.125, 0.1, 80.0, 30.0, false, 7),
+        t(VBit, 1.25, 90.0, 0.25, 0.04, 80.0, 30.0, false, 8),
+        t(Engraving, 0.02, 90.0, 0.05, 0.5, 60.0, 20.0, false, 9),
+        t(Drill, 0.25, 0.0, 0.25, 1.0, 30.0, 15.0, false, 10),
+        t(EndMill, 2.0, 0.0, 2.0, 0.4, 1500.0, 500.0, true, 11),
+        t(EndMill, 3.0, 0.0, 3.0, 0.4, 2000.0, 600.0, true, 12),
+        t(EndMill, 6.0, 0.0, 6.0, 0.4, 2500.0, 800.0, true, 13),
+        t(EndMill, 12.0, 0.0, 6.0, 0.4, 3000.0, 800.0, true, 14),
+        t(BallNose, 3.0, 0.0, 3.0, 0.1, 2000.0, 600.0, true, 15),
+        t(BallNose, 6.0, 0.0, 6.0, 0.15, 2500.0, 800.0, true, 16),
+        t(VBit, 12.0, 60.0, 3.0, 0.1, 2000.0, 600.0, true, 17),
+        t(VBit, 25.0, 90.0, 6.0, 0.04, 2000.0, 600.0, true, 18),
+        t(Drill, 6.0, 0.0, 6.0, 1.0, 800.0, 400.0, true, 19),
+    ]
+}
+
+/// How many depth passes a cut takes.
+pub fn pass_count(start: f64, cut: f64, pass_depth: f64) -> usize {
+    passes_for(cut - start, pass_depth, false).len()
+}
+
+/// The depth of each pass, shallowest first, for a total depth and the tool's pass depth.
+pub fn passes_for(total: f64, step: f64, keep_exact: bool) -> Vec<f64> {
+    if step < SMALLEST_PASS || step * ONE_PASS_MARGIN >= total {
+        return vec![total];
+    }
+    let mut count = (total / step) as usize;
+    let left = total - count as f64 * step;
+    if keep_exact && left > step * EXACT_LEFT_OVER {
+        let mut out = Vec::with_capacity(count + 1);
+        let mut at = step;
+        while total > at {
+            out.push(at);
+            at += step;
+        }
+        out.push(total);
+        return out;
+    }
+    if left > step * EVEN_LEFT_OVER {
+        count += 1;
+    }
+    let count = count.max(1);
+    let each = total / count as f64;
+    (1..=count).map(|i| i as f64 * each).collect()
+}
+
+/// As `passes_for`, with a set thickness left for the last pass. What comes before it is shared evenly.
+pub fn passes_with_last(total: f64, step: f64, last: f64) -> Vec<f64> {
+    if last <= 0.0 {
+        return passes_for(total, step, false);
+    }
+    let rest = total - last;
+    // A last pass as thick as the whole cut leaves nothing before it: one pass. A list
+    // starting with a pass at no depth at all would be wrong: the saved jobs never cut there, and
+    // a pass at the start depth removes nothing.
+    if rest < SAME_PASS {
+        return vec![total];
+    }
+    let mut out = passes_for(rest, step, false);
+    if out.last().is_none_or(|d| (d - total).abs() >= SAME_PASS) {
+        out.push(total);
+    }
+    out
+}
+
+/// The depth of each pass, shallowest first, as positive numbers.
+pub fn pass_list(op: &Op) -> Vec<f64> {
+    // Hand-set passes only hold for the depth they were set for.
+    if op.passes.last().is_some_and(|d| (d - op.cut_depth).abs() < PASS_CHECK) {
+        return op.passes.clone();
+    }
+    let total = op.cut_depth - op.start_depth;
+    let passes = if op.last_thickness > 0.0 {
+        passes_with_last(total, op.tool.pass_depth, op.last_thickness)
+    } else {
+        passes_for(total, op.tool.pass_depth, op.keep_exact)
+    };
+    passes.into_iter().map(|d| op.start_depth + d).collect()
+}
+
+/// How far below the material's top these moves really go.
+pub fn deepest_move(moves: &[Move]) -> f64 {
+    moves.iter().filter(|m| !m.rapid).map(|m| -m.p[2]).fold(0.0, f64::max)
+}
+
+/// How far below the material's top this toolpath goes; 0 when that depends on a 3D model. A
+/// V-carve: as deep as its shapes are wide, held by the flat depth; `deepest_cut_in` also holds
+/// it to the material, as the toolpath is.
+pub fn deepest_cut(op: &Op) -> f64 {
+    deepest_cut_in(op, f64::INFINITY)
+}
+
+/// The same, in material this thick.
+pub fn deepest_cut_in(op: &Op, thickness: f64) -> f64 {
+    match op.kind {
+        OpKind::Rough3D | OpKind::Finish3D | OpKind::Moulding => 0.0,
+        OpKind::VCarve => carve_depth(op, thickness),
+        OpKind::Chamfer => op.start_depth + chamfer_depth(op),
+        OpKind::Texture => op.start_depth + op.tex_cut[1],
+        _ => op.cut_depth.max(op.passes.iter().copied().fold(0.0, f64::max)),
+    }
+}
+
+/// Builds the moves of a cutting path; returns an explanation when it can't be made.
+pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
+    if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
+        return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
+    }
+    if let Some(fault) = machine.height_faults().first() {
+        return Err(fault.text().into());
+    }
+    if op.tool.dia <= 0.0 {
+        return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());
+    }
+    if op.tool.feed <= 0.0 || op.tool.plunge <= 0.0 {
+        return Err(crate::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
+    }
+    if op.tool.rpm < 0.0 {
+        return Err(crate::i18n::tr("The tool's spindle speed can't be below zero.").into());
+    }
+    if op.kind == OpKind::Pocket && (step_of(op) <= 0.0 || step_of(op) > op.tool.dia) {
+        return Err(crate::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
+    }
+    if op.kind == OpKind::Profile && op.tabs && op.tab_length <= 0.0 {
+        return Err(crate::i18n::tr("The tabs need a length of more than zero.").into());
+    }
+    if op.kind.uses_model() {
+        if model.is_none() {
+            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
+        }
+    } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
+        return Err(crate::i18n::tr("Select the shapes to cut in the 2D view first.").into());
+    }
+    let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
+    if needs_closed && !op.paths.iter().any(|p| p.closed) {
+        return Err(crate::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
+    }
+    if op.kind == OpKind::Moulding && op.paths.len() < 2 {
+        return Err(crate::i18n::tr("Select the drive rail first, then the profile shape last.").into());
+    }
+    if op.tool.dia <= 0.0 {
+        return Err(crate::i18n::tr("The tool needs a diameter above zero.").into());
+    }
+    if op.kind == OpKind::Chamfer {
+        if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
+            return Err(crate::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
+        }
+        if op.chamfer_width <= 0.0 {
+            return Err(crate::i18n::tr("The chamfer needs a width above zero.").into());
+        }
+        if op.chamfer_width > op.tool.dia / 2.0 {
+            return Err(tf!("This V-bit can cut a chamfer {} wide at most.", trim(op.tool.dia / 2.0)));
+        }
+    }
+    if op.kind == OpKind::Flute && op.cut_depth <= op.start_depth {
+        return Err(crate::i18n::tr("The flute depth must be deeper than the start depth.").into());
+    }
+    if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
+        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+    }
+    let top = model.map_or(0.0, |g| machine.model_top(job.thickness, g.max() as f64));
+    let project = if op.project && !op.kind.uses_model() { model } else { None };
+    let same_spot = if op.tool.metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
+    let mut e = Emit { moves: Vec::new(), m: machine, project, top, same_spot };
+    let home = machine.home;
+    e.rapid(home);
+    match op.kind {
+        OpKind::Profile => profile_like(&mut e, op, op.side),
+        OpKind::Engrave => engrave(&mut e, op),
+        OpKind::Pocket => pocket(&mut e, op),
+        OpKind::Drill => drill(&mut e, op),
+        OpKind::VCarve | OpKind::Prism => vcarve(&mut e, op, job),
+        OpKind::Texture => texture(&mut e, op, job),
+        OpKind::Moulding => moulding(&mut e, op),
+        OpKind::Flute => flute(&mut e, op),
+        OpKind::Chamfer => chamfer(&mut e, op),
+        OpKind::Thread => thread(&mut e, op)?,
+        OpKind::Photo => photo(&mut e, op, model)?,
+        OpKind::Rough3D | OpKind::Finish3D => {
+            // Checked above: a toolpath that works from the model has one.
+            if let Some(model) = model {
+                machine_model(&mut e, op, model, top, job)
+            }
+        }
+    }
+    e.retract();
+    e.rapid(home);
+    if !e.moves.iter().any(|m| !m.rapid) {
+        return Err(tf!("No path fits: the {} is too wide for these shapes.", op.tool.label().to_lowercase()));
+    }
+    Ok(e.moves)
+}
+
+/// The moves that cut and travel, without the trip out from the home position and back to it.
+pub fn working_moves(moves: &[Move]) -> &[Move] {
+    let Some(home) = moves.first().filter(|m| m.rapid) else { return moves };
+    let mut end = moves.len();
+    if end > 1 && moves[end - 1].rapid && moves[end - 1].p == home.p {
+        end -= 1;
+    }
+    &moves[1..end]
+}
+
+/// The same, for a path whose exact arcs are known.
+pub fn working_steps(steps: &[Step]) -> &[Step] {
+    let home = match steps.first() {
+        Some(Step::Straight(m)) if m.rapid => m.p,
+        _ => return steps,
+    };
+    let mut end = steps.len();
+    if end > 1 && matches!(steps[end - 1], Step::Straight(m) if m.rapid && m.p == home) {
+        end -= 1;
+    }
+    &steps[1..end]
+}
+
+/// A toolpath as a machine file runs it: from the home position only if it's the first in the file,
+/// and back to it only if it's the last. Between them the tool goes straight on to the next cut.
+pub fn route_in_file(moves: &[Move], steps: Option<&[Step]>, home: [f64; 3], first: bool, last: bool) -> (Vec<Move>, Option<Vec<Step>>) {
+    let stop = Move { p: home, rapid: true, join: false };
+    let mut route = Vec::with_capacity(moves.len() + 2);
+    if first {
+        route.push(stop);
+    }
+    route.extend_from_slice(working_moves(moves));
+    if last {
+        route.push(stop);
+    }
+    let exact = steps.map(|steps| {
+        let mut exact = Vec::with_capacity(steps.len() + 2);
+        if first {
+            exact.push(Step::Straight(stop));
+        }
+        exact.extend_from_slice(working_steps(steps));
+        if last {
+            exact.push(Step::Straight(stop));
+        }
+        exact
+    });
+    (route, exact)
 }
 
 pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<Path>) -> Op {
@@ -1530,29 +1419,143 @@ pub fn blank_op(kind: OpKind, name: String, tool: Tool, depth: f64, paths: Vec<P
     }
 }
 
-// Each kind of cut in a file of its own; what they share stays here.
-mod cuts;
-mod leads;
-mod model;
-mod ops;
-mod order;
-mod output;
-mod pocket;
-mod profile;
-mod rings;
-mod route;
-mod vcarve;
-pub use cuts::*;
-use leads::*;
-use model::*;
-pub use ops::*;
-use order::*;
-pub use output::*;
-pub use pocket::*;
-use profile::*;
-use rings::*;
-pub use route::*;
-pub use vcarve::*;
+fn is_zero_f64(v: &f64) -> bool {
+    *v == 0.0
+}
+
+fn default_flute_ramp() -> f64 {
+    25.0
+}
+
+fn default_chamfer_width() -> f64 {
+    0.1
+}
+
+fn default_ramp_angle() -> f64 {
+    20.0
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn one() -> usize {
+    1
+}
+
+fn default_lead_sweep() -> f64 {
+    90.0
+}
+
+fn default_lead_angle() -> f64 {
+    90.0
+}
+
+fn default_plunge_gap() -> f64 {
+    0.2
+}
+
+fn depths(op: &Op) -> Vec<f64> {
+    pass_list(op).into_iter().map(|d| -d).collect()
+}
+
+fn segments_meet(a: P, b: P, c: P, d: P) -> bool {
+    let side = |p: P, q: P, r: P| (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    (side(a, b, c) > 0.0) != (side(a, b, d) > 0.0) && (side(c, d, a) > 0.0) != (side(c, d, b) > 0.0)
+}
+
+fn curves_within(a: &Path, b: &Path, limit: f64) -> bool {
+    let spans = |p: &Path| -> Vec<(P, P)> { (0..p.pts.len()).map(|i| (p.pts[i], p.pts[(i + 1) % p.pts.len()])).collect() };
+    let (sa, sb) = (spans(a), spans(b));
+    a.pts.iter().any(|q| distance_to_path(*q, b) < limit)
+        || b.pts.iter().any(|q| distance_to_path(*q, a) < limit)
+        || sa.iter().any(|s| sb.iter().any(|r| segments_meet(s.0, s.1, r.0, r.1)))
+}
+
+/// Sorts closed shapes into sets that can be worked out on their own, each on a grid fitting just
+/// that set, so a small hole on a big sheet isn't lost between the grid's points. Shapes go together
+/// when their lines come within `reach`; with `nested`, also when one lies inside the other.
+fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
+    let closed: Vec<usize> = (0..paths.len()).filter(|i| paths[*i].closed && paths[*i].pts.len() >= 3).collect();
+    let boxes: Vec<Option<(P, P)>> = closed.iter().map(|i| bbox([&paths[*i]])).collect();
+    let mut set: Vec<usize> = (0..closed.len()).collect();
+    fn root(set: &mut [usize], mut k: usize) -> usize {
+        while set[k] != k {
+            set[k] = set[set[k]];
+            k = set[k];
+        }
+        k
+    }
+    for i in 0..closed.len() {
+        for j in i + 1..closed.len() {
+            let (Some(a), Some(b)) = (boxes[i], boxes[j]) else { continue };
+            let apart = a.0[0] > b.1[0] + reach || b.0[0] > a.1[0] + reach || a.0[1] > b.1[1] + reach || b.0[1] > a.1[1] + reach;
+            if apart {
+                continue;
+            }
+            let (ri, rj) = (root(&mut set, i), root(&mut set, j));
+            if ri == rj {
+                continue;
+            }
+            let (a_path, b_path) = (&paths[closed[i]], &paths[closed[j]]);
+            let inside = nested
+                && (inside_even_odd(std::slice::from_ref(a_path), b_path.pts[0])
+                    || inside_even_odd(std::slice::from_ref(b_path), a_path.pts[0]));
+            if inside || curves_within(a_path, b_path, reach) {
+                set[ri] = rj;
+            }
+        }
+    }
+    let mut groups: Vec<(usize, Vec<usize>)> = Vec::new();
+    for (k, &c) in closed.iter().enumerate() {
+        let r = root(&mut set, k);
+        match groups.iter_mut().find(|g| g.0 == r) {
+            Some(g) => g.1.push(c),
+            None => groups.push((r, vec![c])),
+        }
+    }
+    groups.into_iter().map(|g| g.1).collect()
+}
+
+/// The height a peck drill stops at each time, shallowest first.
+fn peck_depths(start: f64, cut: f64, step: f64) -> Vec<f64> {
+    let depth = cut - start;
+    let mut times = ((depth / step + 0.5) as usize).max(1);
+    if depth - times as f64 * step > step * PECK_LEFT_OVER {
+        times += 1;
+    }
+    (1..=times).map(|i| -(start + depth * i as f64 / times as f64)).collect()
+}
+
+fn distance_to_path(q: P, path: &Path) -> f64 {
+    let n = path.pts.len();
+    let spans = if path.closed { n } else { n.saturating_sub(1) };
+    let mut best = path.pts.first().map_or(f64::MAX, |p| (p[0] - q[0]).hypot(p[1] - q[1]));
+    for i in 0..spans {
+        let (a, b) = (path.pts[i], path.pts[(i + 1) % n]);
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
+        best = best.min((a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]));
+    }
+    best
+}
+
+fn toolpath_tolerance(op: &Op) -> f64 {
+    if op.tool.metric {
+        DEFAULT_TOLERANCE_INCH * 25.4
+    } else {
+        DEFAULT_TOLERANCE_INCH
+    }
+}
 
 #[cfg(test)]
 mod tests;
+
+fn sane(v: &serde_json::Value) -> bool {
+    match v {
+        serde_json::Value::Number(n) => !n.is_f64() || n.as_f64().is_some_and(|x| x.abs() <= 1e9),
+        serde_json::Value::Array(list) => list.iter().all(sane),
+        serde_json::Value::Object(fields) => fields.values().all(sane),
+        _ => true,
+    }
+}

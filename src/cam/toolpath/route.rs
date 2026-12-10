@@ -179,25 +179,6 @@ pub(super) fn tabs_wanted(op: &Op) -> bool {
     op.tab_count > 0 || !op.tab_spots.is_empty()
 }
 
-/// How far along a closed loop the place nearest `spot` is, and how far that place is from it.
-fn nearest_station(pts: &[P], spot: P) -> Option<(f64, f64)> {
-    let n = pts.len();
-    let mut acc = 0.0;
-    let mut best: Option<(f64, f64)> = None;
-    for k in 0..n {
-        let (a, b) = (pts[k], pts[(k + 1) % n]);
-        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-        let len2 = dx * dx + dy * dy;
-        let t = if len2 > 0.0 { (((spot[0] - a[0]) * dx + (spot[1] - a[1]) * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
-        let d = (a[0] + dx * t - spot[0]).hypot(a[1] + dy * t - spot[1]);
-        if best.is_none_or(|(_, bd)| d < bd) {
-            best = Some((acc + t * len2.sqrt(), d));
-        }
-        acc += len2.sqrt();
-    }
-    best
-}
-
 /// A closed loop started `s` along it from its first point (the point put in there).
 pub(super) fn restart_at(pts: &[P], s: f64) -> Vec<P> {
     let n = pts.len();
@@ -256,26 +237,6 @@ pub(super) fn start_near(pts: &mut Vec<P>, at: P) {
     }
 }
 
-/// The circle a closed loop runs round, if it is one: a dozen points or more, all on it within a
-/// thousandth of its radius.
-fn round_loop(pts: &[P]) -> Option<(P, f64)> {
-    let n = pts.len();
-    if n < 12 {
-        return None;
-    }
-    let (a, b, c) = (pts[0], pts[n / 3], pts[2 * n / 3]);
-    let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
-    let d = 2.0 * (bx * cy - by * cx);
-    if d.abs() < crate::geom::NIL {
-        return None;
-    }
-    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
-    let centre = [a[0] + (cy * b2 - by * c2) / d, a[1] + (bx * c2 - cx * b2) / d];
-    let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
-    let tol = (r * 1e-3).max(crate::geom::NEAR);
-    pts.iter().all(|p| ((p[0] - centre[0]).hypot(p[1] - centre[1]) - r).abs() <= tol).then_some((centre, r))
-}
-
 /// Starts a closed loop at its point nearest to `target`, adding one there if need be.
 pub(super) fn start_loop_near_point(pts: &mut Vec<P>, target: P) {
     let n = pts.len();
@@ -319,72 +280,6 @@ pub(super) fn start_from_shapes(items: &mut [(Vec<P>, bool)], paths: &[Path], re
         if let Some((start, before, after)) = near.min_by(|a, b| distance_to_path(a.0, &line).total_cmp(&distance_to_path(b.0, &line))) {
             start_loop_near_point(pts, *start);
             start_at_corner_arc(pts, *start, *before, *after);
-        }
-    }
-}
-
-/// Where a shape starts at a corner, its offset loop goes round that corner on an arc, and
-/// every point of the arc is as near the start. The loop starts where the arc
-/// begins, in the direction of travel, as the saved jobs show on a keyhole whose start is the
-/// corner where the round part meets the neck.
-fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
-    let unit = |a: P, b: P| {
-        let l = (b[0] - a[0]).hypot(b[1] - a[1]);
-        (l > crate::geom::SAME).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
-    };
-    let (Some(din), Some(dout)) = (unit(before, start), unit(start, after)) else { return };
-    let turn = (din[0] * dout[1] - din[1] * dout[0]).atan2(din[0] * dout[0] + din[1] * dout[1]);
-    if turn.abs() < 5f64.to_radians() || pts.len() < 3 {
-        return;
-    }
-    let d = (pts[0][0] - start[0]).hypot(pts[0][1] - start[1]);
-    if d < crate::geom::NEAR {
-        return;
-    }
-    let line = Path::closed(pts.clone());
-    // The ends of the arc: square off each side of the corner, on the side the loop is.
-    let end_of = |dir: P| {
-        let a = [start[0] - dir[1] * d, start[1] + dir[0] * d];
-        let b = [start[0] + dir[1] * d, start[1] - dir[0] * d];
-        if distance_to_path(a, &line) <= distance_to_path(b, &line) {
-            a
-        } else {
-            b
-        }
-    };
-    let (e1, e2) = (end_of(din), end_of(dout));
-    let arc = d * turn.abs();
-    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < crate::geom::NEAR
-        || distance_to_path(e1, &line) > d * 0.05 + 1e-3
-        || distance_to_path(e2, &line) > d * 0.05 + 1e-3
-    {
-        return;
-    }
-    // Along the loop from its start to the point nearest `q`.
-    let along_to = |pts: &[P], q: P| {
-        let n = pts.len();
-        let (mut run, mut best) = (0.0, (f64::MAX, 0.0));
-        for i in 0..n {
-            let (a, b) = (pts[i], pts[(i + 1) % n]);
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let len = dx.hypot(dy);
-            let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (len * len).max(1e-18)).clamp(0.0, 1.0);
-            let off = (a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]);
-            if off < best.0 {
-                best = (off, run + len * t);
-            }
-            run += len;
-        }
-        best.1
-    };
-    // Both ends are as near the start: on two copies of one shape (the 80 cm plates' accessory
-    // holes, 200 mm apart) a saved job starts one at each end, so the choice can't be told.
-    for (first, second) in [(e1, e2), (e2, e1)] {
-        let mut trial = pts.clone();
-        start_loop_near_point(&mut trial, first);
-        if along_to(&trial, second) <= arc * 1.5 + d * 0.05 {
-            *pts = trial;
-            return;
         }
     }
 }
@@ -523,6 +418,111 @@ pub(super) fn walk_from(
             if (after - before).abs() > crate::geom::NIL {
                 e.feed(p[0], p[1], after);
             }
+        }
+    }
+}
+
+/// How far along a closed loop the place nearest `spot` is, and how far that place is from it.
+fn nearest_station(pts: &[P], spot: P) -> Option<(f64, f64)> {
+    let n = pts.len();
+    let mut acc = 0.0;
+    let mut best: Option<(f64, f64)> = None;
+    for k in 0..n {
+        let (a, b) = (pts[k], pts[(k + 1) % n]);
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let len2 = dx * dx + dy * dy;
+        let t = if len2 > 0.0 { (((spot[0] - a[0]) * dx + (spot[1] - a[1]) * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
+        let d = (a[0] + dx * t - spot[0]).hypot(a[1] + dy * t - spot[1]);
+        if best.is_none_or(|(_, bd)| d < bd) {
+            best = Some((acc + t * len2.sqrt(), d));
+        }
+        acc += len2.sqrt();
+    }
+    best
+}
+
+/// The circle a closed loop runs round, if it is one: a dozen points or more, all on it within a
+/// thousandth of its radius.
+fn round_loop(pts: &[P]) -> Option<(P, f64)> {
+    let n = pts.len();
+    if n < 12 {
+        return None;
+    }
+    let (a, b, c) = (pts[0], pts[n / 3], pts[2 * n / 3]);
+    let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
+    let d = 2.0 * (bx * cy - by * cx);
+    if d.abs() < crate::geom::NIL {
+        return None;
+    }
+    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
+    let centre = [a[0] + (cy * b2 - by * c2) / d, a[1] + (bx * c2 - cx * b2) / d];
+    let r = (a[0] - centre[0]).hypot(a[1] - centre[1]);
+    let tol = (r * 1e-3).max(crate::geom::NEAR);
+    pts.iter().all(|p| ((p[0] - centre[0]).hypot(p[1] - centre[1]) - r).abs() <= tol).then_some((centre, r))
+}
+
+/// Where a shape starts at a corner, its offset loop goes round that corner on an arc, and
+/// every point of the arc is as near the start. The loop starts where the arc
+/// begins, in the direction of travel, as the saved jobs show on a keyhole whose start is the
+/// corner where the round part meets the neck.
+fn start_at_corner_arc(pts: &mut Vec<P>, start: P, before: P, after: P) {
+    let unit = |a: P, b: P| {
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]);
+        (l > crate::geom::SAME).then(|| [(b[0] - a[0]) / l, (b[1] - a[1]) / l])
+    };
+    let (Some(din), Some(dout)) = (unit(before, start), unit(start, after)) else { return };
+    let turn = (din[0] * dout[1] - din[1] * dout[0]).atan2(din[0] * dout[0] + din[1] * dout[1]);
+    if turn.abs() < 5f64.to_radians() || pts.len() < 3 {
+        return;
+    }
+    let d = (pts[0][0] - start[0]).hypot(pts[0][1] - start[1]);
+    if d < crate::geom::NEAR {
+        return;
+    }
+    let line = Path::closed(pts.clone());
+    // The ends of the arc: square off each side of the corner, on the side the loop is.
+    let end_of = |dir: P| {
+        let a = [start[0] - dir[1] * d, start[1] + dir[0] * d];
+        let b = [start[0] + dir[1] * d, start[1] - dir[0] * d];
+        if distance_to_path(a, &line) <= distance_to_path(b, &line) {
+            a
+        } else {
+            b
+        }
+    };
+    let (e1, e2) = (end_of(din), end_of(dout));
+    let arc = d * turn.abs();
+    if (e1[0] - e2[0]).hypot(e1[1] - e2[1]) < crate::geom::NEAR
+        || distance_to_path(e1, &line) > d * 0.05 + 1e-3
+        || distance_to_path(e2, &line) > d * 0.05 + 1e-3
+    {
+        return;
+    }
+    // Along the loop from its start to the point nearest `q`.
+    let along_to = |pts: &[P], q: P| {
+        let n = pts.len();
+        let (mut run, mut best) = (0.0, (f64::MAX, 0.0));
+        for i in 0..n {
+            let (a, b) = (pts[i], pts[(i + 1) % n]);
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let len = dx.hypot(dy);
+            let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (len * len).max(1e-18)).clamp(0.0, 1.0);
+            let off = (a[0] + dx * t - q[0]).hypot(a[1] + dy * t - q[1]);
+            if off < best.0 {
+                best = (off, run + len * t);
+            }
+            run += len;
+        }
+        best.1
+    };
+    // Both ends are as near the start: on two copies of one shape (the 80 cm plates' accessory
+    // holes, 200 mm apart) a saved job starts one at each end, so the choice can't be told.
+    for (first, second) in [(e1, e2), (e2, e1)] {
+        let mut trial = pts.clone();
+        start_loop_near_point(&mut trial, first);
+        if along_to(&trial, second) <= arc * 1.5 + d * 0.05 {
+            *pts = trial;
+            return;
         }
     }
 }

@@ -2,19 +2,6 @@
 
 use super::*;
 
-/// Where 3D finishing with `tool` still has something to take after `before`, a larger tool:
-/// cells where the smaller tool's tip goes deeper than the larger one's by more than 1% of its
-/// diameter, grown by its radius so the passes run into what was finished already. Other CAM
-/// programs' rest machining works from the same comparison of the two tools.
-///
-/// `floor`: how deep both of them go at most, for roughing at that level.
-fn rest_cells(theirs: &Grid, tip: &Grid, tool: &Tool, floor: f32) -> Vec<bool> {
-    let tol = (tool.dia * 0.01).max(tip.cell * 0.05);
-    let left = |mine: f32, theirs: f32| (theirs.max(floor) - mine.max(floor)) as f64 > tol;
-    let mark: Vec<bool> = tip.data.iter().zip(&theirs.data).map(|(mine, theirs)| left(*mine, *theirs)).collect();
-    grow_marks(&mark, tip.nx, tip.ny, (tool.dia / 2.0 / tip.cell).ceil() as usize)
-}
-
 pub(super) fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize) {
     let tip = tool_surface(surface, op.tool.kind, op.tool.dia, op.tool.angle);
     let step = step_of(op).max(surface.cell);
@@ -222,4 +209,17 @@ pub(super) fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job
     if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::Last && theirs.is_none() {
         boundary_ring(e);
     }
+}
+
+/// Where 3D finishing with `tool` still has something to take after `before`, a larger tool:
+/// cells where the smaller tool's tip goes deeper than the larger one's by more than 1% of its
+/// diameter, grown by its radius so the passes run into what was finished already. Other CAM
+/// programs' rest machining works from the same comparison of the two tools.
+///
+/// `floor`: how deep both of them go at most, for roughing at that level.
+fn rest_cells(theirs: &Grid, tip: &Grid, tool: &Tool, floor: f32) -> Vec<bool> {
+    let tol = (tool.dia * 0.01).max(tip.cell * 0.05);
+    let left = |mine: f32, theirs: f32| (theirs.max(floor) - mine.max(floor)) as f64 > tol;
+    let mark: Vec<bool> = tip.data.iter().zip(&theirs.data).map(|(mine, theirs)| left(*mine, *theirs)).collect();
+    grow_marks(&mark, tip.nx, tip.ny, (tool.dia / 2.0 / tip.cell).ceil() as usize)
 }
