@@ -67,19 +67,7 @@ impl App {
         }
         let j = &self.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
-        let mut grid: Option<Grid> = None;
-        for (a, b) in &pairs {
-            let Some(g) = sweep_grid(a, b, &sections, form, &like) else { continue };
-            match &mut grid {
-                Some(all) => {
-                    for (h, n) in all.data.iter_mut().zip(&g.data) {
-                        *h = h.max(*n);
-                    }
-                }
-                None => grid = Some(g),
-            }
-        }
-        let Some(grid) = grid else { return false };
+        let Some(grid) = highest_of_sweeps(&pairs, &sections, form, &like) else { return false };
         let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
             self.message = Some(tr("Failed to create sweep shape data").into());
             return false;
@@ -132,30 +120,8 @@ impl App {
                     .on_hover_text(tr("Adds the two chosen shapes as another pair of rails, left then right."))
                     .clicked();
             });
-            ui.horizontal(|ui| {
-                // Left and right swap within every pair.
-                if ui.add_enabled(form.rails.len() >= 2, egui::Button::new(tr("Swap Rail Order"))).clicked() {
-                    for pair in form.rails.chunks_mut(2) {
-                        if pair.len() == 2 {
-                            pair.swap(0, 1);
-                        }
-                    }
-                }
-                if ui.button(tr("Clear Rails")).clicked() {
-                    form.rails.clear();
-                    form.sections.clear();
-                }
-            });
-            ui.checkbox(&mut form.scale_with_width, tr("Scale cross sections with width"));
-            ui.checkbox(&mut form.between_spans, tr("Sweep between spans"));
-            ui.checkbox(&mut form.fill_centre, tr("Fill centre of inner closed vector rails"));
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
-                ui.add_enabled_ui(form.exact_height, |ui| {
-                    crate::ui::number(ui, &mut form.height, 50.0);
-                    ui.label(unit);
-                });
-            });
+            swap_or_clear_rails(ui, &mut form);
+            sweep_choices(ui, &mut form, unit);
             ui.horizontal(|ui| {
                 apply = ui.button(tr("Apply")).clicked();
                 close = ui.button(tr("Close")).clicked();
@@ -176,6 +142,56 @@ impl App {
         }
         self.model_tools.sweep = if close || !open { None } else { Some(form) };
     }
+}
+
+/// Every pair of rails swept with the same cross sections; where two sweeps meet the higher wins.
+/// None when no pair could be swept.
+fn highest_of_sweeps(pairs: &[(Path, Path)], sections: &[Path], form: &SweepForm, like: &Grid) -> Option<Grid> {
+    let mut grid: Option<Grid> = None;
+    for (a, b) in pairs {
+        let Some(g) = sweep_grid(a, b, sections, form, like) else { continue };
+        match &mut grid {
+            Some(all) => {
+                for (h, n) in all.data.iter_mut().zip(&g.data) {
+                    *h = h.max(*n);
+                }
+            }
+            None => grid = Some(g),
+        }
+    }
+    grid
+}
+
+/// The buttons that swap left and right in every pair of rails, and that forget the rails.
+fn swap_or_clear_rails(ui: &mut egui::Ui, form: &mut SweepForm) {
+    ui.horizontal(|ui| {
+        // Left and right swap within every pair.
+        if ui.add_enabled(form.rails.len() >= 2, egui::Button::new(tr("Swap Rail Order"))).clicked() {
+            for pair in form.rails.chunks_mut(2) {
+                if pair.len() == 2 {
+                    pair.swap(0, 1);
+                }
+            }
+        }
+        if ui.button(tr("Clear Rails")).clicked() {
+            form.rails.clear();
+            form.sections.clear();
+        }
+    });
+}
+
+/// How the sweep is made: the choices of the Two Rail Sweep window.
+fn sweep_choices(ui: &mut egui::Ui, form: &mut SweepForm, unit: &str) {
+    ui.checkbox(&mut form.scale_with_width, tr("Scale cross sections with width"));
+    ui.checkbox(&mut form.between_spans, tr("Sweep between spans"));
+    ui.checkbox(&mut form.fill_centre, tr("Fill centre of inner closed vector rails"));
+    ui.horizontal(|ui| {
+        ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
+        ui.add_enabled_ui(form.exact_height, |ui| {
+            crate::ui::number(ui, &mut form.height, 50.0);
+            ui.label(unit);
+        });
+    });
 }
 
 impl App {
@@ -293,45 +309,11 @@ impl App {
                 }
             });
             if form.sections.is_empty() {
-                let name = self.selected_comp.and_then(|c| self.doc.components.get(c)).map(|c| c.name.clone());
-                ui.label(
-                    egui::RichText::new(match name {
-                        Some(n) => tf!("Cross section: the component {}", n),
-                        None => tr("Without an open cross section, the chosen component is used.").to_string(),
-                    })
-                    .size(12.0)
-                    .color(crate::ui::theme::MUTED()),
-                );
+                self.component_as_cross_section(ui);
             }
             ui.checkbox(&mut form.sharp_corners, tr("Create sharp corners"));
-            ui.add_enabled_ui(form.sections.is_empty(), |ui| {
-                ui.checkbox(&mut form.tile, tr("Tile components along the rail"));
-                ui.add_enabled_ui(form.tile, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.checkbox(&mut form.tile_exactly, tr("Exactly"));
-                        ui.checkbox(&mut form.tile_mirror, tr("Mirror every other copy"));
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Overlap"));
-                        crate::ui::number(ui, &mut form.overlap, 50.0);
-                        ui.label(unit);
-                    });
-                });
-            });
-            ui.checkbox(&mut form.weave, tr("Weave under / over at crossings"));
-            ui.add_enabled_ui(form.weave, |ui| {
-                let (mut under, mut over) = (form.under * 100.0, form.over * 100.0);
-                ui.horizontal(|ui| {
-                    ui.label(tr("Z Under"));
-                    crate::ui::number(ui, &mut under, 44.0);
-                    ui.label("%");
-                    ui.label(tr("Z Over"));
-                    crate::ui::number(ui, &mut over, 44.0);
-                    ui.label("%");
-                });
-                form.under = under / 100.0;
-                form.over = over / 100.0;
-            });
+            tiling_choices(ui, &mut form, unit);
+            weave_choices(ui, &mut form);
             ui.horizontal(|ui| {
                 ui.checkbox(&mut form.exact_height, tr("Scale to exact height"));
                 ui.add_enabled_ui(form.exact_height, |ui| {
@@ -352,4 +334,53 @@ impl App {
         }
         self.model_tools.extrude = if close || !open { None } else { Some(form) };
     }
+
+    /// Says which component stands in for the cross section, when no open shape was chosen as one.
+    fn component_as_cross_section(&self, ui: &mut egui::Ui) {
+        let name = self.selected_comp.and_then(|c| self.doc.components.get(c)).map(|c| c.name.clone());
+        ui.label(
+            egui::RichText::new(match name {
+                Some(n) => tf!("Cross section: the component {}", n),
+                None => tr("Without an open cross section, the chosen component is used.").to_string(),
+            })
+            .size(12.0)
+            .color(crate::ui::theme::MUTED()),
+        );
+    }
+}
+
+/// How a component is repeated along the rail, offered when no cross section was chosen.
+fn tiling_choices(ui: &mut egui::Ui, form: &mut ExtrudeForm, unit: &str) {
+    ui.add_enabled_ui(form.sections.is_empty(), |ui| {
+        ui.checkbox(&mut form.tile, tr("Tile components along the rail"));
+        ui.add_enabled_ui(form.tile, |ui| {
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut form.tile_exactly, tr("Exactly"));
+                ui.checkbox(&mut form.tile_mirror, tr("Mirror every other copy"));
+            });
+            ui.horizontal(|ui| {
+                ui.label(tr("Overlap"));
+                crate::ui::number(ui, &mut form.overlap, 50.0);
+                ui.label(unit);
+            });
+        });
+    });
+}
+
+/// Weaving where rails cross: how far under and over, as percentages.
+fn weave_choices(ui: &mut egui::Ui, form: &mut ExtrudeForm) {
+    ui.checkbox(&mut form.weave, tr("Weave under / over at crossings"));
+    ui.add_enabled_ui(form.weave, |ui| {
+        let (mut under, mut over) = (form.under * 100.0, form.over * 100.0);
+        ui.horizontal(|ui| {
+            ui.label(tr("Z Under"));
+            crate::ui::number(ui, &mut under, 44.0);
+            ui.label("%");
+            ui.label(tr("Z Over"));
+            crate::ui::number(ui, &mut over, 44.0);
+            ui.label("%");
+        });
+        form.under = under / 100.0;
+        form.over = over / 100.0;
+    });
 }
