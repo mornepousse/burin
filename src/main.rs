@@ -200,6 +200,8 @@ mod replacebelow;
 mod sculpt;
 #[path = "ui/settings.rs"]
 mod settings;
+#[path = "ui/settings_io.rs"]
+mod settings_io;
 #[path = "ui/shapeform.rs"]
 mod shapeform;
 #[path = "ui/sheets.rs"]
