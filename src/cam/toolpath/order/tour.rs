@@ -67,6 +67,24 @@ pub(in crate::cam::toolpath) fn shortest_tour(spots: &[P], from: P) -> Vec<usize
     let at = |k: usize| if k == 0 { from } else { spots[k - 1] };
     let gap = |a: usize, b: usize| (at(a)[0] - at(b)[0]).hypot(at(a)[1] - at(b)[1]);
     let m = n + 1;
+    let mut order = nearest_first(m, &gap);
+    if n <= MOST_SHAPES_TO_UNCROSS {
+        let mut place = vec![0; m];
+        for (k, o) in order.iter().enumerate() {
+            place[*o] = k;
+        }
+        let near = nearest_few(m, &gap);
+        uncross(&mut order, &mut place, &near, &gap, (0..m).collect());
+        if m >= 8 {
+            shake(&mut order, &mut place, &near, &gap);
+        }
+    }
+    let start = order.iter().position(|o| *o == 0).unwrap_or(0);
+    (1..m).map(|k| order[(start + k) % m] - 1).collect()
+}
+
+/// A loop through `m` spots from the first, on to the nearest one left each time.
+fn nearest_first(m: usize, gap: &dyn Fn(usize, usize) -> f64) -> Vec<usize> {
     let mut order: Vec<usize> = Vec::with_capacity(m);
     order.push(0);
     let mut left: Vec<usize> = (1..m).collect();
@@ -75,64 +93,56 @@ pub(in crate::cam::toolpath) fn shortest_tour(spots: &[P], from: P) -> Vec<usize
         let k = (0..left.len()).min_by(|a, b| gap(last, left[*a]).total_cmp(&gap(last, left[*b]))).unwrap_or(0);
         order.push(left.swap_remove(k));
     }
-    if n <= MOST_SHAPES_TO_UNCROSS {
-        let mut place = vec![0; m];
-        for (k, o) in order.iter().enumerate() {
-            place[*o] = k;
-        }
-        let near: Vec<Vec<usize>> = (0..m)
-            .map(|a| {
-                let mut others: Vec<usize> = (0..m).filter(|o| *o != a).collect();
-                let keep = TOUR_NEIGHBOURS.min(others.len());
-                if keep < others.len() {
-                    others.select_nth_unstable_by(keep, |x, y| gap(a, *x).total_cmp(&gap(a, *y)));
-                    others.truncate(keep);
-                }
-                others.sort_by(|x, y| gap(a, *x).total_cmp(&gap(a, *y)));
-                others
-            })
-            .collect();
-        uncross(&mut order, &mut place, &near, &gap, (0..m).collect());
-        // Shake up a stretch by swapping two runs of spots, and keep it if that ends up shorter.
-        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
-        let mut roll = |below: usize| {
-            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            (seed >> 33) as usize % below
-        };
-        if m >= 8 {
-            let (mut kept_order, mut kept_place) = (order.clone(), place.clone());
-            for _ in 0..m / 10 {
-                let most = TOUR_SHAKE.min((m - 2) / 2);
-                let (p, one, two) = (roll(m), 1 + roll(most), 1 + roll(most));
-                let cell = |k: usize| (p + k) % m;
-                let (before, a0, a1, b0, b1, after) = (
-                    order[cell(0)],
-                    order[cell(1)],
-                    order[cell(one)],
-                    order[cell(one + 1)],
-                    order[cell(one + two)],
-                    order[cell(one + two + 1)],
-                );
-                let added = gap(before, b0) + gap(b1, a0) + gap(a1, after) - gap(before, a0) - gap(a1, b0) - gap(b1, after);
-                let first: Vec<usize> = (1..=one).map(|k| order[cell(k)]).collect();
-                let second: Vec<usize> = (one + 1..=one + two).map(|k| order[cell(k)]).collect();
-                for (k, o) in second.iter().chain(&first).enumerate() {
-                    order[cell(k + 1)] = *o;
-                    place[*o] = cell(k + 1);
-                }
-                let saved = uncross(&mut order, &mut place, &near, &gap, vec![before, a0, a1, b0, b1, after]);
-                if added - saved < -1e-9 {
-                    kept_order.copy_from_slice(&order);
-                    kept_place.copy_from_slice(&place);
-                } else {
-                    order.copy_from_slice(&kept_order);
-                    place.copy_from_slice(&kept_place);
-                }
+    order
+}
+
+/// For each of `m` spots, the few others nearest it, the nearest first.
+fn nearest_few(m: usize, gap: &dyn Fn(usize, usize) -> f64) -> Vec<Vec<usize>> {
+    (0..m)
+        .map(|a| {
+            let mut others: Vec<usize> = (0..m).filter(|o| *o != a).collect();
+            let keep = TOUR_NEIGHBOURS.min(others.len());
+            if keep < others.len() {
+                others.select_nth_unstable_by(keep, |x, y| gap(a, *x).total_cmp(&gap(a, *y)));
+                others.truncate(keep);
             }
+            others.sort_by(|x, y| gap(a, *x).total_cmp(&gap(a, *y)));
+            others
+        })
+        .collect()
+}
+
+/// Shake up a stretch by swapping two runs of spots, and keep it if that ends up shorter.
+fn shake(order: &mut [usize], place: &mut [usize], near: &[Vec<usize>], gap: &dyn Fn(usize, usize) -> f64) {
+    let m = order.len();
+    let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+    let mut roll = |below: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % below
+    };
+    let (mut kept_order, mut kept_place) = (order.to_vec(), place.to_vec());
+    for _ in 0..m / 10 {
+        let most = TOUR_SHAKE.min((m - 2) / 2);
+        let (p, one, two) = (roll(m), 1 + roll(most), 1 + roll(most));
+        let cell = |k: usize| (p + k) % m;
+        let (before, a0, a1, b0, b1, after) =
+            (order[cell(0)], order[cell(1)], order[cell(one)], order[cell(one + 1)], order[cell(one + two)], order[cell(one + two + 1)]);
+        let added = gap(before, b0) + gap(b1, a0) + gap(a1, after) - gap(before, a0) - gap(a1, b0) - gap(b1, after);
+        let first: Vec<usize> = (1..=one).map(|k| order[cell(k)]).collect();
+        let second: Vec<usize> = (one + 1..=one + two).map(|k| order[cell(k)]).collect();
+        for (k, o) in second.iter().chain(&first).enumerate() {
+            order[cell(k + 1)] = *o;
+            place[*o] = cell(k + 1);
+        }
+        let saved = uncross(order, place, near, gap, vec![before, a0, a1, b0, b1, after]);
+        if added - saved < -1e-9 {
+            kept_order.copy_from_slice(order);
+            kept_place.copy_from_slice(place);
+        } else {
+            order.copy_from_slice(&kept_order);
+            place.copy_from_slice(&kept_place);
         }
     }
-    let start = order.iter().position(|o| *o == 0).unwrap_or(0);
-    (1..m).map(|k| order[(start + k) % m] - 1).collect()
 }
 
 /// Undoes crossings in a loop for as long as that shortens it, and says by how much it did.

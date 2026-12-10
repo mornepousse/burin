@@ -17,6 +17,50 @@ const FEWEST_FOR_CELLS: usize = 4;
 /// How far the cells reach past the shapes all round.
 const CELL_MARGIN: f64 = 0.01;
 
+/// The cells shapes are sorted into: how many columns and rows, where the first one starts and the size of one.
+struct CellGrid {
+    nx: usize,
+    ny: usize,
+    x0: f64,
+    y0: f64,
+    cw: f64,
+    ch: f64,
+}
+
+impl CellGrid {
+    /// The shapes of each cell, each shape in the cell its start is in.
+    fn filled(&self, items: &[Placed], level: &[usize], route: &[usize]) -> Vec<Vec<usize>> {
+        let CellGrid { nx, ny, x0, y0, cw, ch } = *self;
+        let mut rank = vec![0; nx * ny];
+        for (k, c) in route.iter().enumerate() {
+            rank[*c] = k;
+        }
+        let mut cells: Vec<Vec<usize>> = vec![Vec::new(); nx * ny];
+        for i in level {
+            let s = items[*i].start;
+            let col = (((s[0] - x0) / cw) as usize).min(nx - 1);
+            let row = (((s[1] - y0) / ch) as usize).min(ny - 1);
+            // On the line between cells it goes in the first of them along the route.
+            let mut cell = route[0];
+            let mut best = usize::MAX;
+            for r in row.saturating_sub(1)..=(row + 1).min(ny - 1) {
+                for c in col.saturating_sub(1)..=(col + 1).min(nx - 1) {
+                    let holds = x0 + c as f64 * cw <= s[0]
+                        && s[0] <= x0 + (c + 1) as f64 * cw
+                        && y0 + r as f64 * ch <= s[1]
+                        && s[1] <= y0 + (r + 1) as f64 * ch;
+                    if holds && rank[r * nx + c] < best {
+                        best = rank[r * nx + c];
+                        cell = r * nx + c;
+                    }
+                }
+            }
+            cells[cell].push(*i);
+        }
+        cells
+    }
+}
+
 pub(in crate::cam::toolpath) fn placed(item: &(Vec<P>, bool)) -> Placed {
     let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
     for p in &item.0 {
@@ -60,7 +104,37 @@ pub(in crate::cam::toolpath) fn swept(items: &[Placed], level: &[usize], sweep: 
     }
     let (width, height) = (hi[0] - lo[0], hi[1] - lo[1]);
     let (nx, ny) = cell_counts(items, level, width, height);
-    // The cells in the order they're gone through. Each column or row goes the opposite way to the last.
+    let mut route = cell_route(nx, ny, sweep);
+    let grid = CellGrid {
+        nx,
+        ny,
+        x0: lo[0] - CELL_MARGIN,
+        y0: lo[1] - CELL_MARGIN,
+        cw: (width + 2.0 * CELL_MARGIN) / nx as f64,
+        ch: (height + 2.0 * CELL_MARGIN) / ny as f64,
+    };
+    let mut cells = grid.filled(items, level, &route);
+    let mut at = from;
+    let mut out = Vec::with_capacity(level.len());
+    if sweep == Sweep::Grid {
+        // Always on to the cell with the nearest shape in it, the earlier one if two are as near.
+        route.retain(|c| !cells[*c].is_empty());
+        while !route.is_empty() {
+            let nearest = |cell: &Vec<usize>| cell.iter().map(|i| gap(items[*i].start, at)).fold(f64::MAX, f64::min);
+            let k = (0..route.len()).min_by(|a, b| nearest(&cells[route[*a]]).total_cmp(&nearest(&cells[route[*b]]))).unwrap_or(0);
+            let next = route.remove(k);
+            empty_cell(items, &mut cells[next], &mut at, &mut out);
+        }
+    } else {
+        for c in route {
+            empty_cell(items, &mut cells[c], &mut at, &mut out);
+        }
+    }
+    out
+}
+
+/// The cells in the order they're gone through. Each column or row goes the opposite way to the last.
+fn cell_route(nx: usize, ny: usize, sweep: Sweep) -> Vec<usize> {
     let mut route: Vec<usize> = Vec::with_capacity(nx * ny);
     if sweep == Sweep::BottomToTop {
         for row in 0..ny {
@@ -75,62 +149,22 @@ pub(in crate::cam::toolpath) fn swept(items: &[Placed], level: &[usize], sweep: 
             }
         }
     }
-    let mut rank = vec![0; nx * ny];
-    for (k, c) in route.iter().enumerate() {
-        rank[*c] = k;
+    route
+}
+
+/// Within a cell, on to the nearest each time.
+fn empty_cell(items: &[Placed], cell: &mut Vec<usize>, at: &mut P, out: &mut Vec<usize>) {
+    for done in 0..cell.len() {
+        let k =
+            (done..cell.len()).min_by(|a, b| gap(items[cell[*a]].start, *at).total_cmp(&gap(items[cell[*b]].start, *at))).unwrap_or(done);
+        cell.swap(done, k);
+        *at = items[cell[done]].end;
+        out.push(cell[done]);
     }
-    let (x0, y0) = (lo[0] - CELL_MARGIN, lo[1] - CELL_MARGIN);
-    let (cw, ch) = ((width + 2.0 * CELL_MARGIN) / nx as f64, (height + 2.0 * CELL_MARGIN) / ny as f64);
-    let mut cells: Vec<Vec<usize>> = vec![Vec::new(); nx * ny];
-    for i in level {
-        let s = items[*i].start;
-        let col = (((s[0] - x0) / cw) as usize).min(nx - 1);
-        let row = (((s[1] - y0) / ch) as usize).min(ny - 1);
-        // On the line between cells it goes in the first of them along the route.
-        let mut cell = route[0];
-        let mut best = usize::MAX;
-        for r in row.saturating_sub(1)..=(row + 1).min(ny - 1) {
-            for c in col.saturating_sub(1)..=(col + 1).min(nx - 1) {
-                let holds = x0 + c as f64 * cw <= s[0]
-                    && s[0] <= x0 + (c + 1) as f64 * cw
-                    && y0 + r as f64 * ch <= s[1]
-                    && s[1] <= y0 + (r + 1) as f64 * ch;
-                if holds && rank[r * nx + c] < best {
-                    best = rank[r * nx + c];
-                    cell = r * nx + c;
-                }
-            }
-        }
-        cells[cell].push(*i);
-    }
-    let gap = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
-    let mut at = from;
-    let mut out = Vec::with_capacity(level.len());
-    // Within a cell, on to the nearest each time.
-    let empty_cell = |cell: &mut Vec<usize>, at: &mut P, out: &mut Vec<usize>| {
-        for done in 0..cell.len() {
-            let k = (done..cell.len())
-                .min_by(|a, b| gap(items[cell[*a]].start, *at).total_cmp(&gap(items[cell[*b]].start, *at)))
-                .unwrap_or(done);
-            cell.swap(done, k);
-            *at = items[cell[done]].end;
-            out.push(cell[done]);
-        }
-        cell.clear();
-    };
-    if sweep == Sweep::Grid {
-        // Always on to the cell with the nearest shape in it, the earlier one if two are as near.
-        route.retain(|c| !cells[*c].is_empty());
-        while !route.is_empty() {
-            let nearest = |cell: &Vec<usize>| cell.iter().map(|i| gap(items[*i].start, at)).fold(f64::MAX, f64::min);
-            let k = (0..route.len()).min_by(|a, b| nearest(&cells[route[*a]]).total_cmp(&nearest(&cells[route[*b]]))).unwrap_or(0);
-            let next = route.remove(k);
-            empty_cell(&mut cells[next], &mut at, &mut out);
-        }
-    } else {
-        for c in route {
-            empty_cell(&mut cells[c], &mut at, &mut out);
-        }
-    }
-    out
+    cell.clear();
+}
+
+/// How far apart two points are.
+fn gap(a: P, b: P) -> f64 {
+    (a[0] - b[0]).hypot(a[1] - b[1])
 }
