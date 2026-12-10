@@ -1,6 +1,6 @@
 //! Reading and writing the project as its file holds it.
 
-use super::Doc;
+use super::{Doc, Vector};
 
 use crate::geom::{self, Path};
 
@@ -8,8 +8,9 @@ use serde::{Deserialize, Serialize};
 
 /// The format of project files. Raised when a project this Burin saves can't be read right by an
 /// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
-/// in the 3D model, and shapes with curves of their own, fades and tilts. A project is marked with the oldest that can read it right.
-pub(in crate::ui) const FORMAT: u32 = 2;
+/// in the 3D model, and shapes with curves of their own, fades and tilts, 3 the first with codes.
+/// A project is marked with the oldest that can read it right.
+pub(in crate::ui) const FORMAT: u32 = 3;
 
 /// Why a project's text couldn't be opened.
 #[derive(Debug, PartialEq)]
@@ -70,6 +71,9 @@ impl Doc {
 
     /// The oldest format that reads this project right.
     fn format(&self) -> u32 {
+        if self.vectors.iter().any(Vector::holds_a_code) {
+            return 3;
+        }
         1 + u32::from(!self.levels.is_empty() || self.components.iter().any(|c| c.shaping.is_some() || c.face.is_some()))
     }
 

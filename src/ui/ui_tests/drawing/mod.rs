@@ -10,6 +10,7 @@ use crate::ui::drawing::types::{DimMode, Drag, Elem};
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::NodeT;
 
+mod codes;
 mod dimensions;
 mod lines_and_pencil;
 mod missing_fonts;

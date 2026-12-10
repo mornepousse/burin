@@ -19,6 +19,25 @@ fn every_kind_says_what_it_is_for() {
 }
 
 #[test]
+fn every_kind_has_a_text_to_show() {
+    for kind in CodeKind::ALL {
+        assert!(Symbol::new(kind, kind.sample(), &CodeOptions::default()).is_ok(), "{kind:?}");
+    }
+}
+
+/// With something still to fill in, there is a code to see and place all the same.
+#[test]
+fn a_text_to_fill_in_shows_a_code() {
+    for kind in CodeKind::ALL {
+        for text in ["##number##", "{a:12}"] {
+            let code = Code::new(kind, text, 40.0);
+            assert!(code.has_marks() && code.shapes().is_ok(), "{kind:?} {text}");
+        }
+    }
+    assert!(Code::new(CodeKind::Ean13, "##", 40.0).shapes().is_err());
+}
+
+#[test]
 fn the_kinds_of_a_family_follow_one_another() {
     let mut families: Vec<CodeFamily> = CodeKind::ALL.iter().map(|k| k.family()).collect();
     families.dedup();
@@ -83,7 +102,7 @@ fn no_text_stops_the_program() {
     for kind in CodeKind::ALL {
         for text in &texts {
             for (correction, check_digit) in [(Correction::Low, false), (Correction::High, true)] {
-                let options = CodeOptions { correction, check_digit, largest_version: 0 };
+                let options = CodeOptions { correction, check_digit, largest_version: 0, smallest_columns: 0 };
                 match Symbol::new(kind, text, &options) {
                     Ok(code) => assert!(code.columns() > 0 && !code.readable().is_empty(), "{kind:?} {text:?}"),
                     Err(why) => assert!(!why.text().is_empty()),

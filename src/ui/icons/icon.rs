@@ -23,6 +23,7 @@ pub(in crate::ui) enum Icon {
     Curve,
     Spiral,
     Text,
+    Code,
     Measure,
     Pencil,
     NodeSharp,

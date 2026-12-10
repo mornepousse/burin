@@ -2,6 +2,7 @@
 //! as, that their forms change.
 
 use super::*;
+use crate::codes::{Code, CodeKind};
 use crate::geom::{self, Path};
 use crate::ui::app::{App, Datum, Doc, DrawKind, Prim, XformForm};
 use crate::ui::drawing::constraints::Kind;
@@ -29,6 +30,8 @@ fn kinds() -> Vec<(&'static str, Prim)> {
         ("arc", Prim::Arc { c, r: 1.0, start: 20.0, sweep: 100.0 }),
         ("text", text(crate::fonts::TextAlign::Left)),
         ("centred text", text(crate::fonts::TextAlign::Centre)),
+        ("QR code", Prim::Code { at: [3.0, 4.0], code: Code::new(CodeKind::Qr, "A-0007", 1.5) }),
+        ("bar code", Prim::Code { at: [3.0, 4.0], code: Code::new(CodeKind::Code128, "A-0007", 1.5) }),
     ]
 }
 

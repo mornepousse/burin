@@ -206,6 +206,12 @@ impl CodeKind {
         matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin | Gs1Qr | HibcQr)
     }
 
+    /// Whether a code can be made larger than its text needs (`CodeOptions::smallest_columns`).
+    pub fn size_is_a_choice(self) -> bool {
+        use CodeKind::*;
+        matches!(self, Qr | Gs1Qr | HibcQr | DataMatrix | HibcDataMatrix)
+    }
+
     /// The empty room a reader needs around the code, in modules: left, right, below and above.
     pub(super) fn quiet_zone(self) -> [usize; 4] {
         kind_info(self).quiet_zone

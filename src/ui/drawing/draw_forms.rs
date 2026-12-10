@@ -313,6 +313,7 @@ fn draw_form_head(ui: &mut Ui, kind: DrawKind, editing: bool) {
         DrawKind::Curve => (Icon::Curve, crate::i18n::tr("Curve")),
         DrawKind::Spiral => (Icon::Spiral, crate::i18n::tr("Spiral")),
         DrawKind::Text => (Icon::Text, crate::i18n::tr("Text")),
+        DrawKind::Code => (Icon::Code, crate::i18n::tr("Code")),
     };
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());

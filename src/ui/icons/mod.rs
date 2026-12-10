@@ -111,7 +111,9 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::Curve
         | Icon::Spiral
         | Icon::Dome => shape_icons(&g, icon),
-        Icon::Text | Icon::SingleLineText | Icon::Measure | Icon::TextCurve | Icon::Dimension | Icon::Trace => text_icons(&g, icon),
+        Icon::Text | Icon::Code | Icon::SingleLineText | Icon::Measure | Icon::TextCurve | Icon::Dimension | Icon::Trace => {
+            text_icons(&g, icon)
+        }
         Icon::NodeSharp
         | Icon::NodeSmooth
         | Icon::NodeSmart

@@ -66,6 +66,11 @@ impl Vector {
         }
     }
 
+    /// Whether it is a code, or a group with one in it.
+    pub(super) fn holds_a_code(&self) -> bool {
+        self.prim.code().is_some() || self.members.iter().any(Vector::holds_a_code)
+    }
+
     /// How many of the group's lines belong to this.
     fn line_count(&self) -> usize {
         if self.is_group() {

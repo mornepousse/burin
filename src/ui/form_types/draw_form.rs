@@ -1,6 +1,7 @@
 //! `DrawForm`: the form a shape is drawn or edited with, and the kinds of shape it draws.
 
 use super::*;
+use crate::codes::{Code, CodeKind, CodeOptions, CodeSize};
 use crate::geom;
 use crate::geom::{Linear, P};
 use serde::{Deserialize, Serialize};
@@ -17,6 +18,8 @@ pub(in crate::ui) enum DrawKind {
     Curve,
     Spiral,
     Text,
+    /// A QR code, a bar code...
+    Code,
 }
 
 /// The sums one shape was typed with: by field ("w", "h", "r", "d", "x", "y"...), and the point of
@@ -47,6 +50,7 @@ pub(in crate::ui) struct DrawForm {
     pub text: String,
     pub text_height: f64,
     pub text_style: crate::fonts::TextStyle,
+    pub code: Code,
     /// How much of a shape the text fills when fitted to it, in percent.
     pub fill_percent: f64,
     /// Auto layout in the selected shape: the margin, and whether the letters spread to the width.
@@ -94,6 +98,7 @@ impl DrawForm {
             text: crate::i18n::tr("Text").into(),
             text_height: size * 0.1,
             text_style: crate::fonts::TextStyle { kerning: true, ..Default::default() },
+            code: Code::new(CodeKind::Qr, CodeKind::Qr.sample(), size * 0.25),
             fill_percent: crate::fonts::FILL_PERCENT,
             text_margin: crate::fonts::Margin::None,
             spread_letters: false,
@@ -122,6 +127,9 @@ impl DrawForm {
         (self.sides, self.inner, self.start, self.sweep, self.turns) = (last.sides, last.inner, last.start, last.sweep, last.turns);
         (self.text_height, self.text_style, self.fill_percent, self.text_margin, self.spread_letters) =
             (last.text_height, last.text_style.clone(), last.fill_percent, last.text_margin, last.spread_letters);
+        // What the code of one series needed isn't what the next one does.
+        let options = CodeOptions { smallest_columns: 0, ..last.code.options };
+        self.code = Code { options, ..last.code.with_text(last.code.kind.sample().into()) };
         (self.anchor, self.relative) = (last.anchor, last.relative);
     }
 
@@ -136,6 +144,7 @@ impl DrawForm {
             DrawKind::Spiral => Prim::Spiral { c, r: self.r, turns: self.turns },
             DrawKind::Arc => Prim::Arc { c, r: self.r, start: self.start, sweep: self.sweep },
             DrawKind::Text => Prim::Text { at: c, height: self.text_height, text: self.text.clone(), style: self.text_style.clone() },
+            DrawKind::Code => Prim::Code { at: c, code: self.code.clone() },
             DrawKind::Polyline | DrawKind::Curve => return None,
         };
         Some(if self.editing.is_some() { straight.placed(self.by) } else { straight })
@@ -196,6 +205,9 @@ impl DrawForm {
             "start" => self.start = v,
             "sweep" => self.sweep = v,
             "text_height" => self.text_height = v,
+            "code_width" => self.code.look.size = CodeSize::Width(v),
+            "code_module" => self.code.look.size = CodeSize::Module(v),
+            "bar_height" => self.code.look.bar_height = v,
             _ => {}
         }
     }
@@ -221,6 +233,7 @@ impl DrawForm {
             Prim::Spiral { .. } => DrawKind::Spiral,
             Prim::Arc { .. } => DrawKind::Arc,
             Prim::Text { .. } => DrawKind::Text,
+            Prim::Code { .. } => DrawKind::Code,
             _ => return None,
         })
     }
@@ -270,6 +283,10 @@ impl DrawForm {
                 self.text_height = *height;
                 self.text = text.clone();
                 self.text_style = style.clone();
+            }
+            (DrawKind::Code, Prim::Code { at, code }) => {
+                self.c = *at;
+                self.code = code.clone();
             }
             _ => return false,
         }

@@ -50,6 +50,7 @@ impl App {
                 Prim::Star { .. } => crate::i18n::tr("Star"),
                 Prim::Arc { .. } => crate::i18n::tr("Arc"),
                 Prim::Text { .. } => crate::i18n::tr("Text"),
+                Prim::Code { code, .. } => code.kind.name(),
                 Prim::Bezier { .. } => crate::i18n::tr("Curve"),
                 _ if v.paths.first().is_some_and(|p| p.closed) => crate::i18n::tr("Shape"),
                 _ => crate::i18n::tr("Line"),

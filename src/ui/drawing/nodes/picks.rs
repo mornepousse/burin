@@ -14,11 +14,10 @@ pub(crate) struct Part {
 }
 
 /// The points of a shape's line that can be picked one by one: a curve's anchors, or the points
-/// of a plain line, which are corners. None for a shape of several lines, a group or a text.
+/// of a plain line, which are corners. None for a shape of several lines, a group, a text or a code.
 pub(super) fn anchors_of(v: &Vector) -> Option<(Vec<Anchor>, bool)> {
     match (&v.prim, &v.paths[..]) {
         (Prim::Bezier { anchors, closed }, _) => Some((anchors.clone(), *closed)),
-        (Prim::Text { .. }, _) => None,
         (_, [line]) if is_plain(v) => Some((line.pts.iter().map(|p| Anchor::corner(*p)).collect(), line.closed)),
         _ => None,
     }
@@ -29,7 +28,8 @@ fn is_plain(v: &Vector) -> bool {
         && v.members.is_empty()
         && v.dimension.is_none()
         && v.on_curve.is_none()
-        && !matches!(v.prim, Prim::Bezier { .. } | Prim::Text { .. })
+        && !matches!(v.prim, Prim::Bezier { .. })
+        && !v.prim.is_words()
 }
 
 impl App {

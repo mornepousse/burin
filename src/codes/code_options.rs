@@ -31,6 +31,10 @@ pub struct CodeOptions {
     pub correction: Correction,
     /// QR codes: the largest version allowed, 1 (21 squares across) to 40 (177).
     pub largest_version: u8,
+    /// QR codes and square Data Matrix: at least so many squares across, so that the codes of a
+    /// series are all as large.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub smallest_columns: usize,
     /// Code 39 and ITF: a check digit is added at the end. The others always have theirs.
     pub check_digit: bool,
 }
@@ -42,6 +46,10 @@ impl CodeOptions {
 
 impl Default for CodeOptions {
     fn default() -> Self {
-        CodeOptions { correction: Correction::Medium, largest_version: Self::LARGEST_VERSION, check_digit: false }
+        CodeOptions { correction: Correction::Medium, largest_version: Self::LARGEST_VERSION, smallest_columns: 0, check_digit: false }
     }
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }

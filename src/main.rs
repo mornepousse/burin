@@ -7,7 +7,8 @@
 #[macro_use]
 extern crate burin;
 use burin::{
-    arcs, base64, bezier, cam, corners, curvetext, export, fit, fonts, formula, geom, i18n, import, model3d, places, shapepiece, spelling,
+    arcs, base64, bezier, cam, codes, corners, curvetext, export, fit, fonts, formula, geom, i18n, import, model3d, places, shapepiece,
+    spelling,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's

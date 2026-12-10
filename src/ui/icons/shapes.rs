@@ -134,6 +134,7 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
             g.p.text(g.at(-4.5, 1.0), Align2::CENTER_CENTER, "A", FontId::proportional(20.0 * g.s), g.tone(TEAL));
             g.p.text(g.at(5.0, 3.0), Align2::CENTER_CENTER, "a", FontId::proportional(14.0 * g.s), g.tone(BLACK));
         }
+        Icon::Code => code_icon(g),
         Icon::SingleLineText => {
             // An A drawn in three strokes, with the tool's point on the last.
             g.line(&[(-8.0, 9.0), (0.0, -9.0), (8.0, 9.0)], BLACK, 1.4);
@@ -187,4 +188,21 @@ pub(super) fn text_icons(g: &Ctx, icon: Icon) {
         }
         _ => unreachable!("text_icons is only called for its own icons"),
     }
+}
+
+/// The three corners of a QR code and a few of its squares.
+fn code_icon(g: &Ctx) {
+    g.fill(&square(-9.5, -9.5, 19.0), Color32::WHITE);
+    for (x, y) in [(-8.0, -8.0), (2.0, -8.0), (-8.0, 2.0)] {
+        g.fill(&square(x, y, 6.0), BLACK);
+        g.fill(&square(x + 1.2, y + 1.2, 3.6), Color32::WHITE);
+        g.fill(&square(x + 2.0, y + 2.0, 2.0), BLACK);
+    }
+    for (x, y) in [(2.0, 2.0), (6.0, 2.0), (4.0, 4.0), (2.0, 6.0), (6.0, 6.0)] {
+        g.fill(&square(x, y, 2.0), TEAL);
+    }
+}
+
+fn square(x: f32, y: f32, side: f32) -> [(f32, f32); 4] {
+    [(x, y), (x + side, y), (x + side, y + side), (x, y + side)]
 }

@@ -51,6 +51,22 @@ fn a_text_too_long_for_the_largest_version_is_refused() {
     }
 }
 
+/// The codes of a series are all as large as the one of the longest text.
+#[test]
+fn a_code_is_made_as_large_as_asked() {
+    for kind in CodeKind::ALL.into_iter().filter(|k| k.size_is_a_choice()) {
+        let small = symbol(kind, kind.sample()).columns();
+        for wanted in [0, small, small + 1, small + 9, 1000] {
+            let options = CodeOptions { smallest_columns: wanted, ..Default::default() };
+            let columns = Symbol::new(kind, kind.sample(), &options).unwrap().columns();
+            assert!(columns >= small && (columns >= wanted || wanted == 1000), "{kind:?}: {columns} for {wanted}");
+            assert!(columns == small || wanted > small, "{kind:?}: {columns} for {wanted}");
+        }
+    }
+    let options = CodeOptions { smallest_columns: 33, ..Default::default() };
+    assert_eq!(read_back("A-0007", &options, &QUIET).as_deref(), Some("A-0007"));
+}
+
 #[test]
 fn a_data_matrix_reads_back() {
     for text in ["A-0007", "0123456789", "https://example.org/a?b=c", &"long text, ".repeat(40)] {

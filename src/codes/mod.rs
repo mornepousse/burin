@@ -4,6 +4,7 @@
 //! closed outlines of what is to be cut, at a size. `A-{a:4}` and `##column##` are filled before
 //! (`formula::filled`), so a check digit is always that of the text filled in.
 
+pub use code::Code;
 pub use code_error::CodeError;
 pub use code_family::CodeFamily;
 pub use code_kind::{CodeKind, CodeShape};
@@ -17,6 +18,7 @@ pub mod contents;
 mod bars;
 mod catalogue;
 mod cells;
+mod code;
 mod code_error;
 mod code_family;
 mod code_kind;
@@ -31,6 +33,7 @@ mod hexagons;
 mod outline;
 mod post;
 mod rows;
+mod samples;
 mod shops;
 mod squares;
 mod symbol;

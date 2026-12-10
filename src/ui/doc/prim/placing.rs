@@ -7,7 +7,7 @@ use crate::geom::{self, Linear, Path, P};
 const SAME_DRAWING: f64 = 1e-6;
 
 impl Prim {
-    /// The point its place is told by: the middle, or where a text starts.
+    /// The point its place is told by: the middle, where a text starts, or a code's bottom left.
     pub(in crate::ui::doc) fn anchor(&self) -> P {
         match self {
             Prim::Free => [0.0, 0.0],
@@ -18,7 +18,7 @@ impl Prim {
             | Prim::Star { c, .. }
             | Prim::Spiral { c, .. }
             | Prim::Arc { c, .. } => *c,
-            Prim::Text { at, .. } => *at,
+            Prim::Text { at, .. } | Prim::Code { at, .. } => *at,
             Prim::Bezier { anchors, .. } => anchors.first().map_or([0.0, 0.0], |a| a.at),
             Prim::Placed { made, .. } => made.anchor(),
         }
@@ -97,6 +97,7 @@ impl Prim {
         match self {
             Prim::Rect { c, w, h, corner } if *corner <= 0.0 => Some(Prim::Rect { c: *c, w: w * x, h: h * y, corner: *corner }),
             Prim::Ellipse { c, rx, ry } => Some(Prim::Ellipse { c: *c, rx: rx * x, ry: ry * y }),
+            Prim::Code { at, code } if code.kind.is_bars() => Some(Prim::Code { at: *at, code: code.resized([x, y]) }),
             _ if (x - y).abs() <= SAME_DRAWING * x.max(y) => Some(self.grown(x)),
             _ => None,
         }
@@ -113,6 +114,7 @@ impl Prim {
             Prim::Spiral { c, r, turns } => Prim::Spiral { c, r: r * k, turns },
             Prim::Arc { c, r, start, sweep } => Prim::Arc { c, r: r * k, start, sweep },
             Prim::Text { at, height, text, style } => Prim::Text { at, height: height * k, text, style },
+            Prim::Code { at, code } => Prim::Code { at, code: code.resized([k, k]) },
             same @ (Prim::Free | Prim::Bezier { .. } | Prim::Placed { .. }) => same,
         }
     }

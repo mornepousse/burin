@@ -2965,6 +2965,7 @@ pub(crate) const FR: &[(&str, &str)] = &[
     ("Coats on top of the board, from the top down: the carving shows the wood wherever it cuts through them. Burin's own extra.", "Des couches sur la planche, de haut en bas : la gravure montre le bois partout où elle les traverse. Propre à Burin."),
     ("Layers that repeat all the way down, from the top: each cut shows the layer it reaches. Burin's own extra.", "Des couches qui se répètent jusqu'en bas, depuis le dessus : chaque coupe montre la couche qu'elle atteint. Propre à Burin."),
     // QR codes and bar codes.
+    ("Code", "Code"),
     ("QR code", "QR code"),
     ("Data Matrix", "Data Matrix"),
     ("Code 128", "Code 128"),

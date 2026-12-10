@@ -47,6 +47,14 @@ pub(super) fn shape_points(v: &Vector, long_enough: f64) -> Vec<(P, SnapKind)> {
             out.push((*at, SnapKind::Point));
             return out;
         }
+        // The corners of a code, not those of its hundreds of squares.
+        Prim::Code { .. } => {
+            let Some((lo, hi)) = geom::bbox(&v.paths) else { return out };
+            let corners = [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]];
+            out.extend(corners.map(|c| (c, SnapKind::Point)));
+            out.push(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], SnapKind::Center));
+            return out;
+        }
         Prim::Ellipse { c, rx, ry } => {
             out.push((*c, SnapKind::Center));
             out.extend(quarters(*c, *rx, *ry).map(|q| (q, SnapKind::Point)));

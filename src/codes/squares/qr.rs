@@ -4,6 +4,7 @@ use super::super::cells::Cells;
 use super::super::{CodeOptions, Correction};
 use super::{CodeError, Drawing};
 use qrcodegen::{BitBuffer, DataTooLong, QrCode, QrCodeEcc, QrSegment, QrSegmentMode, Version};
+use std::ops::RangeInclusive;
 
 /// The marks of data for goods and of bytes.
 const GOODS: u32 = 0b0101;
@@ -14,17 +15,18 @@ const MOST_BITS: usize = 24_000;
 /// A QR code, of the smallest version that holds the text. Digits alone, or capitals and digits,
 /// take less room; the rest is written in UTF-8.
 pub(in crate::codes) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
-    let largest = Version::new(options.largest_version.clamp(1, CodeOptions::LARGEST_VERSION));
+    let versions = versions(options);
+    let (smallest, largest) = (Version::new(*versions.start()), Version::new(*versions.end()));
     let segments = QrSegment::make_segments(text);
-    let code = QrCode::encode_segments_advanced(&segments, correction(options), Version::new(1), largest, None, true)
-        .map_err(|_| CodeError::TooLong)?;
+    let code =
+        QrCode::encode_segments_advanced(&segments, correction(options), smallest, largest, None, true).map_err(|_| CodeError::TooLong)?;
     Ok(drawing(&code))
 }
 
 /// A QR code of data for goods: the mark that says so (FNC1 in first place), then the bytes.
 pub(in crate::codes) fn goods(data: &[u8], options: &CodeOptions) -> Result<Drawing, CodeError> {
     let wanted = correction(options);
-    for version in (1..=options.largest_version.clamp(1, CodeOptions::LARGEST_VERSION)).map(Version::new) {
+    for version in versions(options).map(Version::new) {
         let counter = if version.value() < 10 { 8 } else { 16 };
         let mut bits = BitBuffer(Vec::new());
         bits.append_bits(GOODS, 4);
@@ -43,6 +45,13 @@ pub(in crate::codes) fn goods(data: &[u8], options: &CodeOptions) -> Result<Draw
         }
     }
     Err(CodeError::TooLong)
+}
+
+/// The versions to choose from: each is four squares wider than the one before, the first 21.
+fn versions(options: &CodeOptions) -> RangeInclusive<u8> {
+    let largest = options.largest_version.clamp(1, CodeOptions::LARGEST_VERSION);
+    let smallest = options.smallest_columns.saturating_sub(17).div_ceil(4).clamp(1, usize::from(largest));
+    smallest as u8..=largest
 }
 
 /// How many bits a version holds, which the crate only says when there are too many.

@@ -20,7 +20,7 @@ pub(super) fn code(kind: CodeKind, text: &str, options: &CodeOptions) -> Made {
     }
     let drawing = match kind {
         CodeKind::Hibc128 => Drawing::from_widths(&code128::widths(&text)?),
-        CodeKind::HibcDataMatrix => squares::data_matrix(&text)?,
+        CodeKind::HibcDataMatrix => squares::data_matrix(&text, options)?,
         CodeKind::HibcQr => squares::qr(&text, options)?,
         _ => Drawing::from_widths(&code39::widths(&text, false)?.0),
     };

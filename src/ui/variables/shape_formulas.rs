@@ -118,5 +118,6 @@ fn kind_label(kind: crate::ui::app::DrawKind) -> &'static str {
         DrawKind::Curve => tr("Curve"),
         DrawKind::Spiral => tr("Spiral"),
         DrawKind::Text => tr("Text"),
+        DrawKind::Code => tr("Code"),
     }
 }

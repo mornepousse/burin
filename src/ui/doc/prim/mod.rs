@@ -1,5 +1,6 @@
 //! `Prim`: how a shape was made, so it can still be edited as that shape.
 
+use crate::codes::Code;
 use crate::geom::{self, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,11 @@ pub(in crate::ui) enum Prim {
         anchors: Vec<crate::bezier::Anchor>,
         closed: bool,
     },
+    /// A QR code, a bar code...: all it cuts. `at` is the bottom left of the whole of it.
+    Code {
+        at: P,
+        code: Code,
+    },
     /// Another kind of shape, turned, mirrored or stretched about its anchor since it was drawn.
     /// Saved in its own way (saved.rs), and made only by `Prim::placed`.
     #[serde(skip)]
@@ -83,10 +89,24 @@ impl Prim {
         matches!(self.kind(), Prim::Text { .. })
     }
 
+    /// The code it is, if it is one.
+    pub(in crate::ui) fn code(&self) -> Option<&Code> {
+        match self.kind() {
+            Prim::Code { code, .. } => Some(code),
+            _ => None,
+        }
+    }
+
+    /// Whether many lines make it, from words: it is moved whole, rather than point by point.
+    pub(in crate::ui) fn is_words(&self) -> bool {
+        matches!(self.kind(), Prim::Text { .. } | Prim::Code { .. })
+    }
+
     /// The words it is made from: what copies with variables and plates fill in.
     pub(in crate::ui) fn words(&self) -> Option<&str> {
         match self.kind() {
             Prim::Text { text, .. } => Some(text),
+            Prim::Code { code, .. } => Some(&code.text),
             _ => None,
         }
     }
@@ -98,6 +118,7 @@ impl Prim {
         match &mut now {
             Prim::Placed { made, .. } => **made = made.with_words(words),
             Prim::Text { text, .. } => *text = words,
+            Prim::Code { code, .. } => code.text = words,
             _ => {}
         }
         now
@@ -134,6 +155,7 @@ impl Prim {
             Prim::Spiral { c, r, turns } => vec![Path::open(geom::spiral(*c, *r, *turns))],
             Prim::Arc { c, r, start, sweep } => vec![Path::open(geom::arc(*c, *r, *start, *sweep))],
             Prim::Text { at, height, text, style } => crate::fonts::text_paths(text, *height, *at, style),
+            Prim::Code { at, code } => code_paths(*at, code),
             Prim::Bezier { anchors, closed } => {
                 let pts = crate::bezier::sample(anchors, *closed);
                 vec![if *closed { Path::closed(pts) } else { Path::open(pts) }]
@@ -162,7 +184,7 @@ impl Prim {
                 c[0] += dx;
                 c[1] += dy;
             }
-            Prim::Text { at, .. } => {
+            Prim::Text { at, .. } | Prim::Code { at, .. } => {
                 at[0] += dx;
                 at[1] += dy;
             }
@@ -174,4 +196,13 @@ impl Prim {
             Prim::Placed { made, .. } => made.translate(dx, dy),
         }
     }
+}
+
+/// The outlines of a code; none when its text can't be one.
+fn code_paths(at: P, code: &Code) -> Vec<Path> {
+    let mut paths = code.shapes().map_or_else(|_| Vec::new(), |shapes| shapes.paths);
+    for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+        *p = [p[0] + at[0], p[1] + at[1]];
+    }
+    paths
 }

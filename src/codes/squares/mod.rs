@@ -21,7 +21,7 @@ pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Made
     let drawing = match kind {
         CodeKind::MicroQr => small_qr::micro(text, options)?,
         CodeKind::RectQr => small_qr::rectangular(text, options)?,
-        CodeKind::DataMatrix => data_matrix::square(text)?,
+        CodeKind::DataMatrix => data_matrix::square(text, options)?,
         CodeKind::DataMatrixRect => data_matrix::rectangular(text)?,
         CodeKind::Aztec => aztec::code(text)?,
         CodeKind::AztecRune => aztec::rune(text)?,
