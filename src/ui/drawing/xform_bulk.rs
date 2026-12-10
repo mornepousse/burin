@@ -16,6 +16,12 @@ impl App {
         if f.envelope_kind == EnvelopeKind::BoundingBox && self.envelope.is_none() {
             self.own_box_choice(ui, f);
         }
+        self.create_envelope_card(ui, f);
+        self.edit_envelope_card(ui);
+    }
+
+    /// Making the envelope: which kind, whether the selection suits it, and the button that applies it.
+    fn create_envelope_card(&mut self, ui: &mut Ui, f: &mut XformForm) {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
             let wording = crate::i18n::tr(
@@ -59,6 +65,10 @@ impl App {
                 });
             });
         });
+    }
+
+    /// Changing the envelope once applied, and the button that keeps the distortion.
+    fn edit_envelope_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Edit Envelope"));
             let active = self.envelope.is_some();
@@ -81,6 +91,12 @@ impl App {
 
     /// Lists the alike shapes on the sheet, and changes the selected ones together.
     pub(super) fn bulk_form(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
+        self.similar_shapes_card(ui, f, unit);
+        self.bulk_resize_card(ui, f, unit);
+    }
+
+    /// The alike shapes on the sheet, one line per kind and size; a click selects a line's shapes.
+    fn similar_shapes_card(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
             note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
@@ -120,6 +136,10 @@ impl App {
             f.tolerance = f.tolerance.max(0.0);
             ui.checkbox(&mut f.layer_only, crate::i18n::tr("Only the active layer"));
         });
+    }
+
+    /// The sizes to give all the selected shapes together, and the button that does it.
+    fn bulk_resize_card(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
         let selected: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
         let circles = selected.iter().filter(|c| matches!(c, Class::Circle { .. })).count();
         let others = selected.len() - circles;

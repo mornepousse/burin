@@ -121,46 +121,7 @@ impl App {
             Self::show_curve_text(on, f);
         }
         let mut on = editing.clone().map(|(_, on)| on);
-        let (mut over, mut off) = (false, false);
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            match &mut on {
-                Some(on) => {
-                    explain(ui, Pic::TextFollows, tr("Drag its round handle to slide the text along the curve."));
-                    icon_caps(ui, Icon::Text, tr("Text"));
-                    ui.add(TextEdit::singleline(&mut on.text).desired_width(ui.available_width() - 12.0));
-                    labelled(ui, tr("Height"), 0.0, &mut on.height, 50.0, unit);
-                }
-                None => explain(ui, Pic::TextFollows, tr("Select a SINGLE LINE of text and the curve to wrap it onto.")),
-            }
-            icon_caps(ui, Icon::Text, tr("Text Spacing"));
-            ui.add(egui::Slider::new(&mut f.spacing, 0.5..=3.0).show_value(true));
-            icon_caps(ui, Icon::Move, tr("Text Position"));
-            labelled(ui, tr("Offset Distance"), 0.0, &mut f.distance, 50.0, unit);
-            note(ui, tr("A positive offset sits above the curve, a negative one below."));
-            let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
-            let at = if f.curve_share.is_some() { usize::MAX } else { spots.iter().position(|d| *d == f.anchor).unwrap_or(0) };
-            if let Some(k) = pictured_pills(
-                ui,
-                &[(Some(Pic::AlignLeft), tr("Left")), (Some(Pic::AlignCentreX), tr("Middle")), (Some(Pic::AlignRight), tr("Right"))],
-                at,
-            ) {
-                (f.anchor, f.curve_share) = (spots[k], None);
-            }
-            icon_caps(ui, Icon::Rotate, tr("Letters"));
-            if let Some(k) = pictured_pills(
-                ui,
-                &[(Some(Pic::TextFollows), tr("Align to Curve")), (Some(Pic::TextUpright), tr("Keep Vertical"))],
-                if f.align { 0 } else { 1 },
-            ) {
-                f.align = k == 0;
-            }
-            if on.is_some() {
-                ui.add_space(4.0);
-                over = crate::ui::worded_button(ui, true, Icon::Mirror, tr("Put it on the curve's other side")).clicked();
-                off = crate::ui::worded_button(ui, true, Icon::Text, tr("Take the text off the curve")).clicked();
-            }
-        });
+        let (over, off) = curve_text_card(ui, f, &mut on, unit);
         let (Some((id, before)), Some(mut on)) = (editing, on) else { return };
         // What's changed shows at once; there's nothing to apply.
         *apply_label = None;
@@ -259,6 +220,52 @@ impl App {
             }
         }
     }
+}
+
+/// The card of the text on a curve form: the text and its height, its spacing, where it sits along and
+/// off the curve, and how its letters stand. Says whether to put it on the other side, and whether to take it off.
+fn curve_text_card(ui: &mut Ui, f: &mut XformForm, on: &mut Option<CurveText>, unit: &str) -> (bool, bool) {
+    let (mut over, mut off) = (false, false);
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        match &mut *on {
+            Some(on) => {
+                explain(ui, Pic::TextFollows, tr("Drag its round handle to slide the text along the curve."));
+                icon_caps(ui, Icon::Text, tr("Text"));
+                ui.add(TextEdit::singleline(&mut on.text).desired_width(ui.available_width() - 12.0));
+                labelled(ui, tr("Height"), 0.0, &mut on.height, 50.0, unit);
+            }
+            None => explain(ui, Pic::TextFollows, tr("Select a SINGLE LINE of text and the curve to wrap it onto.")),
+        }
+        icon_caps(ui, Icon::Text, tr("Text Spacing"));
+        ui.add(egui::Slider::new(&mut f.spacing, 0.5..=3.0).show_value(true));
+        icon_caps(ui, Icon::Move, tr("Text Position"));
+        labelled(ui, tr("Offset Distance"), 0.0, &mut f.distance, 50.0, unit);
+        note(ui, tr("A positive offset sits above the curve, a negative one below."));
+        let spots = [Datum::BottomLeft, Datum::Centre, Datum::BottomRight];
+        let at = if f.curve_share.is_some() { usize::MAX } else { spots.iter().position(|d| *d == f.anchor).unwrap_or(0) };
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::AlignLeft), tr("Left")), (Some(Pic::AlignCentreX), tr("Middle")), (Some(Pic::AlignRight), tr("Right"))],
+            at,
+        ) {
+            (f.anchor, f.curve_share) = (spots[k], None);
+        }
+        icon_caps(ui, Icon::Rotate, tr("Letters"));
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::TextFollows), tr("Align to Curve")), (Some(Pic::TextUpright), tr("Keep Vertical"))],
+            if f.align { 0 } else { 1 },
+        ) {
+            f.align = k == 0;
+        }
+        if on.is_some() {
+            ui.add_space(4.0);
+            over = crate::ui::worded_button(ui, true, Icon::Mirror, tr("Put it on the curve's other side")).clicked();
+            off = crate::ui::worded_button(ui, true, Icon::Text, tr("Take the text off the curve")).clicked();
+        }
+    });
+    (over, off)
 }
 
 /// Where along the curve the form asks for.

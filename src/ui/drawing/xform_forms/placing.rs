@@ -206,6 +206,13 @@ impl App {
     /// The settings of Xform::Align.
     pub(super) fn xform_align(&mut self, ui: &mut Ui, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
+        self.align_on_board_card(ui);
+        self.align_on_last_shape_card(ui);
+        self.even_gaps_card(ui);
+    }
+
+    /// Lining the selection up on the board: its sides, its middles, its centre.
+    fn align_on_board_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the board"));
@@ -225,6 +232,10 @@ impl App {
                 }
             });
         });
+    }
+
+    /// Lining the selection up on the last shape picked: its centre, or its edges from inside or outside.
+    fn align_on_last_shape_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Select, crate::i18n::tr("On the last shape picked"));
@@ -257,6 +268,10 @@ impl App {
                 });
             }
         });
+    }
+
+    /// Spreading the selection out with even gaps, across or up and down.
+    fn even_gaps_card(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("Even gaps between them"));
             ui.horizontal_wrapped(|ui| {
