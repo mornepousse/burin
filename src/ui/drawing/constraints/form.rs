@@ -181,52 +181,8 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
                     for kind in pair {
-                        let fits = kind.arrange(&self.rules.picks);
-                        let usable = self.rules.picks.is_empty() || fits.is_some();
-                        let chosen = f.constraint == Some(*kind);
-                        let (r, response) =
-                            ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
-                        let fill = if chosen {
-                            theme::ACCENT_SOFT()
-                        } else if usable && response.hovered() {
-                            theme::BUTTON_HOVER()
-                        } else {
-                            theme::BUTTON()
-                        };
-                        ui.painter().rect(
-                            r,
-                            6.0,
-                            fill,
-                            egui::Stroke::new(1.0, if chosen { theme::ACCENT } else { Color32::TRANSPARENT }),
-                            egui::StrokeKind::Inside,
-                        );
-                        icons::paint(
-                            ui.painter(),
-                            egui::Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(16.0, 16.0)),
-                            relation_icon(*kind),
-                            usable,
-                        );
-                        let colour = if usable { theme::TEXT() } else { theme::MUTED() };
-                        // A long name gets a smaller letter rather than a second line.
-                        let mut size = 12.0;
-                        let mut text = ui.painter().layout_no_wrap(kind.name().to_string(), egui::FontId::proportional(size), colour);
-                        while text.size().x > half - 29.0 && size > 9.0 {
-                            size -= 0.5;
-                            text = ui.painter().layout_no_wrap(kind.name().to_string(), egui::FontId::proportional(size), colour);
-                        }
-                        ui.painter().galley(egui::pos2(r.min.x + 25.0, r.center().y - text.size().y / 2.0), text, colour);
-                        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, usable, chosen, kind.name()));
-                        let response = response.on_hover_text(kind.prompt());
-                        if response.clicked() {
-                            self.rules.note = None;
-                            match fits {
-                                Some(items) if !self.rules.picks.is_empty() => apply = Some((*kind, items)),
-                                _ => {
-                                    f.constraint = Some(*kind);
-                                    f.smart = false;
-                                    self.rules.picks.clear();
-                                }
-                            }
+                        if let Some(items) = self.relation_tile(ui, f, *kind, half) {
+                            apply = Some((*kind, items));
                         }
                     }
                 });
@@ -245,6 +201,53 @@ impl App {
                 self.dim.just_made = true;
             }
         }
+    }
+
+    /// One relation's tile, `half` wide. A click on it chooses the relation to draw; when what is
+    /// picked already fits it, the click gives those elements back, to make the rule at once.
+    fn relation_tile(&mut self, ui: &mut egui::Ui, f: &mut XformForm, kind: Kind, half: f32) -> Option<Vec<Elem>> {
+        let fits = kind.arrange(&self.rules.picks);
+        let usable = self.rules.picks.is_empty() || fits.is_some();
+        let chosen = f.constraint == Some(kind);
+        let (r, response) = ui.allocate_exact_size(vec2(half, 26.0), if usable { egui::Sense::click() } else { egui::Sense::hover() });
+        let fill = if chosen {
+            theme::ACCENT_SOFT()
+        } else if usable && response.hovered() {
+            theme::BUTTON_HOVER()
+        } else {
+            theme::BUTTON()
+        };
+        ui.painter().rect(
+            r,
+            6.0,
+            fill,
+            egui::Stroke::new(1.0, if chosen { theme::ACCENT } else { Color32::TRANSPARENT }),
+            egui::StrokeKind::Inside,
+        );
+        icons::paint(ui.painter(), egui::Rect::from_min_size(r.min + vec2(5.0, 5.0), vec2(16.0, 16.0)), relation_icon(kind), usable);
+        let colour = if usable { theme::TEXT() } else { theme::MUTED() };
+        // A long name gets a smaller letter rather than a second line.
+        let mut size = 12.0;
+        let mut text = ui.painter().layout_no_wrap(kind.name().to_string(), egui::FontId::proportional(size), colour);
+        while text.size().x > half - 29.0 && size > 9.0 {
+            size -= 0.5;
+            text = ui.painter().layout_no_wrap(kind.name().to_string(), egui::FontId::proportional(size), colour);
+        }
+        ui.painter().galley(egui::pos2(r.min.x + 25.0, r.center().y - text.size().y / 2.0), text, colour);
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, usable, chosen, kind.name()));
+        let response = response.on_hover_text(kind.prompt());
+        if response.clicked() {
+            self.rules.note = None;
+            match fits {
+                Some(items) if !self.rules.picks.is_empty() => return Some(items),
+                _ => {
+                    f.constraint = Some(kind);
+                    f.smart = false;
+                    self.rules.picks.clear();
+                }
+            }
+        }
+        None
     }
 
     /// The button for the list of rules, the eye that shows them on the sheet, and the warning when they disagree.
