@@ -137,3 +137,80 @@ fn try_boards() {
         );
     }
 }
+
+/// The middles of a drill file's holes, in millimetres.
+fn middles(body: &str) -> Vec<[f64; 2]> {
+    let b = read("plate.drl", &format!("M48\nMETRIC,TZ\nT1C1.0\n%\nT1\n{body}M30\n"), 1.0);
+    let middle = |paths: &Vec<Path>| {
+        let (lo, hi) = crate::geom::bbox(paths).unwrap();
+        [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0].map(|v| (v * 1000.0).round() / 1000.0)
+    };
+    b.objects.iter().map(|o| middle(&o.1)).collect()
+}
+
+#[test]
+fn holes_drilled_again_are_where_they_should_be() {
+    assert_eq!(middles("X1.0Y2.0\nR3X2.0\n"), [[1.0, 2.0], [3.0, 2.0], [5.0, 2.0], [7.0, 2.0]]);
+    assert_eq!(middles("M25\nX1.0Y1.0\nX2.0\nM01\nM02X10.0\nM02Y5.0\nM08\n").len(), 6);
+    assert_eq!(middles("M25\nX1.0Y1.0\nM01\nM02X10.0\nM02Y5.0\nM08\nX0Y0\n"), [[1.0, 1.0], [11.0, 1.0], [11.0, 6.0], [0.0, 0.0]]);
+}
+
+#[test]
+fn holes_counted_from_the_last_or_from_another_zero() {
+    assert_eq!(middles("G91\nX1.0Y2.0\nX1.0\nG90\nX9.0Y9.0\n"), [[1.0, 2.0], [2.0, 2.0], [9.0, 9.0]]);
+    assert_eq!(middles("G93X10.0Y20.0\nX1.0Y2.0\n"), [[11.0, 22.0]]);
+    // Words drilled in the board aren't a hole.
+    assert_eq!(middles("M97,REV A\nX1.0Y2.0\nX3.0Y3.0\n"), [[3.0, 3.0]]);
+}
+
+#[test]
+fn a_slot_routed_round_an_arc_is_round() {
+    let slot = |arc: &str| {
+        let text = format!("M48\nMETRIC\nT1C1.0\n%\nT1\nG00X0.0Y0.0\nM15\n{arc}\nM16\nM30\n");
+        crate::geom::bbox(&read("plate.drl", &text, 1.0).objects[0].1).unwrap()
+    };
+    // Half a turn of radius 5, below or above the line.
+    for (arc, low, high) in [("G03X10.0Y0.0A5.0", -5.5, 0.6), ("G02X10.0Y0.0I5.0J0.0", -0.6, 5.5)] {
+        let (lo, hi) = slot(arc);
+        assert!((lo[1] - low).abs() < 0.11 && (hi[1] - high).abs() < 0.11, "{arc} {lo:?} {hi:?}");
+    }
+}
+
+/// The area a Gerber file in millimetres fills.
+fn copper(body: &str) -> f64 {
+    area(&read("top.gbr", &format!("%FSLAX33Y33*%\n%MOMM*%\n{body}\nM02*\n"), 1.0))
+}
+
+#[test]
+fn boards_repeated_on_a_panel_all_come_in() {
+    let pad = "%ADD10R,2.0X1.0*%\nD10*\n%SRX3Y2I10.0J5.0*%\nX0Y0D03*\n%LPC*%\n%LPD*%\n%SR*%\nX0Y90000D03*";
+    assert!((copper(pad) - 7.0 * 2.0).abs() < 1e-6, "{}", copper(pad));
+    // An aperture that is a drawing of its own, put down twice.
+    let block = "%ADD10R,2.0X1.0*%\n%ABD12*%\nD10*\nX0Y0D03*\nX5000Y0D03*\n%AB*%\nD12*\nX0Y0D03*\nX0Y10000D03*";
+    assert!((copper(block) - 4.0 * 2.0).abs() < 1e-6, "{}", copper(block));
+}
+
+#[test]
+fn a_square_pen_leaves_a_square_ended_line() {
+    // 10 long, 1 high, and half the pen's 2 at each end.
+    let line = "%ADD10R,2.0X1.0*%\nD10*\nX0Y0D02*\nX10000Y0D01*\nX0Y20000D03*";
+    assert!((copper(line) - (12.0 + 2.0)).abs() < 1e-6, "{}", copper(line));
+}
+
+#[test]
+fn pads_turned_holed_and_unknown() {
+    let turned = read("top.gbr", "%FSLAX33Y33*%\n%MOMM*%\n%ADD10R,2.0X1.0*%\nD10*\n%LR90*%\n%LS2*%\nX0Y0D03*\nM02*\n", 1.0);
+    let (lo, hi) = crate::geom::bbox(&turned.objects[0].1).unwrap();
+    assert!((hi[0] - lo[0] - 2.0).abs() < 1e-6 && (hi[1] - lo[1] - 4.0).abs() < 1e-6);
+    let holed = copper("%ADD10C,2.0X1.0*%\nD10*\nX0Y0D03*");
+    assert!((holed - PI * 0.75).abs() < 0.02, "{holed}");
+    let thermal = copper("%AMT*7,0,0,4,2,1,0*%\n%ADD10T*%\nD10*\nX0Y0D03*");
+    assert!(thermal > 4.0 && thermal < PI * 3.0 - 2.5, "{thermal}");
+    let unknown = read("top.gbr", "%FSLAX33Y33*%\n%MOMM*%\nD77*\nX0Y0D03*\nM02*\n", 1.0);
+    assert!(unknown.objects.is_empty() && unknown.notes.len() == 1);
+}
+
+#[test]
+fn drill_files_are_known_by_what_is_in_them() {
+    assert!(is_drill_text("; made by hand\nM48\nMETRIC\n") && !is_drill_text("G21\nM48\n"));
+}

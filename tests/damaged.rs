@@ -58,12 +58,12 @@ fn damaged_svg_files() {
 #[test]
 fn damaged_circuit_board_files() {
     let drill =
-        "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nR3X010000\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nG00X1Y1\nM15\nG01X5Y5\nG02X9Y9A3\nM16\nM30\n";
+        "M48\nMETRIC,TZ\nT1C0.800\nT2C3.0\n%\nG90\nG05\nT1\nX010000Y010000\nX020000Y010000\nR3X010000\nM25\nX1.0Y9.0\nM01\nM02X4.0\nG91\nX1.0\nG90\nT2\nX5.0Y5.0\nX1.0Y1.0G85X6.0Y1.0\nG00X1Y1\nM15\nG01X5Y5\nG02X9Y9A3\nM16\nM30\n";
     assert!(burin::import::pcbin::read("plate.drl", drill, 1.0).objects.len() >= 4, "whole, it reads");
     survives("drill file", drill.as_bytes(), true, |b| {
         burin::import::pcbin::read("plate.drl", &as_text(b), 1.0);
     });
-    let gerber = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.5*%\n%ADD11R,2.0X1.0X0.3*%\n%ADD12O,2X1*%\n%ADD13P,2X6X30*%\n%AMMINE*1,1,1.5,0,0*21,1,$1,1,0,0,45*4,1,3,0,0,1,0,1,1,0,0,0*%\n%ADD14MINE,2.0*%\n%LPD*%\nD10*\nX0Y0D02*\nG01X10000000Y0D01*\nG75*\nG03X20000000Y10000000I0J10000000D01*\nD11*\nX5000000Y5000000D03*\nD12*\nX7000000Y5000000D03*\nD13*\nX9000000Y5000000D03*\nD14*\nX1000000Y9000000D03*\n%SRX2Y2I30J30*%\nG36*\nX0Y0D02*\nG01X4000000D01*\nY4000000D01*\nX0Y0D01*\nG37*\n%SR*%\n%LPC*%\nD11*\nX2000000Y2000000D03*\nM02*\n";
+    let gerber = "%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.5*%\n%ADD11R,2.0X1.0X0.3*%\n%ADD12O,2X1*%\n%ADD13P,2X6X30*%\n%AMMINE*1,1,1.5,0,0*21,1,$1,1,0,0,45*4,1,3,0,0,1,0,1,1,0,0,0*%\n%ADD14MINE,2.0*%\n%LPD*%\nD10*\nX0Y0D02*\nG01X10000000Y0D01*\nG75*\nG03X20000000Y10000000I0J10000000D01*\nD11*\nX5000000Y5000000D03*\nD12*\nX7000000Y5000000D03*\nD13*\nX9000000Y5000000D03*\nD14*\nX1000000Y9000000D03*\n%SRX2Y2I30J30*%\nG36*\nX0Y0D02*\nG01X4000000D01*\nY4000000D01*\nX0Y0D01*\nG37*\n%SR*%\n%ABD15*%\nD10*\nX0Y0D03*\n%AB*%\n%LR30*%\nD15*\nX0Y0D03*\n%LPC*%\nD11*\nX2000000Y2000000D03*\nM02*\n";
     assert!(!burin::import::pcbin::read("plate.gbr", gerber, 1.0).objects.is_empty(), "whole, it reads");
     survives("Gerber file", gerber.as_bytes(), true, |b| {
         burin::import::pcbin::read("plate.gbr", &as_text(b), 1.0);

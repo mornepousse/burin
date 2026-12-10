@@ -1,7 +1,8 @@
 //! A Gerber file read command by command: where the reading stands, and what it has drawn.
 
 use super::aperture::{aperture_of, Aperture};
-use super::loops::{anticlockwise, arc_points, combine, stadium};
+use super::block::{copied, places, Block, Use};
+use super::loops::{anticlockwise, arc_points, combine, moved};
 use super::{coordinate, ending, stem_of, Board, ROUNDNESS_MM};
 use crate::geom::{signed_area, Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
@@ -9,6 +10,9 @@ use std::collections::HashMap;
 
 /// Gerber endings that mean the board's outline.
 const OUTLINE_ENDINGS: &[&str] = &["gko", "gm1", "gml", "gm"];
+
+/// How deep parts drawn on their own go one in another.
+const DEEPEST_BLOCK: usize = 8;
 
 /// Where a command sends the pen: the place, the offsets to an arc's centre, and whether the
 /// command gave a place at all.
@@ -48,7 +52,16 @@ struct Gerber {
     /// What it has drawn since, in the polarity in force.
     batch: Vec<Vec<P>>,
     lines: Vec<Vec<P>>,
-    repeated: bool,
+    /// The parts being drawn on their own, the innermost last.
+    blocks: Vec<Block>,
+    /// How an aperture is mirrored, turned and enlarged before it is put down.
+    mirror: [f64; 2],
+    turn: f64,
+    grow: f64,
+    /// Drawn with an aperture the file doesn't give.
+    no_aperture: usize,
+    /// Old settings of the whole drawing that aren't followed.
+    old_settings: bool,
     flashes: usize,
     regions: usize,
 }
@@ -78,7 +91,12 @@ impl Gerber {
             acc: Vec::new(),
             batch: Vec::new(),
             lines: Vec::new(),
-            repeated: false,
+            blocks: Vec::new(),
+            mirror: [1.0, 1.0],
+            turn: 0.0,
+            grow: 1.0,
+            no_aperture: 0,
+            old_settings: false,
             flashes: 0,
             regions: 0,
         }
@@ -111,16 +129,85 @@ impl Gerber {
         } else if c == "LPD" || c == "LPC" {
             let now_dark = c == "LPD";
             if now_dark != self.dark {
-                self.acc = combine(&self.acc, &std::mem::take(&mut self.batch), polarity_rule(self.dark));
+                self.settle();
                 self.dark = now_dark;
             }
         } else if let Some(sr) = c.strip_prefix("SR") {
-            if !sr.is_empty() && sr != "X1Y1I0J0" && sr != "X1Y1I0.0J0.0" {
-                self.repeated = true;
+            // One step and repeat ends where the next begins.
+            if matches!(self.blocks.last(), Some(Block { becomes: Use::Copies { .. }, .. })) {
+                self.end_block();
             }
+            if let Some(copies) = Use::copies(sr, self.to_mm * self.per_mm) {
+                self.start_block(copies);
+            }
+        } else if let Some(ab) = c.strip_prefix("AB") {
+            match ab.strip_prefix('D').and_then(|n| n.parse().ok()) {
+                Some(n) => self.start_block(Use::Aperture(n)),
+                None => self.end_block(),
+            }
+        } else if self.aperture_change(c) {
+        } else if c == "IPNEG"
+            || ["MI", "SF", "OF", "AS", "IR"]
+                .iter()
+                .any(|old| c.strip_prefix(*old).is_some_and(|n| is_set(n, if *old == "SF" { 1.0 } else { 0.0 })))
+        {
+            self.old_settings = true;
         } else if c.starts_with("TF.FileFunction") && c.contains("Profile") {
             self.outline = true;
         }
+    }
+
+    /// How apertures are put down from here on: mirrored, turned, enlarged. False for any other setting.
+    fn aperture_change(&mut self, c: &str) -> bool {
+        if let Some(m) = c.strip_prefix("LM") {
+            self.mirror = ['X', 'Y'].map(|axis| if m.contains(axis) { -1.0 } else { 1.0 });
+        } else if let Some(degrees) = c.strip_prefix("LR") {
+            self.turn = degrees.parse().unwrap_or(0.0);
+        } else if let Some(k) = c.strip_prefix("LS") {
+            self.grow = k.parse().ok().filter(|k| *k > 0.0).unwrap_or(1.0);
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// What has been drawn in the polarity in force joins the rest.
+    fn settle(&mut self) {
+        self.acc = combine(&self.acc, &std::mem::take(&mut self.batch), polarity_rule(self.dark));
+    }
+
+    /// From here on what is drawn is kept on its own.
+    fn start_block(&mut self, becomes: Use) {
+        if self.blocks.len() >= DEEPEST_BLOCK {
+            return;
+        }
+        self.settle();
+        let block = Block { becomes, before: std::mem::take(&mut self.acc), lines_before: self.lines.len(), dark_before: self.dark };
+        self.dark = true;
+        self.blocks.push(block);
+    }
+
+    /// The part drawn on its own ends: it is copied, or becomes an aperture.
+    fn end_block(&mut self) {
+        let Some(block) = self.blocks.pop() else { return };
+        self.settle();
+        let area = std::mem::replace(&mut self.acc, block.before);
+        let from = block.lines_before.min(self.lines.len());
+        match block.becomes {
+            Use::Copies { columns, rows, step } => {
+                let all = copied(&area, columns, rows, step);
+                self.acc = combine(&self.acc, &all, OverlayRule::Union);
+                let own: Vec<Vec<P>> = self.lines[from..].to_vec();
+                for at in places(columns, rows, step).skip(1) {
+                    self.lines.extend(own.iter().map(|l| moved(l, at)));
+                }
+            }
+            Use::Aperture(n) => {
+                self.lines.truncate(from);
+                self.made.insert(n, Aperture { loops: area, width: None });
+            }
+        }
+        self.dark = block.dark_before;
     }
 
     /// How coordinates are written: which zeros are left out, absolute or not, how many digits.
@@ -153,6 +240,8 @@ impl Gerber {
     fn command(&mut self, block: &str) -> bool {
         let word = block.trim();
         if word.starts_with("G04") || word.is_empty() {
+            // Files in the first version of the format say what they are in a comment.
+            self.outline |= word.contains("TF.FileFunction,Profile");
             return true;
         }
         if word.starts_with("M02") || word.starts_with("M00") {
@@ -239,7 +328,16 @@ impl Gerber {
 
     /// The aperture in hand, made in the unit in force.
     fn aperture_in_hand(&mut self, unit: f64) -> Option<Aperture> {
-        self.aperture.and_then(|n| aperture_of(n, &self.defined, &self.macros, &mut self.made, unit, self.tol))
+        let found = self.aperture.and_then(|n| aperture_of(n, &self.defined, &self.macros, &mut self.made, unit, self.tol));
+        let Some(found) = found else {
+            self.no_aperture += 1;
+            return None;
+        };
+        if self.mirror == [1.0, 1.0] && self.turn == 0.0 && self.grow == 1.0 {
+            return Some(found);
+        }
+        let ((s, c), [mx, my]) = (self.turn.to_radians().sin_cos(), self.mirror.map(|m| m * self.grow));
+        Some(found.changed([c * mx, s * mx, -s * my, c * my]))
     }
 
     /// The centre of the arc from the pen to `next`, from the offsets the command gave.
@@ -280,12 +378,10 @@ impl Gerber {
             return;
         }
         let Some(ap) = self.aperture_in_hand(unit) else { return };
-        if ap.width > 0.0 {
-            let mut from = at;
-            for p in path {
-                self.batch.push(stadium(from, p, ap.width, self.tol));
-                from = p;
-            }
+        let mut from = at;
+        for p in path {
+            self.batch.extend(ap.stroke(from, p, self.tol));
+            from = p;
         }
     }
 
@@ -308,6 +404,9 @@ impl Gerber {
     /// What was read, as objects on the layer `stem`.
     fn finish(mut self, stem: &str) -> Board {
         self.close_contour();
+        while !self.blocks.is_empty() {
+            self.end_block();
+        }
         let mut board = Board::default();
         // Only lines, with no pads or filled areas (an outline, a drawing): they come as lines.
         if self.outline || (self.flashes == 0 && self.regions == 0 && !self.lines.is_empty()) {
@@ -328,10 +427,13 @@ impl Gerber {
                 board.objects.push((stem.to_string(), current));
             }
         }
-        if self.repeated {
+        if self.no_aperture > 0 {
             board
                 .notes
-                .push(crate::i18n::tr("The file repeats parts of itself (step and repeat): only the first copy came in.").to_string());
+                .push(tf!("{} lines or pads are drawn with a pen the file doesn't give: check that nothing is missing.", self.no_aperture));
+        }
+        if self.old_settings {
+            board.notes.push(crate::i18n::tr("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.").to_string());
         }
         board
     }
@@ -401,6 +503,11 @@ fn gerber_codes(word: &str) -> Vec<(char, &str)> {
         i = j.max(i + 1);
     }
     codes
+}
+
+/// Whether an old setting's numbers change anything: some other than 0, or than `usual`.
+fn is_set(numbers: &str, usual: f64) -> bool {
+    numbers.split(|c: char| c.is_ascii_alphabetic()).filter_map(|n| n.trim().parse::<f64>().ok()).any(|n| n != 0.0 && n != usual)
 }
 
 /// How what is drawn dark, or clear, joins what the file has drawn so far.

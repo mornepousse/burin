@@ -1,10 +1,15 @@
 //! An Excellon drill file: its holes as circles and its slots, one layer per drill size.
 
-use super::loops::{combine, round, stadium};
+use super::loops::{arc_points, combine, round, stadium};
 use super::{coordinate, stem_of, Board, ROUNDNESS_MM};
 use crate::geom::{Path, P};
 use i_overlay::core::overlay_rule::OverlayRule;
 use std::collections::HashMap;
+
+/// The most holes one line repeats.
+const MOST_REPEATS: usize = 10_000;
+/// The most holes of a file.
+const MOST_HOLES: usize = 500_000;
 
 /// Where the reading of a drill file stands: how its numbers are written, its drill sizes, the
 /// tool in hand, and the holes and slots found so far.
@@ -22,6 +27,15 @@ struct Drill {
     route: Vec<P>,
     holes: Vec<(u32, P)>,
     slots: Vec<(u32, Vec<P>)>,
+    /// Places are counted from the last one.
+    incremental: bool,
+    /// Where the file's places are counted from (G93).
+    zero: P,
+    /// The next place is where some words are drilled.
+    words: bool,
+    /// The holes of a pattern to be repeated, first and last, and how far its last copy went.
+    pattern: Option<(usize, usize)>,
+    pattern_shift: P,
 }
 
 impl Drill {
@@ -39,6 +53,11 @@ impl Drill {
             route: Vec::new(),
             holes: Vec::new(),
             slots: Vec::new(),
+            incremental: false,
+            zero: [0.0, 0.0],
+            words: false,
+            pattern: None,
+            pattern_shift: [0.0, 0.0],
         }
     }
 
@@ -50,7 +69,10 @@ impl Drill {
             return;
         }
         let upper = line.to_ascii_uppercase();
-        if self.unit(&upper) || self.tool_line(&upper) || self.pen(&upper) {
+        if self.unit(&upper) || self.tool_line(&upper) || self.pen(&upper) || self.counting(&upper) || self.repeat(&upper) {
+            return;
+        }
+        if std::mem::take(&mut self.words) {
             return;
         }
         if upper.starts_with("G00") {
@@ -139,19 +161,74 @@ impl Drill {
         }
     }
 
+    /// How places are counted: from the zero or from the last place, and where the zero is.
+    /// False for any other line.
+    fn counting(&mut self, upper: &str) -> bool {
+        match upper {
+            "G90" | "ICI,OFF" | "ICI OFF" => self.incremental = false,
+            "G91" | "ICI,ON" | "ICI ON" | "ICI" => self.incremental = true,
+            _ if upper.starts_with("G93") || upper.starts_with("G92") => {
+                self.zero = [0.0, 0.0];
+                self.zero = self.offset(upper);
+            }
+            _ if upper.starts_with("M97") || upper.starts_with("M98") => self.words = true,
+            _ => return false,
+        }
+        true
+    }
+
+    /// Holes drilled again: R5X.. five more in a row, a step from one to the next; or a pattern,
+    /// the holes between M25 and M01 drilled again further on at each M02X..Y... False for any
+    /// other line.
+    fn repeat(&mut self, upper: &str) -> bool {
+        if upper.starts_with("M25") {
+            self.pattern = Some((self.holes.len(), self.holes.len()));
+            self.pattern_shift = [0.0, 0.0];
+        } else if upper.starts_with("M01") {
+            if let Some((_, end)) = &mut self.pattern {
+                *end = self.holes.len();
+            }
+        } else if upper.starts_with("M02") && upper.contains(['X', 'Y']) {
+            let (Some((from, end)), step) = (self.pattern, self.offset(upper)) else { return true };
+            self.pattern_shift = [self.pattern_shift[0] + step[0], self.pattern_shift[1] + step[1]];
+            for k in from..end.min(from + MOST_REPEATS) {
+                let (tool, p) = self.holes[k];
+                self.holes.push((tool, [p[0] + self.pattern_shift[0], p[1] + self.pattern_shift[1]]));
+            }
+        } else if let Some(rest) = upper.strip_prefix('R').filter(|r| r.starts_with(|c: char| c.is_ascii_digit())) {
+            let count: String = rest.chars().take_while(char::is_ascii_digit).collect();
+            let step = self.offset(rest);
+            for _ in 0..count.parse().unwrap_or(0).min(MOST_REPEATS) {
+                self.at = [self.at[0] + step[0], self.at[1] + step[1]];
+                self.holes.push((self.tool, self.at));
+            }
+        } else {
+            return false;
+        }
+        true
+    }
+
+    /// The numbers after X and Y as a distance, each nought when left out.
+    fn offset(&self, s: &str) -> P {
+        ['X', 'Y'].map(|axis| self.number(s, axis).unwrap_or(0.0))
+    }
+
+    /// The number after a letter, in the job's unit.
+    fn number(&self, s: &str, letter: char) -> Option<f64> {
+        let (digits, decimals) = self.format.unwrap_or(if self.metric { (3, 3) } else { (2, 4) });
+        let i = s.find(letter)?;
+        let v: String = s[i + 1..].chars().take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.')).collect();
+        Some(coordinate(&v, digits, decimals, self.lead_omitted)? * self.to_mm() * self.per_mm)
+    }
+
     /// The place some text gives (X.. Y..), starting from `at` for what it leaves out.
     fn point(&self, s: &str, at: P) -> Option<P> {
-        let (digits, decimals) = self.format.unwrap_or(if self.metric { (3, 3) } else { (2, 4) });
-        let to_mm = self.to_mm();
         let mut p = at;
         let mut found = false;
         for (axis, k) in [('X', 0), ('Y', 1)] {
-            if let Some(i) = s.find(axis) {
-                let v: String = s[i + 1..].chars().take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.')).collect();
-                if let Some(v) = coordinate(&v, digits, decimals, self.lead_omitted) {
-                    p[k] = v * to_mm * self.per_mm;
-                    found = true;
-                }
+            if let Some(v) = self.number(s, axis) {
+                p[k] = v + if self.incremental { at[k] } else { self.zero[k] };
+                found = true;
             }
         }
         found.then_some(p)
@@ -170,12 +247,25 @@ impl Drill {
             self.at = q;
         } else if self.routing || upper.starts_with("G01") || upper.starts_with("G00") {
             if self.down && !upper.starts_with("G00") {
-                self.route.push(p);
+                self.route_to(upper, p);
             }
             self.at = p;
         } else {
             self.holes.push((self.tool, p));
             self.at = p;
+        }
+    }
+
+    /// The tool routs to `p`: straight, or round an arc (G02, G03) of the radius or the centre given.
+    fn route_to(&mut self, upper: &str, p: P) {
+        let clockwise = upper.starts_with("G02");
+        let centre = (clockwise || upper.starts_with("G03")).then(|| match self.number(upper, 'A') {
+            Some(r) => round_centre(self.at, p, r, clockwise),
+            None => [self.at[0] + self.number(upper, 'I').unwrap_or(0.0), self.at[1] + self.number(upper, 'J').unwrap_or(0.0)],
+        });
+        match centre {
+            Some(c) => self.route.extend(arc_points(self.at, p, c, clockwise, ROUNDNESS_MM * self.per_mm)),
+            None => self.route.push(p),
         }
     }
 
@@ -216,9 +306,20 @@ impl Drill {
 pub(super) fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
     let mut drill = Drill::new(per_mm);
     for raw in text.lines() {
+        if drill.holes.len() > MOST_HOLES {
+            break;
+        }
         drill.line(raw);
     }
     drill.finish(&stem_of(name), ROUNDNESS_MM * per_mm)
+}
+
+/// The centre of the arc of radius `r` from `a` to `b` that turns less than half round.
+fn round_centre(a: P, b: P, r: f64, clockwise: bool) -> P {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let chord = dx.hypot(dy).max(crate::geom::NIL);
+    let back = (r * r - chord * chord / 4.0).max(0.0).sqrt() * if clockwise { -1.0 } else { 1.0 };
+    [(a[0] + b[0]) / 2.0 - dy / chord * back, (a[1] + b[1]) / 2.0 + dx / chord * back]
 }
 
 /// The size a layer is named after, in the job's unit.

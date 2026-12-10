@@ -8,16 +8,19 @@ use drill::read_drill;
 use gerber::read_gerber;
 
 mod aperture;
+mod block;
 mod drill;
 mod gerber;
 mod loops;
 mod macro_sum;
 
 /// Endings drill files use.
-pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd"];
+pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd", "ncd"];
 /// Endings Gerber files use.
-pub const GERBER_ENDINGS: &[&str] =
-    &["gbr", "ger", "pho", "gtl", "gbl", "gto", "gbo", "gts", "gbs", "gtp", "gbp", "gko", "gm1", "gml", "gm", "g1", "g2", "g3", "g4"];
+pub const GERBER_ENDINGS: &[&str] = &[
+    "gbr", "ger", "pho", "gtl", "gbl", "gto", "gbo", "gts", "gbs", "gtp", "gbp", "gko", "gm1", "gml", "gm", "g1", "g2", "g3", "g4", "gpt",
+    "gpb", "gp1", "gp2", "gd1", "gm2", "gm3", "art", "cmp", "sol", "stc", "sts", "plc", "pls",
+];
 
 /// How far a drawn curve may stray from the true circle, in millimetres.
 const ROUNDNESS_MM: f64 = 0.005;

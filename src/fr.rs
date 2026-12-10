@@ -2575,7 +2575,8 @@ pub(crate) const FR: &[(&str, &str)] = &[
     // Circuit board files (drill and Gerber).
     ("{} slots {}", "{} rainures {}"),
     ("{} holes use a drill size the file doesn't give: they were left out.", "{} trous utilisent un foret dont le fichier ne donne pas la taille : ils ont été laissés de côté."),
-    ("The file repeats parts of itself (step and repeat): only the first copy came in.", "Le fichier répète certaines de ses parties (step and repeat) : seule la première copie a été importée."),
+    ("{} lines or pads are drawn with a pen the file doesn't give: check that nothing is missing.", "{} traits ou pastilles sont dessinés avec une plume que le fichier ne donne pas : vérifiez qu'il ne manque rien."),
+    ("The file moves, scales or reverses its whole drawing the old way, which Burin doesn't follow: check its size and place.", "Le fichier déplace, agrandit ou inverse tout son dessin à l'ancienne manière, que Burin ne suit pas : vérifiez sa taille et sa place."),
     // Reports sent straight to the author through the relay.
     ("Report a Problem...", "Signaler un problème..."),
     ("Send", "Envoyer"),

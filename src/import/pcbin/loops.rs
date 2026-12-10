@@ -78,6 +78,32 @@ pub(super) fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -
     pts
 }
 
+/// A loop moved by `by`.
+pub(super) fn moved(l: &[P], by: P) -> Vec<P> {
+    l.iter().map(|p| [p[0] + by[0], p[1] + by[1]]).collect()
+}
+
+/// The tightest loop without a hollow round some points, anticlockwise.
+pub(super) fn hull(mut pts: Vec<P>) -> Vec<P> {
+    pts.sort_by(|a, b| a[0].total_cmp(&b[0]).then(a[1].total_cmp(&b[1])));
+    pts.dedup();
+    let left = |o: P, a: P, b: P| (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]) > 0.0;
+    let half = |pts: &mut dyn Iterator<Item = P>| {
+        let mut out: Vec<P> = Vec::new();
+        for p in pts {
+            while out.len() >= 2 && !left(out[out.len() - 2], out[out.len() - 1], p) {
+                out.pop();
+            }
+            out.push(p);
+        }
+        out.pop();
+        out
+    };
+    let mut out = half(&mut pts.iter().copied());
+    out.extend(half(&mut pts.iter().rev().copied()));
+    out
+}
+
 /// Loops turned the right way for filling non-zero: outlines anticlockwise, holes clockwise.
 fn turned(shapes: Vec<Vec<Vec<P>>>) -> Vec<Vec<P>> {
     let mut out = Vec::new();
