@@ -15,137 +15,155 @@ impl App {
         egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 10, bottom: 8 }).show(ui, |ui| {
             ui.set_width(width - 22.0);
             ui.spacing_mut().item_spacing.y = 4.0;
-            // One card for the material: the slab with its zero, then its size and the zero's place.
-            egui::Frame::new()
-                .fill(theme::CARD())
-                .stroke(egui::Stroke::new(1.0, theme::LINE()))
-                .corner_radius(8.0)
-                .inner_margin(egui::Margin::same(8))
-                .show(ui, |ui| {
-                    ui.set_width(width - 40.0);
-                    ui.horizontal(|ui| {
-                        let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
-                        wood_block(ui.painter(), r);
-                        let (job, zero) = (&self.doc.job, self.doc.job.origin());
-                        let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
-                        crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
-                        label_widget(&resp, crate::i18n::tr("X/Y zero"));
-                        if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
-                            self.right = RightMode::Material(Box::new(self.doc.clone()));
-                        }
-                        ui.add_space(theme::GAP_SECTION);
-                        ui.vertical(|ui| {
-                            bold(ui, crate::i18n::tr("Material"));
-                            let size = format!(
-                                "{} \u{d7} {} \u{d7} {} {}",
-                                toolpath::trim(job.width),
-                                toolpath::trim(job.height),
-                                toolpath::trim(job.thickness),
-                                job.unit()
-                            );
-                            ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
-                            let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
-                            ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
-                            if wide(ui, crate::i18n::tr("Set ..."), 60.0).clicked() {
-                                self.right = RightMode::Material(Box::new(self.doc.clone()));
-                            }
-                        });
-                    });
-                });
+            self.material_summary(ui, width);
             ui.add_space(2.0);
-            let (safe, home) = (self.doc.machine.safe_z(), self.doc.machine.home());
-            note(
-                ui,
-                &tf!(
-                    "Safe Z: {}   Home: X{} Y{} Z{}",
-                    toolpath::trim(safe),
-                    toolpath::trim(home[0]),
-                    toolpath::trim(home[1]),
-                    toolpath::trim(home[2])
-                ),
-            );
+            self.heights_note(ui);
             ui.add_space(theme::GAP_SECTION);
             if self.section_open(ui, crate::i18n::tr("New Toolpath")) {
-                icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [
-                        (Icon::TpProfile, crate::i18n::tr("Profile toolpath"), OpKind::Profile),
-                        (Icon::TpPocket, crate::i18n::tr("Pocket toolpath"), OpKind::Pocket),
-                        (Icon::TpDrill, crate::i18n::tr("Drill toolpath"), OpKind::Drill),
-                        (Icon::TpEngrave, crate::i18n::tr("Quick engrave toolpath"), OpKind::Engrave),
-                        (Icon::TpVCarve, crate::i18n::tr("V-Carve toolpath"), OpKind::VCarve),
-                    ] {
-                        if icon_button(ui, icon, tip, true, false).clicked() {
-                            self.start_op(kind);
-                        }
-                    }
-                });
-                // The 3D and textured cuts in amber, the edge cuts in violet: a colour per family.
-                crate::ui::icons::set_tint(Some(theme::HUE_AMBER()));
-                icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [
-                        (Icon::TpPrism, crate::i18n::tr("Prism carve toolpath"), OpKind::Prism),
-                        (Icon::TpTexture, crate::i18n::tr("Texture toolpath"), OpKind::Texture),
-                        (Icon::TpMoulding, crate::i18n::tr("Moulding toolpath"), OpKind::Moulding),
-                        (Icon::TpRough, crate::i18n::tr("3D roughing toolpath"), OpKind::Rough3D),
-                        (Icon::TpFinish, crate::i18n::tr("3D finishing toolpath"), OpKind::Finish3D),
-                    ] {
-                        if icon_button(ui, icon, tip, true, false).clicked() {
-                            self.start_op(kind);
-                        }
-                    }
-                });
-                crate::ui::icons::set_tint(Some(theme::HUE_VIOLET()));
-                icon_row(ui, |ui| {
-                    for (icon, tip, kind) in [
-                        (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
-                        (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer),
-                        (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread),
-                        (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo),
-                    ] {
-                        if icon_button(ui, icon, tip, true, false).clicked() {
-                            self.start_op(kind);
-                        }
-                    }
-                });
+                self.new_toolpath_icons(ui);
             }
             // The tools for toolpaths already made, in blue.
             crate::ui::icons::set_tint(Some(theme::HUE_BLUE()));
-            let some = self.selected_tp.is_some();
-            let any = !self.doc.toolpaths.is_empty();
-            icon_row(ui, |ui| {
-                if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
-                    self.open_tool_list(None);
-                }
-                if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
-                    self.edit_toolpath();
-                }
-                if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
-                    self.duplicate_toolpath();
-                }
-                if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.tp_tools.array.is_some())
-                    .clicked()
-                {
-                    self.open_array_form();
-                }
-                if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
-                    self.delete_toolpath();
-                }
-                if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
-                    self.time_open = true;
-                }
+            self.toolpath_tool_icons(ui);
+        });
+    }
+
+    /// One card for the material: the slab with its zero, then its size and the zero's place.
+    fn material_summary(&mut self, ui: &mut Ui, width: f32) {
+        // One card for the material: the slab with its zero, then its size and the zero's place.
+        egui::Frame::new()
+            .fill(theme::CARD())
+            .stroke(egui::Stroke::new(1.0, theme::LINE()))
+            .corner_radius(8.0)
+            .inner_margin(egui::Margin::same(8))
+            .show(ui, |ui| {
+                ui.set_width(width - 40.0);
+                ui.horizontal(|ui| {
+                    let (r, resp) = ui.allocate_exact_size(vec2(72.0, 50.0), Sense::click());
+                    wood_block(ui.painter(), r);
+                    let (job, zero) = (&self.doc.job, self.doc.job.origin());
+                    let (u, v) = (((zero[0] / job.width) as f32).clamp(0.0, 1.0), ((zero[1] / job.height) as f32).clamp(0.0, 1.0));
+                    crate::ui::zero_marker(ui.painter(), crate::ui::wood_top_point(r, u, v));
+                    label_widget(&resp, crate::i18n::tr("X/Y zero"));
+                    if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
+                        self.right = RightMode::Material(Box::new(self.doc.clone()));
+                    }
+                    ui.add_space(theme::GAP_SECTION);
+                    ui.vertical(|ui| {
+                        bold(ui, crate::i18n::tr("Material"));
+                        let size = format!(
+                            "{} \u{d7} {} \u{d7} {} {}",
+                            toolpath::trim(job.width),
+                            toolpath::trim(job.height),
+                            toolpath::trim(job.thickness),
+                            job.unit()
+                        );
+                        ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
+                        let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
+                        ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
+                        if wide(ui, crate::i18n::tr("Set ..."), 60.0).clicked() {
+                            self.right = RightMode::Material(Box::new(self.doc.clone()));
+                        }
+                    });
+                });
             });
-            icon_row(ui, |ui| {
-                if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
-                    self.right = RightMode::Preview;
-                    self.view3d = true;
+    }
+
+    /// The height fast moves travel at and where the tool starts, on one line.
+    fn heights_note(&self, ui: &mut Ui) {
+        let (safe, home) = (self.doc.machine.safe_z(), self.doc.machine.home());
+        note(
+            ui,
+            &tf!(
+                "Safe Z: {}   Home: X{} Y{} Z{}",
+                toolpath::trim(safe),
+                toolpath::trim(home[0]),
+                toolpath::trim(home[1]),
+                toolpath::trim(home[2])
+            ),
+        );
+    }
+
+    /// A button for each kind of toolpath to make, a colour per family.
+    fn new_toolpath_icons(&mut self, ui: &mut Ui) {
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpProfile, crate::i18n::tr("Profile toolpath"), OpKind::Profile),
+                (Icon::TpPocket, crate::i18n::tr("Pocket toolpath"), OpKind::Pocket),
+                (Icon::TpDrill, crate::i18n::tr("Drill toolpath"), OpKind::Drill),
+                (Icon::TpEngrave, crate::i18n::tr("Quick engrave toolpath"), OpKind::Engrave),
+                (Icon::TpVCarve, crate::i18n::tr("V-Carve toolpath"), OpKind::VCarve),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(kind);
                 }
-                if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
-                    self.recalculate_all();
+            }
+        });
+        // The 3D and textured cuts in amber, the edge cuts in violet: a colour per family.
+        crate::ui::icons::set_tint(Some(theme::HUE_AMBER()));
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpPrism, crate::i18n::tr("Prism carve toolpath"), OpKind::Prism),
+                (Icon::TpTexture, crate::i18n::tr("Texture toolpath"), OpKind::Texture),
+                (Icon::TpMoulding, crate::i18n::tr("Moulding toolpath"), OpKind::Moulding),
+                (Icon::TpRough, crate::i18n::tr("3D roughing toolpath"), OpKind::Rough3D),
+                (Icon::TpFinish, crate::i18n::tr("3D finishing toolpath"), OpKind::Finish3D),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(kind);
                 }
-                if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
-                    self.right = RightMode::Save;
+            }
+        });
+        crate::ui::icons::set_tint(Some(theme::HUE_VIOLET()));
+        icon_row(ui, |ui| {
+            for (icon, tip, kind) in [
+                (Icon::TpFlute, crate::i18n::tr("Fluting toolpath"), OpKind::Flute),
+                (Icon::TpChamfer, crate::i18n::tr("Chamfer toolpath"), OpKind::Chamfer),
+                (Icon::TpThread, crate::i18n::tr("Thread milling toolpath"), OpKind::Thread),
+                (Icon::TpPhoto, crate::i18n::tr("Photo V-carve toolpath"), OpKind::Photo),
+            ] {
+                if icon_button(ui, icon, tip, true, false).clicked() {
+                    self.start_op(kind);
                 }
-            });
+            }
+        });
+    }
+
+    /// The tools for toolpaths already made.
+    fn toolpath_tool_icons(&mut self, ui: &mut Ui) {
+        let some = self.selected_tp.is_some();
+        let any = !self.doc.toolpaths.is_empty();
+        icon_row(ui, |ui| {
+            if icon_button(ui, Icon::Tools, crate::i18n::tr("Tool list"), true, false).clicked() {
+                self.open_tool_list(None);
+            }
+            if icon_button(ui, Icon::Edit, crate::i18n::tr("Edit toolpath"), some, false).clicked() {
+                self.edit_toolpath();
+            }
+            if icon_button(ui, Icon::Duplicate, crate::i18n::tr("Copy toolpath"), some, false).clicked() {
+                self.duplicate_toolpath();
+            }
+            if icon_button(ui, Icon::BlockCopy, crate::i18n::tr("Copy Toolpaths in a Grid"), any, self.tp_tools.array.is_some()).clicked() {
+                self.open_array_form();
+            }
+            if icon_button(ui, Icon::Trash, crate::i18n::tr("Delete toolpath"), some, false).clicked() {
+                self.delete_toolpath();
+            }
+            if icon_button(ui, Icon::Clock, crate::i18n::tr("Machining time"), any, false).clicked() {
+                self.time_open = true;
+            }
+        });
+        icon_row(ui, |ui| {
+            if icon_button(ui, Icon::Preview, crate::i18n::tr("Preview toolpaths"), true, false).clicked() {
+                self.right = RightMode::Preview;
+                self.view3d = true;
+            }
+            if icon_button(ui, Icon::Recalc, crate::i18n::tr("Recalculate all toolpaths"), any, false).clicked() {
+                self.recalculate_all();
+            }
+            if icon_button(ui, Icon::SaveTp, crate::i18n::tr("Save toolpaths"), true, false).clicked() {
+                self.right = RightMode::Save;
+            }
         });
     }
 }
