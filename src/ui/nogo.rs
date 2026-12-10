@@ -5,6 +5,7 @@
 //! way. Cutting inside a zone is pointed out by the checks before cutting.
 
 use crate::app::*;
+use crate::dialog;
 use crate::geom::{Field, Path, P};
 use crate::i18n::tr;
 use crate::toolpath::Move;
@@ -160,7 +161,7 @@ impl App {
         }
         let mut open = true;
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("No-go zones")).id(egui::Id::unique("no-go-zones")).open(&mut open).collapsible(false).resizable(false).default_width(300.0).pivot(egui::Align2::RIGHT_TOP).default_pos(self.beside_card(ctx)).show(ctx, |ui| {
+        dialog::tool_window_at(tr("No-go zones"), "no-go-zones", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(300.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Places on the table the machine must keep away from on its fast moves: clamps, fixtures, a jig. Fast moves go round them, the tool's radius and the gap clear.")).size(12.0).color(crate::theme::MUTED()));
             let n = self.doc.no_go.len();

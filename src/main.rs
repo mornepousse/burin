@@ -95,6 +95,8 @@ mod curvetextform;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "ui/desktop.rs"]
 mod desktop;
+#[path = "ui/dialog.rs"]
+mod dialog;
 #[path = "ui/dimhandle.rs"]
 mod dimhandle;
 #[path = "ui/distort.rs"]

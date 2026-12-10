@@ -2,6 +2,7 @@
 //! warning before a cut goes through the material.
 
 use crate::app::*;
+use crate::dialog;
 use crate::theme;
 use crate::toolpath::{self, VectorFilter};
 use crate::ui::{bold, number, primary};
@@ -198,7 +199,7 @@ impl App {
         } else {
             crate::i18n::tr("Tool will cut through the material")
         };
-        egui::Window::new(title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
+        dialog::modal(title).show(ctx, |ui| {
             ui.set_width(330.0);
             let headline = if board > 0.0 { crate::i18n::tr("This toolpath goes deeper than the material and its board.") } else { crate::i18n::tr("This toolpath goes deeper than the material is thick.") };
             ui.label(RichText::new(headline).strong().color(theme::ERROR));
@@ -244,129 +245,121 @@ impl App {
         let (start, total, tool_pass) = (op.start_depth, op.cut_depth, op.tool.pass_depth);
         let unit = self.doc.job.unit();
         let mut close = None;
-        egui::Window::new(crate::i18n::tr("Edit Passes"))
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_width(380.0);
-                ui.horizontal(|ui| {
-                    bold(ui, crate::i18n::tr("Total depth"));
-                    ui.label(format!("{} {unit}", toolpath::trim(total)));
-                });
-                ui.separator();
-                ui.horizontal_top(|ui| {
-                    pass_bar(ui, &mut d, start, total);
-                    egui::ScrollArea::vertical().id_salt("pass_list").max_height(170.0).min_scrolled_width(62.0).show(ui, |ui| {
-                        ui.set_width(62.0);
-                        ui.vertical(|ui| {
-                            for i in 0..d.list.len() {
-                                if ui.selectable_label(d.selected == i, toolpath::trim(d.list[i])).clicked() {
-                                    d.selected = i;
-                                    d.depth = d.list[i];
-                                }
-                            }
-                        });
-                    });
+        dialog::modal(crate::i18n::tr("Edit Passes")).show(ctx, |ui| {
+            ui.set_width(380.0);
+            ui.horizontal(|ui| {
+                bold(ui, crate::i18n::tr("Total depth"));
+                ui.label(format!("{} {unit}", toolpath::trim(total)));
+            });
+            ui.separator();
+            ui.horizontal_top(|ui| {
+                pass_bar(ui, &mut d, start, total);
+                egui::ScrollArea::vertical().id_salt("pass_list").max_height(170.0).min_scrolled_width(62.0).show(ui, |ui| {
+                    ui.set_width(62.0);
                     ui.vertical(|ui| {
-                        ui.label(
-                            RichText::new(crate::i18n::tr(
-                                "Double click the bar to add or remove a pass. Click it, or the list, to choose one.",
-                            ))
-                            .size(11.5)
-                            .color(theme::MUTED()),
-                        );
-                        ui.horizontal(|ui| {
-                            ui.label(tf!("Pass {}", d.selected + 1));
-                            ui.label(crate::i18n::tr("Depth:"));
-                            number(ui, &mut d.depth, 54.0);
-                            ui.label(unit);
-                        });
-                        let before = if d.selected == 0 { start } else { d.list[d.selected - 1] };
-                        ui.label(tf!("From previous: {} {unit}", toolpath::trim((d.depth - before).max(0.0))));
-                        ui.horizontal(|ui| {
-                            // The full depth is the job of the form, so the last pass stays.
-                            if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Delete"))).clicked() {
-                                d.list.remove(d.selected);
-                                d.selected = d.selected.min(d.list.len() - 1);
-                                d.depth = d.list[d.selected];
+                        for i in 0..d.list.len() {
+                            if ui.selectable_label(d.selected == i, toolpath::trim(d.list[i])).clicked() {
+                                d.selected = i;
+                                d.depth = d.list[i];
                             }
-                            if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Apply Depth"))).clicked() {
-                                let value = d.depth;
-                                d.list[d.selected] = value;
-                                tidy_passes(&mut d.list, start, total);
-                                d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
-                                d.depth = d.list[d.selected];
-                            }
-                        });
-                        if ui.button(crate::i18n::tr("Clear All Passes")).clicked() {
-                            d.list = vec![total];
-                            d.selected = 0;
-                            d.depth = total;
                         }
                     });
                 });
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut d.last_on, crate::i18n::tr("Set Last Pass Thickness"));
-                    ui.add_enabled_ui(d.last_on, |ui| {
-                        number(ui, &mut d.last_thickness, 50.0);
-                        ui.label(unit);
-                        if ui.button(crate::i18n::tr("Apply Thickness")).clicked()
-                            && d.last_thickness > 0.0
-                            && d.last_thickness < total - start
-                        {
-                            d.list = toolpath::passes_with_last(total - start, tool_pass, d.last_thickness)
-                                .into_iter()
-                                .map(|v| start + v)
-                                .collect();
-                            d.selected = 0;
-                            d.depth = d.list[0];
-                        }
-                    });
-                });
-                ui.separator();
-                bold(ui, crate::i18n::tr("Fill the list"));
-                let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
-                ui.label(
-                    RichText::new(tf!("From the tool's pass depth of {} {unit}: {} passes", toolpath::trim(tool_pass), by_depth.len()))
-                        .size(12.0),
-                );
-                ui.horizontal(|ui| {
-                    ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));
-                    ui.add_space((ui.available_width() - 76.0).max(0.0));
-                    if ui.button(crate::i18n::tr("Use Tool Depth")).clicked() {
-                        d.list = by_depth.clone();
-                        d.selected = 0;
-                        d.depth = d.list[0];
-                    }
-                });
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Number of passes"));
-                    crate::ui::count_box(ui, &mut d.count, 44.0);
+                ui.vertical(|ui| {
                     ui.label(
-                        RichText::new(tf!("{} {unit} each", toolpath::trim((total - start) / d.count.max(1) as f64)))
-                            .size(12.0)
-                            .color(theme::MUTED()),
+                        RichText::new(crate::i18n::tr(
+                            "Double click the bar to add or remove a pass. Click it, or the list, to choose one.",
+                        ))
+                        .size(11.5)
+                        .color(theme::MUTED()),
                     );
-                    ui.add_space((ui.available_width() - 76.0).max(0.0));
-                    if ui.button(crate::i18n::tr("Use Number")).clicked() {
-                        d.list = passes_by_count(start, total, d.count);
+                    ui.horizontal(|ui| {
+                        ui.label(tf!("Pass {}", d.selected + 1));
+                        ui.label(crate::i18n::tr("Depth:"));
+                        number(ui, &mut d.depth, 54.0);
+                        ui.label(unit);
+                    });
+                    let before = if d.selected == 0 { start } else { d.list[d.selected - 1] };
+                    ui.label(tf!("From previous: {} {unit}", toolpath::trim((d.depth - before).max(0.0))));
+                    ui.horizontal(|ui| {
+                        // The full depth is the job of the form, so the last pass stays.
+                        if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Delete"))).clicked() {
+                            d.list.remove(d.selected);
+                            d.selected = d.selected.min(d.list.len() - 1);
+                            d.depth = d.list[d.selected];
+                        }
+                        if ui.add_enabled(d.selected + 1 < d.list.len(), egui::Button::new(crate::i18n::tr("Apply Depth"))).clicked() {
+                            let value = d.depth;
+                            d.list[d.selected] = value;
+                            tidy_passes(&mut d.list, start, total);
+                            d.selected = d.list.iter().position(|v| (*v - value).abs() < crate::geom::SAME).unwrap_or(0);
+                            d.depth = d.list[d.selected];
+                        }
+                    });
+                    if ui.button(crate::i18n::tr("Clear All Passes")).clicked() {
+                        d.list = vec![total];
                         d.selected = 0;
-                        d.depth = d.list[0];
-                    }
-                });
-                ui.separator();
-                ui.horizontal(|ui| {
-                    if primary(ui, "OK", 74.0).clicked() {
-                        close = Some(true);
-                    }
-                    ui.add_space((ui.available_width() - 76.0).max(0.0));
-                    if ui.button(crate::i18n::tr("Cancel")).clicked() {
-                        close = Some(false);
+                        d.depth = total;
                     }
                 });
             });
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut d.last_on, crate::i18n::tr("Set Last Pass Thickness"));
+                ui.add_enabled_ui(d.last_on, |ui| {
+                    number(ui, &mut d.last_thickness, 50.0);
+                    ui.label(unit);
+                    if ui.button(crate::i18n::tr("Apply Thickness")).clicked() && d.last_thickness > 0.0 && d.last_thickness < total - start
+                    {
+                        d.list =
+                            toolpath::passes_with_last(total - start, tool_pass, d.last_thickness).into_iter().map(|v| start + v).collect();
+                        d.selected = 0;
+                        d.depth = d.list[0];
+                    }
+                });
+            });
+            ui.separator();
+            bold(ui, crate::i18n::tr("Fill the list"));
+            let by_depth = passes_by_depth(start, total, tool_pass, d.exact);
+            ui.label(
+                RichText::new(tf!("From the tool's pass depth of {} {unit}: {} passes", toolpath::trim(tool_pass), by_depth.len()))
+                    .size(12.0),
+            );
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut d.exact, crate::i18n::tr("Keep exactly to the tool's pass depth"));
+                ui.add_space((ui.available_width() - 76.0).max(0.0));
+                if ui.button(crate::i18n::tr("Use Tool Depth")).clicked() {
+                    d.list = by_depth.clone();
+                    d.selected = 0;
+                    d.depth = d.list[0];
+                }
+            });
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::tr("Number of passes"));
+                crate::ui::count_box(ui, &mut d.count, 44.0);
+                ui.label(
+                    RichText::new(tf!("{} {unit} each", toolpath::trim((total - start) / d.count.max(1) as f64)))
+                        .size(12.0)
+                        .color(theme::MUTED()),
+                );
+                ui.add_space((ui.available_width() - 76.0).max(0.0));
+                if ui.button(crate::i18n::tr("Use Number")).clicked() {
+                    d.list = passes_by_count(start, total, d.count);
+                    d.selected = 0;
+                    d.depth = d.list[0];
+                }
+            });
+            ui.separator();
+            ui.horizontal(|ui| {
+                if primary(ui, "OK", 74.0).clicked() {
+                    close = Some(true);
+                }
+                ui.add_space((ui.available_width() - 76.0).max(0.0));
+                if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                    close = Some(false);
+                }
+            });
+        });
         match close {
             Some(keep) => {
                 if keep {
@@ -409,89 +402,85 @@ impl App {
         let names: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
         let before = f.clone();
         let mut close = false;
-        egui::Window::new(crate::i18n::tr("Vector Selector"))
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ctx, |ui| {
-                ui.set_width(470.0);
-                ui.label(
-                    RichText::new(crate::i18n::tr(
-                        "Selects shapes by filter. With Associate, the filter is applied again each time the toolpath is calculated.",
-                    ))
-                    .size(11.5)
-                    .color(theme::MUTED()),
-                );
-                ui.horizontal(|ui| {
-                    bold(ui, crate::i18n::tr("Selection:"));
-                    ui.label(match self.selected.len() {
-                        0 => crate::i18n::tr("No objects selected").to_string(),
-                        1 => crate::i18n::tr("1 object selected").to_string(),
-                        n => tf!("{n} objects selected"),
-                    });
+        dialog::modal(crate::i18n::tr("Vector Selector")).show(ctx, |ui| {
+            ui.set_width(470.0);
+            ui.label(
+                RichText::new(crate::i18n::tr(
+                    "Selects shapes by filter. With Associate, the filter is applied again each time the toolpath is calculated.",
+                ))
+                .size(11.5)
+                .color(theme::MUTED()),
+            );
+            ui.horizontal(|ui| {
+                bold(ui, crate::i18n::tr("Selection:"));
+                ui.label(match self.selected.len() {
+                    0 => crate::i18n::tr("No objects selected").to_string(),
+                    1 => crate::i18n::tr("1 object selected").to_string(),
+                    n => tf!("{n} objects selected"),
                 });
-                ui.separator();
-                ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| {
-                        ui.set_width(250.0);
-                        bold(ui, crate::i18n::tr("Type of vectors to select ..."));
-                        ui.checkbox(&mut f.open, crate::i18n::tr("Open Vectors"));
-                        ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors ..."));
-                        ui.add_enabled_ui(f.closed, |ui| {
-                            ui.indent("closed", |ui| {
-                                ui.radio_value(&mut f.only_circles, false, crate::i18n::tr("All Closed Vectors"));
-                                ui.radio_value(&mut f.only_circles, true, crate::i18n::tr("Only Circles"));
-                                ui.add_enabled_ui(f.only_circles, |ui| {
-                                    ui.indent("circles", |ui| {
-                                        ui.radio_value(&mut f.circle_match, 0, crate::i18n::tr("Select ALL Circles"));
-                                        ui.radio_value(&mut f.circle_match, 1, crate::i18n::tr("Select Circles Matching Tool Diameter"));
-                                        ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching ..."));
-                                        ui.horizontal(|ui| {
-                                            ui.label(crate::i18n::tr("Circle Diameter"));
-                                            number(ui, &mut f.diameter, 54.0);
-                                            ui.label(unit);
-                                        });
-                                        ui.horizontal(|ui| {
-                                            ui.label(crate::i18n::tr("Tolerance"));
-                                            number(ui, &mut f.tolerance, 54.0);
-                                            ui.label(unit);
-                                        });
+            });
+            ui.separator();
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(250.0);
+                    bold(ui, crate::i18n::tr("Type of vectors to select ..."));
+                    ui.checkbox(&mut f.open, crate::i18n::tr("Open Vectors"));
+                    ui.checkbox(&mut f.closed, crate::i18n::tr("Closed Vectors ..."));
+                    ui.add_enabled_ui(f.closed, |ui| {
+                        ui.indent("closed", |ui| {
+                            ui.radio_value(&mut f.only_circles, false, crate::i18n::tr("All Closed Vectors"));
+                            ui.radio_value(&mut f.only_circles, true, crate::i18n::tr("Only Circles"));
+                            ui.add_enabled_ui(f.only_circles, |ui| {
+                                ui.indent("circles", |ui| {
+                                    ui.radio_value(&mut f.circle_match, 0, crate::i18n::tr("Select ALL Circles"));
+                                    ui.radio_value(&mut f.circle_match, 1, crate::i18n::tr("Select Circles Matching Tool Diameter"));
+                                    ui.radio_value(&mut f.circle_match, 2, crate::i18n::tr("Select Circles Matching ..."));
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::tr("Circle Diameter"));
+                                        number(ui, &mut f.diameter, 54.0);
+                                        ui.label(unit);
+                                    });
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::tr("Tolerance"));
+                                        number(ui, &mut f.tolerance, 54.0);
+                                        ui.label(unit);
                                     });
                                 });
                             });
                         });
-                        ui.add_space(4.0);
-                        ui.checkbox(&mut f.associate, crate::i18n::tr("Associate with toolpath"));
                     });
-                    // A separator here would stretch to the window's height and make it grow every frame.
-                    ui.add_space(10.0);
-                    ui.vertical(|ui| {
-                        bold(ui, crate::i18n::tr("Select vectors on ..."));
-                        ui.radio_value(&mut f.visible_layers, true, crate::i18n::tr("All visible layers"));
-                        ui.radio_value(&mut f.visible_layers, false, crate::i18n::tr("Selected layers only"));
-                        ui.add_enabled_ui(!f.visible_layers, |ui| {
-                            egui::ScrollArea::vertical().id_salt("selector_layers").max_height(180.0).show(ui, |ui| {
-                                for (i, name) in names.iter().enumerate() {
-                                    let mut on = f.layers.contains(&i);
-                                    if ui.checkbox(&mut on, name.as_str()).changed() {
-                                        if on {
-                                            f.layers.push(i);
-                                        } else {
-                                            f.layers.retain(|l| *l != i);
-                                        }
+                    ui.add_space(4.0);
+                    ui.checkbox(&mut f.associate, crate::i18n::tr("Associate with toolpath"));
+                });
+                // A separator here would stretch to the window's height and make it grow every frame.
+                ui.add_space(10.0);
+                ui.vertical(|ui| {
+                    bold(ui, crate::i18n::tr("Select vectors on ..."));
+                    ui.radio_value(&mut f.visible_layers, true, crate::i18n::tr("All visible layers"));
+                    ui.radio_value(&mut f.visible_layers, false, crate::i18n::tr("Selected layers only"));
+                    ui.add_enabled_ui(!f.visible_layers, |ui| {
+                        egui::ScrollArea::vertical().id_salt("selector_layers").max_height(180.0).show(ui, |ui| {
+                            for (i, name) in names.iter().enumerate() {
+                                let mut on = f.layers.contains(&i);
+                                if ui.checkbox(&mut on, name.as_str()).changed() {
+                                    if on {
+                                        f.layers.push(i);
+                                    } else {
+                                        f.layers.retain(|l| *l != i);
                                     }
                                 }
-                            });
+                            }
                         });
                     });
                 });
-                ui.separator();
-                ui.vertical_centered(|ui| {
-                    if primary(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                        close = true;
-                    }
-                });
             });
+            ui.separator();
+            ui.vertical_centered(|ui| {
+                if primary(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                    close = true;
+                }
+            });
+        });
         // The selection follows the filters as they change, once there is one to follow.
         if f != before && (f.open || f.closed) {
             self.selected = self.filter_ids(&f, tool_dia);

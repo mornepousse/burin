@@ -43,10 +43,10 @@
 //!   Component".
 
 use crate::app::App;
+use crate::dialog;
 use crate::geom::{Field, Path, P};
 use crate::i18n::tr;
 use crate::relief::{self, Combine, Component, Grid, HeightMap, Profile};
-use egui::Align2;
 use std::sync::Arc;
 
 pub const VISIBLE_MODEL_COMMAND: u32 = 33743;
@@ -948,28 +948,21 @@ impl App {
         let Some(mut form) = self.model_tools.smooth else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Smooth Components"))
-            .id(egui::Id::unique("smooth"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Smoothing:"));
-                    let mut percent = form.blend * 100.0;
-                    if crate::ui::number(ui, &mut percent, 50.0) {
-                        form.blend = (percent / 100.0).clamp(0.0, 1.0);
-                    }
-                    ui.label("%");
-                });
-                ui.checkbox(&mut form.keep_empty, tr("Keep empty places empty"));
-                ui.horizontal(|ui| {
-                    apply = ui.button(tr("OK")).clicked();
-                    cancel = ui.button(tr("Cancel")).clicked();
-                });
+        dialog::tool_window(ctx, tr("Smooth Components"), "smooth", &mut open).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Smoothing:"));
+                let mut percent = form.blend * 100.0;
+                if crate::ui::number(ui, &mut percent, 50.0) {
+                    form.blend = (percent / 100.0).clamp(0.0, 1.0);
+                }
+                ui.label("%");
             });
+            ui.checkbox(&mut form.keep_empty, tr("Keep empty places empty"));
+            ui.horizontal(|ui| {
+                apply = ui.button(tr("OK")).clicked();
+                cancel = ui.button(tr("Cancel")).clicked();
+            });
+        });
         self.model_tools.smooth = if apply || cancel || !open { None } else { Some(form) };
         if apply {
             self.smooth_component(form);
@@ -1062,7 +1055,7 @@ impl App {
         let Some(mut form) = self.model_tools.texture else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Create Texture Area")).id(egui::Id::unique("texture-area")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Create Texture Area"), "texture-area", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(egui::RichText::new(tr("The chosen component is repeated inside the chosen closed shapes, or over the whole job. Values are percent of its size.")).size(12.0).color(crate::theme::MUTED()));
             for (label, values, least) in [(tr("Spacing"), &mut form.spacing, TEXTURE_SPACING_LEAST), (tr("Shift every other row or column"), &mut form.shift, 0.0)] {
@@ -1136,42 +1129,33 @@ impl App {
         let Some(mut form) = self.model_tools.emboss else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Emboss Component"))
-            .id(egui::Id::unique("emboss"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.set_max_width(320.0);
-                // The warning is shown in the form rather than before it.
-                ui.label(
-                    egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief."))
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
+        dialog::tool_window(ctx, tr("Emboss Component"), "emboss", &mut open).show(ctx, |ui| {
+            ui.set_max_width(320.0);
+            // The warning is shown in the form rather than before it.
+            ui.label(
+                egui::RichText::new(tr("Embossing is meant for imported components or 3D models, and works best with high relief."))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+            );
+            let mut scale = form.scale * 100.0;
+            ui.horizontal(|ui| {
+                ui.label(tr("Scale Height"));
+                ui.add(
+                    egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0).suffix(" %").fixed_decimals(0),
                 );
-                let mut scale = form.scale * 100.0;
-                ui.horizontal(|ui| {
-                    ui.label(tr("Scale Height"));
-                    ui.add(
-                        egui::Slider::new(&mut scale, EMBOSS_SCALE_LEAST * 100.0..=EMBOSS_SCALE_MOST * 100.0)
-                            .suffix(" %")
-                            .fixed_decimals(0),
-                    );
-                });
-                form.scale = scale / 100.0;
-                let mut smooth = form.smoothness * 100.0;
-                ui.horizontal(|ui| {
-                    ui.label(tr("Detail Smoothness"));
-                    ui.add(egui::Slider::new(&mut smooth, 0.0..=100.0).fixed_decimals(0));
-                });
-                form.smoothness = smooth / 100.0;
-                ui.horizontal(|ui| {
-                    apply = ui.button(tr("Apply")).clicked();
-                    cancel = ui.button(tr("Cancel")).clicked();
-                });
             });
+            form.scale = scale / 100.0;
+            let mut smooth = form.smoothness * 100.0;
+            ui.horizontal(|ui| {
+                ui.label(tr("Detail Smoothness"));
+                ui.add(egui::Slider::new(&mut smooth, 0.0..=100.0).fixed_decimals(0));
+            });
+            form.smoothness = smooth / 100.0;
+            ui.horizontal(|ui| {
+                apply = ui.button(tr("Apply")).clicked();
+                cancel = ui.button(tr("Cancel")).clicked();
+            });
+        });
         let done = apply && self.emboss_component(form);
         self.model_tools.emboss = if done || cancel || !open { None } else { Some(form) };
     }
@@ -1267,30 +1251,23 @@ impl App {
         let (mut apply, mut cancel) = (false, false);
         let top = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Scale Model Z Height"))
-            .id(egui::Id::unique("scale-z"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.label(tf!("The model's highest point is {} {} now.", crate::toolpath::trim(top), unit));
-                ui.horizontal(|ui| {
-                    ui.label(tr("New height:"));
-                    crate::ui::number(ui, &mut wanted, 60.0);
-                    ui.label(unit);
-                });
-                ui.label(
-                    egui::RichText::new(tr("Every visible component is scaled up or down by the same amount."))
-                        .size(12.0)
-                        .color(crate::theme::MUTED()),
-                );
-                ui.horizontal(|ui| {
-                    apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
-                    cancel = ui.button(tr("Cancel")).clicked();
-                });
+        dialog::tool_window(ctx, tr("Scale Model Z Height"), "scale-z", &mut open).show(ctx, |ui| {
+            ui.label(tf!("The model's highest point is {} {} now.", crate::toolpath::trim(top), unit));
+            ui.horizontal(|ui| {
+                ui.label(tr("New height:"));
+                crate::ui::number(ui, &mut wanted, 60.0);
+                ui.label(unit);
             });
+            ui.label(
+                egui::RichText::new(tr("Every visible component is scaled up or down by the same amount."))
+                    .size(12.0)
+                    .color(crate::theme::MUTED()),
+            );
+            ui.horizontal(|ui| {
+                apply = ui.add_enabled(wanted > 0.0, egui::Button::new(tr("OK"))).clicked();
+                cancel = ui.button(tr("Cancel")).clicked();
+            });
+        });
         self.model_tools.scale_z = if apply || cancel || !open { None } else { Some(wanted) };
         if apply {
             self.scale_model_height(wanted);
@@ -1362,29 +1339,22 @@ impl App {
         let mut open = true;
         let (mut apply, mut close) = (false, false);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Turn and Spin"))
-            .id(egui::Id::unique("turn-spin"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
-                ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
-                ui.checkbox(&mut form.scale_to_height, tr("Scale To Exact Height"));
-                ui.add_enabled_ui(form.scale_to_height, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Height:"));
-                        crate::ui::number(ui, &mut form.height, 60.0);
-                        ui.label(unit);
-                    });
-                });
+        dialog::tool_window(ctx, tr("Turn and Spin"), "turn-spin", &mut open).show(ctx, |ui| {
+            ui.radio_value(&mut form.turn, true, tr("Turn (rotate) around line from start point to end point"));
+            ui.radio_value(&mut form.turn, false, tr("Spin around left end point"));
+            ui.checkbox(&mut form.scale_to_height, tr("Scale To Exact Height"));
+            ui.add_enabled_ui(form.scale_to_height, |ui| {
                 ui.horizontal(|ui| {
-                    apply = ui.button(tr("Apply")).clicked();
-                    close = ui.button(tr("Close")).clicked();
+                    ui.label(tr("Height:"));
+                    crate::ui::number(ui, &mut form.height, 60.0);
+                    ui.label(unit);
                 });
             });
+            ui.horizontal(|ui| {
+                apply = ui.button(tr("Apply")).clicked();
+                close = ui.button(tr("Close")).clicked();
+            });
+        });
         if apply {
             self.turn_spin(form);
         }
@@ -1445,31 +1415,24 @@ impl App {
         let Some(mut angle) = self.model_tools.draft else { return };
         let mut open = true;
         let (mut apply, mut close) = (false, false);
-        egui::Window::new(tr("Add Draft to Model"))
-            .id(egui::Id::unique("draft-model"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.set_max_width(320.0);
-                ui.label(
-                    egui::RichText::new(tr(
-                        "Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.",
-                    ))
-                    .size(12.0)
-                    .color(crate::theme::MUTED()),
-                );
-                ui.horizontal(|ui| {
-                    ui.label(tr("Draft Angle"));
-                    ui.add(egui::Slider::new(&mut angle, 0.0..=DRAFT_SLIDER_MOST).step_by(1.0).suffix("°"));
-                });
-                ui.horizontal(|ui| {
-                    apply = ui.add_enabled(angle > 0.0, egui::Button::new(tr("Apply"))).clicked();
-                    close = ui.button(tr("Close")).clicked();
-                });
+        dialog::tool_window(ctx, tr("Add Draft to Model"), "draft-model", &mut open).show(ctx, |ui| {
+            ui.set_max_width(320.0);
+            ui.label(
+                egui::RichText::new(tr(
+                    "Adjust the angle and press Apply to create a new component: the visible model with the draft angle added.",
+                ))
+                .size(12.0)
+                .color(crate::theme::MUTED()),
+            );
+            ui.horizontal(|ui| {
+                ui.label(tr("Draft Angle"));
+                ui.add(egui::Slider::new(&mut angle, 0.0..=DRAFT_SLIDER_MOST).step_by(1.0).suffix("°"));
             });
+            ui.horizontal(|ui| {
+                apply = ui.add_enabled(angle > 0.0, egui::Button::new(tr("Apply"))).clicked();
+                close = ui.button(tr("Close")).clicked();
+            });
+        });
         if apply {
             self.draft_model(angle);
         }
@@ -1616,87 +1579,80 @@ impl App {
         let range = self.model_range().map(|(_, lo, hi)| (lo, hi));
         let height = range.map_or(0.0, |(lo, hi)| hi - lo);
         let material = self.doc.job.thickness;
-        egui::Window::new(tr("Slice Model"))
-            .id(egui::Id::unique("slice-model"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
-                ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
-                if ui.radio(!form.uneven && !form.by_count, tr("Slice Thickness")).clicked() {
-                    (form.uneven, form.by_count) = (false, false);
-                }
-                ui.add_enabled_ui(!form.uneven && !form.by_count, |ui| {
+        dialog::tool_window(ctx, tr("Slice Model"), "slice-model", &mut open).show(ctx, |ui| {
+            ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
+            ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
+            if ui.radio(!form.uneven && !form.by_count, tr("Slice Thickness")).clicked() {
+                (form.uneven, form.by_count) = (false, false);
+            }
+            ui.add_enabled_ui(!form.uneven && !form.by_count, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(18.0);
+                    crate::ui::number(ui, &mut form.thickness, 60.0);
+                    ui.label(unit);
+                });
+            });
+            if ui.radio(!form.uneven && form.by_count, tr("Number of Slices")).clicked() {
+                (form.uneven, form.by_count) = (false, true);
+            }
+            ui.add_enabled_ui(!form.uneven && form.by_count, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add_space(18.0);
+                    if crate::ui::count_box(ui, &mut form.count, 44.0) {
+                        form.count = form.count.clamp(1, MOST_SLICES);
+                    }
+                });
+            });
+            if ui.radio(form.uneven, tr("Boards of different thicknesses")).clicked() {
+                form.uneven = true;
+            }
+            if form.uneven {
+                let mut gone = None;
+                let count = form.boards.len();
+                for (k, thick) in form.boards.iter_mut().enumerate() {
                     ui.horizontal(|ui| {
                         ui.add_space(18.0);
-                        crate::ui::number(ui, &mut form.thickness, 60.0);
+                        ui.label(if k == 0 { tr("From the bottom").to_string() } else { format!("{}", k + 1) });
+                        crate::ui::number(ui, thick, 60.0);
                         ui.label(unit);
-                    });
-                });
-                if ui.radio(!form.uneven && form.by_count, tr("Number of Slices")).clicked() {
-                    (form.uneven, form.by_count) = (false, true);
-                }
-                ui.add_enabled_ui(!form.uneven && form.by_count, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.add_space(18.0);
-                        if crate::ui::count_box(ui, &mut form.count, 44.0) {
-                            form.count = form.count.clamp(1, MOST_SLICES);
+                        let tip = tf!("Remove board {}", k + 1);
+                        if count > 1 && crate::ui::icon_button(ui, crate::icons::Icon::Delete, &tip, true, false).clicked() {
+                            gone = Some(k);
                         }
                     });
+                }
+                if let Some(k) = gone {
+                    form.boards.remove(k);
+                }
+                ui.horizontal(|ui| {
+                    ui.add_space(18.0);
+                    if crate::ui::worded_button(ui, count < MOST_SLICES, crate::icons::Icon::Layer, tr("Add a board")).clicked() {
+                        form.boards.push(form.boards.last().copied().unwrap_or(form.thickness));
+                    }
                 });
-                if ui.radio(form.uneven, tr("Boards of different thicknesses")).clicked() {
-                    form.uneven = true;
-                }
-                if form.uneven {
-                    let mut gone = None;
-                    let count = form.boards.len();
-                    for (k, thick) in form.boards.iter_mut().enumerate() {
-                        ui.horizontal(|ui| {
-                            ui.add_space(18.0);
-                            ui.label(if k == 0 { tr("From the bottom").to_string() } else { format!("{}", k + 1) });
-                            crate::ui::number(ui, thick, 60.0);
-                            ui.label(unit);
-                            let tip = tf!("Remove board {}", k + 1);
-                            if count > 1 && crate::ui::icon_button(ui, crate::icons::Icon::Delete, &tip, true, false).clicked() {
-                                gone = Some(k);
-                            }
-                        });
-                    }
-                    if let Some(k) = gone {
-                        form.boards.remove(k);
-                    }
-                    ui.horizontal(|ui| {
-                        ui.add_space(18.0);
-                        if crate::ui::worded_button(ui, count < MOST_SLICES, crate::icons::Icon::Layer, tr("Add a board")).clicked() {
-                            form.boards.push(form.boards.last().copied().unwrap_or(form.thickness));
-                        }
-                    });
-                    ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::theme::MUTED()));
-                }
-                let bands = range.map(|(lo, hi)| form.bands(lo, hi)).unwrap_or_default();
-                if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
-                    let (_, hi) = range.unwrap_or((0.0, 0.0));
-                    ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
-                    if !form.uneven {
-                        ui.label(
-                            egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
-                                .color(crate::theme::MUTED()),
-                        );
-                    }
+                ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::theme::MUTED()));
+            }
+            let bands = range.map(|(lo, hi)| form.bands(lo, hi)).unwrap_or_default();
+            if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
+                let (_, hi) = range.unwrap_or((0.0, 0.0));
+                ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
+                if !form.uneven {
                     ui.label(
-                        egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit))
+                        egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
                             .color(crate::theme::MUTED()),
                     );
                 }
-                ui.checkbox(&mut form.boundaries, tr("Create Boundary Vectors"));
-                ui.horizontal(|ui| {
-                    apply = ui.add_enabled(!bands.is_empty(), egui::Button::new(tr("Slice Model"))).clicked();
-                    cancel = ui.button(tr("Close")).clicked();
-                });
+                ui.label(
+                    egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit))
+                        .color(crate::theme::MUTED()),
+                );
+            }
+            ui.checkbox(&mut form.boundaries, tr("Create Boundary Vectors"));
+            ui.horizontal(|ui| {
+                apply = ui.add_enabled(!bands.is_empty(), egui::Button::new(tr("Slice Model"))).clicked();
+                cancel = ui.button(tr("Close")).clicked();
             });
+        });
         let done = apply && self.slice_model(form.clone());
         self.model_tools.slice = if done || cancel || !open { None } else { Some(form) };
     }
@@ -1764,7 +1720,7 @@ impl App {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.doc.job.unit();
-        egui::Window::new(tr("Offset Model")).id(egui::Id::unique("offset-model")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Offset Model"), "offset-model", &mut open).show(ctx, |ui| {
             ui.set_max_width(320.0);
             ui.label(egui::RichText::new(tr("Give the offset distance, then OK makes a new component: the visible model with that offset added. Below 0 it goes inward.")).size(12.0).color(crate::theme::MUTED()));
             ui.horizontal(|ui| {
