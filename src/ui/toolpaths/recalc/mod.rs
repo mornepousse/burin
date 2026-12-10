@@ -8,7 +8,7 @@ use crate::platform::Instant;
 use crate::ui::app::*;
 use egui::{vec2, Color32, Id, RichText};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, TryRecvError};
+use std::sync::mpsc::{channel, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -60,6 +60,16 @@ pub struct StaleState {
     pub note: Option<String>,
 }
 
+/// What it takes to work a toolpath out and send it back to the window.
+struct Bench {
+    machine: toolpath::Machine,
+    job: JobSize,
+    model: crate::ui::faces::FaceModels,
+    send: Sender<Message>,
+    /// Set when the person stops the work.
+    stopped: Arc<AtomicBool>,
+}
+
 impl App {
     /// Starts the work, here and now or away from the window. Returns how many were finished now.
     pub(crate) fn run_tasks(&mut self, tasks: Vec<Task>, finish: Finish, background: bool) -> usize {
@@ -83,59 +93,14 @@ impl App {
         }
         let stopped = stop.clone();
         let names = tasks.first().map_or(String::new(), |(_, op)| op.name.clone());
-        if self.one_thread {
-            // One toolpath each frame, after the bar is up: the browser's page shows the bar and
-            // its progress instead of freezing with nothing to see until all are done.
-            let mut queue: std::collections::VecDeque<Task> = tasks.into();
-            let step = Box::new(move || -> bool {
-                let Some((at, op)) = queue.pop_front() else { return false };
-                if stopped.load(Ordering::Relaxed) {
-                    return false;
-                }
-                let made = toolpath::generate(&op, machine, &job, model.of(at));
-                if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
-                    return false;
-                }
-                match queue.front() {
-                    Some((_, next)) => send.send(Message::Starting(next.name.clone())).is_ok(),
-                    None => false,
-                }
-            });
-            self.recalc = Some(Running {
-                total,
-                results: Vec::with_capacity(total),
-                current: names,
-                messages,
-                stop,
-                started: Instant::now(),
-                finish: Some(finish),
-                step: Some(step),
-                shown: 0,
-            });
-            return 0;
-        }
-        // Toolpaths don't depend on one another: several are worked out at once, each by one
-        // worker taking the next in the list, leaving a core for the window.
-        let workers = crate::platform::threads(true).min(total);
-        crate::platform::spawn(move || {
-            let queue = std::sync::Mutex::new(std::collections::VecDeque::from(tasks));
-            let next = || queue.lock().ok()?.pop_front();
-            crate::platform::scope(|s| {
-                for _ in 0..workers {
-                    s.spawn(|| {
-                        while let Some((at, op)) = next() {
-                            if stopped.load(Ordering::Relaxed) || send.send(Message::Starting(op.name.clone())).is_err() {
-                                return;
-                            }
-                            let made = toolpath::generate(&op, machine, &job, model.of(at));
-                            if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
-                                return;
-                            }
-                        }
-                    });
-                }
-            });
-        });
+        let bench = Bench { machine, job, model, send, stopped };
+        // In a browser one toolpath each frame; on a computer several at once.
+        let step = if self.one_thread {
+            Some(one_each_frame(tasks, bench))
+        } else {
+            side_by_side(tasks, bench, total);
+            None
+        };
         self.recalc = Some(Running {
             total,
             results: Vec::with_capacity(total),
@@ -144,7 +109,7 @@ impl App {
             stop,
             started: Instant::now(),
             finish: Some(finish),
-            step: None,
+            step,
             shown: 0,
         });
         0
@@ -223,4 +188,53 @@ impl App {
             self.stop_recalc();
         }
     }
+}
+
+/// The work as a step to call once a frame: one toolpath each time, false when none is left.
+fn one_each_frame(tasks: Vec<Task>, bench: Bench) -> Box<dyn FnMut() -> bool> {
+    let Bench { machine, job, model, send, stopped } = bench;
+    // One toolpath each frame, after the bar is up: the browser's page shows the bar and
+    // its progress instead of freezing with nothing to see until all are done.
+    let mut queue: std::collections::VecDeque<Task> = tasks.into();
+    Box::new(move || -> bool {
+        let Some((at, op)) = queue.pop_front() else { return false };
+        if stopped.load(Ordering::Relaxed) {
+            return false;
+        }
+        let made = toolpath::generate(&op, machine, &job, model.of(at));
+        if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
+            return false;
+        }
+        match queue.front() {
+            Some((_, next)) => send.send(Message::Starting(next.name.clone())).is_ok(),
+            None => false,
+        }
+    })
+}
+
+/// Starts the workers that take the toolpaths one after the other from the list.
+fn side_by_side(tasks: Vec<Task>, bench: Bench, total: usize) {
+    let Bench { machine, job, model, send, stopped } = bench;
+    // Toolpaths don't depend on one another: several are worked out at once, each by one
+    // worker taking the next in the list, leaving a core for the window.
+    let workers = crate::platform::threads(true).min(total);
+    crate::platform::spawn(move || {
+        let queue = std::sync::Mutex::new(std::collections::VecDeque::from(tasks));
+        let next = || queue.lock().ok()?.pop_front();
+        crate::platform::scope(|s| {
+            for _ in 0..workers {
+                s.spawn(|| {
+                    while let Some((at, op)) = next() {
+                        if stopped.load(Ordering::Relaxed) || send.send(Message::Starting(op.name.clone())).is_err() {
+                            return;
+                        }
+                        let made = toolpath::generate(&op, machine, &job, model.of(at));
+                        if send.send(Message::Done(Box::new((at, op, made)))).is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+    });
 }
