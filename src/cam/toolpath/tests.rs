@@ -4221,6 +4221,12 @@ fn pocket_field(o: &Op) -> Field {
     Field::build_to(&o.paths, o.tool.dia, 900, o.tool.dia / 64.0).unwrap()
 }
 
+/// The walls an adaptive pocket keeps off and how much nearer them a cut may come, as `pocket_set`
+/// gives them.
+fn walls_of(o: &Op) -> (&[Path], f64) {
+    (&o.paths, toolpath_tolerance(o) * ADAPTIVE_WALL_SHARE)
+}
+
 /// On a field of more than three million cells the material is kept on a coarser grid, and the
 /// steps are then a cell of that grid long. Every point still leaves the cutter clear of the walls.
 /// (No pocket made by `generate` has such a field: it holds about 900 by 900 cells at most.)
@@ -4230,7 +4236,7 @@ fn an_adaptive_pocket_on_a_very_fine_field_works_on_a_coarser_grid() {
     let field = Field::build(&square, 1.0, 1800).unwrap();
     assert!(field.nx * field.ny > 3_000_000, "{} cells", field.nx * field.ny);
     let tool = 0.01;
-    let paths = adaptive_paths(&field, tool, tool, 0.008, true, None);
+    let paths = adaptive_paths(&field, (&square, 0.0), tool, tool, 0.008, true, None);
     let pts = &paths[0].0;
     assert!(pts.len() > 10, "{}", pts.len());
     for w in pts.windows(2) {
@@ -4245,7 +4251,7 @@ fn an_adaptive_pocket_on_a_very_fine_field_works_on_a_coarser_grid() {
 fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([5.0, 5.0], 3.0, 0.2, 0.0))]);
     o.adaptive = true;
-    assert!(adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, None).is_empty());
+    assert!(adaptive_paths(&pocket_field(&o), walls_of(&o), 0.125, 0.125, 0.1, true, None).is_empty());
     assert!(generate(&o, M, &J, None).unwrap_err().contains("too wide"));
     // With an allowance that leaves no room either.
     o.paths = vec![Path::closed(rect([5.0, 5.0], 3.0, 0.3, 0.0))];
@@ -4259,7 +4265,7 @@ fn an_adaptive_pocket_too_narrow_for_its_tool_is_refused() {
 fn an_adaptive_pocket_with_nothing_left_after_the_plunge_stops_there() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(circle([5.0, 5.0], 0.135))]);
     o.adaptive = true;
-    let paths = adaptive_paths(&pocket_field(&o), 0.125, 0.125, 0.1, true, None);
+    let paths = adaptive_paths(&pocket_field(&o), walls_of(&o), 0.125, 0.125, 0.1, true, None);
     assert_eq!(paths.iter().map(|p| p.0.len()).collect::<Vec<_>>(), vec![1], "one place to come down at");
     assert!((paths[0].0[0][0] - 5.0).hypot(paths[0].0[0][1] - 5.0) <= 0.01 + 1e-9);
     let moves = safe(&o);
@@ -4281,14 +4287,18 @@ fn an_adaptive_pocket_lifts_to_go_round_an_island_and_carries_on() {
     let mut o = op(OpKind::Pocket, shapes);
     (o.adaptive, o.tool.pass_depth, o.cut_depth) = (true, 10.0, 0.25);
     let field = pocket_field(&o);
-    let paths = adaptive_paths(&field, 0.125, 0.125, step_of(&o), o.climb, None);
-    let lifted: Vec<&Vec<P>> = paths.iter().skip(1).filter(|(_, stay_down)| !stay_down).map(|(pts, _)| pts).collect();
+    let paths = adaptive_paths(&field, walls_of(&o), 0.125, 0.125, step_of(&o), o.climb, None);
+    // Each stretch reached by lifting, with those that go on from it without lifting.
+    let mut lifted: Vec<usize> = Vec::new();
+    for (pts, stay_down) in &paths[1..] {
+        if !stay_down {
+            lifted.push(pts.len());
+        } else if let Some(points) = lifted.last_mut() {
+            *points += pts.len();
+        }
+    }
     assert!(!lifted.is_empty(), "some stretch is reached by lifting");
-    assert!(
-        lifted.iter().any(|pts| pts.len() >= 3),
-        "and goes on from where the tool comes down: {:?}",
-        lifted.iter().map(|p| p.len()).collect::<Vec<_>>()
-    );
+    assert!(lifted.iter().any(|points| *points >= 3), "and goes on from where the tool comes down: {lifted:?}");
     let moves = safe(&o);
     for w in moves.windows(2).filter(|w| !w[1].rapid && w[1].p[2] < 0.0) {
         let middle = [(w[0].p[0] + w[1].p[0]) / 2.0, (w[0].p[1] + w[1].p[1]) / 2.0];
@@ -4370,9 +4380,7 @@ fn wall_shortfall(a: [f64; 3], b: &Move, shapes: &[Path], clear: f64) -> f64 {
 ///   toolpath comes down in it at every depth, or straight down when none fits (and in a slot so
 ///   tight that no point of the adaptive grid is in reach, which only the pass round the wall cuts);
 /// - every cut of the helix leaves the tool's middle its radius and the allowance from every wall;
-/// - every other cut going down does, within the toolpath's tolerance;
-/// - every other cut does within a hundredth of the tool's radius (see
-///   `an_adaptive_step_does_not_cut_across_the_corner_of_an_island`).
+/// - every other cut does, within the toolpath's tolerance.
 fn helix_faults(o: &Op) -> Vec<String> {
     let (d, clear) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance);
     let (moves, mut out) = made_and_checked(o, M, &J, None);
@@ -4387,11 +4395,7 @@ fn helix_faults(o: &Op) -> Vec<String> {
     for (i, w) in moves.windows(2).enumerate() {
         let (a, b) = (w[0].p, &w[1]);
         let down = b.p[2] < a[2] - 1e-9;
-        let (limit, what) = match (in_helix(a) && in_helix(b.p), down) {
-            (true, _) => (1e-9, "in the helix"),
-            (_, true) => (toolpath_tolerance(o), "going down"),
-            _ => (d / 200.0, "at depth"),
-        };
+        let (limit, what) = if in_helix(a) && in_helix(b.p) { (1e-9, "in the helix") } else { (toolpath_tolerance(o), "elsewhere") };
         round += usize::from(!b.rapid && down && (b.p[0] - a[0]).hypot(b.p[1] - a[1]) > 1e-9);
         let short = wall_shortfall(a, b, &o.paths, clear);
         if short > limit {
@@ -4399,7 +4403,7 @@ fn helix_faults(o: &Op) -> Vec<String> {
         }
     }
     let depths = depths(o).len();
-    let helix = r > field.cell && !adaptive_paths(&field, d / 2.0, clear, step_of(o), o.climb, Some((middle, r))).is_empty();
+    let helix = r > field.cell && !adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, Some((middle, r))).is_empty();
     if helix && round < 12 * depths {
         out.push(format!("{round} moves down round a helix of {r}, at {depths} depths"));
     }
@@ -4464,7 +4468,9 @@ fn an_adaptive_pocket_helix_fits_slots_of_any_width_anywhere_on_the_grid() {
                 assert!(over_the_nick || r < fits + 1e-9 * d, "metric {metric}, {wide} wide, nick {part}: a helix of {r}, {fits} fits");
                 assert!(over_the_nick || fits >= 0.25 * d || (middle[1] - 20.0 * d).abs() < 1e-5 * d, "{middle:?} is off the middle line");
                 // Where the grid alone would have put it.
-                if let Some((grid, _)) = adaptive_paths(&field, d / 2.0, d / 2.0 + leave * d, step_of(&level), true, None).first() {
+                if let Some((grid, _)) =
+                    adaptive_paths(&field, walls_of(&level), d / 2.0, d / 2.0 + leave * d, step_of(&level), true, None).first()
+                {
                     off_the_middle = off_the_middle.max((grid[0][1] - 20.0 * d).abs() / d);
                 }
             }
@@ -4496,10 +4502,9 @@ fn an_adaptive_pocket_helix_stays_clear_of_an_island() {
     }
 }
 
-/// A step of an adaptive pocket ends where the tool may be, but the straight way there can pass
-/// nearer the corner of an island than the tool's radius.
+/// A step of an adaptive pocket ends where the tool may be, and the straight way there must not
+/// pass nearer the corner of an island than the tool's radius and the allowance.
 #[test]
-#[ignore = "shows a bug: a step of an adaptive pocket past the corner of an island cuts across it, deeper than the tolerance"]
 fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
     let wide = 1.6;
     let o =
@@ -4507,6 +4512,123 @@ fn an_adaptive_step_does_not_cut_across_the_corner_of_an_island() {
     let moves = safe(&o);
     let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, o.tool.dia / 2.0 + o.allowance)).fold(0.0, f64::max);
     assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius and the allowance");
+}
+
+/// What an adaptive pocket does wrong, in words:
+/// - everything `faults` looks for;
+/// - a step of the adaptive pass, or a way from one stretch of it to the next without lifting,
+///   that comes nearer a wall or an island than the tool's radius and the allowance by more than
+///   the toolpath's tolerance, measured on the shapes themselves all along it;
+/// - any other cut that does by more than that and a tenth of a cell of the grid of distances,
+///   which the strokes through places the passes missed allow themselves (see
+///   `strokes_through_missed_places_keep_off_a_round_island`).
+fn adaptive_faults(o: &Op) -> Vec<String> {
+    let (moves, mut out) = made_and_checked(o, M, &J, None);
+    let (d, clear, limit) = (o.tool.dia, o.tool.dia / 2.0 + o.allowance, toolpath_tolerance(o));
+    let field = pocket_field(o);
+    let entry = o.ramp.then(|| adaptive_helix(&field, &o.paths, d / 2.0, clear));
+    let paths = adaptive_paths(&field, walls_of(o), d / 2.0, clear, step_of(o), o.climb, entry);
+    let cut = |p: P| Move { p: [p[0], p[1], -1.0], rapid: false, join: false };
+    let mut last: Option<P> = None;
+    for (pts, stay_down) in &paths {
+        let from = last.filter(|_| *stay_down).into_iter();
+        let way: Vec<P> = from.chain(pts.iter().copied()).collect();
+        for w in way.windows(2) {
+            let short = wall_shortfall(cut(w[0]).p, &cut(w[1]), &o.paths, clear);
+            if short > limit {
+                out.push(format!("the adaptive step from {:?} to {:?} is {short} nearer a wall than it may be", w[0], w[1]));
+            }
+        }
+        last = pts.last().copied();
+    }
+    for (i, w) in moves.windows(2).enumerate() {
+        let short = wall_shortfall(w[0].p, &w[1], &o.paths, clear);
+        if short > limit + field.cell * 0.1 {
+            out.push(format!("move {}: the cut from {:?} to {:?} is {short} nearer a wall than it may be", i + 1, w[0].p, w[1].p));
+        }
+    }
+    out
+}
+
+/// The strokes through places the passes of a pocket missed keep the tool's radius from the
+/// walls like every other cut.
+#[test]
+#[ignore = "shows a bug: with a large tool a stroke through places the passes missed comes nearer a round island than the tolerance"]
+fn strokes_through_missed_places_keep_off_a_round_island() {
+    let mut o = helix_pocket(true, 0.0, &round_an_island(circle([0.0, 0.0], 2.5)));
+    o.tool = tool_near(ToolKind::EndMill, 12.0, true);
+    let d = o.tool.dia;
+    o.paths =
+        round_an_island(circle([0.0, 0.0], 2.5)).iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
+    (o.stepover, o.ramp, o.cut_depth, o.tool.pass_depth) = (0.1 * d, false, d / 2.0, d / 2.0);
+    let (moves, _) = made_and_checked(&o, M, &J, None);
+    let worst = moves.windows(2).map(|w| wall_shortfall(w[0].p, &w[1], &o.paths, d / 2.0)).fold(0.0, f64::max);
+    assert!(worst <= toolpath_tolerance(&o), "a cut {worst} nearer the island than the tool's radius");
+}
+
+/// A pocket 12 by 10 tools across round an island turned a little, so that no corner of it
+/// lies along the grid.
+fn round_an_island(island: Vec<P>) -> [Vec<P>; 2] {
+    let (s, c) = 0.3f64.sin_cos();
+    [rect([20.0, 20.0], 12.0, 10.0, 0.0), island.iter().map(|p| [20.0 + p[0] * c - p[1] * s, 20.0 + p[0] * s + p[1] * c]).collect()]
+}
+
+/// Round islands with sharp corners, square ones, blunt ones and none, and in a pocket whose own
+/// outline has corners pointing inwards, with small and large tools in inches and in millimetres,
+/// narrow and wide stepovers, with and without an allowance: no cut of an adaptive pocket comes
+/// nearer a wall than the tool's radius and the allowance, and nothing in reach is left.
+#[test]
+fn an_adaptive_pocket_keeps_off_every_corner_of_its_walls_and_islands() {
+    let here = [0.0, 0.0];
+    let shapes: [(&str, Vec<Vec<P>>); 6] = [
+        ("a sharp island", round_an_island(vec![[-3.0, -0.4], [3.0, 0.0], [-3.0, 0.4]]).to_vec()),
+        ("a triangle", round_an_island(crate::geom::polygon(here, 2.5, 3)).to_vec()),
+        ("a square", round_an_island(rect(here, 4.0, 3.0, 0.0)).to_vec()),
+        ("a blunt island", round_an_island(crate::geom::polygon(here, 2.5, 8)).to_vec()),
+        ("a round island", round_an_island(circle(here, 2.5)).to_vec()),
+        ("a star with no island", vec![crate::geom::star([20.0, 20.0], 7.0, 3.0, 5)]),
+    ];
+    for (metric, sizes) in [(false, [0.125, 0.25, 0.5]), (true, [3.0, 6.0, 12.0])] {
+        for (k, size) in sizes.into_iter().enumerate() {
+            for (n, (name, shape)) in shapes.iter().enumerate() {
+                // Each tool with each shape, the stepover, the allowance and the ramp taking turns.
+                let turn = k + n;
+                let mut o = helix_pocket(metric, [0.0, 0.02][turn % 2], shape);
+                o.tool = tool_near(ToolKind::EndMill, size, metric);
+                let d = o.tool.dia;
+                o.paths = shape.iter().map(|s| Path::closed(s.iter().map(|p| [p[0] * d, p[1] * d]).collect())).collect();
+                (o.stepover, o.ramp, o.cut_depth, o.tool.pass_depth) = ([0.1, 0.4, 0.7][turn % 3] * d, turn % 4 < 2, d / 2.0, d / 2.0);
+                o.allowance = [0.0, 0.02][turn % 2] * d;
+                let found = adaptive_faults(&o);
+                assert!(found.is_empty(), "{name}, a tool of {d} (metric {metric}), stepover {}: {}", o.stepover, found[0]);
+                let left = left_in(&o, &generate(&o, M, &J, None).unwrap());
+                assert!(left.is_empty(), "{name}, a tool of {d} (metric {metric}): {} places left, the first {:?}", left.len(), left[0]);
+            }
+        }
+    }
+}
+
+/// A large pocket for a small tool is seen on a grid of distances coarser than the tool's steps:
+/// round the corner of an island the grid alone finds more room than there is, and the island's
+/// own outline has the last word. (Here a small pocket on a grid made coarse on purpose.)
+#[test]
+fn an_adaptive_pocket_on_a_coarse_grid_keeps_off_the_corner_of_an_island() {
+    let shapes = [Path::closed(rect([5.0, 5.0], 4.0, 3.0, 0.0)), Path::closed(vec![[4.0, 4.8], [6.2, 5.0], [4.0, 5.2]])];
+    let field = Field::build(&shapes, 0.25, 110).unwrap();
+    assert!(field.cell > 0.125 / 4.0, "a grid coarser than a step: {}", field.cell);
+    let slack = 0.0002;
+    let paths = adaptive_paths(&field, (&shapes, slack), 0.125, 0.125, 0.1, true, None);
+    assert!(paths.iter().map(|(pts, _)| pts.len()).sum::<usize>() > 2000, "the pocket is cleared");
+    let cut = |p: P| Move { p: [p[0], p[1], -1.0], rapid: false, join: false };
+    let mut last: Option<P> = None;
+    for (pts, stay_down) in &paths {
+        let way: Vec<P> = last.filter(|_| *stay_down).into_iter().chain(pts.iter().copied()).collect();
+        for w in way.windows(2) {
+            let short = wall_shortfall(cut(w[0]).p, &cut(w[1]), &shapes, 0.125);
+            assert!(short <= slack + 1e-9, "the step from {:?} to {:?} is {short} nearer a wall than the tool's radius", w[0], w[1]);
+        }
+        last = pts.last().copied();
+    }
 }
 
 // ----- What is refused, and the smaller toolpaths' other ways -----

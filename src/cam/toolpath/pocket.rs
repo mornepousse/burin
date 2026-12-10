@@ -491,7 +491,9 @@ pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
             }
         } else if op.adaptive {
             let helix = entry.map_or(0.0, |(_, r)| r);
-            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, op.tool.dia / 2.0, radius, step, op.climb, entry));
+            // A cut may come nearer a wall than asked by half the tolerance, as the pass round the wall does.
+            let walls = (op.paths.as_slice(), toolpath_tolerance(op) * ADAPTIVE_WALL_SHARE);
+            let paths = adaptive.get_or_insert_with(|| adaptive_paths(&field, walls, op.tool.dia / 2.0, radius, step, op.climb, entry));
             for (k, (pts, stay_down)) in paths.iter().enumerate() {
                 let Some(first) = pts.first() else { continue };
                 if k == 0 && helix > field.cell {
@@ -1118,16 +1120,20 @@ pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
 /// nothing is left within reach it goes on to the nearest place where material starts. Returns
 /// the paths in order, each with whether the way to it from the end of the one before stays in
 /// cleared ground. `entry` is the middle and the radius of the helix the first cut comes down in
-/// (`adaptive_helix`); with none the first cut starts where the grid is deepest.
+/// (`adaptive_helix`); with none the first cut starts where the grid is deepest. `walls` are the
+/// pocket's shapes and how much nearer them than `centre_at` the cutter's middle may come: the
+/// grid of distances says where the cutter may be, and near a wall the shapes themselves have
+/// the last word, all along each step and not only where it ends.
 pub(super) fn adaptive_paths(
     field: &Field,
+    walls: (&[Path], f64),
     tool: f64,
     centre_at: f64,
     load: f64,
     climb: bool,
     entry: Option<(P, f64)>,
 ) -> Vec<(Vec<P>, bool)> {
-    let Some(mut stock) = Stock::new(field, tool, centre_at) else { return Vec::new() };
+    let Some(mut stock) = Stock::new(field, walls, tool, centre_at) else { return Vec::new() };
     let cell = stock.cell;
     let step = (tool / 4.0).max(cell);
     // Cells a step may take: the load across the step's length, plus the front of the cutter.
@@ -1193,6 +1199,61 @@ pub(super) fn adaptive_paths(
     out
 }
 
+/// How much of the toolpath's tolerance a cut of an adaptive pocket may come nearer a wall than
+/// asked. Burin's choice: the pass round the wall keeps about as close.
+pub const ADAPTIVE_WALL_SHARE: f64 = 0.5;
+
+/// The walls of a pocket, sorted into squares so that the ones near a place are found at once.
+struct Walls {
+    x0: f64,
+    y0: f64,
+    /// The side of a square.
+    side: f64,
+    nx: usize,
+    ny: usize,
+    /// For each square, every wall that comes within `reach` of some point of it.
+    near: Vec<Vec<(P, P)>>,
+}
+
+impl Walls {
+    /// The closed shapes' sides, each listed in every square it comes within `reach` of.
+    fn new(shapes: &[Path], field: &Field, reach: f64) -> Self {
+        let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
+        // Squares about as wide as the reach, and no more than a few hundred each way.
+        let side = (reach * 2.0).max(width.max(height) / 400.0).max(crate::geom::NEAR);
+        let (nx, ny) = ((width / side) as usize + 1, (height / side) as usize + 1);
+        let mut walls = Self { x0: field.x0, y0: field.y0, side, nx, ny, near: vec![Vec::new(); nx * ny] };
+        for (a, b) in shapes.iter().filter(|p| p.closed && p.pts.len() >= 3).flat_map(|p| p.segments()) {
+            let (lo, hi) = ([a[0].min(b[0]) - reach, a[1].min(b[1]) - reach], [a[0].max(b[0]) + reach, a[1].max(b[1]) + reach]);
+            let (ix0, iy0) = walls.square(lo);
+            let (ix1, iy1) = walls.square(hi);
+            for iy in iy0..=iy1 {
+                for ix in ix0..=ix1 {
+                    walls.near[iy * nx + ix].push((a, b));
+                }
+            }
+        }
+        walls
+    }
+
+    /// The square a point is in, the nearest one for a point off the grid.
+    fn square(&self, p: P) -> (usize, usize) {
+        let at = |v: f64, n: usize| ((v / self.side).max(0.0) as usize).min(n - 1);
+        (at(p[0] - self.x0, self.nx), at(p[1] - self.y0, self.ny))
+    }
+
+    /// Whether the straight way from `p` to `q` stays at least `clear` from every wall. The way
+    /// must be no longer than the reach the walls were sorted for, and `clear` no more than it.
+    fn clear_along(&self, p: P, q: P, clear: f64) -> bool {
+        let (ix, iy) = self.square([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0]);
+        self.near[iy * self.nx + ix].iter().all(|(a, b)| {
+            let near = crate::geom::dist2_seg;
+            let apart = near(p, *a, *b).min(near(q, *a, *b)).min(near(*a, p, q)).min(near(*b, p, q));
+            apart >= clear * clear && !segments_meet(p, q, *a, *b)
+        })
+    }
+}
+
 /// What an adaptive step may take: its length, the most cells it may bite, the fewest worth
 /// taking, and the side the material is kept on (-1 for climb cutting, 1 for conventional).
 struct Bites {
@@ -1208,6 +1269,9 @@ struct Stock<'a> {
     field: &'a Field,
     /// How far from the walls the cutter's middle stays.
     centre_at: f64,
+    /// The walls themselves, and how much nearer them than `centre_at` a cut may come.
+    walls: Walls,
+    slack: f64,
     cell: f64,
     nx: usize,
     ny: usize,
@@ -1221,9 +1285,12 @@ struct Stock<'a> {
 impl<'a> Stock<'a> {
     /// The material at the start: whatever a centre the cutter may reach can touch. None when
     /// the cutter can go nowhere.
-    fn new(field: &'a Field, tool: f64, centre_at: f64) -> Option<Self> {
+    fn new(field: &'a Field, walls: (&[Path], f64), tool: f64, centre_at: f64) -> Option<Self> {
         let (cell, nx, ny) = Self::grid(field, tool);
-        let mut stock = Self { field, centre_at, cell, nx, ny, disc: Vec::new(), material: Vec::new(), left: 0 };
+        // The longest straight way checked against the walls is a step, or a cell of either grid.
+        let reach = centre_at + (tool / 4.0).max(cell) + field.cell;
+        let (walls, slack) = (Walls::new(walls.0, field, reach), walls.1);
+        let mut stock = Self { field, centre_at, walls, slack, cell, nx, ny, disc: Vec::new(), material: Vec::new(), left: 0 };
         // Material: whatever a centre the cutter may reach can touch.
         let reach: Vec<bool> = (0..nx * ny).map(|i| stock.allowed(stock.at(i % nx, i / nx))).collect();
         if !reach.iter().any(|r| *r) {
@@ -1256,7 +1323,17 @@ impl<'a> Stock<'a> {
 
     /// Whether the cutter's middle may be there.
     fn allowed(&self, p: P) -> bool {
-        self.field.sample(p[0], p[1]) >= self.centre_at
+        self.allowed_along(p, p)
+    }
+
+    /// Whether the cutter's middle may go straight from `p`, where it may be, to `q`, no further
+    /// than a step or a cell away. The grid of distances says so for `q`; it is off by less than
+    /// one of its cells, so where it finds the whole way further than that from the walls it is
+    /// believed, and nearer the walls the way is measured against the walls themselves.
+    fn allowed_along(&self, p: P, q: P) -> bool {
+        let room = self.field.sample(q[0], q[1]);
+        let far = self.centre_at + (q[0] - p[0]).hypot(q[1] - p[1]) + self.field.cell;
+        room >= self.centre_at && (room >= far || self.walls.clear_along(p, q, (self.centre_at - self.slack).max(0.0)))
     }
 
     fn index(&self, p: P) -> (i64, i64) {
@@ -1320,7 +1397,7 @@ impl<'a> Stock<'a> {
         for k in 0..=48 {
             let a = heading - side * 2.4 + side * 4.8 * k as f64 / 48.0;
             let q = [p[0] + step * a.cos(), p[1] + step * a.sin()];
-            if !self.allowed(q) {
+            if !self.allowed_along(p, q) {
                 continue;
             }
             let b = self.bite(q);
@@ -1368,11 +1445,11 @@ impl<'a> Stock<'a> {
     fn way_clear(&self, p: P, q: P, target: f64) -> bool {
         let d = (q[0] - p[0]).hypot(q[1] - p[1]);
         let n = ((d / self.cell).ceil() as usize).max(1);
-        (0..=n).all(|k| {
+        let at = |k: usize| {
             let t = k as f64 / n as f64;
-            let m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-            self.allowed(m) && (self.bite(m) as f64) <= target
-        })
+            [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+        };
+        (0..=n).all(|k| self.allowed_along(at(k.saturating_sub(1)), at(k)) && (self.bite(at(k)) as f64) <= target)
     }
 
     /// The direction from `q` towards the material the cutter covers there.
