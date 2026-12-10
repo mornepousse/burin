@@ -141,37 +141,12 @@ pub(in crate::cam::toolpath) fn cut_rows(
         let (mut from, mut to) = if forward { (a, b) } else { (b, a) };
         let mut walk: Option<Vec<P>> = None;
         loop {
-            match walk.take() {
-                Some(points) if down => {
-                    for q in points {
-                        e.join(q[0], q[1], z);
-                    }
-                    e.join(from[0], from[1], z);
-                }
-                _ => match ramp {
-                    Some((top, distance)) if top > z + crate::geom::SAME => {
-                        // Down a slope toward the row's end, then back along it at depth.
-                        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
-                        let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
-                        e.go_to(from[0], from[1], top);
-                        e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
-                        e.feed(from[0], from[1], z);
-                    }
-                    _ => e.go_to(from[0], from[1], z),
-                },
-            }
+            enter_stretch(e, walk.take().filter(|_| down), (from, to), z, ramp);
             e.feed(to[0], to[1], z);
             done[r][k] = true;
             down = true;
             forward = !forward;
-            // The next row's stretch reached along the edge from here, with no other row end on the way.
-            let Some(next) = rows.get(r + 1) else { break };
-            let found = next
-                .iter()
-                .enumerate()
-                .filter(|(j, _)| !done[r + 1][*j])
-                .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))));
-            let Some((j, s, t, w)) = found else { break };
+            let Some((j, s, t, w)) = next_stretch(&rows, &done, &edge, r, to) else { break };
             r += 1;
             k = j;
             from = s;
@@ -180,6 +155,42 @@ pub(in crate::cam::toolpath) fn cut_rows(
         }
     }
     e.retract();
+}
+
+/// Brings the tool to the start of a row's stretch at height `z`: round the edge (`along`) from
+/// the stretch before, or else down to it, by a slope along the stretch when ramping.
+fn enter_stretch(e: &mut Emit, along: Option<Vec<P>>, stretch: (P, P), z: f64, ramp: Option<(f64, f64)>) {
+    let (from, to) = stretch;
+    match along {
+        Some(points) => {
+            for q in points {
+                e.join(q[0], q[1], z);
+            }
+            e.join(from[0], from[1], z);
+        }
+        None => match ramp {
+            Some((top, distance)) if top > z + crate::geom::SAME => {
+                // Down a slope toward the row's end, then back along it at depth.
+                let length = (to[0] - from[0]).hypot(to[1] - from[1]);
+                let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
+                e.go_to(from[0], from[1], top);
+                e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
+                e.feed(from[0], from[1], z);
+            }
+            _ => e.go_to(from[0], from[1], z),
+        },
+    }
+}
+
+/// The next row's stretch reached along the edge from `to`, the end of a stretch of row `r`, with
+/// no other row end on the way: which stretch, its two ends in the order they are cut, and the
+/// way round the edge.
+fn next_stretch(rows: &[Vec<(P, P)>], done: &[Vec<bool>], edge: &Edge, r: usize, to: P) -> Option<(usize, P, P, Vec<P>)> {
+    let next = rows.get(r + 1)?;
+    next.iter()
+        .enumerate()
+        .filter(|(j, _)| !done[r + 1][*j])
+        .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))))
 }
 
 /// The stretches of a row inside `loops` (even-odd), from where it crosses their sides: exact
