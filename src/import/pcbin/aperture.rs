@@ -77,53 +77,53 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
             continue;
         }
         let v: Vec<f64> = line.split(',').map(|t| macro_value(t, &vars)).collect();
-        let get = |k: usize| v.get(k).copied().unwrap_or(0.0);
-        let code = get(0) as i64;
-        let dark = get(1) != 0.0;
-        let s = |x: f64| x * scale;
-        let (loops, dark, rot): (Vec<Vec<P>>, bool, f64) = match code {
-            1 => (vec![round([s(get(3)), s(get(4))], s(get(2)) / 2.0, tol)], dark, get(5)),
-            20 | 2 => {
-                let (a, b, w) = ([s(get(3)), s(get(4))], [s(get(5)), s(get(6))], s(get(2)));
-                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                let len = dx.hypot(dy).max(crate::geom::NIL);
-                let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
-                (
-                    vec![vec![
-                        [a[0] - n[0], a[1] - n[1]],
-                        [b[0] - n[0], b[1] - n[1]],
-                        [b[0] + n[0], b[1] + n[1]],
-                        [a[0] + n[0], a[1] + n[1]],
-                    ]],
-                    dark,
-                    get(7),
-                )
-            }
-            21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
-            4 => {
-                // No more corners than the line gives: the number said may be a damaged file's.
-                let n = (get(2).max(0.0) as usize).min(v.len());
-                let pts: Vec<P> = (0..=n).map(|k| [s(get(3 + 2 * k)), s(get(4 + 2 * k))]).collect();
-                (vec![pts], dark, get(5 + 2 * n))
-            }
-            5 => (vec![regular([s(get(3)), s(get(4))], s(get(5)), get(2) as usize, 0.0)], dark, get(6)),
-            7 => {
-                // A thermal: a ring (its gaps left out).
-                let c = [s(get(1)), s(get(2))];
-                let ring = vec![
-                    anticlockwise(round(c, s(get(3)) / 2.0, tol)),
-                    anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect(),
-                ];
-                (ring, true, get(6))
-            }
-            _ => continue,
-        };
+        let code = v.first().copied().unwrap_or(0.0) as i64;
+        let Some((loops, dark, rot)) = macro_primitive(&v, scale, tol) else { continue };
         let loops: Vec<Vec<P>> =
             loops.into_iter().filter(|l| l.len() >= 3).map(|l| l.into_iter().map(|p| turn(p, rot)).collect()).collect();
         let loops: Vec<Vec<P>> = if code == 7 { loops } else { loops.into_iter().map(anticlockwise).collect() };
         acc = combine(&acc, &loops, if dark { OverlayRule::Union } else { OverlayRule::Difference });
     }
     acc
+}
+
+/// One primitive of an aperture macro, from its numbers (its code first): its loops, whether it
+/// is drawn dark, and how far it is turned. None for a code Burin doesn't draw.
+fn macro_primitive(v: &[f64], scale: f64, tol: f64) -> Option<(Vec<Vec<P>>, bool, f64)> {
+    let get = |k: usize| v.get(k).copied().unwrap_or(0.0);
+    let code = get(0) as i64;
+    let dark = get(1) != 0.0;
+    let s = |x: f64| x * scale;
+    Some(match code {
+        1 => (vec![round([s(get(3)), s(get(4))], s(get(2)) / 2.0, tol)], dark, get(5)),
+        20 | 2 => (vec![thick_line([s(get(3)), s(get(4))], [s(get(5)), s(get(6))], s(get(2)))], dark, get(7)),
+        21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
+        4 => {
+            // No more corners than the line gives: the number said may be a damaged file's.
+            let n = (get(2).max(0.0) as usize).min(v.len());
+            let pts: Vec<P> = (0..=n).map(|k| [s(get(3 + 2 * k)), s(get(4 + 2 * k))]).collect();
+            (vec![pts], dark, get(5 + 2 * n))
+        }
+        5 => (vec![regular([s(get(3)), s(get(4))], s(get(5)), get(2) as usize, 0.0)], dark, get(6)),
+        7 => {
+            // A thermal: a ring (its gaps left out).
+            let c = [s(get(1)), s(get(2))];
+            let ring = vec![
+                anticlockwise(round(c, s(get(3)) / 2.0, tol)),
+                anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect(),
+            ];
+            (ring, true, get(6))
+        }
+        _ => return None,
+    })
+}
+
+/// A straight line from `a` to `b` drawn `w` wide, as its four corners.
+fn thick_line(a: P, b: P, w: f64) -> Vec<P> {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let len = dx.hypot(dy).max(crate::geom::NIL);
+    let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
+    vec![[a[0] - n[0], a[1] - n[1]], [b[0] - n[0], b[1] - n[1]], [b[0] + n[0], b[1] + n[1]], [a[0] + n[0], a[1] + n[1]]]
 }
 
 fn turn(p: P, degrees: f64) -> P {
