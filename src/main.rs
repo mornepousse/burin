@@ -200,6 +200,8 @@ mod relief_import;
 mod replacebelow;
 #[path = "model3d/sculpt.rs"]
 mod sculpt;
+#[path = "ui/selection_edit.rs"]
+mod selection_edit;
 #[path = "ui/settings.rs"]
 mod settings;
 #[path = "ui/settings_io.rs"]
