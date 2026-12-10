@@ -24,6 +24,7 @@ mod code_shapes;
 mod dots;
 mod drawing;
 mod encoder;
+mod health;
 mod hexagons;
 mod outline;
 mod rows;

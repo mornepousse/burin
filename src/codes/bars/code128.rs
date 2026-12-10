@@ -23,7 +23,7 @@ const CHANGES: [u8; 3] = [101, 100, 99];
 /// The sets, the one that reads as ordinary text first: it is taken when none is shorter.
 const SETS: [usize; 3] = [1, 0, 2];
 
-pub(super) fn widths(text: &str) -> Result<Vec<u8>, CodeError> {
+pub(in crate::codes) fn widths(text: &str) -> Result<Vec<u8>, CodeError> {
     let signs = signs(text)?;
     let check = signs.iter().enumerate().map(|(k, s)| k.max(1) * *s as usize).sum::<usize>() % STARTS[0] as usize;
     let all = signs.iter().map(|s| *s as usize).chain([check]);

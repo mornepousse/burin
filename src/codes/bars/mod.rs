@@ -5,9 +5,11 @@ use super::encoder::Made;
 use super::{CodeError, CodeKind, CodeOptions};
 
 pub(super) mod check_digit;
-mod code128;
-mod code39;
+pub(super) mod code128;
+pub(super) mod code39;
+mod industry;
 pub(super) mod itf;
+mod vehicle;
 
 #[cfg(test)]
 pub(super) use code128::PATTERNS as CODE_128_PATTERNS;
@@ -21,9 +23,11 @@ pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Made
         return Err(CodeError::TooLong);
     }
     let (widths, readable) = match kind {
-        CodeKind::Code39 => code39::widths(text, options.check_digit)?,
+        CodeKind::Code39 | CodeKind::Logmars => code39::widths(text, options.check_digit)?,
         CodeKind::Itf => itf::coded(text, options.check_digit)?,
-        _ => (code128::widths(text)?, text.to_string()),
+        CodeKind::Vin => vehicle::widths(text)?,
+        CodeKind::Code128 => (code128::widths(text)?, text.to_string()),
+        _ => return industry::code(kind, text, options),
     };
     Ok((Drawing::from_widths(&widths), readable))
 }

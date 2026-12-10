@@ -5,7 +5,7 @@ use super::{CodeError, Drawing};
 use datamatrix::{DataMatrix, SymbolList};
 
 /// A square Data Matrix, the smallest that holds the text.
-pub(super) fn square(text: &str) -> Result<Drawing, CodeError> {
+pub(in crate::codes) fn square(text: &str) -> Result<Drawing, CodeError> {
     let code = DataMatrix::encode_str(text, SymbolList::default().enforce_square()).map_err(|_| CodeError::TooLong)?;
     Ok(drawing(&code))
 }

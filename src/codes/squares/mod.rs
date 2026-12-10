@@ -13,7 +13,8 @@ mod pdf417;
 mod qr;
 mod small_qr;
 
-pub(super) use qr::goods as goods_qr;
+pub(super) use data_matrix::square as data_matrix;
+pub(super) use qr::{code as qr, goods as goods_qr};
 
 /// The code, and its text.
 pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Made {

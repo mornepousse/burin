@@ -17,7 +17,7 @@ const STAR: u16 = 0x094;
 /// How many times as wide as a thin bar a wide one is.
 const WIDE_BAR: u8 = 3;
 
-pub(super) fn widths(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeError> {
+pub(in crate::codes) fn widths(text: &str, check: bool) -> Result<(Vec<u8>, String), CodeError> {
     let mut places = text
         .chars()
         .map(|c| CHARACTERS.find(c).ok_or(CodeError::Character(CodeKind::Code39, c)))

@@ -42,7 +42,27 @@ pub enum CodeKind {
     DataBarExpandedStacked,
     Code128,
     Code39,
+    Code39Full,
+    Logmars,
+    Vin,
+    Code93,
+    Codabar,
+    Code11,
+    Msi,
+    Plessey,
     Itf,
+    Industrial25,
+    Iata25,
+    Matrix25,
+    Telepen,
+    Pharmacode,
+    Pharmacode2,
+    Code32,
+    Pzn,
+    Hibc39,
+    Hibc128,
+    HibcDataMatrix,
+    HibcQr,
 }
 
 /// What a kind of code is drawn with.
@@ -60,7 +80,7 @@ pub enum CodeShape {
 
 impl CodeKind {
     /// Every kind, those of a family together.
-    pub const ALL: [CodeKind; 36] = [
+    pub const ALL: [CodeKind; 56] = [
         CodeKind::Qr,
         CodeKind::MicroQr,
         CodeKind::RectQr,
@@ -96,7 +116,27 @@ impl CodeKind {
         CodeKind::DataBarExpandedStacked,
         CodeKind::Code128,
         CodeKind::Code39,
+        CodeKind::Code39Full,
+        CodeKind::Logmars,
+        CodeKind::Vin,
+        CodeKind::Code93,
+        CodeKind::Codabar,
+        CodeKind::Code11,
+        CodeKind::Msi,
+        CodeKind::Plessey,
         CodeKind::Itf,
+        CodeKind::Industrial25,
+        CodeKind::Iata25,
+        CodeKind::Matrix25,
+        CodeKind::Telepen,
+        CodeKind::Pharmacode,
+        CodeKind::Pharmacode2,
+        CodeKind::Code32,
+        CodeKind::Pzn,
+        CodeKind::Hibc39,
+        CodeKind::Hibc128,
+        CodeKind::HibcDataMatrix,
+        CodeKind::HibcQr,
     ];
 
     pub fn name(self) -> &'static str {
@@ -135,13 +175,13 @@ impl CodeKind {
     /// never.
     pub fn check_digit_is_a_choice(self) -> bool {
         use CodeKind::*;
-        matches!(self, Code39 | Itf)
+        matches!(self, Code39 | Code39Full | Logmars | Msi | Itf | Industrial25 | Iata25 | Matrix25)
     }
 
     /// Whether the code says how much of it can be spoiled: the others have no choice.
     pub fn correction_is_a_choice(self) -> bool {
         use CodeKind::*;
-        matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin | Gs1Qr)
+        matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin | Gs1Qr | HibcQr)
     }
 
     /// The empty room a reader needs around the code, in modules: left, right, below and above.

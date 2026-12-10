@@ -3,11 +3,13 @@
 //! The files of `fixtures` hold a code by line: its kind, what is asked of it, its text, where the
 //! pattern comes from and the pattern. `zint` is the generator of that name; `zxing` is a pattern
 //! of ours that the reader of that name has read, where there is more than one right way to write
-//! the text.
+//! the text. (A wide bar of Code 39 is three thin ones here and two there: its patterns from `zint`
+//! are widened.)
 
 use super::*;
 
-const FIXTURES: [&str; 2] = [include_str!("fixtures/squares.txt"), include_str!("fixtures/shops.txt")];
+const FIXTURES: [&str; 3] =
+    [include_str!("fixtures/squares.txt"), include_str!("fixtures/shops.txt"), include_str!("fixtures/industry.txt")];
 
 pub(super) struct Published {
     pub(super) kind: CodeKind,
@@ -66,7 +68,7 @@ fn codes_are_those_of_another_generator() {
 fn every_kind_is_checked_against_another_program() {
     let published = published();
     // Read back by a QR code reader in the tests of the squares.
-    for kind in CodeKind::ALL.into_iter().filter(|k| *k != CodeKind::Qr && k.family() != CodeFamily::Industry) {
+    for kind in CodeKind::ALL.into_iter().filter(|k| *k != CodeKind::Qr) {
         let checked = published.iter().filter(|p| p.kind == kind).count();
         assert!(checked >= 2, "{kind:?}: {checked}");
     }

@@ -13,7 +13,7 @@ const MOST_BITS: usize = 24_000;
 
 /// A QR code, of the smallest version that holds the text. Digits alone, or capitals and digits,
 /// take less room; the rest is written in UTF-8.
-pub(super) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
+pub(in crate::codes) fn code(text: &str, options: &CodeOptions) -> Result<Drawing, CodeError> {
     let largest = Version::new(options.largest_version.clamp(1, CodeOptions::LARGEST_VERSION));
     let segments = QrSegment::make_segments(text);
     let code = QrCode::encode_segments_advanced(&segments, correction(options), Version::new(1), largest, None, true)

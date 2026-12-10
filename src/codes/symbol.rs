@@ -1,7 +1,7 @@
 //! A text made into a code: its dark and light squares, its bars or its dots.
 
 use super::drawing::Drawing;
-use super::{bars, dots, hexagons, rows, shops, squares};
+use super::{bars, dots, health, hexagons, rows, shops, squares};
 use super::{CodeError, CodeFamily, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize};
 use crate::geom::FARTHEST;
 
@@ -27,6 +27,7 @@ impl Symbol {
         let (drawing, readable) = match kind.family() {
             CodeFamily::Square => squares::encoded(kind, text, options)?,
             CodeFamily::Shop => shops::encoded(kind, text, options)?,
+            CodeFamily::Health => health::encoded(kind, text, options)?,
             _ => bars::encoded(kind, text, options)?,
         };
         Ok(Symbol { kind, drawing, readable })
