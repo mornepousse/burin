@@ -221,6 +221,24 @@ fn kerning_brings_the_pairs_the_font_says_closer() {
 }
 
 #[test]
+fn letters_that_touch_can_be_one_outline() {
+    let style = TextStyle { spacing: 0.7, ..Default::default() };
+    let joined = TextStyle { joined: true, ..style.clone() };
+    let drawn = |style: &TextStyle, height, at| text_paths("noon", height, at, style);
+    let (apart, one) = (drawn(&style, 1.0, [0.0, 0.0]), drawn(&joined, 1.0, [0.0, 0.0]));
+    assert!(one.len() < apart.len() && one.iter().all(|p| p.closed), "{} from {}", one.len(), apart.len());
+    let ((lo, hi), (lo2, hi2)) = (bounds(&apart), bounds(&one));
+    assert!((0..2).all(|k| (lo[k] - lo2[k]).abs() < NEAR && (hi[k] - hi2[k]).abs() < NEAR), "as big as before");
+    // The same points wherever it is and whatever its size, so that it is known again.
+    let there: Vec<Path> =
+        one.iter().map(|p| Path { pts: p.pts.iter().map(|q| [3.0 + q[0] * 25.4, q[1] * 25.4 - 7.0]).collect(), ..p.clone() }).collect();
+    assert!(crate::geom::same_points(&drawn(&joined, 25.4, [3.0, -7.0]), &there, SAME));
+    // Lines for the tool to follow have no outlines to join.
+    let lines = |joined| text_paths("noon", 1.0, [0.0, 0.0], &TextStyle { joined, font: "Single Line Sans".into(), ..style.clone() });
+    assert_eq!(lines(true), lines(false));
+}
+
+#[test]
 fn a_font_added_from_its_file_can_be_written_with() {
     let dir = std::env::temp_dir().join(format!("burin-added-fonts-{}", std::process::id()));
     keep_added_fonts_in(dir.clone());

@@ -30,6 +30,9 @@ pub struct TextStyle {
     /// before this was looked at keep the old tables alone.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub kerning: bool,
+    /// Letters that touch, or the parts of one that overlap, are one outline.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub joined: bool,
     #[serde(default)]
     pub align: TextAlign,
     /// How far apart the letters are, as a share of their own widths: 1 as the font has them, which is
@@ -79,6 +82,7 @@ impl Default for TextStyle {
             italic: false,
             weight: 0,
             kerning: false,
+            joined: false,
             align: TextAlign::Left,
             spacing: 1.0,
             line_spacing: LINE_GAP,

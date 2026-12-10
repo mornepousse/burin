@@ -240,6 +240,9 @@ fn letter_choices(ui: &mut egui::Ui, style: &mut TextStyle) {
     }
     ui.checkbox(&mut style.kerning, crate::i18n::tr("Kerning"))
         .on_hover_text(crate::i18n::tr("Brings closer the pairs of letters the font's maker said to, such as A and V."));
+    ui.checkbox(&mut style.joined, crate::i18n::tr("Join letters that touch")).on_hover_text(crate::i18n::tr(
+        "Where letters overlap, as in a joined script, they make one outline: the tool doesn't cut between them.",
+    ));
 }
 
 /// What to know about the chosen font: its letters are lines, or this computer doesn't have it.

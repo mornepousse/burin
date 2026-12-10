@@ -58,6 +58,8 @@ included.
   black. Only plain and bold could be had, and plain could be any of them.
 - Kerning: the letters of most fonts are now set as their maker meant (AV closer). Texts already drawn
   stay as they are, with a box to turn it on.
+- Letters that overlap, as in a script, can be joined in one outline while the text can still be
+  changed: "Join letters that touch" in its form.
 
 **Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
 scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,

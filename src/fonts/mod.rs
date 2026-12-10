@@ -10,7 +10,7 @@
 //! Standards, in the format of James Hurt, Cognition, Inc. (see `assets/fonts/HERSHEY-NOTICE.txt`); where the others
 //! come from is in `assets/fonts/single-line/LICENCES.txt`.
 
-use crate::geom::{Path, P};
+use crate::geom::{self, Path, P};
 use ab_glyph::{Font, FontRef};
 pub use box_layout::{fit_in_box, lay_out_in_box, BoxLayout, Margin, FILL_PERCENT};
 pub use gaps::{adjust_gap, adjust_line, gap_at, Caret, TextGap};
@@ -63,7 +63,13 @@ pub fn symbol_text(text: &str) -> String {
 /// baseline (or its middle or end, as the text is aligned). A font this computer doesn't have is
 /// written in Burin's own.
 pub fn text_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
-    laid_out(text, height, origin, style, &mut Vec::new())
+    if !style.joined || is_single_line(&style.font) {
+        return laid_out(text, height, origin, style, &mut Vec::new());
+    }
+    // Joined at one size and place, then put where it goes: wherever that is, it has the same points.
+    let joined = geom::letters_welded(&laid_out(text, 1.0, [0.0, 0.0], style, &mut Vec::new()));
+    let placed = |p: &P| [origin[0] + p[0] * height, origin[1] + p[1] * height];
+    joined.into_iter().map(|path| Path { pts: path.pts.iter().map(placed).collect(), ..path }).collect()
 }
 
 /// Where each letter of a text goes, for clicking between letters and lines.
