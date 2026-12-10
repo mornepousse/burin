@@ -10,13 +10,6 @@ use i_overlay::float::single::SingleFloatOverlay;
 use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
 
-/// What a board file gave: objects (each with the layer it goes on) and what was left out.
-#[derive(Default)]
-pub struct Board {
-    pub objects: Vec<(String, Vec<Path>)>,
-    pub notes: Vec<String>,
-}
-
 /// Endings drill files use.
 pub const DRILL_ENDINGS: &[&str] = &["drl", "xln", "exc", "drd"];
 /// Endings Gerber files use.
@@ -28,319 +21,11 @@ const OUTLINE_ENDINGS: &[&str] = &["gko", "gm1", "gml", "gm"];
 /// How far a drawn curve may stray from the true circle, in millimetres.
 const ROUNDNESS_MM: f64 = 0.005;
 
-/// A whole number written with or without its point: `digits` whole digits and `decimals` after,
-/// with the leading zeros left out (`lead_omitted`) or the trailing ones.
-fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) -> Option<f64> {
-    if text.contains('.') {
-        return text.parse().ok();
-    }
-    let (sign, body) = match text.as_bytes().first()? {
-        b'-' => (-1.0, &text[1..]),
-        b'+' => (1.0, &text[1..]),
-        _ => (1.0, text),
-    };
-    if body.is_empty() || !body.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let whole: f64 = body.parse().ok()?;
-    let v = if lead_omitted || body.len() >= digits + decimals {
-        whole / 10f64.powi(decimals as i32)
-    } else {
-        // Trailing zeros left out: the digits start right after the point's whole part.
-        whole * 10f64.powi((digits + decimals - body.len()) as i32) / 10f64.powi(decimals as i32)
-    };
-    Some(sign * v)
-}
-
-/// Points round a circle, close enough to it.
-fn round(c: P, r: f64, tol: f64) -> Vec<P> {
-    // An even count, so the circle is as wide as it is tall.
-    let n = steps(r, TAU, tol).max(12).next_multiple_of(4);
-    (0..n)
-        .map(|k| {
-            let a = TAU * k as f64 / n as f64;
-            [c[0] + r * a.cos(), c[1] + r * a.sin()]
-        })
-        .collect()
-}
-
-/// How many straight pieces a turn of `sweep` at radius `r` needs.
-fn steps(r: f64, sweep: f64, tol: f64) -> usize {
-    if r <= tol {
-        return 4;
-    }
-    let step = 2.0 * (1.0 - tol / r).clamp(-1.0, 1.0).acos();
-    ((sweep.abs() / step.max(1e-3)).ceil() as usize).clamp(2, 256)
-}
-
-/// The band a round tool or pen of `width` leaves from `a` to `b`, anticlockwise.
-fn stadium(a: P, b: P, width: f64, tol: f64) -> Vec<P> {
-    let r = width / 2.0;
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    if dx.hypot(dy) < crate::geom::SAME {
-        return round(a, r, tol);
-    }
-    let t = dy.atan2(dx);
-    let n = steps(r, PI, tol).max(6);
-    let mut out = Vec::with_capacity(2 * n + 2);
-    for (c, from) in [(b, t - PI / 2.0), (a, t + PI / 2.0)] {
-        for k in 0..=n {
-            let ang = from + PI * k as f64 / n as f64;
-            out.push([c[0] + r * ang.cos(), c[1] + r * ang.sin()]);
-        }
-    }
-    out
-}
-
-/// Points along an arc from `from` to `to` round `centre` (clockwise or not), without `from`.
-fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -> Vec<P> {
-    let r = (from[0] - centre[0]).hypot(from[1] - centre[1]);
-    let a0 = (from[1] - centre[1]).atan2(from[0] - centre[0]);
-    let a1 = (to[1] - centre[1]).atan2(to[0] - centre[0]);
-    let mut sweep = a1 - a0;
-    if clockwise {
-        while sweep >= -1e-9 {
-            sweep -= TAU;
-        }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep < -TAU + crate::geom::SAME {
-            sweep += TAU;
-        }
-    } else {
-        while sweep <= crate::geom::SAME {
-            sweep += TAU;
-        }
-        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep > TAU - crate::geom::SAME {
-            sweep -= TAU;
-        }
-    }
-    let n = steps(r, sweep, tol);
-    let mut pts: Vec<P> = (1..n)
-        .map(|k| {
-            let a = a0 + sweep * k as f64 / n as f64;
-            [centre[0] + r * a.cos(), centre[1] + r * a.sin()]
-        })
-        .collect();
-    pts.push(to);
-    pts
-}
-
-/// Loops turned the right way for filling non-zero: outlines anticlockwise, holes clockwise.
-fn turned(shapes: Vec<Vec<Vec<P>>>) -> Vec<Vec<P>> {
-    let mut out = Vec::new();
-    for shape in shapes {
-        for (k, mut l) in shape.into_iter().enumerate() {
-            if l.len() < 3 {
-                continue;
-            }
-            if (signed_area(&l) > 0.0) != (k == 0) {
-                l.reverse();
-            }
-            out.push(l);
-        }
-    }
-    out
-}
-
-fn anticlockwise(mut l: Vec<P>) -> Vec<P> {
-    if signed_area(&l) < 0.0 {
-        l.reverse();
-    }
-    l
-}
-
-/// Everything `add` covers put together with what `acc` covers (or taken away from it).
-fn combine(acc: &[Vec<P>], add: &[Vec<P>], rule: OverlayRule) -> Vec<Vec<P>> {
-    // A damaged file's impossible numbers would upset the overlay: those loops are left out.
-    let add: Vec<Vec<P>> = add.iter().filter(|l| crate::geom::sane(l)).cloned().collect();
-    let add = &add[..];
-    if add.is_empty() {
-        return acc.to_vec();
-    }
-    if acc.is_empty() && rule == OverlayRule::Difference {
-        return Vec::new();
-    }
-    let (subject, clip): (Vec<Vec<P>>, Vec<Vec<P>>) =
-        if rule == OverlayRule::Union { (acc.iter().chain(add).cloned().collect(), Vec::new()) } else { (acc.to_vec(), add.to_vec()) };
-    let rule = if rule == OverlayRule::Union { OverlayRule::Subject } else { rule };
-    turned(subject.overlay(&clip, rule, FillRule::NonZero))
-}
-
-fn stem_of(name: &str) -> String {
-    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
-    file.rsplit_once('.').map_or(file, |(s, _)| s).to_string()
-}
-
-fn ending(name: &str) -> String {
-    name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default()
-}
-
-/// Whether a file name is a drill file's or a Gerber file's.
-pub fn is_board_file(name: &str) -> bool {
-    let e = ending(name);
-    DRILL_ENDINGS.contains(&e.as_str()) || GERBER_ENDINGS.contains(&e.as_str())
-}
-
-/// Reads a drill or Gerber file, telling them apart by what is in it. `per_mm` is the job's unit
-/// in millimetres' worth (1 for millimetres, 1/25.4 for inches).
-pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
-    let starts_as_drill = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with(';')).is_some_and(|l| l.starts_with("M48"));
-    if starts_as_drill || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
-        read_drill(name, text, per_mm)
-    } else {
-        read_gerber(name, text, per_mm)
-    }
-}
-
-/// The size a layer is named after, in the job's unit.
-fn size_name(diameter_mm: f64, per_mm: f64) -> String {
-    if (per_mm - 1.0).abs() < crate::geom::SAME {
-        format!("Ø{:.2} mm", diameter_mm)
-    } else {
-        format!("Ø{:.4} in", diameter_mm / 25.4)
-    }
-}
-
-/// An Excellon drill file: its holes and slots.
-pub fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
-    let stem = stem_of(name);
-    let tol = ROUNDNESS_MM * per_mm;
-    let mut metric = false;
-    let mut format: Option<(usize, usize)> = None;
-    // Excellon's LZ means the leading zeros are written, so the trailing ones may be left out.
-    let mut lead_omitted = true;
-    let mut tools: HashMap<u32, f64> = HashMap::new();
-    let mut tool = 0u32;
-    let mut at: P = [0.0, 0.0];
-    let mut routing = false;
-    let mut down = false;
-    let mut route: Vec<P> = Vec::new();
-    let mut holes: Vec<(u32, P)> = Vec::new();
-    let mut slots: Vec<(u32, Vec<P>)> = Vec::new();
-    let mut unknown_tool = 0usize;
-    for raw in text.lines() {
-        let line = raw.trim();
-        if let Some(comment) = line.strip_prefix(';') {
-            if let Some(f) = comment.trim().strip_prefix("FILE_FORMAT=") {
-                let mut it = f.split(':').filter_map(|v| v.trim().parse::<usize>().ok());
-                if let (Some(a), Some(b)) = (it.next(), it.next()) {
-                    format = Some((a, b));
-                }
-            }
-            continue;
-        }
-        let upper = line.to_ascii_uppercase();
-        if upper.starts_with("METRIC") || upper.starts_with("INCH") || upper == "M71" || upper == "M72" {
-            metric = upper.starts_with("METRIC") || upper == "M71";
-            for part in upper.split(',').skip(1) {
-                match part {
-                    "LZ" => lead_omitted = false,
-                    "TZ" => lead_omitted = true,
-                    pattern if pattern.contains('.') && pattern.bytes().all(|b| b == b'0' || b == b'.') => {
-                        let (a, b) = pattern.split_once('.').unwrap_or((pattern, ""));
-                        format = Some((a.len(), b.len()));
-                    }
-                    _ => {}
-                }
-            }
-            continue;
-        }
-        let (digits, decimals) = format.unwrap_or(if metric { (3, 3) } else { (2, 4) });
-        let to_mm = if metric { 1.0 } else { 25.4 };
-        // Tools: T1C0.8 defines one (in the header or the body); T1 alone picks it.
-        if let Some(rest) = upper.strip_prefix('T') {
-            let n: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
-            if let Ok(number) = n.parse::<u32>() {
-                if let Some(c) = rest.find('C') {
-                    let size: String = rest[c + 1..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
-                    if let Ok(d) = size.parse::<f64>() {
-                        tools.insert(number, d * to_mm);
-                    }
-                } else {
-                    tool = number;
-                }
-                continue;
-            }
-        }
-        match upper.as_str() {
-            "M15" => {
-                down = true;
-                route = vec![at];
-                continue;
-            }
-            "M16" | "M17" => {
-                if down && route.len() >= 2 {
-                    slots.push((tool, std::mem::take(&mut route)));
-                }
-                down = false;
-                continue;
-            }
-            _ => {}
-        }
-        if upper.starts_with("G00") {
-            routing = true;
-        } else if upper.starts_with("G05") || upper.starts_with("G81") {
-            routing = false;
-        }
-        // Coordinates: X..Y.., maybe with G85 and a slot's other end.
-        let point = |s: &str, at: P| -> Option<P> {
-            let mut p = at;
-            let mut found = false;
-            for (axis, k) in [('X', 0), ('Y', 1)] {
-                if let Some(i) = s.find(axis) {
-                    let v: String = s[i + 1..].chars().take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.')).collect();
-                    if let Some(v) = coordinate(&v, digits, decimals, lead_omitted) {
-                        p[k] = v * to_mm * per_mm;
-                        found = true;
-                    }
-                }
-            }
-            found.then_some(p)
-        };
-        let (first, second) = match upper.find("G85") {
-            Some(i) => (&upper[..i], Some(&upper[i + 3..])),
-            None => (upper.as_str(), None),
-        };
-        let Some(p) = point(first, at) else { continue };
-        if let Some(end) = second {
-            let q = point(end, p).unwrap_or(p);
-            slots.push((tool, vec![p, q]));
-            at = q;
-        } else if routing || upper.starts_with("G01") || upper.starts_with("G00") {
-            if down && !upper.starts_with("G00") {
-                route.push(p);
-            }
-            at = p;
-        } else {
-            holes.push((tool, p));
-            at = p;
-        }
-    }
-    let mut sizes: Vec<u32> = holes.iter().map(|h| h.0).chain(slots.iter().map(|s| s.0)).collect();
-    sizes.sort();
-    sizes.dedup();
-    let mut board = Board::default();
-    for t in sizes {
-        let Some(&d) = tools.get(&t) else {
-            unknown_tool += holes.iter().filter(|h| h.0 == t).count() + slots.iter().filter(|s| s.0 == t).count();
-            continue;
-        };
-        let r = d * per_mm / 2.0;
-        let layer = format!("{stem} {}", size_name(d, per_mm));
-        for (_, c) in holes.iter().filter(|h| h.0 == t) {
-            board.objects.push((layer.clone(), vec![Path::closed(round(*c, r, tol))]));
-        }
-        let slot_layer = tf!("{} slots {}", stem, size_name(d, per_mm));
-        for (_, line) in slots.iter().filter(|s| s.0 == t) {
-            let loops: Vec<Vec<P>> = line.windows(2).map(|w| stadium(w[0], w[1], 2.0 * r, tol)).collect();
-            for l in combine(&[], &loops, OverlayRule::Union) {
-                board.objects.push((slot_layer.clone(), vec![Path::closed(l)]));
-            }
-        }
-    }
-    if unknown_tool > 0 {
-        board.notes.push(tf!("{} holes use a drill size the file doesn't give: they were left out.", unknown_tool));
-    }
-    board
+/// What a board file gave: objects (each with the layer it goes on) and what was left out.
+#[derive(Default)]
+pub struct Board {
+    pub objects: Vec<(String, Vec<Path>)>,
+    pub notes: Vec<String>,
 }
 
 /// An aperture's outline at the origin, in the job's unit: loops turned for non-zero filling.
@@ -349,236 +34,6 @@ struct Aperture {
     loops: Vec<Vec<P>>,
     /// The width a line drawn with it has (round apertures; others are drawn this wide too).
     width: f64,
-}
-
-/// A tiny calculator for aperture macros: numbers, $n, + - x /, brackets.
-fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
-    struct Calc<'a> {
-        s: &'a [u8],
-        i: usize,
-        vars: &'a HashMap<usize, f64>,
-    }
-    impl Calc<'_> {
-        fn peek(&self) -> u8 {
-            *self.s.get(self.i).unwrap_or(&0)
-        }
-        fn sum(&mut self) -> f64 {
-            let mut v = self.product();
-            loop {
-                match self.peek() {
-                    b'+' => {
-                        self.i += 1;
-                        v += self.product();
-                    }
-                    b'-' => {
-                        self.i += 1;
-                        v -= self.product();
-                    }
-                    _ => return v,
-                }
-            }
-        }
-        fn product(&mut self) -> f64 {
-            let mut v = self.single();
-            loop {
-                match self.peek() {
-                    b'x' | b'X' | b'*' => {
-                        self.i += 1;
-                        v *= self.single();
-                    }
-                    b'/' => {
-                        self.i += 1;
-                        let d = self.single();
-                        v = if d == 0.0 { 0.0 } else { v / d };
-                    }
-                    _ => return v,
-                }
-            }
-        }
-        fn single(&mut self) -> f64 {
-            match self.peek() {
-                b'-' => {
-                    self.i += 1;
-                    -self.single()
-                }
-                b'+' => {
-                    self.i += 1;
-                    self.single()
-                }
-                b'(' => {
-                    self.i += 1;
-                    let v = self.sum();
-                    if self.peek() == b')' {
-                        self.i += 1;
-                    }
-                    v
-                }
-                b'$' => {
-                    self.i += 1;
-                    let start = self.i;
-                    while self.peek().is_ascii_digit() {
-                        self.i += 1;
-                    }
-                    let n: usize = std::str::from_utf8(&self.s[start..self.i]).ok().and_then(|t| t.parse().ok()).unwrap_or(0);
-                    self.vars.get(&n).copied().unwrap_or(0.0)
-                }
-                _ => {
-                    let start = self.i;
-                    while self.peek().is_ascii_digit() || self.peek() == b'.' {
-                        self.i += 1;
-                    }
-                    std::str::from_utf8(&self.s[start..self.i]).ok().and_then(|t| t.parse().ok()).unwrap_or(0.0)
-                }
-            }
-        }
-    }
-    let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
-    Calc { s: clean.as_bytes(), i: 0, vars }.sum()
-}
-
-fn turn(p: P, degrees: f64) -> P {
-    let (s, c) = degrees.to_radians().sin_cos();
-    [p[0] * c - p[1] * s, p[0] * s + p[1] * c]
-}
-
-fn rectangle(c: P, w: f64, h: f64) -> Vec<P> {
-    vec![
-        [c[0] - w / 2.0, c[1] - h / 2.0],
-        [c[0] + w / 2.0, c[1] - h / 2.0],
-        [c[0] + w / 2.0, c[1] + h / 2.0],
-        [c[0] - w / 2.0, c[1] + h / 2.0],
-    ]
-}
-
-fn regular(c: P, diameter: f64, sides: usize, start_degrees: f64) -> Vec<P> {
-    let sides = sides.clamp(3, 64);
-    (0..sides)
-        .map(|k| {
-            let a = (start_degrees + 360.0 * k as f64 / sides as f64).to_radians();
-            [c[0] + diameter / 2.0 * a.cos(), c[1] + diameter / 2.0 * a.sin()]
-        })
-        .collect()
-}
-
-/// An aperture macro's shape for the given values (in the file's unit, scaled by `scale`).
-fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec<P>> {
-    let mut vars: HashMap<usize, f64> = params.iter().enumerate().map(|(k, v)| (k + 1, *v)).collect();
-    let mut acc: Vec<Vec<P>> = Vec::new();
-    for line in body {
-        let line = line.trim();
-        // Code 0 is a comment.
-        if line.is_empty() || line.split([',', ' ']).next() == Some("0") {
-            continue;
-        }
-        if let Some((var, expr)) = line.strip_prefix('$').and_then(|l| l.split_once('=')) {
-            if let Ok(n) = var.trim().parse::<usize>() {
-                let v = macro_value(expr, &vars);
-                vars.insert(n, v);
-            }
-            continue;
-        }
-        let v: Vec<f64> = line.split(',').map(|t| macro_value(t, &vars)).collect();
-        let get = |k: usize| v.get(k).copied().unwrap_or(0.0);
-        let code = get(0) as i64;
-        let dark = get(1) != 0.0;
-        let s = |x: f64| x * scale;
-        let (loops, dark, rot): (Vec<Vec<P>>, bool, f64) = match code {
-            1 => (vec![round([s(get(3)), s(get(4))], s(get(2)) / 2.0, tol)], dark, get(5)),
-            20 | 2 => {
-                let (a, b, w) = ([s(get(3)), s(get(4))], [s(get(5)), s(get(6))], s(get(2)));
-                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                let len = dx.hypot(dy).max(crate::geom::NIL);
-                let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
-                (
-                    vec![vec![
-                        [a[0] - n[0], a[1] - n[1]],
-                        [b[0] - n[0], b[1] - n[1]],
-                        [b[0] + n[0], b[1] + n[1]],
-                        [a[0] + n[0], a[1] + n[1]],
-                    ]],
-                    dark,
-                    get(7),
-                )
-            }
-            21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
-            4 => {
-                // No more corners than the line gives: the number said may be a damaged file's.
-                let n = (get(2).max(0.0) as usize).min(v.len());
-                let pts: Vec<P> = (0..=n).map(|k| [s(get(3 + 2 * k)), s(get(4 + 2 * k))]).collect();
-                (vec![pts], dark, get(5 + 2 * n))
-            }
-            5 => (vec![regular([s(get(3)), s(get(4))], s(get(5)), get(2) as usize, 0.0)], dark, get(6)),
-            7 => {
-                // A thermal: a ring (its gaps left out).
-                let c = [s(get(1)), s(get(2))];
-                let ring = vec![
-                    anticlockwise(round(c, s(get(3)) / 2.0, tol)),
-                    anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect(),
-                ];
-                (ring, true, get(6))
-            }
-            _ => continue,
-        };
-        let loops: Vec<Vec<P>> =
-            loops.into_iter().filter(|l| l.len() >= 3).map(|l| l.into_iter().map(|p| turn(p, rot)).collect()).collect();
-        let loops: Vec<Vec<P>> = if code == 7 { loops } else { loops.into_iter().map(anticlockwise).collect() };
-        acc = combine(&acc, &loops, if dark { OverlayRule::Union } else { OverlayRule::Difference });
-    }
-    acc
-}
-
-/// A board file's commands in order, each with whether it sat between '%' signs (an extended
-/// command). The others end with '*'.
-fn gerber_blocks(text: &str) -> Vec<(bool, String)> {
-    let mut blocks: Vec<(bool, String)> = Vec::new();
-    let mut extended = false;
-    let mut current = String::new();
-    for ch in text.chars() {
-        match ch {
-            '%' => {
-                if extended && !current.trim().is_empty() {
-                    blocks.push((true, std::mem::take(&mut current)));
-                }
-                current.clear();
-                extended = !extended;
-            }
-            '*' if !extended => {
-                blocks.push((false, std::mem::take(&mut current)));
-            }
-            '\r' | '\n' => {}
-            c => current.push(c),
-        }
-    }
-    blocks
-}
-
-/// The letters of a command and their numbers, in order.
-fn gerber_codes(word: &str) -> Vec<(char, &str)> {
-    let mut codes: Vec<(char, &str)> = Vec::new();
-    let bytes = word.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        let letter = bytes[i] as char;
-        let start = i + 1;
-        let mut j = start;
-        while j < bytes.len() && (bytes[j].is_ascii_digit() || matches!(bytes[j], b'-' | b'+' | b'.')) {
-            j += 1;
-        }
-        if letter.is_ascii_alphabetic() {
-            codes.push((letter.to_ascii_uppercase(), &word[start..j]));
-        }
-        i = j.max(i + 1);
-    }
-    codes
-}
-
-/// How what is drawn dark, or clear, joins what the file has drawn so far.
-fn polarity_rule(dark: bool) -> OverlayRule {
-    if dark {
-        OverlayRule::Union
-    } else {
-        OverlayRule::Difference
-    }
 }
 
 /// Where a command sends the pen: the place, the offsets to an arc's centre, and whether the
@@ -908,29 +363,247 @@ impl Gerber {
     }
 }
 
-/// The lines of an outline joined end to end, one copy of each.
-fn joined_lines(lines: Vec<Vec<P>>, tol: f64) -> Vec<Path> {
-    // Some programs draw parts of the outline twice: one copy of each, or joining goes astray.
-    let length = |l: &[P]| l.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum::<f64>();
-    let grid = |p: P| ((p[0] / (4.0 * tol)).round() as i64, (p[1] / (4.0 * tol)).round() as i64);
-    type Ends = ((i64, i64), (i64, i64));
-    let mut seen: HashMap<Ends, Vec<f64>> = HashMap::new();
-    let mut kept: Vec<Vec<P>> = Vec::new();
-    for l in lines.into_iter().filter(|l| l.len() >= 2) {
-        // Lines shorter than two points were filtered out just above.
-        let (a, b, len) = (grid(l[0]), grid(*l.last().unwrap()), length(&l));
-        // Specks no longer than the drawing is exact add nothing and would stay alone.
-        if len <= 2.0 * tol {
-            continue;
-        }
-        let lengths = seen.entry(if a <= b { (a, b) } else { (b, a) }).or_default();
-        if lengths.iter().any(|k| (k - len).abs() <= 4.0 * tol + 0.01 * len) {
-            continue;
-        }
-        lengths.push(len);
-        kept.push(l);
+struct Calc<'a> {
+    s: &'a [u8],
+    i: usize,
+    vars: &'a HashMap<usize, f64>,
+}
+
+impl Calc<'_> {
+    fn peek(&self) -> u8 {
+        *self.s.get(self.i).unwrap_or(&0)
     }
-    crate::geom::join_paths(kept.into_iter().map(Path::open).collect(), 2.0 * tol)
+    fn sum(&mut self) -> f64 {
+        let mut v = self.product();
+        loop {
+            match self.peek() {
+                b'+' => {
+                    self.i += 1;
+                    v += self.product();
+                }
+                b'-' => {
+                    self.i += 1;
+                    v -= self.product();
+                }
+                _ => return v,
+            }
+        }
+    }
+    fn product(&mut self) -> f64 {
+        let mut v = self.single();
+        loop {
+            match self.peek() {
+                b'x' | b'X' | b'*' => {
+                    self.i += 1;
+                    v *= self.single();
+                }
+                b'/' => {
+                    self.i += 1;
+                    let d = self.single();
+                    v = if d == 0.0 { 0.0 } else { v / d };
+                }
+                _ => return v,
+            }
+        }
+    }
+    fn single(&mut self) -> f64 {
+        match self.peek() {
+            b'-' => {
+                self.i += 1;
+                -self.single()
+            }
+            b'+' => {
+                self.i += 1;
+                self.single()
+            }
+            b'(' => {
+                self.i += 1;
+                let v = self.sum();
+                if self.peek() == b')' {
+                    self.i += 1;
+                }
+                v
+            }
+            b'$' => {
+                self.i += 1;
+                let start = self.i;
+                while self.peek().is_ascii_digit() {
+                    self.i += 1;
+                }
+                let n: usize = std::str::from_utf8(&self.s[start..self.i]).ok().and_then(|t| t.parse().ok()).unwrap_or(0);
+                self.vars.get(&n).copied().unwrap_or(0.0)
+            }
+            _ => {
+                let start = self.i;
+                while self.peek().is_ascii_digit() || self.peek() == b'.' {
+                    self.i += 1;
+                }
+                std::str::from_utf8(&self.s[start..self.i]).ok().and_then(|t| t.parse().ok()).unwrap_or(0.0)
+            }
+        }
+    }
+}
+
+type Ends = ((i64, i64), (i64, i64));
+
+/// Whether a file name is a drill file's or a Gerber file's.
+pub fn is_board_file(name: &str) -> bool {
+    let e = ending(name);
+    DRILL_ENDINGS.contains(&e.as_str()) || GERBER_ENDINGS.contains(&e.as_str())
+}
+
+/// Reads a drill or Gerber file, telling them apart by what is in it. `per_mm` is the job's unit
+/// in millimetres' worth (1 for millimetres, 1/25.4 for inches).
+pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
+    let starts_as_drill = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with(';')).is_some_and(|l| l.starts_with("M48"));
+    if starts_as_drill || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
+        read_drill(name, text, per_mm)
+    } else {
+        read_gerber(name, text, per_mm)
+    }
+}
+
+/// An Excellon drill file: its holes and slots.
+pub fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
+    let stem = stem_of(name);
+    let tol = ROUNDNESS_MM * per_mm;
+    let mut metric = false;
+    let mut format: Option<(usize, usize)> = None;
+    // Excellon's LZ means the leading zeros are written, so the trailing ones may be left out.
+    let mut lead_omitted = true;
+    let mut tools: HashMap<u32, f64> = HashMap::new();
+    let mut tool = 0u32;
+    let mut at: P = [0.0, 0.0];
+    let mut routing = false;
+    let mut down = false;
+    let mut route: Vec<P> = Vec::new();
+    let mut holes: Vec<(u32, P)> = Vec::new();
+    let mut slots: Vec<(u32, Vec<P>)> = Vec::new();
+    let mut unknown_tool = 0usize;
+    for raw in text.lines() {
+        let line = raw.trim();
+        if let Some(comment) = line.strip_prefix(';') {
+            if let Some(f) = comment.trim().strip_prefix("FILE_FORMAT=") {
+                let mut it = f.split(':').filter_map(|v| v.trim().parse::<usize>().ok());
+                if let (Some(a), Some(b)) = (it.next(), it.next()) {
+                    format = Some((a, b));
+                }
+            }
+            continue;
+        }
+        let upper = line.to_ascii_uppercase();
+        if upper.starts_with("METRIC") || upper.starts_with("INCH") || upper == "M71" || upper == "M72" {
+            metric = upper.starts_with("METRIC") || upper == "M71";
+            for part in upper.split(',').skip(1) {
+                match part {
+                    "LZ" => lead_omitted = false,
+                    "TZ" => lead_omitted = true,
+                    pattern if pattern.contains('.') && pattern.bytes().all(|b| b == b'0' || b == b'.') => {
+                        let (a, b) = pattern.split_once('.').unwrap_or((pattern, ""));
+                        format = Some((a.len(), b.len()));
+                    }
+                    _ => {}
+                }
+            }
+            continue;
+        }
+        let (digits, decimals) = format.unwrap_or(if metric { (3, 3) } else { (2, 4) });
+        let to_mm = if metric { 1.0 } else { 25.4 };
+        // Tools: T1C0.8 defines one (in the header or the body); T1 alone picks it.
+        if let Some(rest) = upper.strip_prefix('T') {
+            let n: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if let Ok(number) = n.parse::<u32>() {
+                if let Some(c) = rest.find('C') {
+                    let size: String = rest[c + 1..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+                    if let Ok(d) = size.parse::<f64>() {
+                        tools.insert(number, d * to_mm);
+                    }
+                } else {
+                    tool = number;
+                }
+                continue;
+            }
+        }
+        match upper.as_str() {
+            "M15" => {
+                down = true;
+                route = vec![at];
+                continue;
+            }
+            "M16" | "M17" => {
+                if down && route.len() >= 2 {
+                    slots.push((tool, std::mem::take(&mut route)));
+                }
+                down = false;
+                continue;
+            }
+            _ => {}
+        }
+        if upper.starts_with("G00") {
+            routing = true;
+        } else if upper.starts_with("G05") || upper.starts_with("G81") {
+            routing = false;
+        }
+        // Coordinates: X..Y.., maybe with G85 and a slot's other end.
+        let point = |s: &str, at: P| -> Option<P> {
+            let mut p = at;
+            let mut found = false;
+            for (axis, k) in [('X', 0), ('Y', 1)] {
+                if let Some(i) = s.find(axis) {
+                    let v: String = s[i + 1..].chars().take_while(|c| c.is_ascii_digit() || matches!(c, '-' | '+' | '.')).collect();
+                    if let Some(v) = coordinate(&v, digits, decimals, lead_omitted) {
+                        p[k] = v * to_mm * per_mm;
+                        found = true;
+                    }
+                }
+            }
+            found.then_some(p)
+        };
+        let (first, second) = match upper.find("G85") {
+            Some(i) => (&upper[..i], Some(&upper[i + 3..])),
+            None => (upper.as_str(), None),
+        };
+        let Some(p) = point(first, at) else { continue };
+        if let Some(end) = second {
+            let q = point(end, p).unwrap_or(p);
+            slots.push((tool, vec![p, q]));
+            at = q;
+        } else if routing || upper.starts_with("G01") || upper.starts_with("G00") {
+            if down && !upper.starts_with("G00") {
+                route.push(p);
+            }
+            at = p;
+        } else {
+            holes.push((tool, p));
+            at = p;
+        }
+    }
+    let mut sizes: Vec<u32> = holes.iter().map(|h| h.0).chain(slots.iter().map(|s| s.0)).collect();
+    sizes.sort();
+    sizes.dedup();
+    let mut board = Board::default();
+    for t in sizes {
+        let Some(&d) = tools.get(&t) else {
+            unknown_tool += holes.iter().filter(|h| h.0 == t).count() + slots.iter().filter(|s| s.0 == t).count();
+            continue;
+        };
+        let r = d * per_mm / 2.0;
+        let layer = format!("{stem} {}", size_name(d, per_mm));
+        for (_, c) in holes.iter().filter(|h| h.0 == t) {
+            board.objects.push((layer.clone(), vec![Path::closed(round(*c, r, tol))]));
+        }
+        let slot_layer = tf!("{} slots {}", stem, size_name(d, per_mm));
+        for (_, line) in slots.iter().filter(|s| s.0 == t) {
+            let loops: Vec<Vec<P>> = line.windows(2).map(|w| stadium(w[0], w[1], 2.0 * r, tol)).collect();
+            for l in combine(&[], &loops, OverlayRule::Union) {
+                board.objects.push((slot_layer.clone(), vec![Path::closed(l)]));
+            }
+        }
+    }
+    if unknown_tool > 0 {
+        board.notes.push(tf!("{} holes use a drill size the file doesn't give: they were left out.", unknown_tool));
+    }
+    board
 }
 
 /// A Gerber file: copper (and the like) as the outlines of what stays, an outline file as lines.
@@ -948,6 +621,336 @@ pub fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
         }
     }
     state.finish(&stem)
+}
+
+/// A whole number written with or without its point: `digits` whole digits and `decimals` after,
+/// with the leading zeros left out (`lead_omitted`) or the trailing ones.
+fn coordinate(text: &str, digits: usize, decimals: usize, lead_omitted: bool) -> Option<f64> {
+    if text.contains('.') {
+        return text.parse().ok();
+    }
+    let (sign, body) = match text.as_bytes().first()? {
+        b'-' => (-1.0, &text[1..]),
+        b'+' => (1.0, &text[1..]),
+        _ => (1.0, text),
+    };
+    if body.is_empty() || !body.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let whole: f64 = body.parse().ok()?;
+    let v = if lead_omitted || body.len() >= digits + decimals {
+        whole / 10f64.powi(decimals as i32)
+    } else {
+        // Trailing zeros left out: the digits start right after the point's whole part.
+        whole * 10f64.powi((digits + decimals - body.len()) as i32) / 10f64.powi(decimals as i32)
+    };
+    Some(sign * v)
+}
+
+/// Points round a circle, close enough to it.
+fn round(c: P, r: f64, tol: f64) -> Vec<P> {
+    // An even count, so the circle is as wide as it is tall.
+    let n = steps(r, TAU, tol).max(12).next_multiple_of(4);
+    (0..n)
+        .map(|k| {
+            let a = TAU * k as f64 / n as f64;
+            [c[0] + r * a.cos(), c[1] + r * a.sin()]
+        })
+        .collect()
+}
+
+/// How many straight pieces a turn of `sweep` at radius `r` needs.
+fn steps(r: f64, sweep: f64, tol: f64) -> usize {
+    if r <= tol {
+        return 4;
+    }
+    let step = 2.0 * (1.0 - tol / r).clamp(-1.0, 1.0).acos();
+    ((sweep.abs() / step.max(1e-3)).ceil() as usize).clamp(2, 256)
+}
+
+/// The band a round tool or pen of `width` leaves from `a` to `b`, anticlockwise.
+fn stadium(a: P, b: P, width: f64, tol: f64) -> Vec<P> {
+    let r = width / 2.0;
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    if dx.hypot(dy) < crate::geom::SAME {
+        return round(a, r, tol);
+    }
+    let t = dy.atan2(dx);
+    let n = steps(r, PI, tol).max(6);
+    let mut out = Vec::with_capacity(2 * n + 2);
+    for (c, from) in [(b, t - PI / 2.0), (a, t + PI / 2.0)] {
+        for k in 0..=n {
+            let ang = from + PI * k as f64 / n as f64;
+            out.push([c[0] + r * ang.cos(), c[1] + r * ang.sin()]);
+        }
+    }
+    out
+}
+
+/// Points along an arc from `from` to `to` round `centre` (clockwise or not), without `from`.
+fn arc_points(from: P, to: P, centre: P, clockwise: bool, tol: f64) -> Vec<P> {
+    let r = (from[0] - centre[0]).hypot(from[1] - centre[1]);
+    let a0 = (from[1] - centre[1]).atan2(from[0] - centre[0]);
+    let a1 = (to[1] - centre[1]).atan2(to[0] - centre[0]);
+    let mut sweep = a1 - a0;
+    if clockwise {
+        while sweep >= -1e-9 {
+            sweep -= TAU;
+        }
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep < -TAU + crate::geom::SAME {
+            sweep += TAU;
+        }
+    } else {
+        while sweep <= crate::geom::SAME {
+            sweep += TAU;
+        }
+        if (from[0] - to[0]).hypot(from[1] - to[1]) > crate::geom::SAME && sweep > TAU - crate::geom::SAME {
+            sweep -= TAU;
+        }
+    }
+    let n = steps(r, sweep, tol);
+    let mut pts: Vec<P> = (1..n)
+        .map(|k| {
+            let a = a0 + sweep * k as f64 / n as f64;
+            [centre[0] + r * a.cos(), centre[1] + r * a.sin()]
+        })
+        .collect();
+    pts.push(to);
+    pts
+}
+
+/// Loops turned the right way for filling non-zero: outlines anticlockwise, holes clockwise.
+fn turned(shapes: Vec<Vec<Vec<P>>>) -> Vec<Vec<P>> {
+    let mut out = Vec::new();
+    for shape in shapes {
+        for (k, mut l) in shape.into_iter().enumerate() {
+            if l.len() < 3 {
+                continue;
+            }
+            if (signed_area(&l) > 0.0) != (k == 0) {
+                l.reverse();
+            }
+            out.push(l);
+        }
+    }
+    out
+}
+
+fn anticlockwise(mut l: Vec<P>) -> Vec<P> {
+    if signed_area(&l) < 0.0 {
+        l.reverse();
+    }
+    l
+}
+
+/// Everything `add` covers put together with what `acc` covers (or taken away from it).
+fn combine(acc: &[Vec<P>], add: &[Vec<P>], rule: OverlayRule) -> Vec<Vec<P>> {
+    // A damaged file's impossible numbers would upset the overlay: those loops are left out.
+    let add: Vec<Vec<P>> = add.iter().filter(|l| crate::geom::sane(l)).cloned().collect();
+    let add = &add[..];
+    if add.is_empty() {
+        return acc.to_vec();
+    }
+    if acc.is_empty() && rule == OverlayRule::Difference {
+        return Vec::new();
+    }
+    let (subject, clip): (Vec<Vec<P>>, Vec<Vec<P>>) =
+        if rule == OverlayRule::Union { (acc.iter().chain(add).cloned().collect(), Vec::new()) } else { (acc.to_vec(), add.to_vec()) };
+    let rule = if rule == OverlayRule::Union { OverlayRule::Subject } else { rule };
+    turned(subject.overlay(&clip, rule, FillRule::NonZero))
+}
+
+fn stem_of(name: &str) -> String {
+    let file = name.rsplit(['/', '\\']).next().unwrap_or(name);
+    file.rsplit_once('.').map_or(file, |(s, _)| s).to_string()
+}
+
+fn ending(name: &str) -> String {
+    name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default()
+}
+
+/// The size a layer is named after, in the job's unit.
+fn size_name(diameter_mm: f64, per_mm: f64) -> String {
+    if (per_mm - 1.0).abs() < crate::geom::SAME {
+        format!("Ø{:.2} mm", diameter_mm)
+    } else {
+        format!("Ø{:.4} in", diameter_mm / 25.4)
+    }
+}
+
+/// A tiny calculator for aperture macros: numbers, $n, + - x /, brackets.
+fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
+    let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+    Calc { s: clean.as_bytes(), i: 0, vars }.sum()
+}
+
+fn turn(p: P, degrees: f64) -> P {
+    let (s, c) = degrees.to_radians().sin_cos();
+    [p[0] * c - p[1] * s, p[0] * s + p[1] * c]
+}
+
+fn rectangle(c: P, w: f64, h: f64) -> Vec<P> {
+    vec![
+        [c[0] - w / 2.0, c[1] - h / 2.0],
+        [c[0] + w / 2.0, c[1] - h / 2.0],
+        [c[0] + w / 2.0, c[1] + h / 2.0],
+        [c[0] - w / 2.0, c[1] + h / 2.0],
+    ]
+}
+
+fn regular(c: P, diameter: f64, sides: usize, start_degrees: f64) -> Vec<P> {
+    let sides = sides.clamp(3, 64);
+    (0..sides)
+        .map(|k| {
+            let a = (start_degrees + 360.0 * k as f64 / sides as f64).to_radians();
+            [c[0] + diameter / 2.0 * a.cos(), c[1] + diameter / 2.0 * a.sin()]
+        })
+        .collect()
+}
+
+/// An aperture macro's shape for the given values (in the file's unit, scaled by `scale`).
+fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec<P>> {
+    let mut vars: HashMap<usize, f64> = params.iter().enumerate().map(|(k, v)| (k + 1, *v)).collect();
+    let mut acc: Vec<Vec<P>> = Vec::new();
+    for line in body {
+        let line = line.trim();
+        // Code 0 is a comment.
+        if line.is_empty() || line.split([',', ' ']).next() == Some("0") {
+            continue;
+        }
+        if let Some((var, expr)) = line.strip_prefix('$').and_then(|l| l.split_once('=')) {
+            if let Ok(n) = var.trim().parse::<usize>() {
+                let v = macro_value(expr, &vars);
+                vars.insert(n, v);
+            }
+            continue;
+        }
+        let v: Vec<f64> = line.split(',').map(|t| macro_value(t, &vars)).collect();
+        let get = |k: usize| v.get(k).copied().unwrap_or(0.0);
+        let code = get(0) as i64;
+        let dark = get(1) != 0.0;
+        let s = |x: f64| x * scale;
+        let (loops, dark, rot): (Vec<Vec<P>>, bool, f64) = match code {
+            1 => (vec![round([s(get(3)), s(get(4))], s(get(2)) / 2.0, tol)], dark, get(5)),
+            20 | 2 => {
+                let (a, b, w) = ([s(get(3)), s(get(4))], [s(get(5)), s(get(6))], s(get(2)));
+                let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                let len = dx.hypot(dy).max(crate::geom::NIL);
+                let n = [-dy / len * w / 2.0, dx / len * w / 2.0];
+                (
+                    vec![vec![
+                        [a[0] - n[0], a[1] - n[1]],
+                        [b[0] - n[0], b[1] - n[1]],
+                        [b[0] + n[0], b[1] + n[1]],
+                        [a[0] + n[0], a[1] + n[1]],
+                    ]],
+                    dark,
+                    get(7),
+                )
+            }
+            21 => (vec![rectangle([s(get(4)), s(get(5))], s(get(2)), s(get(3)))], dark, get(6)),
+            4 => {
+                // No more corners than the line gives: the number said may be a damaged file's.
+                let n = (get(2).max(0.0) as usize).min(v.len());
+                let pts: Vec<P> = (0..=n).map(|k| [s(get(3 + 2 * k)), s(get(4 + 2 * k))]).collect();
+                (vec![pts], dark, get(5 + 2 * n))
+            }
+            5 => (vec![regular([s(get(3)), s(get(4))], s(get(5)), get(2) as usize, 0.0)], dark, get(6)),
+            7 => {
+                // A thermal: a ring (its gaps left out).
+                let c = [s(get(1)), s(get(2))];
+                let ring = vec![
+                    anticlockwise(round(c, s(get(3)) / 2.0, tol)),
+                    anticlockwise(round(c, s(get(4)) / 2.0, tol)).into_iter().rev().collect(),
+                ];
+                (ring, true, get(6))
+            }
+            _ => continue,
+        };
+        let loops: Vec<Vec<P>> =
+            loops.into_iter().filter(|l| l.len() >= 3).map(|l| l.into_iter().map(|p| turn(p, rot)).collect()).collect();
+        let loops: Vec<Vec<P>> = if code == 7 { loops } else { loops.into_iter().map(anticlockwise).collect() };
+        acc = combine(&acc, &loops, if dark { OverlayRule::Union } else { OverlayRule::Difference });
+    }
+    acc
+}
+
+/// A board file's commands in order, each with whether it sat between '%' signs (an extended
+/// command). The others end with '*'.
+fn gerber_blocks(text: &str) -> Vec<(bool, String)> {
+    let mut blocks: Vec<(bool, String)> = Vec::new();
+    let mut extended = false;
+    let mut current = String::new();
+    for ch in text.chars() {
+        match ch {
+            '%' => {
+                if extended && !current.trim().is_empty() {
+                    blocks.push((true, std::mem::take(&mut current)));
+                }
+                current.clear();
+                extended = !extended;
+            }
+            '*' if !extended => {
+                blocks.push((false, std::mem::take(&mut current)));
+            }
+            '\r' | '\n' => {}
+            c => current.push(c),
+        }
+    }
+    blocks
+}
+
+/// The letters of a command and their numbers, in order.
+fn gerber_codes(word: &str) -> Vec<(char, &str)> {
+    let mut codes: Vec<(char, &str)> = Vec::new();
+    let bytes = word.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let letter = bytes[i] as char;
+        let start = i + 1;
+        let mut j = start;
+        while j < bytes.len() && (bytes[j].is_ascii_digit() || matches!(bytes[j], b'-' | b'+' | b'.')) {
+            j += 1;
+        }
+        if letter.is_ascii_alphabetic() {
+            codes.push((letter.to_ascii_uppercase(), &word[start..j]));
+        }
+        i = j.max(i + 1);
+    }
+    codes
+}
+
+/// How what is drawn dark, or clear, joins what the file has drawn so far.
+fn polarity_rule(dark: bool) -> OverlayRule {
+    if dark {
+        OverlayRule::Union
+    } else {
+        OverlayRule::Difference
+    }
+}
+
+/// The lines of an outline joined end to end, one copy of each.
+fn joined_lines(lines: Vec<Vec<P>>, tol: f64) -> Vec<Path> {
+    // Some programs draw parts of the outline twice: one copy of each, or joining goes astray.
+    let length = |l: &[P]| l.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum::<f64>();
+    let grid = |p: P| ((p[0] / (4.0 * tol)).round() as i64, (p[1] / (4.0 * tol)).round() as i64);
+    let mut seen: HashMap<Ends, Vec<f64>> = HashMap::new();
+    let mut kept: Vec<Vec<P>> = Vec::new();
+    for l in lines.into_iter().filter(|l| l.len() >= 2) {
+        // Lines shorter than two points were filtered out just above.
+        let (a, b, len) = (grid(l[0]), grid(*l.last().unwrap()), length(&l));
+        // Specks no longer than the drawing is exact add nothing and would stay alone.
+        if len <= 2.0 * tol {
+            continue;
+        }
+        let lengths = seen.entry(if a <= b { (a, b) } else { (b, a) }).or_default();
+        if lengths.iter().any(|k| (k - len).abs() <= 4.0 * tol + 0.01 * len) {
+            continue;
+        }
+        lengths.push(len);
+        kept.push(l);
+    }
+    crate::geom::join_paths(kept.into_iter().map(Path::open).collect(), 2.0 * tol)
 }
 
 /// The aperture numbered `n`, made once in the job's unit.

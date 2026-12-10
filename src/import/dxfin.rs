@@ -10,6 +10,8 @@ const DEEPEST_BLOCK: usize = 8;
 /// The most copies an INSERT's rows and columns make.
 const MOST_COPIES: usize = 10_000;
 
+const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+
 /// A line of the drawing and the DXF layer it is on.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Shape {
@@ -40,23 +42,6 @@ struct Block<'a> {
 
 /// [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f.
 type Affine = [f64; 6];
-const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
-
-fn apply(m: &Affine, p: P) -> P {
-    [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]
-}
-
-/// `inner` then `outer`.
-fn then(inner: &Affine, outer: &Affine) -> Affine {
-    [
-        outer[0] * inner[0] + outer[2] * inner[1],
-        outer[1] * inner[0] + outer[3] * inner[1],
-        outer[0] * inner[2] + outer[2] * inner[3],
-        outer[1] * inner[2] + outer[3] * inner[3],
-        outer[0] * inner[4] + outer[2] * inner[5] + outer[4],
-        outer[1] * inner[4] + outer[3] * inner[5] + outer[5],
-    ]
-}
 
 /// Every line of a DXF drawing, with its layer, blocks placed where they are inserted. Bowed
 /// sides and ellipses are drawn in steps within `sag` of them: `geom::arc_sag` of the job's unit,
@@ -107,6 +92,22 @@ pub fn read(text: &str, sag: f64) -> Vec<Shape> {
         place(e, &blocks, &IDENTITY, "0", 0, sag, &mut out);
     }
     out
+}
+
+fn apply(m: &Affine, p: P) -> P {
+    [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]]
+}
+
+/// `inner` then `outer`.
+fn then(inner: &Affine, outer: &Affine) -> Affine {
+    [
+        outer[0] * inner[0] + outer[2] * inner[1],
+        outer[1] * inner[0] + outer[3] * inner[1],
+        outer[0] * inner[2] + outer[2] * inner[3],
+        outer[1] * inner[2] + outer[3] * inner[3],
+        outer[0] * inner[4] + outer[2] * inner[5] + outer[4],
+        outer[1] * inner[4] + outer[3] * inner[5] + outer[5],
+    ]
 }
 
 /// The entity starting at pair `i` (a 0 code), and where the next one starts.

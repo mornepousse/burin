@@ -85,13 +85,6 @@ pub fn pieces(tris: &[Triangle]) -> Vec<Vec<usize>> {
     // Corners at the same place are the same corner; 0 and -0 too.
     let key = |p: &[f32; 3]| p.map(|v| if v == 0.0 { 0 } else { v.to_bits() });
     let mut parent: Vec<usize> = (0..tris.len()).collect();
-    fn root(parent: &mut [usize], mut k: usize) -> usize {
-        while parent[k] != k {
-            parent[k] = parent[parent[k]];
-            k = parent[k];
-        }
-        k
-    }
     let mut seen: HashMap<[u32; 3], usize> = HashMap::new();
     for (i, t) in tris.iter().enumerate() {
         for p in t {
@@ -147,6 +140,14 @@ pub fn parse_obj(text: &str) -> Vec<Triangle> {
         }
     }
     out
+}
+
+fn root(parent: &mut [usize], mut k: usize) -> usize {
+    while parent[k] != k {
+        parent[k] = parent[parent[k]];
+        k = parent[k];
+    }
+    k
 }
 
 #[cfg(test)]
