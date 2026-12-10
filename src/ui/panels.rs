@@ -493,7 +493,13 @@ impl App {
             {
                 self.group_selected();
             }
-            if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &tf!("Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own layer.\n{}: they stay on the group's layer.", self.keys.text(Action::Ungroup), self.keys.text(Action::UngroupStay)), apart, false).clicked() {
+            let wording = tf!(
+                "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
+                layer.\n{}: they stay on the group's layer.",
+                self.keys.text(Action::Ungroup),
+                self.keys.text(Action::UngroupStay)
+            );
+            if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
                 self.ungroup_selected();
             }
             if icon_button_saying(
@@ -510,7 +516,12 @@ impl App {
             }
         });
         icon_row(ui, |ui| {
-            if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &tf!("Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.", self.keys.text(Action::MakePiece)), can_make, false).clicked() {
+            let wording = tf!(
+                "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
+                one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
+                self.keys.text(Action::MakePiece)
+            );
+            if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
                 self.make_piece();
             }
             if icon_button_saying(
@@ -525,7 +536,21 @@ impl App {
             {
                 self.select_piece();
             }
-            if icon_button_saying(ui, Icon::AdjustPiece, crate::i18n::tr("Adjust Alone"), &tf!("Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the rest where it is, to adjust its place in the piece. Its size can always be changed alone.", self.keys.text(Action::AdjustPiece)), in_piece || self.adjust_piece, self.adjust_piece).clicked() {
+            let wording = tf!(
+                "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
+                rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
+                self.keys.text(Action::AdjustPiece)
+            );
+            if icon_button_saying(
+                ui,
+                Icon::AdjustPiece,
+                crate::i18n::tr("Adjust Alone"),
+                &wording,
+                in_piece || self.adjust_piece,
+                self.adjust_piece,
+            )
+            .clicked()
+            {
                 self.adjust_piece = !self.adjust_piece;
             }
             if icon_button_saying(
@@ -845,7 +870,11 @@ impl App {
             }
         });
         if count > 1 {
-            note(ui, crate::i18n::tr("Each sheet has its own material, origin, shapes and toolpaths. The others show greyed beside it: click one to work on it."));
+            let wording = crate::i18n::tr(
+                "Each sheet has its own material, origin, shapes and toolpaths. The others \
+                show greyed beside it: click one to work on it.",
+            );
+            note(ui, wording);
         }
         if count > 1 && !self.selected.is_empty() {
             ui.horizontal(|ui| {
@@ -959,11 +988,24 @@ impl App {
                 note(ui, crate::i18n::tr("Move over the sheet to see it here."));
             }
             ui.separator();
-            crate::ui::explain(ui, crate::ui::Pic::Icon(icon), crate::i18n::tr("Click on the sheet to add points. Press the Space bar to finish this line and start a new one. Right click to finish and leave. Click the first point to close the shape."));
+            let wording = crate::i18n::tr(
+                "Click on the sheet to add points. Press the Space bar to finish this line \
+                and start a new one. Right click to finish and leave. Click the first point to close the shape.",
+            );
+            crate::ui::explain(ui, crate::ui::Pic::Icon(icon), wording);
             let typing = if f.kind == DrawKind::Curve {
-                crate::i18n::tr("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Burin's own extra.")
+                crate::i18n::tr(
+                    "With a point placed, type where the next one goes: the Up and Down arrows choose \
+                    between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last \
+                    one back. Burin's own extra.",
+                )
             } else {
-                crate::i18n::tr("With a point placed, type where the next one goes: the Up and Down arrows choose between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last one back. Hold the button down while placing a point and drag: the line bends there. Burin's own extra.")
+                crate::i18n::tr(
+                    "With a point placed, type where the next one goes: the Up and Down arrows choose \
+                    between a length, a length and an angle, and X and Y. Enter places it, Backspace takes the last \
+                    one back. Hold the button down while placing a point and drag: the line bends there. Burin's own \
+                    extra.",
+                )
             };
             crate::ui::explain(ui, crate::ui::Pic::PointPolar, typing);
         });
@@ -1048,7 +1090,12 @@ impl App {
     fn xform_zero_only(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
-            note(ui, crate::i18n::tr("The X/Y zero is the point the machine takes as X0 Y0: every position in the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: a corner, the middle, or a point of the selected shapes."));
+            let wording = crate::i18n::tr(
+                "The X/Y zero is the point the machine takes as X0 Y0: every position in \
+                the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: \
+                a corner, the middle, or a point of the selected shapes.",
+            );
+            note(ui, wording);
             ui.horizontal(|ui| {
                 crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
                 ui.add_space(12.0);
@@ -1065,7 +1112,11 @@ impl App {
         *apply_label = None;
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
-            explain(ui, Pic::Icon(Icon::Trim), crate::i18n::tr("To trim overlapping vectors click on sections of vectors you want to delete, or hold the button and sweep across them."));
+            let wording = crate::i18n::tr(
+                "To trim overlapping vectors click on sections of vectors you want to \
+                delete, or hold the button and sweep across them.",
+            );
+            explain(ui, Pic::Icon(Icon::Trim), wording);
             explain(
                 ui,
                 Pic::Icon(Icon::Delete),
@@ -1073,7 +1124,11 @@ impl App {
             );
             ui.checkbox(&mut f.rejoin, crate::i18n::tr("Join what's left when closing"));
             if !self.doc.constraints.is_empty() {
-                note(ui, crate::i18n::tr("Rules stay on the edges they were on. A dimension on a shortened line takes its new length, and rules on a removed part are removed."));
+                let wording = crate::i18n::tr(
+                    "Rules stay on the edges they were on. A dimension on a shortened line \
+                    takes its new length, and rules on a removed part are removed.",
+                );
+                note(ui, wording);
             }
         });
     }
@@ -1132,7 +1187,10 @@ impl App {
             if some {
                 crate::i18n::tr("Fills the selected closed shapes. The lines show on the sheet as you change the settings.")
             } else {
-                crate::i18n::tr("Fills the whole material (select closed shapes to fill only them). The lines show on the sheet as you change the settings.")
+                crate::i18n::tr(
+                    "Fills the whole material (select closed shapes to fill only them). The lines show on \
+                    the sheet as you change the settings.",
+                )
             },
         );
         card(ui, |ui| {
@@ -1609,12 +1667,26 @@ impl App {
             ) {
                 f.fillet = kinds[k];
             }
-            explain(ui, pics[at], match f.fillet {
-                FilletKind::Normal => crate::i18n::tr("Click on an angled corner to change it into a circular fillet. Undo removes a fillet."),
-                FilletKind::DogBone => crate::i18n::tr("Clears inside corners so slotted pieces fit together."),
-                FilletKind::TBone => crate::i18n::tr("The same clearance, for when the slot is the same size as the tool. It goes along the side you click nearer to: click a little on one side of the corner or the other."),
-                FilletKind::Loop => crate::i18n::tr("A loop outside the corner, for a plasma torch or a drag knife to turn without stopping."),
-            });
+            explain(
+                ui,
+                pics[at],
+                match f.fillet {
+                    FilletKind::Normal => crate::i18n::tr(
+                        "Click on an angled corner to change it into a circular fillet. \
+                    Undo removes a fillet.",
+                    ),
+                    FilletKind::DogBone => crate::i18n::tr("Clears inside corners so slotted pieces fit together."),
+                    FilletKind::TBone => crate::i18n::tr(
+                        "The same clearance, for when the slot is the same size as the \
+                    tool. It goes along the side you click nearer to: click a little on one side of the corner or \
+                    the other.",
+                    ),
+                    FilletKind::Loop => crate::i18n::tr(
+                        "A loop outside the corner, for a plasma torch or a drag knife to \
+                    turn without stopping.",
+                    ),
+                },
+            );
             labelled(ui, crate::i18n::tr("Radius or tool"), 0.0, &mut f.distance, 54.0, unit);
         });
     }
@@ -1870,7 +1942,11 @@ impl App {
         }
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
-            ui.label(crate::i18n::tr("Select the object to distort and (optionally) one or two open vectors to define the bottom and top of the initial distortion envelope."));
+            let wording = crate::i18n::tr(
+                "Select the object to distort and (optionally) one or two open vectors to \
+                define the bottom and top of the initial distortion envelope.",
+            );
+            ui.label(wording);
             ui.add_space(4.0);
             let kinds = [EnvelopeKind::BoundingBox, EnvelopeKind::OneCurve, EnvelopeKind::TwoCurves];
             let at = kinds.iter().position(|k| *k == f.envelope_kind).unwrap_or(0);
@@ -2549,7 +2625,11 @@ impl App {
             }
         });
         if self.posts.never_chosen {
-            crate::ui::explain(ui, crate::ui::Pic::Icon(Icon::SaveTp), crate::i18n::tr("Pick the format your machine reads before the first file: Burin doesn't choose one for you, and remembers yours for next time."));
+            let wording = crate::i18n::tr(
+                "Pick the format your machine reads before the first file: Burin doesn't \
+                choose one for you, and remembers yours for next time.",
+            );
+            crate::ui::explain(ui, crate::ui::Pic::Icon(Icon::SaveTp), wording);
             if crate::ui::worded_button(ui, true, Icon::Machine, crate::i18n::tr("Find my machine...")).clicked() {
                 self.open_machine_setup();
             }
@@ -2715,10 +2795,16 @@ impl App {
             self.save_gcode_dialog();
         }
         // Several tools: a file for each, so no file asks for a tool change.
-        if self.tool_files().len() > 1
-            && crate::ui::worded_button(ui, for_a_machine, Icon::Tools, crate::i18n::tr("One file for each tool...")).on_hover_text(crate::i18n::tr("The visible toolpaths in their list order, a file for each run of them with the same tool: as few files as there are tool changes, none with a change in it.")).clicked() {
+        if self.tool_files().len() > 1 {
+            let tooltip = crate::i18n::tr(
+                "The visible toolpaths in their list order, a file for each run of them with the same tool: as few files \
+                 as there are tool changes, none with a change in it.",
+            );
+            let label = crate::i18n::tr("One file for each tool...");
+            if crate::ui::worded_button(ui, for_a_machine, Icon::Tools, label).on_hover_text(tooltip).clicked() {
                 self.save_per_tool_dialog();
             }
+        }
         // Several sheets: each one's file at once, with its own material and origin.
         if self.doc.sheet_count() > 1
             && crate::ui::worded_button(ui, for_a_machine, Icon::SaveTp, crate::i18n::tr("Save every sheet's file..."))
@@ -2820,7 +2906,11 @@ impl App {
             return;
         }
         if !self.checks.accepted && crate::checks::check_all(self, None).iter().any(|f| f.level == crate::checks::Level::Danger) {
-            self.message = Some(crate::i18n::tr("Check Before Cutting found something dangerous in these toolpaths: look at it there (Toolpaths menu) before saving them.").into());
+            let wording = crate::i18n::tr(
+                "Check Before Cutting found something dangerous in these toolpaths: look at \
+                it there (Toolpaths menu) before saving them.",
+            );
+            self.message = Some(wording.into());
             return;
         }
         let ext = self.post_extension(self.posts.index);
@@ -3347,18 +3437,36 @@ impl App {
                 for (k, t) in op.more_clearance.iter().enumerate() {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(tf!("then {}", t.label())).strong());
-                        if crate::ui::icon_button_saying(ui, Icon::Trash, crate::i18n::tr("Take this tool out"), crate::i18n::tr("Take this tool out"), true, false).clicked() {
+                        if crate::ui::icon_button_saying(
+                            ui,
+                            Icon::Trash,
+                            crate::i18n::tr("Take this tool out"),
+                            crate::i18n::tr("Take this tool out"),
+                            true,
+                            false,
+                        )
+                        .clicked()
+                        {
                             gone = Some(k);
                         }
                     });
                     if !chain.iter().any(|c| c.same_cutter(t)) {
-                        ui.label(RichText::new(crate::i18n::tr("Not used: it has to be smaller than the one before and bigger than the toolpath's own tool.")).size(11.5).color(theme::WARNING));
+                        let wording = crate::i18n::tr(
+                            "Not used: it has to be smaller than the one before and bigger \
+                            than the toolpath's own tool.",
+                        );
+                        ui.label(RichText::new(wording).size(11.5).color(theme::WARNING));
                     }
                 }
                 if let Some(k) = gone {
                     op.more_clearance.remove(k);
                 }
-                if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Add a smaller one...")).on_hover_text(crate::i18n::tr("Each smaller tool clears only where the one before it couldn't reach: corners and narrow parts. The toolpath's own tool comes last.")).clicked() {
+                let tooltip = crate::i18n::tr(
+                    "Each smaller tool clears only where the one before it couldn't reach: \
+                    corners and narrow parts. The toolpath's own tool comes last.",
+                );
+                if crate::ui::worded_button(ui, true, Icon::Tools, crate::i18n::tr("Add a smaller one...")).on_hover_text(tooltip).clicked()
+                {
                     self.open_tool_list(Some(2));
                 }
             });
@@ -3452,7 +3560,11 @@ impl App {
             }
             crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
-            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(crate::i18n::tr("When the way to the next depth's start runs through what was just cleared, the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time."));
+            let tooltip = crate::i18n::tr(
+                "When the way to the next depth's start runs through what was just cleared, \
+                the tool goes across at that depth and down, instead of lifting: fewer lifts, a shorter time.",
+            );
+            ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
             if op.ramp {
                 labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
             }
@@ -3494,7 +3606,11 @@ impl App {
             card(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 crate::ui::icon_caps(ui, Icon::TpVCarve, crate::i18n::tr("Clearing the flats"));
-                ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(crate::i18n::tr("Usually only one ring a radius inside is cut; F-Engrave clears the flat bottom too. Here a ring every stepover, until nothing is left. Burin's own extra."));
+                let tooltip = crate::i18n::tr(
+                    "Usually only one ring a radius inside is cut; F-Engrave clears the \
+                    flat bottom too. Here a ring every stepover, until nothing is left. Burin's own extra.",
+                );
+                ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(tooltip);
             });
         }
     }
@@ -3825,28 +3941,36 @@ impl App {
     fn tool_footer(&mut self, ui: &mut Ui, tools: &[Tool]) -> Option<bool> {
         let mut close = None;
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
-            close = Some(false);
-        }
-        let label = if self.tool_list.target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
-        // A V-Carve's carving tool can't be an end mill or a drill
-        // (seen by the person). Its clearing tool can.
-        let vcarve = matches!(&self.right, RightMode::Op { op, .. } if op.kind == OpKind::VCarve);
-        let kind = tools.get(self.tool_list.index).map(|t| t.kind);
-        let refused = match (vcarve, self.tool_list.target, kind) {
-            (true, Some(0), Some(k)) => !vcarve_can_use(k),
-            (true, Some(_), Some(k)) => !vcarve_clearing_can_use(k),
-            _ => false,
-        };
-        let r = ui.add_enabled_ui(!refused, |ui| wide(ui, label, 92.0)).inner;
-        if refused && self.tool_list.target == Some(0) {
-            r.on_disabled_hover_text(crate::i18n::tr("A V-Carve carves with a V-bit, a ball nose or an engraving tool: an end mill or a drill can't be its carving tool."));
-        } else if refused {
-            r.on_disabled_hover_text(crate::i18n::tr("A V-Carve clears its flat areas with an end mill, a ball nose or an engraving tool: a V-bit or a drill can't be its clearing tool."));
-        } else if r.clicked() {
-            close = Some(true);
-        }
-    });
+            if wide(ui, crate::i18n::tr("Cancel"), 74.0).clicked() {
+                close = Some(false);
+            }
+            let label = if self.tool_list.target.is_some() { crate::i18n::tr("Use This Tool") } else { "OK" };
+            // A V-Carve's carving tool can't be an end mill or a drill
+            // (seen by the person). Its clearing tool can.
+            let vcarve = matches!(&self.right, RightMode::Op { op, .. } if op.kind == OpKind::VCarve);
+            let kind = tools.get(self.tool_list.index).map(|t| t.kind);
+            let refused = match (vcarve, self.tool_list.target, kind) {
+                (true, Some(0), Some(k)) => !vcarve_can_use(k),
+                (true, Some(_), Some(k)) => !vcarve_clearing_can_use(k),
+                _ => false,
+            };
+            let r = ui.add_enabled_ui(!refused, |ui| wide(ui, label, 92.0)).inner;
+            if refused && self.tool_list.target == Some(0) {
+                let tooltip = crate::i18n::tr(
+                    "A V-Carve carves with a V-bit, a ball nose or an engraving tool: an end \
+                mill or a drill can't be its carving tool.",
+                );
+                r.on_disabled_hover_text(tooltip);
+            } else if refused {
+                let tooltip = crate::i18n::tr(
+                    "A V-Carve clears its flat areas with an end mill, a ball nose or an \
+                engraving tool: a V-bit or a drill can't be its clearing tool.",
+                );
+                r.on_disabled_hover_text(tooltip);
+            } else if r.clicked() {
+                close = Some(true);
+            }
+        });
         close
     }
     /// Takes the edited list into the job, or drops it.
@@ -3998,21 +4122,32 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
     let before = *chosen;
     let mut flutes: u32 = ui.data(|d| d.get_temp(memory.with("flutes"))).unwrap_or(2);
     ui.horizontal(|ui| {
-            egui::ComboBox::from_id_salt("rates-material").selected_text(crate::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("rates-material").selected_text(crate::rates::MATERIALS[*chosen].name()).width(130.0).show_ui(
+            ui,
+            |ui| {
                 for (i, m) in crate::rates::MATERIALS.iter().enumerate() {
-                    let own = if t.for_materials.iter().any(|r| r.material == m.key()) { format!("{} ✓", m.name()) } else { m.name().to_string() };
+                    let own = if t.for_materials.iter().any(|r| r.material == m.key()) {
+                        format!("{} ✓", m.name())
+                    } else {
+                        m.name().to_string()
+                    };
                     ui.selectable_value(chosen, i, own);
                 }
-            });
-            let mut many = flutes as usize;
-            if crate::ui::count_box(ui, &mut many, 30.0) {
-                flutes = many.clamp(1, 6) as u32;
-            }
-            ui.label(crate::i18n::tr(" flutes").trim());
-            if ui.button(crate::i18n::tr("Suggest")).on_hover_text(crate::i18n::tr("Feed, plunge and pass depth from the usual chip load for this material and size. Starting points: your tool maker's figures come first.")).clicked() {
-                *t = crate::rates::suggest(t, crate::rates::MATERIALS[*chosen], flutes);
-            }
-        });
+            },
+        );
+        let mut many = flutes as usize;
+        if crate::ui::count_box(ui, &mut many, 30.0) {
+            flutes = many.clamp(1, 6) as u32;
+        }
+        ui.label(crate::i18n::tr(" flutes").trim());
+        let tooltip = crate::i18n::tr(
+            "Feed, plunge and pass depth from the usual chip load for this material and \
+                size. Starting points: your tool maker's figures come first.",
+        );
+        if ui.button(crate::i18n::tr("Suggest")).on_hover_text(tooltip).clicked() {
+            *t = crate::rates::suggest(t, crate::rates::MATERIALS[*chosen], flutes);
+        }
+    });
     let material = crate::rates::MATERIALS[*chosen];
     // Kept for the machine in use alone, when asked.
     let mut on_machine: bool = ui.data(|d| d.get_temp(memory.with("on-machine"))).unwrap_or(false);
@@ -4026,21 +4161,25 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
     }
     let only_on = machine.filter(|_| on_machine);
     ui.horizontal_wrapped(|ui| {
-            if ui.button(tf!("Keep for {}", material.name())).on_hover_text(crate::i18n::tr("These rates become this tool's own for this material: choosing the material again, or this tool while cutting it, brings them back.")).clicked() {
-                crate::rates::keep_for(t, material, only_on);
-            }
-            let kept: Vec<String> = t
-                .for_materials
-                .iter()
-                .filter_map(|r| {
-                    let name = crate::rates::Material::from_key(&r.material)?.name();
-                    Some(if r.machine.is_empty() { name.to_string() } else { format!("{name} ({})", r.machine) })
-                })
-                .collect();
-            if !kept.is_empty() {
-                ui.label(RichText::new(tf!("Kept for: {}", kept.join(", "))).size(11.5).color(theme::MUTED()));
-            }
-        });
+        let tooltip = crate::i18n::tr(
+            "These rates become this tool's own for this material: choosing the \
+                material again, or this tool while cutting it, brings them back.",
+        );
+        if ui.button(tf!("Keep for {}", material.name())).on_hover_text(tooltip).clicked() {
+            crate::rates::keep_for(t, material, only_on);
+        }
+        let kept: Vec<String> = t
+            .for_materials
+            .iter()
+            .filter_map(|r| {
+                let name = crate::rates::Material::from_key(&r.material)?.name();
+                Some(if r.machine.is_empty() { name.to_string() } else { format!("{name} ({})", r.machine) })
+            })
+            .collect();
+        if !kept.is_empty() {
+            ui.label(RichText::new(tf!("Kept for: {}", kept.join(", "))).size(11.5).color(theme::MUTED()));
+        }
+    });
     ui.data_mut(|d| {
         d.insert_temp(memory.with("flutes"), flutes);
         d.insert_temp(memory.with("on-machine"), on_machine);
@@ -4345,7 +4484,10 @@ impl App {
                 crate::ui::explain(
                     ui,
                     crate::ui::Pic::PhotoSketch,
-                    crate::i18n::tr("Like a pencil drawing: the outlines as strokes that start and end fine, and the shadows hatched. Burin's own extra."),
+                    crate::i18n::tr(
+                        "Like a pencil drawing: the outlines as strokes that start and end fine, and the \
+                        shadows hatched. Burin's own extra.",
+                    ),
                 );
                 ui.horizontal(|ui| {
                     ui.label(crate::i18n::tr("Fineness of the outlines"));
@@ -4443,7 +4585,12 @@ fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
         });
         op.thread_passes = op.thread_passes.max(1);
         ui.checkbox(&mut op.thread_left, crate::i18n::tr("Left-hand thread"));
-        ui.label(RichText::new(crate::i18n::tr("Each circle is the thread's outside diameter. A hole must be drilled to the inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch matches.")).size(11.5).color(theme::MUTED()));
+        let wording = crate::i18n::tr(
+            "Each circle is the thread's outside diameter. A hole must be drilled to the \
+            inside diameter first. The depth above says how long the thread is. Use a thread mill whose pitch \
+            matches.",
+        );
+        ui.label(RichText::new(wording).size(11.5).color(theme::MUTED()));
     });
 }
 
@@ -4476,9 +4623,17 @@ fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
         crate::ui::icon_caps(ui, Icon::TpMoulding, crate::i18n::tr("Drive Rail"));
         ui.checkbox(&mut op.moulding_auto, crate::i18n::tr("Find the profile among the shapes"));
         if op.moulding_auto {
-            note(ui, crate::i18n::tr("Select the rails and the profile in any order: the profile is the open line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra."));
+            let wording = crate::i18n::tr(
+                "Select the rails and the profile in any order: the profile is the open \
+                line, or the smallest shape. The strip each rail carves shows on the drawing. Burin's own extra.",
+            );
+            note(ui, wording);
         } else {
-            note(ui, crate::i18n::tr("Select the drive rails for the toolpath followed by the profile you wish to extrude. You may select multiple rails. The last selected vector is the profile."));
+            let wording = crate::i18n::tr(
+                "Select the drive rails for the toolpath followed by the profile you wish \
+                to extrude. You may select multiple rails. The last selected vector is the profile.",
+            );
+            note(ui, wording);
         }
     });
     card(ui, |ui| {
@@ -4510,7 +4665,12 @@ fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
                 ui.radio_value(&mut op.z_level, false, crate::i18n::tr("3D Raster"));
             });
             if op.z_level {
-                ui.checkbox(&mut op.depth_first, crate::i18n::tr("Depth first")).on_hover_text(crate::i18n::tr("Each separate area is roughed down to the bottom before the next, rather than every area at one level before the next level: far fewer moves across the model when its areas are apart."));
+                let tooltip = crate::i18n::tr(
+                    "Each separate area is roughed down to the bottom before the next, \
+                    rather than every area at one level before the next level: far fewer moves across the model when \
+                    its areas are apart.",
+                );
+                ui.checkbox(&mut op.depth_first, crate::i18n::tr("Depth first")).on_hover_text(tooltip);
             }
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Raster"));
