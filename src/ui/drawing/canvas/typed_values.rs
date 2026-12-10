@@ -1,6 +1,6 @@
 //! Values typed while dragging: Enter makes the move, turn or resize exact.
 
-use crate::geom::{self};
+use crate::geom::{self, P};
 use crate::ui::app::{App, Prim};
 use crate::ui::drawing::types::Drag;
 
@@ -33,50 +33,12 @@ impl App {
             return false;
         };
         match self.view2d.drag.clone() {
-            Drag::Move { last, start } => {
-                let so_far = [last[0] - start[0], last[1] - start[1]];
-                let wanted = match values.as_slice() {
-                    [x, y] => [*x, *y],
-                    [d] => {
-                        let len = so_far[0].hypot(so_far[1]);
-                        if len > geom::NIL {
-                            [so_far[0] / len * d, so_far[1] / len * d]
-                        } else {
-                            [*d, 0.0]
-                        }
-                    }
-                    _ => so_far,
-                };
-                self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
-                self.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
-            }
+            Drag::Move { last, start } => self.typed_move(last, start, &values),
             Drag::Rotate { centre, so_far, orig, .. } => {
                 self.turn_from(&orig, centre, values[0], so_far);
                 self.status = tf!("Turned {:.1} degrees", values[0]);
             }
-            Drag::Node { id, path, index, start } => {
-                // One value: that far from where it was, towards the mouse; two: by that much each way.
-                let now = self.doc.vectors.iter().find(|v| v.id == id).map_or(start, |v| v.paths[path].pts[index]);
-                let wanted = match values.as_slice() {
-                    [x, y] => [start[0] + x, start[1] + y],
-                    [d] => {
-                        let (dx, dy) = (now[0] - start[0], now[1] - start[1]);
-                        let len = dx.hypot(dy);
-                        if len > geom::NIL {
-                            [start[0] + dx / len * d, start[1] + dy / len * d]
-                        } else {
-                            [start[0] + d, start[1]]
-                        }
-                    }
-                    _ => now,
-                };
-                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                    v.paths[path].pts[index] = wanted;
-                    v.prim = Prim::Free;
-                }
-                self.status =
-                    tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
-            }
+            Drag::Node { id, path, index, start } => self.typed_point_move(id, path, index, start, &values),
             Drag::Scale { anchor, angle, orig, .. } => {
                 let (sx, sy) = match values.as_slice() {
                     [x, y] => (x / 100.0, y / 100.0),
@@ -91,6 +53,49 @@ impl App {
         self.typed.clear();
         self.view2d.drag = Drag::None;
         true
+    }
+
+    /// The move under way becomes exactly what was typed: that far along the drag, or `x,y`.
+    fn typed_move(&mut self, last: P, start: P, values: &[f64]) {
+        let so_far = [last[0] - start[0], last[1] - start[1]];
+        let wanted = match values {
+            [x, y] => [*x, *y],
+            [d] => {
+                let len = so_far[0].hypot(so_far[1]);
+                if len > geom::NIL {
+                    [so_far[0] / len * d, so_far[1] / len * d]
+                } else {
+                    [*d, 0.0]
+                }
+            }
+            _ => so_far,
+        };
+        self.translate_selected(wanted[0] - so_far[0], wanted[1] - so_far[1]);
+        self.status = tf!("Moved {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
+    }
+
+    /// The point being dragged goes exactly where was typed.
+    fn typed_point_move(&mut self, id: u64, path: usize, index: usize, start: P, values: &[f64]) {
+        // One value: that far from where it was, towards the mouse; two: by that much each way.
+        let now = self.doc.vectors.iter().find(|v| v.id == id).map_or(start, |v| v.paths[path].pts[index]);
+        let wanted = match values {
+            [x, y] => [start[0] + x, start[1] + y],
+            [d] => {
+                let (dx, dy) = (now[0] - start[0], now[1] - start[1]);
+                let len = dx.hypot(dy);
+                if len > geom::NIL {
+                    [start[0] + dx / len * d, start[1] + dy / len * d]
+                } else {
+                    [start[0] + d, start[1]]
+                }
+            }
+            _ => now,
+        };
+        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            v.paths[path].pts[index] = wanted;
+            v.prim = Prim::Free;
+        }
+        self.status = tf!("Moved the point to {}, {}", crate::cam::toolpath::trim(wanted[0]), crate::cam::toolpath::trim(wanted[1]));
     }
 }
 
