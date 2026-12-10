@@ -88,6 +88,18 @@ fn absurd(file: &str, dice: &mut Dice) -> String {
     out
 }
 
+/// The longest reading one damaged file may work, in processor time.
+const MOST_WORK: Duration = Duration::from_secs(5);
+
+/// The longest reading one damaged file may last on the clock, however busy the computer is.
+const MOST_WAIT: Duration = Duration::from_secs(120);
+
+/// How long this thread has worked on a processor so far, where the system tells it (Linux).
+fn time_worked() -> Option<Duration> {
+    let stats = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
+    Some(Duration::from_nanos(stats.split_whitespace().next()?.parse().ok()?))
+}
+
 /// Gives `read` every kind of damaged `file`; `text` when it is one, to change its numbers too.
 pub fn survives(what: &str, file: &[u8], text: bool, read: impl Fn(&[u8])) {
     survives_some(1, what, file, text, read);
@@ -102,10 +114,16 @@ pub fn survives_some(fewer: usize, what: &str, file: &[u8], text: bool, read: im
         if failed.is_some() {
             return;
         }
-        let began = Instant::now();
+        let (began, worked_before) = (Instant::now(), time_worked());
         let outcome = catch_unwind(AssertUnwindSafe(|| read(bytes)));
-        let took = began.elapsed();
-        if outcome.is_err() || took > Duration::from_secs(5) {
+        let waited = began.elapsed();
+        // On a busy computer a read waits its turn far longer than it works: the limit is on the
+        // work where that can be told, and the wait only catches a read that never comes back.
+        let took = match (worked_before, time_worked()) {
+            (Some(before), Some(after)) => after.saturating_sub(before),
+            _ => waited,
+        };
+        if outcome.is_err() || took > MOST_WORK || waited > MOST_WAIT {
             let kept = std::env::temp_dir().join(format!("burin-damaged-{}", what.replace([' ', '/'], "-")));
             let _ = std::fs::write(&kept, bytes);
             let why = if outcome.is_err() { "panics".to_string() } else { format!("takes {took:?}") };
