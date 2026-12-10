@@ -9,7 +9,7 @@ pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 /// The drawings, circuit boards apart.
 const DRAWINGS: [&str; 6] = ["svg", "svgz", "dxf", "pdf", "ai", "eps"];
 /// The 3D models.
-pub(crate) const MODELS: [&str; 2] = ["stl", "obj"];
+pub(crate) const MODELS: [&str; 3] = ["stl", "obj", "3mf"];
 /// Fonts, and those packed for web pages.
 pub(crate) const FONTS: [&str; 6] = ["ttf", "otf", "ttc", "otc", "woff", "woff2"];
 /// Toolpaths made by other programs.

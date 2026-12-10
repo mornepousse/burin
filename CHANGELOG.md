@@ -19,6 +19,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - Circuit boards: repeated holes, places counted one from the last and rounded slots of drill files,
   boards repeated on a panel, and tracks drawn with a square pen come in right. Drill files named
   .txt or .tap are recognised.
+- 3D models in 3MF come in, as STL and OBJ do.
 - What is left out of a file (texts, hatchings, dimensions, hidden shapes...) is said, with how many.
 
 **Safer machine files.** Check again the files made by an earlier version if they use any of these.

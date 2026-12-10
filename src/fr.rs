@@ -452,6 +452,7 @@ pub(crate) const FR: &[(&str, &str)] = &[
     ("This PDF file is protected by a password or a lock: save it again without one.", "Ce PDF est protégé par un mot de passe ou un verrou : enregistrez-le de nouveau sans protection."),
     ("This file was saved without its PDF part: save it again with PDF compatibility, or as SVG.", "Ce fichier a été enregistré sans sa partie PDF : enregistrez-le de nouveau avec la compatibilité PDF, ou en SVG."),
     ("Part of this file couldn't be unpacked: check that nothing is missing.", "Une partie de ce fichier n'a pas pu être décompressée : vérifiez qu'il ne manque rien."),
+    ("This 3D model can't be read: {e}", "Ce modèle 3D ne peut pas être lu : {e}"),
     ("This packed SVG file is damaged.", "Ce fichier SVG compressé est abîmé."),
     ("This is a DWG file, which Burin can't read: save the drawing as DXF instead.", "C'est un fichier DWG, que Burin ne sait pas lire : enregistrez plutôt le dessin en DXF."),
     (" {masked} objects are hidden in part by a mask in the file: they come in whole.", " {masked} objets sont en partie cachés par un masque dans le fichier : ils sont importés entiers."),

@@ -2,13 +2,15 @@
 
 use crate::i18n::tr;
 use crate::import::mesh::{self, Triangle};
+use crate::import::threemf;
 
 /// The triangles of an STL file, in either of its two forms.
 pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     if bytes.len() >= 84 {
         let count = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
-        if count > 0 && count.checked_mul(50) == Some(bytes.len() - 84) {
-            let tris = bytes[84..]
+        if count > 0 && count.checked_mul(50).is_some_and(|len| len <= bytes.len() - 84) {
+            // Some programs write a few bytes more after the last triangle.
+            let tris = bytes[84..84 + count * 50]
                 .as_chunks::<50>()
                 .0
                 .iter()
@@ -38,8 +40,11 @@ pub(super) fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     Ok(tris)
 }
 
-/// The triangles of an STL or OBJ file.
+/// The triangles of an STL, OBJ or 3MF file.
 pub(super) fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
+    if threemf::is_archive(bytes) {
+        return threemf::read(bytes);
+    }
     if !name.to_ascii_lowercase().ends_with(".obj") {
         return parse_stl(bytes);
     }

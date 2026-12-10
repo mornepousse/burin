@@ -71,6 +71,23 @@ fn damaged_circuit_board_files() {
 }
 
 #[test]
+fn damaged_3d_models() {
+    // An archive with one file that isn't packed, as the reader finds it: its head, then the list.
+    let model = r#"<model><resources><object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="2" z="3"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 5 0 0"/></build></model>"#;
+    let length = (model.len() as u32).to_le_bytes();
+    let said = [&[20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][..], &length, &length, &[7, 0, 0, 0]].concat();
+    let mut file = [b"PK\x03\x04", &said[..], b"a.model", model.as_bytes()].concat();
+    let start = (file.len() as u32).to_le_bytes();
+    file.extend(
+        [b"PK\x01\x02\x14\x00", &said[..], &[0; 14], b"a.model", b"PK\x05\x06\0\0\0\0\x01\0\x01\0\0\0\0\0", &start, &[0, 0]].concat(),
+    );
+    assert_eq!(burin::import::threemf::read(&file).map(|t| t.len()), Ok(1), "whole, it reads");
+    survives("3MF model", &file, false, |b| {
+        let _ = burin::import::threemf::read(b);
+    });
+}
+
+#[test]
 fn damaged_machine_files() {
     let gcode = "%\nO100\n(a comment)\nG21 G90 G17\nT1 M6\nS12000 M3\nG0 X10 Y5 Z5 ; there\nG1 Z-2 F300\nX20\nG2 X10 Y0 I10 J0\nG3 X0 Y10 R10 Z-1\nG18 G2 X5 Z-3 I2 K1\nG83 X5 Y5 Z-9 R2 Q1\nX9\nG80\nG91 G1 X5\n#1=5\nG1 X[#1+2]\nM30\n%";
     assert!(burin::cam::gcodein::read(gcode).moves.len() > 10, "whole, it reads");

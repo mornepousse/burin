@@ -123,7 +123,8 @@ fn root(parent: &mut [usize], mut k: usize) -> usize {
 pub fn parse_obj(text: &str) -> Vec<Triangle> {
     let mut points: Vec<[f32; 3]> = Vec::new();
     let mut out = Vec::new();
-    for line in text.lines() {
+    // A long line goes on after a backslash.
+    for line in text.replace("\\\r\n", " ").replace("\\\n", " ").lines() {
         let mut words = line.split_whitespace();
         match words.next() {
             Some("v") => {
@@ -187,7 +188,7 @@ mod tests {
 
     #[test]
     fn an_obj_file_is_read() {
-        let text = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvn 0 0 1\nf 1//1 2//1 3//1 4//1\nf -1 -2 99\n";
+        let text = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nvn 0 0 1\nf 1//1 2//1 \\\n3//1 4//1\nf -1 -2 99\n";
         let tris = parse_obj(text);
         assert_eq!(tris.len(), 2);
         assert_eq!(tris[1], [[0.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]]);

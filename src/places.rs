@@ -41,9 +41,9 @@ impl Kind {
     pub(crate) fn of(ending: &str) -> Kind {
         match ending.to_ascii_lowercase().as_str() {
             "burin" | "crv" | "crv3d" => Kind::Project,
-            "svg" | "dxf" | "pdf" | "ai" | "eps" => Kind::Drawing,
+            "svg" | "svgz" | "dxf" | "pdf" | "ai" | "eps" => Kind::Drawing,
             "png" | "jpg" | "jpeg" | "bmp" | "webp" => Kind::Picture,
-            "stl" | "obj" | "step" | "stp" | "sc" | "3dclip" => Kind::Model,
+            "stl" | "obj" | "3mf" | "step" | "stp" | "sc" | "3dclip" => Kind::Model,
             "nc" | "gcode" | "ngc" | "tap" | "cnc" => Kind::Machine,
             _ => Kind::Other,
         }

@@ -8,6 +8,7 @@ pub mod pdfin;
 mod size_doubt;
 pub mod svg;
 mod text;
+pub mod threemf;
 
 pub use left_out::{LeftOut, LeftOuts};
 pub use size_doubt::SizeDoubt;
