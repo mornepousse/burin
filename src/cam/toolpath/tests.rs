@@ -201,7 +201,7 @@ fn drill_goes_to_centres_at_depth() {
 /// jobs; only from there does the tool drill at its plunge rate.
 #[test]
 fn drill_comes_down_fast_to_the_plunge_gap() {
-    let m = Machine { safe_z: 1.0, plunge_gap: 0.05, ..M };
+    let m = Machine { safe_z: 1.0, home: [0.0, 0.0, 1.0], plunge_gap: 0.05, ..M };
     // With a retract gap the tool lifts only that much between pecks; without one it leaves the hole.
     for (peck, retract) in [(false, 0.1), (true, 0.1), (true, 0.0)] {
         let mut o = op(OpKind::Drill, vec![Path::closed(circle([2.0, 3.0], 0.2)), Path::closed(circle([7.0, 8.0], 0.2))]);
@@ -4348,6 +4348,37 @@ fn settings_nothing_could_be_cut_with_are_refused() {
     assert!(refused(&|o| (o.kind, o.thread_pitch, o.start_depth) = (OpKind::Thread, 0.05, 0.5)).contains("deeper"));
     // An end mill "V-carving" to no depth cuts nothing.
     assert!(refused(&|o| (o.kind, o.cut_depth, o.flat_depth) = (OpKind::VCarve, 0.0, 0.0)).contains("No path fits"));
+}
+
+/// Heights that would send fast moves through the material make no toolpath at all, whoever
+/// asks: a clearance height not above the top of the material (heights count from the top,
+/// wherever the file's Z zero is), a home position below the clearance height, or a number that
+/// is none (a damaged or hand-edited file).
+#[test]
+fn heights_that_would_drag_through_the_material_are_refused() {
+    let good = op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]);
+    assert!(generate(&good, M, &J, None).is_ok());
+    assert!(M.height_faults().is_empty());
+    // Home level with the clearance height is fine.
+    let level = Machine { home: [0.0, 0.0, M.safe_z], ..M };
+    assert!(generate(&good, level, &J, None).is_ok());
+    let refused = |m: Machine| generate(&good, m, &J, None).unwrap_err();
+    assert!(refused(Machine { safe_z: 0.0, ..M }).contains("clearance height is at or below"));
+    assert!(refused(Machine { safe_z: -0.1, ..M }).contains("clearance height is at or below"));
+    assert!(refused(Machine { home: [0.0, 0.0, 0.1], ..M }).contains("home position is lower"));
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(refused(Machine { safe_z: bad, ..M }).contains("impossible number"));
+        for axis in 0..3 {
+            let mut m = M;
+            m.home[axis] = bad;
+            assert!(refused(m).contains("impossible number"));
+        }
+        assert!(refused(Machine { plunge_gap: bad, ..M }).contains("impossible number"));
+        assert!(refused(Machine { gap_below: Some(bad), ..M }).contains("impossible number"));
+    }
+    // Both are told when both are wrong.
+    let both = Machine { safe_z: 0.0, home: [0.0, 0.0, -1.0], ..M };
+    assert_eq!(both.height_faults(), vec![HeightFault::ClearanceInMaterial, HeightFault::HomeBelowClearance]);
 }
 
 /// A flute round a closed shape goes once round it and back to where it began, easing in from

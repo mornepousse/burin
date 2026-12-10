@@ -634,7 +634,51 @@ fn default_plunge_gap() -> f64 {
     0.2
 }
 
+/// What is wrong with the heights the fast moves travel at. Heights count from the top of the
+/// material, wherever the machine file's Z zero is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeightFault {
+    /// A number that is no height at all: not a number, or without end.
+    Impossible,
+    /// The clearance height is not above the top of the material.
+    ClearanceInMaterial,
+    /// The home position is below the clearance height.
+    HomeBelowClearance,
+}
+
+impl HeightFault {
+    /// What to tell the person.
+    pub fn text(self) -> &'static str {
+        crate::i18n::tr(match self {
+            HeightFault::Impossible => "The clearance height or the home position has an impossible number: the file may be damaged.",
+            HeightFault::ClearanceInMaterial => "The clearance height is at or below the top of the material.",
+            HeightFault::HomeBelowClearance => {
+                "The home position is lower than the clearance height: going there could drag across the material."
+            }
+        })
+    }
+}
+
 impl Machine {
+    /// Everything wrong with the heights fast moves travel at; empty when they are safe. No
+    /// toolpath is made while there is any: its fast moves would go through the material. The
+    /// one rule, for the core and for the checks shown before saving.
+    pub fn height_faults(&self) -> Vec<HeightFault> {
+        let numbers =
+            [self.safe_z, self.home[0], self.home[1], self.home[2], self.plunge_gap, self.gap_above, self.gap_below.unwrap_or(0.0)];
+        if !numbers.iter().all(|v| v.is_finite()) {
+            return vec![HeightFault::Impossible];
+        }
+        let mut faults = Vec::new();
+        if self.safe_z <= 0.0 {
+            faults.push(HeightFault::ClearanceInMaterial);
+        }
+        if self.home[2] < self.safe_z {
+            faults.push(HeightFault::HomeBelowClearance);
+        }
+        faults
+    }
+
     /// Where the model's height 0 sits, as a distance below the material's top.
     pub fn model_top(&self, thickness: f64, highest: f64) -> f64 {
         match self.gap_below {
@@ -929,6 +973,9 @@ pub struct JobSize {
 pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
     if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
         return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
+    }
+    if let Some(fault) = machine.height_faults().first() {
+        return Err(fault.text().into());
     }
     if op.tool.dia <= 0.0 {
         return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());

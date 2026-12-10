@@ -130,11 +130,9 @@ pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> 
     if outside > 0 {
         say(Level::Check, tf!("{} cutting moves are outside the material.", outside));
     }
-    if machine.safe_z <= tol {
-        say(Level::Danger, tr("The clearance height is at or below the top of the material.").into());
-    }
-    if machine.home[2] < machine.safe_z - tol {
-        say(Level::Check, tr("The home position is lower than the clearance height: going there could drag across the material.").into());
+    // The core's own rule: with any of these it makes no toolpath, so moves kept from before are all there is.
+    for fault in machine.height_faults() {
+        say(Level::Danger, fault.text().into());
     }
     out
 }

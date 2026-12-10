@@ -2313,6 +2313,7 @@ pub const FR: &[(&str, &str)] = &[
     ("{} cutting moves are outside the material.", "{} mouvements de coupe sont hors de la matière."),
     ("The clearance height is at or below the top of the material.", "La hauteur de dégagement est au niveau du dessus de la matière, ou en dessous."),
     ("The home position is lower than the clearance height: going there could drag across the material.", "La position d'origine est plus basse que la hauteur de dégagement : y aller pourrait traîner l'outil sur la matière."),
+    ("The clearance height or the home position has an impossible number: the file may be damaged.", "La hauteur de dégagement ou la position d'origine contient un nombre impossible : le fichier est peut-être abîmé."),
     ("Flute Length", "Longueur de coupe"),
     ("How deep it can cut. 0 if not known.", "La profondeur qu'il peut couper. 0 si elle n'est pas connue."),
     ("Project Backups...", "Sauvegardes du projet..."),
