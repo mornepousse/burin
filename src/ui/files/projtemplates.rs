@@ -14,7 +14,7 @@ const SIZES: &str = "sheet-sizes.json";
 
 /// A sheet size the person keeps.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct SheetSize {
+struct SheetSize {
     pub width: f64,
     pub height: f64,
     pub thickness: f64,
@@ -28,7 +28,7 @@ impl SheetSize {
 }
 
 #[derive(Default)]
-pub struct TemplateState {
+pub(crate) struct TemplateState {
     /// The name being typed for a template to keep.
     naming: Option<String>,
     /// The template to start from, once unsaved work has been asked about.
@@ -86,7 +86,7 @@ impl App {
     }
 
     /// Opens the template asked for as a project of no name yet, so saving it never changes the template.
-    pub(crate) fn open_template_wanted(&mut self) {
+    pub(super) fn open_template_wanted(&mut self) {
         let Some(path) = self.project_templates.wanted.take() else { return };
         let read = crate::platform::read_to_string(&path).map_err(|e| tf!("Could not open {}: {e}", path.display()));
         match read.and_then(|text| Doc::from_text(&text).map_err(|why| why.say(&path))) {
@@ -105,7 +105,7 @@ impl App {
     }
 
     /// Keeps the project as a template of this name: what went wrong otherwise.
-    pub(crate) fn keep_template(&mut self, name: &str) -> Result<(), String> {
+    fn keep_template(&mut self, name: &str) -> Result<(), String> {
         let path = place(name).ok_or_else(|| tr("Give it a name.").to_string())?;
         self.doc.keep_active_job();
         let text = self.doc.to_text()?;

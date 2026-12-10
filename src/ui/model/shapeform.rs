@@ -12,11 +12,11 @@ use crate::ui::{bold_sized, card, explain, icon_caps, labelled, pictured_pills, 
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 /// How far above the top of a shape its height's handle is, in points.
-pub const HEIGHT_OFF: f32 = 18.0;
+pub(crate) const HEIGHT_OFF: f32 = 18.0;
 
 /// What a handle in the 3D view changes.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Knob {
+enum Knob {
     Height,
     Base,
     /// How high its far side rises.
@@ -29,7 +29,7 @@ pub enum Knob {
 
 /// A handle being dragged: where it was taken, and the component as it was.
 #[derive(Clone)]
-pub struct Held {
+pub(crate) struct Held {
     knob: Knob,
     from: Pos2,
     was: Component,
@@ -37,7 +37,7 @@ pub struct Held {
 
 /// The handles of the chosen 3D shape.
 #[derive(Default)]
-pub struct ShapeHandles {
+pub(crate) struct ShapeHandles {
     pub held: Option<Held>,
     /// A change still going on in the form is already a step of undo.
     kept: bool,
@@ -52,7 +52,7 @@ struct Spot {
 
 impl ShapeForm {
     /// The form of a component.
-    pub fn of(c: &Component, i: usize) -> ShapeForm {
+    pub(crate) fn of(c: &Component, i: usize) -> ShapeForm {
         ShapeForm {
             profile: c.profile,
             height: c.height,
@@ -64,7 +64,7 @@ impl ShapeForm {
     }
 
     /// Gives a component what the form says.
-    pub fn give(&self, c: &mut Component) {
+    pub(crate) fn give(&self, c: &mut Component) {
         (c.profile, c.height, c.base, c.combine) = (self.profile, self.height, self.base, self.combine);
         c.shaping = self.shaping.clone().boxed();
     }
@@ -291,7 +291,7 @@ impl App {
     }
 
     /// Drags the chosen shape's handles: whether the pointer is taken up by that.
-    pub(crate) fn drag_shape_handles(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
+    pub(super) fn drag_shape_handles(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
         if !self.view3d {
             return false;
         }
@@ -371,7 +371,7 @@ impl App {
         c.shaping = s.boxed();
     }
 
-    pub(crate) fn paint_shape_handles(&self, painter: &Painter, proj: &Projection) {
+    pub(super) fn paint_shape_handles(&self, painter: &Painter, proj: &Projection) {
         let spots = self.shape_knobs(proj);
         let find = |k: Knob| spots.iter().find(|s| s.knob == k).map(|s| s.at);
         let line = Stroke::new(1.5, theme::ACCENT);
@@ -427,14 +427,14 @@ impl App {
 }
 
 /// Which way on the screen, and how far, a unit of height goes at a place.
-pub(crate) fn rise(proj: &Projection, at: [f64; 3]) -> egui::Vec2 {
+pub(super) fn rise(proj: &Projection, at: [f64; 3]) -> egui::Vec2 {
     // Measured on a short height, for the perspective.
     let k = 0.05;
     (point([at[0], at[1], at[2] + k], proj) - point(at, proj)) / k as f32
 }
 
 /// How it goes over the rest, in pictures.
-pub(crate) fn combine_choices(ui: &mut Ui, combine: &mut Combine) {
+pub(super) fn combine_choices(ui: &mut Ui, combine: &mut Combine) {
     let ways = [Combine::Add, Combine::Subtract, Combine::Merge, Combine::Low];
     let pics = [Pic::CombineAdd, Pic::CombineSubtract, Pic::CombineHighest, Pic::CombineLowest];
     let labels = [tr("Add"), tr("Subtract"), tr("Keep highest"), tr("Keep lowest")];

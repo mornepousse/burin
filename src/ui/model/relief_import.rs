@@ -26,17 +26,17 @@ type Kept = Option<(usize, bool, egui::TextureHandle)>;
 
 /// A model seen from straight above: heights, and its size in the file's own units.
 #[derive(Clone, Debug)]
-pub struct TopView {
-    pub w: usize,
-    pub h: usize,
+struct TopView {
+    w: usize,
+    h: usize,
     /// Rows from the low Y upward. 0 is nothing there; 1 to 65535 go from lowest to highest.
-    pub heights: Vec<u16>,
-    pub size: [f64; 3],
+    heights: Vec<u16>,
+    size: [f64; 3],
 }
 
 /// The values of the open relief form.
 #[derive(Clone, Debug)]
-pub struct ReliefForm {
+pub(crate) struct ReliefForm {
     pub name: String,
     pub is_picture: bool,
     pub w: usize,
@@ -78,7 +78,7 @@ impl ReliefForm {
 }
 
 /// The triangles of an STL file, in either of its two forms.
-pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
+fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     if bytes.len() >= 84 {
         let count = u32::from_le_bytes([bytes[80], bytes[81], bytes[82], bytes[83]]) as usize;
         if count > 0 && count.checked_mul(50) == Some(bytes.len() - 84) {
@@ -110,7 +110,7 @@ pub fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     Ok(tris)
 }
 
-pub fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
+fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
     let finite = |t: &&Triangle| t.iter().flatten().all(|v| v.is_finite());
     let mut lo = [f32::MAX; 3];
     let mut hi = [f32::MIN; 3];
@@ -164,7 +164,7 @@ pub fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
 }
 
 /// A picture as heights: rows from the bottom, light is high.
-pub fn picture_heights(img: &Image, max_side: usize) -> (usize, usize, Vec<u16>) {
+fn picture_heights(img: &Image, max_side: usize) -> (usize, usize, Vec<u16>) {
     let stride = img.w.max(img.h).div_ceil(max_side).max(1);
     let (w, h) = ((img.w / stride).max(1), (img.h / stride).max(1));
     let mut out = Vec::with_capacity(w * h);
@@ -179,12 +179,12 @@ pub fn picture_heights(img: &Image, max_side: usize) -> (usize, usize, Vec<u16>)
 }
 
 /// Dark becomes high and high becomes low; empty cells stay empty.
-pub fn inverted(heights: &[u16]) -> Vec<u16> {
+fn inverted(heights: &[u16]) -> Vec<u16> {
     heights.iter().map(|v| if *v == 0 { 0 } else { 65536 - *v as u32 } as u16).collect()
 }
 
 /// Softens a height grid, `passes` times over; empty cells stay empty.
-pub fn smoothed(heights: &[u16], w: usize, h: usize, passes: usize) -> Vec<u16> {
+fn smoothed(heights: &[u16], w: usize, h: usize, passes: usize) -> Vec<u16> {
     let mut now = heights.to_vec();
     for _ in 0..passes {
         let before = now.clone();
@@ -240,7 +240,7 @@ impl App {
         }
     }
 
-    pub fn open_relief_picture(&mut self, name: String, img: &Image) {
+    pub(crate) fn open_relief_picture(&mut self, name: String, img: &Image) {
         let (w, h, heights) = picture_heights(img, MAX_SIDE);
         let form = self.relief_form(name, true, w, h, heights, None);
         self.show_relief_form(form);
@@ -248,7 +248,7 @@ impl App {
 
     /// The form of a model from its file. When a 3D shape of the project came from that same file, the
     /// form starts with what that one was given.
-    pub fn open_model_bytes(&mut self, name: String, bytes: &[u8]) -> Result<(), String> {
+    pub(crate) fn open_model_bytes(&mut self, name: String, bytes: &[u8]) -> Result<(), String> {
         self.open_model_from(name, String::new(), bytes)
     }
 
@@ -278,7 +278,7 @@ impl App {
     }
 
     /// Reads a 3D shape's file again, changed since: laid the same way, at the same place and scale.
-    pub fn read_model_again(&mut self, i: usize) {
+    pub(super) fn read_model_again(&mut self, i: usize) {
         let Some(c) = self.doc.components.get(i) else { return };
         let Some((how, old)) = c.file.clone().zip(c.surface.clone()) else { return };
         let read = crate::platform::read(Path::new(&how.file)).map_err(|e| tf!("Could not read {}: {e}", how.file));
@@ -316,7 +316,7 @@ impl App {
         self.left = LeftForm::Relief(Box::new(form));
     }
 
-    pub fn dialog_import_model(&mut self) {
+    pub(crate) fn dialog_import_model(&mut self) {
         let Some(file) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
         else {
@@ -327,12 +327,12 @@ impl App {
         }
     }
 
-    pub fn open_model_file(&mut self, file: &Path) -> Result<(), String> {
+    pub(crate) fn open_model_file(&mut self, file: &Path) -> Result<(), String> {
         let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read {}: {e}", file.display()))?;
         self.open_model_from(short_name(file), file.display().to_string(), &bytes)
     }
 
-    pub fn dialog_relief_picture(&mut self) {
+    pub(crate) fn dialog_relief_picture(&mut self) {
         let Some(file) =
             crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
         else {
@@ -345,7 +345,7 @@ impl App {
     }
 
     /// Adds the relief as a 3D shape, shown in the 3D view.
-    pub fn apply_relief(&mut self, f: &ReliefForm) {
+    pub(crate) fn apply_relief(&mut self, f: &ReliefForm) {
         if let Some(tris) = f.model.clone().filter(|_| f.apart && f.pieces.len() > 1) {
             self.apply_pieces(f, &tris);
             return;
@@ -496,7 +496,7 @@ impl App {
         }
     }
 
-    pub fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
+    pub(crate) fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
         let title = if f.is_picture { crate::i18n::tr("3D Relief from Picture") } else { crate::i18n::tr("Import 3D Model") };
         title_card(ui, if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel }, title);
         let unit = self.doc.job.unit();

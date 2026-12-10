@@ -20,13 +20,13 @@ const FOLLOW_SLACK: f64 = 2.0;
 type Sides = Vec<([f64; 2], [f64; 2])>;
 
 impl App {
-    pub fn checkpoint(&mut self) {
+    pub(crate) fn checkpoint(&mut self) {
         self.undo.keep(&mut self.doc);
         self.redo.clear();
         self.dirty = true;
     }
 
-    pub fn do_undo(&mut self) {
+    pub(crate) fn do_undo(&mut self) {
         let was = self.doc.job.clone();
         if self.undo.back(&mut self.doc, &mut self.redo) {
             self.after_history();
@@ -35,7 +35,7 @@ impl App {
         }
     }
 
-    pub fn do_redo(&mut self) {
+    pub(crate) fn do_redo(&mut self) {
         let was = self.doc.job.clone();
         if self.redo.back(&mut self.doc, &mut self.undo) {
             self.after_history();
@@ -69,7 +69,7 @@ impl App {
         self.dirty = true;
     }
 
-    pub fn new_file(&mut self) {
+    pub(crate) fn new_file(&mut self) {
         self.doc = Doc::default();
         // This computer's own tool list, when one is kept.
         if let Some((tools, groups)) = saved_tools() {
@@ -92,7 +92,7 @@ impl App {
         self.status = crate::i18n::tr("Ready").into();
     }
 
-    pub fn reset_state(&mut self) {
+    pub(crate) fn reset_state(&mut self) {
         self.handles_on = None;
         self.adjust_piece = false;
         self.stale.ask = false;
@@ -127,7 +127,7 @@ impl App {
     }
 
     /// The 3D view's choices that are kept between sessions.
-    pub fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
+    pub(crate) fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
         crate::ui::model::viewprefs::ViewPrefs {
             draw_origin: self.shown.origin,
             draw_block: self.shown.block,
@@ -138,11 +138,11 @@ impl App {
         }
     }
 
-    pub fn bump_surface(&mut self) {
+    pub(crate) fn bump_surface(&mut self) {
         self.surface.rev += 1;
     }
 
-    pub fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
+    pub(crate) fn save_to(&mut self, path: PathBuf) -> Result<(), String> {
         let text = self.doc.to_text()?;
         if crate::platform::WEB {
             // A download: the browser keeps it, and there's nothing on disk to back up or replace.
@@ -172,7 +172,7 @@ impl App {
     }
 
     /// Starts a new job from a .crv3d project file: its material, layers, shapes and toolpaths.
-    pub fn open_project(&mut self, path: &std::path::Path) -> Result<(), String> {
+    pub(crate) fn open_project(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
         let p = crate::model3d::crv3d::read(&bytes)?;
         let mut doc = Doc::default();
@@ -470,7 +470,7 @@ impl App {
         Ok(())
     }
 
-    pub fn open_path(&mut self, path: PathBuf) -> Result<(), String> {
+    pub(crate) fn open_path(&mut self, path: PathBuf) -> Result<(), String> {
         if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("crv3d") || e.eq_ignore_ascii_case("crv")) {
             return self.open_project(&path);
         }
@@ -505,7 +505,7 @@ impl App {
     }
 
     /// A small finished project: a plaque with raised shapes, ready to preview.
-    pub fn load_sample(&mut self) {
+    pub(crate) fn load_sample(&mut self) {
         self.doc = Doc::default();
         self.reset_state();
         self.screen = Screen::Work;

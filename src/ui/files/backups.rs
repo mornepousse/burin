@@ -15,10 +15,10 @@ const RECENT: u64 = 3600;
 const DAY: u64 = 86400;
 const MONTH: u64 = 30 * DAY;
 const BUCKET_WEEK: u64 = 7 * DAY;
-pub const DEFAULT_MB: u64 = 200;
+const DEFAULT_MB: u64 = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Settings {
+pub(crate) struct Settings {
     pub on: bool,
     /// The most the versions of one project may take together.
     pub most_mb: u64,
@@ -31,14 +31,14 @@ impl Default for Settings {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Version {
+pub(crate) struct Version {
     pub file: PathBuf,
     /// Seconds since 1970, universal time, from its name.
-    pub time: u64,
-    pub size: u64,
+    time: u64,
+    size: u64,
 }
 
-pub fn load_settings() -> Settings {
+pub(crate) fn load_settings() -> Settings {
     let text = crate::ui::settings::read("backups.txt").unwrap_or_default();
     let mut s = Settings::default();
     for line in text.lines() {
@@ -51,23 +51,23 @@ pub fn load_settings() -> Settings {
     s
 }
 
-pub fn save_settings(s: Settings) {
+fn save_settings(s: Settings) {
     crate::ui::settings::write("backups.txt", format!("on={}\nmost_mb={}\n", if s.on { "yes" } else { "no" }, s.most_mb));
 }
 
-pub fn folder_for(project: &Path) -> PathBuf {
+fn folder_for(project: &Path) -> PathBuf {
     let stem = project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string());
     project.with_file_name(format!("{stem}-backups"))
 }
 
-pub fn name_at(stem: &str, time: u64) -> String {
+fn name_at(stem: &str, time: u64) -> String {
     let stamp = crate::ui::crash::stamp(time);
     let (date, clock) = stamp.split_once(' ').unwrap_or((&stamp, ""));
     format!("{stem} {date} {}.{EXTENSION}", clock.replace(':', ""))
 }
 
 /// The versions of a project, the newest first.
-pub fn list(project: &Path) -> Vec<Version> {
+pub(crate) fn list(project: &Path) -> Vec<Version> {
     let stem = stem_of(project);
     let Ok(entries) = std::fs::read_dir(folder_for(project)) else { return Vec::new() };
     let mut out: Vec<Version> = entries
@@ -87,7 +87,7 @@ pub fn list(project: &Path) -> Vec<Version> {
 
 /// Which versions to let go, newest first in `versions`: in each span of time only the newest of
 /// each slot stays, then the oldest go until they fit in `most_bytes`. The newest always stays.
-pub fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> {
+fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> {
     let mut seen: Vec<(u8, u64)> = Vec::new();
     let mut keep: Vec<usize> = Vec::new();
     for (i, v) in versions.iter().enumerate() {
@@ -117,7 +117,7 @@ pub fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> 
 
 /// Keeps the file as it is now, before `new` is saved over it. Nothing is kept for a file that isn't
 /// there yet, that isn't changing, or that's the same as the last version kept.
-pub fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settings) -> Result<Option<PathBuf>, String> {
+pub(crate) fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settings) -> Result<Option<PathBuf>, String> {
     if !settings.on || project.extension().is_none_or(|e| e != EXTENSION) || !project.exists() {
         return Ok(None);
     }
@@ -147,7 +147,7 @@ pub fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settin
 }
 
 /// "5 minutes ago" and the like.
-pub fn how_long_ago(seconds: u64) -> String {
+fn how_long_ago(seconds: u64) -> String {
     match seconds {
         s if s < 60 => tr("just now").to_string(),
         s if s < 3600 => tf!("{} min ago", s / 60),
@@ -159,7 +159,7 @@ pub fn how_long_ago(seconds: u64) -> String {
 
 impl App {
     /// Called just before the project's file is written.
-    pub(crate) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
+    pub(super) fn backup_before_saving(&mut self, path: &Path, new: &[u8]) -> Option<String> {
         match keep_before_saving(path, new, crate::platform::seconds_now(), self.backup_settings) {
             Ok(_) => None,
             Err(e) => Some(tf!("No backup could be kept: {}", e)),
@@ -167,7 +167,7 @@ impl App {
     }
 
     /// Opens a version as the project not yet saved: saving puts it back, after keeping what's there.
-    pub fn open_version(&mut self, version: &Version) -> Result<(), String> {
+    fn open_version(&mut self, version: &Version) -> Result<(), String> {
         let project = self.path.clone();
         let text = crate::platform::read_to_string(&version.file).map_err(|e| e.to_string())?;
         let doc = Doc::from_text(&text).map_err(|why| why.say(&version.file))?;

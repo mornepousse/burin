@@ -49,17 +49,17 @@ enum LevelWish {
 
 impl Doc {
     /// The model's heights, as everything in it makes them; none without anything shown.
-    pub fn model_heights(&self, points: usize) -> Option<Grid> {
+    pub(crate) fn model_heights(&self, points: usize) -> Option<Grid> {
         self.model_heights_on(self.active_face, points)
     }
 
     /// Whether a component is part of the model: shown, on a level that's shown.
-    pub fn is_in_model(&self, c: &crate::model3d::relief::Component) -> bool {
+    pub(crate) fn is_in_model(&self, c: &crate::model3d::relief::Component) -> bool {
         levels::is_shown(c, &self.levels) && self.component_on_side(c)
     }
 
     /// Components just made go on the level in use.
-    pub fn put_on_levels(&mut self) {
+    pub(crate) fn put_on_levels(&mut self) {
         if self.levels.is_empty() {
             return;
         }
@@ -443,7 +443,7 @@ impl App {
     }
 
     /// Moves the chosen component up or down, among those of its level.
-    pub fn move_component(&mut self, by: i32) {
+    fn move_component(&mut self, by: i32) {
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len()) else { return };
         let level = |i: usize| levels::level_of(&self.doc.components[i], &self.doc.levels);
         let beside = |j: &usize| level(*j) == level(i);

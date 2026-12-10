@@ -9,16 +9,16 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 /// Model > Create Component > Two Rail Sweep.
-pub const TWO_RAIL_SWEEP_COMMAND: u32 = 33179;
+pub(crate) const TWO_RAIL_SWEEP_COMMAND: u32 = 33179;
 
 /// Model > Create Component > Extrude and Weave. Its form shares its choices with the
 /// two-rail sweep and keeps, with their starting values: square corners on, tile components on,
 /// tile components exactly on, tile mirror off, component overlap 0, weave off, weave add base off, and the
 /// weave's under and over scales 0.7 and 1.3 (and the same for the add base variants).
-pub const EXTRUDE_COMMAND: u32 = 33607;
+pub(crate) const EXTRUDE_COMMAND: u32 = 33607;
 
 impl App {
-    pub fn open_two_rail_sweep(&mut self) {
+    pub(crate) fn open_two_rail_sweep(&mut self) {
         let mut form = SweepForm::default();
         self.sweep_use_selection(&mut form);
         self.model_tools.sweep = Some(form);
@@ -45,7 +45,7 @@ impl App {
     /// order chosen (an odd number is refused; each pair is
     /// marked left 1 and right 2 and pointed at each other). Every pair is swept with the same cross
     /// sections, and where two sweeps meet the higher wins.
-    pub fn two_rail_sweep(&mut self, form: &SweepForm) -> bool {
+    pub(crate) fn two_rail_sweep(&mut self, form: &SweepForm) -> bool {
         if form.rails.len() < 2 {
             self.message = Some(tr("Choose two or more vectors as rails, in left and right pairs, in order.").into());
             return false;
@@ -179,7 +179,7 @@ impl App {
 }
 
 impl App {
-    pub fn open_extrude(&mut self) {
+    pub(crate) fn open_extrude(&mut self) {
         let mut form = ExtrudeForm::default();
         self.extrude_use_selection(&mut form);
         self.model_tools.extrude = Some(form);
@@ -208,7 +208,7 @@ impl App {
         v.paths.iter().filter(|p| Rail::new(p).length() > 0.0).cloned().collect()
     }
 
-    pub fn extrude(&mut self, form: &ExtrudeForm) -> bool {
+    pub(crate) fn extrude(&mut self, form: &ExtrudeForm) -> bool {
         let rails: Vec<Path> = form.rails.iter().flat_map(|id| self.rail_paths(*id)).collect();
         let sections: Vec<Path> = form.sections.iter().filter_map(|id| self.first_path(*id)).collect();
         // The checks, in order: rails first, then a cross

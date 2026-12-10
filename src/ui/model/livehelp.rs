@@ -61,7 +61,7 @@ impl App {
     }
 
     /// The help line, at the foot of the 3D view.
-    pub(crate) fn paint_live_help(&self, painter: &Painter, rect: Rect) {
+    pub(super) fn paint_live_help(&self, painter: &Painter, rect: Rect) {
         if !self.shown.live_help || rect.width() < 320.0 {
             return;
         }

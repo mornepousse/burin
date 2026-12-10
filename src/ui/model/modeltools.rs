@@ -54,50 +54,50 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 // The calculations are in the core (gridtools, clip3d); the rest of the program still asks for these here.
-pub use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
-pub use crate::model3d::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};
+pub(crate) use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
+pub(crate) use crate::model3d::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};
 
-pub const VISIBLE_MODEL_COMMAND: u32 = 33743;
-pub const ZERO_PLANE_COMMAND: u32 = 33643;
+pub(crate) const VISIBLE_MODEL_COMMAND: u32 = 33743;
+pub(crate) const ZERO_PLANE_COMMAND: u32 = 33643;
 /// Emboss Component.
-pub const EMBOSS_COMMAND: u32 = 33689;
+pub(crate) const EMBOSS_COMMAND: u32 = 33689;
 /// Create a textured area component.
-pub const TEXTURE_AREA_COMMAND: u32 = 33697;
+pub(crate) const TEXTURE_AREA_COMMAND: u32 = 33697;
 /// Export Component as a 3d Clipart File.
-pub const EXPORT_CLIP3D_COMMAND: u32 = 33605;
-pub const BOUNDARY_COMMAND: u32 = 33355;
-pub const RESET_INSIDE_COMMAND: u32 = 33196;
-pub const RESET_OUTSIDE_COMMAND: u32 = 33197;
-pub const SCALE_Z_COMMAND: u32 = 33228;
-pub const SMOOTH_COMMAND: u32 = 33227;
-pub const BAKE_COMMAND: u32 = 33332;
-pub const SPLIT_COMMAND: u32 = 33341;
-pub const OFFSET_MODEL_COMMAND: u32 = 33692;
-pub const SLICE_COMMAND: u32 = 33237;
-pub const PREVIEW_COMPONENT_COMMAND: u32 = 33247;
-pub const DRAFT_COMMAND: u32 = 33608;
-pub const TURN_SPIN_COMMAND: u32 = 33708;
+pub(crate) const EXPORT_CLIP3D_COMMAND: u32 = 33605;
+pub(crate) const BOUNDARY_COMMAND: u32 = 33355;
+pub(crate) const RESET_INSIDE_COMMAND: u32 = 33196;
+pub(crate) const RESET_OUTSIDE_COMMAND: u32 = 33197;
+pub(crate) const SCALE_Z_COMMAND: u32 = 33228;
+pub(crate) const SMOOTH_COMMAND: u32 = 33227;
+pub(crate) const BAKE_COMMAND: u32 = 33332;
+pub(crate) const SPLIT_COMMAND: u32 = 33341;
+pub(crate) const OFFSET_MODEL_COMMAND: u32 = 33692;
+pub(crate) const SLICE_COMMAND: u32 = 33237;
+pub(crate) const PREVIEW_COMPONENT_COMMAND: u32 = 33247;
+pub(crate) const DRAFT_COMMAND: u32 = 33608;
+pub(crate) const TURN_SPIN_COMMAND: u32 = 33708;
 
 /// The draft angle the form starts at, and the slider's largest.
-pub const DRAFT_ANGLE: f64 = 10.0;
-pub const DRAFT_SLIDER_MOST: f64 = 45.0;
+pub(crate) const DRAFT_ANGLE: f64 = 10.0;
+const DRAFT_SLIDER_MOST: f64 = 45.0;
 
 /// The Offset Model form's first distance, in inches and in millimetres.
-pub const OFFSET_DISTANCE_INCH: f64 = 0.125;
-pub const OFFSET_DISTANCE_MM: f64 = 2.5;
+pub(crate) const OFFSET_DISTANCE_INCH: f64 = 0.125;
+const OFFSET_DISTANCE_MM: f64 = 2.5;
 /// The longest offset, as a share of the model's smaller side.
-pub const OFFSET_MOST_SHARE: f64 = 0.1;
+const OFFSET_MOST_SHARE: f64 = 0.1;
 /// Burin works the offset out on a grid where the ball spans at most this many cells, so a large offset
 /// doesn't take minutes. **Chosen for Burin.**
-pub const OFFSET_MOST_CELLS: f64 = 32.0;
+const OFFSET_MOST_CELLS: f64 = 32.0;
 
 /// How much a smoothed component takes from its softened self, at first: it
 /// starts at 0.5 and shows as a percentage.
-pub const SMOOTH_BLEND: f64 = 0.5;
+const SMOOTH_BLEND: f64 = 0.5;
 
 /// The Turn and Spin window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TurnForm {
+pub(crate) struct TurnForm {
     pub turn: bool,
     pub scale_to_height: bool,
     pub height: f64,
@@ -105,7 +105,7 @@ pub struct TurnForm {
 
 /// The Slice Model window's choices.
 #[derive(Clone, Debug, PartialEq)]
-pub struct SliceForm {
+pub(crate) struct SliceForm {
     pub by_count: bool,
     pub thickness: f64,
     pub count: usize,
@@ -117,7 +117,7 @@ pub struct SliceForm {
 
 impl SliceForm {
     /// The slices it makes of a model between these heights.
-    pub fn bands(&self, low: f64, high: f64) -> Vec<(f64, f64)> {
+    fn bands(&self, low: f64, high: f64) -> Vec<(f64, f64)> {
         match (self.uneven, self.by_count && self.count > 0) {
             (true, _) => board_bands(low, high, &self.boards),
             (_, true) => slice_bands(low, high, (high - low) / self.count as f64),
@@ -128,13 +128,13 @@ impl SliceForm {
 
 /// The Offset Model window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct OffsetForm {
+pub(crate) struct OffsetForm {
     pub distance: f64,
 }
 
 /// The Smooth window's choices.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SmoothForm {
+pub(crate) struct SmoothForm {
     pub blend: f64,
     /// Leaves places with nothing as they are, rather than letting the edges spread into them.
     pub keep_empty: bool,
@@ -148,7 +148,7 @@ impl Default for SmoothForm {
 
 /// The 3D model tools' windows, and what each was last set to.
 #[derive(Default)]
-pub struct ModelToolsState {
+pub(crate) struct ModelToolsState {
     /// The Scale Model Z Height window, with the height asked for.
     pub scale_z: Option<f64>,
     pub smooth: Option<crate::ui::model::modeltools::SmoothForm>,
@@ -173,7 +173,7 @@ pub struct ModelToolsState {
 
 impl App {
     /// Splits the selected component in two with the one selected vector.
-    pub fn split_component(&mut self) {
+    pub(crate) fn split_component(&mut self) {
         let vectors: Vec<&crate::ui::app::Vector> = self.chosen_vectors().collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && vectors.len() == 1) else {
             self.message = Some(tr("To split a component, select a single component and a single vector to split with. To split several components, bake them into one first.").into());
@@ -217,7 +217,7 @@ impl App {
         relief::component_height(&self.doc.components[i], j.width, j.height, j.points())
     }
 
-    pub fn component_from_visible_model(&mut self) {
+    pub(crate) fn component_from_visible_model(&mut self) {
         self.refresh_model();
         let Some(model) = self.model.clone() else {
             self.message = Some(tr("There must be one or more components visible to be able to create a copy.").into());
@@ -248,7 +248,7 @@ impl App {
         self.status = tr("Made a component from the visible model; the components it came from are still there.").into();
     }
 
-    pub fn boundary_around_component(&mut self) {
+    pub(crate) fn boundary_around_component(&mut self) {
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len()) else {
             self.message = Some(tr("There are no selected components. Select the component to outline first.").into());
             return;
@@ -266,7 +266,7 @@ impl App {
     }
 
     /// Empties the selected component inside, or outside, the selected closed shapes.
-    pub fn reset_component(&mut self, inside: bool) {
+    pub(crate) fn reset_component(&mut self, inside: bool) {
         let shapes: Vec<Path> = self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).filter(|p| p.closed).collect();
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len() && !shapes.is_empty()) else {
             self.message = Some(tr("Select a component and at least one closed shape to trim it with.").into());
@@ -307,7 +307,7 @@ impl App {
 
     /// Smooths the selected component (refused with no component visible
     /// or none selected).
-    pub fn smooth_component(&mut self, form: SmoothForm) -> bool {
+    pub(crate) fn smooth_component(&mut self, form: SmoothForm) -> bool {
         if !self.doc.components.iter().any(|c| self.doc.is_in_model(c)) {
             self.message = Some(tr("There must be one or more components visible to be able to smooth them.").into());
             return false;
@@ -324,7 +324,7 @@ impl App {
 
     /// Bakes the selected component: its shape, base and height become heights of its own, which
     /// later changes then work on (this version bakes one component).
-    pub fn bake_component(&mut self) {
+    pub(crate) fn bake_component(&mut self) {
         let Some(i) = self.selected_comp.filter(|i| *i < self.doc.components.len()) else {
             self.message = Some(tr("Select the component to bake first.").into());
             return;
@@ -363,7 +363,7 @@ impl App {
     /// Add Zero Plane: a flat component at height 0 over the whole job,
     /// called "Zero Plane", combining by Add, so dishes subtracted after it go below zero.
     /// It goes first in the combine order, under everything, which is where it does its work.
-    pub fn add_zero_plane(&mut self) {
+    pub(crate) fn add_zero_plane(&mut self) {
         self.checkpoint();
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let paths = vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])];
@@ -388,7 +388,7 @@ impl App {
 
     /// Create Texture Area: needs one component, the tile; closed shapes chosen as well bound it,
     /// or else it fills the job.
-    pub fn open_texture_area(&mut self) {
+    pub(crate) fn open_texture_area(&mut self) {
         if self.selected_comp.is_none_or(|i| i >= self.doc.components.len()) {
             self.message =
                 Some(tr("Choose the component to repeat in the Modeling tab, and closed shapes to bound it if you like.").into());
@@ -399,7 +399,7 @@ impl App {
 
     /// Makes the textured area: a new component of the tile repeated, inside the chosen closed
     /// shapes or over the whole job. The tile is hidden then.
-    pub fn texture_area(&mut self, form: TextureForm) -> bool {
+    pub(crate) fn texture_area(&mut self, form: TextureForm) -> bool {
         let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
         let j = self.doc.job.clone();
         let tile = self.component_grid(i);
@@ -481,7 +481,7 @@ impl App {
     }
 
     /// Emboss Component: the chosen component, flattened to the shape of its slopes.
-    pub fn open_emboss(&mut self) {
+    pub(crate) fn open_emboss(&mut self) {
         if self.selected_comp.is_none_or(|i| i >= self.doc.components.len()) {
             self.message = Some(tr("Choose the component to emboss in the Modeling tab.").into());
             return;
@@ -489,7 +489,7 @@ impl App {
         self.model_tools.emboss = Some(EmbossForm::default());
     }
 
-    pub fn emboss_component(&mut self, form: EmbossForm) -> bool {
+    pub(crate) fn emboss_component(&mut self, form: EmbossForm) -> bool {
         let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) else { return false };
         let grid = self.component_grid(i);
         let (lo, hi) = grid.data.iter().filter(|h| **h != 0.0).fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
@@ -555,7 +555,7 @@ impl App {
     /// file that File > Import, dropping it on the window or the Clipart tab bring into any job.
     /// The component tree is walked from its top, and it refuses when the
     /// composite model is empty. The name offered is the job's.
-    pub fn export_3d_clipart(&mut self) {
+    pub(crate) fn export_3d_clipart(&mut self) {
         self.refresh_model();
         let empty = self.model.as_ref().is_none_or(|m| m.data.iter().all(|v| *v == 0.0)) && !self.doc.components.iter().any(|c| c.whole);
         if self.doc.components.is_empty() || empty {
@@ -580,7 +580,7 @@ impl App {
 
     /// Adds a piece of 3D clipart to the job: its components, together in the middle of the job,
     /// after the ones already there; the last one is chosen.
-    pub fn insert_3d_clipart(&mut self, mut cs: Vec<Component>) {
+    pub(crate) fn insert_3d_clipart(&mut self, mut cs: Vec<Component>) {
         if cs.is_empty() {
             return;
         }
@@ -599,7 +599,7 @@ impl App {
         self.carve.sim = None;
     }
 
-    pub fn import_3d_clipart(&mut self, path: &std::path::Path) -> Result<(), String> {
+    pub(crate) fn import_3d_clipart(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
         let cs = read_clip3d(&String::from_utf8_lossy(&bytes))?;
         self.insert_3d_clipart(cs);
@@ -607,13 +607,13 @@ impl App {
     }
 
     /// The highest point of the model now.
-    pub fn model_top(&mut self) -> Option<f64> {
+    pub(crate) fn model_top(&mut self) -> Option<f64> {
         self.refresh_model();
         self.model.as_ref().map(|m| m.max() as f64).filter(|t| *t > 0.0)
     }
 
     /// Scales every visible component's height so the model's highest point is `wanted`.
-    pub fn scale_model_height(&mut self, wanted: f64) -> bool {
+    pub(crate) fn scale_model_height(&mut self, wanted: f64) -> bool {
         let Some(top) = self.model_top() else {
             self.message = Some(tr("There must be shapes in the model to be able to scale it.").into());
             return false;
@@ -674,13 +674,13 @@ impl App {
     }
 
     /// Opens the Turn and Spin form.
-    pub fn open_turn_spin(&mut self) {
+    pub(crate) fn open_turn_spin(&mut self) {
         let height = self.model_tools.turn_height.unwrap_or(self.doc.job.thickness / 2.0);
         self.model_tools.turn = Some(TurnForm { turn: self.model_tools.turn_mode.unwrap_or(true), scale_to_height: false, height });
     }
 
     /// Makes a component by turning or spinning the first selected vector.
-    pub fn turn_spin(&mut self, form: TurnForm) -> bool {
+    pub(crate) fn turn_spin(&mut self, form: TurnForm) -> bool {
         let vectors: Vec<&crate::ui::app::Vector> =
             self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
         let Some(path) = vectors.first().and_then(|v| v.paths.first()).cloned() else {
@@ -753,7 +753,7 @@ impl App {
     }
 
     /// Opens the Add Draft form, or says why it can't.
-    pub fn open_draft_model(&mut self) {
+    pub(crate) fn open_draft_model(&mut self) {
         if self.model_top().is_none() {
             self.message =
                 Some(tr("There are no components. There must be one or more components visible to be able to add draft.").into());
@@ -763,7 +763,7 @@ impl App {
     }
 
     /// Adds a component that is the visible model with draft.
-    pub fn draft_model(&mut self, angle: f64) -> bool {
+    pub(crate) fn draft_model(&mut self, angle: f64) -> bool {
         let j = &self.doc.job;
         let Some(model) = self.doc.model_heights(j.points()).filter(|g| g.data.iter().any(|v| *v > 0.0)) else {
             self.message =
@@ -831,7 +831,7 @@ impl App {
     }
 
     /// Makes a component from the carve preview.
-    pub fn component_from_preview(&mut self) -> bool {
+    pub(crate) fn component_from_preview(&mut self) -> bool {
         let Some(sim) = self.carve.sim.as_ref() else {
             self.message = Some(tr("There's no toolpath preview yet. Preview a toolpath first.").into());
             return false;
@@ -876,7 +876,7 @@ impl App {
     }
 
     /// Opens the Slice Model form, or says why there's nothing to slice.
-    pub fn open_slice_model(&mut self) {
+    pub(crate) fn open_slice_model(&mut self) {
         let Some((_, lo, hi)) = self.model_range() else {
             self.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return;
@@ -892,7 +892,7 @@ impl App {
     }
 
     /// Cuts the visible model into slices, each a component of its own.
-    pub fn slice_model(&mut self, form: SliceForm) -> bool {
+    pub(crate) fn slice_model(&mut self, form: SliceForm) -> bool {
         let Some((model, lo, hi)) = self.model_range() else {
             self.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return false;
@@ -1049,7 +1049,7 @@ impl App {
     }
 
     /// Opens the Offset Model form, or says why it can't.
-    pub fn open_offset_model(&mut self) {
+    pub(crate) fn open_offset_model(&mut self) {
         let flat = self.model_top().is_none();
         if flat {
             self.message =
@@ -1061,7 +1061,7 @@ impl App {
     }
 
     /// Adds a component that is the visible model offset by `d`.
-    pub fn offset_model(&mut self, d: f64) -> bool {
+    pub(crate) fn offset_model(&mut self, d: f64) -> bool {
         let j = &self.doc.job;
         let (w, h) = (j.width, j.height);
         let most = w.min(h) * OFFSET_MOST_SHARE;
@@ -1130,7 +1130,7 @@ impl App {
         self.model_tools.offset = if done || cancel || !open { None } else { Some(form) };
     }
 
-    pub fn open_scale_z(&mut self) {
+    pub(crate) fn open_scale_z(&mut self) {
         match self.model_top() {
             Some(top) => self.model_tools.scale_z = Some(top),
             None => self.message = Some(tr("There must be shapes in the model to be able to scale it.").into()),

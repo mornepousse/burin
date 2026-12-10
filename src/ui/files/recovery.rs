@@ -13,8 +13,8 @@ const WHERE_IT_WAS: &str = "recovery-path.txt";
 static WRITING: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Found {
-    pub file: PathBuf,
+pub(crate) struct Found {
+    file: PathBuf,
     /// The project's own file, if it had one.
     pub project: Option<PathBuf>,
     pub saved_at: String,
@@ -22,16 +22,16 @@ pub struct Found {
 
 /// The copy of unsaved work, kept in case Burin stops by itself.
 #[derive(Default)]
-pub struct RecoveryState {
+pub(crate) struct RecoveryState {
     pub found: Option<crate::ui::files::recovery::Found>,
-    pub at: Option<crate::platform::Instant>,
+    at: Option<crate::platform::Instant>,
     pub every: Option<u64>,
-    pub written: bool,
+    written: bool,
     /// The person put off deciding about the last copy: it stays as it is for next time.
     pub left: bool,
 }
 
-pub fn find(data: &Path) -> Option<Found> {
+pub(crate) fn find(data: &Path) -> Option<Found> {
     let file = data.join(COPY);
     let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
     let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
@@ -40,13 +40,13 @@ pub fn find(data: &Path) -> Option<Found> {
     Some(Found { file, project, saved_at: crate::ui::crash::stamp(seconds) })
 }
 
-pub fn remove(data: &Path) {
+pub(crate) fn remove(data: &Path) {
     let _ = std::fs::remove_file(data.join(COPY));
     let _ = std::fs::remove_file(data.join(WHERE_IT_WAS));
 }
 
 /// Written beside it first, so that a crash while writing leaves the last good copy.
-pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
+pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), String> {
     std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
     let text = doc.to_text()?;
     let beside = data.join("recovery.saving");
@@ -94,7 +94,7 @@ impl App {
     }
 
     /// Back to where the work was: unsaved, and still under its own file's name.
-    pub fn restore_recovery(&mut self, found: &Found) -> Result<(), String> {
+    pub(crate) fn restore_recovery(&mut self, found: &Found) -> Result<(), String> {
         let text = crate::platform::read_to_string(&found.file).map_err(|e| e.to_string())?;
         let doc = Doc::from_text(&text).map_err(|why| why.say(&found.file))?;
         self.doc = doc;

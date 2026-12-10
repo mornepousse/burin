@@ -5,22 +5,22 @@ use crate::ui::app::{App, LeftForm};
 use std::path::{Path, PathBuf};
 
 /// The pictures Burin reads, by the ends of their names.
-pub const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
+pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 /// The drawings, circuit boards apart.
-pub const DRAWINGS: [&str; 5] = ["svg", "dxf", "pdf", "ai", "eps"];
+const DRAWINGS: [&str; 5] = ["svg", "dxf", "pdf", "ai", "eps"];
 /// The 3D models.
-pub const MODELS: [&str; 2] = ["stl", "obj"];
+pub(crate) const MODELS: [&str; 2] = ["stl", "obj"];
 /// Toolpaths made by other programs.
 const TOOLPATHS: [&str; 6] = ["nc", "gcode", "ngc", "tap", "txt", "cnc"];
 
 /// The end of a file's name, in small letters.
-pub fn ending(path: &Path) -> String {
+pub(crate) fn ending(path: &Path) -> String {
     path.extension().map_or(String::new(), |e| e.to_string_lossy().to_ascii_lowercase())
 }
 
 impl App {
     /// The one import button: any file Burin reads, several at once.
-    pub fn dialog_import(&mut self) {
+    pub(crate) fn dialog_import(&mut self) {
         let boards = [crate::import::pcbin::DRILL_ENDINGS, crate::import::pcbin::GERBER_ENDINGS].concat();
         let clip = [crate::ui::model::modeltools::CLIP3D_EXTENSION];
         let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
@@ -42,7 +42,7 @@ impl App {
     }
 
     /// Brings files into the job, one after the other. What's wrong with any of them is said.
-    pub fn import_files(&mut self, files: &[PathBuf]) {
+    pub(crate) fn import_files(&mut self, files: &[PathBuf]) {
         let mut wrong: Vec<String> = Vec::new();
         for path in files {
             if let Err(why) = self.import_file(path) {
@@ -58,7 +58,7 @@ impl App {
 
     /// Brings one file into the job: shapes, a picture on the drawing, a 3D model, 3D clipart, or the
     /// toolpaths of another program.
-    pub fn import_file(&mut self, path: &Path) -> Result<(), String> {
+    fn import_file(&mut self, path: &Path) -> Result<(), String> {
         let end = ending(path);
         let end = end.as_str();
         let name = || path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());

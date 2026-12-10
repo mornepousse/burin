@@ -7,13 +7,13 @@ use crate::ui::*;
 
 impl App {
     /// Something in this project that a reopened file wouldn't have.
-    pub fn has_unsaved_work(&self) -> bool {
+    pub(crate) fn has_unsaved_work(&self) -> bool {
         let d = &self.doc;
         self.dirty && !(d.vectors.is_empty() && d.toolpaths.is_empty() && d.components.is_empty() && d.bitmaps.is_empty())
     }
 
     /// Goes on with this, asking first if unsaved work would be lost.
-    pub fn leave_for(&mut self, leave: Leave) {
+    pub(crate) fn leave_for(&mut self, leave: Leave) {
         if self.has_unsaved_work() {
             self.leave = Some(leave);
         } else {
@@ -104,7 +104,7 @@ impl App {
         }
     }
 
-    pub fn dialog_open(&mut self) {
+    fn dialog_open(&mut self) {
         if let Some(path) = crate::platform::FileDialog::new()
             .add_filter(crate::i18n::tr("Projects"), &["burin", "crv3d", "crv"])
             .add_filter(crate::i18n::tr("Burin project"), &["burin"])
@@ -117,7 +117,7 @@ impl App {
         }
     }
 
-    pub fn dialog_save(&mut self, save_as: bool) {
+    pub(crate) fn dialog_save(&mut self, save_as: bool) {
         let target = match (&self.path, save_as) {
             (Some(p), false) => Some(p.clone()),
             _ => crate::platform::FileDialog::new()
@@ -134,7 +134,7 @@ impl App {
 
     /// Adds the shapes of a drawing (DXF, SVG, PDF, AI, EPS) or a circuit board's drill or Gerber
     /// file to the job, selected.
-    pub fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
+    pub(crate) fn import_drawing(&mut self, path: &std::path::Path) -> Result<(), String> {
         // Older drawing files are often in other character sets; only the numbers matter here.
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not read {}: {e}", path.display()))?;
         let text = String::from_utf8_lossy(&bytes);
@@ -250,7 +250,7 @@ impl App {
         Ok(())
     }
 
-    pub fn dialog_export(&mut self) {
+    pub(crate) fn dialog_export(&mut self) {
         let paths = if self.selected.is_empty() {
             self.doc.vectors.iter().filter(|v| !v.construction).flat_map(|v| v.paths.iter().cloned()).collect::<Vec<Path>>()
         } else {

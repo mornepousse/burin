@@ -72,7 +72,7 @@ impl Seen {
 
 impl App {
     /// The view's buttons and its cube, at the top right of the 3D view.
-    pub(crate) fn view_controls(&mut self, ui: &mut Ui, rect: Rect) {
+    pub(super) fn view_controls(&mut self, ui: &mut Ui, rect: Rect) {
         let kept = self.view_prefs();
         let choices = [
             (Icon::Pencil, tr("Show the drawing in the 3D view, and draw there"), self.shown.drawing3d),
@@ -205,7 +205,7 @@ impl App {
     }
 
     /// Turns the 3D view as the pointer is dragged across it.
-    pub(crate) fn turn_view(&mut self, by: egui::Vec2) {
+    pub(super) fn turn_view(&mut self, by: egui::Vec2) {
         let most = if self.shown.flat { 90f32 } else { 88f32 };
         self.cam.yaw -= by.x * 0.008;
         self.cam.tilt = (self.cam.tilt - by.y * 0.008).clamp(0.0, most.to_radians());

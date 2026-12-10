@@ -19,10 +19,10 @@ const FIRST_EDGE_SAMPLES: usize = 3;
 /// How long a slice of a picture made between frames may take, so a page with no threads keeps
 /// answering while it sharpens: 12 ms leaves room in a 60-frame second for drawing the rest.
 /// Burin's choice.
-pub const PICTURE_SLICE_MS: f32 = 12.0;
+const PICTURE_SLICE_MS: f32 = 12.0;
 
 /// The most pixels of the quick picture; fewer on a computer that can't keep up.
-pub const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
+const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
 const FEWEST_QUICK_PIXELS: f32 = 60_000.0;
 /// How long a quick picture may take, so that moving the view stays smooth.
 const QUICK_PICTURE_MS: f32 = 22.0;
@@ -37,8 +37,8 @@ const GRAIN_PER_DEPTH: f32 = 1.2;
 const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
 
 /// The Light Follows Viewer and Use Shadow Shading commands.
-pub const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;
-pub const SHADOW_SHADING_COMMAND: u32 = 33698;
+pub(crate) const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;
+pub(crate) const SHADOW_SHADING_COMMAND: u32 = 33698;
 /// How close to the modeling plane, in cells, a point of the surface counts as lying on it. The
 /// rays find a flat surface only to about this much, so a whole job at 0 (a zero plane) would
 /// otherwise come out striped.
@@ -46,11 +46,11 @@ const PLANE_REACH: f32 = 0.05;
 
 /// Multi-Sided View: flips a flag of the job's sides, offered
 /// only when there are two sides, and turned on by Preview All Sides at its end.
-pub const MULTI_SIDED_COMMAND: u32 = 33839;
+pub(crate) const MULTI_SIDED_COMMAND: u32 = 33839;
 
 /// The Draw Modeling Plane command, and how see-through the plane is.
-pub const MODELING_PLANE_COMMAND: u32 = 33188;
-pub const MODELING_PLANE_OPACITY: f32 = 0.4;
+pub(crate) const MODELING_PLANE_COMMAND: u32 = 33188;
+const MODELING_PLANE_OPACITY: f32 = 0.4;
 
 /// How wide, in cells, the two rings are that tell how hollow a spot is.
 const NEAR_RING: usize = 6;
@@ -236,7 +236,7 @@ struct ImageKey {
 type BakedFor = (u64, [f64; 3], bool, u32, bool, bool, Option<[u32; 3]>);
 type WoodFor = (Option<usize>, [f64; 3], crate::ui::model::boardpicture::BoardKey);
 
-pub struct SurfaceCache {
+pub(crate) struct SurfaceCache {
     key: ImageKey,
     baked_for: BakedFor,
     baked: Arc<Baked>,
@@ -246,7 +246,7 @@ pub struct SurfaceCache {
 }
 
 /// A picture being made away from the window, which keeps showing the last one until it is ready.
-pub struct SurfaceJob {
+pub(crate) struct SurfaceJob {
     started: crate::platform::Instant,
     key: ImageKey,
     stop: Arc<AtomicBool>,
@@ -463,7 +463,7 @@ enum Stage {
 
 /// A picture made a few rows at a time, for a browser: there, nothing runs beside the page, so a
 /// whole sharp picture at once would freeze it for seconds after every move.
-pub struct Steps {
+struct Steps {
     order: Order,
     baked: Arc<Baked>,
     wood: Option<Arc<WoodTable>>,
@@ -576,7 +576,7 @@ impl Raster {
 }
 
 /// The surface ready for drawing: its heights, and what its lighting is worked out from.
-pub struct Baked {
+struct Baked {
     nx: usize,
     ny: usize,
     cell: f32,
@@ -600,12 +600,12 @@ impl Baked {
     /// `top` is the height of the material's top in the grid; heights end up 0 there. `walls` marks
     /// the cells whose slope only stands for an upright wall.
     #[cfg(test)]
-    pub fn new(g: &Grid, carved: Option<&crate::model3d::relief::Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    fn new(g: &Grid, carved: Option<&crate::model3d::relief::Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::lit_by(g, carved, top, thick, w, h, Some(KEY_LIGHT))
     }
 
     /// `shadow_light` is the light that casts shadows; none when shadows are off.
-    pub fn lit_by(
+    fn lit_by(
         g: &Grid,
         carved: Option<&crate::model3d::relief::Sim>,
         top: f32,
@@ -683,11 +683,11 @@ impl Baked {
 
     /// A much smaller copy, quick enough to make afresh at every frame while the tool is moving.
     #[cfg(test)]
-    pub fn quick(g: &Grid, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    fn quick(g: &Grid, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::quick_lit(g, top, thick, w, h, Some(KEY_LIGHT))
     }
 
-    pub fn quick_lit(g: &Grid, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
+    fn quick_lit(g: &Grid, top: f32, thick: f32, w: f32, h: f32, shadow_light: Option<[f32; 3]>) -> Baked {
         let shrink = (((g.nx * g.ny) as f32 / SHADE_CELLS as f32).sqrt().ceil() as usize).max(1);
         if shrink == 1 {
             return Baked::lit_by(g, None, top, thick, w, h, shadow_light);
@@ -800,7 +800,7 @@ impl Baked {
 }
 
 /// Wood colours worked out ahead, since the grain is slow to compute at every pixel.
-pub struct WoodTable {
+struct WoodTable {
     nx: usize,
     ny: usize,
     /// Job units per table step.
@@ -1072,7 +1072,7 @@ impl Scene<'_> {
 }
 
 /// The 3D view's pictures: the last one, the one being made, and how long they take.
-pub struct SurfaceState {
+pub(crate) struct SurfaceState {
     pub mesh: Option<crate::ui::model::view3d::SurfaceCache>,
     /// The 3D picture being made away from the window.
     pub job: Option<crate::ui::model::view3d::SurfaceJob>,
@@ -1087,9 +1087,9 @@ pub struct SurfaceState {
     pub preview_seconds: Option<f32>,
     pub preview_started: Option<crate::platform::Instant>,
     /// While the tool cuts: not before this, so copying the carve can't take up the window's time.
-    pub next_cut: Option<crate::platform::Instant>,
+    next_cut: Option<crate::platform::Instant>,
     /// How big the quick picture is, to suit how fast this computer is.
-    pub quick_pixels: f32,
+    quick_pixels: f32,
     pub rev: u64,
     pub ornament: Option<egui::TextureHandle>,
 }
@@ -1122,7 +1122,7 @@ impl Default for SurfaceState {
 
 /// Where the main light comes from. Fixed on the job at the start; when it follows
 /// the viewer, it turns with the view so it stays where it is at the starting view.
-pub fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
+fn key_light(cam: &Camera, follows_viewer: bool) -> [f32; 3] {
     if !follows_viewer {
         return KEY_LIGHT;
     }
@@ -1143,7 +1143,7 @@ impl App {
 
     /// Whether the picture on the screen is the sharp one.
     #[cfg(test)]
-    pub fn mesh_is_sharp(&self) -> bool {
+    pub(crate) fn mesh_is_sharp(&self) -> bool {
         self.surface.mesh.as_ref().is_some_and(|m| m.key.fine)
     }
 
@@ -1370,7 +1370,7 @@ impl App {
         }
     }
 
-    pub fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
+    pub(crate) fn view_3d(&mut self, ui: &mut egui::Ui, rect: Rect) {
         self.refresh_model();
         self.cam.flat = self.shown.flat;
         let response = ui.allocate_rect(rect, Sense::click_and_drag());

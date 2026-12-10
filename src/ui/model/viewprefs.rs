@@ -4,7 +4,7 @@
 const FILE: &str = "view3d.txt";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ViewPrefs {
+pub(crate) struct ViewPrefs {
     pub draw_origin: bool,
     pub draw_block: bool,
     pub shaded_background: bool,
@@ -23,7 +23,7 @@ impl Default for ViewPrefs {
 }
 
 /// What the views show of toolpaths, the block and the model.
-pub struct ShownState {
+pub(crate) struct ShownState {
     pub guides: bool,
     pub vectors: bool,
     pub pictures: bool,
@@ -83,7 +83,7 @@ impl Default for ShownState {
     }
 }
 
-pub fn from_text(text: &str) -> ViewPrefs {
+fn from_text(text: &str) -> ViewPrefs {
     let mut p = ViewPrefs::default();
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else { continue };
@@ -101,7 +101,7 @@ pub fn from_text(text: &str) -> ViewPrefs {
     p
 }
 
-pub fn to_text(p: ViewPrefs) -> String {
+fn to_text(p: ViewPrefs) -> String {
     let word = |b: bool| if b { "yes" } else { "no" };
     [
         ("draw_origin", p.draw_origin),
@@ -115,11 +115,11 @@ pub fn to_text(p: ViewPrefs) -> String {
     .concat()
 }
 
-pub fn load() -> ViewPrefs {
+fn load() -> ViewPrefs {
     crate::ui::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
 }
 
-pub fn save(p: ViewPrefs) {
+pub(crate) fn save(p: ViewPrefs) {
     crate::ui::settings::write(FILE, to_text(p));
 }
 

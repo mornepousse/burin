@@ -11,13 +11,13 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 /// The Print Setup command.
-pub const PRINT_SETUP_COMMAND: u32 = 57606;
+pub(crate) const PRINT_SETUP_COMMAND: u32 = 57606;
 
 /// Room left round each page, where printers often can't print: 10 mm, in points.
-pub const MARGIN_PT: f64 = 10.0 * 72.0 / 25.4;
+const MARGIN_PT: f64 = 10.0 * 72.0 / 25.4;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Paper {
+pub(crate) enum Paper {
     /// One page the size of the job: nothing to work out, the drawing as it is.
     JobSize,
     A4,
@@ -26,9 +26,9 @@ pub enum Paper {
 }
 
 impl Paper {
-    pub const ALL: [Paper; 4] = [Paper::JobSize, Paper::A4, Paper::A3, Paper::Letter];
+    const ALL: [Paper; 4] = [Paper::JobSize, Paper::A4, Paper::A3, Paper::Letter];
 
-    pub fn name(self) -> &'static str {
+    fn name(self) -> &'static str {
         match self {
             Paper::JobSize => tr("Size of the job"),
             Paper::A4 => "A4",
@@ -50,7 +50,7 @@ impl Paper {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PrintSetup {
+pub(crate) struct PrintSetup {
     pub paper: Paper,
     pub landscape: bool,
     /// Shrunk to one page rather than at its real size over several.
@@ -59,7 +59,7 @@ pub struct PrintSetup {
 
 impl PrintSetup {
     /// For a job of `size` points.
-    pub fn layout(&self, size: [f64; 2]) -> Layout {
+    fn layout(&self, size: [f64; 2]) -> Layout {
         let Some([w, h]) = self.paper.size() else {
             return Layout { page: size, scale: 1.0, across: 1, up: 1 };
         };
@@ -83,16 +83,16 @@ impl Default for PrintSetup {
 
 /// How the drawing goes on the paper: the page size, its scale, and how many pages across and up.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Layout {
-    pub page: [f64; 2],
-    pub scale: f64,
-    pub across: usize,
-    pub up: usize,
+struct Layout {
+    page: [f64; 2],
+    scale: f64,
+    across: usize,
+    up: usize,
 }
 
 /// The drawing as a PDF on the paper chosen. `size` is the job's width and height in its units, and
 /// `points_per_unit` turns those into points.
-pub fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSetup) -> Vec<u8> {
+pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &PrintSetup) -> Vec<u8> {
     let job = [size[0] * points_per_unit, size[1] * points_per_unit];
     let layout = setup.layout(job);
     let mut art = String::new();

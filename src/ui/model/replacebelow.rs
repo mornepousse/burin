@@ -15,7 +15,7 @@ use std::sync::Arc;
 
 /// What comes in the place of what's under the plane.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Under {
+enum Under {
     Nothing,
     /// Flat, at the plane's height.
     Level,
@@ -24,7 +24,7 @@ pub enum Under {
 }
 
 /// The Replace below window while it's open.
-pub struct ReplaceBelow {
+pub(crate) struct ReplaceBelow {
     comp: usize,
     /// The component as it was, put back on Cancel, and its heights.
     was: Component,
@@ -32,13 +32,13 @@ pub struct ReplaceBelow {
     /// What this last put in the component: anything else there, and the window has been overtaken.
     made: Option<Arc<Vec<u16>>>,
     pub plane: f64,
-    pub with: Under,
+    with: Under,
     /// The handle held: where it was taken, and the plane then.
-    pub held: Option<(Pos2, f64)>,
+    pub(super) held: Option<(Pos2, f64)>,
 }
 
 impl ReplaceBelow {
-    pub fn is_held(&self) -> bool {
+    pub(crate) fn is_held(&self) -> bool {
         self.held.is_some()
     }
 }
@@ -53,7 +53,7 @@ struct PlaneSpots {
 
 /// The heights with everything under `plane` replaced. With another component, that one shows
 /// wherever the first isn't higher than the plane; otherwise only where the first stood at all.
-pub fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Grid {
+fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -> Grid {
     let low = plane as f32;
     let new = |k: usize, h: f32| match other {
         _ if h >= low && h > 0.0 => h,
@@ -65,7 +65,7 @@ pub fn replaced(heights: &Grid, plane: f64, level: bool, other: Option<&Grid>) -
 }
 
 impl App {
-    pub fn open_replace_below(&mut self) {
+    pub(crate) fn open_replace_below(&mut self) {
         let comp = match (self.selected_comp, self.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
@@ -107,7 +107,7 @@ impl App {
     }
 
     /// Shows the component as the window has it now.
-    pub fn replace_below_now(&mut self) {
+    pub(crate) fn replace_below_now(&mut self) {
         let Some(mut r) = self.replace_below.take() else { return };
         let other = match r.with {
             Under::Component(i) if i < self.doc.components.len() => Some(self.component_grid(i)),
@@ -136,7 +136,7 @@ impl App {
     }
 
     /// Closes the window, keeping the change as one step of undo, or putting the component back.
-    pub fn end_replace_below(&mut self, keep: bool) {
+    fn end_replace_below(&mut self, keep: bool) {
         let holds = self.replace_below_holds();
         let Some(r) = self.replace_below.take().filter(|_| holds) else { return };
         let new = std::mem::replace(&mut self.doc.components[r.comp], r.was);
@@ -175,7 +175,7 @@ impl App {
     }
 
     /// The plane dragged by its handle or set by a double-click: whether the pointer is taken up by that.
-    pub(crate) fn drag_plane(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
+    pub(super) fn drag_plane(&mut self, ui: &Ui, response: &egui::Response, proj: &Projection) -> bool {
         let Some(spots) = self.plane_spots(proj) else { return false };
         let near = |p: Pos2| (p - spots.handle).length() < 12.0;
         if response.hover_pos().is_some_and(near) {
@@ -213,7 +213,7 @@ impl App {
         true
     }
 
-    pub(crate) fn paint_plane(&self, painter: &egui::Painter, proj: &Projection) {
+    pub(super) fn paint_plane(&self, painter: &egui::Painter, proj: &Projection) {
         let Some(s) = self.plane_spots(proj) else { return };
         let line = Stroke::new(1.5, theme::ACCENT);
         painter.add(Shape::convex_polygon(s.corners.to_vec(), theme::ACCENT.gamma_multiply(0.12), line));

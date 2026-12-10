@@ -18,15 +18,15 @@ use serde::{Deserialize, Serialize};
 use SculptMode::{Lower, Normal};
 
 /// Model > Sculpt Visible Model.
-pub const SCULPT_COMMAND: u32 = 33182;
+pub(crate) const SCULPT_COMMAND: u32 = 33182;
 
 /// Burin's own starting numbers: the brush a tenth of the job's smaller side, at half strength
 /// and half smoothness, and each dab of Deposit or Remove a fiftieth of the brush's width at full
 /// strength.
-pub const SCULPT_DIAMETER_SHARE: f64 = 0.1;
-pub const SCULPT_STRENGTH: f64 = 0.5;
-pub const SCULPT_SMOOTHNESS: f64 = 0.5;
-pub const SCULPT_DAB_SHARE: f64 = 0.02;
+const SCULPT_DIAMETER_SHARE: f64 = 0.1;
+const SCULPT_STRENGTH: f64 = 0.5;
+const SCULPT_SMOOTHNESS: f64 = 0.5;
+const SCULPT_DAB_SHARE: f64 = 0.02;
 
 /// Where the person's own brushes are kept.
 const BRUSHES: &str = "brushes.json";
@@ -59,7 +59,7 @@ impl SculptTool {
 
 /// For smoothing and smudging: either way, only up, or only down.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub enum SculptMode {
+enum SculptMode {
     Normal,
     Raise,
     Lower,
@@ -67,7 +67,7 @@ pub enum SculptMode {
 
 /// The settings of a brush kept under a name.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct BrushPreset {
+struct BrushPreset {
     pub name: String,
     pub tool: SculptTool,
     /// Its diameter, as a share of the job's smaller side, so it suits any job.
@@ -79,8 +79,8 @@ pub struct BrushPreset {
 
 /// A brush in the shape of a component: its heights, from 0 to 1, `grid.cell` apart.
 #[derive(Clone, Debug)]
-pub struct Stamp {
-    pub name: String,
+struct Stamp {
+    name: String,
     grid: Grid,
     /// Its longest side and its height, on the job.
     side: f64,
@@ -89,7 +89,7 @@ pub struct Stamp {
 
 impl Stamp {
     /// The brush a component's heights make; none when it's empty.
-    pub fn of(name: &str, g: &Grid) -> Option<Stamp> {
+    fn of(name: &str, g: &Grid) -> Option<Stamp> {
         let top = g.max();
         let on = |k: &usize| g.data[*k] > 0.0;
         let cells: Vec<usize> = (0..g.data.len()).filter(on).collect();
@@ -119,7 +119,7 @@ impl Stamp {
 }
 
 #[derive(Clone, Debug)]
-pub struct Sculpt {
+pub(crate) struct Sculpt {
     /// The component being sculpted.
     pub comp: usize,
     pub tool: SculptTool,
@@ -127,7 +127,7 @@ pub struct Sculpt {
     pub strength: f64,
     pub smoothness: f64,
     pub preserve: bool,
-    pub mode: SculptMode,
+    mode: SculptMode,
     /// The heights now, over the whole job.
     pub grid: Grid,
     /// As they were when sculpting began: for the Undo Brush and the component's own edge.
@@ -137,7 +137,7 @@ pub struct Sculpt {
     /// Where the last dab of this stroke was, for smudging.
     pub last: Option<P>,
     /// The brush in the shape of a component; none, it's round.
-    pub stamp: Option<Stamp>,
+    stamp: Option<Stamp>,
     /// How strongly the pictures show over the model, from 0 to 1.
     pub overlay: f32,
     presets: Vec<BrushPreset>,
@@ -146,7 +146,7 @@ pub struct Sculpt {
 }
 
 impl Sculpt {
-    pub fn new(comp: usize, grid: Grid, job_side: f64) -> Sculpt {
+    fn new(comp: usize, grid: Grid, job_side: f64) -> Sculpt {
         Sculpt {
             comp,
             tool: SculptTool::Smooth,
@@ -167,13 +167,13 @@ impl Sculpt {
     }
 
     /// Takes a preset's settings, on a job whose smaller side is `side`.
-    pub fn take(&mut self, b: &BrushPreset, side: f64) {
+    fn take(&mut self, b: &BrushPreset, side: f64) {
         (self.tool, self.strength, self.smoothness, self.mode) = (b.tool, b.strength, b.smoothness, b.mode);
         self.diameter = b.size * side;
     }
 
     /// The settings now, as a preset.
-    pub fn preset(&self, name: &str, side: f64) -> BrushPreset {
+    fn preset(&self, name: &str, side: f64) -> BrushPreset {
         BrushPreset {
             name: name.into(),
             tool: self.tool,
@@ -185,7 +185,7 @@ impl Sculpt {
     }
 
     /// One dab of the brush at `p`; `erase` is Shift with the Undo Brush. True if anything changed.
-    pub fn dab(&mut self, p: P, erase: bool) -> bool {
+    fn dab(&mut self, p: P, erase: bool) -> bool {
         let g = &self.grid;
         let (nx, ny, cell) = (g.nx, g.ny, g.cell);
         let r = (self.diameter / 2.0).max(cell);
@@ -275,7 +275,7 @@ impl Sculpt {
 
 /// How much of the brush's effect reaches `t` (0 in the middle, 1 at the edge): full inside, then
 /// easing off over the outer part, which grows with the smoothness.
-pub fn falloff(t: f64, smoothness: f64) -> f64 {
+fn falloff(t: f64, smoothness: f64) -> f64 {
     if t >= 1.0 {
         return 0.0;
     }
@@ -290,7 +290,7 @@ pub fn falloff(t: f64, smoothness: f64) -> f64 {
 impl App {
     /// Model > Sculpt Visible Model: the chosen component (or the only one) is sculpted in the 3D
     /// view. A component drawn from an outline becomes heights first (it is baked).
-    pub fn open_sculpt(&mut self) {
+    pub(crate) fn open_sculpt(&mut self) {
         let comp = match (self.selected_comp, self.doc.components.len()) {
             (Some(i), n) if i < n => i,
             (_, 1) => 0,
@@ -312,7 +312,7 @@ impl App {
     }
 
     /// Sculpts everything shown at once: it's made one component, over the others, which are hidden.
-    pub fn sculpt_whole_model(&mut self) {
+    pub(crate) fn sculpt_whole_model(&mut self) {
         let before = self.doc.components.len();
         self.component_from_visible_model();
         if self.doc.components.len() == before {
@@ -372,7 +372,7 @@ impl App {
     }
 
     /// Puts the sculpted heights into the component.
-    pub(crate) fn write_sculpt(&mut self) {
+    fn write_sculpt(&mut self) {
         let Some(s) = &self.sculpt else { return };
         let Some(c) = self.doc.components.get_mut(s.comp) else { return };
         match crate::ui::model::modeltools::surface_from(&s.grid) {
@@ -395,7 +395,7 @@ impl App {
     }
 
     /// One dab at a point of the job, from the 3D view. A stroke's first dab is an undo step.
-    pub fn sculpt_at(&mut self, p: P, first: bool, erase: bool) {
+    pub(crate) fn sculpt_at(&mut self, p: P, first: bool, erase: bool) {
         if first {
             self.checkpoint();
             if let Some(s) = self.sculpt.as_mut() {
@@ -409,14 +409,14 @@ impl App {
     }
 
     /// Keep: what's been done so far is what Discard goes back to from now on.
-    pub fn keep_sculpt(&mut self) {
+    fn keep_sculpt(&mut self) {
         if let Some(s) = self.sculpt.as_mut() {
             s.kept = s.grid.clone();
         }
     }
 
     /// Discard: back to the last Keep, or to the start.
-    pub fn discard_sculpt(&mut self) {
+    fn discard_sculpt(&mut self) {
         if let Some(s) = self.sculpt.as_mut() {
             s.grid = s.kept.clone();
         }

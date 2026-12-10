@@ -10,14 +10,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 /// The look of a board that's its own picture, after those of `MATERIALS`.
-pub const OWN_LOOK: usize = MATERIALS.len();
+const OWN_LOOK: usize = MATERIALS.len();
 /// The longest side kept of a picture, in pixels: enough for a board on the screen.
 const MOST_PIXELS: u32 = 1200;
 /// The folder, among the settings, of the pictures used.
 const FOLDER: &str = "boards";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BoardPicture {
+pub(crate) struct BoardPicture {
     pub name: String,
     #[serde(default, with = "own_bytes")]
     pub data: Option<Arc<Vec<u8>>>,
@@ -26,11 +26,11 @@ pub struct BoardPicture {
 }
 
 impl BoardPicture {
-    pub fn key(&self) -> (usize, u64) {
+    pub(super) fn key(&self) -> (usize, u64) {
         (self.data.as_ref().map_or(0, |d| Arc::as_ptr(d) as usize), self.wide.to_bits())
     }
 
-    pub fn image(&self) -> Option<Image> {
+    pub(super) fn image(&self) -> Option<Image> {
         Image::decode(self.data.as_ref()?).ok()
     }
 
@@ -45,10 +45,10 @@ impl BoardPicture {
 }
 
 /// What tells a board's picture from another: its bytes, and its width.
-pub type BoardKey = Option<(usize, u64)>;
+pub(super) type BoardKey = Option<(usize, u64)>;
 
 /// The colour of a board's picture at a place, its first copy's bottom left corner at 0, 0.
-pub fn board_colour(img: &Image, wide: f32, x: f32, y: f32) -> [f32; 3] {
+pub(super) fn board_colour(img: &Image, wide: f32, x: f32, y: f32) -> [f32; 3] {
     let tall = wide * img.h as f32 / img.w as f32;
     // There and back again, from 0 to 1.
     let fold = |t: f32| {
@@ -70,7 +70,7 @@ pub fn board_colour(img: &Image, wide: f32, x: f32, y: f32) -> [f32; 3] {
 
 impl Job {
     /// The name of a look, and whether it's the board's own picture.
-    pub fn look_name(&self, look: Option<usize>, plain: &'static str) -> String {
+    fn look_name(&self, look: Option<usize>, plain: &'static str) -> String {
         match (look, &self.picture) {
             (Some(k), Some(p)) if k >= OWN_LOOK => p.name.clone(),
             (Some(k), _) => tr(MATERIALS[k.min(MATERIALS.len() - 1)].0).into(),
@@ -81,7 +81,7 @@ impl Job {
 
 impl App {
     /// The picture the board is shown with, when its look is one.
-    pub(crate) fn board_picture(&self, look: Option<usize>) -> Option<&BoardPicture> {
+    pub(super) fn board_picture(&self, look: Option<usize>) -> Option<&BoardPicture> {
         self.doc.job.picture.as_ref().filter(|_| look == Some(OWN_LOOK))
     }
 
@@ -149,7 +149,7 @@ impl App {
     }
 
     /// Makes the board look like a picture, as wide as the board to start with.
-    pub fn look_like_picture(&mut self, file: &std::path::Path, carved: bool) -> Result<(), String> {
+    pub(crate) fn look_like_picture(&mut self, file: &std::path::Path, carved: bool) -> Result<(), String> {
         let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?;
         let name = file.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         let picture = BoardPicture::of(name, &bytes, self.doc.job.width)?;
