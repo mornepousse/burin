@@ -7,6 +7,8 @@ pub mod i18n;
 pub mod arcs;
 pub mod base64;
 pub mod bezier;
+#[path = "model3d/clip3d.rs"]
+pub mod clip3d;
 #[path = "model3d/crv3d.rs"]
 pub mod crv3d;
 pub mod curvetext;
@@ -20,6 +22,8 @@ pub mod fr;
 #[path = "cam/gcodein.rs"]
 pub mod gcodein;
 pub mod geom;
+#[path = "model3d/gridtools.rs"]
+pub mod gridtools;
 #[path = "model3d/layers.rs"]
 pub mod layers;
 #[path = "model3d/levels.rs"]
