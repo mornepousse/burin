@@ -3824,6 +3824,7 @@ impl App {
                     }
                     DrawKind::Text => {
                         ui.add(TextEdit::multiline(&mut f.text).desired_rows(2).desired_width(f32::INFINITY));
+                        self.check_spelling(ui, &mut f.text);
                         crate::fontpick::style_picker(ui, &mut f.text_style);
                         labelled_formula(
                             ui,

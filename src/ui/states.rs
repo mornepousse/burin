@@ -211,6 +211,13 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.pictures.chosen = Some(0);
             app.left = LeftForm::None;
         }
+        "spelling" => {
+            app.new_file();
+            app.start_draw(app::DrawKind::Text);
+            if let LeftForm::Draw(f) = &mut app.left {
+                f.text = "Attelier de mennuiserie".into();
+            }
+        }
         "turnedbox" => {
             app.new_file();
             app.left = LeftForm::None;

@@ -55,6 +55,7 @@ pub mod shaping;
 pub mod sketch;
 #[path = "model3d/solid.rs"]
 pub mod solid;
+pub mod spelling;
 #[path = "import/svg.rs"]
 pub mod svg;
 #[path = "model3d/sweep.rs"]

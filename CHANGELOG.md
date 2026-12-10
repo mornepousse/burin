@@ -27,6 +27,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - Text: Alt spaces a whole line, and the last fonts chosen head the list.
 - A turned shape keeps its own box: its handles, size, mirror and distortion follow its turn.
 - Pencil: a steadier line for a shaky hand, and fading the pictures drawn over, from its panel.
+- Text: its spelling is checked with the dictionaries of the computer, or one you choose; a click puts a word right.
 
 **Projects.** Keep a project as a template and start others from it (File menu and start screen). The
 material's form has common sheet sizes, and keeps yours.

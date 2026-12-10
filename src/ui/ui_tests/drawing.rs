@@ -3631,3 +3631,31 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
     }
     assert!(rough[1] < rough[0] * 0.4, "{rough:?}");
 }
+
+/// A wrong word of a text is listed under it, and put right with a click.
+#[test]
+fn a_wrong_word_is_put_right() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().start_draw(crate::app::DrawKind::Text);
+    let set = |h: &mut Harness<'static, App>, text: &str| {
+        if let LeftForm::Draw(f) = &mut h.state_mut().left {
+            f.text = text.into();
+        }
+        h.run();
+    };
+    set(&mut h, "Le bios sec");
+    assert!(h.query_by_label("It is right").is_none(), "no dictionary, nothing said to be wrong");
+    let book = crate::spelling::Speller::parse(b"TRY abios", "3\nbois\nle\nsec".as_bytes()).unwrap();
+    h.state_mut().spelling.book = Some(("test".into(), Ok(book)));
+    h.run();
+    click(&mut h, "bois");
+    assert!(matches!(&h.state().left, LeftForm::Draw(f) if f.text == "Le bois sec"));
+    assert!(h.query_by_label("It is right").is_none());
+    // A word that's right all the same is kept.
+    set(&mut h, "Le Xylo sec");
+    click(&mut h, "It is right");
+    h.run();
+    assert!(h.query_by_label("It is right").is_none() && h.state().spelling.kept.own == ["Xylo"]);
+}

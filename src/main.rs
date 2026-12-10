@@ -11,7 +11,7 @@
 extern crate burin;
 use burin::{
     arcs, base64, bezier, crv3d, curvetext, dxfin, export, fit, fonts, formula, gcodein, geom, i18n, layers, levels, machinelist, mesh,
-    pcbin, pdfin, photo, places, planetcnc, postlib, postp, rates, relief, shaping, sketch, solid, svg, sweep, toolpath,
+    pcbin, pdfin, photo, places, planetcnc, postlib, postp, rates, relief, shaping, sketch, solid, spelling, svg, sweep, toolpath,
 };
 
 /// The library's platform, except that in the program's tests file dialogs never open. The library's
@@ -203,6 +203,8 @@ mod sheets;
 mod snap;
 #[path = "ui/solidcraft.rs"]
 mod solidcraft;
+#[path = "ui/spellcheck.rs"]
+mod spellcheck;
 #[path = "ui/starters.rs"]
 mod starters;
 #[path = "ui/startup.rs"]

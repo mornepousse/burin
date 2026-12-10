@@ -1930,6 +1930,8 @@ pub struct App {
     pub plates: Option<crate::plates::PlatesForm>,
     /// The pencil: the line being drawn and how it is kept.
     pub pencil: crate::pencil::PencilState,
+    /// The spelling of the text being set.
+    pub spelling: crate::spellcheck::Spelling,
     /// The curve points picked with the node tool: (shape, anchor).
     pub picked_nodes: Vec<(u64, usize)>,
     /// Writing the machine file from a toolpath's cut on, after a stop.
@@ -2188,6 +2190,7 @@ impl Default for App {
             curve_fit: Default::default(),
             plates: None,
             pencil: Default::default(),
+            spelling: Default::default(),
             picked_nodes: Vec::new(),
             resume: Default::default(),
             typed: String::new(),
