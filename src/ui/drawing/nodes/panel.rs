@@ -9,17 +9,26 @@ use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 
 impl App {
     pub(crate) fn nodes_panel(&mut self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-            crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
-            crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
-        });
-        ui.label(
-            egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles."))
-                .color(crate::ui::theme::MUTED()),
-        );
+        nodes_panel_head(ui);
         ui.add_space(6.0);
         let picked = self.live_picked_nodes().len();
+        self.point_kind_tiles(ui, picked);
+        ui.add_space(6.0);
+        points_of_line_help(ui);
+        self.node_buttons(ui, picked);
+        ui.add_space(6.0);
+        self.join_ends_buttons(ui);
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
+                self.leave_nodes();
+            }
+        });
+    }
+
+    /// The three kinds of point as tiles, the picked points' kind lit; a click gives them that kind.
+    fn point_kind_tiles(&mut self, ui: &mut Ui, picked: usize) {
         ui.label(egui::RichText::new(tr("Kind of point")).strong());
         let current = self.picked_kind();
         let mut chosen = None;
@@ -52,23 +61,10 @@ impl App {
             .size(12.0)
             .color(crate::ui::theme::MUTED()),
         );
-        ui.add_space(6.0);
-        ui.label(egui::RichText::new(tr("Points of the line")).strong());
-        ui.label(
-            egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
-                .size(12.0)
-                .color(crate::ui::theme::MUTED()),
-        );
-        ui.label(
-            egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
-                .size(12.0)
-                .color(crate::ui::theme::MUTED()),
-        );
-        ui.label(
-            egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
-                .size(12.0)
-                .color(crate::ui::theme::MUTED()),
-        );
+    }
+
+    /// The buttons that delete the picked points, cut at one, close or open the line, and turn a shape into a curve.
+    fn node_buttons(&mut self, ui: &mut Ui, picked: usize) {
         ui.horizontal_wrapped(|ui| {
             if crate::ui::worded_button(ui, picked > 0, Icon::Delete, tr("Delete the picked points")).clicked() {
                 self.delete_picked_nodes();
@@ -95,7 +91,10 @@ impl App {
                 self.convert_to_curves();
             }
         });
-        ui.add_space(6.0);
+    }
+
+    /// The buttons that join two picked ends of lines, one for each way of joining.
+    fn join_ends_buttons(&mut self, ui: &mut Ui) {
         ui.label(egui::RichText::new(tr("Two ends of lines")).strong());
         let ends = self.ends_to_join().is_some();
         let mut joint = None;
@@ -113,14 +112,39 @@ impl App {
         if let Some(how) = joint {
             self.join_ends(how);
         }
-        ui.add_space(6.0);
-        ui.horizontal(|ui| {
-            ui.add_space((ui.available_width() - 80.0).max(0.0));
-            if crate::ui::wide(ui, tr("Close"), 74.0).clicked() {
-                self.leave_nodes();
-            }
-        });
     }
+}
+
+/// The head of the node tool's panel: its icon and name, and how points are picked.
+fn nodes_panel_head(ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
+        crate::ui::icons::paint(ui.painter(), r, Icon::Nodes, true);
+        crate::ui::bold_sized(ui, tr("Edit points"), 15.0, crate::ui::theme::TEXT());
+    });
+    ui.label(
+        egui::RichText::new(tr("Click a point to pick it (Shift for more), then drag it or its handles.")).color(crate::ui::theme::MUTED()),
+    );
+}
+
+/// How points are added, taken away, picked together and moved, in words.
+fn points_of_line_help(ui: &mut Ui) {
+    ui.label(egui::RichText::new(tr("Points of the line")).strong());
+    ui.label(
+        egui::RichText::new(tr("A double click on the line adds a point there. Delete takes the picked points away."))
+            .size(12.0)
+            .color(crate::ui::theme::MUTED()),
+    );
+    ui.label(
+        egui::RichText::new(tr("A box drawn from an empty place picks the points inside it; the arrow keys move the picked points."))
+            .size(12.0)
+            .color(crate::ui::theme::MUTED()),
+    );
+    ui.label(
+        egui::RichText::new(tr("Drag a stretch of the line to move it whole; hold Alt to bend it."))
+            .size(12.0)
+            .color(crate::ui::theme::MUTED()),
+    );
 }
 
 /// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.
