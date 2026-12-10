@@ -50,6 +50,44 @@ fn the_planetcnc_format_is_in_the_list_and_uses_arcs() {
     assert_eq!(h.state().post_extension(planet), "gcode");
 }
 
+/// The same no-go zones for every machine: PlanetCNC's files too go round a clamp between two cuts.
+#[test]
+fn the_planetcnc_file_goes_round_no_go_zones() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    let ids: Vec<u64> = [40.0, 160.0]
+        .map(|x| Prim::Circle { c: [x, 100.0], r: 20.0 })
+        .map(|circle| h.state_mut().doc.add_vector(circle.paths(), circle))
+        .into();
+    h.state_mut().selected = ids;
+    h.state_mut().start_op(toolpath::OpKind::Profile);
+    h.state_mut().calculate_op();
+    let app = h.state_mut();
+    app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i).starts_with("PlanetCNC")).unwrap();
+    let dia = app.doc.toolpaths[0].op.tool.dia;
+    // A clamp between the two circles, across every straight way from one to the other.
+    app.doc.no_go = vec![crate::geom::Path::closed(crate::geom::rect([100.0, 100.0], 10.0, 80.0, 0.0))];
+    let origin = app.doc.job.origin();
+    let text = app.gcode_text(None).unwrap();
+    let mut at: Option<[f64; 2]> = None;
+    let mut crossed = false;
+    for line in text.lines().filter(|l| l.starts_with("G0")) {
+        let word = |c: char| line.split_whitespace().find_map(|w| w.strip_prefix(c).and_then(|v| v.parse::<f64>().ok()));
+        let Some(from) = at.or(word('X').zip(word('Y')).map(|(x, y)| [x + origin[0], y + origin[1]])) else { continue };
+        let next = [word('X').map_or(from[0], |x| x + origin[0]), word('Y').map_or(from[1], |y| y + origin[1])];
+        crossed |= (from[0] < 100.0) != (next[0] < 100.0);
+        for k in 0..=100 {
+            let p = [0, 1].map(|a| from[a] + (next[a] - from[a]) * k as f64 / 100.0);
+            let away = ((p[0] - 100.0).abs() - 5.0).max(0.0).hypot(((p[1] - 100.0).abs() - 40.0).max(0.0));
+            assert!(away > dia / 2.0 - 0.01, "{line}: {p:?} is {away} from the clamp");
+        }
+        at = Some(next);
+    }
+    assert!(crossed, "it goes from one circle to the other: {text}");
+}
+
 #[test]
 fn the_machine_file_uses_the_projects_own_arcs_and_positions() {
     let mut a = opened_with_toolpath("tp-file");

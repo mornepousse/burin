@@ -33,6 +33,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - Burin's own G-code goes to the home position before it changes tools, and waits three seconds
   after each spindle start before it moves. Post processor files and the PlanetCNC file keep
   their own tool changes.
+- A PlanetCNC file takes its fast moves round the no-go zones, as the other machines' files do. It
+  went straight over them while the 3D view and the time showed it going round.
 - No toolpath is made while the clearance height is in the material or the home position is
   below the clearance height: Burin gives the reason instead. Merging toolpaths, copying them in
   a grid and saving every sheet's file refuse such heights too.

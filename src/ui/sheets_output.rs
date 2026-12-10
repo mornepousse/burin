@@ -221,21 +221,33 @@ impl App {
         let machine = self.doc.machine_on_job();
         let routes = self.routes_in_file(chosen, machine);
         let routes = self.routes_round_no_go(chosen, routes);
-        let routes = self.routes_slowed_at_corners(chosen, routes);
+        let mut routes = self.routes_slowed_at_corners(chosen, routes);
+        if self.is_planetcnc() {
+            // Its writer takes whole toolpaths, and leaves out the home position at either end.
+            let home = Move { p: machine.home(), rapid: true, join: false };
+            for (moves, steps, _) in &mut routes {
+                (moves.insert(0, home), moves.push(home));
+                if let Some(steps) = steps {
+                    let home = crate::arcs::Step::Straight(home);
+                    (steps.insert(0, home), steps.push(home));
+                }
+            }
+        }
         let items = post_paths(chosen, &routes);
         if let Some(def) = self.post_def(self.posts.index) {
             return Some(self.post_processor_text(def, &items, machine, file_name));
         }
         if self.is_planetcnc() {
-            return Some(self.planetcnc_text(chosen, file_name));
+            return Some(self.planetcnc_text(&items, file_name));
         }
         Some(self.own_gcode_text(&items, machine))
     }
 
     /// Each toolpath's moves as they go in the file, with the trips to and from the home position.
     fn routes_in_file(&self, chosen: &[&Toolpath], machine: toolpath::Machine) -> Vec<MovesAndArcs> {
-        // A post processor file sends the machine home itself, in its header and footer if it wants to.
-        let own_format = self.posts.index < toolpath::POSTS.len();
+        // A post processor file sends the machine home itself, in its header and footer if it wants to;
+        // the PlanetCNC file never goes there.
+        let own_format = self.posts.index < toolpath::POSTS.len() && !self.is_planetcnc();
         // Burin's own G-code changes tools at the home position: the trip there is part of the
         // route, so that it goes round the no-go zones like every other fast move.
         let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
@@ -339,34 +351,10 @@ impl App {
     }
 
     /// The file as PlanetCNC reads it.
-    fn planetcnc_text(&self, chosen: &[&Toolpath], file_name: &str) -> String {
+    fn planetcnc_text(&self, items: &[toolpath::PostPath], file_name: &str) -> String {
         let j = &self.doc.job;
         let scale = if j.units == Units::Mm { 1.0 } else { 25.4 };
         let (date, time) = crate::cam::postp::now_strings();
-        // This file never visits the home position, not even at its start and end.
-        let planet: Vec<(Vec<Move>, Option<toolpath::SlowMoves>)> = chosen
-            .iter()
-            .map(|t| match (self.output.corner_slow, &t.kept_steps) {
-                (true, None) => {
-                    let (moves, slow) = toolpath::slow_corners(&t.moves, t.op.tool.dia, self.output.corner_share, toolpath::CORNER_REACH);
-                    (moves, Some(slow))
-                }
-                _ => (t.moves.to_vec(), None),
-            })
-            .collect();
-        let items: Vec<toolpath::PostPath> = chosen
-            .iter()
-            .zip(&planet)
-            .map(|(t, (moves, slow))| toolpath::PostPath {
-                name: t.op.name.as_str(),
-                tool: &t.op.tool,
-                moves: moves.as_slice(),
-                dwell: t.op.dwell,
-                steps: t.kept_steps.as_ref().map(|s| s.as_slice()),
-                notes: t.op.notes.as_str(),
-                slow: slow.as_ref(),
-            })
-            .collect();
         let info = crate::cam::planetcnc::PlanetJob {
             name: file_name,
             created: format!("{date} {time}"),
@@ -377,7 +365,7 @@ impl App {
             job_metric: j.units == Units::Mm,
             arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
         };
-        crate::cam::planetcnc::gcode(&items, &info)
+        crate::cam::planetcnc::gcode(items, &info)
     }
 
     /// The file in one of Burin's own G-code formats.
