@@ -1,0 +1,107 @@
+//! The screens of files, preferences, help and the other dialogs.
+
+use crate::formula;
+use crate::ui::*;
+
+pub(super) fn unsaved(app: &mut App) {
+    app.load_sample();
+    app.dirty = true;
+    app.leave_for(form_types::Leave::New);
+}
+
+/// The sample's shapes in a group, selected.
+pub(super) fn preferences(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.prefs.open = true;
+}
+
+pub(super) fn backups(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    let dir = std::env::temp_dir().join("burin-sample-backups");
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::create_dir_all(&dir);
+    let file = dir.join("exemple.burin");
+    let now = crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    for (i, ago) in [180u64, 2400, 9000, 90000, 400000].iter().enumerate() {
+        let text = serde_json::to_string(&app.doc).unwrap_or_default() + &" ".repeat(i);
+        let _ = crate::platform::write(&file, text);
+        let _ = files::backups::keep_before_saving(&file, b"", now - ago, files::backups::Settings::default());
+    }
+    app.path = Some(file);
+    app.dirty = false;
+    app.backups_open = true;
+}
+
+pub(super) fn feedback(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.report.issues_page = Some("https://example.org/issues/new".into());
+    let ctx = egui::Context::default();
+    app.open_feedback(&ctx, None);
+    app.report.want_picture = None;
+    if let Some(form) = &mut app.report.form {
+        form.title = "Le perçage saute un trou".into();
+        form.text = "Sur un cercle de 6 mm, le troisième trou est oublié.".into();
+    }
+}
+
+pub(super) fn crashes(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    let dir = std::env::temp_dir().join("burin-sample-crashes");
+    let _ = std::fs::remove_dir_all(&dir);
+    let sample = crash::Report {
+        format: "burin-crash/1".into(),
+        kind: "panic".into(),
+        message: "index out of bounds: the len is 3 but the index is 7".into(),
+        location: "src/toolpath.rs:812:14".into(),
+        thread: "main".into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+        system: "linux, 8 threads".into(),
+        job: "3 shapes, 2 toolpaths, 1200 moves".into(),
+        recent_actions: vec!["Recalculate All".into(), "Save Toolpaths...".into()],
+        backtrace: vec!["burin::toolpath::generate (src/toolpath.rs:812:14)".into(), "burin::app::App::frame (src/app.rs:40:9)".into()],
+        signature: "0".into(),
+        ..Default::default()
+    };
+    crash::save_in(&dir.join("crashes"), sample, 1794041400);
+    app.data_dir = Some(dir);
+    app.crashes.checked = true;
+    app.crashes.open = true;
+}
+
+pub(super) fn lasttime(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.dirty = false;
+}
+
+pub(super) fn support(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.support_open = true;
+}
+
+pub(super) fn variables(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.doc.variables =
+        vec![formula::Variable { name: "thick".into(), value: 0.75 }, formula::Variable { name: "tab_len".into(), value: 0.5 }];
+    app.open_variables();
+}
+
+pub(super) fn printsetup(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.print_setup.paper = files::printing::Paper::A4;
+    app.print_setup_open = true;
+}
+
+pub(super) fn help(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.help_open = true;
+    app.help_page = 4;
+}

@@ -1,0 +1,433 @@
+//! The screens of toolpath settings and their lists.
+
+use super::samples;
+use crate::ui::*;
+use crate::{cam, geom, model3d};
+use app::{LeftForm, Prim, RightMode};
+
+/// How one screen of the profile form's advanced settings differs from the others.
+#[derive(Default)]
+struct ProfileScreen {
+    /// The tab of the form that shows.
+    tab: usize,
+    /// Cut deeper than the material.
+    through: bool,
+    ramp: bool,
+    lead: bool,
+}
+
+pub(super) fn adaptive(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    // An L-shaped pocket cleared adaptively with a quarter inch cutter.
+    let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
+    app.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    let tool = cam::toolpath::default_tools()
+        .into_iter()
+        .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
+        .expect("an end mill in inches");
+    let mut op = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Adaptive Pocket".into(), tool, 0.25, vec![shape]);
+    op.adaptive = true;
+    op.ramp = true;
+    op.ramp_kind = cam::toolpath::RampKind::Spiral;
+    let moves = cam::toolpath::generate(&op, machine, &size, None).expect("the demo's toolpath");
+    app.keep_calculated(vec![(op, std::sync::Arc::new(moves))], None);
+    app.message = None;
+    app.selected.clear();
+}
+
+pub(super) fn restpocket(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    // A room with a narrow slot: a 1 inch tool clears the room, a 1/8 inch one the rest.
+    let shape = geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
+    app.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    let mut small = cam::toolpath::default_tools()
+        .into_iter()
+        .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
+        .expect("an end mill in inches");
+    small.dia = 0.125;
+    small.name = "End Mill (1/8 inch)".into();
+    let mut big = small.clone();
+    big.dia = 1.0;
+    big.name = "End Mill (1 inch)".into();
+    let mut clear = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket [Clear]".into(), big.clone(), 0.25, vec![shape.clone()]);
+    clear.clearance_tool = None;
+    let mut rest = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+    rest.clearance_tool = Some(big);
+    rest.rest_only = true;
+    let a = cam::toolpath::generate(&clear, machine, &size, None).expect("the demo's toolpath");
+    let b = cam::toolpath::generate(&rest, machine, &size, None).expect("the demo's toolpath");
+    app.keep_calculated(vec![(clear, std::sync::Arc::new(a)), (rest, std::sync::Arc::new(b))], None);
+    app.message = None;
+    app.view3d = true;
+    app.preview(vec![0, 1]);
+    app.finish_preview();
+    app.cam = model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
+}
+
+/// Three clearing steps in a room with two slots: a 1 inch tool clears the room, a 3/8 inch
+/// one the wide slot, the 1/8 inch toolpath tool the narrow one; the form lists them.
+pub(super) fn pocketchain(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    let shape = geom::Path::closed(vec![
+        [2.0, 2.0],
+        [7.0, 2.0],
+        [7.0, 6.0],
+        [6.0, 6.0],
+        [6.0, 8.5],
+        [5.5, 8.5],
+        [5.5, 6.0],
+        [3.6, 6.0],
+        [3.6, 8.5],
+        [3.4, 8.5],
+        [3.4, 6.0],
+        [2.0, 6.0],
+    ]);
+    app.doc.add_vector(vec![shape.clone()], Prim::Free);
+    let machine = app.doc.machine_on_job();
+    let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
+    let mut small = cam::toolpath::default_tools()
+        .into_iter()
+        .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
+        .expect("an end mill in inches");
+    small.dia = 0.125;
+    small.name = "End Mill (1/8 inch)".into();
+    let (mut big, mut mid) = (small.clone(), small.clone());
+    (big.dia, big.name, mid.dia, mid.name) = (1.0, "End Mill (1 inch)".into(), 0.375, "End Mill (3/8 inch)".into());
+    let mut own = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Pocket".into(), small, 0.25, vec![shape]);
+    own.clearance_tool = Some(big.clone());
+    own.more_clearance = vec![mid.clone()];
+    let chain = own.clearing_chain();
+    let mut ops: Vec<cam::toolpath::Op> = chain
+        .iter()
+        .enumerate()
+        .map(|(k, t)| {
+            let mut o = own.clone();
+            (o.clearance_tool, o.more_clearance, o.tool, o.name) =
+                (None, Vec::new(), t.clone(), format!("Pocket [Clear {}: {}]", k + 1, t.name));
+            if k > 0 {
+                (o.rest_only, o.clearance_tool) = (true, Some(chain[k - 1].clone()));
+            }
+            o
+        })
+        .collect();
+    own.rest_only = true;
+    ops.push(own.clone());
+    let made: Vec<(cam::toolpath::Op, std::sync::Arc<Vec<cam::toolpath::Move>>)> = ops
+        .into_iter()
+        .map(|o| {
+            let m = cam::toolpath::generate(&o, machine, &size, None).expect("the demo's toolpath");
+            (o, std::sync::Arc::new(m))
+        })
+        .collect();
+    app.keep_calculated(made, None);
+    app.message = None;
+    app.view3d = true;
+    app.preview(vec![0, 1, 2]);
+    app.finish_preview();
+    app.cam = model::view3d::Camera { yaw: 0f32.to_radians(), tilt: 70f32.to_radians(), zoom: 1.6, pan: egui::Vec2::ZERO, flat: false };
+    app.show_advanced = true;
+    app.right = RightMode::Op { op: Box::new(own), editing: Some(2), tab: 0, error: None };
+}
+
+pub(super) fn profile(app: &mut App) {
+    circle_alone(app);
+    app.start_op(cam::toolpath::OpKind::Profile);
+}
+
+/// Holes of two sizes and a plate, the groups list open in the toolpath's form.
+pub(super) fn op_shapes(app: &mut App) {
+    circle_alone(app);
+    for (i, c) in [[100.0, 100.0], [200.0, 100.0], [300.0, 100.0], [100.0, 300.0], [200.0, 300.0]].into_iter().enumerate() {
+        let r = if i < 3 { 4.0 } else { 6.0 };
+        app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
+    }
+    let first = app.doc.vectors[app.doc.vectors.len() - 5].id;
+    app.selected = vec![first];
+    app.select_similar(0.01);
+    app.start_op(cam::toolpath::OpKind::Profile);
+}
+
+/// A selected circle on a new job, no form on the left.
+fn circle_alone(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    samples::circle(app);
+}
+
+pub(super) fn screen_3d(app: &mut App) {
+    circle_profiled(app);
+}
+
+pub(super) fn cut(app: &mut App) {
+    circle_profiled(app);
+    app.preview(vec![0]);
+    app.finish_preview();
+    app.doc.toolpaths[0].visible = false;
+}
+
+/// A circle on a new job with its profile toolpath calculated.
+fn circle_profiled(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    samples::circle(app);
+    app.start_op(cam::toolpath::OpKind::Profile);
+    app.calculate_op();
+}
+
+pub(super) fn allowance(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    app.right_open = true;
+    samples::circle(app);
+    app.start_op(cam::toolpath::OpKind::Profile);
+    // BURIN_ALLOWANCE and BURIN_SIDE (inside, on) show the other cases.
+    let wanted = std::env::var("BURIN_ALLOWANCE").ok().and_then(|v| v.parse::<f64>().ok());
+    let side = std::env::var("BURIN_SIDE").unwrap_or_default();
+    if let RightMode::Op { op, .. } = &mut app.right {
+        op.allowance = wanted.unwrap_or(if app.doc.job.units == app::Units::Mm { 0.3 } else { 0.01 });
+        op.side = match side.as_str() {
+            "inside" => cam::toolpath::Side::Inside,
+            "on" => cam::toolpath::Side::On,
+            _ => op.side,
+        };
+    }
+}
+
+pub(super) fn progress(app: &mut App) {
+    app.new_file();
+    app.confirm_job();
+    samples::circle(app);
+    let (send, messages) = std::sync::mpsc::channel::<toolpaths::recalc::Message>();
+    let names = ["Outline 1", "Pocket 2", "Drilling 3"];
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(120));
+        drop(send);
+    });
+    app.recalc = Some(toolpaths::recalc::Running {
+        total: names.len(),
+        results: Vec::new(),
+        current: names[1].into(),
+        messages,
+        stop: Default::default(),
+        started: crate::platform::Instant::now() - std::time::Duration::from_secs(3),
+        finish: None,
+        step: None,
+        shown: 0,
+    });
+}
+
+pub(super) fn toolrates(app: &mut App) {
+    app.new_file();
+    app.confirm_job();
+    samples::circle(app);
+    app.right_open = true;
+    app.start_op(cam::toolpath::OpKind::Profile);
+    app.tp_list.edit_passes = true;
+    if let RightMode::Op { op, .. } = &mut app.right {
+        op.tool.per_second = true;
+    }
+}
+
+pub(super) fn ramp(app: &mut App) {
+    advanced_profile(app, ProfileScreen { ramp: true, ..Default::default() });
+}
+
+pub(super) fn leads(app: &mut App) {
+    advanced_profile(app, ProfileScreen { tab: 1, lead: true, ..Default::default() });
+}
+
+pub(super) fn order(app: &mut App) {
+    advanced_profile(app, ProfileScreen { tab: 2, ..Default::default() });
+}
+
+pub(super) fn startat(app: &mut App) {
+    advanced_profile(app, ProfileScreen { tab: 3, ..Default::default() });
+}
+
+pub(super) fn corners(app: &mut App) {
+    advanced_profile(app, ProfileScreen { tab: 4, ..Default::default() });
+}
+
+pub(super) fn passes(app: &mut App) {
+    advanced_profile(app, ProfileScreen::default());
+    if let RightMode::Op { op, .. } = app.right.clone() {
+        let mut o = (*op).clone();
+        o.cut_depth = 1.0;
+        o.tool.pass_depth = 0.25;
+        app.right = RightMode::Op { op: Box::new(o.clone()), editing: None, tab: 0, error: None };
+        app.open_passes(&o);
+    }
+}
+
+pub(super) fn selector(app: &mut App) {
+    advanced_profile(app, ProfileScreen::default());
+    if let RightMode::Op { op, .. } = app.right.clone() {
+        app.open_selector(&op);
+    }
+}
+
+pub(super) fn through(app: &mut App) {
+    advanced_profile(app, ProfileScreen { through: true, ..Default::default() });
+    if matches!(app.right, RightMode::Op { .. }) {
+        app.confirm_depth_then_calculate();
+    }
+}
+
+/// The profile form with its advanced settings, open on a circle.
+fn advanced_profile(app: &mut App, screen: ProfileScreen) {
+    app.new_file();
+    app.confirm_job();
+    samples::circle(app);
+    app.right_open = true;
+    app.show_advanced = true;
+    app.start_op(cam::toolpath::OpKind::Profile);
+    if let RightMode::Op { tab, op, .. } = &mut app.right {
+        *tab = screen.tab;
+        if screen.through {
+            op.cut_depth = 10.0;
+        }
+        op.ramp = screen.ramp;
+        op.lead = screen.lead;
+        op.ramp_kind = cam::toolpath::RampKind::Smooth;
+    }
+}
+
+/// The list of pieces beside a piece that's cut.
+pub(super) fn pieces(app: &mut App) {
+    drilled_piece(app, false);
+}
+
+/// The form to save a piece alone.
+pub(super) fn savepiece(app: &mut App) {
+    drilled_piece(app, true);
+}
+
+/// A piece whose holes are drilled, the list of pieces open; `saving` opens the form that saves it alone.
+fn drilled_piece(app: &mut App, saving: bool) {
+    super::sheets::piece(app);
+    app.selected = app.doc.pieces()[0].shapes.iter().copied().skip(1).collect();
+    app.start_op(cam::toolpath::OpKind::Drill);
+    app.calculate_op();
+    app.view3d = false;
+    app.left_tab = app::LeftTab::Layers;
+    app.right = if saving { app::RightMode::Save } else { app::RightMode::List };
+    app.right_open = true;
+    app.save_piece = saving.then(|| app.doc.pieces()[0].id);
+    app.selected.clear();
+}
+
+pub(super) fn checks(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.doc.toolpaths[2].op.tool.flute_length = 0.05;
+    app.doc.toolpaths[2].op.tool.feed = 0.0;
+    app.checks.open = true;
+    app.checks.for_save = Some(None);
+}
+
+pub(super) fn joins(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    let r = app.doc.add_vector(vec![geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 8.0], [2.0, 8.0]])], Prim::Free);
+    app.selected = vec![r];
+    app.right_open = true;
+    app.start_op(cam::toolpath::OpKind::Pocket);
+    if let RightMode::Op { op, .. } = &mut app.right {
+        op.raster = true;
+        op.cut_depth = 0.1;
+        op.profile_pass = cam::toolpath::ProfilePass::None;
+    }
+    app.calculate_op();
+    app.selected.clear();
+    app.view3d = true;
+    app.cam =
+        model::view3d::Camera { yaw: 20f32.to_radians(), tilt: 50f32.to_radians(), zoom: 6.0, pan: egui::vec2(-900.0, 300.0), flat: false };
+}
+
+pub(super) fn missinglayers(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    let mut op = app.doc.toolpaths[0].op.clone();
+    op.name = "Rough cut".into();
+    op.selector = None;
+    op.paths.clear();
+    op.source.clear();
+    app.tp_tools.template_waiting = Some(toolpaths::templates::Waiting {
+        items: vec![toolpaths::templates::Item { op, layer: Some("Outlines".into()), selector_layers: Vec::new() }],
+        missing: vec!["Outlines".into()],
+    });
+}
+
+pub(super) fn tpgroups(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.persona = app::Persona::Machining;
+    app.right_open = true;
+    app.right = RightMode::List;
+    // Two copies of the first toolpath, the others hidden: a group holds one tool's toolpaths.
+    let first = app.doc.toolpaths[0].clone();
+    for (k, t) in app.doc.toolpaths.iter_mut().enumerate() {
+        t.visible = k == 0;
+    }
+    let mut copy = first;
+    copy.op.name = format!("{} (2)", copy.op.name);
+    app.doc.toolpaths.insert(1, copy);
+    app.group_visible_toolpaths();
+    if let Some(g) = app.doc.toolpaths.iter().find_map(|t| t.group.clone()) {
+        app.set_group_optimized(&g, true);
+    }
+    app.time_open = std::env::var_os("BURIN_TIME").is_some();
+}
+
+pub(super) fn toolpatharray(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.open_array_form();
+}
+
+/// 3D finishing with a larger ball nose first: its form lists the tools.
+pub(super) fn finishchain(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.set_persona(app::Persona::Machining);
+    app.start_op(cam::toolpath::OpKind::Finish3D);
+    let big = app.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
+    if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
+        big.dia = op.tool.dia * 4.0;
+        big.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(big.dia));
+        let mut mid = big.clone();
+        mid.dia = op.tool.dia * 2.0;
+        mid.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(mid.dia));
+        op.clearance_tool = Some(big);
+        op.more_clearance = vec![mid];
+    }
+}
+
+/// The V-carve inlay's window, the sample's circle selected.
+pub(super) fn inlay(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.selected = app.doc.vectors.iter().filter(|v| matches!(v.prim, Prim::Circle { .. })).map(|v| v.id).take(1).collect();
+    app.open_inlay();
+}
+
+pub(super) fn merge(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.open_merge_form();
+}
+
+pub(super) fn grouped(app: &mut App) {
+    app.load_sample();
+    app.selected = app.doc.vectors.iter().take(2).map(|v| v.id).collect();
+    app.group_selected();
+    app.view3d = false;
+    app.right = RightMode::List;
+}

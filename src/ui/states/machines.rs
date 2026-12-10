@@ -1,0 +1,191 @@
+//! The screens of tools, machines, post processors, templates and the command palette.
+
+use super::samples;
+use crate::cam;
+use crate::ui::*;
+use app::{LeftForm, RightMode};
+
+/// The text of a small post processor, as its file holds it, for the screen that lists them.
+const SAMPLE_POST_PROCESSOR: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
+
+pub(super) fn tools(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    app.right_open = true;
+    app.start_op(cam::toolpath::OpKind::Profile);
+    app.open_tool_list(Some(0));
+    // A link in the first tool's notes, shown under them.
+    if let Some(tools) = app.tool_list.edit.as_mut() {
+        if let Some(t) = tools.get_mut(app.tool_list.index) {
+            t.notes = "Bought at https://example.com/end-mills".into();
+        }
+    }
+}
+
+/// The models to start from.
+pub(super) fn plaque(app: &mut App) {
+    app.load_starter(starters::Starter::Plaque);
+}
+
+pub(super) fn coaster(app: &mut App) {
+    app.load_starter(starters::Starter::Coaster);
+}
+
+pub(super) fn box_screen(app: &mut App) {
+    app.load_starter(starters::Starter::BoxPanels);
+}
+
+/// The command search open, a word typed.
+pub(super) fn palette(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    samples::circle(app);
+    app.palette.open = true;
+    app.palette.query = "po".into();
+}
+
+pub(super) fn toolgroups(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    app.right_open = true;
+    app.start_op(cam::toolpath::OpKind::Profile);
+    app.open_tool_list(Some(0));
+    app.tool_list.groups_edit = vec!["Roughing/Big".into(), "Finishing".into()];
+    if let Some(tools) = app.tool_list.edit.as_mut() {
+        tools[2].group = "Roughing/Big".into();
+        tools[1].group = "Roughing".into();
+    }
+    app.tool_list.group_picked = Some("Roughing/Big".into());
+}
+
+pub(super) fn modeling(app: &mut App) {
+    circle_beside_panel(app);
+    app.left_tab = app::LeftTab::Modeling;
+}
+
+pub(super) fn clipart(app: &mut App) {
+    circle_beside_panel(app);
+    app.left_tab = app::LeftTab::Clipart;
+}
+
+pub(super) fn layers(app: &mut App) {
+    circle_beside_panel(app);
+    app.left_tab = app::LeftTab::Layers;
+}
+
+pub(super) fn material(app: &mut App) {
+    circle_beside_panel(app);
+    app.right = RightMode::Material(Box::new(app.doc.clone()));
+}
+
+pub(super) fn pocket(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::Pocket);
+}
+
+pub(super) fn vcarve(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::VCarve);
+}
+
+pub(super) fn rough(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::Rough3D);
+}
+
+pub(super) fn finish(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::Finish3D);
+}
+
+pub(super) fn drill(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::Drill);
+}
+
+pub(super) fn engrave(app: &mut App) {
+    circle_beside_panel(app);
+    app.start_op(cam::toolpath::OpKind::Engrave);
+}
+
+pub(super) fn save(app: &mut App) {
+    circle_beside_panel(app);
+    app.right = RightMode::Save;
+}
+
+/// The Machining workspace with its list of operations.
+pub(super) fn machining(app: &mut App) {
+    circle_beside_panel(app);
+    app.set_persona(app::Persona::Machining);
+}
+
+/// A selected circle on a new job, the right panel open.
+fn circle_beside_panel(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    samples::circle(app);
+    app.right_open = true;
+}
+
+pub(super) fn posts(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    samples::circle(app);
+    app.start_op(cam::toolpath::OpKind::Profile);
+    app.calculate_op();
+    app.view3d = false;
+    app.right_open = true;
+    app.right = RightMode::Save;
+    app.posts.loaded.push(cam::postp::PostDef::parse(SAMPLE_POST_PROCESSOR, &|_| None).unwrap());
+    app.posts.index = cam::toolpath::POSTS.len();
+}
+
+/// The CNC machines tab: two machines, the first in use, its form open.
+pub(super) fn machines(app: &mut App) {
+    two_machines(app);
+}
+
+pub(super) fn savemachine(app: &mut App) {
+    two_machines(app);
+    app.right = RightMode::Save;
+}
+
+pub(super) fn machinesetup(app: &mut App) {
+    two_machines(app);
+    app.open_machine_setup();
+}
+
+pub(super) fn machinesetup2(app: &mut App) {
+    two_machines(app);
+    app.open_machine_setup();
+    let model = cam::machinelist::MODELS.iter().find(|m| m.model == "Desktop router 6040");
+    let machine = model.map(toolpaths::machinesetup::profile_of);
+    app.machines.setup = Some(toolpaths::machinesetup::MachineSetup { machine, ..Default::default() });
+}
+
+/// The sample project in the Machining workspace, the CNC machines tab open on two machines.
+fn two_machines(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.set_persona(app::Persona::Machining);
+    app.right_open = true;
+    app.right = RightMode::Machines;
+    let mut m = toolpaths::machines::MachineProfile::new("Atelier 600", &app.post_name(1));
+    m.travel = [600.0, 400.0, 90.0];
+    m.notes = "Broche 2,2 kW".into();
+    let mut small = toolpaths::machines::MachineProfile::new("3018", &app.post_name(0));
+    (small.travel, small.rapid, small.max_feed, small.accel, small.spindle) = ([300.0, 180.0, 45.0], 1500.0, 1000.0, 200.0, [0.0, 10000.0]);
+    app.machines.list = vec![m, small];
+    // Set here rather than with use_machine, which would keep them on this computer.
+    (app.machines.chosen, app.machines.edit, app.posts.index) = (Some(0), Some(0), 1);
+}
+
+/// The machine file form with a post processor that comes with Burin.
+pub(super) fn postlib(app: &mut App) {
+    app.load_sample();
+    app.view3d = false;
+    app.set_persona(app::Persona::Machining);
+    app.right_open = true;
+    app.right = RightMode::Save;
+    app.posts.index = (0..app.post_count()).find(|i| app.post_name(*i) == "LinuxCNC (*.ngc)").unwrap_or(0);
+}
