@@ -1,6 +1,6 @@
 //! The bar codes.
 
-use super::cells::Cells;
+use super::drawing::Drawing;
 use super::{CodeError, CodeKind, CodeOptions};
 
 mod check_digit;
@@ -16,7 +16,7 @@ pub(super) use code128::PATTERNS as CODE_128_PATTERNS;
 const MOST_CHARACTERS: usize = 80;
 
 /// The bars, and what is written under them for people.
-pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Result<(Cells, String), CodeError> {
+pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Result<(Drawing, String), CodeError> {
     if text.chars().count() > MOST_CHARACTERS {
         return Err(CodeError::TooLong);
     }
@@ -28,7 +28,7 @@ pub(super) fn encoded(kind: CodeKind, text: &str, options: &CodeOptions) -> Resu
         CodeKind::UpcA => ean::upc_a(text)?,
         _ => (code128::widths(text)?, text.to_string()),
     };
-    Ok((Cells::from_widths(&widths), readable))
+    Ok((Drawing::from_widths(&widths), readable))
 }
 
 /// The digits of a text, spaces and hyphens between them left out.

@@ -19,6 +19,14 @@ pub enum CodeError {
         right: char,
         found: char,
     },
+    /// The text isn't of the form this kind of code takes.
+    Form(CodeKind),
+    /// A number this kind can't hold.
+    Range {
+        kind: CodeKind,
+        least: u32,
+        most: u32,
+    },
     /// Digits two by two, with one left over.
     OddDigits,
     /// A size that is no size.
@@ -42,6 +50,8 @@ impl CodeError {
                 tf!("{} takes {} digits, or {} with the check digit: here there are {}.", kind.name(), with_check - 1, with_check, found)
             }
             CodeError::CheckDigit { right, found } => tf!("The last digit, which checks the others, should be {}, not {}.", right, found),
+            CodeError::Form(kind) => tf!("{}: {}", kind.name(), kind.accepts()),
+            CodeError::Range { kind, least, most } => tf!("{} takes a number from {} to {}.", kind.name(), least, most),
             CodeError::OddDigits => tr("ITF takes an even number of digits: put a 0 in front.").into(),
             CodeError::Size => tr("The code's size must be more than 0.").into(),
         }

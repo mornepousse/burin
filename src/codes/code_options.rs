@@ -3,7 +3,7 @@
 use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 
-/// How much of a QR code can be spoiled and still be read.
+/// How much of a square code can be spoiled and still be read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Correction {
     Low,
@@ -27,7 +27,7 @@ impl Correction {
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CodeOptions {
-    /// QR codes: at least this much; more when it makes the code no bigger.
+    /// QR codes and those like them: at least this much; more when it makes the code no bigger.
     pub correction: Correction,
     /// QR codes: the largest version allowed, 1 (21 squares across) to 40 (177).
     pub largest_version: u8,

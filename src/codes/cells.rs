@@ -30,6 +30,11 @@ impl Cells {
         self.dark[row * self.columns + column]
     }
 
+    /// One row out of so many, for codes drawn with the same row several times over.
+    pub(super) fn every_row(&self, step: usize) -> Cells {
+        Cells::new(self.columns, self.rows().div_ceil(step), |c, r| self.is_dark(c, r * step))
+    }
+
     /// With light squares added on the left, right, below and above.
     pub(super) fn padded(&self, [left, right, below, above]: [usize; 4]) -> Cells {
         let inside = |c: usize, r: usize| (left..left + self.columns).contains(&c) && (above..above + self.rows()).contains(&r);

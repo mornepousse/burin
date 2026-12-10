@@ -79,3 +79,18 @@ fn a_tool_wider_than_the_squares_leaves_some_out() {
     let picture = Picture::of_cuts(&shapes, &moves, |_| 1.5);
     assert_ne!(picture.squares(2.0), Picture::of_outlines(&shapes).squares(2.0));
 }
+
+/// With the widest tool that is said to go through, or nearly.
+#[test]
+fn dots_hexagons_and_rows_pocket() {
+    for kind in [CodeKind::DotCode, CodeKind::MaxiCode, CodeKind::Pdf417] {
+        for look in [QUIET, INVERTED] {
+            let shapes = code(kind, "A-0007", look);
+            let diameter = shapes.narrowest * 0.9;
+            assert!(shapes.lets_through(diameter));
+            let moves = generate(&cut(OpKind::Pocket, ToolKind::EndMill, diameter, &shapes), MACHINE, &JOB, None).unwrap();
+            let wrong = Picture::of_cuts(&shapes, &moves, |_| diameter / 2.0).differs(&Picture::of_outlines(&shapes));
+            assert!(wrong < 0.04, "{kind:?}: {wrong}");
+        }
+    }
+}

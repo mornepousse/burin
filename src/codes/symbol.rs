@@ -1,14 +1,16 @@
-//! A text made into a code: its dark and light squares, or its bars.
+//! A text made into a code: its dark and light squares, its bars or its dots.
 
-use super::cells::Cells;
-use super::outline::outlines;
-use super::{bars, squares, CodeError, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize};
+use super::drawing::Drawing;
+use super::{bars, dots, hexagons, rows, squares, CodeError, CodeKind, CodeLook, CodeOptions, CodeShape, CodeShapes, CodeSize};
 use crate::geom::FARTHEST;
+
+/// Far longer than the largest code holds: not worth reading.
+const MOST_BYTES: usize = 10_000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Symbol {
     kind: CodeKind,
-    cells: Cells,
+    pub(super) drawing: Drawing,
     readable: String,
 }
 
@@ -18,12 +20,14 @@ impl Symbol {
         if text.trim().is_empty() {
             return Err(CodeError::Empty);
         }
-        let (cells, readable) = match kind {
-            CodeKind::Qr => (squares::qr(text, options)?, text.to_string()),
-            CodeKind::DataMatrix => (squares::data_matrix(text)?, text.to_string()),
-            _ => bars::encoded(kind, text, options)?,
+        if text.len() > MOST_BYTES {
+            return Err(CodeError::TooLong);
+        }
+        let (drawing, readable) = match kind.shape() {
+            CodeShape::Bars => bars::encoded(kind, text, options)?,
+            _ => squares::encoded(kind, text, options)?,
         };
-        Ok(Symbol { kind, cells, readable })
+        Ok(Symbol { kind, drawing, readable })
     }
 
     /// What is written under a bar code for people: the text with its check digit.
@@ -33,7 +37,7 @@ impl Symbol {
 
     /// How many squares, or thinnest bars, the code is across, without its quiet zone.
     pub fn columns(&self) -> usize {
-        self.cells.columns()
+        self.drawing.cells().columns()
     }
 
     /// The side of one square, or the width of the thinnest bar, when the code is drawn so.
@@ -44,38 +48,50 @@ impl Symbol {
         }
     }
 
-    /// How wide the whole code is when its squares, or its thinnest bars, are `module` wide: what
-    /// to ask for so that a tool goes through.
+    /// How wide the whole code is when its squares, or its thinnest bars, are `module` wide.
     pub fn width_for_module(&self, module: f64, look: &CodeLook) -> f64 {
         self.columns_around(look) as f64 * module
+    }
+
+    /// How wide the squares, or the thinnest bars, must be for a flat tool to go through: a
+    /// little more than this. Dots and hexagons must be wider than the tool.
+    pub fn module_for_tool(&self, diameter: f64, look: &CodeLook) -> f64 {
+        diameter / self.narrowest(look)
     }
 
     /// The outlines to cut.
     pub fn shapes(&self, look: &CodeLook) -> Result<CodeShapes, CodeError> {
         let module = self.module(look);
         let fits = |size: f64| size > 0.0 && size <= FARTHEST;
-        let around = self.margins(look);
-        let padded = self.cells.padded(around);
-        let cells = if look.inverted { padded.inverted() } else { padded };
-        let tall = |row: usize| if self.kind.is_bars() && row == around[2] { look.bar_height } else { module };
-        let xs: Vec<f64> = (0..=cells.columns()).map(|k| k as f64 * module).collect();
-        let mut ys = vec![0.0];
-        ys.extend((0..cells.rows()).scan(0.0, |y, row| {
-            *y += tall(row);
-            Some(*y)
-        }));
-        let (width, height) = (xs[cells.columns()], ys[cells.rows()]);
-        let bars_fit = !self.kind.is_bars() || fits(look.bar_height);
-        if !fits(module) || !fits(width) || !fits(height) || !bars_fit {
+        if !fits(module) || self.kind.is_bars() && !fits(look.bar_height) {
             return Err(CodeError::Size);
         }
-        Ok(CodeShapes { paths: outlines(&cells, &xs, &ys, module), width, height, module })
+        let margins = self.margins(look);
+        let mut shapes = match &self.drawing {
+            Drawing::Rows(cells, heights) => rows::shapes(cells, heights, module, margins, look),
+            Drawing::Dots(cells) => dots::shapes(cells, module, margins, look.inverted),
+            Drawing::Hexagons(cells) => hexagons::shapes(cells, module, margins, look.inverted),
+        };
+        if !fits(shapes.width) || !fits(shapes.height) {
+            return Err(CodeError::Size);
+        }
+        shapes.narrowest = shapes.narrowest.min(self.narrowest(look) * module);
+        Ok(shapes)
+    }
+
+    /// The narrowest place across the code, in modules.
+    fn narrowest(&self, look: &CodeLook) -> f64 {
+        match &self.drawing {
+            Drawing::Rows(..) => 1.0,
+            Drawing::Dots(_) => dots::narrowest(look.inverted),
+            Drawing::Hexagons(_) => hexagons::NARROWEST,
+        }
     }
 
     /// The squares across, with the quiet zone and border.
     fn columns_around(&self, look: &CodeLook) -> usize {
         let [left, right, ..] = self.margins(look);
-        self.cells.columns() + left + right
+        self.columns() + left + right
     }
 
     /// The squares added on the left, right, below and above. Cut light parts need at least a

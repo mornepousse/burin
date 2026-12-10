@@ -1,0 +1,63 @@
+# kind | correction or check digit | text | from | dark squares, row by row, in hexadecimal
+DataMatrix|-|Hello|zint|aaa/b6b/c68/ed9/f1/f7f/982/cf7/f06/ae5/d6a/fff
+DataMatrix|-|A-0007|zint|aaa/88b/d88/e03/a3/835/a98/aab/d0c/d2d/882/fff
+DataMatrix|-|A1|zint|aa8/864/e68/aac/b4/aac/fa8/d4c/c1/ffc
+DataMatrix|-|0123456789|zint|aaa/dc5/be8/96b/b7e/ccd/882/b11/d7c/d6d/dd2/fff
+DataMatrixRect|-|Hello|zint|aaaa8/b6ff4/c6838/ecf6c/f106/f2e64/9d6c/ffffc
+DataMatrixRect|-|A-0007|zint|aaaa8/88b4c/d899/e0aac/a30c/8528c/a884/ffffc
+DataMatrixRect|-|0123456789|zint|aaaa8/dc4cc/be83/97114/b77c/cd6ac/cdd7/ffffc
+DataMatrixRect|-|A serial number A-0007 longer|zint|aaaaaaaaa/fd30e8fc1/ddea3e1a6/f15b7dbc3/8b15b5de/be0d653d3/bb9c3057a/f8907b15d/88bcb0d12/91b1fcf6b/ad30bb0ba/fffffffff
+DataMatrixRect|-|01234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789|zint|aaaaaaaaaaa/dc55ef757c9/bed9ba366c6/9771bedc0dd/a6e63bb9e78/c45d4716e4b/988dea22d82/fbb77eeca19/afee6bfa85/ec446f10afb/8e898ba1ac4/d7b7578f8bd/e6e363dd0dc/c6edc672d87/98fbcb6aade/f5114fd10ed/b7a28aa6f6c/ddec465fcc3/dd8e0ae3274/fffffffffff
+Aztec|-|Hello|zint|2576/74e4/304c/fff8/d012/17d8/3456/d55a/1454/d7d/5016/5ffe/8ee2/885e/841e
+Aztec|-|A-0007|zint|0772/00c8/704c/3ffe/301a/17d2/b45/555/545a/f7d2/901c/1ffa/8de6/0742/595
+Aztec|-|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|zint|db6b5b6b5b68/a9ad69ad69a8/7eb5aeb5aeb/84d6b4d6b4c8/76b5aeb5aef8/ecd6b4d6b48/aaaaaaaaaaa8/11897080b978/ff067eba22d/88f1acbe59a8/778c321e8678/ec264d4f658/13c8c37bbb78/fd20fcd7c0d/8afedb714ba8/75859816f878/ee1ffffdaf8/1195800d7178/ff51bfef8ad/8890a02c2da8/77feafacf278/ec64a8a9cd8/aaaaaaaaaaa8/11e7a8af3d78/ff26afa8e2d/88aaa0297da8/77bdbfea6a78/ec0e800c058/13f4ffff8f78/fd521dd070d/8abebe3bbfa8/75db951c7878/ee250712778/11c124431d78/ff3a7396f2d/88b3b1d8cda8/775ad75ada78/ed6b596b558/aaaaaaaaaaa8/14d6b4d6b578/f75ad75ad6d/955ad55ad528/5b6b5b6b5b78/acb5acb5aca/b6d6b6d6b6d8
+Aztec|-|ABC 123 def, ghi.|zxing|0a14c/5d31e/3fc6a/254e8/cd43/1fff8/b4074/15f4c/3517c/5557a/dd178/d5f7/0c06c/67fec/80b08/8f0fa/08ed/1e122/da6b
+Aztec|-|https://example.org/a?b=c|zxing|cc34a/8108c/21234/8842/4d728/9ffe2/bc05c/d5f4a/4d152/4d544/b5164/05f7/cc064/57ffe/2280c/07b6a/0b1/8002a/73198
+Aztec|-|été à Noël|zxing|cbde6/d3b32/8390e/00e8/1d52/cffec/dc052/55f4e/3d166/e5566/fd15/0df66/8c054/97ffe/d3c96/c72cc/dfae/38e64/3273
+AztecRune|-|0|zint|eaa/ffe/404/df6/514/d56/514/df6/404/7fe/2a8
+AztecRune|-|25|zint|eca/ffe/406/5f6/514/d56/d16/df4/c06/7fe/24
+AztecRune|-|255|zint|d52/ffe/406/df6/d16/556/514/df6/c04/7fe/338
+MicroQr|L|A-0007|zint|fea8/82/baf8/ba8/baa8/8268/fee8/001/d5e/7098/bdd8/66c8/b31
+MicroQr|L|ABC 123 def|zint|feaa/82/ba7e/ba3/baaa/82ba/feb4/00c2/f632/662a/d1b/5098/8bb6/0fa2/f5a2
+MicroQr|L|12345678|zint|fea8/824/bae8/bae8/bac/8208/fee8/0018/d5e/7e6/d458/27e/ed28
+MicroQr|M|A-0007|zint|feaa/82ee/ba7/ba3/bada/8276/feb2/0094/838a/7808/f3f6/45a8/a004/0856/fdf4
+MicroQr|Q|ABC123|zint|feaa8/82d8/bae48/ba178/ba3c8/8222/fee7/00b88/b4ff/2aa1/aec7/67a98/cb278/6cb68/a4bc8/7e568/94bf8
+RectQr|M|A-0007|zint|feaaaae/82e67ea/ba78406/ba2006/ba07b5a/82612ec/fe84c7e/006eca2/f19436a/ab47ca2/eaaaabe
+RectQr|M|123456789012|zint|feaaaae/82e430a/ba75e02/ba2dd8c/ba073e6/82780ec/fe2a07e/00d4ea2/e08636a/a5b10a2/eaaaabe
+RectQr|M|https://example.org/A-0007|zint|feaaaeaaaae/82fd3a67432/bae11e65392/bac000d193c/bab5f5f035e/8264b930004/fe008738092/00358bb0adc/e6b4fd9417e/38740227362/82d5df6442a/a5a6caf1ca2/eaaaaeaaabe
+RectQr|H|Hello|zint|feaaaae/8299a02/baa58b2/bab2f48/baa11c6/82bd414/fe0f9ae/00d141/dbe17fe/4fb03a2/a3b5c2a/9ff2d22/eaaaabe
+RectQr|H|A-0007|zint|feaaaae/826c3ea/ba19406/baf206/ba4f75a/82eb7e4/fedf4be/00b5d22/fb373ea/a4e6da2/eaaaabe
+Pdf417|-|Hello|zxing|ff547a9e3ea7dd5c0fe8a4/ff547d462fd61fa9cfe8a4/ff546af8244f1a8f8fe8a4/ff547d7eb4119af7cfe8a4/ff546b842c9f9d718fe8a4/ff547d70b709debc2fe8a4/ff5469cf29e3d4ee0fe8a4/ff547a5034fb95f9cfe8a4/ff54537c27e754c7cfe8a4/ff5451dc39d054630fe8a4/ff5469c43d30dd398fe8a4/ff54689f20f4546f8fe8a4/ff54505034639430cfe8a4
+Pdf417|-|A-0007|zxing|ff547d5f351810c64f5787f452/ff547d463d7718b82f5207f452/ff54757e357c16678d47c7f452/ff546bcfb3241bdc8af3c7f452/ff546b843ac11e986f5ce7f452/ff547af423c451f76f5e17f452/ff5474efa90210908d3bc7f452
+Pdf417|-|Text 12345678901234 and more|zxing|ff547a9e2b1810c64f5787f452/ff547d46377c5d1ccfd4e7f452/ff54757e3385d7ee2d47c7f452/ff547d7ea9ce1a0b0af3c7f452/ff546b84287cd2f20eb8c7f452/ff547af43abf14cf8f5e17f452/ff5469cf329810504d3bc7f452/ff547a503f62d7978afce7f452/ff5469bf220bdf2e8a63e7f452/ff5451dc320999106d18e7f452/ff5469c42f89dea04e9cc7f452/ff54511e372391e36a37c7f452/ff54505039c458a30a1837f452
+Pdf417|-|12345678901234567890|zxing|ff547d4faa081d5c0fe8a4/ff547ea3afd31ea20fe8a4/ff546af83ede5d47efe8a4/ff5474b83c579af7cfe8a4/ff5475c33eccdeb8efe8a4/ff547d70b16fdd7d0fe8a4/ff54538e367394ee0fe8a4/ff547d2c33be95f8efe8a4/ff54537c2d8f14c3efe8a4/ff5468ef23b914630fe8a4/ff5474e33e325e9cefe8a4/ff54689f298f9a37efe8a4/ff54682c209dd430cfe8a4/ff547d11bcb19f44cfe8a4/ff547a1ea65c140bcfe8a4/ff5465b824771ca38fe8a4/ff5451f63e3494784fe8a4
+Pdf417|-|été à Noël|zxing|ff5475703acf18e32eb9f4108b61110520c59c42c1ba8e1fd148/ff547a843ca216f88c67a7d8dac7edc276f43353c43eac1fd148/ff54751fbf4654c7cefac675c23a19be44c72771afaa1e1fd148
+Pdf417|-|木|zxing|ff5475703a8e18e32eb9f4108a4f3dea78fe8a4/ff547a8428f05d0d08cfa53f3bddc5f560fe8a4/ff54753f32fd1b88ede465b9f2f77150f0fe8a4
+MicroPdf417|-|Hello|zint|c8a18c9cd4/e8b2e41ed4/ecb95f9e54/cca41b1c54/dcb85d9854/deae3718d4/ceaef31894/eeb2799c94/e6b8f5de94/f6b8971eb4/f2b84c5ea4
+MicroPdf417|-|PLAIN CAPITALS|zint|c8a18c91140c8a/e8bd421b1e4e8a/eca9be10af0eca/ccae3a1d82ccca/dcbd221b8fadca/deaf7bdbf62dea/ceba23941b0cea/eebe195c234eea
+MicroPdf417|-|some more words here|zint|f5218c9ea4/e5304e9ca4/ed2e371da4/e932981d24/e9bb3cdd34/eba333dd74/eb270e9d64/ea39065d44/ca347e9944/cb2f3d1964/cbba309974/c9be5d1934/cda09b19b4/eda10f5db4/e5b5fa1cb4/c5a40918b4/c5399c58a4/cd3e2759a4/dd31941ba4/d93d089b24
+MicroPdf417|-|A-0007|zint|eeafd61dd4/e6beb89cd4/f6a2205ed4/f2beac1e54/e2accf1c54/c2a18c9854/c6afd618d4/c4adbc1894/e4a3399c94/f4af279e94/f5a3c49eb4/f526f71ea4/e530875ca4/ed266f1da4
+MicroPdf417|-|12345678901234567890|zint|c8a7bd12660c8a/e8b91a1f666e8a/ecb16fd213ceca/cca10cd92c0cca/dcaecfd2f10dca/deb9af9df46dea/ceabef9dc48cea/eebf3a9be5eeea
+MicroPdf417|-|été à Noël|zint|e6a1f65e94/f6bae7deb4/f2b7eb9ea4/e2a6839ca4/c2a0a41da4/c6b91cdd24/c4af085d34/e4bb73dd74/f4adf11d64/f5a7845d44/f5336c1944/e52c7ed964/ed27999974/e925c39934/e9a9e219b4/ebb1f25db4/eb3de49cb4/ea305c58b4/ca2dbc18a4/cb3090d9a4/cbb0b85ba4/c9bbe59b24/cdb7b85b34/edaefc5b74
+MaxiCode|-|Hello|zint|5555555c//aaaaaaa8/55555558/00000004/aaaaaaa/55555558/00000008/aaaaaaa4/557c015/00ff8c/aa202ea8/57600d58/03001c/a98016a/57000958/00800808/a8000ea/5740115c/02801408/abe006ac/5560295/00e0600c/aaf47ea8/55555f5c/00000f58/aaaaa008/ff0f05/5af0f55/aa055fa8/f5a0f5a8/5af5aaf/5005aa5
+MaxiCode|-|A-0007|zint|5555555c//aaaaaaa8/55555558/00000004/aaaaaaa/55555558/00000008/aaaaaaa4/55f7055/00be8c/aa202aa8/56401558/030008/ab8006a/57800958/00800808/a8800ea/5480015c/03400408/a9a02aac/5540295/0060dc0c/aa6352a8/55555f5c/00000f58/aaaaa008/ff0f05/5af0f55/aa055fa8/f5a0f5a8/5af5aaf/5005aa5
+MaxiCode|-|12345|zint|5555555c//aaaaaaa8/55555558/00000004/aaaaaaa/55555558/00000008/aaaaaaa4/55bd055/00d08/aae026a8/56601958/020024/aa801aa/57800958/00800808/a8800ea/5400095c/02c01008/a9802aac/5580295/00aed00c/aaf37ea8/55555f5c/00000f58/aaaaa008/ff0f05/5af0f55/aa055fa8/f5a0f5a8/5af5aaf/5005aa5
+MaxiCode|-|THIS IS A 93 CHARACTER CODE SET A MESSAGE THAT FILLS A MODE 4, UNAPPENDED, MAXICODE SYMBOL...|zint|7d02089c/10100a/2cc9b248/81189/2c0a0acc/e882c8f/80609/0a2489f/ee0206/01b0146/bc158c0c/38a03a38/1e00216/8800072/8080182/0b800208/e0800834/6000089/02c00944/a880273/21801c28/0000308/aca84544/8f2a6a28/68015a7c/073ffc5/3a71587/ddc86958/05ba973/e3788f78/bd7e16e4/26fb6a7/2c0f642
+HanXin|L|12345|zint|fe20fe/80c602/be2afa/a0ee0a/ae4aea/aed4ea/ae2cea/0062/15298/4ab544/aaaaaa/555554/aaaaaa/b7549e/03295/00dc/fe3cea/0256ea/faacea/0aa20a/eae8fa/ead602/ea28fe
+HanXin|M|12345|zint|fe22fe/804602/be28fa/a0ee0a/ae48ea/aed6ea/ae2cea/00e/152a/4ab544/ae4aac/65531c/aaaeaa/d3551e/00a95/005a/fe6cea/0296ea/fa2cea/0aee0a/ea68fa/ead402/eaa8fe
+HanXin|Q|12345|zint|fea0fe/80c002/beb6fa/a0ec0a/ae48ea/aed8ea/ae6cea/006/15bb/8ab984/a58aa8/3d57b4/a88aa8/07544a/01ab5/005c/fe34ea/0256ea/fa2cea/0a720a/ea8afa/ea5602/ea2afe
+HanXin|H|12345|zint|fea2fe/804c02/bec4fa/a0ac0a/ae4eea/aed6ea/ae2cea/00e2/15e48/4ab4a4/ad6aa8/5551c4/a96eaa/37a85/02175/00ee/fe44ea/02ceea/faccea/0a5a0a/ea16fa/ea3002/eaaafe
+HanXin|L|Hello|zint|fe38fe/809602/be2afa/a0ce0a/ae6aea/aed4ea/ae3cea/002e/15298/4ad542/5aaaaa/555554/aaaaa8/7f55e6/03295/00dc/fe54ea/0256ea/faa8ea/0ab20a/eac8fa/ead602/ea28fe
+HanXin|M|Hello|zint|fea6fe/80dc02/be02fa/a0fa0a/aea0ea/ae9cea/aef2ea/00e6/151d/05e398/6b1c72/2dbf9/470f8c/cfb46/01495/00c6/fe92ea/0276ea/fa32ea/0a8e0a/eae8fa/ea6a02/eaeafe
+HanXin|Q|Hello|zint|feb6fe/80d202/be84fa/a07e0a/ae50ea/ae52ea/aeb2ea/006a/158f8/16af04/d9624a/b7ffd6/485892/3893b4/03ff5/00a/fe96ea/02fcea/fa20ea/0ae80a/ea1efa/eaa602/ea92fe
+HanXin|H|Hello|zint|febafe/801402/befcfa/a08c0a/ae6eea/aecaea/ae5cea/00ae/15cc8/aac122/5b0aa/d55754/aa0aaa/9b04e/02235/00c6/fe5cea/02eeea/fad4ea/0a1a0a/ea52fa/ea5c02/eaaafe
+HanXin|L|A-0007|zint|fe38fe/80f602/be2afa/a0fa0a/ae5aea/aed4ea/ae3cea/004a/15298/495554/aaaaaa/56ad52/aaaaaa/4555b8/03295/00dc/fe60ea/0256ea/faa8ea/0aca0a/eae8fa/ead602/ea28fe
+HanXin|M|A-0007|zint|fea6fe/80bc02/be02fa/a0ce0a/ae90ea/ae9cea/aef2ea/0082/151d/06638e/98ec74/4e44c6/45b38e/abb472/01495/00c6/fef6ea/0276ea/fa32ea/0ab20a/ea88fa/ea6a02/eaeafe
+HanXin|Q|A-0007|zint|feb8fe/80f002/bec6fa/a0b80a/ae58ea/ae9cea/ae1cea/0048/15ab/8959b4/ac1aae/86a99a/a98aa8/5f553c/01ab5/0058/fe40ea/0256ea/fa2cea/0a160a/eacafa/ea5602/ea2afe
+HanXin|H|A-0007|zint|febafe/807402/bec4fa/a0b80a/ae5aea/aed6ea/ae5cea/00ca/15ec8/694914/aefaac/46a902/a8fea8/632e8a/027f5/00f6/fe3cea/0286ea/faacea/0a020a/ea16fa/ea7802/eaaafe
+HanXin|L|https://example.org/A-0007|zint|fe23bf8/8013808/bedf3e8/a02c028/aedd3a8/aeb03a8/aee53a8/00438/166a4/1a7d548/9ac2dd/c4d9a5/035076/18452a8/da74da8/27665a8/016f34/00b6/fe36ba8/023dba8/fa55ba8/0a69028/ea14be8/ea97008/eaf63f8
+HanXin|M|https://example.org/A-0007|zint|fe31afe/802c802/be064fa/a09360a/ae2f0ea/ae4feea/aeac6ea/00a58/1709f8/4850e92/7496c2c/aa7fdca/828c916/53cd892/d301d4e/48618d/8b89a76/02e0c58/03a49d/001d6/feeaaea/02d70ea/fa120ea/0abc20a/ea508fa/ea0e002/ea8fcfe
+DotCode|-|A-0007|zint|a0888/4454/a2aa8/4/aa2a8/144/08a08/1155/a8028/0445/a2028/5555
+DotCode|-|12345678|zint|8a8a8/5104/82a28/5001/88088/5441/88a28/4144/282a8/1455/88a08/4551
+DotCode|-|Hello, World!|zint|aa808a8/5504404/8202a8/5014514/aa0a82/511105/0228a08/451415/2282a08/4451104/082a888/1511444/a280888/405145/80a2a2/5114054/aa0aa
+DotCode|-|a|zint|8a28/1114/8228/5514/82/0444/2a28/0154/a0a8

@@ -5,8 +5,11 @@ use picture::Picture;
 
 mod bars;
 mod cutting;
+mod dots_and_hexagons;
+mod kinds;
 mod outlines;
 mod picture;
+mod published;
 mod squares;
 
 /// A look with squares, or thinnest bars, one unit wide.
