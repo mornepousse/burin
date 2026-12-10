@@ -254,7 +254,6 @@ impl App {
     }
 }
 
-/// A small slab of wood, used as the picture in several panels.
 /// A point on the top of the wood block: 0,0 is the job's bottom left corner, 1,1 its top right.
 pub(super) fn wood_top_point(r: Rect, u: f32, v: f32) -> egui::Pos2 {
     let c = r.center();

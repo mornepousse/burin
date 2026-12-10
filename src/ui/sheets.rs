@@ -391,8 +391,6 @@ impl App {
         }
     }
 
-    /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
-    /// lists the sheets to show one, and what can be done with them. Its width.
     /// What the sheet chip says: the sheet's name and its number among them, or only the number.
     pub(super) fn sheet_chip_label(&self, compact: bool) -> String {
         let (k, count) = (self.doc.active_sheet as usize + 1, self.doc.sheet_count());
@@ -403,6 +401,8 @@ impl App {
         }
     }
 
+    /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
+    /// lists the sheets to show one, and what can be done with them.
     pub(super) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
         let count = self.doc.sheet_count();
         let text = self.sheet_chip_label(compact);
