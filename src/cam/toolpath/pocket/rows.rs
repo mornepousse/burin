@@ -1,0 +1,164 @@
+//! Raster rows: where they lie, their stretches inside the pocket, and cutting them back and forth.
+
+use super::edge::Edge;
+use super::*;
+
+/// How far past the corners of what's being cleared a pocket's rows reach.
+const POCKET_ROW_REACH: f64 = 1.05;
+
+/// One straight line of a raster: start, direction and length.
+pub(in crate::cam::toolpath) fn scan_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let reach = (hi[0] - lo[0]).hypot(hi[1] - lo[1]) / 2.0;
+    let (s, k) = angle.to_radians().sin_cos();
+    let (dir, normal) = ([k, s], [-s, k]);
+    let mut rows = Vec::new();
+    let mut v = -reach;
+    while v <= reach + crate::geom::SAME {
+        let start = [c[0] + normal[0] * v - dir[0] * reach, c[1] + normal[1] * v - dir[1] * reach];
+        rows.push((start, dir, reach * 2.0));
+        v += step.max(1e-5);
+    }
+    rows
+}
+
+/// A pocket's rows: a grid over everything the toolpath clears, reaching a little past its corners
+/// whatever the angle, with the first row beyond them.
+pub(in crate::cam::toolpath) fn pocket_rows(lo: P, hi: P, angle: f64, step: f64) -> Vec<(P, P, f64)> {
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let reach = (hi[0] - c[0]).hypot(hi[1] - c[1]) * POCKET_ROW_REACH;
+    let (s, k) = angle.to_radians().sin_cos();
+    let (dir, normal) = ([k, s], [-s, k]);
+    let step = step.max(1e-5);
+    // Each row runs down the middle of a band one stepover wide, so the first is half a step in.
+    let first = -reach + step / 2.0;
+    let start = [c[0] + first * normal[0] - reach * dir[0], c[1] + first * normal[1] - reach * dir[1]];
+    (0..=((reach * 2.0 / step) as usize))
+        .map(|i| ([start[0] + normal[0] * step * i as f64, start[1] + normal[1] * step * i as f64], dir, reach * 2.0))
+        .collect()
+}
+
+/// The stretches of a raster row for which `inside` holds.
+pub(in crate::cam::toolpath) fn row_spans(row: (P, P, f64), sample: f64, inside: &dyn Fn(f64, f64) -> bool) -> Vec<(P, P)> {
+    let (start, dir, len) = row;
+    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
+    let mut spans = Vec::new();
+    let mut from: Option<f64> = None;
+    let mut u = 0.0;
+    while u <= len {
+        let p = at(u);
+        match (inside(p[0], p[1]), from) {
+            (true, None) => from = Some(u),
+            (false, Some(a)) => {
+                spans.push((at(a), at(u - sample)));
+                from = None;
+            }
+            _ => {}
+        }
+        u += sample;
+    }
+    if let Some(a) = from {
+        spans.push((at(a), at(len)));
+    }
+    spans
+}
+
+/// Cuts every row back and forth at height `z`.
+/// With `ramp` (the height the pass starts from, and the ramp's length), each region is entered
+/// down a slope along its first row and back, instead of straight down.
+// Hatching calls this from another file with these same arguments, each one thing about the rows: they stay apart.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::cam::toolpath) fn cut_rows(
+    e: &mut Emit,
+    rows: Vec<(P, P, f64)>,
+    sample: f64,
+    z: f64,
+    edges: &[Vec<P>],
+    inside: &dyn Fn(f64, f64) -> bool,
+    exact: bool,
+    ramp: Option<(f64, f64)>,
+) {
+    // The stretches of each row, in the row's own direction: where it crosses the edges when
+    // these are exact offsets, else sampled.
+    let rows: Vec<Vec<(P, P)>> =
+        rows.into_iter().map(|row| if exact { row_spans_exact(row, edges) } else { row_spans(row, sample, inside) }).collect();
+    let edge = Edge::new(edges, rows.iter().flatten().flat_map(|(a, b)| [*a, *b]), 2.0 * sample);
+    let mut done: Vec<Vec<bool>> = rows.iter().map(|r| vec![false; r.len()]).collect();
+    let mut forward = true;
+    let mut down = false;
+    // Region by region (the rows are sorted into regions, each cut whole): start at the first
+    // stretch not cut yet, then keep going to the stretch of
+    // the next row the edge leads to, and lift only to start the next region.
+    while let Some((mut r, mut k)) = (0..rows.len()).find_map(|r| done[r].iter().position(|d| !d).map(|k| (r, k))) {
+        let (a, b) = rows[r][k];
+        let (mut from, mut to) = if forward { (a, b) } else { (b, a) };
+        let mut walk: Option<Vec<P>> = None;
+        loop {
+            match walk.take() {
+                Some(points) if down => {
+                    for q in points {
+                        e.join(q[0], q[1], z);
+                    }
+                    e.join(from[0], from[1], z);
+                }
+                _ => match ramp {
+                    Some((top, distance)) if top > z + crate::geom::SAME => {
+                        // Down a slope toward the row's end, then back along it at depth.
+                        let length = (to[0] - from[0]).hypot(to[1] - from[1]);
+                        let share = if length > crate::geom::NIL { distance.min(length) / length } else { 0.0 };
+                        e.go_to(from[0], from[1], top);
+                        e.feed(from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share, z);
+                        e.feed(from[0], from[1], z);
+                    }
+                    _ => e.go_to(from[0], from[1], z),
+                },
+            }
+            e.feed(to[0], to[1], z);
+            done[r][k] = true;
+            down = true;
+            forward = !forward;
+            // The next row's stretch reached along the edge from here, with no other row end on the way.
+            let Some(next) = rows.get(r + 1) else { break };
+            let found = next
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| !done[r + 1][*j])
+                .find_map(|(j, (a, b))| [(*a, *b), (*b, *a)].into_iter().find_map(|(s, t)| edge.walk(to, s).map(|w| (j, s, t, w))));
+            let Some((j, s, t, w)) = found else { break };
+            r += 1;
+            k = j;
+            from = s;
+            to = t;
+            walk = Some(w);
+        }
+    }
+    e.retract();
+}
+
+/// The stretches of a row inside `loops` (even-odd), from where it crosses their sides: exact
+/// to the offsets, clipped to the offset outline, where
+/// samples a grid cell apart would end a row up to a cell short.
+fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
+    let (start, dir, len) = row;
+    let across = |q: P| (q[0] - start[0]) * -dir[1] + (q[1] - start[1]) * dir[0];
+    let along = |q: P| (q[0] - start[0]) * dir[0] + (q[1] - start[1]) * dir[1];
+    let mut hits: Vec<f64> = Vec::new();
+    for l in loops.iter().filter(|l| l.len() >= 3) {
+        for k in 0..l.len() {
+            let (a, b) = (l[k], l[(k + 1) % l.len()]);
+            let (na, nb) = (across(a), across(b));
+            if (na > 0.0) != (nb > 0.0) {
+                let t = na / (na - nb);
+                hits.push(along(a) + (along(b) - along(a)) * t);
+            }
+        }
+    }
+    hits.sort_by(f64::total_cmp);
+    let at = |u: f64| [start[0] + dir[0] * u, start[1] + dir[1] * u];
+    hits.chunks(2)
+        .filter(|c| c.len() == 2)
+        .map(|c| (c[0].max(0.0), c[1].min(len)))
+        .filter(|(u0, u1)| u1 - u0 > crate::geom::SAME)
+        .map(|(u0, u1)| (at(u0), at(u1)))
+        .collect()
+}

@@ -1,0 +1,94 @@
+//! Adaptive clearing: the cutter moves on in small steps, each taking no more than its load.
+
+use super::stock::Stock;
+use super::types::Bites;
+use super::*;
+
+/// How much of the stepover's width an adaptive step may bite, at most: the angle search stops at
+/// the first direction that would take more.
+const ADAPTIVE_STEP_SHARE: f64 = 0.5;
+
+/// Adaptive clearing: the material left is kept on a grid, and the cutter moves on in small
+/// steps, each time turning to the direction where it removes no more than `load` across its
+/// path, keeping the material on its right for climb cutting (left for conventional). When
+/// nothing is left within reach it goes on to the nearest place where material starts. Returns
+/// the paths in order, each with whether the way to it from the end of the one before stays in
+/// cleared ground. `entry` is the middle and the radius of the helix the first cut comes down in
+/// (`adaptive_helix`); with none the first cut starts where the grid is deepest. `walls` are the
+/// pocket's shapes and how much nearer them than `centre_at` the cutter's middle may come: the
+/// grid of distances says where the cutter may be, and near a wall the shapes themselves have
+/// the last word, all along each step and not only where it ends.
+pub(in crate::cam::toolpath) fn adaptive_paths(
+    field: &Field,
+    walls: (&[Path], f64),
+    tool: f64,
+    centre_at: f64,
+    load: f64,
+    climb: bool,
+    entry: Option<(P, f64)>,
+) -> Vec<(Vec<P>, bool)> {
+    let Some(mut stock) = Stock::new(field, walls, tool, centre_at) else { return Vec::new() };
+    let cell = stock.cell;
+    let step = (tool / 4.0).max(cell);
+    // Cells a step may take: the load across the step's length, plus the front of the cutter.
+    let target = ((load.min(tool * 2.0) * step) / (cell * cell)).max(1.0) * (1.0 + ADAPTIVE_STEP_SHARE);
+    let side = if climb { -1.0 } else { 1.0 };
+    let mut out: Vec<(Vec<P>, bool)> = Vec::new();
+    // Start where the pocket is deepest: the most room around the first cut.
+    let mut p = entry.map_or_else(|| stock.deepest(), |(middle, _)| middle);
+    let mut heading = 0.0f64;
+    stock.clear(p);
+    // A helix down has already cleared the ring round the start.
+    if let Some((_, helix)) = entry.filter(|(_, helix)| *helix > 0.0) {
+        stock.clear_circle(p, helix);
+    }
+    let mut path = vec![p];
+    let mut stay_down = false;
+    let floor = (stock.disc.len() as f64 * 0.01).max(1.0) as usize;
+    let bites = Bites { step, target, floor, side };
+    let mut guard = 0usize;
+    while guard < 400_000 {
+        guard += 1;
+        if let Some((a, q, _)) = stock.next_step(p, heading, &bites, path.len() < 3) {
+            // Clear along the step, not only at its end.
+            let n = ((step / cell).ceil() as usize).max(1);
+            stock.clear_between(p, q, 1, n);
+            p = q;
+            heading = a;
+            path.push(p);
+            continue;
+        }
+        // Nothing to take here: on to the nearest place where material starts.
+        if !path.is_empty() {
+            out.push((std::mem::take(&mut path), stay_down));
+        }
+        path.clear();
+        if stock.left < floor {
+            break;
+        }
+        let starts = stock.starts_from(p, &bites);
+        if starts.is_empty() {
+            break;
+        }
+        // Of the nearest few, the first the cutter can reach without lifting, else the nearest.
+        let nearest = starts[0];
+        let found =
+            starts.iter().take(40).take_while(|s| s.0 <= nearest.0 * 4.0 + tool * 2.0).find(|s| stock.way_clear(p, s.1, target)).copied();
+        let (d, q) = found.unwrap_or(nearest);
+        stay_down = found.is_some();
+        let n = ((d / cell).ceil() as usize).max(1);
+        if stay_down {
+            stock.clear_between(p, q, 0, n);
+        }
+        // Head along the edge of the material, with it on the cutting side.
+        heading = stock.towards_material(q) - side * std::f64::consts::FRAC_PI_2;
+        p = q;
+        // Coming down here takes what's in reach, so the search always moves on.
+        stock.clear(p);
+        path = vec![p];
+    }
+    if !path.is_empty() {
+        out.push((path, stay_down));
+    }
+    out
+}
