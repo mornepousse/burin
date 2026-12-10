@@ -866,6 +866,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_length_of_a_line_adds_its_pieces_from_the_first_to_the_last() {
+        assert_eq!(polyline_length(&[]), 0.0);
+        assert_eq!(polyline_length(&[[3.0, 4.0]]), 0.0);
+        assert_eq!(polyline_length(&[[3.0, 4.0], [3.0, 4.0], [3.0, 4.0]]), 0.0, "pieces of no length add nothing");
+        // An open line: the way back from the last point to the first isn't counted.
+        assert_eq!(polyline_length(&[[0.0, 0.0], [3.0, 0.0], [3.0, 4.0]]), 7.0);
+        assert_eq!(polyline_length(&[[0.0, 0.0], [3.0, 4.0]]), 5.0, "a slanted piece is measured straight");
+        // The order shows where rounding eats the small pieces: after the long one each 1 is lost,
+        // before it they add up to a 2 that stays.
+        let long_first = [[0.0, 0.0], [1e16, 0.0], [1e16, 1.0], [1e16, 2.0]];
+        let long_last: Vec<P> = long_first.iter().rev().copied().collect();
+        assert_eq!(polyline_length(&long_first), 1e16);
+        assert_eq!(polyline_length(&long_last), 1e16 + 2.0);
+    }
+
+    #[test]
     fn the_distance_field_is_what_measuring_against_every_segment_gives() {
         // A wavy outline with a hole, so blocks see many segments at about the same distance.
         let outer: Vec<P> = (0..300)

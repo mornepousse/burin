@@ -602,7 +602,7 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
 
 /// Pieces of curve for one run between corners.
 fn fit_run(d: &[P], tol: f64, out: &mut Vec<[P; 4]>) {
-    let run: f64 = d.windows(2).map(|w| len(sub(w[1], w[0]))).sum();
+    let run = crate::geom::polyline_length(d);
     let span = (tol * 8.0).min(run / 3.0);
     let t1 = end_direction(d.iter().copied(), span);
     let t2 = end_direction(d.iter().rev().copied(), span);
