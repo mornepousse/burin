@@ -77,10 +77,6 @@ impl App {
     /// What is wanted from anywhere: the file, undo, the clipboard, and the job itself.
     fn quick_actions(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
-        let divider = |ui: &mut Ui| {
-            let (r, _) = ui.allocate_exact_size(vec2(9.0, 22.0), Sense::hover());
-            ui.painter().line_segment([r.center_top(), r.center_bottom()], Stroke::new(1.0, LINE()));
-        };
         // The job's size stays on the far right, however little room is left.
         let job = self.doc.job.clone();
         let text = format!(
@@ -92,23 +88,50 @@ impl App {
         );
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), TEXT());
         let chip_width = galley.size().x + 44.0;
-        // The sheet chip beside it, as wide as the sheet's name; only its number when room is short.
-        // Too narrow even for that, it gives way: the tabs under the view still show the sheets.
+        let (sheet_chip, compact, sheet_width) = self.sheet_chip_room(ui, chip_width);
+        ui.add_space(6.0);
+        divider(ui);
+        ui.spacing_mut().item_spacing.x = 1.0;
+        self.file_and_undo_buttons(ui);
+        // Everything from here on is also in the menus, so it can give way on a narrow window.
+        let room = ui.available_width() - chip_width - sheet_width - 12.0;
+        if room >= 4.0 * ICON_ROOM + DIVIDER_ROOM {
+            divider(ui);
+            self.clipboard_buttons(ui, some);
+        }
+        if room >= 6.0 * ICON_ROOM + 2.0 * DIVIDER_ROOM {
+            divider(ui);
+            self.import_export_buttons(ui);
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.add_space(6.0);
+            self.job_chip(ui, &galley, chip_width, &job);
+            if sheet_chip {
+                self.sheet_chip(ui, compact);
+            }
+        });
+    }
+
+    /// The sheet chip beside the job's, as wide as the sheet's name; only its number when room is short.
+    /// Too narrow even for that, it gives way: the tabs under the view still show the sheets.
+    /// Returns whether it shows, whether with its number only, and its width.
+    fn sheet_chip_room(&self, ui: &Ui, chip_width: f32) -> (bool, bool, f32) {
         let width_of = |app: &App, ui: &Ui, compact: bool| {
             ui.painter().layout_no_wrap(app.sheet_chip_label(compact), FontId::proportional(12.5), TEXT()).size().x + 52.0
         };
         let spare = ui.available_width() - chip_width - (5.0 * 29.0 + 2.0 * 15.0 + 20.0);
         let (full_width, small_width) = (width_of(self, ui, false), width_of(self, ui, true));
-        let (sheet_chip, compact, sheet_width) = if spare >= full_width {
+        if spare >= full_width {
             (true, false, full_width)
         } else if spare >= small_width {
             (true, true, small_width)
         } else {
             (false, true, 0.0)
-        };
-        ui.add_space(6.0);
-        divider(ui);
-        ui.spacing_mut().item_spacing.x = 1.0;
+        }
+    }
+
+    /// New, Open and Save, then Undo and Redo.
+    fn file_and_undo_buttons(&mut self, ui: &mut Ui) {
         let actions: [(Icon, &str, bool); 3] = [
             (Icon::New, crate::i18n::tr("New"), true),
             (Icon::Open, crate::i18n::tr("Open"), true),
@@ -130,54 +153,47 @@ impl App {
         if icon_button(ui, Icon::Redo, crate::i18n::tr("Redo"), !self.redo.is_empty(), false).clicked() {
             self.do_redo();
         }
-        // Everything from here on is also in the menus, so it can give way on a narrow window.
-        let room = ui.available_width() - chip_width - sheet_width - 12.0;
-        if room >= 4.0 * ICON_ROOM + DIVIDER_ROOM {
-            divider(ui);
-            if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
-                self.copy_selected();
-                self.delete_selected();
-            }
-            if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
-                self.copy_selected();
-            }
-            if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.is_empty(), false).clicked() {
-                self.paste();
-            }
-            if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
-                self.select_all();
-            }
+    }
+
+    /// Cut, Copy, Paste and Select all.
+    fn clipboard_buttons(&mut self, ui: &mut Ui, some: bool) {
+        if icon_button(ui, Icon::Cut, crate::i18n::tr("Cut"), some, false).clicked() {
+            self.copy_selected();
+            self.delete_selected();
         }
-        if room >= 6.0 * ICON_ROOM + 2.0 * DIVIDER_ROOM {
-            divider(ui);
-            if icon_button(ui, Icon::Import, crate::i18n::tr("Import a file: drawing, picture or 3D model"), true, false).clicked() {
-                self.dialog_import();
-            }
-            if icon_button(ui, Icon::Export, crate::i18n::tr("Export shapes"), true, false).clicked() {
-                self.dialog_export();
-            }
+        if icon_button(ui, Icon::Copy, crate::i18n::tr("Copy"), some, false).clicked() {
+            self.copy_selected();
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.add_space(6.0);
-            let (rect, resp) = ui.allocate_exact_size(vec2(chip_width, 24.0), Sense::click());
-            let lit = resp.hovered();
-            ui.painter().rect(rect, 12.0, if lit { theme::BUTTON_HOVER() } else { theme::CARD() }, Stroke::NONE, StrokeKind::Inside);
-            icons::paint(
-                ui.painter(),
-                Rect::from_center_size(rect.left_center() + vec2(15.0, 0.0), vec2(20.0, 20.0)),
-                Icon::JobSetup,
-                true,
-            );
-            ui.painter().galley(pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0), galley.clone(), TEXT());
-            label_widget(&resp, crate::i18n::tr("Stock & origin..."));
-            let tip = tf!("Stock & origin: change the size, thickness, units and origin.\nOrigin: {}", job.datum.label());
-            if resp.on_hover_text(tip).clicked() {
-                self.open_job_setup();
-            }
-            if sheet_chip {
-                self.sheet_chip(ui, compact);
-            }
-        });
+        if icon_button(ui, Icon::Paste, crate::i18n::tr("Paste"), !self.clipboard.is_empty(), false).clicked() {
+            self.paste();
+        }
+        if icon_button(ui, Icon::SelectAll, crate::i18n::tr("Select all"), true, false).clicked() {
+            self.select_all();
+        }
+    }
+
+    /// Import and Export.
+    fn import_export_buttons(&mut self, ui: &mut Ui) {
+        if icon_button(ui, Icon::Import, crate::i18n::tr("Import a file: drawing, picture or 3D model"), true, false).clicked() {
+            self.dialog_import();
+        }
+        if icon_button(ui, Icon::Export, crate::i18n::tr("Export shapes"), true, false).clicked() {
+            self.dialog_export();
+        }
+    }
+
+    /// The job's size as a chip that opens the job setup.
+    fn job_chip(&mut self, ui: &mut Ui, galley: &std::sync::Arc<egui::Galley>, chip_width: f32, job: &Job) {
+        let (rect, resp) = ui.allocate_exact_size(vec2(chip_width, 24.0), Sense::click());
+        let lit = resp.hovered();
+        ui.painter().rect(rect, 12.0, if lit { theme::BUTTON_HOVER() } else { theme::CARD() }, Stroke::NONE, StrokeKind::Inside);
+        icons::paint(ui.painter(), Rect::from_center_size(rect.left_center() + vec2(15.0, 0.0), vec2(20.0, 20.0)), Icon::JobSetup, true);
+        ui.painter().galley(pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0), galley.clone(), TEXT());
+        label_widget(&resp, crate::i18n::tr("Stock & origin..."));
+        let tip = tf!("Stock & origin: change the size, thickness, units and origin.\nOrigin: {}", job.datum.label());
+        if resp.on_hover_text(tip).clicked() {
+            self.open_job_setup();
+        }
     }
 
     pub(super) fn status_bar(&mut self, ui: &mut Ui) {
@@ -237,4 +253,10 @@ impl App {
             );
         }
     }
+}
+
+/// A thin upright line between groups of buttons.
+fn divider(ui: &mut Ui) {
+    let (r, _) = ui.allocate_exact_size(vec2(9.0, 22.0), Sense::hover());
+    ui.painter().line_segment([r.center_top(), r.center_bottom()], Stroke::new(1.0, LINE()));
 }
