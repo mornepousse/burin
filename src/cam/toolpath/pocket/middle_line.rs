@@ -16,19 +16,27 @@ pub(in crate::cam::toolpath) fn onto_middle_line(field: &Field, ring: &[P]) -> V
 /// stay where they are. An exact offset's sharp corners lie on the middle line already, at the
 /// ends of its branches; climbing from there runs up the branch and leaves its end uncut.
 pub(in crate::cam::toolpath) fn middle_line_of(field: &Field, ring: &[P], keep_sharp: bool) -> Vec<P> {
-    let h = field.cell * 0.5;
-    let grad = |q: P| {
-        let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
-        let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
-        let len = gx.hypot(gy);
-        if len > crate::geom::NIL {
-            [gx / len, gy / len]
-        } else {
-            [0.0, 0.0]
+    let dense = points_along(field, ring, keep_sharp);
+    let mut out: Vec<P> = Vec::with_capacity(dense.len());
+    for &(p, stays) in &dense {
+        if stays {
+            out.push(p);
+            continue;
         }
-    };
-    let pace = field.cell * 0.25;
-    let turned = MIDDLE_TURN_DEGREES.to_radians().cos();
+        let q = climb_to_middle(field, p);
+        if out.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > field.cell * 0.5) {
+            out.push(q);
+        }
+    }
+    while out.len() < 2 {
+        out.push(out.last().copied().unwrap_or(ring[0]));
+    }
+    out
+}
+
+/// The loop's points with one more every grid cell along it, each with whether it is a sharp
+/// corner that stays where it is (none does without `keep_sharp`).
+fn points_along(field: &Field, ring: &[P], keep_sharp: bool) -> Vec<(P, bool)> {
     // A point every grid cell along the loop: a long straight side has none between its ends.
     let m = ring.len();
     let sharp = |k: usize| {
@@ -49,34 +57,43 @@ pub(in crate::cam::toolpath) fn middle_line_of(field: &Field, ring: &[P], keep_s
             ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], i == 0 && corner)
         }));
     }
-    let mut out: Vec<P> = Vec::with_capacity(dense.len());
-    for &(p, stays) in &dense {
-        if stays {
-            out.push(p);
-            continue;
+    dense
+}
+
+/// Where a point ends up climbing straight in, away from the outline: it stops where its way
+/// turns, on the middle line, or where the distance from the outline stops growing.
+fn climb_to_middle(field: &Field, p: P) -> P {
+    let pace = field.cell * 0.25;
+    let turned = MIDDLE_TURN_DEGREES.to_radians().cos();
+    let start = uphill(field, p);
+    let (mut q, mut v) = (p, field.sample(p[0], p[1]));
+    for _ in 0..1_000_000 {
+        let g = uphill(field, q);
+        if g[0] * start[0] + g[1] * start[1] < turned {
+            break;
         }
-        let start = grad(p);
-        let (mut q, mut v) = (p, field.sample(p[0], p[1]));
-        for _ in 0..1_000_000 {
-            let g = grad(q);
-            if g[0] * start[0] + g[1] * start[1] < turned {
-                break;
-            }
-            let next = [q[0] + g[0] * pace, q[1] + g[1] * pace];
-            let w = field.sample(next[0], next[1]);
-            if w <= v {
-                break;
-            }
-            (q, v) = (next, w);
+        let next = [q[0] + g[0] * pace, q[1] + g[1] * pace];
+        let w = field.sample(next[0], next[1]);
+        if w <= v {
+            break;
         }
-        if out.last().is_none_or(|l: &P| (l[0] - q[0]).hypot(l[1] - q[1]) > field.cell * 0.5) {
-            out.push(q);
-        }
+        (q, v) = (next, w);
     }
-    while out.len() < 2 {
-        out.push(out.last().copied().unwrap_or(ring[0]));
+    q
+}
+
+/// The direction in which the distance from the outline grows fastest at a point, or nothing
+/// where it is level.
+fn uphill(field: &Field, q: P) -> P {
+    let h = field.cell * 0.5;
+    let gx = field.sample(q[0] + h, q[1]) - field.sample(q[0] - h, q[1]);
+    let gy = field.sample(q[0], q[1] + h) - field.sample(q[0], q[1] - h);
+    let len = gx.hypot(gy);
+    if len > crate::geom::NIL {
+        [gx / len, gy / len]
+    } else {
+        [0.0, 0.0]
     }
-    out
 }
 
 /// Whether the field is higher inside this level's loop than on it: a loop round a part of the
