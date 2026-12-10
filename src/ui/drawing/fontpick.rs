@@ -11,10 +11,10 @@ const MOST_RECENT: usize = 5;
 const RECENT_FILE: &str = "recent-fonts.txt";
 
 /// Set in the context's data to open the font list at the next frame.
-pub const OPEN_FONT_LIST: &str = "open-font-list";
+pub(crate) const OPEN_FONT_LIST: &str = "open-font-list";
 
 /// How tall a font's name is drawn in the list, in points.
-pub const PREVIEW_SIZE: f32 = 18.0;
+const PREVIEW_SIZE: f32 = 18.0;
 
 /// The widest a name's picture gets, in points.
 const PREVIEW_WIDTH: f32 = 230.0;
@@ -25,7 +25,7 @@ const PREVIEW_WIDTH: f32 = 230.0;
 type Preview = Option<(egui::TextureHandle, bool)>;
 
 /// The font, bold, italic and alignment of a text. True if any changed.
-pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
+pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     let before = style.clone();
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Font:"));
@@ -114,7 +114,7 @@ pub fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
 
 /// `text` written in `font`, `px` pixels from the top of its tallest letter to the bottom of its lowest,
 /// as white with the letters' coverage for its transparency, cut at `widest` pixels.
-pub fn name_picture(font: &impl Font, text: &str, px: f32, widest: f32) -> Option<egui::ColorImage> {
+fn name_picture(font: &impl Font, text: &str, px: f32, widest: f32) -> Option<egui::ColorImage> {
     let missing = text.chars().filter(|c| !c.is_whitespace() && font.glyph_id(*c).0 == 0).count();
     if missing * 2 > text.chars().filter(|c| !c.is_whitespace()).count() {
         return None;

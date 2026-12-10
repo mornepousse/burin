@@ -8,12 +8,11 @@ use crate::ui::theme;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Vec2};
 
-// Worked out in the core; other parts of the program still ask for these here.
+// Worked out in the core; the interface's tests still ask for these here.
 #[cfg(test)]
-pub(crate) use crate::geom::keep_proportions;
-pub(crate) use crate::geom::turned_degrees;
+pub(crate) use crate::geom::{keep_proportions, turned_degrees};
 
-pub const MAGENTA: Color32 = crate::ui::theme::PICK;
+const MAGENTA: Color32 = crate::ui::theme::PICK;
 
 const RULER: f32 = 24.0;
 const SCROLL: f32 = 16.0;
@@ -51,15 +50,15 @@ const TAB_FILL: Color32 = Color32::from_rgb(232, 170, 60);
 
 /// A press-and-sweep with the Trim tool: everything it passes over is trimmed, as one undo.
 #[derive(Clone, Debug)]
-pub struct TrimStroke {
-    pub last: Pos2,
-    pub undo_mark: usize,
-    pub trail: Vec<Pos2>,
-    pub trimmed: usize,
+pub(crate) struct TrimStroke {
+    last: Pos2,
+    undo_mark: usize,
+    trail: Vec<Pos2>,
+    trimmed: usize,
 }
 
 /// The 2D view: where it looks, its grid, and what the pointer does and catches on.
-pub struct View2dState {
+pub(crate) struct View2dState {
     /// The pointer catches on what is drawn.
     pub snap_shapes: bool,
     /// Alt is held: nothing catches for now.
@@ -168,7 +167,7 @@ pub(crate) fn dashed_within(points: &[Pos2], stroke: Stroke, dash: f32, gap: f32
 }
 
 impl App {
-    pub fn to_screen(&self, p: P) -> Pos2 {
+    pub(crate) fn to_screen(&self, p: P) -> Pos2 {
         if let Some(lens) = &self.view2d.lens {
             return lens.project(p[0] as f32, p[1] as f32, 0.0);
         }
@@ -188,7 +187,7 @@ impl App {
         out
     }
 
-    pub fn to_world(&self, p: Pos2) -> P {
+    pub(super) fn to_world(&self, p: Pos2) -> P {
         if let Some(lens) = &self.view2d.lens {
             return lens.unproject(p);
         }
@@ -201,7 +200,7 @@ impl App {
     /// centre, or lines up with it, wherever it was grabbed. Without a catch, the grid if it's on.
     /// `applied` is how far it has gone already.
     /// Also what caught: which point of the selection on what ("Centre on Point").
-    pub(crate) fn move_snapped_saying(&self, wanted: P, applied: P) -> (P, Option<String>) {
+    fn move_snapped_saying(&self, wanted: P, applied: P) -> (P, Option<String>) {
         let Some((lo, hi)) = self.moving_bbox() else { return (wanted, None) };
         // The box where it was before the move.
         let (lo, hi) = ([lo[0] - applied[0], lo[1] - applied[1]], [hi[0] - applied[0], hi[1] - applied[1]]);
@@ -253,7 +252,7 @@ impl App {
     }
 
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
-    pub fn fit_view(&mut self, rect: Rect) {
+    pub(crate) fn fit_view(&mut self, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
         let sane = |v: f64| if v.is_finite() && v > 0.0 { v as f32 } else { 1.0 };
         let (w, h) = (sane(self.doc.job.width), sane(self.doc.job.height));
@@ -362,7 +361,7 @@ impl App {
     }
 
     /// The grid's fine and bold spacings at this zoom, in job units.
-    pub fn grid_steps(&self) -> (f64, f64) {
+    pub(crate) fn grid_steps(&self) -> (f64, f64) {
         if self.view2d.grid_spacing > 0.0 {
             return (self.view2d.grid_spacing, self.view2d.grid_spacing * 5.0);
         }
@@ -380,7 +379,7 @@ impl App {
         (fine, fine * 5.0)
     }
 
-    pub(crate) fn visible_vectors(&self) -> impl Iterator<Item = &crate::ui::app::Vector> {
+    pub(super) fn visible_vectors(&self) -> impl Iterator<Item = &crate::ui::app::Vector> {
         self.doc.vectors.iter().filter(|v| self.doc.shows(v))
     }
 
@@ -505,7 +504,7 @@ impl App {
     /// Text spacing clicks: letters or lines closer, apart with
     /// Shift, by a bigger step with Ctrl. One undo step each.
     /// `line`: every letter of the line the gap is in (Alt).
-    pub(crate) fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
+    fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
         let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
         let Prim::Text { at, height, text, mut style } = self.doc.vectors[i].prim.clone() else { return };
         let changed = match gap {
@@ -539,7 +538,7 @@ impl App {
         Some([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])
     }
 
-    pub fn fit_selection(&mut self, rect: Rect) {
+    pub(crate) fn fit_selection(&mut self, rect: Rect) {
         let Some((lo, hi)) = self.selected_bbox() else {
             self.fit_view(rect);
             return;
@@ -552,7 +551,7 @@ impl App {
         self.view2d.auto_fit = false;
     }
 
-    pub fn view_2d(&mut self, ui: &mut egui::Ui, full: Rect) {
+    pub(crate) fn view_2d(&mut self, ui: &mut egui::Ui, full: Rect) {
         let sheet_rect = Rect::from_min_max(
             pos2(full.left() + RULER + 1.0, full.top() + RULER + 1.0),
             pos2(full.right() - SCROLL, full.bottom() - SCROLL),
@@ -2409,7 +2408,7 @@ pub(crate) fn typed_numbers(text: &str) -> Option<Vec<f64>> {
 
 impl App {
     /// Puts the shapes back as they were, then turns them about `centre`.
-    pub(crate) fn turn_from(&mut self, orig: &[(u64, Vec<Path>)], centre: P, degrees: f64, so_far: f64) {
+    fn turn_from(&mut self, orig: &[(u64, Vec<Path>)], centre: P, degrees: f64, so_far: f64) {
         let (s, k) = degrees.to_radians().sin_cos();
         for (id, paths) in orig {
             if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
@@ -2445,7 +2444,7 @@ impl App {
 
     /// While dragging with the select tool, a value can be typed and Enter makes it exact: a distance along the drag or `x,y` for a move, an angle for a
     /// turn, a percentage for a resize. Escape forgets what was typed. True when Enter finished the drag.
-    pub(crate) fn typed_value(&mut self, ctx: &egui::Context) -> bool {
+    fn typed_value(&mut self, ctx: &egui::Context) -> bool {
         if !matches!(self.view2d.drag, Drag::Move { .. } | Drag::Rotate { .. } | Drag::Scale { .. } | Drag::Node { .. }) {
             self.typed.clear();
             return false;
@@ -2535,7 +2534,7 @@ impl App {
 /// `colour` as it can be read on `ground`: itself when it stands out by 3 to 1 at least (WCAG's
 /// least for lines and large text), otherwise mixed toward white on a dark ground (black on a
 /// light one) just enough, so a layer's hue stays recognisable.
-pub fn readable_on(colour: Color32, ground: Color32) -> Color32 {
+fn readable_on(colour: Color32, ground: Color32) -> Color32 {
     if contrast(colour, ground) >= 3.0 {
         return colour;
     }

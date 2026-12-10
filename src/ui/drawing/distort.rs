@@ -9,10 +9,10 @@ use crate::ui::app::*;
 use crate::ui::drawing::types::EnvelopeKind;
 
 /// The Distort Selected Component command.
-pub const DISTORT_COMPONENT_COMMAND: u32 = 33265;
+pub(crate) const DISTORT_COMPONENT_COMMAND: u32 = 33265;
 
 /// How many divisions each way the lattice a component is bent through has.
-pub const LATTICE: usize = 100;
+pub(super) const LATTICE: usize = 100;
 
 /// A distortion in progress: the shapes as they were and the box they came from.
 #[derive(Clone, Debug)]
@@ -174,12 +174,12 @@ impl App {
     }
 
     /// Says whether the selection suits the chosen envelope.
-    pub fn envelope_check(&self, kind: EnvelopeKind) -> Result<(), String> {
+    pub(crate) fn envelope_check(&self, kind: EnvelopeKind) -> Result<(), String> {
         self.envelope_parts(kind).map(|_| ())
     }
 
     /// Puts the selection into an envelope.
-    pub fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
+    pub(crate) fn apply_envelope(&mut self, kind: EnvelopeKind) -> bool {
         let (objects, curves) = match self.envelope_parts(kind) {
             Ok(parts) => parts,
             Err(why) => {
@@ -273,7 +273,7 @@ impl App {
     }
 
     /// Moves one corner of the envelope.
-    pub fn move_envelope_corner(&mut self, corner: usize, to: P) {
+    pub(crate) fn move_envelope_corner(&mut self, corner: usize, to: P) {
         if let Some(env) = &mut self.envelope {
             env.corners[corner] = to;
         }
@@ -281,14 +281,14 @@ impl App {
     }
 
     /// The handles only exist while the Distort form is open.
-    pub fn drop_stale_envelope(&mut self) {
+    pub(crate) fn drop_stale_envelope(&mut self) {
         if self.envelope.is_some() && !matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Distort) {
             self.envelope = None;
         }
     }
 
     /// Finishes: the shapes keep their new form and the handles go away.
-    pub fn bake_envelope(&mut self) {
+    pub(crate) fn bake_envelope(&mut self) {
         self.envelope = None;
     }
 }

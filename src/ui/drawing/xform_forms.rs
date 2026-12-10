@@ -14,7 +14,7 @@ use crate::ui::{
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 impl App {
-    pub fn start_xform(&mut self, kind: Xform) {
+    pub(crate) fn start_xform(&mut self, kind: Xform) {
         let mut form = XformForm::new(kind, &self.doc.job);
         if let Some((lo, hi)) = self.selected_bbox() {
             let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
@@ -41,7 +41,7 @@ impl App {
     }
 
     /// Fills the bulk form with the size of the first selected shape of each kind.
-    pub fn prefill_bulk(&self, f: &mut XformForm) {
+    pub(super) fn prefill_bulk(&self, f: &mut XformForm) {
         for v in self.chosen_vectors() {
             match classify(v) {
                 Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
@@ -52,7 +52,7 @@ impl App {
     }
 
     /// The form of the Lines and Curve tools.
-    pub fn line_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
+    pub(super) fn line_form(&mut self, ui: &mut Ui, mut f: DrawForm) {
         let icon = if f.kind == DrawKind::Curve { Icon::Curve } else { Icon::Lines };
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
@@ -196,7 +196,7 @@ impl App {
         pressed
     }
 
-    pub fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
+    pub(super) fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
         let some = !self.selected.is_empty();
         let unit = self.doc.job.unit();
         let (icon, title) = xform_title(f.kind);
@@ -437,7 +437,7 @@ impl App {
     }
 
     /// With turned shapes chosen: whether the form follows their own box, or the sheet.
-    pub(crate) fn own_box_choice(&mut self, ui: &mut Ui, f: &mut XformForm) {
+    pub(super) fn own_box_choice(&mut self, ui: &mut Ui, f: &mut XformForm) {
         let Some(b) = self.box_turned() else { return };
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;

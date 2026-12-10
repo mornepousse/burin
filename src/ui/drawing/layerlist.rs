@@ -24,7 +24,7 @@ enum Wanted {
 }
 
 impl App {
-    pub fn layers_tab(&mut self, ui: &mut Ui) {
+    pub(crate) fn layers_tab(&mut self, ui: &mut Ui) {
         self.sheets_bar(ui);
         let active = self.doc.active_layer;
         let count = self.doc.layers.len();
@@ -194,7 +194,7 @@ impl App {
     }
 
     /// Moves layer `from` to place `to` in the list.
-    pub(crate) fn move_layer(&mut self, from: usize, to: usize) {
+    fn move_layer(&mut self, from: usize, to: usize) {
         let count = self.doc.layers.len();
         if from >= count || to >= count || from == to {
             return;
@@ -222,7 +222,7 @@ impl App {
     }
 
     /// Deletes the layers of `which` and the shapes on them. One layer is always left, empty.
-    pub(crate) fn delete_layers(&mut self, which: &[usize]) {
+    fn delete_layers(&mut self, which: &[usize]) {
         let count = self.doc.layers.len();
         self.checkpoint();
         let before = self.doc.vectors.len();
@@ -251,7 +251,7 @@ impl App {
 
     /// Copies a layer with all its shapes just below it in the list; the copies are selected and the
     /// copy is the layer drawn on.
-    pub(crate) fn duplicate_layer(&mut self, i: usize) {
+    fn duplicate_layer(&mut self, i: usize) {
         let Some(mut layer) = self.doc.layers.get(i).cloned() else { return };
         self.checkpoint();
         layer.name = tf!("{} copy", layer.name);

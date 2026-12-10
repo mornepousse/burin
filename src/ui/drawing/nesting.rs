@@ -8,7 +8,7 @@ use crate::ui::drawing::types::OnSheet;
 
 /// The turn step the nest form starts with, 45 degrees, with turning and part in part ticked,
 /// before the saved values are read.
-pub const NEST_FORM_STEP: f64 = 45.0;
+pub(crate) const NEST_FORM_STEP: f64 = 45.0;
 
 /// The sheet being filled: which of the job's, and its room.
 struct Space {
@@ -40,13 +40,13 @@ struct NestJob<'a> {
 
 /// What nesting would lay out, as `nest_parts` finds it.
 #[derive(Default)]
-pub(crate) struct NestParts {
+pub(super) struct NestParts {
     pub parts: usize,
     pub left_out: usize,
-    pub outlines: Vec<Path>,
+    outlines: Vec<Path>,
     pub holes: Vec<Path>,
     /// The outline to nest in, when one was chosen.
-    pub sheet: Option<Vec<Path>>,
+    sheet: Option<Vec<Path>>,
 }
 
 impl App {
@@ -366,7 +366,7 @@ impl App {
 
     /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,
     /// and how many chosen shapes hold nothing closed.
-    pub(crate) fn nest_parts(&self) -> NestParts {
+    pub(super) fn nest_parts(&self) -> NestParts {
         let mut out = NestParts::default();
         let LeftForm::Xform(f) = &self.left else { return out };
         if f.kind != Xform::Nest {
@@ -526,7 +526,7 @@ impl App {
     /// new sheets after the others, laid out the same way: a sheet is
     /// offered to the nester up to 999 times, then each part moves to the sheet it landed on and
     /// the sheets that are needed are made.
-    pub(crate) fn nest_selected(&mut self, f: &XformForm) {
+    pub(super) fn nest_selected(&mut self, f: &XformForm) {
         let items = self.selection_in_click_order();
         if items.is_empty() {
             return;
@@ -573,7 +573,7 @@ impl App {
 
 impl App {
     /// The parts nesting would lay out, and their holes, while its form is open.
-    pub(crate) fn paint_nest_parts(&self, painter: &egui::Painter) {
+    pub(super) fn paint_nest_parts(&self, painter: &egui::Painter) {
         let found = self.nest_parts();
         let draw = |paths: &[Path], colour: egui::Color32| {
             for p in paths {
@@ -594,7 +594,7 @@ impl App {
 }
 
 /// A nesting setting as the form reads it back: anything at or below 0 becomes 0.
-pub fn nest_value(v: f64) -> f64 {
+pub(crate) fn nest_value(v: f64) -> f64 {
     if v > 0.0 {
         v
     } else {

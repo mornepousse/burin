@@ -6,7 +6,7 @@ use crate::ui::app::{App, Prim, Vector};
 
 /// The box round some shapes, turned the way they are.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TurnedBox {
+pub(crate) struct TurnedBox {
     /// In degrees.
     pub angle: f64,
     /// Its corners, as they'd be without the turn (`straight`).
@@ -15,37 +15,37 @@ pub struct TurnedBox {
 }
 
 impl TurnedBox {
-    pub fn is_turned(&self) -> bool {
+    pub(super) fn is_turned(&self) -> bool {
         self.angle != 0.0
     }
 
     /// From the sheet to where the box is straight.
-    pub fn straight(self, p: P) -> P {
+    fn straight(self, p: P) -> P {
         spun(p, -self.angle)
     }
 
-    pub fn on_sheet(self, p: P) -> P {
+    pub(super) fn on_sheet(self, p: P) -> P {
         spun(p, self.angle)
     }
 
-    pub fn middle(&self) -> P {
+    pub(super) fn middle(&self) -> P {
         [(self.lo[0] + self.hi[0]) / 2.0, (self.lo[1] + self.hi[1]) / 2.0]
     }
 
     /// Its corners on the sheet, from the bottom left one anticlockwise.
-    pub fn corners(&self) -> [P; 4] {
+    pub(super) fn corners(&self) -> [P; 4] {
         let (lo, hi) = (self.lo, self.hi);
         [lo, [hi[0], lo[1]], hi, [lo[0], hi[1]]].map(|p| self.on_sheet(p))
     }
 
     /// What moves a point of the sheet the way `f` does where the box is straight.
-    pub fn along(self, f: impl Fn(P) -> P) -> impl Fn(P) -> P {
+    pub(super) fn along(self, f: impl Fn(P) -> P) -> impl Fn(P) -> P {
         move |p| self.on_sheet(f(self.straight(p)))
     }
 }
 
 /// A turn, as the box sees it: a quarter turn changes nothing, so from -45 to 45 degrees.
-pub fn squared(degrees: f64) -> f64 {
+pub(crate) fn squared(degrees: f64) -> f64 {
     if !degrees.is_finite() {
         return 0.0;
     }
@@ -59,7 +59,7 @@ pub fn squared(degrees: f64) -> f64 {
 }
 
 /// A point turned about 0,0.
-pub fn spun(p: P, degrees: f64) -> P {
+pub(super) fn spun(p: P, degrees: f64) -> P {
     if degrees == 0.0 {
         return p;
     }
@@ -68,7 +68,7 @@ pub fn spun(p: P, degrees: f64) -> P {
 }
 
 /// The turn of a box once everything is moved by `f`: none when it no longer is a box.
-pub fn carried(turn: f64, at: P, f: &impl Fn(P) -> P) -> f64 {
+fn carried(turn: f64, at: P, f: &impl Fn(P) -> P) -> f64 {
     let from = f(at);
     let goes = |degrees: f64| {
         let d = spun([1.0, 0.0], degrees);
@@ -85,7 +85,7 @@ pub fn carried(turn: f64, at: P, f: &impl Fn(P) -> P) -> f64 {
 }
 
 /// The turn these shapes share, if they do.
-pub fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
+pub(crate) fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
     let mut turns = shapes.map(Vector::turned);
     let Some(first) = turns.next() else { return 0.0 };
     if turns.all(|t| squared(t - first) == 0.0) {
@@ -97,7 +97,7 @@ pub fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
 
 impl Vector {
     /// How far it's turned. A shape still of its own kind (a rectangle, a text) stands straight.
-    pub fn turned(&self) -> f64 {
+    pub(super) fn turned(&self) -> f64 {
         if matches!(self.prim, Prim::Free | Prim::Bezier { .. }) {
             self.turn
         } else {
@@ -106,7 +106,7 @@ impl Vector {
     }
 
     /// Follows its points, all about to be moved by `f`.
-    pub fn carry_turn(&mut self, f: &impl Fn(P) -> P) {
+    pub(crate) fn carry_turn(&mut self, f: &impl Fn(P) -> P) {
         let turn = self.turned();
         if let Some(at) = self.paths.first().and_then(|p| p.pts.first()) {
             self.turn = carried(turn, *at, f);
@@ -116,7 +116,7 @@ impl Vector {
 
 impl App {
     /// The box round the chosen shapes: turned, when they all are the same way.
-    pub fn turned_box(&self) -> Option<TurnedBox> {
+    pub(crate) fn turned_box(&self) -> Option<TurnedBox> {
         let angle = shared_turn(self.chosen_vectors());
         if angle == 0.0 {
             return self.selected_bbox().map(|(lo, hi)| TurnedBox { angle, lo, hi });
@@ -130,12 +130,12 @@ impl App {
     }
 
     /// The box of the chosen shapes, only when it's turned.
-    pub fn box_turned(&self) -> Option<TurnedBox> {
+    pub(crate) fn box_turned(&self) -> Option<TurnedBox> {
         self.turned_box().filter(TurnedBox::is_turned)
     }
 
     /// The chosen shapes' box is straight on the sheet again; the shapes stay as they are.
-    pub fn straighten_box(&mut self) {
+    pub(crate) fn straighten_box(&mut self) {
         self.checkpoint();
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
             v.turn = 0.0;

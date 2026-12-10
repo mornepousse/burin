@@ -9,7 +9,7 @@ use crate::ui::app::*;
 use egui::{Align2, RichText};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Separator {
+pub(crate) enum Separator {
     Comma,
     Tab,
     Semicolon,
@@ -30,7 +30,7 @@ impl Separator {
 
 /// What one of the design's texts becomes on each plate.
 #[derive(Clone, Debug, PartialEq)]
-pub enum Fill {
+pub(crate) enum Fill {
     /// The same on every plate.
     Same,
     /// The value of this column of the plate's line of data.
@@ -40,7 +40,7 @@ pub enum Fill {
 }
 
 #[derive(Clone, Debug)]
-pub struct PlatesForm {
+pub(crate) struct PlatesForm {
     /// Top, left, right, bottom.
     pub margins: [f64; 4],
     pub equal_margins: bool,
@@ -59,7 +59,7 @@ pub struct PlatesForm {
 }
 
 impl PlatesForm {
-    pub fn new(app: &App) -> Self {
+    fn new(app: &App) -> Self {
         let texts = app
             .chosen_vectors()
             .filter_map(|v| match &v.prim {
@@ -83,7 +83,7 @@ impl PlatesForm {
     }
 
     /// The lines of data, and the column names (the first line's, or 1, 2, 3...).
-    pub fn rows(&self) -> (Vec<String>, Vec<Vec<String>>) {
+    fn rows(&self) -> (Vec<String>, Vec<Vec<String>>) {
         let mut lines: Vec<Vec<String>> = self.data.lines().filter(|l| !l.trim().is_empty()).map(|l| self.separator.split(l)).collect();
         let width = lines.iter().map(Vec::len).max().unwrap_or(0);
         let names = if self.titles && !lines.is_empty() {
@@ -98,7 +98,7 @@ impl PlatesForm {
 }
 
 /// The counter's text for plate `k`.
-pub fn counted(start: f64, step: f64, digits: usize, decimals: usize, k: usize) -> String {
+fn counted(start: f64, step: f64, digits: usize, decimals: usize, k: usize) -> String {
     let v = start + step * k as f64;
     let text = format!("{:.*}", decimals, v.abs());
     let (whole, rest) = text.split_once('.').map_or((text.as_str(), None), |(a, b)| (a, Some(b)));
@@ -110,7 +110,7 @@ pub fn counted(start: f64, step: f64, digits: usize, decimals: usize, k: usize) 
 }
 
 /// Where the plates go: how many across and down fit, and each plate's bottom-left corner and sheet.
-pub fn layout(sheet: [f64; 2], plate: [f64; 2], f: &PlatesForm, count: usize) -> (usize, usize, Vec<(P, usize)>) {
+fn layout(sheet: [f64; 2], plate: [f64; 2], f: &PlatesForm, count: usize) -> (usize, usize, Vec<(P, usize)>) {
     let [top, left, right, bottom] = f.margins;
     let fit = |room: f64, size: f64, gap: f64| if size <= 0.0 { 1 } else { (((room + gap) / (size + gap)).floor().max(0.0)) as usize };
     let (across, down) = if f.auto_count {

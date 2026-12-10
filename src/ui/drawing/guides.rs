@@ -11,7 +11,7 @@ use egui::{Align2, RichText};
 
 impl App {
     /// Opens guide `i`'s window. What it changes can be undone in one step.
-    pub(crate) fn open_guide(&mut self, i: usize) {
+    pub(super) fn open_guide(&mut self, i: usize) {
         if i < self.doc.guides.len() {
             self.checkpoint();
             self.shown.guides = true;
@@ -30,7 +30,7 @@ impl App {
         self.guide_form = Some(self.doc.guides.len() - 1);
     }
 
-    pub(crate) fn delete_guide(&mut self, i: usize) {
+    fn delete_guide(&mut self, i: usize) {
         if i < self.doc.guides.len() {
             self.checkpoint();
             self.doc.guides.remove(i);
@@ -40,7 +40,7 @@ impl App {
     }
 
     /// The right-click menu of a guide.
-    pub(crate) fn guide_menu(&mut self, ui: &mut egui::Ui, i: usize) {
+    pub(super) fn guide_menu(&mut self, ui: &mut egui::Ui, i: usize) {
         let Some(g) = self.doc.guides.get(i).copied() else { return };
         ui.set_min_width(220.0);
         if crate::ui::worded_button(ui, true, Icon::Edit, tr("Guide properties...")).clicked() {

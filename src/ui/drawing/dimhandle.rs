@@ -13,7 +13,7 @@ const HEAD: f64 = 0.6;
 
 /// What a dimension's lines don't say by themselves.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Mark {
+pub(crate) struct Mark {
     /// Follows the line from one end to the other, rather than keeping its own way.
     pub along: bool,
     pub decimals: usize,
@@ -28,7 +28,7 @@ pub struct Mark {
 
 /// Where a dimension is: between two points, its line parallel to `dir` and `off` from the first.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Span {
+pub(super) struct Span {
     pub a: P,
     pub b: P,
     /// Of length 1, the way from `a` to `b` is measured.
@@ -40,7 +40,7 @@ pub struct Span {
 
 impl Span {
     /// What it measures.
-    pub fn length(&self) -> f64 {
+    fn length(&self) -> f64 {
         dot([self.b[0] - self.a[0], self.b[1] - self.a[1]], self.dir)
     }
 
@@ -61,7 +61,7 @@ impl Span {
     }
 
     /// Its lines: one from each end, the line between with an arrow at each end, then its text.
-    pub fn paths(&self, mark: &Mark) -> Vec<Path> {
+    pub(super) fn paths(&self, mark: &Mark) -> Vec<Path> {
         let (p, q) = self.line();
         let head = self.size * HEAD;
         let arrow = |at: P, d: P| {
@@ -140,7 +140,7 @@ impl Span {
 
 /// A handle of a dimension.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Grip {
+pub(crate) enum Grip {
     From,
     To,
     Line,
@@ -149,7 +149,7 @@ pub enum Grip {
 
 /// A handle being dragged: the dimension as it was, and where it was grabbed.
 #[derive(Clone, Debug)]
-pub struct Pull {
+pub(crate) struct Pull {
     pub id: u64,
     grip: Grip,
     start: P,
@@ -194,7 +194,7 @@ impl App {
 
     /// Changes the chosen dimension by dragging one of its handles: whether the pointer was taken
     /// up by that.
-    pub(crate) fn drag_dimension(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
+    pub(super) fn drag_dimension(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
         let under = |app: &App, at: Pos2| app.dimension_handles().into_iter().find(|(_, h)| (*h - at).length() < 8.0).map(|(g, _)| g);
         if response.hover_pos().is_some_and(|p| under(self, p).is_some()) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
@@ -251,7 +251,7 @@ impl App {
         true
     }
 
-    pub(crate) fn paint_dimension_handles(&self, painter: &Painter) {
+    pub(super) fn paint_dimension_handles(&self, painter: &Painter) {
         let edge = Stroke::new(1.5, theme::ACCENT);
         for (grip, at) in self.dimension_handles() {
             match grip {

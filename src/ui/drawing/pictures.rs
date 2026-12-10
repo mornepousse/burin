@@ -39,7 +39,7 @@ impl BitmapRef {
     }
 
     /// Its corners on the job, from the bottom left one, anticlockwise.
-    pub fn corners(&self, tall: f64) -> [P; 4] {
+    pub(crate) fn corners(&self, tall: f64) -> [P; 4] {
         let (x, y, w) = (self.at[0], self.at[1], self.width);
         [[x, y], [x + w, y], [x + w, y + tall], [x, y + tall]].map(|p| turned(p, self.middle(tall), self.angle))
     }
@@ -88,7 +88,7 @@ impl App {
     }
 
     /// A picture chosen or dragged: whether the pointer is taken up by that.
-    pub(crate) fn drag_picture(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
+    pub(super) fn drag_picture(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
         let handles = self.picture_handles();
         let near = |p: Pos2| handles.iter().find(|(_, at)| (*at - p).length() < NEAR).map(|h| h.0);
         if response.hover_pos().and_then(near).is_some() {
@@ -155,7 +155,7 @@ impl App {
                 self.status = tf!("{} wide", format!("{} {}", crate::cam::toolpath::trim(b.width), self.doc.job.unit()));
             }
             Part::Turn => {
-                let by = crate::ui::drawing::canvas::turned_degrees(middle, held.from, now, alt);
+                let by = crate::geom::turned_degrees(middle, held.from, now, alt);
                 // From -180 to 180, to a tenth.
                 let angle = (b.angle + by + 180.0).rem_euclid(360.0) - 180.0;
                 b.angle = (angle * 10.0).round() / 10.0;
@@ -176,7 +176,7 @@ impl App {
         true
     }
 
-    pub(crate) fn paint_picture_handles(&self, painter: &egui::Painter) {
+    pub(super) fn paint_picture_handles(&self, painter: &egui::Painter) {
         let handles = self.picture_handles();
         let find = |part: Part| handles.iter().find(|h| h.0 == part).map(|h| h.1);
         let Some(turn) = find(Part::Turn) else { return };

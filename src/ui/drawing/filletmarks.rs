@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 const SAME: f64 = 1e-6;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct FilletMark {
+pub(crate) struct FilletMark {
     pub vector: u64,
     pub path: usize,
     /// The points the fillet replaced (the corner), and the ones it put there.
@@ -24,7 +24,7 @@ pub struct FilletMark {
 
 impl FilletMark {
     /// The mark for a line that went from `old` to `new` points: the stretch that changed.
-    pub fn between(vector: u64, path: usize, old: &[P], new: &[P], kind: FilletKind, radius: f64) -> Option<Self> {
+    pub(super) fn between(vector: u64, path: usize, old: &[P], new: &[P], kind: FilletKind, radius: f64) -> Option<Self> {
         let same = |a: P, b: P| (a[0] - b[0]).abs() < SAME && (a[1] - b[1]).abs() < SAME;
         let before = old.iter().zip(new).take_while(|(a, b)| same(**a, **b)).count();
         let most = old.len().min(new.len()) - before;
@@ -62,7 +62,7 @@ impl App {
     }
 
     /// The rounded corner under `at` (within `reach`), by its place in the list of marks.
-    pub(crate) fn fillet_mark_at(&self, at: P, reach: f64) -> Option<usize> {
+    pub(super) fn fillet_mark_at(&self, at: P, reach: f64) -> Option<usize> {
         let mut best: Option<(f64, usize)> = None;
         for (i, m) in self.doc.fillets.iter().enumerate() {
             let Some((vi, _, d)) = self.locate_fillet(m) else { continue };
@@ -85,7 +85,7 @@ impl App {
     }
 
     /// What putting mark `m`'s corner back would draw: the line through it as it was.
-    pub(crate) fn fillet_mark_preview(&self, m: usize, at: P) -> Option<(P, Option<Vec<P>>)> {
+    pub(super) fn fillet_mark_preview(&self, m: usize, at: P) -> Option<(P, Option<Vec<P>>)> {
         let mark = self.doc.fillets.get(m)?;
         let (vi, k, d) = self.locate_fillet(mark)?;
         let path = &self.doc.vectors[vi].paths[mark.path];
@@ -121,7 +121,7 @@ impl App {
 
     /// A click on a corner rounded before: with the same kind and radius set, the corner comes back
     /// as it was; with another, it's rounded again that way. False when no rounded corner is there.
-    pub fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+    pub(crate) fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let Some(m) = self.fillet_mark_at(at, reach) else { return false };
         let mark = self.doc.fillets[m].clone();
         let same = mark.kind == kind && (mark.radius - radius).abs() < crate::geom::SAME;

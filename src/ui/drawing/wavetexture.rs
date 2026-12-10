@@ -11,7 +11,7 @@ const MOST_LINES: usize = 4000;
 const MOST_POINTS: usize = 4000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct WaveSettings {
+pub(super) struct WaveSettings {
     /// The lines' direction, in degrees (0: they run across the sheet, along X, and swing up and
     /// down; 90: they run up it).
     pub angle: f64,
@@ -40,7 +40,7 @@ impl Dice {
 }
 
 /// The wavy lines filling `area` (closed loops, read even-odd), clipped to it.
-pub fn lines(area: &[Path], s: WaveSettings) -> Vec<Path> {
+pub(super) fn lines(area: &[Path], s: WaveSettings) -> Vec<Path> {
     let loops: Vec<&Path> = area.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
     if loops.is_empty() || s.spacing <= 0.0 || s.length <= 0.0 {
         return Vec::new();
@@ -102,7 +102,7 @@ fn clip(pts: &[P], loops: &[&Path]) -> Vec<Path> {
     for w in pts.windows(2) {
         let (a, b) = (w[0], w[1]);
         // Where this step crosses the loops, in order.
-        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::ui::drawing::edit::segment_cross(a, b, *c, *d)).collect();
+        let mut cuts: Vec<f64> = edges.iter().filter_map(|(c, d)| crate::geom::segment_cross(a, b, *c, *d)).collect();
         cuts.sort_by(|x, y| x.total_cmp(y));
         let mut bounds = vec![0.0];
         bounds.extend(cuts);

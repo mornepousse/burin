@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 /// The rules offered as relations; dimensions have their own tool.
-pub const RELATIONS: [Kind; 14] = [
+pub(super) const RELATIONS: [Kind; 14] = [
     Kind::Coincident,
     Kind::Horizontal,
     Kind::Vertical,
@@ -606,29 +606,29 @@ impl Vars {
 
 /// Which points stay where they are during a solve.
 #[derive(Clone, Debug, Default)]
-pub struct Pins {
-    pub vectors: Vec<u64>,
-    pub node: Option<(u64, usize, usize)>,
+struct Pins {
+    vectors: Vec<u64>,
+    node: Option<(u64, usize, usize)>,
     /// More points that stay put, for a line dragged by its middle.
-    pub also: Vec<(u64, usize, usize)>,
+    also: Vec<(u64, usize, usize)>,
 }
 
 /// The dimension being typed, and the one the right-click menu is about.
 #[derive(Default)]
-pub struct DimEdit {
+pub(crate) struct DimEdit {
     pub edit: Option<usize>,
     pub text: String,
-    pub focus: bool,
+    focus: bool,
     pub error: Option<String>,
     /// The dimension being typed was made a moment ago: cancelling it takes it away.
-    pub just_made: bool,
-    pub anchor: Option<crate::ui::drawing::types::Elem>,
+    just_made: bool,
+    anchor: Option<crate::ui::drawing::types::Elem>,
     /// The dimension the right-click menu is about.
     pub menu: Option<usize>,
 }
 
 /// The drawing's rules: which are shown, pointed at or broken, and the shapes they fix.
-pub struct RulesState {
+pub(crate) struct RulesState {
     pub picks: Vec<crate::ui::drawing::types::Elem>,
     pub hover_elem: Option<crate::ui::drawing::types::Elem>,
     /// The rule under the pointer, on the sheet or in the list.
@@ -638,9 +638,9 @@ pub struct RulesState {
     pub note: Option<String>,
     pub shown: bool,
     pub conflict: bool,
-    pub failed_print: Option<u64>,
+    failed_print: Option<u64>,
     pub defined: std::collections::HashMap<u64, bool>,
-    pub defined_print: Option<u64>,
+    defined_print: Option<u64>,
     /// The window listing the drawing's rules is open.
     pub open: bool,
     pub new_fillet: Option<(u64, P, P)>,
@@ -674,13 +674,13 @@ enum Found {
 }
 
 /// The lines and label of a dimension as drawn on the sheet.
-pub struct DimParts {
+pub(crate) struct DimParts {
     pub lines: Vec<(egui::Pos2, egui::Pos2)>,
     pub label: egui::Pos2,
     pub text: String,
 }
 
-pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
+pub(super) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
     match kind {
         Kind::Coincident => Icon::RCoincident,
         Kind::Horizontal => Icon::RHorizontal,
@@ -701,7 +701,7 @@ pub(crate) fn relation_icon(kind: Kind) -> crate::ui::icons::Icon {
 }
 
 /// The centre and radius when a shape is made only of open arcs of one circle.
-pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
+fn arc_fit(v: &Vector) -> Option<(P, f64)> {
     let first = v.paths.first()?;
     if first.closed || first.pts.len() < 6 {
         return None;
@@ -724,7 +724,7 @@ pub fn arc_fit(v: &Vector) -> Option<(P, f64)> {
 }
 
 /// The centre and radius of a shape that is a circle, or arcs of one.
-pub fn round_shape(v: &Vector) -> Option<(P, f64)> {
+pub(super) fn round_shape(v: &Vector) -> Option<(P, f64)> {
     if let [only] = v.paths.as_slice() {
         if let Some(found) = as_circle(only) {
             return Some(found);
@@ -734,7 +734,7 @@ pub fn round_shape(v: &Vector) -> Option<(P, f64)> {
 }
 
 /// Applies the rules to the drawing. False, with nothing changed, when they can't all hold.
-pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
+fn solve(doc: &mut Doc, pins: &Pins) -> bool {
     let rules = doc.constraints.clone();
     if rules.is_empty() {
         return true;
@@ -752,7 +752,7 @@ pub fn solve(doc: &mut Doc, pins: &Pins) -> bool {
 }
 
 /// For each shape under a rule: true when the rules leave it no freedom to move.
-pub fn definition(doc: &Doc) -> HashMap<u64, bool> {
+fn definition(doc: &Doc) -> HashMap<u64, bool> {
     let rules = &doc.constraints;
     let mut out = HashMap::new();
     if rules.is_empty() {
@@ -828,7 +828,7 @@ impl App {
     }
 
     /// Keeps the drawing true to its rules after any change. Runs once per frame.
-    pub fn maintain_constraints(&mut self) {
+    pub(crate) fn maintain_constraints(&mut self) {
         if self.doc.constraints.is_empty() {
             self.rules.conflict = false;
             self.rules.defined.clear();
@@ -870,13 +870,13 @@ impl App {
         }
     }
 
-    pub fn start_constraint_form(&mut self) {
+    pub(crate) fn start_constraint_form(&mut self) {
         self.rules.picks.clear();
         self.start_xform(Xform::Constraints);
     }
 
     /// Opens the sketch form with one tool ready.
-    pub fn start_sketch_tool(&mut self, kind: Option<Kind>, smart: bool) {
+    pub(super) fn start_sketch_tool(&mut self, kind: Option<Kind>, smart: bool) {
         self.start_constraint_form();
         if let LeftForm::Xform(f) = &mut self.left {
             f.constraint = kind;
@@ -885,7 +885,7 @@ impl App {
     }
 
     /// What a click on the sheet does while the sketch form is open.
-    pub fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
+    pub(super) fn sketch_click(&mut self, f: &XformForm, at: P, reach: f64) {
         if f.smart {
             let hit = self.pick_element(at, reach, Want::Any);
             match hit {
@@ -921,7 +921,7 @@ impl App {
     }
 
     /// Adds the dimension that suits what was clicked, then asks for its value.
-    pub fn make_dimension(&mut self, picks: &[Elem], mode: DimMode) -> bool {
+    pub(crate) fn make_dimension(&mut self, picks: &[Elem], mode: DimMode) -> bool {
         let centre = |e: Elem| if let Elem::Round { v } = e { Elem::Centre { v } } else { e };
         let linear = match mode {
             DimMode::Smart => Kind::Distance,
@@ -952,7 +952,7 @@ impl App {
     }
 
     /// The right-click menu of a dimension on the drawing.
-    pub(crate) fn dimension_menu(&mut self, ui: &mut egui::Ui, i: usize) {
+    pub(super) fn dimension_menu(&mut self, ui: &mut egui::Ui, i: usize) {
         let Some(c) = self.doc.constraints.get(i) else { return };
         ui.set_min_width(220.0);
         ui.label(egui::RichText::new(c.kind.name()).strong());
@@ -968,7 +968,7 @@ impl App {
 
     /// Makes the variables a sum names that the document doesn't have, so that the sum comes to
     /// `value`: one unknown is worked out (the sum taken as a straight line in it), others start at 0.
-    pub fn create_missing_variables(&mut self, sum: &str, value: f64) {
+    fn create_missing_variables(&mut self, sum: &str, value: f64) {
         let mut made: Vec<String> = Vec::new();
         loop {
             let context = self.formula_context();
@@ -999,7 +999,7 @@ impl App {
     }
 
     /// Starts typing a new value for a dimension.
-    pub fn open_dimension(&mut self, i: usize) {
+    pub(crate) fn open_dimension(&mut self, i: usize) {
         self.dim.just_made = false;
         if let Some(c) = self.doc.constraints.get(i) {
             self.dim.edit = Some(i);
@@ -1052,7 +1052,7 @@ impl App {
     }
 
     /// The rule's own value for a value typed as it's shown (an angle at the corner).
-    pub(crate) fn rule_value(&self, c: &Constraint, shown: f64) -> f64 {
+    pub(super) fn rule_value(&self, c: &Constraint, shown: f64) -> f64 {
         if c.kind == Kind::Angle {
             if let Some((_, sign)) = self.angle_seen(c) {
                 return (sign * shown).rem_euclid(180.0);
@@ -1063,7 +1063,7 @@ impl App {
 
     /// Sets a dimension's value as shown (an angle as seen at its corner); the drawing follows on
     /// the next frame.
-    pub fn set_dimension(&mut self, i: usize, value: f64) -> bool {
+    pub(crate) fn set_dimension(&mut self, i: usize, value: f64) -> bool {
         let Some(c) = self.doc.constraints.get(i).cloned() else { return false };
         let value = if c.kind == Kind::Angle && value.is_finite() && value >= 0.0 { self.rule_value(&c, value) } else { value };
         self.set_rule_value(i, value)
@@ -1097,7 +1097,7 @@ impl App {
 
     /// Works out again the dimensions typed as sums, with `context`, and lets the drawing follow.
     /// Nothing changes when a sum breaks or the rules can't all be met; it says why.
-    pub fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
+    pub(crate) fn refresh_dimension_formulas(&mut self, context: &crate::formula::Context) -> Result<usize, String> {
         let mut trial = self.doc.clone();
         let mut changed = 0;
         // Angles typed as seen at their corner.
@@ -1135,7 +1135,7 @@ impl App {
 
     /// Adds rules for new shapes and lets the drawing meet them, everything else staying put.
     /// False (and nothing changed) when they can't all be met.
-    pub(crate) fn add_rules_for(&mut self, rules: Vec<Constraint>, shapes: &[u64]) -> bool {
+    pub(super) fn add_rules_for(&mut self, rules: Vec<Constraint>, shapes: &[u64]) -> bool {
         if rules.is_empty() {
             return true;
         }
@@ -1151,7 +1151,7 @@ impl App {
     }
 
     /// Switches the picked and selected shapes between normal and construction geometry.
-    pub fn set_construction(&mut self, on: bool) {
+    pub(super) fn set_construction(&mut self, on: bool) {
         let mut ids: Vec<u64> = self.rules.picks.iter().map(|e| e.vector()).collect();
         ids.extend(self.selected.iter().copied());
         if ids.is_empty() {
@@ -1174,7 +1174,7 @@ impl App {
     /// A dimension's lines and label, in screen positions.
     /// Where a dimension is drawn and what its label says: its value, after the variable or sum it
     /// was typed as ("len*2 = 8"), braces left out.
-    pub fn dim_parts(&self, c: &Constraint) -> Option<DimParts> {
+    pub(crate) fn dim_parts(&self, c: &Constraint) -> Option<DimParts> {
         let mut parts = self.dim_parts_of_value(c)?;
         if !c.formula.trim().is_empty() {
             let sum: String = c.formula.trim().chars().filter(|ch| *ch != '{' && *ch != '}').collect();
@@ -1273,7 +1273,7 @@ impl App {
     }
 
     /// The dimension whose label is under a screen position.
-    pub fn dim_at(&self, at: egui::Pos2) -> Option<usize> {
+    pub(crate) fn dim_at(&self, at: egui::Pos2) -> Option<usize> {
         if !self.rules.shown {
             return None;
         }
@@ -1285,7 +1285,7 @@ impl App {
     }
 
     /// The small box for typing a dimension's value, next to its label.
-    pub fn dim_editor(&mut self, ctx: &egui::Context) {
+    pub(crate) fn dim_editor(&mut self, ctx: &egui::Context) {
         let Some(i) = self.dim.edit else { return };
         let Some(c) = self.doc.constraints.get(i) else {
             self.dim.edit = None;
@@ -1385,7 +1385,7 @@ impl App {
     }
 
     /// The element under the pointer that the current rule can use.
-    pub fn pick_element(&self, at: P, reach: f64, want: Want) -> Option<Elem> {
+    pub(super) fn pick_element(&self, at: P, reach: f64, want: Want) -> Option<Elem> {
         let mut best: Option<(f64, Elem)> = None;
         let mut consider = |d: f64, e: Elem| {
             if d <= reach && best.is_none_or(|b| d < b.0) {
@@ -1459,7 +1459,7 @@ impl App {
     }
 
     /// Records a click for the rule being made, and adds the rule once it has what it needs.
-    pub fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
+    fn pick_for_constraint(&mut self, kind: Kind, at: P, reach: f64) {
         let Some(want) = kind.want(&self.rules.picks) else { return };
         let Some(e) = self.pick_element(at, reach, want) else {
             self.status = kind.prompt().into();
@@ -1543,7 +1543,7 @@ impl App {
 
     /// Runs an edit that may renumber a shape's points or split it, and keeps every rule on
     /// the same edge, point or circle as before, wherever that has gone.
-    pub fn keep_rules<R>(&mut self, edit: impl FnOnce(&mut App) -> R) -> R {
+    pub(super) fn keep_rules<R>(&mut self, edit: impl FnOnce(&mut App) -> R) -> R {
         if self.doc.constraints.is_empty() {
             return edit(self);
         }
@@ -1729,7 +1729,7 @@ impl App {
 
     /// Ties the ends a trim just made to the lines that cut them, so the outline stays closed
     /// when the rules change later. A drawing with no rules on these shapes stays without any.
-    pub fn attach_trim_ends(&mut self) {
+    pub(super) fn attach_trim_ends(&mut self) {
         let pending = std::mem::take(&mut self.trim_ends);
         let tol = self.doc.job.width.max(self.doc.job.height) * 1e-4;
         for (trimmed, point, cutter) in pending {
@@ -1774,7 +1774,7 @@ impl App {
     }
 
     /// Keeps a new fillet's size when the shape it is on is under rules.
-    pub fn hold_fillet(&mut self, id: u64, start: P, end: P) {
+    pub(super) fn hold_fillet(&mut self, id: u64, start: P, end: P) {
         if !self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id)) {
             return;
         }
@@ -1815,7 +1815,7 @@ impl App {
     }
 
     /// Adds a rule, measuring its value from the drawing as it stands.
-    pub fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
+    pub(crate) fn add_constraint(&mut self, kind: Kind, items: Vec<Elem>) -> bool {
         let value = self.measure(kind, &items);
         let at = items.first().and_then(|e| self.element_point(*e)).unwrap_or([0.0, 0.0]);
         let mut trial = self.doc.clone();
@@ -1860,14 +1860,14 @@ impl App {
     }
 
     /// Starts dragging something on the sheet while the rules are being set.
-    pub fn begin_sketch_drag(&mut self, e: Elem, at: P) {
+    pub(super) fn begin_sketch_drag(&mut self, e: Elem, at: P) {
         self.checkpoint();
         square_rectangles(&mut self.doc, &[e.vector()]);
         self.view2d.drag = Drag::Sketch { elem: e, last: at };
     }
 
     /// Moves what is being dragged, as far as the rules let it go.
-    pub fn sketch_drag(&mut self, e: Elem, from: P, to: P) {
+    pub(super) fn sketch_drag(&mut self, e: Elem, from: P, to: P) {
         let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
         let mut trial = self.doc.clone();
         let Some(v) = trial.vectors.iter_mut().find(|v| v.id == e.vector()) else { return };
@@ -1920,7 +1920,7 @@ impl App {
     }
 
     /// Ends a drag; one that changed nothing leaves no step of undo.
-    pub fn end_sketch_drag(&mut self) {
+    pub(super) fn end_sketch_drag(&mut self) {
         self.view2d.drag = Drag::None;
         let same = self.undo.last().is_some_and(|before| {
             before.vectors.len() == self.doc.vectors.len() && before.vectors.iter().zip(&self.doc.vectors).all(|(a, b)| a.paths == b.paths)
@@ -1962,7 +1962,7 @@ impl App {
     }
 
     /// The badges on the sheet: which rule, on which thing, and where.
-    pub fn rule_chips(&self) -> Vec<(usize, Rect)> {
+    pub(crate) fn rule_chips(&self) -> Vec<(usize, Rect)> {
         let size = vec2(18.0, 18.0);
         let labels: Vec<Rect> = self
             .doc
@@ -1994,7 +1994,7 @@ impl App {
     }
 
     /// Draws the rules' small labels, and highlights what is being picked.
-    pub fn paint_constraints(&self, painter: &egui::Painter) {
+    pub(super) fn paint_constraints(&self, painter: &egui::Painter) {
         let accent = Stroke::new(2.5, theme::ACCENT);
         let highlight = |e: Elem| {
             match e {
@@ -2089,7 +2089,7 @@ impl App {
     }
 
     /// How defined the drawing is, in words.
-    pub fn definition_text(&self) -> Option<(String, Color32)> {
+    pub(crate) fn definition_text(&self) -> Option<(String, Color32)> {
         if self.doc.constraints.is_empty() {
             return None;
         }
@@ -2128,7 +2128,7 @@ impl App {
     }
 
     /// What a rule ties, in words: "Rectangle 1, side 2 · Circle 1, centre".
-    pub(crate) fn rule_targets(&self, c: &Constraint) -> String {
+    fn rule_targets(&self, c: &Constraint) -> String {
         let part = |e: &Elem| -> String {
             let shape = self.shape_label(e.vector());
             match e {
@@ -2288,7 +2288,7 @@ impl App {
     /// The form with the dimension tool, line types, relations, and the rules in the drawing.
     /// Burin's own layout: what to click next drawn large at the top, then Measure, Keep in
     /// place (the relations as tiles with their pictures), the rules list, and line kinds.
-    pub fn constraint_form(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
+    pub(super) fn constraint_form(&mut self, ui: &mut egui::Ui, f: &mut XformForm) {
         ui.spacing_mut().item_spacing.y = 6.0;
         self.rules_legend(ui);
         self.rules_prompt(ui, f);
@@ -2549,7 +2549,7 @@ impl App {
     }
 
     /// Removes one rule, in one step of undo.
-    pub fn remove_rule(&mut self, i: usize) {
+    pub(crate) fn remove_rule(&mut self, i: usize) {
         if i < self.doc.constraints.len() {
             self.checkpoint();
             self.doc.constraints.remove(i);

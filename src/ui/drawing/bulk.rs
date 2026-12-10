@@ -7,12 +7,12 @@ use crate::ui::drawing::types::Class;
 
 /// A set of alike shapes on the sheet.
 #[derive(Clone, Debug)]
-pub struct SimilarGroup {
+pub(crate) struct SimilarGroup {
     pub class: Class,
     pub ids: Vec<u64>,
 }
 
-pub fn classify(v: &Vector) -> Option<Class> {
+pub(super) fn classify(v: &Vector) -> Option<Class> {
     if let [only] = v.paths.as_slice() {
         if let Some((_, r)) = as_circle(only) {
             return Some(Class::Circle { d: r * 2.0 });
@@ -35,7 +35,7 @@ impl App {
     }
 
     /// Groups the visible shapes by kind and size, the biggest groups first.
-    pub fn similar_groups(&self, tol: f64, active_layer_only: bool) -> Vec<SimilarGroup> {
+    pub(crate) fn similar_groups(&self, tol: f64, active_layer_only: bool) -> Vec<SimilarGroup> {
         let mut groups: Vec<SimilarGroup> = Vec::new();
         for v in self.doc.vectors.iter().filter(|v| self.editable(v) && (!active_layer_only || v.layer == self.doc.active_layer)) {
             let Some(class) = classify(v) else { continue };
@@ -49,7 +49,7 @@ impl App {
     }
 
     /// Adds to the selection every shape alike one that is already selected.
-    pub fn select_similar(&mut self, tol: f64) {
+    pub(crate) fn select_similar(&mut self, tol: f64) {
         let seeds: Vec<Class> = self.chosen_vectors().filter_map(classify).collect();
         if seeds.is_empty() {
             self.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
@@ -67,13 +67,13 @@ impl App {
     }
 
     /// The tolerance used when none was typed: a tenth of a percent of the job.
-    pub fn default_similar_tolerance(&self) -> f64 {
+    pub(crate) fn default_similar_tolerance(&self) -> f64 {
         self.doc.job.width.max(self.doc.job.height) * 1e-3
     }
 
     /// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
     /// A value of `None` leaves that size as it is, or has it follow the other with `in_proportion`.
-    pub fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum, in_proportion: bool) -> usize {
+    pub(crate) fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum, in_proportion: bool) -> usize {
         if d.is_some_and(|v| v <= 0.0) || w.is_some_and(|v| v <= 0.0) || h.is_some_and(|v| v <= 0.0) {
             self.status = crate::i18n::tr("Sizes must be above zero.").into();
             return 0;
@@ -165,7 +165,7 @@ impl App {
 
     /// Toolpaths stay as they are until Recalculate is pressed: this only notes which are out of date,
     /// once the change is over, and says so.
-    pub fn note_changed_shapes(&mut self) {
+    pub(crate) fn note_changed_shapes(&mut self) {
         self.doc.tidy_pieces();
         let dragging = !matches!(self.view2d.drag, crate::ui::drawing::types::Drag::None);
         if dragging || self.nudging || self.recalc.is_some() {

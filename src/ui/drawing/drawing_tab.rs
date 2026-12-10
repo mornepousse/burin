@@ -11,7 +11,7 @@ use crate::ui::{bold, icon_button, icon_button_saying, icon_row};
 use egui::{RichText, Sense, Ui};
 
 impl App {
-    pub fn drawing_tab(&mut self, ui: &mut Ui) {
+    pub(crate) fn drawing_tab(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
         self.shapes_section(ui);
@@ -341,7 +341,7 @@ impl App {
         }
     }
 
-    pub fn open_shape_form(&mut self, editing: Option<usize>) {
+    pub(crate) fn open_shape_form(&mut self, editing: Option<usize>) {
         let form = match editing.and_then(|i| Some((self.doc.components.get(i)?, i))) {
             Some((c, i)) => ShapeForm::of(c, i),
             None => ShapeForm {
@@ -357,7 +357,7 @@ impl App {
         self.left = LeftForm::Shape(form);
     }
 
-    pub fn modeling_tab(&mut self, ui: &mut Ui) {
+    pub(crate) fn modeling_tab(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
         let comp = self.selected_comp.is_some();
@@ -405,7 +405,7 @@ impl App {
     }
 
     /// Takes the chosen component away, the Delete key's job in the component list.
-    pub fn delete_component(&mut self) {
+    pub(crate) fn delete_component(&mut self) {
         if let Some(i) = self.selected_comp.filter(|&i| i < self.doc.components.len()) {
             self.checkpoint();
             self.doc.components.remove(i);
@@ -416,7 +416,7 @@ impl App {
     }
 
     /// The sheets: which one shows, adding and removing them, and sending the chosen shapes to another.
-    pub(crate) fn sheets_bar(&mut self, ui: &mut Ui) {
+    pub(super) fn sheets_bar(&mut self, ui: &mut Ui) {
         let count = self.doc.sheet_count();
         let names: Vec<String> = (0..count).map(|i| self.doc.sheet_name(i)).collect();
         let name = |i: usize| names[i].clone();

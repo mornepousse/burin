@@ -16,7 +16,7 @@ const SHOWN: usize = 4;
 
 /// What is kept about the spelling.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub struct Kept {
+pub(crate) struct Kept {
     #[serde(default)]
     pub off: bool,
     /// The dictionary chosen; none, the one for the program's language.
@@ -29,7 +29,7 @@ pub struct Kept {
 
 /// The spelling of the text being set.
 #[derive(Default)]
-pub struct Spelling {
+pub(crate) struct Spelling {
     pub kept: Kept,
     /// The dictionaries of this computer, once looked for.
     found: Option<Vec<(String, PathBuf)>>,
@@ -66,7 +66,7 @@ impl Spelling {
     }
 
     /// The wrong words of a text, where each is, and what may have been meant.
-    pub fn wrong(&mut self, text: &str) -> Vec<(usize, String, Vec<String>)> {
+    fn wrong(&mut self, text: &str) -> Vec<(usize, String, Vec<String>)> {
         let Some((_, Ok(book))) = &self.book else { return Vec::new() };
         let mut out: Vec<(usize, String, Vec<String>)> = Vec::new();
         for (at, word) in spelling::words(text) {
@@ -91,7 +91,7 @@ impl Spelling {
 
 impl App {
     /// The wrong words of a text in its form, put right by a click.
-    pub(crate) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
+    pub(super) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
         // A browser has no dictionary files, and checks nothing drawn in a canvas.
         if crate::platform::WEB {
             return;

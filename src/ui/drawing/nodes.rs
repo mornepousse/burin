@@ -12,13 +12,13 @@ const REACH: f32 = 7.0;
 
 /// A stretch of a shape's line between two of its points.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Stretch {
+pub(crate) struct Stretch {
     pub id: u64,
-    pub path: usize,
+    path: usize,
     /// Which stretch: the point it starts from.
-    pub piece: usize,
+    piece: usize,
     /// How far along it, 0 to 1.
-    pub t: f64,
+    t: f64,
 }
 
 /// The ways of joining two ends, with their pictures and names.
@@ -44,7 +44,7 @@ impl App {
     }
 
     /// The kind the picked points share, or None when they differ or none is picked.
-    pub(crate) fn picked_kind(&self) -> Option<Kind> {
+    fn picked_kind(&self) -> Option<Kind> {
         let mut kinds =
             self.live_picked_nodes().into_iter().filter_map(|(id, k)| match &self.doc.vectors.iter().find(|v| v.id == id)?.prim {
                 Prim::Bezier { anchors, .. } => Some(anchors[k].kind()),
@@ -55,7 +55,7 @@ impl App {
     }
 
     /// Makes every picked point this kind.
-    pub(crate) fn set_picked_kind(&mut self, kind: Kind) {
+    fn set_picked_kind(&mut self, kind: Kind) {
         let picked = self.live_picked_nodes();
         if picked.is_empty() {
             return;
@@ -192,7 +192,7 @@ impl App {
 
     /// A double click on a selected curve puts a point there (the curve keeps its shape) and picks
     /// it. False when no selected curve is within `reach`.
-    pub(crate) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
+    pub(super) fn add_node_at(&mut self, at: crate::geom::P, reach: f64) -> bool {
         let mut best: Option<(f64, u64, usize, f64)> = None;
         for v in self.chosen_vectors() {
             if let Prim::Bezier { anchors, closed } = &v.prim {
@@ -251,7 +251,7 @@ impl App {
 
     /// The selected shapes that can become curves with points: one line each, not curves already,
     /// and with no drawing rule on them.
-    pub(crate) fn convertible_to_curves(&self) -> Vec<u64> {
+    fn convertible_to_curves(&self) -> Vec<u64> {
         self.doc
             .vectors
             .iter()
@@ -269,7 +269,7 @@ impl App {
 
     /// Makes the selected shapes curves with points, to edit with this tool: corners where they
     /// turn sharply, smooth points where they bend.
-    pub(crate) fn convert_to_curves(&mut self) {
+    fn convert_to_curves(&mut self) {
         let ids = self.convertible_to_curves();
         if ids.is_empty() {
             self.status = tr("Select shapes made of one line, with no drawing rule on them.").into();
@@ -292,7 +292,7 @@ impl App {
 
     /// Picks the points of the selected curves inside `r` (a rectangle on the screen); with `add`,
     /// as well as those already picked.
-    pub(crate) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
+    pub(super) fn pick_nodes_in(&mut self, r: egui::Rect, add: bool) {
         if !add {
             self.picked_nodes.clear();
         }
@@ -346,7 +346,7 @@ impl App {
 
     /// Cuts the curve at the picked point: a closed curve opens there, an open one becomes two
     /// shapes, each ending at that point.
-    pub(crate) fn break_at_picked_node(&mut self) {
+    fn break_at_picked_node(&mut self) {
         let Some((id, k)) = self.the_picked_node() else {
             self.status = tr("Pick the one point to cut the line at.").into();
             return;
@@ -449,7 +449,7 @@ impl App {
     }
 
     /// The stretch of line of a chosen shape under `p`, to drag whole.
-    pub(crate) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
+    pub(super) fn stretch_under(&self, p: egui::Pos2) -> Option<Stretch> {
         let at = self.to_world(p);
         let reach = (REACH / self.view2d.scale) as f64;
         let mut best: Option<(f64, Stretch)> = None;
@@ -480,7 +480,7 @@ impl App {
 
     /// Puts shape `s` drags a stretch of back to `from`, then moves that stretch by `d` (or, with
     /// `bend`, pulls a curve's stretch into a bend).
-    pub(crate) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
+    pub(super) fn drag_stretch(&mut self, s: Stretch, from: &(Prim, Vec<crate::geom::Path>), d: crate::geom::P, bend: bool) {
         let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == s.id) else { return };
         (v.prim, v.paths) = from.clone();
         if d == [0.0, 0.0] {
@@ -505,7 +505,7 @@ impl App {
 
     /// Closes the selected open curves (their ends joined by a straight piece), or opens a closed
     /// one between its last point and its first.
-    pub(crate) fn toggle_closed_curves(&mut self) {
+    fn toggle_closed_curves(&mut self) {
         let ids: Vec<u64> =
             self.chosen_vectors().filter(|v| matches!(&v.prim, Prim::Bezier { anchors, .. } if anchors.len() >= 2)).map(|v| v.id).collect();
         if ids.is_empty() {
@@ -562,7 +562,7 @@ impl App {
     }
 
     /// Back to choosing shapes.
-    pub(crate) fn leave_nodes(&mut self) {
+    fn leave_nodes(&mut self) {
         self.tool = Tool2::Select;
         self.picked_nodes.clear();
         self.view2d.drag = crate::ui::drawing::types::Drag::None;

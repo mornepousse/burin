@@ -27,16 +27,16 @@ pub(crate) mod own_bytes {
     }
 }
 
-pub const DEFAULT_CORNER: f32 = 0.82;
-pub const DEFAULT_NOISE: f32 = 2.0;
-pub const DEFAULT_FADE: f32 = 0.52;
+const DEFAULT_CORNER: f32 = 0.82;
+const DEFAULT_NOISE: f32 = 2.0;
+const DEFAULT_FADE: f32 = 0.52;
 
 /// The largest side a picture is shown at; graphics cards refuse very large ones.
 const SHOWN_SIDE: usize = 4096;
 
 /// A picture placed on the job. The pixels stay in the file it came from.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct BitmapRef {
+pub(crate) struct BitmapRef {
     pub name: String,
     pub file: String,
     /// Bottom left corner, in job units.
@@ -55,19 +55,19 @@ pub struct BitmapRef {
 
 /// Decoded pixels: rows from the top, four bytes each.
 #[derive(Clone, Debug)]
-pub struct Image {
+pub(crate) struct Image {
     pub w: usize,
     pub h: usize,
     pub rgba: Arc<Vec<u8>>,
 }
 
 impl Image {
-    pub fn load(file: &FilePath) -> Result<Image, String> {
+    pub(crate) fn load(file: &FilePath) -> Result<Image, String> {
         Image::decode(&crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?)
     }
 
     /// The pixels of a picture's file.
-    pub fn decode(bytes: &[u8]) -> Result<Image, String> {
+    pub(crate) fn decode(bytes: &[u8]) -> Result<Image, String> {
         let decoded = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?.to_rgba8();
         let (w, h) = (decoded.width() as usize, decoded.height() as usize);
         if w == 0 || h == 0 {
@@ -77,7 +77,7 @@ impl Image {
     }
 
     /// The colour of a pixel over a white background.
-    pub fn pixel(&self, x: usize, y: usize) -> [f32; 3] {
+    pub(crate) fn pixel(&self, x: usize, y: usize) -> [f32; 3] {
         let i = (y * self.w + x) * 4;
         let p = &self.rgba[i..i + 4];
         let a = p[3] as f32 / 255.0;
@@ -87,28 +87,28 @@ impl Image {
 
 /// The picture sorted into a few colours, ready to trace.
 #[derive(Clone, Debug)]
-pub struct Sorted {
-    pub w: usize,
-    pub h: usize,
+pub(crate) struct Sorted {
+    w: usize,
+    h: usize,
     /// Which colour each cell belongs to, rows from the top.
-    pub labels: Arc<Vec<u8>>,
-    pub palette: Vec<[u8; 3]>,
+    labels: Arc<Vec<u8>>,
+    palette: Vec<[u8; 3]>,
 }
 
 /// Where to put the traced loops, and how closely to follow the picture.
 #[derive(Clone, Copy, Debug)]
-pub struct TraceFit {
-    pub at: P,
-    pub width: f64,
+struct TraceFit {
+    at: P,
+    width: f64,
     /// 0 (loose) to 1 (tight).
-    pub corner: f64,
+    corner: f64,
     /// Patches smaller than this many pixels across are ignored.
-    pub noise: f64,
+    noise: f64,
 }
 
 /// The values of the open Trace Bitmap form.
 #[derive(Clone, Debug)]
-pub struct TraceForm {
+pub(crate) struct TraceForm {
     pub color: bool,
     pub colors: usize,
     pub threshold: f32,
@@ -122,7 +122,7 @@ pub struct TraceForm {
 }
 
 impl TraceForm {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         TraceForm {
             color: false,
             colors: 4,
@@ -139,10 +139,10 @@ impl TraceForm {
 }
 
 /// The pictures placed on the job: their pixels, and the one being traced.
-pub struct PicturesState {
+pub(crate) struct PicturesState {
     pub pixels: std::collections::HashMap<String, crate::ui::drawing::bitmap::Image>,
-    pub textures: std::collections::HashMap<String, egui::TextureHandle>,
-    pub missing: std::collections::HashSet<String>,
+    textures: std::collections::HashMap<String, egui::TextureHandle>,
+    missing: std::collections::HashSet<String>,
     /// A picture being chosen in the web version goes on the drawing.
     pub placing: bool,
     /// The picture chosen on the drawing, and what's being dragged of it.
@@ -168,7 +168,7 @@ impl Default for PicturesState {
 }
 
 /// Black and white: everything darker than `threshold` (0 to 1) is one colour.
-pub fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
+fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
     let (stride, w, h) = work_size(img);
     let mut labels = Vec::with_capacity(w * h);
     for y in 0..h {
@@ -180,7 +180,7 @@ pub fn sort_black_white(img: &Image, threshold: f32) -> Sorted {
 }
 
 /// Sorts the picture into up to `count` colours by repeated averaging.
-pub fn sort_colors(img: &Image, count: usize) -> Sorted {
+pub(crate) fn sort_colors(img: &Image, count: usize) -> Sorted {
     let count = count.clamp(2, 16);
     let (stride, w, h) = work_size(img);
     let sample_step = ((w * h) / 20_000).max(1);
@@ -236,7 +236,7 @@ pub fn sort_colors(img: &Image, count: usize) -> Sorted {
 }
 
 /// The outlines of one colour of a sorted picture, as closed loops in job units.
-pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
+fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
     let (w, h) = (sorted.w, sorted.h);
     let cell = fit.width / w as f64;
     // A margin of two empty cells, so shapes touching the picture's edge still close.
@@ -278,7 +278,7 @@ pub fn trace_color(sorted: &Sorted, label: u8, fit: TraceFit) -> Vec<Path> {
 
 impl App {
     /// Adds a picture from a file, fitted to the job.
-    pub fn import_bitmap(&mut self, file: &FilePath) -> Result<(), String> {
+    pub(crate) fn import_bitmap(&mut self, file: &FilePath) -> Result<(), String> {
         let img = Image::load(file)?;
         let key = file.display().to_string();
         let name = file.file_name().map_or_else(|| key.clone(), |n| n.to_string_lossy().to_string());
@@ -287,7 +287,7 @@ impl App {
     }
 
     /// Puts decoded pixels on the job, as large as fits and centred.
-    pub fn place_bitmap(&mut self, name: String, file: String, img: Image) {
+    pub(crate) fn place_bitmap(&mut self, name: String, file: String, img: Image) {
         let (jw, jh) = (self.doc.job.width, self.doc.job.height);
         let ratio = img.h as f64 / img.w as f64;
         let width = jw.min(jh / ratio);
@@ -360,7 +360,7 @@ impl App {
     }
 
     /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
-    pub fn photo_source(&mut self, index: usize) -> Option<crate::cam::photo::PhotoSource> {
+    pub(crate) fn photo_source(&mut self, index: usize) -> Option<crate::cam::photo::PhotoSource> {
         let index = if self.doc.bitmaps.get(index).is_some() { index } else { self.doc.bitmaps.iter().position(|b| b.visible)? };
         let img = self.bitmap_image(index)?;
         let b = &self.doc.bitmaps[index];
@@ -374,12 +374,12 @@ impl App {
     }
 
     /// The 3D model, seen from above, as a photo V-carve takes it.
-    pub fn photo_of_model(&self) -> crate::cam::photo::PhotoSource {
+    pub(crate) fn photo_of_model(&self) -> crate::cam::photo::PhotoSource {
         crate::cam::photo::PhotoSource { from_model: true, size: [self.doc.job.width, self.doc.job.height], ..Default::default() }
     }
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
-    pub fn bitmap_image(&mut self, index: usize) -> Option<Image> {
+    pub(crate) fn bitmap_image(&mut self, index: usize) -> Option<Image> {
         let (file, own) = self.doc.bitmaps.get(index).map(|b| (b.file.clone(), b.data.clone()))?;
         if !self.pictures.pixels.contains_key(&file) {
             // Looked for once: the drawing is repainted far too often to search each time.
@@ -401,7 +401,7 @@ impl App {
         self.pictures.pixels.get(&file).cloned()
     }
 
-    pub fn start_trace(&mut self) {
+    pub(crate) fn start_trace(&mut self) {
         self.tool = Tool2::Select;
         self.left_tab = LeftTab::Drawing;
         self.left = LeftForm::Trace(Box::new(TraceForm::new()));
@@ -428,7 +428,7 @@ impl App {
     }
 
     /// The loops the current settings give, one list per ticked colour.
-    pub fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
+    fn traced_loops(&self, f: &TraceForm) -> Vec<Vec<Path>> {
         let (Some(sorted), Some(b)) = (&f.sorted, self.doc.bitmaps.get(self.pictures.active)) else { return Vec::new() };
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
@@ -447,7 +447,7 @@ impl App {
     }
 
     /// Makes vectors from the picture. Returns how many outlines were added.
-    pub fn apply_trace(&mut self, f: &TraceForm) -> usize {
+    pub(crate) fn apply_trace(&mut self, f: &TraceForm) -> usize {
         let colors = self.traced_loops(f);
         let total: usize = colors.iter().map(Vec::len).sum();
         if total == 0 {
@@ -471,7 +471,7 @@ impl App {
         total
     }
 
-    pub fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
+    pub(super) fn trace_form(&mut self, ui: &mut Ui, mut f: TraceForm) {
         self.refresh_sorting(&mut f);
         let has_bitmap = self.doc.bitmaps.get(self.pictures.active).is_some();
         title_card(ui, Icon::Trace, crate::i18n::tr("Trace Bitmap"));
@@ -656,7 +656,7 @@ impl App {
     }
 
     /// Draws the pictures under everything else on the sheet.
-    pub fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
+    pub(crate) fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
         let overlay = self.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.view2d.lens.is_some());
         if !self.shown.pictures && overlay.is_none() {
             return;

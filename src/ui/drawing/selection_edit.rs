@@ -7,35 +7,35 @@ use std::sync::Arc;
 
 /// The ids of the shapes chosen, to look shapes up in.
 #[derive(Clone)]
-pub struct Chosen(Arc<std::collections::HashSet<u64>>);
+pub(super) struct Chosen(Arc<std::collections::HashSet<u64>>);
 
 impl Chosen {
-    pub fn has(&self, id: u64) -> bool {
+    pub(super) fn has(&self, id: u64) -> bool {
         self.0.contains(&id)
     }
 }
 
 impl App {
     /// The shapes chosen, in the drawing's order.
-    pub fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
+    pub(crate) fn chosen_vectors(&self) -> impl Iterator<Item = &Vector> + Clone {
         let chosen = self.chosen();
         self.doc.vectors.iter().filter(move |v| chosen.has(v.id))
     }
 
     /// What is chosen, to look shapes up in: quick however many there are.
-    pub fn chosen(&self) -> Chosen {
+    pub(super) fn chosen(&self) -> Chosen {
         Chosen(Arc::new(self.selected.iter().copied().collect()))
     }
 
-    pub fn selected_paths(&self) -> Vec<Path> {
+    pub(crate) fn selected_paths(&self) -> Vec<Path> {
         self.chosen_vectors().flat_map(|v| v.paths.iter().cloned()).collect()
     }
 
-    pub fn selected_bbox(&self) -> Option<(P, P)> {
+    pub(crate) fn selected_bbox(&self) -> Option<(P, P)> {
         geom::bbox(self.chosen_vectors().flat_map(|v| v.paths.iter()))
     }
 
-    pub fn apply_draw(&mut self) {
+    pub(crate) fn apply_draw(&mut self) {
         let LeftForm::Draw(form) = &self.left else { return };
         let form = form.clone();
         if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
@@ -88,7 +88,7 @@ impl App {
     }
 
     /// Turns the clicked points of the line tools into a shape.
-    pub fn finish_line(&mut self, close: bool) {
+    pub(crate) fn finish_line(&mut self, close: bool) {
         let LeftForm::Draw(form) = &mut self.left else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
@@ -112,7 +112,7 @@ impl App {
         self.selected = vec![id];
     }
 
-    pub fn delete_selected(&mut self) {
+    pub(crate) fn delete_selected(&mut self) {
         if self.selected.is_empty() {
             return;
         }
@@ -125,7 +125,7 @@ impl App {
     /// SVG drawing at their real size. Two reasons: on a computer the window library only passes
     /// Ctrl+V on when that clipboard holds text, so with nothing there pasting did nothing (the
     /// person's report); and the shapes can then be pasted into a drawing program. Burin's own.
-    pub fn copy_selected(&mut self) {
+    pub(crate) fn copy_selected(&mut self) {
         self.clipboard = self.chosen_vectors().cloned().collect();
         if self.clipboard.is_empty() {
             return;
@@ -140,7 +140,7 @@ impl App {
     /// Ctrl+V with what the computer's clipboard holds: an SVG drawing another program put there
     /// comes in as shapes, selected, where it was drawn; anything else (Burin's own copy, other
     /// text, a picture, nothing) pastes the shapes Burin copied.
-    pub fn paste_from(&mut self, text: Option<String>) {
+    pub(crate) fn paste_from(&mut self, text: Option<String>) {
         let foreign_svg = text.filter(|t| Some(t) != self.clipboard_sent.as_ref() && t.contains("<svg"));
         let Some(svg) = foreign_svg else {
             self.paste();
@@ -163,7 +163,7 @@ impl App {
         }
     }
 
-    pub fn paste(&mut self) {
+    pub(crate) fn paste(&mut self) {
         if self.clipboard.is_empty() {
             return;
         }
@@ -192,7 +192,7 @@ impl App {
         self.handles_on = Some(self.selected.clone());
     }
 
-    pub fn map_selected(&mut self, f: impl Fn(P) -> P) {
+    pub(crate) fn map_selected(&mut self, f: impl Fn(P) -> P) {
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
             v.carry_turn(&f);
             // A curve keeps its anchors and handles, moved the same way.
@@ -209,7 +209,7 @@ impl App {
     }
 
     /// What moves when the selection does: the rest of its pieces too, unless adjusting within one.
-    pub fn moving_ids(&self) -> Vec<u64> {
+    pub(super) fn moving_ids(&self) -> Vec<u64> {
         if self.adjust_piece {
             self.selected.clone()
         } else {
@@ -218,20 +218,20 @@ impl App {
     }
 
     /// The box of what moves when the selection does.
-    pub fn moving_bbox(&self) -> Option<(P, P)> {
+    pub(super) fn moving_bbox(&self) -> Option<(P, P)> {
         let ids: std::collections::HashSet<u64> = self.moving_ids().into_iter().collect();
         geom::bbox(self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).flat_map(|v| v.paths.iter()))
     }
 
     /// Reshapes what moves when the selection does: for what turns or flips a piece as one.
-    pub fn map_moving(&mut self, f: impl Fn(P) -> P) {
+    pub(super) fn map_moving(&mut self, f: impl Fn(P) -> P) {
         let moving = self.moving_ids();
         let keep = std::mem::replace(&mut self.selected, moving);
         self.map_selected(f);
         self.selected = keep;
     }
 
-    pub fn translate_selected(&mut self, dx: f64, dy: f64) {
+    pub(crate) fn translate_selected(&mut self, dx: f64, dy: f64) {
         let ids = self.moving_ids();
         self.translate_ids(&ids, dx, dy);
         // Its rotation centre goes along with it.
@@ -242,7 +242,7 @@ impl App {
     }
 
     /// What the selection's rotation centre is kept under: its shapes, in order of their ids.
-    pub(crate) fn centre_key(&self) -> Vec<u64> {
+    pub(super) fn centre_key(&self) -> Vec<u64> {
         let mut ids = self.selected.clone();
         ids.sort_unstable();
         ids
@@ -261,7 +261,7 @@ impl App {
         }
     }
 
-    pub fn translate_ids(&mut self, ids: &[u64], dx: f64, dy: f64) {
+    pub(crate) fn translate_ids(&mut self, ids: &[u64], dx: f64, dy: f64) {
         for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
                 p[0] += dx;
@@ -272,7 +272,7 @@ impl App {
     }
 
     /// `ax`/`ay`: -1 left/bottom, 0 centre, 1 right/top of the job; `None` leaves that axis alone.
-    pub fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
+    pub(crate) fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
         self.checkpoint();
         let (w, h) = (self.doc.job.width, self.doc.job.height);
@@ -293,7 +293,7 @@ impl App {
 
     /// Draws the outline `distance` outside the selected closed shapes (or inside them), its
     /// corners `sharp` or rounded.
-    pub fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
+    pub(crate) fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
         let loops: Vec<Vec<P>> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts).collect();
         if loops.is_empty() {
             self.status = crate::i18n::tr("Offset needs a closed shape.").into();
@@ -314,7 +314,7 @@ impl App {
         self.selected = vec![id];
     }
 
-    pub fn group_selected(&mut self) {
+    pub(crate) fn group_selected(&mut self) {
         self.keep_rules(App::group_inner);
     }
 
@@ -329,7 +329,7 @@ impl App {
     }
 
     /// Puts these shapes in a new group, which ends up selected.
-    pub(crate) fn group_now(&mut self, chosen: Vec<u64>) {
+    pub(super) fn group_now(&mut self, chosen: Vec<u64>) {
         self.selected.clear();
         let mut members = Vec::with_capacity(chosen.len());
         for id in chosen {
@@ -369,7 +369,7 @@ impl App {
     }
 
     /// Makes a piece of the selection. Groups in it come apart first, so each shape can be chosen.
-    pub fn make_piece(&mut self) {
+    pub(crate) fn make_piece(&mut self) {
         if !self.can_make_piece() {
             self.status = crate::i18n::tr("Select two or more shapes, or a group, to make a piece.").into();
             return;
@@ -396,16 +396,16 @@ impl App {
         });
     }
 
-    pub fn can_make_piece(&self) -> bool {
+    pub(crate) fn can_make_piece(&self) -> bool {
         self.selected.len() >= 2 || self.chosen_vectors().any(|v| v.is_group())
     }
 
-    pub fn selection_in_piece(&self) -> bool {
+    pub(crate) fn selection_in_piece(&self) -> bool {
         self.chosen_vectors().any(|v| v.piece.is_some())
     }
 
     /// The shapes stay as they are, but no longer move together.
-    pub fn release_piece(&mut self) {
+    pub(crate) fn release_piece(&mut self) {
         if !self.selection_in_piece() {
             return;
         }
@@ -417,23 +417,23 @@ impl App {
         self.adjust_piece = false;
     }
 
-    pub fn select_piece(&mut self) {
+    pub(crate) fn select_piece(&mut self) {
         self.selected = self.doc.with_their_pieces(&self.selected);
     }
 
     /// Whether something selected can be taken apart.
-    pub fn can_ungroup(&self) -> bool {
+    pub(crate) fn can_ungroup(&self) -> bool {
         self.chosen_vectors().any(|v| v.is_group() || v.paths.len() > 1)
     }
 
     /// Takes the selected groups apart by one level, each shape back on its own layer.
-    pub fn ungroup_selected(&mut self) {
+    pub(crate) fn ungroup_selected(&mut self) {
         self.ungroup_with(false, true);
     }
 
     /// `deep` takes apart the groups inside as well. Without `own_layers` everything stays on the
     /// layer the group was on.
-    pub fn ungroup_with(&mut self, deep: bool, own_layers: bool) {
+    pub(crate) fn ungroup_with(&mut self, deep: bool, own_layers: bool) {
         self.keep_rules(|a| a.ungroup_inner(deep, own_layers));
     }
 
@@ -504,7 +504,7 @@ impl App {
         ids
     }
 
-    pub fn close_selected(&mut self) {
+    pub(super) fn close_selected(&mut self) {
         if self.selected.is_empty() {
             return;
         }
@@ -521,7 +521,7 @@ impl App {
 
     /// Whether the selection can be welded, subtracted or kept where it overlaps: two shapes, or
     /// to weld, one text or group whose own letters or shapes become one.
-    pub(crate) fn can_combine(&self, op: BoolOp) -> bool {
+    pub(super) fn can_combine(&self, op: BoolOp) -> bool {
         match self.selected.as_slice() {
             [] => false,
             [one] => {
@@ -531,7 +531,7 @@ impl App {
         }
     }
 
-    pub fn boolean_selected(&mut self, op: BoolOp) {
+    pub(crate) fn boolean_selected(&mut self, op: BoolOp) {
         self.keep_rules(|a| a.boolean_inner(op));
     }
 
@@ -557,7 +557,7 @@ impl App {
         self.doc.put_in_piece(&self.selected.clone(), piece);
     }
 
-    pub fn add_component(&mut self, form: ShapeForm) {
+    pub(crate) fn add_component(&mut self, form: ShapeForm) {
         if let Some(i) = form.editing.filter(|i| *i < self.doc.components.len()) {
             self.checkpoint();
             let c = &mut self.doc.components[i];
@@ -598,7 +598,7 @@ impl App {
         self.view3d = true;
     }
 
-    pub fn refresh_model(&mut self) {
+    pub(crate) fn refresh_model(&mut self) {
         if !self.model_dirty {
             return;
         }

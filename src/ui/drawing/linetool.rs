@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 /// What the numbers typed at the pointer say.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum LineMode {
+pub(crate) enum LineMode {
     /// How far, toward the pointer.
     #[default]
     Length,
@@ -26,7 +26,7 @@ pub enum LineMode {
 impl LineMode {
     const ALL: [LineMode; 4] = [LineMode::Length, LineMode::LengthAngle, LineMode::Place, LineMode::Offset];
 
-    pub fn name(self) -> &'static str {
+    fn name(self) -> &'static str {
         match self {
             LineMode::Length => tr("Length"),
             LineMode::LengthAngle => tr("Length, angle"),
@@ -36,7 +36,7 @@ impl LineMode {
     }
 
     /// The one `by` places further down the list, round and round.
-    pub fn turned(self, by: i32) -> LineMode {
+    fn turned(self, by: i32) -> LineMode {
         let at = Self::ALL.iter().position(|m| *m == self).unwrap_or(0) as i32;
         Self::ALL[(at + by).rem_euclid(Self::ALL.len() as i32) as usize]
     }
@@ -44,7 +44,7 @@ impl LineMode {
 
 /// The line tool, besides the points placed (which its form holds).
 #[derive(Default)]
-pub struct LineTool {
+pub(crate) struct LineTool {
     pub mode: LineMode,
     /// The points pulled into bends: how far each one's handle toward the next point reaches.
     pub bends: BTreeMap<usize, P>,
@@ -62,7 +62,7 @@ impl App {
     }
 
     /// Where the numbers typed put the next point; none when they don't say.
-    pub(crate) fn typed_line_point(&self, values: &[f64]) -> Option<P> {
+    fn typed_line_point(&self, values: &[f64]) -> Option<P> {
         let last = self.line_points()?.last().copied();
         let Some(last) = last else {
             // The first point: only a place says where.
@@ -147,7 +147,7 @@ impl App {
     }
 
     /// Adds a point to the line being drawn.
-    pub(crate) fn add_line_point(&mut self, at: P) {
+    pub(super) fn add_line_point(&mut self, at: P) {
         if let LeftForm::Draw(f) = &mut self.left {
             // One taken back at this place may have been bent.
             self.line_tool.bends.remove(&f.points.len());
@@ -161,7 +161,7 @@ impl App {
     /// A point of the lines tool placed with the button held is pulled: its handles follow the
     /// pointer, and the line bends there. `press` is where the button went down this frame.
     /// True while pulling.
-    pub(crate) fn pull_line_point(&mut self, press: Option<egui::Pos2>, pointer: Option<egui::Pos2>, let_go: bool) -> bool {
+    pub(super) fn pull_line_point(&mut self, press: Option<egui::Pos2>, pointer: Option<egui::Pos2>, let_go: bool) -> bool {
         let lines = matches!(&self.left, LeftForm::Draw(f) if f.kind == DrawKind::Polyline);
         let count = self.line_points().map_or(0, Vec::len);
         if count == 0 {
@@ -190,7 +190,7 @@ impl App {
     }
 
     /// The line being drawn as points with handles, when some were pulled.
-    pub(crate) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
+    pub(super) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
         let bent = self.line_tool.bends.keys().any(|k| *k < points.len());
         bent.then(|| {
             points
@@ -207,7 +207,7 @@ impl App {
     }
 
     /// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
-    pub(crate) fn paint_line_tool(&self, painter: &Painter) {
+    pub(super) fn paint_line_tool(&self, painter: &Painter) {
         let Some(points) = self.line_points() else { return };
         let Some(c) = self.view2d.cursor else { return };
         let blue = Color32::from_rgb(0, 110, 230);

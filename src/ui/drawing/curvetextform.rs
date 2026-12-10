@@ -19,13 +19,13 @@ impl App {
     }
 
     /// The only shape chosen, when it's a text on a curve.
-    pub(crate) fn chosen_curve_text(&self) -> Option<u64> {
+    pub(super) fn chosen_curve_text(&self) -> Option<u64> {
         let [only] = self.selected.as_slice() else { return None };
         self.curve_text(*only).map(|_| *only)
     }
 
     /// Sets a selected text along the last selected shape, letter by letter.
-    pub(crate) fn set_text_on_curve(&mut self, f: &XformForm) {
+    pub(super) fn set_text_on_curve(&mut self, f: &XformForm) {
         // A text already on a curve is changed as its settings are.
         if self.chosen_curve_text().is_some() {
             return;
@@ -92,7 +92,7 @@ impl App {
     }
 
     /// Opens the form of a text on a curve, with its settings.
-    pub(crate) fn open_curve_text(&mut self, id: u64) {
+    pub(super) fn open_curve_text(&mut self, id: u64) {
         self.selected = vec![id];
         self.start_xform(Xform::TextOnCurve);
     }
@@ -109,7 +109,7 @@ impl App {
     }
 
     /// The settings of Xform::TextOnCurve.
-    pub(crate) fn xform_text_on_curve(
+    pub(super) fn xform_text_on_curve(
         &mut self,
         ui: &mut Ui,
         f: &mut XformForm,
@@ -200,7 +200,7 @@ impl App {
     }
 
     /// Slides a text along its curve by its handle: whether the pointer was taken up by that.
-    pub(crate) fn drag_curve_text(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
+    pub(super) fn drag_curve_text(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
         let handle = self.curve_text_handle();
         let near = |at: Pos2| handle.filter(|(_, h)| (*h - at).length() < 8.0);
         if response.hover_pos().and_then(near).is_some() {
@@ -225,7 +225,7 @@ impl App {
         true
     }
 
-    pub(crate) fn paint_curve_text_handle(&self, painter: &Painter) {
+    pub(super) fn paint_curve_text_handle(&self, painter: &Painter) {
         if let Some((_, at)) = self.curve_text_handle() {
             painter.circle(at, 5.0, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
         }

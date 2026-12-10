@@ -1,20 +1,19 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
 use crate::corners::{corner_points, round_corner};
-use crate::geom::{self, join_paths, lerp, Path, P};
+use crate::geom::{self, join_paths, lerp, segment_cross, Path, P};
 use crate::ui::app::*;
 use crate::ui::drawing::turnedbox::TurnedBox;
 use crate::ui::drawing::types::{DimKind, Edge, Issue, IssueKind};
 
-// Worked out in the core; other parts of the program still ask for these here.
-pub use crate::corners::FilletKind;
-pub(crate) use crate::geom::segment_cross;
+// Worked out in the core; other parts of the program still ask for it here.
+pub(crate) use crate::corners::FilletKind;
 
 /// The most problems the vector validator lists before it stops looking, as a count.
 const LIMIT: usize = 200;
 
 /// Shapes that move as one, with the box around them.
-pub(crate) struct Block {
+pub(super) struct Block {
     pub ids: Vec<u64>,
     pub lo: P,
     pub hi: P,
@@ -48,7 +47,7 @@ struct FilletPlan {
     end: P,
 }
 
-pub fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
+pub(crate) fn anchor_point(lo: P, hi: P, anchor: Datum) -> P {
     match anchor {
         Datum::BottomLeft => lo,
         Datum::BottomRight => [hi[0], lo[1]],
@@ -66,7 +65,7 @@ impl App {
     /// What these shapes move as: each on its own, but a whole piece only once, by the box around
     /// all of it. Shapes in the piece `within`, or any with adjusting on, are arranged inside their
     /// piece and move alone.
-    pub(crate) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
+    pub(super) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
         let mut done = Vec::new();
         let mut blocks = Vec::new();
         for v in items {
@@ -86,7 +85,7 @@ impl App {
         blocks
     }
 
-    pub(crate) fn selection_in_click_order(&self) -> Vec<Vector> {
+    pub(super) fn selection_in_click_order(&self) -> Vec<Vector> {
         self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id).cloned()).collect()
     }
 
@@ -116,7 +115,7 @@ impl App {
     }
 
     /// The box a form works in: turned like the chosen shapes, unless the form says not to.
-    pub(crate) fn box_for(&self, f: &XformForm) -> Option<TurnedBox> {
+    pub(super) fn box_for(&self, f: &XformForm) -> Option<TurnedBox> {
         if f.own_box {
             self.turned_box()
         } else {
@@ -124,7 +123,7 @@ impl App {
         }
     }
 
-    pub fn apply_xform(&mut self) {
+    pub(crate) fn apply_xform(&mut self) {
         let LeftForm::Xform(f) = &self.left else { return };
         let f = f.clone();
         // A texture fills the material when nothing is chosen.
@@ -200,7 +199,7 @@ impl App {
 
     /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
     /// point, one per letter (its outline with its holes), the letters of one text grouped.
-    pub fn text_to_curves(&mut self) {
+    pub(crate) fn text_to_curves(&mut self) {
         let texts: Vec<u64> = self.chosen_vectors().filter(|v| matches!(v.prim, Prim::Text { .. })).map(|v| v.id).collect();
         if texts.is_empty() {
             self.status = crate::i18n::tr("Select a text to convert.").into();
@@ -260,7 +259,7 @@ impl App {
     }
 
     /// What a texture fills: the chosen closed shapes, or the material when none is chosen.
-    pub(crate) fn wave_area(&self) -> Vec<Path> {
+    fn wave_area(&self) -> Vec<Path> {
         let chosen: Vec<Path> = self.selected_paths().into_iter().filter(|p| p.closed).collect();
         if !chosen.is_empty() {
             return chosen;
@@ -269,7 +268,7 @@ impl App {
         vec![Path::closed(vec![[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]])]
     }
 
-    pub(crate) fn wave_settings(f: &XformForm) -> crate::ui::drawing::wavetexture::WaveSettings {
+    fn wave_settings(f: &XformForm) -> crate::ui::drawing::wavetexture::WaveSettings {
         crate::ui::drawing::wavetexture::WaveSettings {
             angle: f.angle,
             spacing: f.spacing,
@@ -467,7 +466,7 @@ impl App {
     }
 
     /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
-    pub fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
+    pub(crate) fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
         self.checkpoint();
         let line = match edge {
@@ -490,7 +489,7 @@ impl App {
     }
 
     /// Mirrors the chosen shapes within their own turned box, about its middle or one of its edges.
-    pub fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
+    pub(crate) fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
         self.checkpoint();
         let line = match edge {
             Some(Edge::Left) => b.lo[0],
@@ -509,7 +508,7 @@ impl App {
     }
 
     /// Turns the selection about the middle of its box. A positive angle goes anticlockwise.
-    pub fn turn_selected(&mut self, degrees: f64) {
+    pub(crate) fn turn_selected(&mut self, degrees: f64) {
         let Some((lo, hi)) = self.moving_bbox() else { return };
         self.checkpoint();
         let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
@@ -521,7 +520,7 @@ impl App {
     }
 
     /// Lines up the other selected shapes with the last one selected. `axis` picks which directions.
-    pub fn align_to_last_center(&mut self, x: bool, y: bool) {
+    pub(super) fn align_to_last_center(&mut self, x: bool, y: bool) {
         self.align_to_last_center_as(x, y, false);
     }
 
@@ -541,7 +540,7 @@ impl App {
         blocks
     }
 
-    pub fn align_to_last_center_as(&mut self, x: bool, y: bool, together: bool) {
+    pub(crate) fn align_to_last_center_as(&mut self, x: bool, y: bool, together: bool) {
         let items = self.selection_in_click_order();
         let Some(target) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
         if items.len() < 2 {
@@ -558,11 +557,11 @@ impl App {
     }
 
     /// Moves the others to an edge of the last selected shape, inside it or just outside it.
-    pub fn align_to_last_edge(&mut self, edge: Edge, inside: bool) {
+    pub(crate) fn align_to_last_edge(&mut self, edge: Edge, inside: bool) {
         self.align_to_last_edge_as(edge, inside, false);
     }
 
-    pub fn align_to_last_edge_as(&mut self, edge: Edge, inside: bool, together: bool) {
+    pub(crate) fn align_to_last_edge_as(&mut self, edge: Edge, inside: bool, together: bool) {
         let items = self.selection_in_click_order();
         let Some((tlo, thi)) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
         if items.len() < 2 {
@@ -586,7 +585,7 @@ impl App {
     }
 
     /// Spaces the selected shapes evenly between the outermost two.
-    pub fn space_selection(&mut self, horizontal: bool) {
+    pub(crate) fn space_selection(&mut self, horizontal: bool) {
         // Shapes all in one piece are arranged inside it.
         let within = self.doc.shared_piece(&self.selected);
         let items = self.selection_in_click_order();
@@ -612,7 +611,7 @@ impl App {
     }
 
     /// How many closed and open lines the selection has, and would have after joining.
-    pub fn join_counts(&self, tolerance: f64) -> ([usize; 2], [usize; 2]) {
+    pub(super) fn join_counts(&self, tolerance: f64) -> ([usize; 2], [usize; 2]) {
         let paths = self.selected_paths();
         let before = [paths.iter().filter(|p| p.closed).count(), paths.iter().filter(|p| !p.closed).count()];
         let joined = join_paths(paths, tolerance);
@@ -620,7 +619,7 @@ impl App {
         (before, after)
     }
 
-    pub fn join_with(&mut self, tolerance: f64) {
+    pub(crate) fn join_with(&mut self, tolerance: f64) {
         self.keep_rules(|a| a.join_inner(tolerance));
     }
 
@@ -643,7 +642,7 @@ impl App {
     }
 
     /// Rounds the sharp corner nearest to `at`, within `reach`.
-    pub fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+    pub(crate) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
         let done = self.keep_rules(|a| a.fillet_inner(at, reach, radius, kind));
         if let Some((id, start, end)) = self.rules.new_fillet.take() {
             self.hold_fillet(id, start, end);
@@ -755,7 +754,7 @@ impl App {
     }
 
     /// Removes the stretch of line under `at` between its crossings with other lines.
-    pub fn trim_at(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
+    pub(crate) fn trim_at(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
         let done = self.keep_rules(|a| a.trim_inner(at, reach, delete_whole));
         self.attach_trim_ends();
         done
@@ -949,7 +948,7 @@ impl App {
     }
 
     /// Looks for repeated points, duplicated lines and crossings.
-    pub fn validate(&mut self) {
+    pub(crate) fn validate(&mut self) {
         let scope: Vec<&Vector> = if self.selected.is_empty() {
             self.doc.vectors.iter().filter(|v| self.doc.shows(v)).collect()
         } else {
@@ -992,7 +991,7 @@ impl App {
         self.issues = issues;
     }
 
-    pub fn fix_zero_length(&mut self) {
+    pub(super) fn fix_zero_length(&mut self) {
         self.keep_rules(App::fix_zero_inner);
     }
 
@@ -1014,7 +1013,7 @@ impl App {
     }
 
     /// Draws a measured dimension with its arrows and text as shapes on a "Dimensions" layer.
-    pub fn add_dimension(&mut self, a: P, b: P, kind: DimKind, f: &XformForm) {
+    pub(crate) fn add_dimension(&mut self, a: P, b: P, kind: DimKind, f: &XformForm) {
         let d = [b[0] - a[0], b[1] - a[1]];
         let len = match kind {
             DimKind::Length => d[0].hypot(d[1]),

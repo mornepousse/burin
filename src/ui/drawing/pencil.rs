@@ -17,7 +17,7 @@ const PENCIL_CORNER: f64 = 70.0;
 const LONGEST_STRING: f64 = 80.0;
 
 /// The pencil: the line being drawn and how it is kept.
-pub struct PencilState {
+pub(crate) struct PencilState {
     /// The pencil: the line being drawn (world points), how closely the kept line follows the hand
     /// (in pixels), and how near (pixels) ends must be to close a line or carry one on.
     pub stroke: Vec<P>,
@@ -37,7 +37,7 @@ impl Default for PencilState {
 
 impl App {
     /// The stroke being drawn, as the curve it would be kept as: its anchors, and its line.
-    pub(crate) fn pencil_fitted(&self) -> Option<(Vec<crate::bezier::Anchor>, Path)> {
+    fn pencil_fitted(&self) -> Option<(Vec<crate::bezier::Anchor>, Path)> {
         if self.pencil.stroke.len() < 2 {
             return None;
         }
@@ -64,7 +64,7 @@ impl App {
         best.map(|(_, id, pi, s)| (id, pi, s))
     }
 
-    pub(crate) fn handle_pencil(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, alt: bool) {
+    pub(super) fn handle_pencil(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, alt: bool) {
         let down = response.is_pointer_button_down_on() && response.ctx.input(|i| i.pointer.primary_down());
         if down {
             let Some(p) = pointer else { return };
@@ -174,7 +174,7 @@ impl App {
     }
 
     /// The line being drawn, smoothed; and where it began, ringed when letting go there would close it.
-    pub(crate) fn paint_pencil(&self, painter: &egui::Painter) {
+    pub(super) fn paint_pencil(&self, painter: &egui::Painter) {
         if self.tool != Tool2::Pencil {
             return;
         }

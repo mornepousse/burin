@@ -11,7 +11,7 @@ use egui::{vec2, RichText, Sense, Ui};
 
 impl App {
     /// The settings of Xform::BlockCopy.
-    pub(crate) fn xform_block_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+    pub(super) fn xform_block_copy(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Copy"));
         let size = self.selected_bbox().map_or([0.0, 0.0], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]]);
         copies_grid_preview(ui, f.rows.max(1), f.cols.max(1), f.shift);
@@ -60,7 +60,7 @@ impl App {
     }
 
     /// The settings of Xform::CircularCopy.
-    pub(crate) fn xform_circular_copy(
+    pub(super) fn xform_circular_copy(
         &mut self,
         ui: &mut Ui,
         f: &mut XformForm,
@@ -112,7 +112,7 @@ impl App {
     }
 
     /// The settings of Xform::CopyAlong.
-    pub(crate) fn xform_copy_along(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+    pub(super) fn xform_copy_along(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Copy"));
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
@@ -178,7 +178,7 @@ impl App {
     }
 
     /// The settings of Xform::Nest.
-    pub(crate) fn xform_nest(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+    pub(super) fn xform_nest(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Nest"));
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;

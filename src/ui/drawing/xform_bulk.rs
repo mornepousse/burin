@@ -11,7 +11,7 @@ use egui::{vec2, Sense, Ui};
 
 impl App {
     /// The settings of Xform::Distort.
-    pub(crate) fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
+    pub(super) fn xform_distort(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
         *apply_label = None;
         if f.envelope_kind == EnvelopeKind::BoundingBox && self.envelope.is_none() {
             self.own_box_choice(ui, f);
@@ -80,7 +80,7 @@ impl App {
     }
 
     /// Lists the alike shapes on the sheet, and changes the selected ones together.
-    pub(crate) fn bulk_form(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
+    pub(super) fn bulk_form(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &str) {
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Similar, crate::i18n::tr("Shapes on the sheet"));
             note(ui, crate::i18n::tr("Click a line to select all the shapes in it."));
@@ -168,7 +168,7 @@ impl App {
     }
 
     /// After trimming, connects the pieces of each shape that still touch.
-    pub fn rejoin_all(&mut self, tolerance: f64) {
+    pub(crate) fn rejoin_all(&mut self, tolerance: f64) {
         self.keep_rules(|a| a.rejoin_inner(tolerance));
     }
 

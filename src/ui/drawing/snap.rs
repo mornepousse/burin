@@ -7,13 +7,13 @@ use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Shape, Stroke};
 
 /// What the pointer caught on.
 /// A line's direction is held at multiples of this many degrees...
-pub const LINE_ANGLE_STEP: f64 = 15.0;
+const LINE_ANGLE_STEP: f64 = 15.0;
 
 /// ...when within this many degrees of one.
-pub const LINE_ANGLE_CATCH: f64 = 3.0;
+const LINE_ANGLE_CATCH: f64 = 3.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum SnapKind {
+pub(crate) enum SnapKind {
     Point,
     Middle,
     Center,
@@ -24,7 +24,7 @@ pub enum SnapKind {
 }
 
 impl SnapKind {
-    pub(crate) fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             SnapKind::Point => crate::i18n::tr("Point"),
             SnapKind::Middle => crate::i18n::tr("Midpoint"),
@@ -38,11 +38,11 @@ impl SnapKind {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SnapHit {
+pub(crate) struct SnapHit {
     pub at: P,
     pub kind: SnapKind,
     /// The points it lines up with, across and up.
-    pub along: [Option<P>; 2],
+    along: [Option<P>; 2],
 }
 
 impl App {
@@ -59,12 +59,12 @@ impl App {
     }
 
     /// What the pointer at `w` catches on, nearest kind first.
-    pub fn smart_snap(&self, w: P) -> Option<SnapHit> {
+    pub(crate) fn smart_snap(&self, w: P) -> Option<SnapHit> {
         self.smart_snap_within(w, 8.0)
     }
 
     /// The same, catching within `reach_px` pixels (lines and line-ups a little closer).
-    pub fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
+    pub(super) fn smart_snap_within(&self, w: P, reach_px: f64) -> Option<SnapHit> {
         if self.view2d.snap_held_off {
             return None;
         }
@@ -241,7 +241,7 @@ impl App {
     }
 
     /// Shows what the pointer is catching on, while drawing or dragging.
-    pub(crate) fn paint_snap(&self, painter: &Painter) {
+    pub(super) fn paint_snap(&self, painter: &Painter) {
         let drawing = matches!(self.left, LeftForm::Draw(_));
         let dragging = matches!(
             self.view2d.drag,
@@ -303,7 +303,7 @@ impl App {
     }
 
     /// Draws the guide lines across the view.
-    pub(crate) fn paint_guides(&self, painter: &Painter, rect: Rect) {
+    pub(super) fn paint_guides(&self, painter: &Painter, rect: Rect) {
         if !self.shown.guides {
             return;
         }
@@ -356,7 +356,7 @@ impl App {
     }
 
     /// The guide close to a screen position, locked or not.
-    pub(crate) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
+    pub(super) fn any_guide_at(&self, p: egui::Pos2) -> Option<usize> {
         if !self.shown.guides {
             return None;
         }

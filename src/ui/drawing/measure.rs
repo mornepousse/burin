@@ -13,11 +13,11 @@ use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};
 
 // What a piece of an outline is, is worked out in the core; the rest of the program still asks for it here.
-pub use crate::shapepiece::{Piece, PieceKind};
+pub(crate) use crate::shapepiece::{Piece, PieceKind};
 
 /// What the measure tool is doing.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
-pub enum MeasureMode {
+pub(crate) enum MeasureMode {
     /// The distance between two points.
     #[default]
     Points,
@@ -29,7 +29,7 @@ pub enum MeasureMode {
 
 /// The shape clicked with the measure tool: which outline of which shape, and where.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Inspected {
+pub(crate) struct Inspected {
     pub vector: u64,
     pub path: usize,
     pub edge: usize,
@@ -37,7 +37,7 @@ pub struct Inspected {
 
 /// The measure tool: what it measures and what it has been given.
 #[derive(Default)]
-pub struct MeasureState {
+pub(crate) struct MeasureState {
     pub line: Option<(P, P)>,
     /// What the measure tool measures, where the pointer is, and the shape clicked (`measure.rs`).
     pub mode: crate::ui::drawing::measure::MeasureMode,
@@ -52,7 +52,7 @@ pub struct MeasureState {
 impl App {
     /// The measure tool on the drawing: by mode, two points dragged, a shape clicked, or a line
     /// dragged for a section. The pointer's place is kept to show in the panel.
-    pub(crate) fn handle_measure(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, press: Option<egui::Pos2>) {
+    pub(super) fn handle_measure(&mut self, response: &egui::Response, pointer: Option<egui::Pos2>, press: Option<egui::Pos2>) {
         if let Some(p) = response.hover_pos().or(pointer) {
             self.measure.cursor = Some(self.snapped(self.to_world(p)));
         }
@@ -136,7 +136,7 @@ impl App {
 
     /// What the measure tool shows on the drawing: the line between the points, or the piece
     /// clicked, thick, with its ends and its centre.
-    pub(crate) fn paint_measure(&self, painter: &egui::Painter) {
+    pub(super) fn paint_measure(&self, painter: &egui::Painter) {
         if self.tool != Tool2::Measure {
             return;
         }
@@ -207,7 +207,7 @@ impl App {
     }
 
     /// The piece clicked, if its shape is still there.
-    pub fn inspected_piece(&self) -> Option<Piece> {
+    pub(crate) fn inspected_piece(&self) -> Option<Piece> {
         let i = self.measure.inspected.as_ref()?;
         let v = self.doc.vectors.iter().find(|v| v.id == i.vector)?;
         piece_of(v.paths.get(i.path)?, i.edge)

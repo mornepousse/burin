@@ -12,7 +12,7 @@ use crate::ui::dialog;
 use egui::{Align2, RichText};
 
 #[derive(Clone, Debug)]
-pub struct VarCopyForm {
+pub(crate) struct VarCopyForm {
     /// The grid, as Copies in a grid lays it out: the shapes copied in its first place. With data,
     /// as many rows as its lines need.
     pub rows: usize,

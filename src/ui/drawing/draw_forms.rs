@@ -72,7 +72,7 @@ impl App {
     /// Whether Enter applies the open form this frame. Not while a
     /// value typed during a drag is being finished with Enter; in a text of several lines Enter
     /// starts a new line, so there Ctrl+Enter applies.
-    pub(crate) fn enter_applies(&self, ui: &Ui) -> bool {
+    pub(super) fn enter_applies(&self, ui: &Ui) -> bool {
         if matches!(
             self.view2d.drag,
             crate::ui::drawing::types::Drag::Move { .. }

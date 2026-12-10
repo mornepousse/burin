@@ -57,7 +57,7 @@ impl App {
 
     /// Rounds the chosen rectangle's corners by dragging one of their handles: whether the pointer
     /// was taken up by that.
-    pub(crate) fn drag_corners(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
+    pub(super) fn drag_corners(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) -> bool {
         let under = |app: &App, at: Pos2| app.corner_handles().iter().position(|h| (*h - at).length() < 7.0);
         if response.hover_pos().is_some_and(|p| under(self, p).is_some()) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Grab);
@@ -119,7 +119,7 @@ impl App {
         true
     }
 
-    pub(crate) fn paint_corner_handles(&self, painter: &Painter) {
+    pub(super) fn paint_corner_handles(&self, painter: &Painter) {
         for at in self.corner_handles() {
             painter.circle(at, 4.5, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
         }

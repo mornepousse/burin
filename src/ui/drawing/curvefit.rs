@@ -11,7 +11,7 @@ use egui::RichText;
 /// The Fit Curves window: whether it is open, what the fit makes and how closely, whether sharp
 /// corners stay sharp (turns of more than `corner_angle` degrees), whether the result replaces the
 /// chosen shapes or comes as new ones, and the preview worked out for the settings it was made with.
-pub struct CurveFitState {
+pub(crate) struct CurveFitState {
     pub open: bool,
     pub tolerance: f64,
     pub kind: crate::fit::FitKind,
@@ -37,7 +37,7 @@ impl Default for CurveFitState {
 
 impl App {
     /// The shapes the fit would make of the chosen ones, as the window's settings are now.
-    pub(crate) fn curve_fit_results(&self) -> Vec<(u64, Vec<Path>)> {
+    fn curve_fit_results(&self) -> Vec<(u64, Vec<Path>)> {
         let corners = self.curve_fit.corners.then_some(self.curve_fit.corner_angle);
         self.chosen_vectors()
             .map(|v| (v.id, v.paths.iter().map(|p| fitted_with(p, self.curve_fit.tolerance, self.curve_fit.kind, corners)).collect()))
