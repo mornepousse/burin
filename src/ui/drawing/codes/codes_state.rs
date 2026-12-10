@@ -1,5 +1,6 @@
 //! `CodesState`: what the window keeps about codes.
 
+use super::contents::ContentsForm;
 use crate::codes::{Code, CodeKind};
 use std::collections::HashMap;
 
@@ -21,6 +22,8 @@ pub(crate) struct CodesState {
     recent: Option<Vec<CodeKind>>,
     /// The picture of each kind, made the first time its line shows.
     pub(super) pictures: HashMap<CodeKind, Option<egui::TextureHandle>>,
+    /// What has been filled in for the contents of a code.
+    pub(super) contents: ContentsForm,
     /// The picture of the code being made, and what it was made from.
     pub(super) preview: Option<(Code, egui::Vec2, Option<egui::TextureHandle>)>,
 }
@@ -29,6 +32,11 @@ impl CodesState {
     /// Opens the list of kinds, `search` typed in it.
     pub(crate) fn open_list(&mut self, search: &str) {
         (self.open_list, self.search) = (true, search.into());
+    }
+
+    /// Fills in a person's details, for a code that says `text` until then.
+    pub(crate) fn fill_in_contact(&mut self, text: &str, first: &str, last: &str, phone: &str) {
+        self.contents.fill_in_contact(text, [first, last, phone].map(String::from));
     }
 
     pub(super) fn recent(&mut self) -> &[CodeKind] {

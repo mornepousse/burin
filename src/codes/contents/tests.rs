@@ -172,3 +172,17 @@ fn every_reason_is_said() {
     assert_eq!(ContentError::Network.text(), "Il manque le nom du réseau.");
     crate::i18n::set_language_here(crate::i18n::Lang::English);
 }
+
+/// What is filled in for each copy goes through as it is written.
+#[test]
+fn contents_keep_what_is_to_be_filled_in() {
+    let contact = Contact { last_name: "##last:4##".into(), phone: "##phone##".into(), email: "{mail}".into(), ..Default::default() };
+    let card = contact.vcard().unwrap();
+    assert!(card.contains("N:##last:4##;") && card.contains("TEL:##phone##") && card.contains("EMAIL:{mail}"), "{card}");
+    assert!(contact.mecard().unwrap().contains("MECARD:N:##last:4##;"));
+    let wifi = Wifi { name: "Room {a:2};".into(), password: "##p##".into(), ..Default::default() };
+    assert_eq!(wifi.text().unwrap(), "WIFI:T:WPA;S:Room {a:2}\\;;P:##p##;;");
+    assert_eq!(web("##site##").unwrap(), "##site##");
+    assert_eq!(web("example.org/{a:4}").unwrap(), "https://example.org/{a:4}");
+    assert_eq!(email("##mail##", "No {a:2}!", "").unwrap(), "mailto:##mail##?subject=No%20{a:2}%21");
+}

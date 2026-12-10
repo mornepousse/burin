@@ -2,7 +2,7 @@
 //! another size.
 
 use super::{CodeError, CodeKind, CodeLook, CodeOptions, CodeShapes, CodeSize, Symbol};
-use crate::formula::{placeholders, DATA_MARK};
+use crate::formula::has_marks;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -35,8 +35,7 @@ impl Code {
 
     /// Whether its text holds `{a}` or `##column##`, to be filled in for each copy.
     pub fn has_marks(&self) -> bool {
-        let holds = |open, close| !placeholders(&self.text, open, close).is_empty();
-        holds("{", "}") || holds(DATA_MARK, DATA_MARK)
+        has_marks(&self.text)
     }
 
     /// The same code `x` times as wide and its bars `y` times as tall.

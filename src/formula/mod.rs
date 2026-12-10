@@ -19,7 +19,7 @@
 //! - The answer shows as `sum = value unit`, to 4 places in inches and 3 in millimetres.
 
 pub use context::{context, set_context, Context, Variable};
-pub use data::{filled, placeholders, read_data, DATA_MARK};
+pub use data::{filled, has_marks, outside_marks, placeholders, read_data, DATA_MARK};
 pub use formula_error::FormulaError;
 use parser::Parser;
 pub use table::{first_line, text_of_file, Separator};

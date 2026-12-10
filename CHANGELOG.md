@@ -52,6 +52,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 shops, industry, health and the post, 67 kinds in all, in a list with their pictures that can be searched.
 - A code stays a code: its form opens again, and it is resized, turned, copied and saved as one. A project that holds
   one needs this version or a later one to be opened.
+- A QR code or another square code can be filled in as a web address, a Wi-Fi network, a contact, a phone number, a
+  message, an e-mail, a place, an event or a payment.
 - The form says what is wrong with a text, and makes the code as large as your tool needs.
 
 **Texts filled in.**

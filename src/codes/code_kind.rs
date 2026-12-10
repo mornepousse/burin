@@ -206,6 +206,12 @@ impl CodeKind {
         matches!(self, Qr | MicroQr | RectQr | Pdf417 | HanXin | Gs1Qr | HibcQr)
     }
 
+    /// Whether it holds a text long enough for a contact or a web page.
+    pub fn holds_any_text(self) -> bool {
+        use CodeKind::*;
+        matches!(self, Qr | RectQr | DataMatrix | DataMatrixRect | Aztec | Pdf417)
+    }
+
     /// Whether a code can be made larger than its text needs (`CodeOptions::smallest_columns`).
     pub fn size_is_a_choice(self) -> bool {
         use CodeKind::*;

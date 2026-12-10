@@ -35,6 +35,31 @@ pub fn placeholders(text: &str, open: &str, close: &str) -> Vec<String> {
     out
 }
 
+/// Whether a text holds `{a}` or `##column##`, to be filled in for each copy.
+pub fn has_marks(text: &str) -> bool {
+    !placeholders(text, "{", "}").is_empty() || !placeholders(text, DATA_MARK, DATA_MARK).is_empty()
+}
+
+/// The text with `f` done to all of it but its `{a}` and `##column##`.
+pub fn outside_marks(text: &str, f: impl Fn(&str) -> String) -> String {
+    let next = |rest: &str| {
+        let mark = |open: &str, close: &str| {
+            let from = rest.find(open)?;
+            let name = from + open.len();
+            Some((from, name + rest[name..].find(close)? + close.len()))
+        };
+        [mark("{", "}"), mark(DATA_MARK, DATA_MARK)].into_iter().flatten().min()
+    };
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((from, to)) = next(rest) {
+        out.push_str(&f(&rest[..from]));
+        out.push_str(&rest[from..to]);
+        rest = &rest[to..];
+    }
+    out + &f(rest)
+}
+
 /// A text with each name between `open` and `close` replaced by what `value_of` gives for it
 /// (left as it is otherwise). A name can ask for its number in so many digits, zeros put in front:
 /// `A-{a:4}` gives A-0007.

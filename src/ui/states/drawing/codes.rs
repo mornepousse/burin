@@ -36,6 +36,13 @@ pub(in crate::ui::states) fn code_wrong(app: &mut App) {
     app.side_panels.choose(PanelSide::Left, 240.0);
 }
 
+pub(in crate::ui::states) fn code_contact(app: &mut App) {
+    code_narrow(app);
+    if let LeftForm::Draw(f) = &app.left {
+        app.codes.fill_in_contact(&f.code.text, "Anne", "Martin", "+33 6 12 34 56 78");
+    }
+}
+
 pub(in crate::ui::states) fn code_list(app: &mut App) {
     code(app);
     app.codes.open_list("");

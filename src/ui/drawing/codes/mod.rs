@@ -7,6 +7,7 @@ use crate::ui::*;
 use egui::{RichText, TextEdit, Ui};
 
 mod codes_state;
+mod contents;
 mod kind_list;
 mod pictures;
 mod tool_row;
@@ -19,6 +20,9 @@ impl App {
         ui.spacing_mut().item_spacing.y = 4.0;
         self.kind_button(ui, code);
         icon_caps(ui, icons::Icon::Text, tr("Text"));
+        if self.contents_fields(ui, code) {
+            return;
+        }
         ui.add(TextEdit::multiline(&mut code.text).desired_rows(2).desired_width(f32::INFINITY));
         match code.shapes() {
             Err(why) if why != CodeError::Size => note(ui, &why.text(), ERROR),

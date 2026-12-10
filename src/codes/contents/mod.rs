@@ -1,6 +1,7 @@
 //! Ready-made contents for a QR code or another square code: the text a phone understands as a
 //! web address, a Wi-Fi network, a person to keep.
 
+use crate::formula::outside_marks;
 pub use contact::Contact;
 pub use content_error::ContentError;
 pub use event::{Day, Event, Time};
@@ -19,14 +20,16 @@ mod wifi;
 
 /// The text with a backslash before each of these signs, which would otherwise end or split it.
 fn escaped(text: &str, signs: &str) -> String {
-    let mut out = String::new();
-    for c in text.chars() {
-        if signs.contains(c) {
-            out.push('\\');
+    outside_marks(text, |text| {
+        let mut out = String::new();
+        for c in text.chars() {
+            if signs.contains(c) {
+                out.push('\\');
+            }
+            out.push(c);
         }
-        out.push(c);
-    }
-    out
+        out
+    })
 }
 
 /// The text of a line of a contact card or a calendar, with its own line ends written `\n`.

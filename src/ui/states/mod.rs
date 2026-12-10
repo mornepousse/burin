@@ -78,6 +78,7 @@ const SCREENS: &[Screen] = &[
     ("code-narrow", drawing::code_narrow),
     ("code-bars", drawing::code_bars),
     ("code-wrong", drawing::code_wrong),
+    ("code-contact", drawing::code_contact),
     ("code-list", drawing::code_list),
     ("code-search", drawing::code_search),
     ("rotate", drawing::rotate),

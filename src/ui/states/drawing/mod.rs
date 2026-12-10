@@ -11,7 +11,7 @@ mod codes;
 mod sketch;
 mod text;
 
-pub(super) use codes::{code, code_bars, code_list, code_narrow, code_search, code_wrong};
+pub(super) use codes::{code, code_bars, code_contact, code_list, code_narrow, code_search, code_wrong};
 pub(super) use sketch::{anglearc, dimension_handles, sketch, varcopy, varshape};
 pub(super) use text::{
     distort, distorted, fonts, fonts_single_line, fonts_symbols, kerning, missing_fonts, single_line_sheet, spelling, text_on_curve,

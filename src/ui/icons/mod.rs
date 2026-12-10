@@ -2,6 +2,7 @@
 
 use arrange::{arrange_icons, piece_icons};
 use constraints::constraint_icons;
+use contents::content_icons;
 use ctx::Ctx;
 use edit::edit_icons;
 use egui::{Color32, Painter, Rect};
@@ -15,6 +16,7 @@ pub(super) use icon::Icon;
 
 mod arrange;
 mod constraints;
+mod contents;
 mod ctx;
 mod edit;
 mod file;
@@ -111,6 +113,15 @@ pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::Curve
         | Icon::Spiral
         | Icon::Dome => shape_icons(&g, icon),
+        Icon::WebAddress
+        | Icon::Wifi
+        | Icon::Contact
+        | Icon::Phone
+        | Icon::TextMessage
+        | Icon::Mail
+        | Icon::PlaceOnEarth
+        | Icon::Event
+        | Icon::Payment => content_icons(&g, icon),
         Icon::Text | Icon::Code | Icon::SingleLineText | Icon::Measure | Icon::TextCurve | Icon::Dimension | Icon::Trace => {
             text_icons(&g, icon)
         }

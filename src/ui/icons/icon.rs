@@ -152,4 +152,14 @@ pub(in crate::ui) enum Icon {
     RSymmetric,
     RFixed,
     RConstruction,
+    // What a code can say.
+    WebAddress,
+    Wifi,
+    Contact,
+    Phone,
+    TextMessage,
+    Mail,
+    PlaceOnEarth,
+    Event,
+    Payment,
 }

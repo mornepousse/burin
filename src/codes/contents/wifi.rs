@@ -1,6 +1,7 @@
 //! A Wi-Fi network to join.
 
 use super::{escaped, ContentError};
+use crate::formula::has_marks;
 
 /// What must not be written as it is.
 const SIGNS: &str = "\\;,:\"";
@@ -35,7 +36,7 @@ impl Wifi {
             WifiSecurity::Wep => ("WEP", 5),
             WifiSecurity::Open => ("nopass", 0),
         };
-        if self.password.chars().count() < least {
+        if self.password.chars().count() < least && !has_marks(&self.password) {
             return Err(ContentError::Password);
         }
         let mut out = format!("WIFI:T:{security};S:{};", escaped(&self.name, SIGNS));

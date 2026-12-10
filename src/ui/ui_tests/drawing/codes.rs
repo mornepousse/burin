@@ -156,3 +156,22 @@ fn a_code_is_drawn_as_wide_as_dragged() {
     let CodeSize::Width(wide) = code.look.size else { panic!("{:?}", code.look) };
     assert!((wide - 3.0).abs() < 0.1 && (at[0] - 2.0).abs() < 0.05 && (at[1] - 2.0).abs() < 0.05, "{at:?} {wide}");
 }
+
+/// A person's details, filled in box by box, are what the code says; another code chosen
+/// afterwards keeps its own text.
+#[test]
+fn a_contact_filled_in_is_what_the_code_says() {
+    let mut h = harness();
+    crate::ui::states::open_state(h.state_mut(), "code-contact");
+    h.run();
+    h.state_mut().apply_draw();
+    let words = h.state().doc.vectors[0].words().unwrap().to_string();
+    assert!(words.starts_with("BEGIN:VCARD") && words.contains("TEL:+33612345678"), "{words}");
+    let prim = Prim::Code { at: [200.0, 100.0], code: Code::new(CodeKind::Qr, "B-0001", 40.0) };
+    let id = h.state_mut().doc.add_vector(prim.paths(), prim);
+    h.state_mut().selected = vec![id];
+    h.state_mut().start_draw(DrawKind::Code);
+    h.run();
+    h.state_mut().apply_draw();
+    assert_eq!(h.state().doc.vectors[1].words(), Some("B-0001"));
+}
