@@ -14,6 +14,9 @@ use crate::ui::theme;
 use egui::{Align2, Color32, RichText, Stroke};
 use std::sync::Arc;
 
+/// Rows and columns are kept to this many: past it the moves would only be slow to show.
+const MOST: u32 = 100;
+
 #[derive(Clone, Debug)]
 pub struct ArrayForm {
     pub rows: u32,
@@ -26,9 +29,6 @@ pub struct ArrayForm {
     pub name: String,
     pub problem: Option<String>,
 }
-
-/// Rows and columns are kept to this many: past it the moves would only be slow to show.
-const MOST: u32 = 100;
 
 impl App {
     /// The toolpaths that would be copied: those showing, on the side being worked on.

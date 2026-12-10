@@ -7,6 +7,11 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
 use egui::{vec2, FontId, RichText, Sense, Stroke, Ui};
+use std::hash::{Hash, Hasher};
+
+/// The most places whose route is improved beyond nearest first, and how many rounds it gets.
+const MOST_PLACES_IMPROVED: usize = 120;
+const IMPROVING_ROUNDS: usize = 6;
 
 /// Where a toolpath dragged in the list was dropped.
 #[derive(Clone, Debug, PartialEq)]
@@ -413,16 +418,6 @@ impl App {
     }
 }
 
-/// Toolpaths whose cuts can go together in one run of the machine, whatever kind of cut they are:
-/// the same cutter and the same rates.
-fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
-    let (s, t) = (&a.op.tool, &b.op.tool);
-    s.same_cutter(t)
-        && (s.feed - t.feed).abs() < crate::geom::SAME
-        && (s.plunge - t.plunge).abs() < crate::geom::SAME
-        && (s.rpm - t.rpm).abs() < crate::geom::SAME
-}
-
 impl App {
     pub(crate) fn group_optimized(&self, name: &str) -> bool {
         self.doc.optimized_groups.iter().any(|g| g == name)
@@ -455,7 +450,6 @@ impl App {
             return None;
         }
         // Worked out once for the same toolpaths: windows ask again at every frame.
-        use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
         for t in chosen {
             (std::sync::Arc::as_ptr(&t.moves) as usize, t.moves.len(), &t.group, &t.op.name).hash(&mut h);
@@ -608,10 +602,6 @@ pub(crate) fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64
     order.into_iter().flat_map(|k| parts[k].clone()).filter_map(|i| slots[i].take()).collect()
 }
 
-fn xy(p: [f64; 3]) -> [f64; 2] {
-    [p[0], p[1]]
-}
-
 /// The order to visit places that are entered at `starts` and left at `ends`, beginning from
 /// `from`, the travel between them as short as can be found: nearest first, then stretches turned
 /// round or moved elsewhere while that shortens it.
@@ -684,11 +674,21 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
     order
 }
 
-/// The most places whose route is improved beyond nearest first, and how many rounds it gets.
-const MOST_PLACES_IMPROVED: usize = 120;
-const IMPROVING_ROUNDS: usize = 6;
-
 /// Whether two tools are the same cutter: kind, diameter, angle and units.
 pub(crate) fn same_tool(a: &crate::cam::toolpath::Tool, b: &crate::cam::toolpath::Tool) -> bool {
     a.same_cutter(b)
+}
+
+/// Toolpaths whose cuts can go together in one run of the machine, whatever kind of cut they are:
+/// the same cutter and the same rates.
+fn same_run(a: &Toolpath, b: &Toolpath) -> bool {
+    let (s, t) = (&a.op.tool, &b.op.tool);
+    s.same_cutter(t)
+        && (s.feed - t.feed).abs() < crate::geom::SAME
+        && (s.plunge - t.plunge).abs() < crate::geom::SAME
+        && (s.rpm - t.rpm).abs() < crate::geom::SAME
+}
+
+fn xy(p: [f64; 3]) -> [f64; 2] {
+    [p[0], p[1]]
 }

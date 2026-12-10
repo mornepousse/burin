@@ -1,7 +1,7 @@
 //! The carve preview: stepping the simulated cut through the toolpaths, rewinding, finishing, and previewing both sides of a two-sided job.
 
 use crate::cam::toolpath::{self};
-use crate::model3d::relief::{self, Sim};
+use crate::model3d::relief::{self, Sim, ToolKind};
 use crate::ui::app::*;
 
 impl App {
@@ -35,7 +35,6 @@ impl App {
     /// How many points the carve preview uses: fine enough for the job's smallest tool to look like
     /// itself, however big the sheet, up to what a modest computer can hold.
     pub(crate) fn sim_points(&self) -> usize {
-        use crate::model3d::relief::ToolKind;
         let j = &self.doc.job;
         let finest = self
             .doc

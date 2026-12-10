@@ -36,10 +36,6 @@ pub struct Waiting {
     pub missing: Vec<String>,
 }
 
-fn layers_wanted(item: &Item) -> impl Iterator<Item = &String> {
-    item.layer.iter().chain(item.selector_layers.iter())
-}
-
 /// The windows that work on toolpaths already made: merging, copying, templates.
 #[derive(Default)]
 pub struct ToolpathToolsState {
@@ -315,4 +311,8 @@ impl App {
             _ => {}
         }
     }
+}
+
+fn layers_wanted(item: &Item) -> impl Iterator<Item = &String> {
+    item.layer.iter().chain(item.selector_layers.iter())
 }

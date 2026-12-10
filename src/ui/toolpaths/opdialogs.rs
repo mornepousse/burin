@@ -8,6 +8,9 @@ use crate::ui::theme;
 use crate::ui::{bold, number, primary};
 use egui::{pos2, vec2, Color32, RichText, Sense, Stroke, Ui};
 
+/// How many too-deep toolpaths the warning names one by one, as a count; the rest are summed up as "and N more".
+const SHOWN: usize = 12;
+
 /// The Edit Passes window while it is open.
 #[derive(Clone, Debug)]
 pub struct PassesDialog {
@@ -153,7 +156,6 @@ impl App {
         let (unit, thick, board, allowed) =
             (self.doc.job.unit(), self.doc.job.thickness, self.doc.job.spoil_board, self.doc.job.deepest_allowed());
         let what = if board > 0.0 { crate::i18n::tr("the sacrificial board") } else { crate::i18n::tr("the material") };
-        const SHOWN: usize = 12;
         let mut list: Vec<String> = deep
             .iter()
             .take(SHOWN)

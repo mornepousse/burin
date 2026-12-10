@@ -3,6 +3,7 @@
 use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::model3d::relief::ToolKind;
 use crate::ui::app::*;
+use crate::ui::drawing::bulk::Class;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -12,29 +13,12 @@ use crate::ui::toolpaths::op_cards::{
 use crate::ui::{bold, card, icon_button, labelled, labelled_formula, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
-/// The tool in a small rounded box of its own, with buttons to change it or adjust it there.
-fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
-    let mut result = (false, false);
-    crate::ui::icon_caps(ui, crate::ui::icons::Icon::Tools, crate::i18n::tr("Tool"));
-    egui::Frame::new().fill(theme::INPUT()).corner_radius(8).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.add(egui::Label::new(RichText::new(tool.label()).strong()).truncate());
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            result.0 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Tools, crate::i18n::tr("Change...")).clicked();
-            result.1 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Edit, crate::i18n::tr("Adjust")).clicked();
-        });
-    });
-    result
-}
-
 impl App {
     /// The shapes the toolpath will cut, picked without leaving it: in the Machining workspace the
     /// drawing tab, with its "select similar" and "several shapes" tools, is out of sight. How
     /// many are picked; one button takes the look-alikes of those picked; and the groups of
     /// shapes alike on the sheet, each a line to pick (Shift or Ctrl adds or takes it away).
     fn op_shapes(&mut self, ui: &mut Ui, unit: &str) {
-        use crate::ui::drawing::bulk::Class;
         let open_id = egui::Id::unique("op_shape_groups_open");
         let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
         card(ui, |ui| {
@@ -776,4 +760,20 @@ impl App {
             });
         });
     }
+}
+
+/// The tool in a small rounded box of its own, with buttons to change it or adjust it there.
+fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
+    let mut result = (false, false);
+    crate::ui::icon_caps(ui, crate::ui::icons::Icon::Tools, crate::i18n::tr("Tool"));
+    egui::Frame::new().fill(theme::INPUT()).corner_radius(8).inner_margin(egui::Margin::symmetric(8, 5)).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.add(egui::Label::new(RichText::new(tool.label()).strong()).truncate());
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            result.0 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Tools, crate::i18n::tr("Change...")).clicked();
+            result.1 = crate::ui::worded_button(ui, true, crate::ui::icons::Icon::Edit, crate::i18n::tr("Adjust")).clicked();
+        });
+    });
+    result
 }

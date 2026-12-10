@@ -24,55 +24,6 @@ pub fn grown(zones: &[Path], by: f64) -> Vec<Vec<P>> {
     field.contours(-(by.max(0.0) + field.cell))
 }
 
-fn inside(loops: &[Vec<P>], p: P) -> bool {
-    let paths: Vec<Path> = loops.iter().map(|l| Path::closed(l.clone())).collect();
-    crate::geom::inside_even_odd(&paths, p)
-}
-
-/// Where segment a-b crosses segment c-d: the share of the way along a-b.
-fn crossing(a: P, b: P, c: P, d: P) -> Option<f64> {
-    let r = [b[0] - a[0], b[1] - a[1]];
-    let s = [d[0] - c[0], d[1] - c[1]];
-    let den = r[0] * s[1] - r[1] * s[0];
-    if den.abs() < 1e-15 {
-        return None;
-    }
-    let q = [c[0] - a[0], c[1] - a[1]];
-    let t = (q[0] * s[1] - q[1] * s[0]) / den;
-    let u = (q[0] * r[1] - q[1] * r[0]) / den;
-    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
-}
-
-/// The way from `a` to `b` round one loop, by its shorter side, when the straight way crosses it:
-/// the points in between, or None when it doesn't cross.
-fn round_one(a: P, b: P, l: &[P]) -> Option<Vec<P>> {
-    let n = l.len();
-    let mut hits: Vec<(f64, usize)> = (0..n).filter_map(|i| crossing(a, b, l[i], l[(i + 1) % n]).map(|t| (t, i))).collect();
-    if hits.len() < 2 {
-        return None;
-    }
-    hits.sort_by(|x, y| x.0.total_cmp(&y.0));
-    let ((t1, i1), (t2, i2)) = (hits[0], hits[hits.len() - 1]);
-    let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    let (q1, q2) = (at(t1), at(t2));
-    // Forward along the loop from the edge it enters by to the edge it leaves by, or back.
-    let mut forward = vec![q1];
-    let mut k = (i1 + 1) % n;
-    while k != (i2 + 1) % n {
-        forward.push(l[k]);
-        k = (k + 1) % n;
-    }
-    forward.push(q2);
-    let mut back = vec![q1];
-    let mut k = i1;
-    while k != i2 {
-        back.push(l[k]);
-        k = (k + n - 1) % n;
-    }
-    back.push(q2);
-    Some(if crate::geom::polyline_length(&forward) <= crate::geom::polyline_length(&back) { forward } else { back })
-}
-
 /// The way from `a` to `b` in the plan, round every loop in its way: the points in between.
 /// Ends inside a loop can't go round it and are left straight.
 pub fn way_round(a: P, b: P, loops: &[Vec<P>]) -> Vec<P> {
@@ -215,6 +166,55 @@ impl App {
             }
         }
     }
+}
+
+fn inside(loops: &[Vec<P>], p: P) -> bool {
+    let paths: Vec<Path> = loops.iter().map(|l| Path::closed(l.clone())).collect();
+    crate::geom::inside_even_odd(&paths, p)
+}
+
+/// Where segment a-b crosses segment c-d: the share of the way along a-b.
+fn crossing(a: P, b: P, c: P, d: P) -> Option<f64> {
+    let r = [b[0] - a[0], b[1] - a[1]];
+    let s = [d[0] - c[0], d[1] - c[1]];
+    let den = r[0] * s[1] - r[1] * s[0];
+    if den.abs() < 1e-15 {
+        return None;
+    }
+    let q = [c[0] - a[0], c[1] - a[1]];
+    let t = (q[0] * s[1] - q[1] * s[0]) / den;
+    let u = (q[0] * r[1] - q[1] * r[0]) / den;
+    ((0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
+}
+
+/// The way from `a` to `b` round one loop, by its shorter side, when the straight way crosses it:
+/// the points in between, or None when it doesn't cross.
+fn round_one(a: P, b: P, l: &[P]) -> Option<Vec<P>> {
+    let n = l.len();
+    let mut hits: Vec<(f64, usize)> = (0..n).filter_map(|i| crossing(a, b, l[i], l[(i + 1) % n]).map(|t| (t, i))).collect();
+    if hits.len() < 2 {
+        return None;
+    }
+    hits.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let ((t1, i1), (t2, i2)) = (hits[0], hits[hits.len() - 1]);
+    let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    let (q1, q2) = (at(t1), at(t2));
+    // Forward along the loop from the edge it enters by to the edge it leaves by, or back.
+    let mut forward = vec![q1];
+    let mut k = (i1 + 1) % n;
+    while k != (i2 + 1) % n {
+        forward.push(l[k]);
+        k = (k + 1) % n;
+    }
+    forward.push(q2);
+    let mut back = vec![q1];
+    let mut k = i1;
+    while k != i2 {
+        back.push(l[k]);
+        k = (k + n - 1) % n;
+    }
+    back.push(q2);
+    Some(if crate::geom::polyline_length(&forward) <= crate::geom::polyline_length(&back) { forward } else { back })
 }
 
 #[cfg(test)]

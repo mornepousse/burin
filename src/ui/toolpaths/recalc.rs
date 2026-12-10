@@ -12,6 +12,9 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::Duration;
 
+/// The bar only appears for work long enough to need it, so short jobs don't flash.
+const SHOW_AFTER: Duration = Duration::from_millis(250);
+
 /// One toolpath to work out: its place in the list, and its settings.
 pub type Task = (usize, Op);
 type Outcome = (usize, Op, Result<Vec<Move>, String>);
@@ -50,9 +53,6 @@ impl Drop for Running {
         self.stop.store(true, Ordering::Relaxed);
     }
 }
-
-/// The bar only appears for work long enough to need it, so short jobs don't flash.
-const SHOW_AFTER: Duration = Duration::from_millis(250);
 
 /// The toolpaths whose shapes or material have changed since they were calculated.
 #[derive(Default)]

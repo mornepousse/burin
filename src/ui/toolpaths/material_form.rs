@@ -6,7 +6,7 @@ use crate::ui::icons::Icon;
 use crate::ui::panels::{datum_grid, note};
 use crate::ui::theme;
 use crate::ui::{card, labelled, primary, wide};
-use egui::{vec2, Sense, Ui};
+use egui::{pos2, vec2, Rect, Sense, Ui};
 
 impl App {
     pub fn material_form(&mut self, ui: &mut Ui, backup: Box<Doc>) {
@@ -182,7 +182,6 @@ impl App {
     /// The board from the side, in proportion: the sacrificial board under it, the model inside,
     /// the slow-down and travel heights above it as dashed lines, the start point and the zero.
     fn heights_picture(&self, ui: &mut Ui) {
-        use egui::{pos2, Rect};
         let unit = self.doc.job.unit();
         let job = &self.doc.job;
         let m = &self.doc.machine;

@@ -1,6 +1,6 @@
 //! Allowances: the picture of wood, cut and tool, and the number box that says what an allowance does.
 
-use crate::cam::toolpath::{self, Side};
+use crate::cam::toolpath::{self, OpKind, Side};
 use crate::ui::theme::{ACCENT, CARD, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Color32, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
@@ -11,22 +11,6 @@ const ALLOWANCE_WOOD: Color32 = Color32::from_rgb(236, 200, 150);
 const ALLOWANCE_CUT: Color32 = Color32::from_rgb(255, 138, 40);
 
 const ALLOWANCE_TOOL: Color32 = Color32::from_rgb(120, 190, 255);
-
-/// The allowance pictures: what is left on a part, a hole, a pocket, a line or a model.
-pub(crate) fn allowance_pic(p: &egui::Painter, r: Rect, pic: Pic, _c: Color32) -> bool {
-    let Pic::Allowance { on, more } = pic else {
-        return false;
-    };
-    let pen = AllowancePen { p, r };
-    let d = if more { 0.08 } else { -0.08 };
-    match on {
-        AllowanceOn::Part => allowance_part(&pen, d),
-        AllowanceOn::Hole | AllowanceOn::Pocket => allowance_hole(&pen, on, d),
-        AllowanceOn::Line => allowance_line(&pen, more),
-        AllowanceOn::Model => allowance_model(&pen, more),
-    }
-    true
-}
 
 /// What the allowance pictures are drawn with. Colours are chosen to read on the dark panel and on
 /// the wood alike: the material in light wood with a darker edge, a hole dark, the line drawn as
@@ -76,64 +60,6 @@ impl AllowancePen<'_> {
     }
 }
 
-/// The corners of a square with margin `m`, as a closed line.
-fn allowance_square(m: f32) -> [(f32, f32); 5] {
-    [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)]
-}
-
-/// The part in the middle: it comes out bigger with material left.
-fn allowance_part(pen: &AllowancePen, d: f32) {
-    let m = 0.28 - d;
-    pen.block(m, ALLOWANCE_WOOD, AllowancePen::EDGE);
-    pen.drawn_line(&allowance_square(0.28));
-    pen.cut_line(&allowance_square(m));
-    pen.tool(1.0 - m + 0.1, 0.5);
-}
-
-/// Wood all round, the hole (or pocket) in the middle: it comes out smaller with material left.
-fn allowance_hole(pen: &AllowancePen, on: AllowanceOn, d: f32) {
-    pen.block(0.02, ALLOWANCE_WOOD, AllowancePen::EDGE);
-    let m = 0.28 + d;
-    pen.block(m, if on == AllowanceOn::Pocket { AllowancePen::FLOOR } else { AllowancePen::HOLE }, AllowancePen::INK);
-    pen.drawn_line(&allowance_square(0.28));
-    pen.cut_line(&allowance_square(m));
-    pen.tool(1.0 - m - 0.1, 0.5);
-}
-
-/// A profile on the line: the cut runs beside it.
-fn allowance_line(pen: &AllowancePen, more: bool) {
-    let wood = Rect::from_two_pos(pen.at(0.02, 0.1), pen.at(0.98, 0.9));
-    pen.p.rect(wood, 1.0, ALLOWANCE_WOOD, Stroke::new(1.0, AllowancePen::EDGE), StrokeKind::Inside);
-    pen.drawn_line(&[(0.5, 0.05), (0.5, 0.95)]);
-    let x = 0.5 + if more { 0.18 } else { -0.18 };
-    pen.cut_line(&[(x, 0.05), (x, 0.95)]);
-    pen.tool(x, 0.5);
-}
-
-/// The model's surface, and where the roughing stops above it (or below).
-fn allowance_model(pen: &AllowancePen, more: bool) {
-    let wave = |y0: f32| -> Vec<(f32, f32)> {
-        (0..=12)
-            .map(|k| {
-                let x = k as f32 / 12.0;
-                (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin())
-            })
-            .collect()
-    };
-    let surface = wave(0.62);
-    let mut fill = pen.points(&surface);
-    fill.push(pen.at(1.0, 0.98));
-    fill.push(pen.at(0.0, 0.98));
-    pen.p.add(Shape::Path(egui::epaint::PathShape {
-        points: fill,
-        closed: true,
-        fill: ALLOWANCE_WOOD,
-        stroke: egui::epaint::PathStroke::NONE,
-    }));
-    pen.drawn_line(&surface);
-    pen.cut_line(&wave(if more { 0.44 } else { 0.78 }));
-}
-
 /// What an allowance is left on: decides what "bigger" and "smaller" mean.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum AllowanceOn {
@@ -147,6 +73,22 @@ pub(crate) enum AllowanceOn {
     Pocket,
     /// A 3D roughing: over the model.
     Model,
+}
+
+/// The allowance pictures: what is left on a part, a hole, a pocket, a line or a model.
+pub(crate) fn allowance_pic(p: &egui::Painter, r: Rect, pic: Pic, _c: Color32) -> bool {
+    let Pic::Allowance { on, more } = pic else {
+        return false;
+    };
+    let pen = AllowancePen { p, r };
+    let d = if more { 0.08 } else { -0.08 };
+    match on {
+        AllowanceOn::Part => allowance_part(&pen, d),
+        AllowanceOn::Hole | AllowanceOn::Pocket => allowance_hole(&pen, on, d),
+        AllowanceOn::Line => allowance_line(&pen, more),
+        AllowanceOn::Model => allowance_model(&pen, more),
+    }
+    true
 }
 
 /// What an allowance does, in plain words.
@@ -210,7 +152,6 @@ pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, 
 
 /// What a toolpath's allowance is left on, for the kinds that have one.
 pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
-    use toolpath::OpKind;
     Some(match op.kind {
         OpKind::Profile => match op.side {
             Side::Outside => AllowanceOn::Part,
@@ -226,6 +167,64 @@ pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
 /// An allowance as a short signed value: "+0.5 mm", "-0.2 mm".
 pub(crate) fn allowance_short(v: f64, unit: &str) -> String {
     format!("{}{} {}", if v > 0.0 { "+" } else { "-" }, toolpath::trim((v.abs() * 10_000.0).round() / 10_000.0), unit)
+}
+
+/// The corners of a square with margin `m`, as a closed line.
+fn allowance_square(m: f32) -> [(f32, f32); 5] {
+    [(m, m), (1.0 - m, m), (1.0 - m, 1.0 - m), (m, 1.0 - m), (m, m)]
+}
+
+/// The part in the middle: it comes out bigger with material left.
+fn allowance_part(pen: &AllowancePen, d: f32) {
+    let m = 0.28 - d;
+    pen.block(m, ALLOWANCE_WOOD, AllowancePen::EDGE);
+    pen.drawn_line(&allowance_square(0.28));
+    pen.cut_line(&allowance_square(m));
+    pen.tool(1.0 - m + 0.1, 0.5);
+}
+
+/// Wood all round, the hole (or pocket) in the middle: it comes out smaller with material left.
+fn allowance_hole(pen: &AllowancePen, on: AllowanceOn, d: f32) {
+    pen.block(0.02, ALLOWANCE_WOOD, AllowancePen::EDGE);
+    let m = 0.28 + d;
+    pen.block(m, if on == AllowanceOn::Pocket { AllowancePen::FLOOR } else { AllowancePen::HOLE }, AllowancePen::INK);
+    pen.drawn_line(&allowance_square(0.28));
+    pen.cut_line(&allowance_square(m));
+    pen.tool(1.0 - m - 0.1, 0.5);
+}
+
+/// A profile on the line: the cut runs beside it.
+fn allowance_line(pen: &AllowancePen, more: bool) {
+    let wood = Rect::from_two_pos(pen.at(0.02, 0.1), pen.at(0.98, 0.9));
+    pen.p.rect(wood, 1.0, ALLOWANCE_WOOD, Stroke::new(1.0, AllowancePen::EDGE), StrokeKind::Inside);
+    pen.drawn_line(&[(0.5, 0.05), (0.5, 0.95)]);
+    let x = 0.5 + if more { 0.18 } else { -0.18 };
+    pen.cut_line(&[(x, 0.05), (x, 0.95)]);
+    pen.tool(x, 0.5);
+}
+
+/// The model's surface, and where the roughing stops above it (or below).
+fn allowance_model(pen: &AllowancePen, more: bool) {
+    let wave = |y0: f32| -> Vec<(f32, f32)> {
+        (0..=12)
+            .map(|k| {
+                let x = k as f32 / 12.0;
+                (x, y0 - 0.12 * (x * std::f32::consts::TAU).sin())
+            })
+            .collect()
+    };
+    let surface = wave(0.62);
+    let mut fill = pen.points(&surface);
+    fill.push(pen.at(1.0, 0.98));
+    fill.push(pen.at(0.0, 0.98));
+    pen.p.add(Shape::Path(egui::epaint::PathShape {
+        points: fill,
+        closed: true,
+        fill: ALLOWANCE_WOOD,
+        stroke: egui::epaint::PathStroke::NONE,
+    }));
+    pen.drawn_line(&surface);
+    pen.cut_line(&wave(if more { 0.44 } else { 0.78 }));
 }
 
 /// The key under an allowance picture: each colour with what it stands for.

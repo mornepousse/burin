@@ -9,6 +9,66 @@ use crate::ui::toolpaths::op_cards::{rate_fields, vcarve_can_use, vcarve_clearin
 use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
+/// Between a group and the group it's in, in a tool's group: `Roughing/Big` is Big inside Roughing.
+pub const GROUP_SEP: char = '/';
+
+/// A group being dragged in the tool list.
+#[derive(Clone)]
+pub struct GroupDrag(pub String);
+
+/// Draws the user's groups in the tool list, each holding its own groups and tools.
+struct GroupTree<'a> {
+    tools: &'a [Tool],
+    groups: &'a [String],
+    index: &'a mut usize,
+    picked: &'a mut Option<String>,
+    dropped: &'a mut Option<(usize, String)>,
+    moved: &'a mut Option<(String, String)>,
+    /// Only the tools with rates of their own for this material, when given.
+    material: Option<&'a str>,
+}
+
+impl GroupTree<'_> {
+    pub(crate) fn show(&mut self, ui: &mut Ui, group: &str) {
+        let name = group.rsplit(GROUP_SEP).next().unwrap_or(group);
+        let id = ui.make_persistent_id(("tool-group", group));
+        let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
+        let (_, header, _) = state
+            .show_header(ui, |ui| {
+                let r = ui.selectable_label(self.picked.as_deref() == Some(group), name).interact(egui::Sense::click_and_drag());
+                r.dnd_set_drag_payload(GroupDrag(group.to_string()));
+                if r.clicked() {
+                    *self.picked = Some(group.to_string());
+                }
+                if let Some(i) = r.dnd_release_payload::<usize>() {
+                    *self.dropped = Some((*i, group.to_string()));
+                }
+                if let Some(g) = r.dnd_release_payload::<GroupDrag>() {
+                    *self.moved = Some((g.0.clone(), group.to_string()));
+                }
+            })
+            .body(|ui| {
+                let prefix = format!("{group}{GROUP_SEP}");
+                for inner in self.groups.iter().filter(|g| g.strip_prefix(&prefix).is_some_and(|rest| !rest.contains(GROUP_SEP))) {
+                    self.show(ui, inner);
+                }
+                for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group && listed(&self.tools[*i], self.material)) {
+                    let r = ui
+                        .selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str())
+                        .interact(egui::Sense::click_and_drag());
+                    // Where the tool sits among the groups.
+                    let r = r.on_hover_text(group.replace(GROUP_SEP, " > "));
+                    r.dnd_set_drag_payload(i);
+                    if r.clicked() {
+                        *self.index = i;
+                        *self.picked = None;
+                    }
+                }
+            });
+        let _ = header;
+    }
+}
+
 impl App {
     pub fn open_tool_list(&mut self, target: Option<u8>) {
         self.tool_list.edit = Some(self.doc.tools.clone());
@@ -337,6 +397,64 @@ impl App {
     }
 }
 
+/// The web addresses in a text: words starting with http:// or https://, without the punctuation
+/// that ends a sentence.
+pub(crate) fn web_links(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .filter(|w| w.starts_with("http://") || w.starts_with("https://"))
+        .map(|w| w.trim_end_matches(['.', ',', ';', ':', ')', '!', '?']).to_string())
+        .filter(|w| w.len() > 10)
+        .collect()
+}
+
+/// Every group, with the groups holding them, sorted so each comes before what's inside it.
+pub fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
+    let mut all: Vec<String> = Vec::new();
+    for g in empty.iter().chain(tools.iter().map(|t| &t.group)).filter(|g| !g.is_empty()) {
+        let mut at = 0;
+        while let Some(k) = g[at..].find(GROUP_SEP) {
+            all.push(g[..at + k].to_string());
+            at += k + 1;
+        }
+        all.push(g.clone());
+    }
+    all.sort();
+    all.dedup();
+    all
+}
+
+/// Puts `group`, with everything inside it, into `into` (the top when empty). Refused into itself
+/// or into a group inside it. Gives the group's new name.
+pub fn move_group(groups: &mut Vec<String>, tools: &mut [Tool], group: &str, into: &str) -> Option<String> {
+    let inside = |g: &str, of: &str| g == of || g.strip_prefix(of).is_some_and(|rest| rest.starts_with(GROUP_SEP));
+    if inside(into, group) {
+        return None;
+    }
+    let leaf = group.rsplit(GROUP_SEP).next().unwrap_or(group);
+    let now = if into.is_empty() { leaf.to_string() } else { format!("{into}{GROUP_SEP}{leaf}") };
+    if now == group {
+        return None;
+    }
+    let rename = |g: &mut String| {
+        if inside(g, group) {
+            *g = format!("{now}{}", &g[group.len()..]);
+        }
+    };
+    // Groups that only held others keep existing through what's inside them; empty ones are listed.
+    for g in groups.iter_mut() {
+        rename(g);
+    }
+    if !groups.iter().any(|g| inside(g, &now)) {
+        groups.push(now.clone());
+    }
+    for t in tools.iter_mut() {
+        rename(&mut t.group);
+    }
+    groups.sort();
+    groups.dedup();
+    Some(now)
+}
+
 /// The form of the chosen tool, on the right.
 fn tool_form(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<&str>) {
     let unit = if t.metric { "mm" } else { crate::i18n::tr("inches") };
@@ -589,125 +707,7 @@ fn kind_name(k: ToolKind) -> &'static str {
     }
 }
 
-/// The web addresses in a text: words starting with http:// or https://, without the punctuation
-/// that ends a sentence.
-pub(crate) fn web_links(text: &str) -> Vec<String> {
-    text.split_whitespace()
-        .filter(|w| w.starts_with("http://") || w.starts_with("https://"))
-        .map(|w| w.trim_end_matches(['.', ',', ';', ':', ')', '!', '?']).to_string())
-        .filter(|w| w.len() > 10)
-        .collect()
-}
-
-/// Between a group and the group it's in, in a tool's group: `Roughing/Big` is Big inside Roughing.
-pub const GROUP_SEP: char = '/';
-
-/// A group being dragged in the tool list.
-#[derive(Clone)]
-pub struct GroupDrag(pub String);
-
-/// Every group, with the groups holding them, sorted so each comes before what's inside it.
-pub fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
-    let mut all: Vec<String> = Vec::new();
-    for g in empty.iter().chain(tools.iter().map(|t| &t.group)).filter(|g| !g.is_empty()) {
-        let mut at = 0;
-        while let Some(k) = g[at..].find(GROUP_SEP) {
-            all.push(g[..at + k].to_string());
-            at += k + 1;
-        }
-        all.push(g.clone());
-    }
-    all.sort();
-    all.dedup();
-    all
-}
-
-/// Puts `group`, with everything inside it, into `into` (the top when empty). Refused into itself
-/// or into a group inside it. Gives the group's new name.
-pub fn move_group(groups: &mut Vec<String>, tools: &mut [Tool], group: &str, into: &str) -> Option<String> {
-    let inside = |g: &str, of: &str| g == of || g.strip_prefix(of).is_some_and(|rest| rest.starts_with(GROUP_SEP));
-    if inside(into, group) {
-        return None;
-    }
-    let leaf = group.rsplit(GROUP_SEP).next().unwrap_or(group);
-    let now = if into.is_empty() { leaf.to_string() } else { format!("{into}{GROUP_SEP}{leaf}") };
-    if now == group {
-        return None;
-    }
-    let rename = |g: &mut String| {
-        if inside(g, group) {
-            *g = format!("{now}{}", &g[group.len()..]);
-        }
-    };
-    // Groups that only held others keep existing through what's inside them; empty ones are listed.
-    for g in groups.iter_mut() {
-        rename(g);
-    }
-    if !groups.iter().any(|g| inside(g, &now)) {
-        groups.push(now.clone());
-    }
-    for t in tools.iter_mut() {
-        rename(&mut t.group);
-    }
-    groups.sort();
-    groups.dedup();
-    Some(now)
-}
-
-/// Draws the user's groups in the tool list, each holding its own groups and tools.
-struct GroupTree<'a> {
-    tools: &'a [Tool],
-    groups: &'a [String],
-    index: &'a mut usize,
-    picked: &'a mut Option<String>,
-    dropped: &'a mut Option<(usize, String)>,
-    moved: &'a mut Option<(String, String)>,
-    /// Only the tools with rates of their own for this material, when given.
-    material: Option<&'a str>,
-}
-
 /// Whether a tool is listed: with a material to keep to, only one with its own rates for it.
 fn listed(tool: &Tool, material: Option<&str>) -> bool {
     material.is_none_or(|m| tool.for_materials.iter().any(|r| r.material == m))
-}
-
-impl GroupTree<'_> {
-    pub(crate) fn show(&mut self, ui: &mut Ui, group: &str) {
-        let name = group.rsplit(GROUP_SEP).next().unwrap_or(group);
-        let id = ui.make_persistent_id(("tool-group", group));
-        let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
-        let (_, header, _) = state
-            .show_header(ui, |ui| {
-                let r = ui.selectable_label(self.picked.as_deref() == Some(group), name).interact(egui::Sense::click_and_drag());
-                r.dnd_set_drag_payload(GroupDrag(group.to_string()));
-                if r.clicked() {
-                    *self.picked = Some(group.to_string());
-                }
-                if let Some(i) = r.dnd_release_payload::<usize>() {
-                    *self.dropped = Some((*i, group.to_string()));
-                }
-                if let Some(g) = r.dnd_release_payload::<GroupDrag>() {
-                    *self.moved = Some((g.0.clone(), group.to_string()));
-                }
-            })
-            .body(|ui| {
-                let prefix = format!("{group}{GROUP_SEP}");
-                for inner in self.groups.iter().filter(|g| g.strip_prefix(&prefix).is_some_and(|rest| !rest.contains(GROUP_SEP))) {
-                    self.show(ui, inner);
-                }
-                for i in (0..self.tools.len()).filter(|i| self.tools[*i].group == group && listed(&self.tools[*i], self.material)) {
-                    let r = ui
-                        .selectable_label(*self.index == i && self.picked.is_none(), self.tools[i].name.as_str())
-                        .interact(egui::Sense::click_and_drag());
-                    // Where the tool sits among the groups.
-                    let r = r.on_hover_text(group.replace(GROUP_SEP, " > "));
-                    r.dnd_set_drag_payload(i);
-                    if r.clicked() {
-                        *self.index = i;
-                        *self.picked = None;
-                    }
-                }
-            });
-        let _ = header;
-    }
 }

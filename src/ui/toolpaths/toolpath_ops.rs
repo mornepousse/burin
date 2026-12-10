@@ -6,6 +6,8 @@ use crate::model3d::relief::{self};
 use crate::ui::app::*;
 use std::sync::Arc;
 
+pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
+
 impl App {
     pub fn start_op(&mut self, kind: OpKind) {
         let n = self.doc.toolpaths.iter().filter(|t| t.op.kind == kind).count() + 1;
@@ -436,5 +438,3 @@ impl App {
         self.gcode_from(&chosen, file_name)
     }
 }
-
-pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];

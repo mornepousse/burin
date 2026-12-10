@@ -8,6 +8,7 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme;
+use egui::Color32;
 use egui::{RichText, Ui};
 use serde::{Deserialize, Serialize};
 
@@ -54,6 +55,19 @@ impl MachineProfile {
 struct Kept {
     machines: Vec<MachineProfile>,
     in_use: Option<String>,
+}
+
+/// The CNC machines kept on this computer.
+#[derive(Default)]
+pub struct MachinesState {
+    /// The CNC machines kept on this computer, the one in use and the one whose form is open.
+    pub list: Vec<crate::ui::toolpaths::machines::MachineProfile>,
+    pub chosen: Option<usize>,
+    pub edit: Option<usize>,
+    /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
+    pub picking: bool,
+    /// The window that sets up a machine, while open.
+    pub setup: Option<crate::ui::toolpaths::machinesetup::MachineSetup>,
 }
 
 /// What a machine finds wrong with the job and its toolpaths, in words.
@@ -121,19 +135,6 @@ pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
         out.push(tr("The fastest cut is quicker than the fast moves: fast moves are usually the quickest."));
     }
     out
-}
-
-/// The CNC machines kept on this computer.
-#[derive(Default)]
-pub struct MachinesState {
-    /// The CNC machines kept on this computer, the one in use and the one whose form is open.
-    pub list: Vec<crate::ui::toolpaths::machines::MachineProfile>,
-    pub chosen: Option<usize>,
-    pub edit: Option<usize>,
-    /// The file form chooses a CNC machine rather than a post processor (kept while none is chosen yet).
-    pub picking: bool,
-    /// The window that sets up a machine, while open.
-    pub setup: Option<crate::ui::toolpaths::machinesetup::MachineSetup>,
 }
 
 impl App {
@@ -470,8 +471,6 @@ impl App {
         }
     }
 }
-
-use egui::Color32;
 
 #[cfg(test)]
 mod tests {

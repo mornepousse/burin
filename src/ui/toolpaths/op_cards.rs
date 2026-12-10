@@ -1,6 +1,6 @@
 //! The cards of the toolpath operation form that belong to one kind of operation (drill, engrave, photo, thread, texture, moulding, model...).
 
-use crate::cam::toolpath::{self, Boundary, Op, OpKind, ProfilePass};
+use crate::cam::toolpath::{self, Boundary, FluteEnds, Op, OpKind, ProfilePass};
 use crate::model3d::relief::ToolKind;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
@@ -18,19 +18,6 @@ pub(crate) fn vcarve_can_use(kind: ToolKind) -> bool {
 /// engraving tool (not a V-bit, not a drill).
 pub(crate) fn vcarve_clearing_can_use(kind: ToolKind) -> bool {
     matches!(kind, ToolKind::EndMill | ToolKind::BallNose | ToolKind::Engraving)
-}
-
-fn profile_combo(ui: &mut Ui, value: &mut ProfilePass, salt: &str) {
-    let name = |p: ProfilePass| match p {
-        ProfilePass::Last => crate::i18n::tr("Last"),
-        ProfilePass::First => crate::i18n::tr("First"),
-        ProfilePass::None => crate::i18n::tr("No Profile Pass"),
-    };
-    egui::ComboBox::from_id_salt(salt).selected_text(name(*value)).width(120.0).show_ui(ui, |ui| {
-        for p in [ProfilePass::Last, ProfilePass::First, ProfilePass::None] {
-            ui.selectable_value(value, p, name(p));
-        }
-    });
 }
 
 pub(crate) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
@@ -93,7 +80,6 @@ pub(crate) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
 }
 
 pub(crate) fn flute_cards(ui: &mut Ui, op: &mut Op) {
-    use crate::cam::toolpath::FluteEnds;
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpFlute, crate::i18n::tr("Ramps at"));
@@ -525,4 +511,17 @@ pub(crate) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, un
             *value = shown * k;
         }
     }
+}
+
+fn profile_combo(ui: &mut Ui, value: &mut ProfilePass, salt: &str) {
+    let name = |p: ProfilePass| match p {
+        ProfilePass::Last => crate::i18n::tr("Last"),
+        ProfilePass::First => crate::i18n::tr("First"),
+        ProfilePass::None => crate::i18n::tr("No Profile Pass"),
+    };
+    egui::ComboBox::from_id_salt(salt).selected_text(name(*value)).width(120.0).show_ui(ui, |ui| {
+        for p in [ProfilePass::Last, ProfilePass::First, ProfilePass::None] {
+            ui.selectable_value(value, p, name(p));
+        }
+    });
 }

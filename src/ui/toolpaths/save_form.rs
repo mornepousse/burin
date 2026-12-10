@@ -8,15 +8,6 @@ use crate::ui::theme;
 use crate::ui::wide;
 use egui::{vec2, RichText, Ui};
 
-/// The title of the machine file form.
-fn save_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), egui::Sense::hover());
-        crate::ui::icons::paint(ui.painter(), r, Icon::SaveTp, true);
-        crate::ui::bold_sized(ui, crate::i18n::tr("Machine file"), 15.0, theme::TEXT());
-    });
-}
-
 impl App {
     pub fn save_form(&mut self, ui: &mut Ui) {
         // Burin's own layout: what goes in, for which machine, a few options, then one button.
@@ -553,4 +544,13 @@ impl App {
             crate::ui::pieces::report_written(self, &path, written);
         }
     }
+}
+
+/// The title of the machine file form.
+fn save_head(ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), egui::Sense::hover());
+        crate::ui::icons::paint(ui.painter(), r, Icon::SaveTp, true);
+        crate::ui::bold_sized(ui, crate::i18n::tr("Machine file"), 15.0, theme::TEXT());
+    });
 }

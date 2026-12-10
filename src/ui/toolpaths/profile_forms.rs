@@ -1,6 +1,6 @@
 //! The cards of the profile toolpath form: sides, tabs, ramps, leads, order, start and corners.
 
-use crate::cam::toolpath::{self, Order, Side};
+use crate::cam::toolpath::{self, Order, RampKind, Side, StartAt};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
@@ -213,7 +213,6 @@ fn profile_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str, s
 /// Ramping down into the wood instead of plunging.
 fn ramp_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str) {
     ui.spacing_mut().item_spacing.y = 2.0;
-    use crate::cam::toolpath::RampKind;
     ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
     if op.ramp {
         let kinds = [RampKind::Smooth, RampKind::ZigZag, RampKind::Spiral];
@@ -340,7 +339,6 @@ fn order_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
 
 /// Where each shape starts.
 fn start_section(ui: &mut Ui, op: &mut crate::cam::toolpath::Op) {
-    use crate::cam::toolpath::StartAt;
     ui.spacing_mut().item_spacing.y = 2.0;
     let chosen = match op.start_at {
         StartAt::Keep => 0,
