@@ -84,7 +84,7 @@ const ACTIONS: [(Action, &str, &str, Option<Shortcut>); COUNT] = [
 ];
 
 /// The actions as the list shows them.
-pub const SECTIONS: [(&str, &[Action]); 8] = [
+pub(super) const SECTIONS: [(&str, &[Action]); 8] = [
     ("Files", &[Action::New, Action::Open, Action::Save, Action::SaveAs, Action::IncrementSave, Action::Import]),
     (
         "Shapes",
@@ -171,16 +171,16 @@ pub const SECTIONS: [(&str, &[Action]); 8] = [
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Shortcut {
-    pub ctrl: bool,
-    pub shift: bool,
-    pub alt: bool,
+pub(super) struct Shortcut {
+    ctrl: bool,
+    shift: bool,
+    alt: bool,
     pub key: Key,
 }
 
 impl Shortcut {
     /// As it's shown, in the current language.
-    pub fn text(self) -> String {
+    pub(super) fn text(self) -> String {
         let mut text = String::new();
         if self.ctrl {
             text.push_str("Ctrl+");
@@ -234,7 +234,7 @@ impl Shortcut {
 
     /// Whether this was pressed in this frame. The windowing library turns the usual clipboard keys
     /// into their own events, so those count as the keys they came from.
-    pub fn fired(self, input: &InputState) -> bool {
+    fn fired(self, input: &InputState) -> bool {
         input.events.iter().any(|event| match event {
             Event::Key { key, pressed: true, modifiers, .. } => {
                 *key == self.key && modifiers.command == self.ctrl && modifiers.shift == self.shift && modifiers.alt == self.alt
@@ -247,7 +247,7 @@ impl Shortcut {
     }
 
     /// The first key pressed in this frame, for choosing a new one.
-    pub fn pressed_now(input: &InputState) -> Option<Shortcut> {
+    pub(super) fn pressed_now(input: &InputState) -> Option<Shortcut> {
         input.events.iter().find_map(|event| match event {
             Event::Key { key, pressed: true, repeat: false, modifiers, .. } => {
                 Some(Shortcut { ctrl: modifiers.command, shift: modifiers.shift, alt: modifiers.alt, key: *key })
@@ -261,7 +261,7 @@ impl Shortcut {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Action {
+pub(super) enum Action {
     New,
     Open,
     Save,
@@ -335,28 +335,28 @@ pub enum Action {
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Keys([Option<Shortcut>; COUNT]);
+pub(super) struct Keys([Option<Shortcut>; COUNT]);
 
 impl Keys {
-    pub fn get(&self, action: Action) -> Option<Shortcut> {
+    pub(super) fn get(&self, action: Action) -> Option<Shortcut> {
         self.0[action as usize]
     }
 
-    pub fn set(&mut self, action: Action, key: Option<Shortcut>) {
+    pub(super) fn set(&mut self, action: Action, key: Option<Shortcut>) {
         self.0[action as usize] = key;
     }
 
     /// Its key as it's shown.
-    pub fn text(&self, action: Action) -> String {
+    pub(super) fn text(&self, action: Action) -> String {
         self.get(action).map_or_else(|| tr("Not set").to_string(), Shortcut::text)
     }
 
-    pub fn fired(&self, action: Action, input: &InputState) -> bool {
+    pub(super) fn fired(&self, action: Action, input: &InputState) -> bool {
         self.get(action).is_some_and(|key| key.fired(input))
     }
 
     /// The other action this key already does.
-    pub fn taken_by(&self, key: Shortcut, asking: Action) -> Option<Action> {
+    pub(super) fn taken_by(&self, key: Shortcut, asking: Action) -> Option<Action> {
         ACTIONS.iter().map(|a| a.0).find(|a| *a != asking && self.get(*a) == Some(key))
     }
 
@@ -393,14 +393,14 @@ impl Default for Keys {
 }
 
 /// What's kept between sessions.
-pub struct Preferences {
-    pub language: Option<Lang>,
-    pub keys: Keys,
+struct Preferences {
+    language: Option<Lang>,
+    keys: Keys,
 }
 
 /// The preferences window, and changing a shortcut in it.
 #[derive(Default)]
-pub struct PrefsState {
+pub(super) struct PrefsState {
     pub open: bool,
     pub waiting: Option<crate::ui::keys::Action>,
     pub note: String,
@@ -411,21 +411,21 @@ pub struct PrefsState {
 }
 
 /// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.
-pub fn reserved(key: Key) -> bool {
+pub(super) fn reserved(key: Key) -> bool {
     matches!(key, Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown | Key::Escape | Key::Enter | Key::Space | Key::Tab)
 }
 
 /// Every action, in the order of the list of keys.
-pub fn all_actions() -> impl Iterator<Item = Action> {
+pub(super) fn all_actions() -> impl Iterator<Item = Action> {
     ACTIONS.iter().map(|a| a.0)
 }
 
-pub fn action_name(action: Action) -> &'static str {
+pub(super) fn action_name(action: Action) -> &'static str {
     tr(ACTIONS[action as usize].2)
 }
 
 /// Reads the file, and starts in the computer's language if none has been chosen yet.
-pub fn load() -> Keys {
+pub(super) fn load() -> Keys {
     if cfg!(test) {
         return Keys::default();
     }
@@ -435,7 +435,7 @@ pub fn load() -> Keys {
     prefs.keys
 }
 
-pub fn save(keys: Keys) {
+pub(super) fn save(keys: Keys) {
     crate::ui::settings::write("preferences.txt", to_text(i18n::language(), keys));
 }
 

@@ -84,7 +84,7 @@ impl App {
         resp.on_hover_text(name).clicked()
     }
 
-    pub fn clipart_tab(&mut self, ui: &mut Ui) {
+    pub(super) fn clipart_tab(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.selectable_value(&mut self.clipart.tab, 0, crate::i18n::tr("Library Browser"));
             ui.selectable_value(&mut self.clipart.tab, 1, crate::i18n::tr("Local Files"));

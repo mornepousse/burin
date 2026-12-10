@@ -58,7 +58,7 @@ fn harness() -> Harness<'static, App> {
 }
 
 /// A new job with nothing in it and no form open, for tests that need no window.
-pub(crate) fn new_job() -> App {
+pub(super) fn new_job() -> App {
     let mut a = App::default();
     a.new_file();
     a.left = LeftForm::None;
@@ -476,7 +476,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
 /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that a
 /// test which then checks nothing isn't taken for one that checked.
 #[cfg(test)]
-pub(crate) fn local_job(name: &str) -> Option<std::path::PathBuf> {
+pub(super) fn local_job(name: &str) -> Option<std::path::PathBuf> {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("essais").join(name);
     if file.exists() {
         return Some(file);

@@ -9,7 +9,7 @@ use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Rect, Sense
 impl App {
     /// Goes to the workspace that what was just opened belongs to: a toolpath's form, the
     /// preview or the material to Machining; a drawing form or the job's setup to Design.
-    pub(crate) fn follow_persona(&mut self) {
+    pub(super) fn follow_persona(&mut self) {
         let right = match self.right {
             RightMode::List => 0,
             RightMode::Op { .. } => 1,
@@ -36,7 +36,7 @@ impl App {
     }
 
     /// Shows one workspace and puts the other's panels away.
-    pub fn set_persona(&mut self, persona: Persona) {
+    pub(super) fn set_persona(&mut self, persona: Persona) {
         if self.persona != persona {
             self.view2d.auto_fit = true;
         }
@@ -49,7 +49,7 @@ impl App {
     }
 
     /// The two workspace buttons, at the far left as in Affinity.
-    pub(crate) fn persona_switch(&mut self, ui: &mut Ui) {
+    pub(super) fn persona_switch(&mut self, ui: &mut Ui) {
         let both = [
             (Persona::Design, Icon::Curve, crate::i18n::tr("Design"), crate::i18n::tr("Draw and model: shapes, text, 3D")),
             (Persona::Machining, Icon::TpPocket, crate::i18n::tr("Machining"), crate::i18n::tr("Toolpaths, preview and machine files")),
@@ -201,7 +201,7 @@ impl App {
         });
     }
 
-    pub(crate) fn left_panel(&mut self, ui: &mut Ui) {
+    pub(super) fn left_panel(&mut self, ui: &mut Ui) {
         self.section_rail(ui);
         if self.persona == Persona::Machining {
             return;
@@ -256,7 +256,7 @@ impl App {
         });
     }
 
-    pub(crate) fn collapsed_strip(&mut self, ui: &mut Ui, left: bool) {
+    pub(super) fn collapsed_strip(&mut self, ui: &mut Ui, left: bool) {
         let panel = if left { egui::Panel::left("left_strip") } else { egui::Panel::right("right_strip") };
         let label = if left { crate::i18n::tr("Draw") } else { crate::i18n::tr("Toolpaths") };
         panel.exact_size(22.0).resizable(false).frame(Frame::new().fill(CHROME())).show(ui, |ui| {
@@ -279,7 +279,7 @@ impl App {
         });
     }
 
-    pub(crate) fn panel_header(&mut self, ui: &mut Ui, rect: Rect, title: &str, left: bool) {
+    pub(super) fn panel_header(&mut self, ui: &mut Ui, rect: Rect, title: &str, left: bool) {
         ui.painter().text(rect.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), TEXT());
         let b = Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(16.0, 16.0));
         let name = if left {
@@ -305,7 +305,7 @@ impl App {
 }
 
 /// A flat tab: the chosen one is lifted onto a card with an accent underline.
-pub(crate) fn side_tab(ui: &Ui, rect: Rect, label: &str, active: bool) -> egui::Response {
+pub(super) fn side_tab(ui: &Ui, rect: Rect, label: &str, active: bool) -> egui::Response {
     let resp = ui.interact(rect, ui.make_persistent_id(("tab", label)), Sense::click());
     if active {
         ui.painter().rect_filled(rect, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, CARD());
@@ -320,7 +320,7 @@ pub(crate) fn side_tab(ui: &Ui, rect: Rect, label: &str, active: bool) -> egui::
 }
 
 /// The icon for a group of keyboard shortcuts.
-pub(crate) fn section_icon(section: &str) -> Icon {
+pub(super) fn section_icon(section: &str) -> Icon {
     match section {
         "Files" => Icon::Doc,
         "Shapes" => Icon::Circle,

@@ -6,12 +6,12 @@ use crate::ui::label_widget;
 use crate::ui::theme;
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
-pub(crate) use crate::ui::drawing::xform_copies::grid_spacing_fields;
-pub(crate) use crate::ui::toolpaths::op_cards::op_icon;
+pub(super) use crate::ui::drawing::xform_copies::grid_spacing_fields;
+pub(super) use crate::ui::toolpaths::op_cards::op_icon;
 #[cfg(test)]
-pub(crate) use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
+pub(super) use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
 #[cfg(test)]
-pub(crate) use crate::ui::toolpaths::tool_list::{group_paths, move_group, web_links};
+pub(super) use crate::ui::toolpaths::tool_list::{group_paths, move_group, web_links};
 
 /// Every point a shape can be held or placed by.
 const ALL_SPOTS: [Datum; 9] = [
@@ -26,22 +26,22 @@ const ALL_SPOTS: [Datum; 9] = [
     Datum::BottomRight,
 ];
 
-pub(crate) fn note(ui: &mut Ui, text: &str) {
+pub(super) fn note(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text).size(11.5).color(theme::MUTED()));
 }
 
 /// Picks a point of a box: a corner, the middle of a side, or the middle.
-pub fn anchor_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
+pub(super) fn anchor_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
     anchor_spots(ui, value, name, &ALL_SPOTS);
 }
 
 /// The job's zero: a corner or the middle.
-pub fn datum_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
+pub(super) fn datum_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
     anchor_spots(ui, value, name, &[Datum::TopLeft, Datum::TopRight, Datum::Centre, Datum::BottomLeft, Datum::BottomRight]);
 }
 
 /// How the grid of copies will look: one square per copy, the rows and columns shifted as asked.
-pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {
+pub(super) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {
     let w = ui.available_width();
     let (area, _) = ui.allocate_exact_size(vec2(w, 74.0), Sense::hover());
     let p = ui.painter_at(area);
@@ -67,7 +67,7 @@ pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: 
 }
 
 /// How the copies round a point will look: one square per copy on a circle, turned or not.
-pub(crate) fn copies_round_preview(ui: &mut Ui, count: usize, turned: bool) {
+pub(super) fn copies_round_preview(ui: &mut Ui, count: usize, turned: bool) {
     let w = ui.available_width();
     let (area, _) = ui.allocate_exact_size(vec2(w, 84.0), Sense::hover());
     let p = ui.painter_at(area);
@@ -93,7 +93,7 @@ pub(crate) fn copies_round_preview(ui: &mut Ui, count: usize, turned: bool) {
 }
 
 /// The corners, with or without the middle: nesting starts from one of the four corners only.
-pub fn anchor_grid_with(ui: &mut Ui, value: &mut Datum, name: &str, centre: bool) {
+pub(super) fn anchor_grid_with(ui: &mut Ui, value: &mut Datum, name: &str, centre: bool) {
     if centre {
         datum_grid(ui, value, name);
     } else {

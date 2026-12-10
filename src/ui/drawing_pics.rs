@@ -6,7 +6,7 @@ use crate::ui::*;
 use egui::{pos2, Color32, Rect, Shape, Stroke, StrokeKind};
 
 /// The pictures of the drawing tools: moving, lining up, copies, fillets, nesting, envelopes, text, joins. False for a picture of another family.
-pub(crate) fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+pub(super) fn drawing_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     move_and_offset_pics(p, r, pic, c)
         || align_and_space_pics(p, r, pic, c)
         || grid_angle_flip_pics(p, r, pic, c)

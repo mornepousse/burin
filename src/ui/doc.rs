@@ -8,7 +8,7 @@ use crate::ui::app::ShapeFormulas;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-pub const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
+pub(super) const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
     ("Beech Dark", [247, 201, 142], [232, 170, 112]),
     ("Maple", [248, 226, 186], [236, 208, 160]),
     ("Oak", [214, 170, 112], [186, 138, 84]),
@@ -16,7 +16,7 @@ pub const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
     ("Walnut", [128, 88, 62], [96, 62, 42]),
 ];
 
-pub const RESOLUTIONS: [(&str, &str, usize); 4] = [
+pub(super) const RESOLUTIONS: [(&str, &str, usize); 4] = [
     ("Standard (fastest)", "1 million points", 1_000_000),
     ("High", "2 million points", 2_000_000),
     ("Very High", "4 million points", 4_000_000),
@@ -26,16 +26,16 @@ pub const RESOLUTIONS: [(&str, &str, usize); 4] = [
 /// The format of project files. Raised when a project this Burin saves can't be read right by an
 /// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
 /// in the 3D model, and shapes with curves of their own, fades and tilts. A project is marked with the oldest that can read it right.
-pub const FORMAT: u32 = 2;
+pub(super) const FORMAT: u32 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Units {
+pub(super) enum Units {
     Inches,
     Mm,
 }
 
 impl Units {
-    pub fn word(self) -> &'static str {
+    pub(super) fn word(self) -> &'static str {
         match self {
             Units::Inches => crate::i18n::tr("inches"),
             Units::Mm => "mm",
@@ -44,7 +44,7 @@ impl Units {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Datum {
+pub(super) enum Datum {
     BottomLeft,
     BottomRight,
     TopLeft,
@@ -59,7 +59,7 @@ pub enum Datum {
 }
 
 impl Datum {
-    pub fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Datum::BottomLeft => crate::i18n::tr("Bottom Left"),
             Datum::BottomRight => crate::i18n::tr("Bottom Right"),
@@ -75,7 +75,7 @@ impl Datum {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Job {
+pub(super) struct Job {
     pub width: f64,
     pub height: f64,
     pub thickness: f64,
@@ -111,11 +111,11 @@ pub struct Job {
 impl Job {
     /// The largest job Burin works on, in millimetres: 50 m across, 2 m thick. A size past these is
     /// a typing slip (or a damaged file) and would leave every toolpath working for hours.
-    pub const WIDEST_MM: f64 = 50_000.0;
-    pub const THICKEST_MM: f64 = 2_000.0;
+    pub(super) const WIDEST_MM: f64 = 50_000.0;
+    pub(super) const THICKEST_MM: f64 = 2_000.0;
 
     /// Brings sizes that make no sense back within what a machine can hold; true when one changed.
-    pub fn keep_sizes_sane(&mut self) -> bool {
+    pub(super) fn keep_sizes_sane(&mut self) -> bool {
         let per_mm = if self.units == Units::Mm { 1.0 } else { 1.0 / 25.4 };
         let fix = |v: &mut f64, most: f64, least: f64| {
             let sane = if v.is_finite() { v.clamp(least, most) } else { least.max(1.0 * per_mm) };
@@ -133,27 +133,27 @@ impl Job {
         let e = fix(&mut self.offset[0], wide, -wide) | fix(&mut self.offset[1], wide, -wide);
         a | b | c | d | e
     }
-    pub fn points(&self) -> usize {
+    pub(super) fn points(&self) -> usize {
         RESOLUTIONS[self.resolution.min(3)].2
     }
     /// How deep the tool may go before anything is wrong: through the material and into its board.
-    pub fn deepest_allowed(&self) -> f64 {
+    pub(super) fn deepest_allowed(&self) -> f64 {
         self.thickness + self.spoil_board.max(0.0)
     }
-    pub fn unit(&self) -> &'static str {
+    pub(super) fn unit(&self) -> &'static str {
         self.units.word()
     }
     fn datum_point(&self) -> P {
         crate::ui::drawing::edit::anchor_point([0.0, 0.0], [self.width, self.height], self.datum)
     }
     /// Makes this job position the machine's X0 Y0.
-    pub fn set_origin(&mut self, at: P) {
+    pub(super) fn set_origin(&mut self, at: P) {
         let d = self.datum_point();
         self.offset = [d[0] - at[0], d[1] - at[1]];
         self.use_offset = self.offset != [0.0, 0.0];
     }
     /// The job position that becomes the machine's X0 Y0.
-    pub fn origin(&self) -> P {
+    pub(super) fn origin(&self) -> P {
         let mut o = self.datum_point();
         if self.use_offset {
             o[0] -= self.offset[0];
@@ -189,7 +189,7 @@ impl Default for Job {
 
 /// How a shape was made, so it can still be edited as that shape.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub enum Prim {
+pub(super) enum Prim {
     Free,
     Circle {
         c: P,
@@ -246,7 +246,7 @@ pub enum Prim {
 impl Prim {
     /// The same kind of shape, for lines these have become. Only if it really fits them: a shape
     /// that was turned or stretched out of its kind is just lines now.
-    pub fn following(&self, old: &[Path], new: &[Path]) -> Prim {
+    pub(super) fn following(&self, old: &[Path], new: &[Path]) -> Prim {
         let (Some((lo, hi)), Some((to_lo, to_hi))) = (geom::bbox(old), geom::bbox(new)) else { return Prim::Free };
         let ratio = |a: f64, b: f64| if a.abs() > crate::geom::NIL { b / a } else { 1.0 };
         let (sx, sy) = (ratio(hi[0] - lo[0], to_hi[0] - to_lo[0]), ratio(hi[1] - lo[1], to_hi[1] - to_lo[1]));
@@ -282,7 +282,7 @@ impl Prim {
         }
     }
 
-    pub fn paths(&self) -> Vec<Path> {
+    pub(super) fn paths(&self) -> Vec<Path> {
         match self {
             Prim::Free => Vec::new(),
             Prim::Circle { c, r } => vec![Path::closed(geom::circle(*c, *r))],
@@ -302,14 +302,14 @@ impl Prim {
 
     /// The same shape with every point moved by `f`: a curve's anchors and handles move with it
     /// (exact for moves, turns, mirrors and stretches). Other shapes become plain lines.
-    pub(crate) fn mapped(&self, f: &impl Fn(P) -> P) -> Prim {
+    pub(super) fn mapped(&self, f: &impl Fn(P) -> P) -> Prim {
         match self {
             Prim::Bezier { anchors, closed } => Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(f)).collect(), closed: *closed },
             _ => Prim::Free,
         }
     }
 
-    pub(crate) fn translate(&mut self, dx: f64, dy: f64) {
+    pub(super) fn translate(&mut self, dx: f64, dy: f64) {
         match self {
             Prim::Free => {}
             Prim::Circle { c, .. }
@@ -336,7 +336,7 @@ impl Prim {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Vector {
+pub(super) struct Vector {
     pub id: u64,
     pub paths: Vec<Path>,
     pub layer: usize,
@@ -369,13 +369,13 @@ pub struct Vector {
 }
 
 impl Vector {
-    pub fn is_group(&self) -> bool {
+    pub(super) fn is_group(&self) -> bool {
         !self.members.is_empty()
     }
 
     /// The outline of all it covers, as one: overlapping letters of a text, or shapes of a group,
     /// welded, each keeping its own insides.
-    pub(crate) fn solid_outline(&self) -> Vec<Path> {
+    pub(super) fn solid_outline(&self) -> Vec<Path> {
         if matches!(self.prim, Prim::Text { .. }) {
             return geom::letters_welded(&self.paths);
         }
@@ -397,7 +397,7 @@ impl Vector {
 
     /// What the group holds, each with the lines it has now that the group may have been moved or
     /// resized. None if the group's lines no longer add up to what was put in.
-    pub fn members_now(&self) -> Option<Vec<Vector>> {
+    pub(super) fn members_now(&self) -> Option<Vec<Vector>> {
         if !self.is_group() || self.members.iter().map(Vector::line_count).sum::<usize>() != self.paths.len() {
             return None;
         }
@@ -419,12 +419,12 @@ impl Vector {
         Some(out)
     }
 
-    pub fn holds(&self, id: u64) -> bool {
+    fn holds(&self, id: u64) -> bool {
         self.id == id || self.members.iter().any(|m| m.holds(id))
     }
 
     /// A group's own lines made again from its members' (nested groups first), after they changed.
-    pub fn refresh_group_paths(&mut self) {
+    pub(super) fn refresh_group_paths(&mut self) {
         if self.is_group() {
             for m in &mut self.members {
                 m.refresh_group_paths();
@@ -434,7 +434,7 @@ impl Vector {
     }
 
     /// This and everything in it, to look at.
-    pub fn each(&self, f: &mut impl FnMut(&Vector)) {
+    pub(super) fn each(&self, f: &mut impl FnMut(&Vector)) {
         f(self);
         for member in &self.members {
             member.each(f);
@@ -442,7 +442,7 @@ impl Vector {
     }
 
     /// This and everything in it.
-    pub fn each_mut(&mut self, f: &mut impl FnMut(&mut Vector)) {
+    pub(super) fn each_mut(&mut self, f: &mut impl FnMut(&mut Vector)) {
         f(self);
         for member in &mut self.members {
             member.each_mut(f);
@@ -466,7 +466,7 @@ impl Vector {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Layer {
+pub(super) struct Layer {
     pub name: String,
     pub visible: bool,
     #[serde(default = "default_layer_colour")]
@@ -476,13 +476,13 @@ pub struct Layer {
 }
 
 impl Layer {
-    pub fn named(name: &str) -> Layer {
+    pub(super) fn named(name: &str) -> Layer {
         Layer { name: name.into(), visible: true, color: default_layer_colour(), locked: false }
     }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Toolpath {
+pub(super) struct Toolpath {
     pub op: Op,
     pub visible: bool,
     pub color: [u8; 3],
@@ -509,7 +509,7 @@ pub struct Toolpath {
 
 /// Everything saved in a project file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Doc {
+pub(super) struct Doc {
     pub job: Job,
     pub vectors: Vec<Vector>,
     pub layers: Vec<Layer>,
@@ -598,7 +598,7 @@ pub struct Doc {
 impl Doc {
     /// The project as its file holds it: the format and the Burin that wrote it first, then the
     /// project itself.
-    pub fn to_text(&self) -> Result<String, String> {
+    pub(super) fn to_text(&self) -> Result<String, String> {
         serde_json::to_string(&Written { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
             .map_err(|e| e.to_string())
     }
@@ -609,7 +609,7 @@ impl Doc {
     }
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
-    pub fn from_text(text: &str) -> Result<Doc, Unreadable> {
+    pub(super) fn from_text(text: &str) -> Result<Doc, Unreadable> {
         let stamp: Stamp = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
         if stamp.format > FORMAT {
             return Err(Unreadable::Newer { format: stamp.format, written_by: stamp.written_by });
@@ -621,7 +621,7 @@ impl Doc {
 impl Doc {
     /// Takes out the shapes whose numbers nothing could draw (a damaged file), and brings sizes
     /// of material past making back to what a machine holds: how many shapes went.
-    pub fn leave_out_impossible(&mut self) -> usize {
+    pub(super) fn leave_out_impossible(&mut self) -> usize {
         for job in std::iter::once(&mut self.job).chain(self.sheet_jobs.iter_mut()) {
             job.keep_sizes_sane();
         }
@@ -638,14 +638,14 @@ impl Doc {
 
     /// The machine settings with the home position as a place on the job. It's held measured from
     /// the X/Y zero, so that it goes along when the zero moves.
-    pub fn machine_on_job(&self) -> Machine {
+    pub(super) fn machine_on_job(&self) -> Machine {
         let zero = self.job.origin();
         let home = self.machine.home;
         Machine { home: [home[0] + zero[0], home[1] + zero[1], home[2]], ..self.machine }
     }
 
     /// Changes the unit of the job, converting every stored length.
-    pub fn set_units(&mut self, units: Units) {
+    pub(super) fn set_units(&mut self, units: Units) {
         if units == self.job.units {
             return;
         }
@@ -728,23 +728,23 @@ impl Doc {
         m.home = [m.home[0] * k, m.home[1] * k, m.home[2] * k];
     }
 
-    pub fn new_id(&mut self) -> u64 {
+    pub(super) fn new_id(&mut self) -> u64 {
         self.next_id += 1;
         self.next_id - 1
     }
 
     /// Whether a shape is on the side being worked on: always, unless the job is two-sided.
-    pub fn on_active_side(&self, v: &Vector) -> bool {
+    fn on_active_side(&self, v: &Vector) -> bool {
         v.sheet == self.active_sheet && (!self.job.two_sided || v.face == self.active_face)
     }
 
     /// How many sheets the job has.
-    pub fn sheet_count(&self) -> usize {
+    pub(super) fn sheet_count(&self) -> usize {
         1 + self.extra_sheets as usize
     }
 
     /// A sheet's name: the one given it, or "Sheet n".
-    pub fn sheet_name(&self, k: usize) -> String {
+    pub(super) fn sheet_name(&self, k: usize) -> String {
         match self.sheet_names.get(k).map(|n| n.trim()) {
             Some(n) if !n.is_empty() => n.to_string(),
             _ => tf!("Sheet {}", k + 1),
@@ -752,7 +752,7 @@ impl Doc {
     }
 
     /// A sheet's material and origin.
-    pub fn sheet_job(&self, k: usize) -> &Job {
+    pub(super) fn sheet_job(&self, k: usize) -> &Job {
         if k == self.active_sheet as usize {
             &self.job
         } else {
@@ -762,7 +762,7 @@ impl Doc {
 
     /// Puts the active sheet's material back in its place in `sheet_jobs`, with one place for every
     /// sheet (a sheet without one gets the active sheet's).
-    pub fn keep_active_job(&mut self) {
+    pub(super) fn keep_active_job(&mut self) {
         let n = self.sheet_count();
         self.sheet_jobs.truncate(n);
         while self.sheet_jobs.len() < n {
@@ -772,42 +772,42 @@ impl Doc {
     }
 
     /// The room left between sheets side by side: a twentieth of the widest, at least a little.
-    pub fn sheet_gap(&self) -> f64 {
+    fn sheet_gap(&self) -> f64 {
         let widest = (0..self.sheet_count()).map(|k| self.sheet_job(k).width).fold(0.0, f64::max);
         (widest / 20.0).max(if self.job.units == Units::Mm { 20.0 } else { 0.8 })
     }
 
     /// How far to the right of the active sheet sheet `k` is drawn: the sheets lie side by side, in
     /// order, along their bottom edges.
-    pub fn sheet_shift(&self, k: usize) -> f64 {
+    pub(super) fn sheet_shift(&self, k: usize) -> f64 {
         let gap = self.sheet_gap();
         let left = |k: usize| (0..k).map(|j| self.sheet_job(j).width + gap).sum::<f64>();
         left(k) - left(self.active_sheet as usize)
     }
 
     /// Whether a sheet's material (size, thickness, origin) is the active sheet's.
-    pub fn same_material(&self, k: usize) -> bool {
+    pub(super) fn same_material(&self, k: usize) -> bool {
         let (a, b) = (self.sheet_job(k), &self.job);
         (a.width, a.height, a.thickness, a.spoil_board, a.z_on_bed, a.datum, a.use_offset, a.offset)
             == (b.width, b.height, b.thickness, b.spoil_board, b.z_on_bed, b.datum, b.use_offset, b.offset)
     }
 
     /// Whether a shape shows: on a visible layer and on the side being worked on.
-    pub fn shows(&self, v: &Vector) -> bool {
+    pub(super) fn shows(&self, v: &Vector) -> bool {
         self.on_active_side(v) && self.layers.get(v.layer).is_none_or(|l| l.visible)
     }
 
     /// Whether a shape can be chosen: showing, and its layer not locked.
-    pub fn can_pick(&self, v: &Vector) -> bool {
+    pub(super) fn can_pick(&self, v: &Vector) -> bool {
         self.on_active_side(v) && self.layers.get(v.layer).is_none_or(|l| l.visible && !l.locked)
     }
 
     /// Whether a toolpath belongs to the side being worked on.
-    pub fn toolpath_on_side(&self, t: &Toolpath) -> bool {
+    pub(super) fn toolpath_on_side(&self, t: &Toolpath) -> bool {
         t.sheet == self.active_sheet && (!self.job.two_sided || t.face == self.active_face)
     }
 
-    pub fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {
+    pub(super) fn add_vector(&mut self, paths: Vec<Path>, prim: Prim) -> u64 {
         let id = self.new_id();
         self.vectors.push(Vector {
             id,
@@ -827,7 +827,7 @@ impl Doc {
     }
 
     /// The lines of every shape that can be cut, grouped or not, by what it goes by.
-    pub fn current_paths(&self) -> std::collections::HashMap<u64, Vec<Path>> {
+    pub(super) fn current_paths(&self) -> std::collections::HashMap<u64, Vec<Path>> {
         let mut out = std::collections::HashMap::new();
         for v in &self.vectors {
             v.gather(&v.paths, &mut out);
@@ -836,27 +836,27 @@ impl Doc {
     }
 
     /// What's in the same piece as these shapes, these included.
-    pub fn with_their_pieces(&self, ids: &[u64]) -> Vec<u64> {
+    pub(super) fn with_their_pieces(&self, ids: &[u64]) -> Vec<u64> {
         let ids: std::collections::HashSet<u64> = ids.iter().copied().collect();
         let pieces: std::collections::HashSet<u64> = self.vectors.iter().filter(|v| ids.contains(&v.id)).filter_map(|v| v.piece).collect();
         self.vectors.iter().filter(|v| ids.contains(&v.id) || v.piece.is_some_and(|p| pieces.contains(&p))).map(|v| v.id).collect()
     }
 
-    pub fn put_in_piece(&mut self, ids: &[u64], piece: Option<u64>) {
+    pub(super) fn put_in_piece(&mut self, ids: &[u64], piece: Option<u64>) {
         for v in self.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
             v.piece = piece;
         }
     }
 
     /// The piece all of these shapes are in, if they share one.
-    pub fn shared_piece(&self, ids: &[u64]) -> Option<u64> {
+    pub(super) fn shared_piece(&self, ids: &[u64]) -> Option<u64> {
         let mut found = self.vectors.iter().filter(|v| ids.contains(&v.id)).map(|v| v.piece);
         let first = found.next()??;
         found.all(|p| p == Some(first)).then_some(first)
     }
 
     /// One shape left alone isn't a piece any more.
-    pub fn tidy_pieces(&mut self) {
+    pub(super) fn tidy_pieces(&mut self) {
         fn count(v: &Vector, seen: &mut std::collections::HashMap<u64, usize>) {
             if let Some(piece) = v.piece {
                 *seen.entry(piece).or_default() += 1;
@@ -883,7 +883,7 @@ impl Doc {
     }
 
     /// Copies made together: a whole piece copied is a new piece, but part of one stays in it.
-    pub fn sort_out_copied_pieces(&mut self, copies: &[u64]) {
+    pub(super) fn sort_out_copied_pieces(&mut self, copies: &[u64]) {
         let copied: Vec<u64> = self.vectors.iter().filter(|v| copies.contains(&v.id)).filter_map(|v| v.piece).collect();
         let mut done: Vec<u64> = Vec::new();
         for old in copied {
@@ -906,7 +906,7 @@ impl Doc {
     }
 
     /// The shape on the sheet that this is, or that holds it.
-    pub fn top_of(&self, id: u64) -> Option<u64> {
+    pub(super) fn top_of(&self, id: u64) -> Option<u64> {
         self.vectors.iter().find(|v| v.holds(id)).map(|v| v.id)
     }
 }
@@ -952,7 +952,7 @@ impl Default for Doc {
 
 /// Why a project's text couldn't be opened.
 #[derive(Debug, PartialEq)]
-pub enum Unreadable {
+pub(super) enum Unreadable {
     /// Saved by a newer Burin, in a format this one doesn't know: reading it could lose what it holds.
     Newer {
         format: u32,
@@ -963,7 +963,7 @@ pub enum Unreadable {
 
 impl Unreadable {
     /// What to tell the person about the file at `path`.
-    pub fn say(&self, path: &std::path::Path) -> String {
+    pub(super) fn say(&self, path: &std::path::Path) -> String {
         match self {
             Unreadable::Newer { written_by, .. } if !written_by.is_empty() => {
                 tf!(

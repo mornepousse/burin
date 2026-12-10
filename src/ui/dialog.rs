@@ -22,17 +22,17 @@
 use egui::{Align2, Context, IntoAtoms, Pos2, Window};
 
 /// A question window: centred on the screen, fixed, no close button. Shown only while the caller draws it.
-pub(crate) fn modal<'a>(title: impl IntoAtoms<'a>) -> Window<'a> {
+pub(super) fn modal<'a>(title: impl IntoAtoms<'a>) -> Window<'a> {
     Window::new(title).collapsible(false).resizable(false).anchor(Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
 }
 
 /// A movable form, first shown in the middle of the screen. Not resizable: add `.resizable(true)` for one
 /// whose content grows, and `.default_width(..)` for one that needs a set width.
-pub(crate) fn tool_window<'a>(ctx: &Context, title: impl IntoAtoms<'a>, id: &str, open: &'a mut bool) -> Window<'a> {
+pub(super) fn tool_window<'a>(ctx: &Context, title: impl IntoAtoms<'a>, id: &str, open: &'a mut bool) -> Window<'a> {
     tool_window_at(title, id, open, Align2::CENTER_CENTER, ctx.content_rect().center())
 }
 
 /// A movable form, first shown with its `pivot` corner at `pos`. Not resizable, like [`tool_window`].
-pub(crate) fn tool_window_at<'a>(title: impl IntoAtoms<'a>, id: &str, open: &'a mut bool, pivot: Align2, pos: Pos2) -> Window<'a> {
+pub(super) fn tool_window_at<'a>(title: impl IntoAtoms<'a>, id: &str, open: &'a mut bool, pivot: Align2, pos: Pos2) -> Window<'a> {
     Window::new(title).id(egui::Id::unique(id)).open(open).collapsible(false).resizable(false).pivot(pivot).default_pos(pos)
 }

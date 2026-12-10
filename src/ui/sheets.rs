@@ -10,14 +10,14 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke
 
 impl App {
     /// Where sheet `k` is drawn, on the screen.
-    pub(crate) fn sheet_rect(&self, k: usize) -> Rect {
+    pub(super) fn sheet_rect(&self, k: usize) -> Rect {
         let job = self.doc.sheet_job(k);
         let dx = self.doc.sheet_shift(k);
         Rect::from_two_pos(self.to_screen([dx, 0.0]), self.to_screen([dx + job.width, job.height]))
     }
 
     /// The greyed sheet under the pointer, if any.
-    pub(crate) fn sheet_at(&self, p: Pos2) -> Option<usize> {
+    pub(super) fn sheet_at(&self, p: Pos2) -> Option<usize> {
         if self.doc.sheet_count() < 2 || self.view3d {
             return None;
         }
@@ -36,7 +36,7 @@ impl App {
     }
 
     /// The other sheets, greyed, with their shapes and toolpaths; and every sheet's name above it.
-    pub(crate) fn paint_other_sheets(&self, painter: &egui::Painter, hovered: Option<usize>) {
+    pub(super) fn paint_other_sheets(&self, painter: &egui::Painter, hovered: Option<usize>) {
         let count = self.doc.sheet_count();
         if count < 2 {
             return;
@@ -125,7 +125,7 @@ impl App {
 
 impl App {
     /// Gives sheet `k` a name (an empty one goes back to "Sheet n").
-    pub(crate) fn rename_sheet(&mut self, k: usize, name: &str) {
+    pub(super) fn rename_sheet(&mut self, k: usize, name: &str) {
         if k >= self.doc.sheet_count() || self.doc.sheet_name(k) == name.trim() {
             return;
         }
@@ -139,7 +139,7 @@ impl App {
 
     /// A copy of sheet `k` after the last one: its material and origin, its shapes and its
     /// toolpaths (which work on the copied shapes). The copy is shown.
-    pub(crate) fn duplicate_sheet(&mut self, k: usize) {
+    pub(super) fn duplicate_sheet(&mut self, k: usize) {
         if k >= self.doc.sheet_count() || self.doc.sheet_count() >= u8::MAX as usize {
             return;
         }
@@ -205,7 +205,7 @@ impl App {
 
     /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
     /// it, a right click opens its menu; + adds a sheet.
-    pub(crate) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
+    pub(super) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
         let count = self.doc.sheet_count();
         let font = FontId::proportional(12.0);
         let mut x = view.left() + 6.0;
@@ -299,7 +299,7 @@ impl App {
     /// Each sheet's machine file, from its visible toolpaths with its own material and origin:
     /// (the sheet's name, the file's text), sheets with nothing to cut left out. `problems` gets
     /// what stops a sheet's file, by sheet.
-    pub(crate) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
+    pub(super) fn sheet_files(&mut self, stem: &str, problems: &mut Vec<String>) -> Vec<(String, String)> {
         let back = self.doc.active_sheet as usize;
         let mut out = Vec::new();
         for k in 0..self.doc.sheet_count() {
@@ -322,7 +322,7 @@ impl App {
 
     /// Saves every sheet's machine file at once, beside each other: the name chosen, then the
     /// sheet's name.
-    pub(crate) fn save_all_sheets_dialog(&mut self) {
+    pub(super) fn save_all_sheets_dialog(&mut self) {
         if self.format_missing() {
             return;
         }
@@ -364,7 +364,7 @@ impl App {
     /// The sheet chip beside the material's size at the top right: the active sheet's name; a click
     /// lists the sheets to show one, and what can be done with them. Its width.
     /// What the sheet chip says: the sheet's name and its number among them, or only the number.
-    pub(crate) fn sheet_chip_label(&self, compact: bool) -> String {
+    pub(super) fn sheet_chip_label(&self, compact: bool) -> String {
         let (k, count) = (self.doc.active_sheet as usize + 1, self.doc.sheet_count());
         match (compact, count > 1) {
             (true, _) => format!("{k}/{count}"),
@@ -373,7 +373,7 @@ impl App {
         }
     }
 
-    pub(crate) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
+    pub(super) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
         let count = self.doc.sheet_count();
         let text = self.sheet_chip_label(compact);
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::ui::theme::TEXT());

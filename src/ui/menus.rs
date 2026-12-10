@@ -16,7 +16,7 @@ use std::path::{Path as FilePath, PathBuf};
 /// How wide the right-click menu's rows are, so their keys line up on the right.
 const MENU_WIDTH: f32 = 300.0;
 
-pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
+pub(super) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
     let colour = if enabled { crate::ui::theme::TEXT() } else { crate::ui::theme::MUTED() };
     let words = ui.painter().layout_no_wrap(label.to_string(), font.clone(), colour);
@@ -46,7 +46,7 @@ pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'s
 /// The next name of a numbered project: a number after a hyphen, an underscore or a space goes up by
 /// one, with no zeros kept in front, and any other name gets `_1`. Taken names are passed over, up to
 /// a hundred of them. After that it gives up, and the project is named by hand.
-pub fn incremented(path: &FilePath) -> Option<PathBuf> {
+fn incremented(path: &FilePath) -> Option<PathBuf> {
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let digits = stem.chars().rev().take_while(char::is_ascii_digit).count();
     let (head, number) = stem.split_at(stem.len() - digits);
@@ -65,7 +65,7 @@ pub fn incremented(path: &FilePath) -> Option<PathBuf> {
 
 impl App {
     /// Back to the first screen, with no project open.
-    pub fn close_project(&mut self) {
+    pub(super) fn close_project(&mut self) {
         self.new_file();
         self.left = LeftForm::None;
         self.screen = Screen::Start;
@@ -74,12 +74,12 @@ impl App {
     }
 
     /// Asks first if there's work to lose, as opening any other project does.
-    pub fn open_recent(&mut self, path: PathBuf) {
+    fn open_recent(&mut self, path: PathBuf) {
         self.recent_wanted = Some(path);
         self.leave_for(Leave::Recent);
     }
 
-    pub fn open_recent_wanted(&mut self) {
+    pub(super) fn open_recent_wanted(&mut self) {
         if let Some(path) = self.recent_wanted.take() {
             if let Err(why) = self.open_path(path) {
                 self.message = Some(why);
@@ -88,7 +88,7 @@ impl App {
     }
 
     /// Saves under the next number. A project with no file yet is named first.
-    pub fn increment_and_save(&mut self) {
+    pub(super) fn increment_and_save(&mut self) {
         match self.path.clone() {
             Some(path) => match incremented(&path) {
                 Some(next) => {
@@ -102,13 +102,13 @@ impl App {
         }
     }
 
-    pub(crate) fn can_be_selected(&self, v: &Vector) -> bool {
+    pub(super) fn can_be_selected(&self, v: &Vector) -> bool {
         self.doc.can_pick(v)
     }
 
     /// Open lines, and closed ones with next to no area, which have nothing inside to cut. Groups
     /// and text don't count, nor layers that are hidden or locked.
-    pub fn select_open(&mut self) {
+    fn select_open(&mut self) {
         let is_open = |p: &Path| !p.closed || geom::area_of(p) < if p.pts.len() == 2 { 1e-6 } else { 1e-9 };
         self.selected = self
             .doc
@@ -125,7 +125,7 @@ impl App {
     }
 
     /// What's on the active layer, unless that's hidden or locked. With Shift, it adds to the selection.
-    pub fn select_on_active_layer(&mut self, adding: bool) {
+    fn select_on_active_layer(&mut self, adding: bool) {
         if !adding {
             self.selected.clear();
         }
@@ -143,7 +143,7 @@ impl App {
 
     /// Shapes that lie on another one. Groups and text don't count, nor layers that are hidden or locked.
     /// The first of each stays out, so deleting the selection leaves it.
-    pub fn select_duplicates(&mut self) {
+    fn select_duplicates(&mut self) {
         let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
         let shapes: Vec<&Vector> = self
             .doc
@@ -190,7 +190,7 @@ impl App {
 
     /// Burin has no printing of its own: the drawing goes to a PDF at its real size, opened in the
     /// system's viewer, which prints it and shows it first.
-    pub fn print_drawing(&mut self, ctx: &egui::Context) {
+    pub(super) fn print_drawing(&mut self, ctx: &egui::Context) {
         let paths = self.paths_to_export();
         if paths.is_empty() {
             self.status = tr("There are no shapes to export.").into();
@@ -257,7 +257,7 @@ impl App {
     }
 
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
-    pub fn canvas_menu(&mut self, ui: &mut Ui) {
+    pub(super) fn canvas_menu(&mut self, ui: &mut Ui) {
         let keys = self.keys;
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
@@ -336,7 +336,7 @@ impl App {
     /// its depth, a drilling is a round hole of the drill's size, a shallower profile a groove of
     /// the tool's width. V-carves, 3D and textures aren't shapes a CAD program models this way and
     /// are left out.
-    pub fn machined_parts(&self) -> Vec<(crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
+    fn machined_parts(&self) -> Vec<(crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
         let thickness = self.doc.job.thickness;
         let through = |d: f64| d >= thickness - crate::geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
@@ -422,7 +422,7 @@ impl App {
 
     /// Each machined part as a solid in millimetres, named after the drawing's piece it lies in
     /// (`stem-name`), or numbered: (file stem, bytes), as STEP (`step`) or STL.
-    pub fn carved_piece_files_as(&self, stem: &str, step: bool) -> Vec<(String, Vec<u8>)> {
+    pub(super) fn carved_piece_files_as(&self, stem: &str, step: bool) -> Vec<(String, Vec<u8>)> {
         self.carved_part_solids(stem)
             .into_iter()
             .map(|(file, solid)| {
@@ -438,7 +438,7 @@ impl App {
 
     /// Every machined part in one STEP assembly, each a component where it lies on the sheet, to
     /// open at once in a CAD program and put together. Burin's own.
-    pub fn carved_assembly_step(&self, stem: &str) -> Option<Vec<u8>> {
+    pub(super) fn carved_assembly_step(&self, stem: &str) -> Option<Vec<u8>> {
         let parts = self.carved_part_solids(stem);
         (!parts.is_empty()).then(|| crate::model3d::solid::step_assembly(&parts, stem).into_bytes())
     }
@@ -494,7 +494,7 @@ impl App {
     }
 
     /// The machined parts as a SolidCraft script, in millimetres.
-    pub fn solidcraft_script(&self) -> Option<serde_json::Value> {
+    pub(super) fn solidcraft_script(&self) -> Option<serde_json::Value> {
         let scale = if self.doc.job.units == crate::ui::app::Units::Mm { 1.0 } else { 25.4 };
         let parts: Vec<crate::ui::solidcraft::Part> = self
             .named_parts("parts")
@@ -507,7 +507,7 @@ impl App {
     /// Asks where, then writes the parts there as a SolidCraft design and opens it in SolidCraft.
     /// SolidCraft builds the design in the background; without its command line on this computer,
     /// the script is kept instead, for SolidCraft to replay. Burin's own.
-    pub fn open_in_solidcraft(&mut self) {
+    pub(super) fn open_in_solidcraft(&mut self) {
         // Tests never start another program on the person's screen.
         if cfg!(test) {
             return;
@@ -546,7 +546,7 @@ impl App {
     }
 
     /// Once SolidCraft has built the design: opens it there, or says what went wrong.
-    pub fn poll_solidcraft(&mut self) {
+    pub(super) fn poll_solidcraft(&mut self) {
         let Some(job) = &self.solidcraft_job else { return };
         let Ok(done) = job.try_recv() else { return };
         self.solidcraft_job = None;
@@ -572,7 +572,7 @@ impl App {
     /// Asks for a name, then makes a new folder of that name beside it holding every part, each as
     /// a STEP solid and an STL. A name already taken gets a number (-2, -3...): nothing is written
     /// over. In a browser, where there are no folders, the files are downloaded one by one.
-    pub fn export_carved_pieces(&mut self) {
+    pub(super) fn export_carved_pieces(&mut self) {
         let Some(path) = crate::platform::FileDialog::new()
             .add_filter(tr("STEP solid"), &["step", "stp"])
             .add_filter(tr("3D model"), &["stl"])
@@ -639,7 +639,7 @@ impl App {
     }
 
     /// Opens a folder in the computer's own file window.
-    pub(crate) fn show_folder(&mut self, folder: &std::path::Path) {
+    pub(super) fn show_folder(&mut self, folder: &std::path::Path) {
         if cfg!(test) {
             return;
         }
@@ -651,7 +651,7 @@ impl App {
         }
     }
 
-    pub(crate) fn file_menu(&mut self, ui: &mut Ui, work: bool) {
+    pub(super) fn file_menu(&mut self, ui: &mut Ui, work: bool) {
         let keys = self.keys;
         if entry(ui, "New", true, Some(keys.text(Action::New))) {
             self.leave_for(Leave::New);
@@ -735,7 +735,7 @@ impl App {
         }
     }
 
-    pub(crate) fn edit_menu(&mut self, ui: &mut Ui) {
+    pub(super) fn edit_menu(&mut self, ui: &mut Ui) {
         let some = !self.selected.is_empty();
         self.edit_clipboard_items(ui, some);
         ui.separator();
@@ -1295,7 +1295,7 @@ impl App {
         }
     }
 
-    pub(crate) fn help_menu(&mut self, ui: &mut Ui) {
+    pub(super) fn help_menu(&mut self, ui: &mut Ui) {
         let help = ui.push_id(crate::ui::help::HELP_CONTENTS_COMMAND, |ui| entry(ui, "Help Contents", true, None)).inner;
         if help {
             self.help_open = true;
@@ -1356,7 +1356,7 @@ impl App {
     }
 
     /// The menus, in order.
-    pub(crate) fn main_menus(&mut self, ui: &mut Ui, work: bool) {
+    pub(super) fn main_menus(&mut self, ui: &mut Ui, work: bool) {
         ui.menu_button(tr("File"), |ui| self.file_menu(ui, work));
         // With no job open: the tools and post processors, kept for every job.
         if !work {

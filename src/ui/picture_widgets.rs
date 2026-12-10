@@ -6,7 +6,7 @@ use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};
 
 /// A small button with a picture of what it does before its words.
-pub(crate) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
+pub(super) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
     let font = FontId::proportional(12.0);
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, TEXT());
     let (r, resp) = ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 24.0), Sense::click());
@@ -24,7 +24,7 @@ pub(crate) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
 }
 
 /// What climb and conventional cutting mean, with their pictures.
-pub(crate) fn explain_direction(ui: &mut Ui, climb: bool) {
+pub(super) fn explain_direction(ui: &mut Ui, climb: bool) {
     if climb {
         explain(ui, Pic::Climb, crate::i18n::tr("Climb: the cutter rolls along the wall. A cleaner edge, for a stiff machine."));
     } else {
@@ -34,7 +34,7 @@ pub(crate) fn explain_direction(ui: &mut Ui, climb: bool) {
 
 /// The chosen option drawn large, with a sentence on what it does: so a choice can be understood
 /// without knowing the word for it.
-pub(crate) fn explain(ui: &mut Ui, pic: Pic, text: &str) {
+pub(super) fn explain(ui: &mut Ui, pic: Pic, text: &str) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(46.0, 46.0), Sense::hover());
         ui.painter().rect_filled(r, 8.0, CARD());
@@ -45,13 +45,13 @@ pub(crate) fn explain(ui: &mut Ui, pic: Pic, text: &str) {
 
 /// A row of joined pill buttons, one chosen; returns the one clicked, if any. When they don't
 /// fit across, they go on as many rows as they need.
-pub(crate) fn pills(ui: &mut Ui, options: &[&str], chosen: usize) -> Option<usize> {
+pub(super) fn pills(ui: &mut Ui, options: &[&str], chosen: usize) -> Option<usize> {
     let plain: Vec<(Option<Pic>, &str)> = options.iter().map(|o| (None, *o)).collect();
     pictured_pills(ui, &plain, chosen)
 }
 
 /// Pills that each show a small picture of what they do before their words.
-pub(crate) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chosen: usize) -> Option<usize> {
+pub(super) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chosen: usize) -> Option<usize> {
     let font = FontId::proportional(12.0);
     let widths: Vec<f32> = options
         .iter()
@@ -110,7 +110,7 @@ pub(crate) fn pictured_pills(ui: &mut Ui, options: &[(Option<Pic>, &str)], chose
 }
 
 /// The shape the form will make, drawn small from its numbers as they're typed.
-pub(crate) fn shape_preview(ui: &mut Ui, f: &DrawForm) {
+pub(super) fn shape_preview(ui: &mut Ui, f: &DrawForm) {
     let w = ui.available_width();
     let (area, _) = ui.allocate_exact_size(vec2(w, 84.0), Sense::hover());
     let p = ui.painter_at(area);

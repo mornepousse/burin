@@ -13,7 +13,7 @@ static TROUBLE: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// The folder where the program keeps its settings.
-pub fn folder() -> Option<PathBuf> {
+pub(super) fn folder() -> Option<PathBuf> {
     if crate::platform::WEB {
         // Kept by the browser for this site.
         return Some(PathBuf::from(crate::platform::SETTINGS));
@@ -34,17 +34,17 @@ pub fn folder() -> Option<PathBuf> {
 }
 
 /// Where the setting kept as `name` is.
-pub fn file(name: &str) -> Option<PathBuf> {
+pub(super) fn file(name: &str) -> Option<PathBuf> {
     folder().map(|f| f.join(name))
 }
 
 /// What was kept as `name`, if anything. Nothing in tests.
-pub fn read(name: &str) -> Option<String> {
+pub(super) fn read(name: &str) -> Option<String> {
     crate::platform::read_to_string(file(name).filter(|_| kept(name))?).ok()
 }
 
 /// Keeps `text` as `name`. Nothing in tests. When it can't be written, `trouble` says so.
-pub fn write(name: &str, text: impl AsRef<[u8]>) {
+pub(super) fn write(name: &str, text: impl AsRef<[u8]>) {
     let Some(place) = file(name).filter(|_| kept(name)) else { return };
     let made = folder().map_or(Ok(()), crate::platform::create_folder);
     if let Err(e) = made.and_then(|()| crate::platform::write(place, text)) {
@@ -53,7 +53,7 @@ pub fn write(name: &str, text: impl AsRef<[u8]>) {
 }
 
 /// `value` kept as `name`, in JSON.
-pub fn write_json(name: &str, value: &impl serde::Serialize) {
+pub(super) fn write_json(name: &str, value: &impl serde::Serialize) {
     match serde_json::to_string_pretty(value) {
         Ok(text) => write(name, text),
         Err(e) => note_trouble(&e.to_string()),
@@ -62,7 +62,7 @@ pub fn write_json(name: &str, value: &impl serde::Serialize) {
 
 /// What was kept as `name` in JSON, if anything. When it can't be read, a copy is set aside, so that
 /// keeping new settings doesn't lose what it held, and the person is told.
-pub fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
+pub(super) fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
     let text = read(name)?;
     match serde_json::from_str(&text) {
         Ok(value) => Some(value),
@@ -78,7 +78,7 @@ pub fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
 }
 
 /// Tells the person `what` went wrong about `subject`, the first time only. May be called from any thread.
-pub fn tell(subject: &str, what: String) {
+pub(super) fn tell(subject: &str, what: String) {
     let mut said = locked(&SAID);
     if !said.iter().any(|s| s == subject) {
         said.push(subject.to_string());
@@ -87,7 +87,7 @@ pub fn tell(subject: &str, what: String) {
 }
 
 /// What went wrong keeping something, to be told: each once, the first time.
-pub fn trouble() -> Option<String> {
+pub(super) fn trouble() -> Option<String> {
     let mut waiting = locked(&TROUBLE);
     (!waiting.is_empty()).then(|| waiting.remove(0))
 }

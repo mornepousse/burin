@@ -23,7 +23,7 @@ const ARC_TOLERANCE: f64 = 0.01;
 const NARROWEST: f64 = 0.01;
 
 /// One part: the name it gets in SolidCraft, its outline and what is cut into it.
-pub struct Part {
+pub(super) struct Part {
     pub name: String,
     pub outline: Shapes,
     pub removals: Vec<Removal>,
@@ -229,7 +229,7 @@ enum Curve {
 }
 
 /// The script building every part, lengths times `scale` (to millimetres).
-pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
+pub(super) fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
     let mm = |v: f64| v * scale;
     let through = |d: f64| d >= thickness - crate::geom::NEAR;
     // Each depth something is cut to, shallowest first: one parameter each.
@@ -315,7 +315,7 @@ pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
 
 /// A point well inside one shape (its outline first, then its holes), to pick its region of a
 /// sketch by: beside the middle of an edge of the outline, as far in as the shape allows.
-pub fn inner_point(shape: &[Vec<P>]) -> P {
+fn inner_point(shape: &[Vec<P>]) -> P {
     let edges: Vec<(P, P)> = shape.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
     let clearance = |q: P| edges.iter().map(|(a, b)| crate::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
     let paths: Vec<crate::geom::Path> = shape.iter().map(|l| crate::geom::Path::closed(l.clone())).collect();
@@ -349,7 +349,7 @@ pub fn inner_point(shape: &[Vec<P>]) -> P {
 /// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
 /// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
 /// newest AppImage where people keep them.
-pub fn command_line() -> Option<std::process::Command> {
+pub(super) fn command_line() -> Option<std::process::Command> {
     let from_image = |image: PathBuf| {
         let mut command = std::process::Command::new(image);
         command.env("SOLIDCRAFT_APPIMAGE_CLI", "1");
@@ -365,14 +365,14 @@ pub fn command_line() -> Option<std::process::Command> {
 }
 
 /// SolidCraft itself, to open a design in.
-pub fn program() -> Option<PathBuf> {
+pub(super) fn program() -> Option<PathBuf> {
     desktop_image()
         .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
         .or_else(app_image)
 }
 
 /// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
-pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
+pub(super) fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
     let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
     // A folder of its own, even with two built at once.
     let folder = std::env::temp_dir().join(format!(

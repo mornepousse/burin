@@ -8,7 +8,7 @@ use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 
 impl App {
-    pub fn open_job_setup(&mut self) {
+    pub(super) fn open_job_setup(&mut self) {
         // Already open: keep the state it started from, so Cancel still goes all the way back.
         if !matches!(self.left, LeftForm::Job { .. }) {
             self.left = LeftForm::Job { backup: Some(Box::new(self.doc.clone())), first: false };
@@ -21,7 +21,7 @@ impl App {
         self.view3d = false;
     }
 
-    pub(crate) fn job_setup(&mut self, ui: &mut Ui) {
+    pub(super) fn job_setup(&mut self, ui: &mut Ui) {
         let before = serde_json::to_string(&self.doc.job).ok();
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| self.job_setup_body(ui));
         // The form changes the job as it is typed: a step undone before can't be redone over it,
@@ -317,7 +317,7 @@ impl App {
         );
     }
 
-    pub fn confirm_job(&mut self) {
+    pub(super) fn confirm_job(&mut self) {
         let j = &mut self.doc.job;
         j.width = j.width.max(0.01);
         j.height = j.height.max(0.01);
@@ -359,7 +359,7 @@ impl App {
         self.bump_surface();
     }
 
-    pub fn cancel_job(&mut self) {
+    fn cancel_job(&mut self) {
         match std::mem::replace(&mut self.left, LeftForm::None) {
             LeftForm::Job { backup: Some(doc), .. } => {
                 self.doc = *doc;
@@ -376,7 +376,7 @@ impl App {
 
 /// A small slab of wood, used as the picture in several panels.
 /// A point on the top of the wood block: 0,0 is the job's bottom left corner, 1,1 its top right.
-pub(crate) fn wood_top_point(r: Rect, u: f32, v: f32) -> egui::Pos2 {
+pub(super) fn wood_top_point(r: Rect, u: f32, v: f32) -> egui::Pos2 {
     let c = r.center();
     let (w, h) = (r.width() * 0.46, r.height() * 0.36);
     let (bottom_left, bottom_right) = (c + vec2(-w, h * 0.1), c + vec2(w * 0.55, h * 0.1));
@@ -388,7 +388,7 @@ pub(crate) fn wood_top_point(r: Rect, u: f32, v: f32) -> egui::Pos2 {
 
 /// The material as a slab, coloured like the logo's block: a gold top face on orange sides, with a
 /// dark brown outline. Burin's own picture of the job, wherever the material is shown small.
-pub(crate) fn wood_block(p: &egui::Painter, r: Rect) {
+pub(super) fn wood_block(p: &egui::Painter, r: Rect) {
     let c = r.center();
     let (w, h) = (r.width() * 0.46, r.height() * 0.36);
     let top = vec![c + vec2(-w * 0.55, -h), c + vec2(w, -h), c + vec2(w * 0.55, h * 0.1), c + vec2(-w, h * 0.1)];
@@ -401,7 +401,7 @@ pub(crate) fn wood_block(p: &egui::Painter, r: Rect) {
 }
 
 /// Where the machine's zero is, on the slab: a white crosshair in a ring.
-pub(crate) fn zero_marker(p: &egui::Painter, at: egui::Pos2) {
+pub(super) fn zero_marker(p: &egui::Painter, at: egui::Pos2) {
     let white = Stroke::new(1.4, Color32::WHITE);
     p.circle_stroke(at, 4.0, white);
     p.line_segment([at - vec2(7.0, 0.0), at + vec2(7.0, 0.0)], white);

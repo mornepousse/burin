@@ -10,7 +10,7 @@ use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, Ui};
 const TILE_GAP: f32 = 4.0;
 
 impl App {
-    pub(crate) fn centre(&mut self, ui: &mut Ui) {
+    pub(super) fn centre(&mut self, ui: &mut Ui) {
         let whole = ui.max_rect();
         // In narrow windows the view tools get a row of their own.
         let two_rows = whole.width() < 700.0;
@@ -49,7 +49,7 @@ impl App {
 
     /// Makes one side of a two-sided job the one worked on: only
     /// its shapes and toolpaths show, and what's drawn or made goes on it.
-    pub(crate) fn set_active_face(&mut self, face: u8) {
+    pub(super) fn set_active_face(&mut self, face: u8) {
         if !self.doc.job.two_sided || self.doc.active_face == face {
             return;
         }
@@ -70,7 +70,7 @@ impl App {
     /// Swaps the two faces of a two-sided job: what's drawn and cut on the top goes to the bottom,
     /// and the other way round, on every two-sided sheet. Each face is drawn as seen from its own
     /// side, so nothing moves on the screen but the side it's on.
-    pub(crate) fn swap_faces(&mut self) {
+    pub(super) fn swap_faces(&mut self) {
         if !self.doc.job.two_sided {
             return;
         }
@@ -99,7 +99,7 @@ impl App {
     /// Change flip direction: the bottom side's shapes are drawn as seen once the block is turned
     /// over, so turning it the other way puts each of them half a turn round the job's middle,
     /// keeping it over the same spot of the material.
-    pub(crate) fn change_flip_direction(&mut self) {
+    pub(super) fn change_flip_direction(&mut self) {
         self.checkpoint();
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         for v in self.doc.vectors.iter_mut().filter(|v| v.face == 1) {
@@ -115,7 +115,7 @@ impl App {
     }
 
     /// The same key again goes back to one view, like a maximised window.
-    pub(crate) fn tile(&mut self, tiling: crate::ui::app::Tiling) {
+    pub(super) fn tile(&mut self, tiling: crate::ui::app::Tiling) {
         self.tiled = if self.tiled == Some(tiling) { None } else { Some(tiling) };
         self.view2d.auto_fit = true;
     }
@@ -276,7 +276,7 @@ impl App {
         }
     }
 
-    pub(crate) fn windows(&mut self, ui: &mut Ui) {
+    pub(super) fn windows(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.dim_editor(&ctx);
         self.keep_template_window(&ctx);
@@ -346,7 +346,7 @@ impl App {
 }
 
 /// The two halves of the view area, the first one for the view in use, with a small gap between.
-pub(crate) fn tile_rects(view: Rect, tiling: crate::ui::app::Tiling) -> (Rect, Rect) {
+fn tile_rects(view: Rect, tiling: crate::ui::app::Tiling) -> (Rect, Rect) {
     let gap = TILE_GAP / 2.0;
     match tiling {
         crate::ui::app::Tiling::SideBySide => {

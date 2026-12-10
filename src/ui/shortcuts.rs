@@ -26,7 +26,7 @@ impl KeyPress {
 impl App {
     /// The component list takes the keys when a component is chosen and no shape is, standing in for
     /// a tree having the focus.
-    pub(crate) fn component_list_in_use(&self) -> bool {
+    fn component_list_in_use(&self) -> bool {
         self.left_tab == LeftTab::Modeling && self.selected.is_empty() && self.selected_comp.is_some_and(|i| i < self.doc.components.len())
     }
 
@@ -131,7 +131,7 @@ impl App {
         );
     }
 
-    pub(crate) fn keyboard(&mut self, ui: &mut Ui) {
+    pub(super) fn keyboard(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         // Keys pressed while choosing them don't do anything else.
         if self.prefs.open {

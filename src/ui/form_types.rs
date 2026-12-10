@@ -6,12 +6,12 @@ use crate::model3d::relief::{Combine, Profile};
 use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 
-pub const TILE_HORIZONTAL_COMMAND: u32 = 57651;
-pub const TILE_VERTICAL_COMMAND: u32 = 57652;
-pub const CASCADE_COMMAND: u32 = 57650;
+pub(super) const TILE_HORIZONTAL_COMMAND: u32 = 57651;
+pub(super) const TILE_VERTICAL_COMMAND: u32 = 57652;
+pub(super) const CASCADE_COMMAND: u32 = 57650;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Screen {
+pub(super) enum Screen {
     Start,
     Work,
 }
@@ -33,7 +33,7 @@ pub enum Leave {
 /// Both views at once, laid out by the Tile Windows commands.
 /// The view in use goes first: on the left side by side, at the top one above the other.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Tiling {
+pub(super) enum Tiling {
     /// Tile Windows Vertical (`Page Up`).
     SideBySide,
     /// Tile Windows Horizontal (`Page Down`).
@@ -43,14 +43,14 @@ pub enum Tiling {
 /// Which workspace shows, as Affinity's personas: drawing and modelling, or machining. Each has
 /// its own panels; the other's are put away until it's chosen. `Both` shows the two side by side.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Persona {
+pub(super) enum Persona {
     Both,
     Design,
     Machining,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum LeftTab {
+pub(super) enum LeftTab {
     Drawing,
     Modeling,
     Clipart,
@@ -58,7 +58,7 @@ pub enum LeftTab {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum DrawKind {
+pub(super) enum DrawKind {
     Circle,
     Ellipse,
     Rect,
@@ -74,14 +74,14 @@ pub enum DrawKind {
 /// The sums one shape was typed with: by field ("w", "h", "r", "d", "x", "y"...), and the point of
 /// its box X and Y place.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct ShapeFormulas {
+pub(super) struct ShapeFormulas {
     pub values: std::collections::BTreeMap<String, String>,
     pub anchor: Datum,
 }
 
 /// The values of the open "Draw ..." form.
 #[derive(Clone, Debug)]
-pub struct DrawForm {
+pub(super) struct DrawForm {
     pub kind: DrawKind,
     pub c: P,
     pub r: f64,
@@ -122,7 +122,7 @@ pub struct DrawForm {
 }
 
 impl DrawForm {
-    pub fn new(kind: DrawKind, job: &Job) -> Self {
+    pub(super) fn new(kind: DrawKind, job: &Job) -> Self {
         let size = job.width.min(job.height);
         DrawForm {
             kind,
@@ -159,7 +159,7 @@ impl DrawForm {
 
     /// The sizes and choices of `last`, the same kind's form as last left: not where it was, what it
     /// was changing, or the points of a line.
-    pub fn take_settings(&mut self, last: &DrawForm) {
+    pub(super) fn take_settings(&mut self, last: &DrawForm) {
         if last.kind != self.kind {
             return;
         }
@@ -171,7 +171,7 @@ impl DrawForm {
         (self.anchor, self.relative) = (last.anchor, last.relative);
     }
 
-    pub fn prim(&self) -> Option<Prim> {
+    pub(super) fn prim(&self) -> Option<Prim> {
         let c = self.c;
         Some(match self.kind {
             DrawKind::Circle => Prim::Circle { c, r: self.r },
@@ -188,7 +188,7 @@ impl DrawForm {
 
     /// Fills the form from a shape as it is now, including one that no longer remembers what
     /// it was drawn as (imported, say) but still has the form. False when it is another kind.
-    pub fn load_shape(&mut self, v: &Vector) -> bool {
+    pub(super) fn load_shape(&mut self, v: &Vector) -> bool {
         // What it was drawn as only counts if it still looks like that.
         let still_true = v.prim.paths().len() == v.paths.len()
             && v.prim.paths().iter().zip(&v.paths).all(|(p, q)| {
@@ -229,7 +229,7 @@ impl DrawForm {
     }
 
     /// Sets the field a formula is kept for ("x" and "y" aside, which depend on the shape's box).
-    pub fn set_field(&mut self, key: &str, v: f64) {
+    pub(super) fn set_field(&mut self, key: &str, v: f64) {
         match key {
             "r" => self.r = v,
             "d" => self.r = v / 2.0,
@@ -248,17 +248,17 @@ impl DrawForm {
     }
 
     /// The length of one side of a polygon of `sides` sides whose corners lie `r` from its middle.
-    pub fn side_of(r: f64, sides: usize) -> f64 {
+    pub(super) fn side_of(r: f64, sides: usize) -> f64 {
         2.0 * r * (std::f64::consts::PI / sides.clamp(3, 1000) as f64).sin()
     }
 
     /// The radius (middle to a corner) of a polygon of `sides` sides each `side` long.
-    pub fn radius_for_side(side: f64, sides: usize) -> f64 {
+    pub(super) fn radius_for_side(side: f64, sides: usize) -> f64 {
         side / (2.0 * (std::f64::consts::PI / sides.clamp(3, 1000) as f64).sin())
     }
 
     /// The kind of form that draws this shape.
-    pub fn kind_of(prim: &Prim) -> Option<DrawKind> {
+    pub(super) fn kind_of(prim: &Prim) -> Option<DrawKind> {
         Some(match prim {
             Prim::Circle { .. } => DrawKind::Circle,
             Prim::Ellipse { .. } => DrawKind::Ellipse,
@@ -273,7 +273,7 @@ impl DrawForm {
     }
 
     /// Fills the form from what a shape was drawn as; false when that is another kind.
-    pub fn load(&mut self, id: u64, prim: &Prim) -> bool {
+    pub(super) fn load(&mut self, id: u64, prim: &Prim) -> bool {
         match (self.kind, prim) {
             (DrawKind::Circle, Prim::Circle { c, r }) => {
                 self.c = *c;
@@ -326,7 +326,7 @@ impl DrawForm {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Xform {
+pub(super) enum Xform {
     Move,
     Scale,
     Rotate,
@@ -351,7 +351,7 @@ pub enum Xform {
 }
 
 #[derive(Clone, Debug)]
-pub struct XformForm {
+pub(super) struct XformForm {
     pub kind: Xform,
     pub anchor: Datum,
     pub dx: f64,
@@ -444,7 +444,7 @@ pub struct XformForm {
 }
 
 impl XformForm {
-    pub fn new(kind: Xform, job: &Job) -> Self {
+    pub(super) fn new(kind: Xform, job: &Job) -> Self {
         let unit = if job.units == Units::Mm { 25.4 } else { 1.0 };
         XformForm {
             kind,
@@ -531,7 +531,7 @@ impl XformForm {
 }
 
 #[derive(Clone, Debug)]
-pub struct ShapeForm {
+pub(super) struct ShapeForm {
     pub profile: Profile,
     pub height: f64,
     pub base: f64,
@@ -541,7 +541,7 @@ pub struct ShapeForm {
 }
 
 #[derive(Clone, Debug)]
-pub enum LeftForm {
+pub(super) enum LeftForm {
     None,
     Job { backup: Option<Box<Doc>>, first: bool },
     Draw(DrawForm),
@@ -552,7 +552,7 @@ pub enum LeftForm {
 }
 
 #[derive(Clone, Debug)]
-pub enum RightMode {
+pub(super) enum RightMode {
     List,
     Op { op: Box<Op>, editing: Option<usize>, tab: usize, error: Option<String> },
     Preview,
@@ -562,7 +562,7 @@ pub enum RightMode {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Tool2 {
+pub(super) enum Tool2 {
     Select,
     Nodes,
     Measure,
@@ -573,7 +573,7 @@ pub enum Tool2 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Machined {
+pub(super) enum Machined {
     Material,
     Global,
     Toolpath,
@@ -581,7 +581,7 @@ pub enum Machined {
 
 /// The animated carve preview.
 #[derive(Clone, Debug, Default)]
-pub struct Anim {
+pub(super) struct Anim {
     pub queue: Vec<usize>,
     pub at: usize,
     pub step: usize,

@@ -15,7 +15,7 @@ const DIVIDER: f32 = 15.0;
 impl App {
     /// Under the version on the start page: once, whether to look for new versions at start
     /// (Burin asks nothing of anyone without a yes); then, when one is out, a link to it.
-    pub(crate) fn update_notice(&mut self, ui: &mut Ui, width: f32) {
+    pub(super) fn update_notice(&mut self, ui: &mut Ui, width: f32) {
         if !crate::ui::update::available() {
             return;
         }
@@ -54,7 +54,7 @@ impl App {
         }
     }
 
-    pub(crate) fn menu_bar(&mut self, ui: &mut Ui) {
+    pub(super) fn menu_bar(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             let w = &mut ui.visuals_mut().widgets;
@@ -181,7 +181,7 @@ impl App {
         });
     }
 
-    pub(crate) fn status_bar(&mut self, ui: &mut Ui) {
+    pub(super) fn status_bar(&mut self, ui: &mut Ui) {
         let rect = ui.max_rect();
         let p = ui.painter();
         let font = FontId::proportional(12.0);

@@ -7,11 +7,11 @@ const DESKTOP: &str = "burin.desktop";
 const MIME_TYPE: &str = "application/x-burin";
 
 /// The program as the desktop should start it: an AppImage says where its own file is.
-pub fn program_file() -> Option<PathBuf> {
+pub(super) fn program_file() -> Option<PathBuf> {
     std::env::var_os("APPIMAGE").map(PathBuf::from).or_else(|| std::env::current_exe().ok())
 }
 
-pub fn data_home() -> Option<PathBuf> {
+pub(super) fn data_home() -> Option<PathBuf> {
     if cfg!(test) {
         return Some(std::env::temp_dir().join(format!("burin-tests-{}", std::process::id())).join("share"));
     }
@@ -19,7 +19,7 @@ pub fn data_home() -> Option<PathBuf> {
 }
 
 /// A path as a desktop file's `Exec` line wants it quoted.
-pub fn quoted(path: &Path) -> String {
+fn quoted(path: &Path) -> String {
     let mut out = String::from("\"");
     for c in path.to_string_lossy().chars() {
         if matches!(c, '"' | '`' | '$' | '\\') {
@@ -31,7 +31,7 @@ pub fn quoted(path: &Path) -> String {
     out
 }
 
-pub fn desktop_text(program: &Path, icon: &Path) -> String {
+fn desktop_text(program: &Path, icon: &Path) -> String {
     format!(
         "[Desktop Entry]\nType=Application\nName=Burin\nComment=Design, model and cut for CNC carving\nExec={} %f\nIcon={}\nCategories=Graphics;Engineering;\nMimeType={MIME_TYPE};\nTerminal=false\n",
         quoted(program),
@@ -39,12 +39,12 @@ pub fn desktop_text(program: &Path, icon: &Path) -> String {
     )
 }
 
-pub fn installed_in(data: &Path) -> bool {
+pub(super) fn installed_in(data: &Path) -> bool {
     desktop_file(data).exists()
 }
 
 /// Writes the files. Telling the desktop is up to `refresh`, since it runs other programs.
-pub fn install_in(data: &Path, program: &Path, icon_png: &[u8]) -> std::io::Result<()> {
+pub(super) fn install_in(data: &Path, program: &Path, icon_png: &[u8]) -> std::io::Result<()> {
     let icon = data.join("icons/hicolor/512x512/apps/burin.png");
     let mime = data.join("mime/packages/burin.xml");
     for file in [&icon, &mime, &desktop_file(data)] {
@@ -57,7 +57,7 @@ pub fn install_in(data: &Path, program: &Path, icon_png: &[u8]) -> std::io::Resu
     crate::platform::write(desktop_file(data), desktop_text(program, &icon))
 }
 
-pub fn remove_from(data: &Path) {
+pub(super) fn remove_from(data: &Path) {
     let _ = std::fs::remove_file(desktop_file(data));
     let _ = std::fs::remove_file(data.join("icons/hicolor/512x512/apps/burin.png"));
     let _ = std::fs::remove_file(data.join("mime/packages/burin.xml"));
@@ -65,7 +65,7 @@ pub fn remove_from(data: &Path) {
 
 /// Tells the desktop what changed, with whichever of its tools are here. None of them is essential:
 /// most desktops notice the new files by themselves.
-pub fn refresh(data: &Path) {
+pub(super) fn refresh(data: &Path) {
     if cfg!(test) {
         return;
     }

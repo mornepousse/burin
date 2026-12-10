@@ -37,11 +37,11 @@ macro_rules! pic_pen {
         let _ = (&$at, &$s, &$faint, &$line, &$rect, &$arc, &$w, &$p);
     };
 }
-pub(crate) use pic_pen;
+pub(super) use pic_pen;
 
 /// A small picture that shows what a choice does, drawn in a pill beside its words.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Pic {
+pub(super) enum Pic {
     Icon(Icon),
     /// What an allowance does where it is left: on a part, a hole, a pocket, beside a line or over
     /// a model; `more` when material is left, otherwise cut past the line.
@@ -188,7 +188,7 @@ pub(crate) enum Pic {
 }
 
 /// Draws a choice's picture into a square, in the given colour.
-pub(crate) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
+pub(super) fn draw_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) {
     if let Pic::Icon(icon) = pic {
         icons::paint(p, r, icon, true);
         return;

@@ -13,15 +13,15 @@ use std::sync::{Arc, Mutex};
 
 /// The page for new reports, written in at build time from where the code is kept. A copy built by
 /// hand has none, and offers to copy the text instead.
-pub const ISSUES_PAGE: Option<&str> = option_env!("BURIN_ISSUES_URL");
+pub(super) const ISSUES_PAGE: Option<&str> = option_env!("BURIN_ISSUES_URL");
 
 /// Where reports go by mail, only when a build is given one (BURIN_REPORT_EMAIL). Releases have
 /// none: they send through the relay, with a draft on the project's page as the other way.
-pub const REPORT_ADDRESS: Option<&str> = option_env!("BURIN_REPORT_EMAIL");
+const REPORT_ADDRESS: Option<&str> = option_env!("BURIN_REPORT_EMAIL");
 
 /// Where Send posts a report: the relay on Burin's site, which passes it on to the author by mail.
 /// A build can name another with BURIN_REPORT_RELAY. Tests and the web version send nothing.
-pub const RELAY: Option<&str> = if cfg!(test) || crate::platform::WEB {
+const RELAY: Option<&str> = if cfg!(test) || crate::platform::WEB {
     None
 } else {
     match option_env!("BURIN_REPORT_RELAY") {
@@ -38,7 +38,7 @@ const LONGEST_ADDRESS: usize = 6000;
 const LONGEST_TEXT: usize = 24000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Kind {
+enum Kind {
     Problem,
     Idea,
     Question,
@@ -63,25 +63,25 @@ impl Kind {
 }
 
 /// How sending a report went: nothing yet, or done, or why not.
-pub type SendOutcome = Result<(), String>;
+type SendOutcome = Result<(), String>;
 
-pub struct FeedbackForm {
-    pub kind: Kind,
+pub(super) struct FeedbackForm {
+    kind: Kind,
     pub title: String,
     pub text: String,
-    pub with_details: bool,
+    with_details: bool,
     /// The crash report it's about.
-    pub crash: Option<Report>,
+    crash: Option<Report>,
     /// The window as it was before this form opened.
-    pub picture: Arc<Mutex<Option<egui::ColorImage>>>,
-    pub said: Option<String>,
+    picture: Arc<Mutex<Option<egui::ColorImage>>>,
+    said: Option<String>,
     /// A report on its way to the relay: how it went, once it has.
-    pub sending: Option<Arc<Mutex<Option<SendOutcome>>>>,
+    sending: Option<Arc<Mutex<Option<SendOutcome>>>>,
     pub sent: bool,
 }
 
 impl FeedbackForm {
-    pub fn title_of_draft(&self) -> String {
+    pub(super) fn title_of_draft(&self) -> String {
         match &self.crash {
             Some(_) => format!("[Crash] {}", self.title.trim()),
             None => format!("[{}] {}", self.kind.tag(), self.title.trim()),
@@ -89,7 +89,7 @@ impl FeedbackForm {
     }
 
     /// Everything that would go in the draft: all of it shows in the form before anything leaves.
-    pub fn body(&self, details: &str) -> String {
+    fn body(&self, details: &str) -> String {
         let mut out = self.text.trim().to_string();
         if let Some(report) = &self.crash {
             out.push_str("\n\n### Crash report\n\n```text\n");
@@ -113,7 +113,7 @@ impl FeedbackForm {
 }
 
 /// Telling the author something: the form, and where what it makes goes.
-pub struct ReportState {
+pub(super) struct ReportState {
     /// The form for telling the author something, and where drafts go.
     pub form: Option<crate::ui::feedback::FeedbackForm>,
     pub issues_page: Option<String>,
@@ -140,14 +140,14 @@ impl Default for ReportState {
 }
 
 /// What a report sent by the relay holds, as JSON: what kind, its title and text, which version.
-pub fn relay_message(kind: &str, title: &str, text: &str) -> String {
+fn relay_message(kind: &str, title: &str, text: &str) -> String {
     let language = if crate::i18n::language() == crate::i18n::Lang::French { "fr" } else { "en" };
     serde_json::json!({ "kind": kind, "title": title, "text": text, "version": env!("CARGO_PKG_VERSION"), "language": language })
         .to_string()
 }
 
 /// How a relay's answer reads: sent, or why not, in words for the person.
-pub fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
+pub(super) fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
     match (reached, code) {
         (true, 200..=299) => Ok(()),
         (true, 429) => {
@@ -164,7 +164,7 @@ pub fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
 }
 
 /// Posts a report to the relay and says how it went (curl, as for the update check).
-pub fn post_report(url: &str, message: &str) -> Result<(), String> {
+fn post_report(url: &str, message: &str) -> Result<(), String> {
     let options = ["-sS", "--max-time", "20", "-w", "\n%{http_code}", "-H", "Content-Type: application/json", "--data-binary", "@-", url];
     let Some((_, answer)) = crate::platform::curl(&options, message.as_bytes()) else { return relay_answer(0, false) };
     // The answer's body, then the status code on the last line.
@@ -173,7 +173,7 @@ pub fn post_report(url: &str, message: &str) -> Result<(), String> {
 }
 
 /// Web address text, with everything that could end a value made safe.
-pub fn url_encoded(text: &str) -> String {
+fn url_encoded(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for b in text.bytes() {
         match b {
@@ -185,7 +185,7 @@ pub fn url_encoded(text: &str) -> String {
 }
 
 /// The address of a draft, and whether the text was too long to go in it.
-pub fn draft_address(page: &str, title: &str, body: &str) -> (String, bool) {
+fn draft_address(page: &str, title: &str, body: &str) -> (String, bool) {
     let base = format!("{page}?title={}", url_encoded(title));
     let whole = format!("{base}&body={}", url_encoded(body));
     if whole.len() <= LONGEST_ADDRESS {
@@ -197,7 +197,7 @@ pub fn draft_address(page: &str, title: &str, body: &str) -> (String, bool) {
 
 /// A link that opens a message to `to` in the mail program, and whether the text was too long to
 /// go in it (then the message asks for it to be pasted).
-pub fn mail_link(to: &str, subject: &str, body: &str) -> (String, bool) {
+pub(super) fn mail_link(to: &str, subject: &str, body: &str) -> (String, bool) {
     let base = format!("mailto:{}?subject={}", url_encoded(to).replace("%40", "@"), url_encoded(subject));
     let whole = format!("{base}&body={}", url_encoded(body));
     if whole.len() <= LONGEST_MAIL_LINK {
@@ -208,7 +208,7 @@ pub fn mail_link(to: &str, subject: &str, body: &str) -> (String, bool) {
 }
 
 impl App {
-    pub fn open_feedback(&mut self, ctx: &egui::Context, crash: Option<Report>) {
+    pub(super) fn open_feedback(&mut self, ctx: &egui::Context, crash: Option<Report>) {
         let picture = Arc::new(Mutex::new(None));
         let title = crash.as_ref().map_or(String::new(), Report::headline);
         let text = if crash.is_some() { tr("What were you doing when it stopped?").to_string() } else { String::new() };
@@ -228,7 +228,7 @@ impl App {
         ctx.request_repaint();
     }
 
-    pub(crate) fn feedback_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn feedback_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.report.form.take() else { return };
         let details = self.support_text();
         let mut open = true;
@@ -364,7 +364,7 @@ impl App {
     }
 
     /// The list of crash reports, and the one chosen.
-    pub(crate) fn crash_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn crash_window(&mut self, ctx: &egui::Context) {
         if !self.crashes.open {
             return;
         }
@@ -438,7 +438,7 @@ impl App {
     }
 
     /// Said once at the start, after a crash: what was kept, and what can be got back.
-    pub(crate) fn after_crash_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn after_crash_window(&mut self, ctx: &egui::Context) {
         if !self.crashes.checked {
             self.crashes.checked = true;
             if let Some(data) = self.data_dir.clone() {

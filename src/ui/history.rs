@@ -11,7 +11,7 @@ use std::sync::Arc;
 const MOST: usize = 60;
 
 /// The project at one step.
-pub struct Step {
+pub(super) struct Step {
     /// All of it but its shapes and those of its toolpaths, which are below.
     rest: Doc,
     pub vectors: Vec<Arc<Vector>>,
@@ -48,10 +48,10 @@ impl Step {
 
 /// The steps that can be undone, or redone, the latest last.
 #[derive(Default)]
-pub struct History(Vec<Step>);
+pub(super) struct History(Vec<Step>);
 
 impl History {
-    pub fn keep(&mut self, doc: &mut Doc) {
+    pub(super) fn keep(&mut self, doc: &mut Doc) {
         let step = Step::of(doc, self.0.last());
         self.push(step);
     }
@@ -64,34 +64,34 @@ impl History {
     }
 
     /// Takes the latest step back, keeping `now` in `other` so it can be returned to.
-    pub fn back(&mut self, now: &mut Doc, other: &mut History) -> bool {
+    pub(super) fn back(&mut self, now: &mut Doc, other: &mut History) -> bool {
         let Some(step) = self.0.pop() else { return false };
         other.push(Step::of(now, Some(&step)));
         *now = step.into_doc();
         true
     }
 
-    pub fn last(&self) -> Option<&Step> {
+    pub(super) fn last(&self) -> Option<&Step> {
         self.0.last()
     }
 
-    pub fn drop_last(&mut self) {
+    pub(super) fn drop_last(&mut self) {
         self.0.pop();
     }
 
-    pub fn truncate(&mut self, steps: usize) {
+    pub(super) fn truncate(&mut self, steps: usize) {
         self.0.truncate(steps);
     }
 
-    pub fn clear(&mut self) {
+    pub(super) fn clear(&mut self) {
         self.0.clear();
     }
 
-    pub fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         self.0.len()
     }
 
-    pub fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 }

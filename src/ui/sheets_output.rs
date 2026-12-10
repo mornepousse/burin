@@ -8,7 +8,7 @@ type Route = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMo
 
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
-    pub fn show_sheet(&mut self, sheet: usize) {
+    pub(super) fn show_sheet(&mut self, sheet: usize) {
         let sheet = sheet.min(self.doc.sheet_count() - 1) as u8;
         if sheet != self.doc.active_sheet {
             // The view stays put: the sheet shown is where it was drawn greyed.
@@ -30,7 +30,7 @@ impl App {
 
     /// Adds a sheet of the job's size after the others and shows it, naming it
     /// "Sheet %d".
-    pub fn add_sheet(&mut self) {
+    pub(super) fn add_sheet(&mut self) {
         if self.doc.sheet_count() >= u8::MAX as usize {
             return;
         }
@@ -48,7 +48,7 @@ impl App {
     }
 
     /// Removes the sheet showing, with its shapes and toolpaths; the sheets after it move up one.
-    pub fn delete_sheet(&mut self) {
+    pub(super) fn delete_sheet(&mut self) {
         if self.doc.sheet_count() < 2 {
             return;
         }
@@ -83,7 +83,7 @@ impl App {
     }
 
     /// Moves the chosen shapes to another sheet, keeping where they are on it.
-    pub fn move_selected_to_sheet(&mut self, sheet: usize) {
+    pub(super) fn move_selected_to_sheet(&mut self, sheet: usize) {
         if self.selected.is_empty() || sheet >= self.doc.sheet_count() || sheet == self.doc.active_sheet as usize {
             return;
         }
@@ -98,7 +98,7 @@ impl App {
 
     /// Moves toolpath `i` to another sheet, out of its group (a group stays on its sheet). On a
     /// sheet whose material differs its moves are behind: Recalculate works them out there.
-    pub(crate) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
+    pub(super) fn move_toolpath_to_sheet(&mut self, i: usize, sheet: usize) {
         if i >= self.doc.toolpaths.len() || sheet >= self.doc.sheet_count() || self.doc.toolpaths[i].sheet as usize == sheet {
             return;
         }
@@ -120,7 +120,7 @@ impl App {
 
     /// Moves toolpath `i` to the other face of a two-sided job, out of its group. Each face is
     /// drawn as seen from its own side, so the moves stay where they are on the screen.
-    pub(crate) fn move_toolpath_to_other_face(&mut self, i: usize) {
+    pub(super) fn move_toolpath_to_other_face(&mut self, i: usize) {
         if i >= self.doc.toolpaths.len() || !self.doc.job.two_sided {
             return;
         }
@@ -135,7 +135,7 @@ impl App {
     }
 
     /// A toolpath's machining time, counting the slower corners when they're asked for.
-    pub(crate) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
+    pub(super) fn toolpath_seconds(&self, t: &Toolpath, rapid: f64) -> f64 {
         // Fast moves go round the no-go zones, as the machine does.
         let round = self.moves_round_zones(&t.moves, t.op.tool.dia);
         let moves = toolpath::working_moves(&round);
@@ -159,7 +159,7 @@ impl App {
     }
 
     /// The fast moves' rate for the usual estimate, in the job's units a minute.
-    pub(crate) fn usual_rapid(&self) -> f64 {
+    pub(super) fn usual_rapid(&self) -> f64 {
         if self.doc.job.units == Units::Inches {
             toolpath::RAPID_RATE_MM / 25.4
         } else {
@@ -169,7 +169,7 @@ impl App {
 
     /// The machine in use's fast moves and fastest cut (a minute) and its acceleration (a second
     /// squared), in the job's units; None without a machine, or one whose fast moves aren't given.
-    pub(crate) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
+    pub(super) fn machine_rates(&self) -> Option<(f64, f64, f64)> {
         let m = self.machine_in_use().filter(|m| m.rapid > 0.0)?;
         let k = if self.doc.job.units == Units::Inches { 1.0 / 25.4 } else { 1.0 };
         Some((m.rapid * k, m.max_feed * k, m.accel * k))
@@ -177,7 +177,7 @@ impl App {
 
     /// How the machine file places a point of the job: less the origin, raised by `z_shift`, times
     /// the scale, as every writer does.
-    pub(crate) fn output_space(&self) -> (P, f64, f64) {
+    pub(super) fn output_space(&self) -> (P, f64, f64) {
         let j = &self.doc.job;
         let job_metric = j.units == Units::Mm;
         let scale = if let Some(def) = self.post_def(self.posts.index) {
@@ -204,7 +204,7 @@ impl App {
     }
 
     /// The machine file's text for these toolpaths.
-    pub(crate) fn gcode_from(&self, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
+    pub(super) fn gcode_from(&self, chosen: &[&Toolpath], file_name: &str) -> Option<String> {
         if chosen.is_empty() {
             return None;
         }

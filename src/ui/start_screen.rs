@@ -41,7 +41,7 @@ impl App {
             .id()
     }
 
-    pub(crate) fn paint_ornament(&mut self, ui: &Ui, rect: Rect, top_limit: f32) {
+    pub(super) fn paint_ornament(&mut self, ui: &Ui, rect: Rect, top_limit: f32) {
         let tex = self.ornament(ui.ctx());
         let area = Rect::from_min_size(rect.left_bottom() - vec2(0.0, 340.0), vec2(rect.width().min(250.0), 340.0));
         // In short windows the ornament is cut off rather than running behind the controls.
@@ -50,7 +50,7 @@ impl App {
     }
 
     /// The opening screen: just what can be done first, in the middle of the window.
-    pub(crate) fn start_screen(&mut self, ui: &mut Ui) {
+    pub(super) fn start_screen(&mut self, ui: &mut Ui) {
         egui::CentralPanel::default().frame(Frame::new().fill(theme::WORKSPACE())).show(ui, |ui| {
             let whole = ui.max_rect();
             let width = 460.0_f32.min(whole.width() - 32.0);
@@ -168,7 +168,7 @@ impl App {
     }
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
-    pub(crate) fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
+    pub(super) fn recent_card(&mut self, ui: &mut Ui, path: &std::path::Path, width: f32) -> bool {
         let thumb = self.thumbs.entry(path.to_path_buf()).or_insert_with(|| crate::ui::thumbs::read(path)).clone();
         let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let (rect, resp) = ui.allocate_exact_size(vec2(width, 112.0), Sense::click());
@@ -218,7 +218,7 @@ impl App {
         resp.on_hover_text(path.display().to_string()).clicked()
     }
 
-    pub(crate) fn start_link(&mut self, ui: &mut Ui, icon: Icon, label: &str) -> bool {
+    fn start_link(&mut self, ui: &mut Ui, icon: Icon, label: &str) -> bool {
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
         if resp.hovered() {
             ui.painter().rect_filled(rect, 6.0, CARD());

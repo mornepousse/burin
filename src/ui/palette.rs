@@ -30,7 +30,7 @@ const KINDS: [OpKind; 14] = [
 const SHOWN: usize = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Command {
+enum Command {
     Act(Action),
     Toolpath(OpKind),
     Workspace(Persona),
@@ -41,17 +41,17 @@ pub enum Command {
 
 /// The command search (Ctrl+K).
 #[derive(Default)]
-pub struct PaletteState {
+pub(super) struct PaletteState {
     /// The command search (Ctrl+K): open, what's typed, which line is chosen.
     pub open: bool,
     pub query: String,
-    pub pick: usize,
+    pick: usize,
     /// An action asked for by the command search, done as its key would do it.
     pub action: Option<crate::ui::keys::Action>,
 }
 
 /// Every command with what it's called.
-pub fn commands() -> Vec<(Command, String)> {
+fn commands() -> Vec<(Command, String)> {
     let mut out: Vec<(Command, String)> =
         crate::ui::keys::all_actions().map(|a| (Command::Act(a), crate::ui::keys::action_name(a).to_string())).collect();
     out.extend(KINDS.iter().map(|k| (Command::Toolpath(*k), k.title().to_string())));
@@ -64,7 +64,7 @@ pub fn commands() -> Vec<(Command, String)> {
 }
 
 /// The commands whose name holds every word typed, those starting with the first word first.
-pub fn matching(query: &str) -> Vec<(Command, String)> {
+fn matching(query: &str) -> Vec<(Command, String)> {
     let words: Vec<String> = plain(query).split_whitespace().map(String::from).collect();
     let mut found: Vec<(bool, Command, String)> = commands()
         .into_iter()
@@ -79,7 +79,7 @@ pub fn matching(query: &str) -> Vec<(Command, String)> {
 }
 
 impl App {
-    pub(crate) fn run_command(&mut self, command: Command) {
+    fn run_command(&mut self, command: Command) {
         match command {
             Command::Act(action) => self.palette.action = Some(action),
             Command::Toolpath(kind) => {
@@ -100,7 +100,7 @@ impl App {
         }
     }
 
-    pub(crate) fn palette_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn palette_window(&mut self, ctx: &egui::Context) {
         if self.screen == Screen::Work && !self.palette.open && ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::K)) {
             self.palette.open = true;
             self.palette.query.clear();

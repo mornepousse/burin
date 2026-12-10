@@ -9,7 +9,7 @@ use egui::{RichText, TextEdit, Ui};
 use std::sync::Arc;
 
 /// A piece as the list shows it.
-pub struct PieceRow {
+pub(super) struct PieceRow {
     pub id: u64,
     pub name: String,
     pub shapes: Vec<u64>,
@@ -19,7 +19,7 @@ pub struct PieceRow {
 /// LinuxCNC corner tolerance. Burin's own, as those options are.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-pub struct OutputChoices {
+pub(super) struct OutputChoices {
     pub corner_slow: bool,
     pub corner_share: f64,
     pub blend: bool,
@@ -28,7 +28,7 @@ pub struct OutputChoices {
 
 impl OutputChoices {
     /// Read from their file's text; anything unreadable, or out of range, is as at first.
-    pub fn from_text(text: &str) -> Self {
+    fn from_text(text: &str) -> Self {
         let mut c: OutputChoices = serde_json::from_str(text).unwrap_or_default();
         let d = OutputChoices::default();
         if !(0.05..=1.0).contains(&c.corner_share) {
@@ -40,11 +40,11 @@ impl OutputChoices {
         c
     }
 
-    pub fn load() -> Self {
+    pub(super) fn load() -> Self {
         crate::ui::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
     }
 
-    pub fn save(&self) {
+    pub(super) fn save(&self) {
         crate::ui::settings::write_json("output-choices.json", self);
     }
 }
@@ -61,7 +61,7 @@ impl Default for OutputChoices {
 }
 
 /// A name made fit for a file: the characters that can't be in one become underscores.
-pub fn file_stem_of(name: &str) -> String {
+pub(super) fn file_stem_of(name: &str) -> String {
     let stem: String = name.chars().map(|c| if ":\"/'<>?*|^\\".contains(c) { '_' } else { c }).collect();
     let stem = stem.trim();
     if stem.is_empty() {
@@ -74,7 +74,7 @@ pub fn file_stem_of(name: &str) -> String {
 /// A name nothing has yet: the path itself when it is free, else the same name with -2, -3...
 /// before its extension (`pieces` → `pieces-2`, `pieces.step` → `pieces-2.step`). Nothing is ever
 /// written over.
-pub fn unused_path(path: std::path::PathBuf) -> std::path::PathBuf {
+pub(super) fn unused_path(path: std::path::PathBuf) -> std::path::PathBuf {
     if !path.exists() {
         return path;
     }
@@ -85,7 +85,7 @@ pub fn unused_path(path: std::path::PathBuf) -> std::path::PathBuf {
 }
 
 /// A file chosen with no extension gets the one the post processor writes.
-pub fn with_extension(path: std::path::PathBuf, extension: &str) -> std::path::PathBuf {
+pub(super) fn with_extension(path: std::path::PathBuf, extension: &str) -> std::path::PathBuf {
     if path.extension().is_some() {
         path
     } else {
@@ -94,7 +94,7 @@ pub fn with_extension(path: std::path::PathBuf, extension: &str) -> std::path::P
 }
 
 /// Says how writing the machine file went.
-pub(crate) fn report_written(app: &mut App, path: &std::path::Path, written: std::io::Result<()>) {
+pub(super) fn report_written(app: &mut App, path: &std::path::Path, written: std::io::Result<()>) {
     match written {
         Ok(()) => app.status = tf!("Saved toolpaths to {}", path.display()),
         Err(e) => {
@@ -108,7 +108,7 @@ pub(crate) fn report_written(app: &mut App, path: &std::path::Path, written: std
 
 impl App {
     /// The machine file choices as they are now, to be kept.
-    pub fn output_choices(&self) -> OutputChoices {
+    pub(super) fn output_choices(&self) -> OutputChoices {
         OutputChoices {
             corner_slow: self.output.corner_slow,
             corner_share: self.output.corner_share,
@@ -119,17 +119,17 @@ impl App {
 }
 
 /// Whether all the visible toolpaths go to one file, as it was left last time.
-pub fn load_one_file() -> bool {
+pub(super) fn load_one_file() -> bool {
     crate::ui::settings::read("output-visible.txt").is_none_or(|s| s.trim() != "0")
 }
 
-pub fn save_one_file(one_file: bool) {
+pub(super) fn save_one_file(one_file: bool) {
     crate::ui::settings::write("output-visible.txt", if one_file { "1" } else { "0" });
 }
 
 impl Doc {
     /// The pieces, in the order they first come in the drawing.
-    pub fn pieces(&self) -> Vec<PieceRow> {
+    pub(super) fn pieces(&self) -> Vec<PieceRow> {
         let mut rows: Vec<PieceRow> = Vec::new();
         for v in &self.vectors {
             let Some(id) = v.piece else { continue };
@@ -144,12 +144,12 @@ impl Doc {
         rows
     }
 
-    pub fn piece_name(&self, id: u64) -> String {
+    pub(super) fn piece_name(&self, id: u64) -> String {
         self.pieces().into_iter().find(|r| r.id == id).map_or_else(|| tr("Piece").to_string(), |r| r.name)
     }
 
     /// The first number that no piece is called by.
-    pub fn next_piece_name(&self) -> String {
+    pub(super) fn next_piece_name(&self) -> String {
         let rows = self.pieces();
         let mut n = rows.len() + 1;
         loop {
@@ -164,7 +164,7 @@ impl Doc {
     /// A copy in a piece is cut by the same toolpaths as what it was copied from. They then count
     /// as out of date, as for any change of shape, until Recalculate. A copied text on a curve
     /// follows the copy of the curve.
-    pub fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
+    pub(super) fn join_copies_to_toolpaths(&mut self, pairs: &[(u64, u64)]) {
         for v in self.vectors.iter_mut().filter(|v| pairs.iter().any(|(_, copy)| *copy == v.id)) {
             if let Some(on) = &mut v.on_curve {
                 on.curve = pairs.iter().find(|(of, _)| *of == on.curve).map_or(on.curve, |(_, copy)| *copy);
@@ -190,7 +190,7 @@ impl App {
 
     /// Recalculates what cuts this piece and is out of date. A toolpath shared with other pieces
     /// is worked out for all of them, as it's one toolpath.
-    pub fn recalculate_piece(&mut self, shapes: &[u64]) {
+    fn recalculate_piece(&mut self, shapes: &[u64]) {
         if self.recalc.is_some() {
             return;
         }
@@ -203,7 +203,7 @@ impl App {
     }
 
     /// These toolpaths worked out again for only this piece's shapes. Nothing in the project changes.
-    pub fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
+    pub(super) fn piece_toolpaths(&mut self, piece: u64, only: Option<usize>) -> Result<Vec<Toolpath>, String> {
         let shapes: Vec<u64> = self.doc.vectors.iter().filter(|v| v.piece == Some(piece)).map(|v| v.id).collect();
         let lines = self.doc.current_paths();
         let chosen: Vec<&Toolpath> = self
@@ -249,13 +249,13 @@ impl App {
 
     /// The machine file for one piece.
     #[cfg(test)]
-    pub fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
+    pub(super) fn piece_gcode(&mut self, piece: u64, only: Option<usize>, file_name: &str) -> Result<String, String> {
         let made = self.piece_toolpaths(piece, only)?;
         let refs: Vec<&Toolpath> = made.iter().collect();
         self.gcode_from(&refs, file_name).ok_or_else(|| tr("No toolpath to be saved cuts this piece.").to_string())
     }
 
-    pub(crate) fn save_piece_dialog(&mut self, piece: u64, only: Option<usize>) {
+    pub(super) fn save_piece_dialog(&mut self, piece: u64, only: Option<usize>) {
         let made = match self.piece_toolpaths(piece, only) {
             Ok(made) => made,
             Err(why) => {
@@ -279,7 +279,7 @@ impl App {
     }
 
     /// Below the layers: each piece, with what cuts it.
-    pub(crate) fn pieces_section(&mut self, ui: &mut Ui) {
+    pub(super) fn pieces_section(&mut self, ui: &mut Ui) {
         ui.add_space(8.0);
         ui.separator();
         crate::ui::bold(ui, tr("Pieces"));
@@ -333,7 +333,7 @@ impl App {
     }
 
     /// In the save form: all the pieces, or only one.
-    pub(crate) fn piece_chooser(&mut self, ui: &mut Ui) {
+    pub(super) fn piece_chooser(&mut self, ui: &mut Ui) {
         let rows = self.doc.pieces();
         self.save_piece = self.save_piece.filter(|p| rows.iter().any(|r| r.id == *p));
         if rows.is_empty() {

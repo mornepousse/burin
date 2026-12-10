@@ -11,7 +11,7 @@ use std::sync::Arc;
 /// The model's heights for toolpaths being worked out: the face worked on's, and the other's when
 /// some of the toolpaths are on it and it isn't the same.
 #[derive(Default)]
-pub(crate) struct FaceModels {
+pub(super) struct FaceModels {
     here: Option<Grid>,
     other: Option<Grid>,
     /// The toolpaths on the other face, by their place in the list.
@@ -19,7 +19,7 @@ pub(crate) struct FaceModels {
 }
 
 impl FaceModels {
-    pub fn of(&self, at: usize) -> Option<&Grid> {
+    pub(super) fn of(&self, at: usize) -> Option<&Grid> {
         if self.there.contains(&at) {
             self.other.as_ref()
         } else {
@@ -30,12 +30,12 @@ impl FaceModels {
 
 impl Doc {
     /// Whether a component is part of the face worked on.
-    pub fn component_on_side(&self, c: &Component) -> bool {
+    pub(super) fn component_on_side(&self, c: &Component) -> bool {
         !self.job.two_sided || c.face.is_none_or(|f| f == self.active_face)
     }
 
     /// The model's heights on a face.
-    pub fn model_heights_on(&self, face: u8, points: usize) -> Option<Grid> {
+    pub(super) fn model_heights_on(&self, face: u8, points: usize) -> Option<Grid> {
         let j = &self.job;
         let elsewhere = |c: &Component| j.two_sided && c.face.is_some_and(|f| f != face);
         if !self.components.iter().any(elsewhere) {
@@ -48,7 +48,7 @@ impl Doc {
 
 impl App {
     /// What toolpaths need of the model, face by face.
-    pub(crate) fn face_models(&self, tasks: &[Task], finish: &Finish) -> FaceModels {
+    pub(super) fn face_models(&self, tasks: &[Task], finish: &Finish) -> FaceModels {
         let mut out = FaceModels { here: self.model.clone(), other: None, there: Vec::new() };
         let doc = &self.doc;
         let apart = doc.job.two_sided && doc.components.iter().any(|c| c.face.is_some());
@@ -64,7 +64,7 @@ impl App {
 
     /// Copies the chosen shapes to the other face of a two-sided job, right through the material
     /// from where they are: seen from that side they are the other way round.
-    pub fn copy_to_other_face(&mut self) {
+    pub(super) fn copy_to_other_face(&mut self) {
         if !self.doc.job.two_sided || self.selected.is_empty() {
             return;
         }
@@ -96,7 +96,7 @@ impl App {
 
     /// Copies a 3D shape to the other face, right through the material from where it is. Each of
     /// the two then is on its own face only.
-    pub fn copy_component_to_other_face(&mut self, i: usize) {
+    pub(super) fn copy_component_to_other_face(&mut self, i: usize) {
         if !self.doc.job.two_sided || i >= self.doc.components.len() {
             return;
         }
@@ -115,7 +115,7 @@ impl App {
     }
 
     /// Puts a 3D shape on the face worked on only, or on both.
-    pub fn put_component_on_face(&mut self, i: usize, only_here: bool) {
+    pub(super) fn put_component_on_face(&mut self, i: usize, only_here: bool) {
         self.checkpoint();
         let face = self.doc.active_face.min(1);
         if let Some(c) = self.doc.components.get_mut(i) {
@@ -128,7 +128,7 @@ impl App {
     }
 
     /// Where a place on one face of the job is on its other face.
-    pub(crate) fn through(&self, p: P) -> P {
+    pub(super) fn through(&self, p: P) -> P {
         if self.doc.job.flip_around_y {
             [self.doc.job.width - p[0], p[1]]
         } else {

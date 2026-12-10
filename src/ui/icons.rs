@@ -22,7 +22,7 @@ thread_local! {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Icon {
+pub(super) enum Icon {
     New,
     Open,
     Save,
@@ -305,11 +305,11 @@ impl Ctx<'_> {
 }
 
 /// Icons drawn from here on take this colour where they'd be teal; None for teal again.
-pub fn set_tint(colour: Option<Color32>) {
+pub(super) fn set_tint(colour: Option<Color32>) {
     TINT.with(|t| t.set(colour));
 }
 
-pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
+pub(super) fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
     let g = Ctx { p, c: rect.center(), s: rect.width().min(rect.height()) / 24.0, tint: TINT.with(|t| t.get()), enabled };
     match icon {
         Icon::New

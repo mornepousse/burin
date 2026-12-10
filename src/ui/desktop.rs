@@ -108,7 +108,7 @@ impl eframe::App for Program {
 }
 
 /// The window's settings for a way of drawing.
-pub fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOptions {
+pub(super) fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOptions {
     let mut options = base;
     match engine {
         Engine::Graphics => options.renderer = eframe::Renderer::Wgpu,
@@ -129,7 +129,7 @@ pub fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOpt
     options
 }
 
-pub fn main() {
+pub(crate) fn main() {
     let mut screenshot = None;
     let mut state = None;
     let mut asked = None;

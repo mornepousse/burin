@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Written when the program closes normally: a log without it belongs to one that died.
-pub const CLOSED: &str = "Closed.";
+pub(super) const CLOSED: &str = "Closed.";
 
 /// Another copy is running, and the log is that copy's.
 static SECOND_COPY: AtomicBool = AtomicBool::new(false);
@@ -22,7 +22,7 @@ static GRAPHICS: Mutex<String> = Mutex::new(String::new());
 /// The ways of drawing the window, tried in this order. Older graphics cards often have no Direct3D 12
 /// or recent OpenGL but do have older OpenGL; the last one needs no graphics card at all.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Engine {
+pub(super) enum Engine {
     Graphics,
     OpenGl,
     Software,
@@ -30,7 +30,7 @@ pub enum Engine {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Engine {
-    pub fn word(self) -> &'static str {
+    pub(super) fn word(self) -> &'static str {
         match self {
             Engine::Graphics => "graphics",
             Engine::OpenGl => "opengl",
@@ -41,7 +41,7 @@ impl Engine {
 
 #[cfg(not(target_arch = "wasm32"))]
 /// What to try: all of them, or only the one asked for on the command line.
-pub fn attempts(asked: Option<&str>) -> Vec<Engine> {
+pub(super) fn attempts(asked: Option<&str>) -> Vec<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
     match asked {
         Some(word) => all.into_iter().filter(|e| e.word() == word).collect(),
@@ -51,7 +51,7 @@ pub fn attempts(asked: Option<&str>) -> Vec<Engine> {
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Whether this is the only copy running. If it isn't, it leaves the log and the reports alone.
-pub fn claim_session() -> bool {
+pub(super) fn claim_session() -> bool {
     let Some(file) = crate::ui::settings::file("session.lock") else { return true };
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -69,26 +69,26 @@ pub fn claim_session() -> bool {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn is_second_copy() -> bool {
+pub(super) fn is_second_copy() -> bool {
     SECOND_COPY.load(Ordering::Relaxed)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn set_graphics(card: &str) {
+pub(super) fn set_graphics(card: &str) {
     log(&format!("Graphics card: {card}"));
     if let Ok(mut g) = GRAPHICS.lock() {
         *g = card.to_string();
     }
 }
 
-pub fn graphics_line() -> String {
+pub(super) fn graphics_line() -> String {
     GRAPHICS.try_lock().map_or(String::new(), |g| g.clone())
 }
 
 /// How the 3D view is drawn, said in About (through the
 /// system's OpenGL, or in software). `card` is what was recorded at start: wgpu's
 /// "name (backend, device type, driver ...)", or OpenGL's renderer name.
-pub fn drawing_name(card: &str, web: bool) -> String {
+pub(super) fn drawing_name(card: &str, web: bool) -> String {
     if web {
         return "WebGL".into();
     }
@@ -113,7 +113,7 @@ pub fn drawing_name(card: &str, web: bool) -> String {
 /// The ways of drawing that stopped the program dead when it last started, read from the log it left.
 /// A driver can crash the whole program, leaving nothing to fall back from: the next start avoids it.
 /// A new version tries them all again.
-pub fn stopped_before(log: &str, version: &str) -> Vec<Engine> {
+pub(super) fn stopped_before(log: &str, version: &str) -> Vec<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
     let named = |word: &str| all.into_iter().find(|e| e.word() == word);
     let mut lines = log.lines();
@@ -143,7 +143,7 @@ pub fn stopped_before(log: &str, version: &str) -> Vec<Engine> {
 /// What the last start left behind, for choosing how to start now. To be read before `begin_log`.
 /// The way of drawing that was being tried when the program died while opening, whatever version
 /// wrote the log: the last "Trying:" with no "Drawing:" after it.
-pub fn died_opening(log: &str) -> Option<Engine> {
+pub(super) fn died_opening(log: &str) -> Option<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
     let mut trying = None;
     for line in log.lines() {
@@ -161,7 +161,7 @@ pub fn died_opening(log: &str) -> Option<Engine> {
 /// versions (a file of their own): a new version used to try them all again, so a driver that
 /// crashes one of them crashed the first start of every version (the person's Windows 10 with an
 /// Intel HD 520). `died` is added; when all of them are in, the list starts again.
-pub fn remembered_failures(died: Option<Engine>) -> Vec<Engine> {
+pub(super) fn remembered_failures(died: Option<Engine>) -> Vec<Engine> {
     let all = [Engine::Graphics, Engine::OpenGl, Engine::Software];
     let file = crate::ui::settings::file("drawing-failures.txt");
     let text = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
@@ -181,13 +181,13 @@ pub fn remembered_failures(died: Option<Engine>) -> Vec<Engine> {
     list
 }
 
-pub fn previous_log() -> String {
+pub(super) fn previous_log() -> String {
     log_file().and_then(|f| crate::platform::read_to_string(f).ok()).unwrap_or_default()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 /// A new log for this start, naming the program and the system.
-pub fn begin_log() {
+pub(super) fn begin_log() {
     let Some(file) = log_file() else { return };
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
@@ -202,7 +202,7 @@ pub fn begin_log() {
 }
 
 /// The system and what the processor can do, as much as the program can tell.
-pub fn system_line() -> String {
+pub(super) fn system_line() -> String {
     #[cfg(windows)]
     let system = native_crash::windows_version();
     #[cfg(not(windows))]
@@ -257,7 +257,7 @@ mod native_crash {
         fn RtlGetVersion(info: *mut VersionInfo) -> i32;
     }
 
-    pub fn windows_version() -> String {
+    pub(super) fn windows_version() -> String {
         let mut info = VersionInfo {
             size: std::mem::size_of::<VersionInfo>() as u32,
             major: 0,
@@ -296,14 +296,14 @@ mod native_crash {
         1
     }
 
-    pub fn catch() {
+    pub(super) fn catch() {
         unsafe { SetUnhandledExceptionFilter(Some(caught)) };
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Written straight away, so the last line tells how far it got even if the program dies suddenly.
-pub fn log(line: &str) {
+pub(super) fn log(line: &str) {
     if let Some(mut f) = log_file().and_then(|file| std::fs::OpenOptions::new().append(true).create(true).open(file).ok()) {
         let _ = writeln!(f, "{line}");
     }
@@ -311,7 +311,7 @@ pub fn log(line: &str) {
 
 #[cfg(not(target_arch = "wasm32"))]
 /// Keeps the reason for a crash, which would otherwise go to a console nobody can see.
-pub fn log_panics() {
+pub(super) fn log_panics() {
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         log(&format!("Crash: {}", crate::ui::crash::without_home(&info.to_string())));
@@ -321,7 +321,7 @@ pub fn log_panics() {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
+pub(super) fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
     payload
         .downcast_ref::<&str>()
         .map(|s| s.to_string())
@@ -331,7 +331,7 @@ pub fn panic_text(payload: &(dyn std::any::Any + Send)) -> String {
 
 #[cfg(not(target_arch = "wasm32"))]
 /// The message for someone whose program didn't open, with what they can do and what to send on.
-pub fn failure_text(started: bool, reasons: &[String]) -> String {
+pub(super) fn failure_text(started: bool, reasons: &[String]) -> String {
     let where_to = log_file().map_or(String::new(), |f| tf!("\n\nThis is also saved in:\n{}", f.display()));
     let (heading, advice) = if started {
         (crate::i18n::tr("Burin stopped unexpectedly."), crate::i18n::tr("Unsaved work may be lost."))

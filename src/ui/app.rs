@@ -5,19 +5,19 @@ use crate::geom::{Path, P};
 use crate::model3d::relief::Grid;
 use std::path::PathBuf;
 
-pub use crate::ui::app_state::*;
-pub use crate::ui::doc::*;
-pub use crate::ui::form_types::*;
-pub use crate::ui::settings_io::*;
-pub use crate::ui::toolpaths::toolpath_ops::*;
+pub(super) use crate::ui::app_state::*;
+pub(super) use crate::ui::doc::*;
+pub(super) use crate::ui::form_types::*;
+pub(super) use crate::ui::settings_io::*;
+pub(super) use crate::ui::toolpaths::toolpath_ops::*;
 // Nothing names these through `crate::ui::app` in the program today (the tests do); they stay so that
 // every path that once worked still does.
 #[allow(unused_imports)]
-pub use crate::ui::drawing::selection_edit::*;
+pub(super) use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
-pub(crate) use crate::ui::files::project_io::*;
+pub(super) use crate::ui::files::project_io::*;
 
-pub struct App {
+pub(super) struct App {
     pub doc: Doc,
     pub undo: crate::ui::history::History,
     pub redo: crate::ui::history::History,

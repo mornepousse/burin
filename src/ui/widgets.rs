@@ -13,7 +13,7 @@ const MOST: usize = 1000;
 
 impl App {
     /// A section's title, which folds it away when clicked. Says whether what's under it is showing.
-    pub(crate) fn section_open(&mut self, ui: &mut Ui, title: &str) -> bool {
+    pub(super) fn section_open(&mut self, ui: &mut Ui, title: &str) -> bool {
         let mut open = !self.folded.iter().any(|f| f == title);
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
         if resp.hovered() {
@@ -46,21 +46,21 @@ impl App {
 
 /// How tall a drop-down list may be in a window of this height: never cut off short while there
 /// is room, and never out of the window, whichever way it opens.
-pub(crate) fn list_height(window: f32) -> f32 {
+pub(super) fn list_height(window: f32) -> f32 {
     (window * 0.6).round().max(160.0)
 }
 
 /// Gives a painted control a name for screen readers and tests.
-pub fn label_widget(resp: &egui::Response, name: &str) {
+pub(super) fn label_widget(resp: &egui::Response, name: &str) {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, resp.enabled(), name));
 }
 
 /// Dark, heavier text for headings. The built-in font has no bold, so it is drawn twice.
-pub fn bold(ui: &mut Ui, text: &str) -> egui::Response {
+pub(super) fn bold(ui: &mut Ui, text: &str) -> egui::Response {
     bold_sized(ui, text, 12.5, TEXT())
 }
 
-pub(crate) fn bold_sized(ui: &mut Ui, text: &str, size: f32, color: Color32) -> egui::Response {
+pub(super) fn bold_sized(ui: &mut Ui, text: &str, size: f32, color: Color32) -> egui::Response {
     let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::proportional(size), color);
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(1.0, 0.0), Sense::hover());
     ui.painter().galley(rect.min, galley.clone(), color);
@@ -70,7 +70,7 @@ pub(crate) fn bold_sized(ui: &mut Ui, text: &str, size: f32, color: Color32) -> 
 
 /// A white box grouping related controls, as in the side panels of the pictures.
 /// A group of controls, set off by a fine scribed line above it.
-pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+pub(super) fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     let out = Frame::new().inner_margin(Margin { left: 2, right: 2, top: 8, bottom: 5 }).show(ui, |ui| {
         ui.set_width(ui.available_width());
         add(ui)
@@ -82,7 +82,7 @@ pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// A number box that accepts typing and only changes the value on valid numbers.
 /// A position on the sheet, shown and typed as a distance from `zero` (the job's origin).
-pub fn number_from(ui: &mut Ui, value: &mut f64, zero: f64, width: f32) -> bool {
+pub(super) fn number_from(ui: &mut Ui, value: &mut f64, zero: f64, width: f32) -> bool {
     let mut shown = *value - zero;
     let changed = number(ui, &mut shown, width);
     if changed {
@@ -93,19 +93,19 @@ pub fn number_from(ui: &mut Ui, value: &mut f64, zero: f64, width: f32) -> bool 
 
 /// A number box. A sum typed in it is worked out as it's typed (`crate::formula`), with the answer
 /// shown beside it.
-pub fn number(ui: &mut Ui, value: &mut f64, width: f32) -> bool {
+pub(super) fn number(ui: &mut Ui, value: &mut f64, width: f32) -> bool {
     let mut none = String::new();
     number_box(ui, value, &mut none, false, width)
 }
 
 /// The same, keeping the sum it was typed as in `formula`, and showing it rather than its answer, so it
 /// can be worked out again when the document's variables change. A plain number clears it.
-pub fn number_formula(ui: &mut Ui, value: &mut f64, formula: &mut String, width: f32) -> bool {
+pub(super) fn number_formula(ui: &mut Ui, value: &mut f64, formula: &mut String, width: f32) -> bool {
     number_box(ui, value, formula, true, width)
 }
 
 /// A typed whole number, or a sum worked out and rounded to one (never below zero).
-pub(crate) fn whole_number(text: &str) -> Option<usize> {
+pub(super) fn whole_number(text: &str) -> Option<usize> {
     let typed = text.trim();
     if let Ok(v) = typed.parse::<usize>() {
         return Some(v.min(MOST));
@@ -115,7 +115,7 @@ pub(crate) fn whole_number(text: &str) -> Option<usize> {
 }
 
 /// A typed number, or a sum worked out ("8*3" is 24).
-pub(crate) fn typed_value(text: &str) -> Option<f64> {
+pub(super) fn typed_value(text: &str) -> Option<f64> {
     let typed = text.trim();
     typed
         .parse::<f64>()
@@ -124,7 +124,7 @@ pub(crate) fn typed_value(text: &str) -> Option<f64> {
         .filter(|v| v.is_finite() && v.abs() <= geom::FARTHEST)
 }
 
-pub(crate) fn count_box(ui: &mut Ui, value: &mut usize, width: f32) -> bool {
+pub(super) fn count_box(ui: &mut Ui, value: &mut usize, width: f32) -> bool {
     let id = ui.next_auto_id();
     let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or_else(|| value.to_string());
     let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
@@ -143,7 +143,7 @@ pub(crate) fn count_box(ui: &mut Ui, value: &mut usize, width: f32) -> bool {
 }
 
 /// Like `labelled`, for a position on the sheet: shown and typed as a distance from `zero`.
-pub(crate) fn labelled_from(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, zero: f64, width: f32, unit: &str) -> bool {
+pub(super) fn labelled_from(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, zero: f64, width: f32, unit: &str) -> bool {
     let mut shown = *value - zero;
     let changed = labelled(ui, label, label_w, &mut shown, width, unit);
     if changed {
@@ -153,7 +153,7 @@ pub(crate) fn labelled_from(ui: &mut Ui, label: &str, label_w: f32, value: &mut 
 }
 
 /// A labelled number box that keeps the sum it was typed as.
-pub(crate) fn labelled_formula(
+pub(super) fn labelled_formula(
     ui: &mut Ui,
     label: &str,
     label_w: f32,
@@ -175,7 +175,7 @@ pub(crate) fn labelled_formula(
     .inner
 }
 
-pub(crate) fn labelled(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, width: f32, unit: &str) -> bool {
+pub(super) fn labelled(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, width: f32, unit: &str) -> bool {
     ui.horizontal(|ui| {
         // A wording longer than its place takes the room it needs, rather than running out of the panel.
         let needs = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), TEXT()).size().x + 2.0;
@@ -190,12 +190,12 @@ pub(crate) fn labelled(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, 
     .inner
 }
 
-pub fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, active: bool) -> egui::Response {
+pub(super) fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, active: bool) -> egui::Response {
     icon_button_saying(ui, icon, tip, tip, enabled, active)
 }
 
 /// The same, with more to say when the pointer rests on it than what it's called.
-pub fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+pub(super) fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), if enabled { Sense::click() } else { Sense::hover() });
     if resp.clicked() {
         crate::ui::crash::note(name);
@@ -211,7 +211,7 @@ pub fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enable
 }
 
 /// A row of tool icons at a 30 pixel pitch.
-pub(crate) fn icon_row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
+pub(super) fn icon_row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     ui.horizontal(|ui| {
         ui.add_space(5.0);
         ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
@@ -219,7 +219,7 @@ pub(crate) fn icon_row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-pub(crate) fn title_card(ui: &mut Ui, icon: Icon, title: &str) {
+pub(super) fn title_card(ui: &mut Ui, icon: Icon, title: &str) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::hover());
         icons::paint(ui.painter(), r, icon, true);
@@ -230,22 +230,22 @@ pub(crate) fn title_card(ui: &mut Ui, icon: Icon, title: &str) {
 }
 
 /// The button that does the job of a form: filled in amber, one to a form.
-pub(crate) fn primary(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
+pub(super) fn primary(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized([width, 24.0], egui::Button::new(RichText::new(label).color(theme::ON_ACCENT).strong()).fill(ACCENT))
 }
 
 /// A wide button.
-pub(crate) fn wide(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
+pub(super) fn wide(ui: &mut Ui, label: &str, width: f32) -> egui::Response {
     ui.add_sized([width, 22.0], egui::Button::new(label))
 }
 
 /// A small muted heading in capitals, for a row of controls.
-pub(crate) fn small_caps(ui: &mut Ui, text: &str) {
+pub(super) fn small_caps(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text.to_uppercase()).size(10.5).color(MUTED()).strong());
 }
 
 /// A small heading with its icon, so a section says what it is about at a glance.
-pub(crate) fn icon_caps(ui: &mut Ui, icon: Icon, text: &str) {
+pub(super) fn icon_caps(ui: &mut Ui, icon: Icon, text: &str) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
         let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
@@ -255,7 +255,7 @@ pub(crate) fn icon_caps(ui: &mut Ui, icon: Icon, text: &str) {
 }
 
 /// A small button with an icon before its words.
-pub(crate) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str) -> egui::Response {
+pub(super) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str) -> egui::Response {
     let font = FontId::proportional(12.0);
     let colour = if enabled { TEXT() } else { MUTED() };
     let galley = ui.painter().layout_no_wrap(label.to_string(), font, colour);

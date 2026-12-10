@@ -6,7 +6,7 @@ use crate::ui::*;
 use egui::{pos2, Color32, Rect, Shape, Stroke, StrokeKind};
 
 /// The pictures of the 3D tools and the rest: profiles, combining, points, brushes, bits, the model's place. False for a picture of another family.
-pub(crate) fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
+pub(super) fn model_pic(p: &egui::Painter, r: Rect, pic: Pic, c: Color32) -> bool {
     board_pic(p, r, pic, c)
         || profile_pics(p, r, pic, c)
         || combine_and_point_pics(p, r, pic, c)

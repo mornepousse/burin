@@ -9,7 +9,7 @@ static STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, start
 
 /// What is known so far.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct State {
+pub(super) struct State {
     /// The person's answer to "look for new versions at start?", once given.
     pub choice: Option<bool>,
     /// The newest release, when it is newer than this one: its number and its page.
@@ -20,7 +20,7 @@ pub struct State {
 
 /// Where the project is kept, as `owner/name`: from the page for reports written in at build time.
 /// A copy built by hand has none, and never asks.
-pub fn repository() -> Option<String> {
+fn repository() -> Option<String> {
     let page = crate::ui::feedback::ISSUES_PAGE?;
     let rest = page.strip_prefix("https://github.com/")?;
     let mut parts = rest.split('/');
@@ -29,12 +29,12 @@ pub fn repository() -> Option<String> {
 }
 
 /// Whether this copy can ask at all: a program on a computer, built for the project's page.
-pub fn available() -> bool {
+pub(super) fn available() -> bool {
     !crate::platform::WEB && !cfg!(test) && repository().is_some()
 }
 
 /// What is known, the saved answer read the first time.
-pub fn state() -> State {
+pub(super) fn state() -> State {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
     if !s.read {
         s.read = true;
@@ -44,7 +44,7 @@ pub fn state() -> State {
 }
 
 /// Keeps the person's answer; a yes starts the question at once.
-pub fn set_choice(yes: bool, ctx: &egui::Context) {
+pub(super) fn set_choice(yes: bool, ctx: &egui::Context) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         s.read = true;
@@ -60,7 +60,7 @@ pub fn set_choice(yes: bool, ctx: &egui::Context) {
 }
 
 /// Asks GitHub for the latest release, once per start, when the person has said yes.
-pub fn start(ctx: &egui::Context) {
+pub(super) fn start(ctx: &egui::Context) {
     if !available() {
         return;
     }
@@ -86,7 +86,7 @@ pub fn start(ctx: &egui::Context) {
 }
 
 /// The release GitHub gives, when its number is above `current`: the number and its page.
-pub fn newer_release(json: &str, current: &str) -> Option<(String, String)> {
+fn newer_release(json: &str, current: &str) -> Option<(String, String)> {
     let value: serde_json::Value = serde_json::from_str(json).ok()?;
     let tag = value.get("tag_name")?.as_str()?;
     let page = value.get("html_url")?.as_str()?;

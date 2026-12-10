@@ -9,12 +9,12 @@ use std::path::PathBuf;
 
 /// How many of the 3D detail choices, from the first, a new job remembers for the next one; the
 /// highest isn't kept (saved when the index is below 3).
-pub const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
+const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
 
-pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
+pub(super) const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
 /// The clipart tab: its folders, and what is in the one chosen.
-pub struct ClipartState {
+pub(super) struct ClipartState {
     pub tab: usize,
     pub folders: Vec<PathBuf>,
     pub folder: usize,
@@ -31,7 +31,7 @@ impl Default for ClipartState {
 }
 
 /// The post processors: the formats machine files are written in.
-pub struct PostsState {
+pub(super) struct PostsState {
     pub index: usize,
     /// No post processor has ever been chosen on this computer: the first machine file waits for
     /// one, rather than being written for a machine picked by default.
@@ -55,7 +55,7 @@ impl Default for PostsState {
 }
 
 /// How machine files are written.
-pub struct OutputState {
+pub(super) struct OutputState {
     pub one_file: bool,
     /// Writes curves as true arcs in machine files.
     pub arcs: bool,
@@ -83,7 +83,7 @@ impl Default for OutputState {
 
 /// The tool list's window, and choosing a tool in it.
 #[derive(Default)]
-pub struct ToolListState {
+pub(super) struct ToolListState {
     pub index: usize,
     /// The name being typed for a new group in the tool list, and the groups while the list is open.
     pub new_group: Option<String>,
@@ -102,7 +102,7 @@ pub struct ToolListState {
 
 /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
 #[derive(Default)]
-pub struct ToolpathListState {
+pub(super) struct ToolpathListState {
     /// Clicks on the toolpath form's shapes put tabs on them or take them off, and tabs can be
     /// slid along.
     pub placing_tabs: bool,
@@ -124,7 +124,7 @@ pub struct ToolpathListState {
 }
 
 /// The carving preview: the carved block, the animation and how it looks.
-pub struct CarveState {
+pub(super) struct CarveState {
     pub sim: Option<Sim>,
     pub undo: Option<Sim>,
     /// For Preview All Sides: the bottom side carved on its own, as seen from underneath, which
@@ -158,20 +158,20 @@ impl Default for CarveState {
 }
 
 /// The optimised groups' order: what it was worked out from, and each toolpath by its place.
-pub type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
+type OptimizedOrder = (u64, Vec<(usize, Toolpath)>);
 
 /// How much of the computer the 3D view may use for a picture.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Quality3d {
+pub(super) enum Quality3d {
     Light,
     Balanced,
     Sharp,
 }
 
 impl Quality3d {
-    pub const ALL: [Quality3d; 3] = [Quality3d::Light, Quality3d::Balanced, Quality3d::Sharp];
+    pub(super) const ALL: [Quality3d; 3] = [Quality3d::Light, Quality3d::Balanced, Quality3d::Sharp];
 
-    pub fn name(self) -> &'static str {
+    pub(super) fn name(self) -> &'static str {
         match self {
             Quality3d::Light => "Light",
             Quality3d::Balanced => "Balanced",
@@ -179,7 +179,7 @@ impl Quality3d {
         }
     }
 
-    pub fn hint(self) -> &'static str {
+    pub(super) fn hint(self) -> &'static str {
         match self {
             Quality3d::Light => crate::i18n::tr("Fastest: the carve's grid as it is. Fine detail shows less sharply."),
             Quality3d::Balanced => crate::i18n::tr("A good picture at once, then cleaner cut walls."),
@@ -188,7 +188,7 @@ impl Quality3d {
     }
 
     /// The most points the carve is worked out on.
-    pub fn most_points(self) -> usize {
+    pub(super) fn most_points(self) -> usize {
         let points = match self {
             Quality3d::Light => 4_000_000,
             Quality3d::Balanced => 8_000_000,
@@ -203,7 +203,7 @@ impl Quality3d {
     }
 
     /// The most spots looked at per side of a pixel: everywhere, and on the edges.
-    pub fn samples(self) -> (usize, usize) {
+    pub(super) fn samples(self) -> (usize, usize) {
         match self {
             Quality3d::Light => (1, 3),
             Quality3d::Balanced => (2, 4),
@@ -216,7 +216,7 @@ impl Quality3d {
 /// X/Y zeros, the size, the job type and its flip. The 3D detail comes along only when it isn't
 /// the highest (it is saved below 3).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct NewJob {
+pub(super) struct NewJob {
     pub units: Units,
     pub width: f64,
     pub height: f64,
@@ -229,7 +229,7 @@ pub struct NewJob {
 }
 
 impl NewJob {
-    pub fn of(job: &Job) -> NewJob {
+    pub(super) fn of(job: &Job) -> NewJob {
         NewJob {
             units: job.units,
             width: job.width,
@@ -244,7 +244,7 @@ impl NewJob {
     }
 
     /// Puts these on a job, keeping what isn't saved (its zero offset, colours and the rest).
-    pub fn apply(&self, job: &mut Job) {
+    pub(super) fn apply(&self, job: &mut Job) {
         job.units = self.units;
         if self.width > 0.0 && self.height > 0.0 && self.thickness > 0.0 {
             (job.width, job.height, job.thickness) = (self.width, self.height, self.thickness);
@@ -261,7 +261,7 @@ impl NewJob {
 
 impl App {
     /// The toolpath at this place of the carve's queue.
-    pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
+    pub(super) fn queued(&self, i: usize) -> Option<&Toolpath> {
         if self.carve.anim.staged.is_empty() {
             self.doc.toolpaths.get(i)
         } else {
@@ -270,15 +270,15 @@ impl App {
     }
 }
 
-pub(crate) fn saved_new_job() -> Option<NewJob> {
+pub(super) fn saved_new_job() -> Option<NewJob> {
     crate::ui::settings::read_json("new-job.json")
 }
 
-pub fn remember_new_job(job: &Job) {
+pub(super) fn remember_new_job(job: &Job) {
     crate::ui::settings::write_json("new-job.json", &NewJob::of(job));
 }
 
-pub(crate) fn load_quality() -> Quality3d {
+pub(super) fn load_quality() -> Quality3d {
     let saved = crate::ui::settings::read("3d-quality.txt");
     // A browser works the picture out on one core: it starts on the lightest.
     let first = if crate::platform::WEB { Quality3d::Light } else { Quality3d::Balanced };
@@ -286,7 +286,7 @@ pub(crate) fn load_quality() -> Quality3d {
 }
 
 /// Sample shapes for the Clipart tab, in a unit box around the origin.
-pub fn clipart_shape(name: &str) -> Vec<Path> {
+pub(super) fn clipart_shape(name: &str) -> Vec<Path> {
     let polar = |f: &dyn Fn(f64) -> f64, n: usize| -> Vec<P> {
         (0..n)
             .map(|i| {

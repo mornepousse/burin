@@ -16,7 +16,7 @@ use drawing::types::{DimMode, Elem};
 const DEMO: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
-pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
+pub(super) fn tab_demo(app: &mut App, tab_length: f64) {
     app.load_sample();
     app.doc = app::Doc::default();
     app.doc.set_units(app::Units::Mm);
@@ -64,7 +64,7 @@ pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
 
 /// A made-up picture for the photo V-carve scenes and tests: a ball lit from the top left on a
 /// ground fading from dark to light.
-pub(crate) fn invented_picture() -> image::GrayImage {
+pub(super) fn invented_picture() -> image::GrayImage {
     image::GrayImage::from_fn(240, 180, |x, y| {
         let (u, v) = (x as f64 / 240.0, y as f64 / 180.0);
         let ground = 0.35 + 0.5 * u;
@@ -81,7 +81,7 @@ pub(crate) fn invented_picture() -> image::GrayImage {
 }
 
 /// Opens one of the known screens, for checking the look against the pictures.
-pub(crate) fn open_state(app: &mut App, state: &str) {
+pub(super) fn open_state(app: &mut App, state: &str) {
     // The numbers below are in inches; only this one shows a new job as it really starts.
     app.metric_by_default = state == "millimetres";
     app.background_recalc = false;

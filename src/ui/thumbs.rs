@@ -9,13 +9,13 @@ const MOST_POINTS: usize = 4000;
 
 /// A project's outlines in a 0..1 square, with the sheet's width over its height.
 #[derive(Clone, Debug, Default)]
-pub struct Thumb {
+pub(super) struct Thumb {
     pub lines: Vec<Vec<[f32; 2]>>,
     pub aspect: f32,
 }
 
 /// The outlines of a saved project, or None when the file can't be read.
-pub fn read(path: &FilePath) -> Option<Thumb> {
+pub(super) fn read(path: &FilePath) -> Option<Thumb> {
     let ext = path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     let (lo, hi, paths): (P, P, Vec<Vec<P>>) = match ext.as_str() {
         "burin" => {

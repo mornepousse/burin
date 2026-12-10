@@ -14,21 +14,21 @@ use crate::ui::app::{App, DrawForm, DrawKind};
 use crate::ui::dialog;
 
 /// The extension for a file of document variables.
-pub const DOCVARS_EXTENSION: &str = "DocVars";
+const DOCVARS_EXTENSION: &str = "DocVars";
 /// The newest version of that file that is read.
-pub const DOCVARS_VERSION: u32 = 1;
+const DOCVARS_VERSION: u32 = 1;
 
 /// The value that means "none", never kept as a variable.
-pub const NO_VALUE: f64 = 1.7976931348623157e308;
+const NO_VALUE: f64 = 1.7976931348623157e308;
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
-pub struct VariablesForm {
-    pub rows: Vec<(String, f64)>,
+pub(super) struct VariablesForm {
+    rows: Vec<(String, f64)>,
 }
 
 /// The variables as a `.DocVars` file.
-pub fn docvars_text(rows: &[(String, f64)]) -> String {
+fn docvars_text(rows: &[(String, f64)]) -> String {
     let mut out = format!("[DocumentVariables]\nVersion={DOCVARS_VERSION}\n\n[Variables]\n");
     for (name, value) in rows {
         out.push_str(&format!("{}={value}\n", name.trim()));
@@ -38,7 +38,7 @@ pub fn docvars_text(rows: &[(String, f64)]) -> String {
 
 /// Reads a `.DocVars` file into the rows: same name, new value; new names added at the
 /// end. Returns how many were left out for a name that can't be used.
-pub fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, String> {
+pub(super) fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, String> {
     let mut section = String::new();
     let mut version = None;
     let mut found = Vec::new();
@@ -87,7 +87,7 @@ pub fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, 
 
 impl App {
     /// What sums can use now.
-    pub fn formula_context(&self) -> formula::Context {
+    pub(super) fn formula_context(&self) -> formula::Context {
         let job = &self.doc.job;
         formula::Context {
             variables: self.doc.variables.clone(),
@@ -98,12 +98,12 @@ impl App {
         }
     }
 
-    pub fn open_variables(&mut self) {
+    pub(super) fn open_variables(&mut self) {
         self.variables_form = Some(VariablesForm { rows: self.doc.variables.iter().map(|v| (v.name.clone(), v.value)).collect() });
     }
 
     /// What's wrong with the names in the form, if anything.
-    pub fn variables_problem(rows: &[(String, f64)]) -> Option<String> {
+    fn variables_problem(rows: &[(String, f64)]) -> Option<String> {
         for (i, (name, _)) in rows.iter().enumerate() {
             let name = name.trim();
             if !formula::valid_name(name) {
@@ -118,7 +118,7 @@ impl App {
 
     /// Keeps the variables, and works out again the depths that use them. Returns the names of the
     /// toolpaths whose depths changed, which need recalculating.
-    pub fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
+    pub(super) fn set_variables(&mut self, variables: Vec<Variable>) -> Result<Vec<String>, String> {
         let changed: Vec<String> = variables
             .iter()
             .filter(|v| self.doc.variables.iter().find(|o| o.name == v.name).is_none_or(|o| o.value != v.value))
@@ -176,7 +176,7 @@ impl App {
         Ok(behind)
     }
 
-    pub(crate) fn variables_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn variables_window(&mut self, ctx: &egui::Context) {
         let Some(mut form) = self.variables_form.take() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
@@ -280,7 +280,7 @@ impl App {
 
 impl crate::ui::app::Doc {
     /// Fills the open form with the sums the shape it edits was typed with.
-    pub fn formulas_into_form(&self, f: &mut crate::ui::app::DrawForm) {
+    pub(super) fn formulas_into_form(&self, f: &mut crate::ui::app::DrawForm) {
         let Some(sf) = f.editing.and_then(|id| self.shape_formulas.get(&id)) else { return };
         f.formulas = sf.values.clone();
         if sf.values.contains_key("x") || sf.values.contains_key("y") {
@@ -291,7 +291,7 @@ impl crate::ui::app::Doc {
 
     /// Works the shapes typed with sums out again with `context`: the shapes whose lines changed.
     /// Nothing changes when a sum can't be worked out; it says which shape.
-    pub fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
+    fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
         let mut changed = Vec::new();
         let mut updates: Vec<(u64, crate::ui::app::Prim)> = Vec::new();
         for (id, sf) in &self.shape_formulas {
@@ -317,7 +317,7 @@ impl crate::ui::app::Doc {
 
     /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
     /// shape a form draws (any more).
-    pub fn prim_with(
+    pub(super) fn prim_with(
         &self,
         v: &crate::ui::app::Vector,
         sf: &crate::ui::app::ShapeFormulas,

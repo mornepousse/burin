@@ -10,7 +10,7 @@ const SETTING: &str = "folders.json";
 impl App {
     /// Keeps the folders the file boxes open in when one has changed them, and follows the project
     /// about. The first time, they are as they were left.
-    pub(crate) fn follow_folders(&mut self) {
+    pub(super) fn follow_folders(&mut self) {
         if cfg!(test) {
             return;
         }
@@ -29,7 +29,7 @@ impl App {
         }
     }
 
-    pub(crate) fn folder_choices(&mut self, ui: &mut Ui) {
+    pub(super) fn folder_choices(&mut self, ui: &mut Ui) {
         ui.label(RichText::new(tr("Where the boxes to open and save files start.")).size(11.5).color(crate::ui::theme::MUTED()));
         let mut now = places::places();
         let before = now.clone();

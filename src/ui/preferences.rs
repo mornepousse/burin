@@ -9,7 +9,7 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, St
 
 impl App {
     /// Choosing the language and the keys. The list waits for a key while one is being changed.
-    pub(crate) fn preferences_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn preferences_window(&mut self, ctx: &egui::Context) {
         if !self.prefs.open {
             return;
         }

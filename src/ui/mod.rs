@@ -3,83 +3,83 @@
 use crate::ui::app::*;
 use egui::{Frame, Margin, Rect, Ui};
 
-pub(crate) use crate::ui::illustrations::*;
-pub(crate) use crate::ui::job_setup::*;
-pub(crate) use crate::ui::picture_widgets::*;
-pub(crate) use crate::ui::rails::*;
-pub use crate::ui::theme::setup_style;
+use crate::ui::illustrations::*;
+use crate::ui::job_setup::*;
+use crate::ui::picture_widgets::*;
+use crate::ui::rails::*;
+use crate::ui::theme::setup_style;
 use crate::ui::theme::{CHROME, WORKSPACE};
-pub(crate) use crate::ui::toolpaths::allowance::*;
-pub use crate::ui::widgets::*;
+use crate::ui::toolpaths::allowance::*;
+use crate::ui::widgets::*;
 
-pub mod app;
-pub mod app_state;
+mod app;
+mod app_state;
 #[cfg(test)]
-pub mod app_tests;
-pub mod bars;
-pub mod centre;
-pub mod clipart;
-pub mod crash;
+mod app_tests;
+mod bars;
+mod centre;
+mod clipart;
+mod crash;
 #[cfg(not(target_arch = "wasm32"))]
-pub mod desktop;
-pub mod dialog;
-pub mod doc;
-pub mod drawing;
-pub mod drawing_pics;
-pub mod faces;
-pub mod feedback;
-pub mod files;
-pub mod folders;
-pub mod form_types;
-pub mod help;
-pub mod history;
-pub mod icons;
-pub mod illustrations;
-pub mod job_setup;
-pub mod keys;
-pub mod linuxmenu;
-pub mod menus;
-pub mod model;
-pub mod model_pics;
+pub(crate) mod desktop;
+mod dialog;
+mod doc;
+mod drawing;
+mod drawing_pics;
+mod faces;
+mod feedback;
+mod files;
+mod folders;
+mod form_types;
+mod help;
+mod history;
+mod icons;
+mod illustrations;
+mod job_setup;
+mod keys;
+mod linuxmenu;
+mod menus;
+mod model;
+mod model_pics;
 #[cfg(test)]
-pub mod monkey;
-pub mod palette;
-pub mod panels;
-pub mod picture_widgets;
-pub mod pieces;
-pub mod preferences;
-pub mod rails;
-pub mod settings;
-pub mod settings_io;
-pub mod sheets;
-pub mod sheets_output;
-pub mod shortcuts;
-pub mod solidcraft;
-pub mod start_screen;
-pub mod starters;
-pub mod startup;
-pub mod states;
-pub mod support;
-pub mod theme;
-pub mod thumbs;
-pub mod toolpaths;
+mod monkey;
+mod palette;
+mod panels;
+mod picture_widgets;
+mod pieces;
+mod preferences;
+mod rails;
+mod settings;
+mod settings_io;
+mod sheets;
+mod sheets_output;
+mod shortcuts;
+mod solidcraft;
+mod start_screen;
+mod starters;
+mod startup;
+mod states;
+mod support;
+mod theme;
+mod thumbs;
+mod toolpaths;
 #[cfg(test)]
-pub mod ui_tests;
-pub mod update;
-pub mod variables;
+mod ui_tests;
+mod update;
+mod variables;
 #[cfg(target_arch = "wasm32")]
-pub mod web;
-pub mod widgets;
+mod web;
+mod widgets;
 
-pub const SIDE_W: f32 = 272.0;
+const SIDE_W: f32 = 272.0;
 /// The strip of section icons along the left edge.
-pub const RAIL_W: f32 = 44.0;
-pub const RIGHT_W: f32 = 306.0;
+const RAIL_W: f32 = 44.0;
+const RIGHT_W: f32 = 306.0;
 
 impl App {
     // ----- The whole window -----
 
-    pub fn frame(&mut self, ui: &mut Ui) {
+    fn frame(&mut self, ui: &mut Ui) {
         let ctx = ui.ctx().clone();
         self.frame_setup(ui, &ctx);
         self.follow_folders();
@@ -273,7 +273,7 @@ impl App {
         }
     }
 
-    pub(crate) fn zoom_to_job(&mut self) {
+    fn zoom_to_job(&mut self) {
         if self.view3d {
             self.cam.zoom = 1.0;
             self.cam.pan = egui::Vec2::ZERO;
@@ -283,18 +283,18 @@ impl App {
         }
     }
 
-    pub fn select_all(&mut self) {
+    fn select_all(&mut self) {
         self.selected = self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)).map(|v| v.id).collect();
     }
 
-    pub fn close_left_form(&mut self) {
+    fn close_left_form(&mut self) {
         if !matches!(self.left, LeftForm::Job { .. }) {
             self.left = LeftForm::None;
         }
     }
 }
 
-pub(crate) fn duration(seconds: f64) -> String {
+fn duration(seconds: f64) -> String {
     let s = seconds.round() as u64;
     format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }

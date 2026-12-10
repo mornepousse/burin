@@ -15,41 +15,41 @@ thread_local! {
     static HERE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
 }
 /// The one bright colour: what is active or chosen. The orange of the logo's block, exactly.
-pub const ACCENT: Color32 = Color32::from_rgb(255, 122, 0);
+pub(super) const ACCENT: Color32 = Color32::from_rgb(255, 122, 0);
 /// The holes of the parts about to be nested.
-pub const NEST_HOLE: Color32 = Color32::from_rgb(62, 178, 196);
+pub(super) const NEST_HOLE: Color32 = Color32::from_rgb(62, 178, 196);
 /// For saying to be careful, and only that.
-pub const WARNING: Color32 = Color32::from_rgb(245, 176, 65);
+pub(super) const WARNING: Color32 = Color32::from_rgb(245, 176, 65);
 /// The material in the 2D view: stays light, so shapes read as ink on a sheet.
-pub const SHEET: Color32 = Color32::from_rgb(249, 248, 245);
-pub const SHEET_INK: Color32 = Color32::from_rgb(24, 26, 30);
+pub(super) const SHEET: Color32 = Color32::from_rgb(249, 248, 245);
+pub(super) const SHEET_INK: Color32 = Color32::from_rgb(24, 26, 30);
 /// Text on a button in the bright colour.
-pub const ON_ACCENT: Color32 = Color32::from_rgb(43, 22, 9);
+pub(super) const ON_ACCENT: Color32 = Color32::from_rgb(43, 22, 9);
 /// What is selected on the sheet.
-pub const PICK: Color32 = Color32::from_rgb(222, 38, 120);
+pub(super) const PICK: Color32 = Color32::from_rgb(222, 38, 120);
 /// Cutting and fast moves over the 3D view.
-pub const CUT: Color32 = Color32::from_rgb(92, 200, 255);
-pub const RAPID: Color32 = Color32::from_rgb(255, 112, 92);
+pub(super) const CUT: Color32 = Color32::from_rgb(92, 200, 255);
+pub(super) const RAPID: Color32 = Color32::from_rgb(255, 112, 92);
 /// Going straight down into the material, and coming straight back up, told apart.
-pub const PLUNGE: Color32 = Color32::from_rgb(0, 220, 220);
-pub const RETRACT: Color32 = Color32::from_rgb(60, 205, 90);
+pub(super) const PLUNGE: Color32 = Color32::from_rgb(0, 220, 220);
+pub(super) const RETRACT: Color32 = Color32::from_rgb(60, 205, 90);
 /// Joins: purple, made lighter to show on the dark view.
 /// The rulers while the bottom side of a two-sided job is worked on: `0x64C2ED` as Windows keeps colours, blue first.
-pub const BOTTOM_RULER: Color32 = Color32::from_rgb(
+pub(super) const BOTTOM_RULER: Color32 = Color32::from_rgb(
     (BOTTOM_RULER_VALUE & 0xff) as u8,
     ((BOTTOM_RULER_VALUE >> 8) & 0xff) as u8,
     ((BOTTOM_RULER_VALUE >> 16) & 0xff) as u8,
 );
 /// The same colour as a Windows colour value (red in the low byte).
-pub const BOTTOM_RULER_VALUE: u32 = 6603501;
-pub const JOIN: Color32 = Color32::from_rgb(190, 100, 230);
+const BOTTOM_RULER_VALUE: u32 = 6603501;
+pub(super) const JOIN: Color32 = Color32::from_rgb(190, 100, 230);
 /// Guide lines that are never cut.
 /// The rest of a piece, and the frame around it, when one of its shapes is selected.
-pub const PIECE: Color32 = Color32::from_rgb(224, 74, 0);
-pub const CONSTRUCTION: Color32 = Color32::from_rgb(104, 118, 150);
-pub const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
-pub const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
-pub const ERROR: Color32 = Color32::from_rgb(255, 136, 120);
+pub(super) const PIECE: Color32 = Color32::from_rgb(224, 74, 0);
+pub(super) const CONSTRUCTION: Color32 = Color32::from_rgb(104, 118, 150);
+pub(super) const GRID_FINE: Color32 = Color32::from_rgb(226, 224, 217);
+pub(super) const GRID_BOLD: Color32 = Color32::from_rgb(194, 192, 184);
+pub(super) const ERROR: Color32 = Color32::from_rgb(255, 136, 120);
 
 /// How much larger the letters are drawn than their nominal size.
 const TEXT_SCALE: f32 = 1.0;
@@ -59,73 +59,73 @@ const TEXT_SCALE: f32 = 1.0;
 // wider than its room takes what it needs (see `labelled`), so these are minimums.
 
 /// No room kept: the label is as wide as its text.
-pub const LABEL_AUTO: f32 = 0.0;
+pub(super) const LABEL_AUTO: f32 = 0.0;
 /// A box with no label, nudged right by 2 pixels (the percent box beside a size).
-pub const LABEL_INDENT_2: f32 = 2.0;
+pub(super) const LABEL_INDENT_2: f32 = 2.0;
 /// A box with no label, nudged right by 4 pixels (the offset from a boundary).
-pub const LABEL_INDENT_4: f32 = 4.0;
+pub(super) const LABEL_INDENT_4: f32 = 4.0;
 /// The room for a lone "X" or "Y" before its box.
-pub const LABEL_AXIS: f32 = 12.0;
+pub(super) const LABEL_AXIS: f32 = 12.0;
 /// "Width" and "Height" in the Size form.
-pub const LABEL_SIZE_FORM: f32 = 44.0;
+pub(super) const LABEL_SIZE_FORM: f32 = 44.0;
 /// "Diameter", "Width" and "Height" in the form that modifies several shapes.
-pub const LABEL_BULK_FORM: f32 = 52.0;
+pub(super) const LABEL_BULK_FORM: f32 = 52.0;
 /// "Raster" and "Stepover" of a toolpath's raster form.
-pub const LABEL_RASTER_ROWS: f32 = 54.0;
+pub(super) const LABEL_RASTER_ROWS: f32 = 54.0;
 /// "Boundary" of a toolpath's form.
-pub const LABEL_BOUNDARY: f32 = 60.0;
+pub(super) const LABEL_BOUNDARY: f32 = 60.0;
 /// The tool's rows in a toolpath form, "Alike within", and "Zero X" and "Zero Y".
-pub const LABEL_TOOL_ROWS: f32 = 66.0;
+pub(super) const LABEL_TOOL_ROWS: f32 = 66.0;
 /// The machine's heights: "Travel at", "Slow from", "Height".
-pub const LABEL_MACHINE_ROWS: f32 = 70.0;
+pub(super) const LABEL_MACHINE_ROWS: f32 = 70.0;
 /// The nesting form's sizes: "Tool Dia. (D)", "Clearance", "Border Gap".
-pub const LABEL_NEST_ROWS: f32 = 74.0;
+pub(super) const LABEL_NEST_ROWS: f32 = 74.0;
 /// The texture form's cuts and lengths: "Max. Cut", "Min. Length"...
-pub const LABEL_TEXTURE_ROWS: f32 = 76.0;
+pub(super) const LABEL_TEXTURE_ROWS: f32 = 76.0;
 /// The tool's own form, in the tool list.
-pub const LABEL_TOOL_FORM: f32 = 86.0;
+pub(super) const LABEL_TOOL_FORM: f32 = 86.0;
 /// "Angle", "Spacing", "Pitch" and "Thread depth" of the toolpath forms.
-pub const LABEL_ANGLE_ROWS: f32 = 90.0;
+pub(super) const LABEL_ANGLE_ROWS: f32 = 90.0;
 /// "Depth / Pressure" of a toolpath's depth card.
-pub const LABEL_DEPTH_PRESSURE: f32 = 94.0;
+pub(super) const LABEL_DEPTH_PRESSURE: f32 = 94.0;
 
-pub const LABEL_DEPTH_ROWS: f32 = 106.0;
+pub(super) const LABEL_DEPTH_ROWS: f32 = 106.0;
 /// "Gap Above Toolpath" and "Stepover" of a toolpath's form.
-pub const LABEL_GAP_ROWS: f32 = 110.0;
+pub(super) const LABEL_GAP_ROWS: f32 = 110.0;
 /// The two shifts of a grid of copies, whose labels are long.
-pub const LABEL_COPY_SHIFT: f32 = 150.0;
+pub(super) const LABEL_COPY_SHIFT: f32 = 150.0;
 
 /// The percent box beside a size.
-pub const FIELD_PERCENT: f32 = 44.0;
+pub(super) const FIELD_PERCENT: f32 = 44.0;
 /// The small boxes of a toolpath's options: ramps, dwell, retract gap, stepover.
-pub const FIELD_OPTION: f32 = 46.0;
+pub(super) const FIELD_OPTION: f32 = 46.0;
 /// The number boxes of a toolpath's cards: depths, the tool's rows.
-pub const FIELD_TOOLPATH: f32 = 50.0;
+pub(super) const FIELD_TOOLPATH: f32 = 50.0;
 /// The usual number box of the left panel's forms.
-pub const FIELD_FORM: f32 = 54.0;
+pub(super) const FIELD_FORM: f32 = 54.0;
 /// The same, a little wider: the offset distance, sizes, textures, boundary.
-pub const FIELD_FORM_WIDE: f32 = 56.0;
+pub(super) const FIELD_FORM_WIDE: f32 = 56.0;
 /// The same, wider still: the move, the gap, the bulk form, the job's thickness.
-pub const FIELD_FORM_WIDER: f32 = 60.0;
+pub(super) const FIELD_FORM_WIDER: f32 = 60.0;
 /// The turning point of a rotation or a size.
-pub const FIELD_PIVOT: f32 = 62.0;
+pub(super) const FIELD_PIVOT: f32 = 62.0;
 /// The number boxes of the tool's own form.
-pub const FIELD_TOOL_FORM: f32 = 64.0;
+pub(super) const FIELD_TOOL_FORM: f32 = 64.0;
 
 /// Between two groups of fields inside a card.
-pub const GAP_GROUP: f32 = 4.0;
+pub(super) const GAP_GROUP: f32 = 4.0;
 /// Between two sections of a tab.
-pub const GAP_SECTION: f32 = 6.0;
+pub(super) const GAP_SECTION: f32 = 6.0;
 /// The text boxes of the tool's own form (the form is 350 wide).
-pub const TOOL_TEXT_W: f32 = 340.0;
+pub(super) const TOOL_TEXT_W: f32 = 340.0;
 
-pub fn light() -> bool {
+pub(super) fn light() -> bool {
     HERE.with(|l| l.get()).unwrap_or_else(|| LIGHT.load(Ordering::Relaxed))
 }
 
 /// Changes the look of the whole program (in tests, of the test's thread only); `setup_style` is to
 /// be called again for the controls to follow.
-pub fn set_light(on: bool) {
+pub(super) fn set_light(on: bool) {
     if cfg!(test) {
         HERE.with(|l| l.set(Some(on)));
     } else {
@@ -134,7 +134,7 @@ pub fn set_light(on: bool) {
 }
 
 /// The look chosen last time, kept with the other settings.
-pub fn load_look() {
+pub(super) fn load_look() {
     if cfg!(test) {
         return;
     }
@@ -142,13 +142,13 @@ pub fn load_look() {
     set_light(chosen.is_some_and(|t| t.trim() == "light"));
 }
 
-pub fn save_look() {
+pub(super) fn save_look() {
     crate::ui::settings::write("look.txt", if light() { "light" } else { "dark" });
 }
 
 /// Menu and status bars, rulers.
 #[allow(non_snake_case)]
-pub fn CHROME() -> Color32 {
+pub(super) fn CHROME() -> Color32 {
     if light() {
         Color32::from_rgb(236, 230, 218)
     } else {
@@ -158,7 +158,7 @@ pub fn CHROME() -> Color32 {
 
 /// Side panels.
 #[allow(non_snake_case)]
-pub fn PANEL() -> Color32 {
+pub(super) fn PANEL() -> Color32 {
     if light() {
         Color32::from_rgb(245, 240, 231)
     } else {
@@ -168,7 +168,7 @@ pub fn PANEL() -> Color32 {
 
 /// Grouped controls on a panel.
 #[allow(non_snake_case)]
-pub fn CARD() -> Color32 {
+pub(super) fn CARD() -> Color32 {
     if light() {
         Color32::from_rgb(251, 247, 239)
     } else {
@@ -178,7 +178,7 @@ pub fn CARD() -> Color32 {
 
 /// Buttons.
 #[allow(non_snake_case)]
-pub fn BUTTON() -> Color32 {
+pub(super) fn BUTTON() -> Color32 {
     if light() {
         Color32::from_rgb(230, 222, 207)
     } else {
@@ -187,7 +187,7 @@ pub fn BUTTON() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn BUTTON_HOVER() -> Color32 {
+pub(super) fn BUTTON_HOVER() -> Color32 {
     if light() {
         Color32::from_rgb(218, 207, 188)
     } else {
@@ -197,7 +197,7 @@ pub fn BUTTON_HOVER() -> Color32 {
 
 /// Number boxes and lists.
 #[allow(non_snake_case)]
-pub fn INPUT() -> Color32 {
+pub(super) fn INPUT() -> Color32 {
     if light() {
         Color32::from_rgb(255, 253, 248)
     } else {
@@ -206,7 +206,7 @@ pub fn INPUT() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn LINE() -> Color32 {
+pub(super) fn LINE() -> Color32 {
     if light() {
         Color32::from_rgb(212, 201, 183)
     } else {
@@ -215,7 +215,7 @@ pub fn LINE() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn TEXT() -> Color32 {
+pub(super) fn TEXT() -> Color32 {
     if light() {
         Color32::from_rgb(23, 19, 15)
     } else {
@@ -224,7 +224,7 @@ pub fn TEXT() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn MUTED() -> Color32 {
+pub(super) fn MUTED() -> Color32 {
     if light() {
         Color32::from_rgb(96, 84, 70)
     } else {
@@ -233,7 +233,7 @@ pub fn MUTED() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn FAINT() -> Color32 {
+pub(super) fn FAINT() -> Color32 {
     if light() {
         Color32::from_rgb(142, 128, 112)
     } else {
@@ -242,7 +242,7 @@ pub fn FAINT() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn ACCENT_SOFT() -> Color32 {
+pub(super) fn ACCENT_SOFT() -> Color32 {
     if light() {
         Color32::from_rgb(255, 226, 196)
     } else {
@@ -252,7 +252,7 @@ pub fn ACCENT_SOFT() -> Color32 {
 
 /// Around the sheet in the 2D view.
 #[allow(non_snake_case)]
-pub fn WORKSPACE() -> Color32 {
+pub(super) fn WORKSPACE() -> Color32 {
     if light() {
         Color32::from_rgb(229, 222, 208)
     } else {
@@ -261,7 +261,7 @@ pub fn WORKSPACE() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn BACKDROP_TOP() -> Color32 {
+pub(super) fn BACKDROP_TOP() -> Color32 {
     if light() {
         Color32::from_rgb(240, 234, 223)
     } else {
@@ -270,7 +270,7 @@ pub fn BACKDROP_TOP() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn BACKDROP_BOTTOM() -> Color32 {
+pub(super) fn BACKDROP_BOTTOM() -> Color32 {
     if light() {
         Color32::from_rgb(210, 200, 183)
     } else {
@@ -279,7 +279,7 @@ pub fn BACKDROP_BOTTOM() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn GRID_FINE_DARK() -> Color32 {
+pub(super) fn GRID_FINE_DARK() -> Color32 {
     if light() {
         Color32::from_rgb(228, 220, 206)
     } else {
@@ -288,7 +288,7 @@ pub fn GRID_FINE_DARK() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn GRID_BOLD_DARK() -> Color32 {
+pub(super) fn GRID_BOLD_DARK() -> Color32 {
     if light() {
         Color32::from_rgb(208, 197, 179)
     } else {
@@ -300,7 +300,7 @@ pub fn GRID_BOLD_DARK() -> Color32 {
 /// the logo's orange, sketching and 3D the gold of its top face, moving and layers are blue, editing
 /// teal, repeating violet, machine files green. Burin's own.
 #[allow(non_snake_case)]
-pub fn HUE_ORANGE() -> Color32 {
+pub(super) fn HUE_ORANGE() -> Color32 {
     if light() {
         Color32::from_rgb(214, 88, 0)
     } else {
@@ -309,7 +309,7 @@ pub fn HUE_ORANGE() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn HUE_BLUE() -> Color32 {
+pub(super) fn HUE_BLUE() -> Color32 {
     if light() {
         Color32::from_rgb(46, 104, 196)
     } else {
@@ -318,7 +318,7 @@ pub fn HUE_BLUE() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn HUE_TEAL() -> Color32 {
+fn HUE_TEAL() -> Color32 {
     if light() {
         Color32::from_rgb(12, 140, 122)
     } else {
@@ -327,7 +327,7 @@ pub fn HUE_TEAL() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn HUE_VIOLET() -> Color32 {
+pub(super) fn HUE_VIOLET() -> Color32 {
     if light() {
         Color32::from_rgb(122, 82, 206)
     } else {
@@ -336,7 +336,7 @@ pub fn HUE_VIOLET() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn HUE_AMBER() -> Color32 {
+pub(super) fn HUE_AMBER() -> Color32 {
     if light() {
         Color32::from_rgb(168, 106, 0)
     } else {
@@ -345,7 +345,7 @@ pub fn HUE_AMBER() -> Color32 {
 }
 
 #[allow(non_snake_case)]
-pub fn HUE_GREEN() -> Color32 {
+pub(super) fn HUE_GREEN() -> Color32 {
     if light() {
         Color32::from_rgb(52, 140, 48)
     } else {
@@ -354,7 +354,7 @@ pub fn HUE_GREEN() -> Color32 {
 }
 
 /// The colour of a panel section, by its title in the language shown.
-pub fn section_hue(title: &str) -> Option<Color32> {
+pub(super) fn section_hue(title: &str) -> Option<Color32> {
     [
         (tr("Shapes"), HUE_ORANGE()),
         (tr("Move and Size"), HUE_BLUE()),
@@ -371,14 +371,14 @@ pub fn section_hue(title: &str) -> Option<Color32> {
 }
 
 /// A colour seen through the dark panels: for the soft ground under what's chosen.
-pub fn hue_soft(c: Color32) -> Color32 {
+pub(super) fn hue_soft(c: Color32) -> Color32 {
     let ground = PANEL();
     let share = if light() { 0.18 } else { 0.22 };
     let mix = |v: u8, g: u8| (v as f32 * share + g as f32 * (1.0 - share)) as u8;
     Color32::from_rgb(mix(c.r(), ground.r()), mix(c.g(), ground.g()), mix(c.b(), ground.b()))
 }
 
-pub fn setup_style(ctx: &egui::Context) {
+pub(super) fn setup_style(ctx: &egui::Context) {
     install_fonts(ctx);
     // A press counts as a click however long the button stays down, as long as it doesn't move.
     ctx.options_mut(|o| o.input_options.max_click_duration = 3600.0);

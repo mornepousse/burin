@@ -7,7 +7,7 @@ use crate::ui::dialog;
 
 impl App {
     /// The details, plain text. The start-up log says how the window was opened.
-    pub fn support_text(&self) -> String {
+    pub(super) fn support_text(&self) -> String {
         let moves: usize = self.doc.toolpaths.iter().map(|t| t.moves.len()).sum();
         let seconds = |s: Option<f32>| s.map_or("-".to_string(), |s| format!("{s:.1} s"));
         let log: Vec<String> =
@@ -38,7 +38,7 @@ impl App {
     }
 
     /// Notes about the job, kept in its file.
-    pub(crate) fn notes_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn notes_window(&mut self, ctx: &egui::Context) {
         if !self.notes_open {
             return;
         }
@@ -56,7 +56,7 @@ impl App {
 
     /// A project's file dropped on the window opens as if chosen from the menu. In the web version a
     /// dropped file has no place on disk: its bytes are kept, and any kind Burin reads is opened.
-    pub(crate) fn files_dropped(&mut self, ctx: &egui::Context) {
+    pub(super) fn files_dropped(&mut self, ctx: &egui::Context) {
         // Each opened on the frame after the note "Opening..." has been drawn, so the page shows
         // something while it works instead of freezing.
         self.web_opening.extend(crate::platform::picked());
@@ -98,7 +98,7 @@ impl App {
     }
 
     /// The web version's note while a chosen file waits to be opened.
-    pub(crate) fn opening_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn opening_window(&mut self, ctx: &egui::Context) {
         let Some(path) = self.web_opening.first() else { return };
         let name = path.file_name().map_or(String::new(), |n| n.to_string_lossy().to_string());
         egui::Modal::new(egui::Id::NULL.with("web-opening")).show(ctx, |ui| {
@@ -117,7 +117,7 @@ impl App {
         ctx.request_repaint();
     }
 
-    pub(crate) fn support_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn support_window(&mut self, ctx: &egui::Context) {
         if !self.support_open {
             return;
         }

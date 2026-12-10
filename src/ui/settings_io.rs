@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 /// How many recently opened files are kept.
-pub(crate) const RECENT_FILES: usize = 4;
+pub(super) const RECENT_FILES: usize = 4;
 
 /// This computer's tool list: the tools and their groups, kept each time the tool list is accepted
 /// and given to every new job.
@@ -17,20 +17,20 @@ struct KeptTools {
     groups: Vec<String>,
 }
 
-pub(crate) fn load_clip_folders() -> Vec<PathBuf> {
+pub(super) fn load_clip_folders() -> Vec<PathBuf> {
     crate::ui::settings::read("clipart-folders.txt")
         .map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect())
         .unwrap_or_default()
 }
 
-pub fn save_clip_folders(folders: &[PathBuf]) {
+pub(super) fn save_clip_folders(folders: &[PathBuf]) {
     let lines: Vec<String> = folders.iter().map(|p| p.display().to_string()).collect();
     crate::ui::settings::write("clipart-folders.txt", lines.join("\n"));
 }
 
 impl App {
     /// The name of an entry in the machine file list.
-    pub fn post_name(&self, i: usize) -> String {
+    pub(super) fn post_name(&self, i: usize) -> String {
         match (toolpath::POSTS.get(i), self.post_def(i)) {
             (Some(p), _) => p.0.to_string(),
             (None, Some(def)) => def.name.clone(),
@@ -38,7 +38,7 @@ impl App {
         }
     }
 
-    pub fn post_extension(&self, i: usize) -> String {
+    pub(super) fn post_extension(&self, i: usize) -> String {
         match (toolpath::POSTS.get(i), self.post_def(i)) {
             (Some(p), _) => p.1.to_string(),
             (None, Some(def)) => def.extension.clone(),
@@ -48,39 +48,39 @@ impl App {
 
     /// How many entries the machine file list has: the formats written by Burin's own code, the
     /// files the person loaded, then the post processor files that come with Burin.
-    pub fn post_count(&self) -> usize {
+    pub(super) fn post_count(&self) -> usize {
         toolpath::POSTS.len() + self.posts.loaded.len() + crate::cam::postlib::library().len()
     }
 
     /// The post processor file behind entry `i`: one the person loaded or one that comes with
     /// Burin. None for the formats written by Burin's own code.
-    pub fn post_def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
+    pub(super) fn post_def(&self, i: usize) -> Option<&crate::cam::postp::PostDef> {
         let k = i.checked_sub(toolpath::POSTS.len())?;
         self.posts.loaded.get(k).or_else(|| crate::cam::postlib::library().get(k - self.posts.loaded.len()))
     }
 
     /// Whether the chosen entry writes LinuxCNC's corner tolerance (`G64 P`): the plain G-code
     /// Burin writes itself, or a post processor file with the `[G64]` field.
-    pub fn post_takes_blend(&self) -> bool {
+    pub(super) fn post_takes_blend(&self) -> bool {
         toolpath::post_takes_blend(self.posts.index)
             || self.post_def(self.posts.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
     /// Whether entry `i` is a file the person loaded (and so can take out of the list).
-    pub fn is_loaded_post(&self, i: usize) -> bool {
+    pub(super) fn is_loaded_post(&self, i: usize) -> bool {
         i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.posts.loaded.len())
     }
 
     /// The entries in the order the list shows them: Burin's own formats, those that come with it
     /// as files, then the person's.
-    pub fn post_order(&self) -> Vec<usize> {
+    pub(super) fn post_order(&self) -> Vec<usize> {
         let own = toolpath::POSTS.len();
         let loaded = own..own + self.posts.loaded.len();
         (0..own).chain(loaded.end..self.post_count()).chain(loaded).collect()
     }
 
     /// Adds post processor files. Returns how many loaded, and why the others didn't.
-    pub fn load_posts(&mut self, files: Vec<PathBuf>) -> (usize, Vec<String>) {
+    pub(super) fn load_posts(&mut self, files: Vec<PathBuf>) -> (usize, Vec<String>) {
         let mut added = 0;
         let mut failed = Vec::new();
         for file in files {
@@ -104,7 +104,7 @@ impl App {
 
     /// Every .pp file in a folder.
     /// The post processors in a folder and the folders inside it.
-    pub fn post_files_in(dir: &std::path::Path) -> Vec<PathBuf> {
+    pub(super) fn post_files_in(dir: &std::path::Path) -> Vec<PathBuf> {
         let mut inner: Vec<PathBuf> =
             std::fs::read_dir(dir).map(|entries| entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default();
         inner.sort();
@@ -119,7 +119,7 @@ impl App {
         files
     }
 
-    pub fn remove_selected_post(&mut self) {
+    pub(super) fn remove_selected_post(&mut self) {
         if let Some(k) = self.posts.index.checked_sub(toolpath::POSTS.len()) {
             if k < self.posts.loaded.len() {
                 self.posts.loaded.remove(k);
@@ -130,7 +130,7 @@ impl App {
     }
 
     /// Puts the chosen post processor first among the recent ones.
-    pub fn note_recent_post(&mut self) {
+    pub(super) fn note_recent_post(&mut self) {
         let name = self.post_name(self.posts.index);
         self.posts.recent.retain(|n| *n != name);
         self.posts.recent.insert(0, name);
@@ -139,19 +139,19 @@ impl App {
     }
 
     /// The recent post processors still in the list: their places in it.
-    pub fn recent_post_places(&self) -> Vec<usize> {
+    pub(super) fn recent_post_places(&self) -> Vec<usize> {
         self.posts.recent.iter().filter_map(|n| (0..self.post_count()).find(|i| self.post_name(*i) == *n)).collect()
     }
 
     /// Keeps the list for next time: the chosen name first, then the files.
-    pub fn remember_posts(&self) {
+    pub(super) fn remember_posts(&self) {
         let mut lines = vec![self.post_name(self.posts.index)];
         lines.extend(self.posts.loaded.iter().filter_map(|p| p.source.as_ref()).map(|p| p.display().to_string()));
         crate::ui::settings::write("post-processors.txt", lines.join("\n"));
     }
 
     /// Brings back the files loaded last time. Ones that have gone are skipped quietly.
-    pub fn restore_posts(&mut self) {
+    pub(super) fn restore_posts(&mut self) {
         if let Some(recent) = crate::ui::settings::read("recent-posts.txt") {
             self.posts.recent = recent.lines().filter(|l| !l.is_empty()).take(5).map(str::to_string).collect();
             self.posts.never_chosen &= self.posts.recent.is_empty();
@@ -172,37 +172,37 @@ impl App {
     }
 }
 
-pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
+pub(super) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
     let kept: KeptTools = crate::ui::settings::read_json("tools.json")?;
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
 }
 
 impl App {
     /// Keeps the tool list for this computer: new jobs start with it.
-    pub(crate) fn remember_tools(&self) {
+    pub(super) fn remember_tools(&self) {
         let kept = KeptTools { tools: self.doc.tools.clone(), groups: self.doc.tool_groups.clone() };
         crate::ui::settings::write_json("tools.json", &kept);
     }
 
     /// At start, before any job: the tool list kept on this computer.
-    pub fn restore_tools(&mut self) {
+    pub(super) fn restore_tools(&mut self) {
         if let Some((tools, groups)) = saved_tools() {
             (self.doc.tools, self.doc.tool_groups) = (tools, groups);
         }
     }
 }
 
-pub(crate) fn load_folded() -> Vec<String> {
+pub(super) fn load_folded() -> Vec<String> {
     let text = crate::ui::settings::read("folded-sections.txt").unwrap_or_default();
     text.lines().filter(|l| !l.is_empty()).map(str::to_string).collect()
 }
 
 /// Remembers which sections are folded away for next time.
-pub fn save_folded(folded: &[String]) {
+pub(super) fn save_folded(folded: &[String]) {
     crate::ui::settings::write("folded-sections.txt", folded.join("\n"));
 }
 
-pub(crate) fn load_recent() -> Vec<PathBuf> {
+pub(super) fn load_recent() -> Vec<PathBuf> {
     crate::ui::settings::read("recent.txt")
         .map(|s| s.lines().map(PathBuf::from).filter(|p| p.exists()).take(RECENT_FILES).collect())
         .unwrap_or_default()

@@ -6,16 +6,16 @@ use crate::geom::{self, Path};
 use crate::ui::app::*;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Starter {
+pub(super) enum Starter {
     Plaque,
     Coaster,
     BoxPanels,
 }
 
 impl Starter {
-    pub const ALL: [Starter; 3] = [Starter::Plaque, Starter::Coaster, Starter::BoxPanels];
+    pub(super) const ALL: [Starter; 3] = [Starter::Plaque, Starter::Coaster, Starter::BoxPanels];
 
-    pub fn name(self) -> &'static str {
+    pub(super) fn name(self) -> &'static str {
         match self {
             Starter::Plaque => crate::i18n::tr("Name plaque"),
             Starter::Coaster => crate::i18n::tr("Coaster"),
@@ -49,7 +49,7 @@ impl App {
         self.calculate_op();
     }
 
-    pub fn load_starter(&mut self, which: Starter) {
+    pub(super) fn load_starter(&mut self, which: Starter) {
         match which {
             Starter::Plaque => {
                 self.starter_job(200.0, 80.0, 12.0);

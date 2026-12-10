@@ -6,9 +6,9 @@ use crate::ui::app::App;
 use crate::ui::dialog;
 
 /// The Help Contents command.
-pub const HELP_CONTENTS_COMMAND: u32 = 57670;
+pub(super) const HELP_CONTENTS_COMMAND: u32 = 57670;
 
-pub const PAGES: [Page; 9] = [
+const PAGES: [Page; 9] = [
     Page {
         title: "Getting Started",
         text: "Start with File > New, or Start a new project on the start screen. Give the size and thickness of the material, \
@@ -113,11 +113,11 @@ pub const PAGES: [Page; 9] = [
 ];
 
 /// One page of help, in English and in French.
-pub struct Page {
-    pub title: &'static str,
-    pub text: &'static str,
-    pub titre: &'static str,
-    pub texte: &'static str,
+struct Page {
+    title: &'static str,
+    text: &'static str,
+    titre: &'static str,
+    texte: &'static str,
 }
 
 impl Page {
@@ -130,7 +130,7 @@ impl Page {
 }
 
 impl App {
-    pub(crate) fn help_window(&mut self, ctx: &egui::Context) {
+    pub(super) fn help_window(&mut self, ctx: &egui::Context) {
         if !self.help_open {
             return;
         }
