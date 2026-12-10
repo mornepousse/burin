@@ -1,25 +1,114 @@
-//! A PDF stream's bytes, its filters undone: Flate, hexadecimal and ASCII85.
+//! A PDF stream's bytes, its filters undone: Flate, LZW, run lengths, hexadecimal and ASCII85.
 
 use super::objects::{after_key, Object};
 
-/// A stream's bytes, its filters undone in order (a single name or an array): Flate, hexadecimal
-/// and ASCII85, as drawing exports write them. A stream with any other filter isn't read.
+/// The most an unpacked stream may take, in bytes: past it the file is damaged or made to fill the memory.
+const MOST_UNPACKED: usize = 300_000_000;
+/// LZW's codes past the 256 plain bytes: one empties its table, one ends the stream.
+const LZW_CLEAR: usize = 256;
+const LZW_END: usize = 257;
+/// The most entries of LZW's table.
+const LZW_MOST: usize = 4096;
+
+/// A stream's bytes, its filters undone in order (a single name or an array). What can be read of
+/// a damaged one; nothing of one with a filter that isn't known, as pictures have.
 pub(super) fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
     let (from, to) = o.stream?;
-    let raw = bytes.get(from..to)?;
-    let raw = raw.strip_suffix(b"\r\n").or_else(|| raw.strip_suffix(b"\n")).unwrap_or(raw);
-    let mut data = raw.to_vec();
+    let mut data = bytes.get(from..to)?.to_vec();
     for filter in filters(&o.text) {
         data = match filter.as_str() {
-            "FlateDecode" | "Fl" => {
-                miniz_oxide::inflate::decompress_to_vec_zlib(&data).ok().or_else(|| miniz_oxide::inflate::decompress_to_vec(&data).ok())?
-            }
+            "FlateDecode" | "Fl" => inflated(&data)?,
+            "LZWDecode" | "LZW" => lzw_decoded(&data),
+            "RunLengthDecode" | "RL" => runs_decoded(&data),
             "ASCIIHexDecode" | "AHx" => hex_decoded(&data),
             "ASCII85Decode" | "A85" => a85_decoded(&data)?,
             _ => return None,
         };
     }
     Some(data)
+}
+
+/// Flate undone: all of it, or what comes before the damage.
+fn inflated(data: &[u8]) -> Option<Vec<u8>> {
+    let kept = |r: Result<Vec<u8>, miniz_oxide::inflate::DecompressError>| r.unwrap_or_else(|e| e.output);
+    let first = kept(miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(data, MOST_UNPACKED));
+    if !first.is_empty() {
+        return Some(first);
+    }
+    let bare = kept(miniz_oxide::inflate::decompress_to_vec_with_limit(data, MOST_UNPACKED));
+    (!bare.is_empty()).then_some(bare)
+}
+
+/// LZW undone, as the files of the 1990s are packed.
+fn lzw_decoded(data: &[u8]) -> Vec<u8> {
+    let mut out: Vec<u8> = Vec::new();
+    // Each entry is a stretch of what is already out: from where, how long.
+    let mut table: Vec<(usize, usize)> = Vec::new();
+    let mut before: Option<(usize, usize)> = None;
+    let (mut held, mut bits) = (0u32, 0u32);
+    let mut bytes = data.iter();
+    loop {
+        // The width grows one code early.
+        let width = match table.len() + 258 {
+            n if n < 511 => 9,
+            n if n < 1023 => 10,
+            n if n < 2047 => 11,
+            _ => 12,
+        };
+        while bits < width {
+            let Some(b) = bytes.next() else { return out };
+            held = held << 8 | *b as u32;
+            bits += 8;
+        }
+        bits -= width;
+        let code = (held >> bits) as usize & ((1 << width) - 1);
+        held &= (1 << bits) - 1;
+        if code == LZW_END || out.len() > MOST_UNPACKED {
+            return out;
+        }
+        if code == LZW_CLEAR {
+            table.clear();
+            before = None;
+            continue;
+        }
+        let start = out.len();
+        if code < 256 {
+            out.push(code as u8);
+        } else {
+            let (from, len) = match (table.get(code - 258), before) {
+                (Some(e), _) => *e,
+                // The entry about to be made: what came before, and its first byte again.
+                (None, Some((from, len))) if code - 258 == table.len() => (from, len + 1),
+                _ => return out,
+            };
+            for k in from..from + len {
+                out.push(out[k]);
+            }
+        }
+        if let Some((from, len)) = before {
+            if table.len() + 258 < LZW_MOST {
+                table.push((from, len + 1));
+            }
+        }
+        before = Some((start, out.len() - start));
+    }
+}
+
+/// Run lengths undone: a count under 128 copies that many bytes and one, one over repeats the next.
+fn runs_decoded(data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while let Some(&n) = data.get(i).filter(|n| **n != 128) {
+        let n = n as usize;
+        if n < 128 {
+            out.extend_from_slice(data.get(i + 1..i + 2 + n).unwrap_or(&[]));
+            i += n + 2;
+        } else {
+            out.extend(std::iter::repeat_n(data.get(i + 1).copied().unwrap_or(0), 257 - n));
+            i += 2;
+        }
+    }
+    out
 }
 
 /// The names given as a stream's /Filter, in order.

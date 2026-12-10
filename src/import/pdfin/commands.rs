@@ -7,10 +7,36 @@ pub(super) struct Commands<'a> {
     pub(super) i: usize,
     pub(super) stack: Vec<f64>,
     pub(super) last_name: Vec<u8>,
+    /// The name before that one.
+    pub(super) name_before: Vec<u8>,
     pub(super) braces: usize,
+    /// Where the outermost brace opened.
+    body_start: usize,
+    /// A procedure just closed: the name written before it, and its text.
+    pub(super) procedure: Option<(Vec<u8>, &'a [u8])>,
 }
 
 impl<'a> Commands<'a> {
+    pub(super) fn new(data: &'a [u8]) -> Commands<'a> {
+        Commands {
+            data,
+            i: 0,
+            stack: Vec::new(),
+            last_name: Vec::new(),
+            name_before: Vec::new(),
+            braces: 0,
+            body_start: 0,
+            procedure: None,
+        }
+    }
+
+    /// A command is done: the numbers and names before it are no longer waiting.
+    pub(super) fn done(&mut self) {
+        self.stack.clear();
+        self.last_name.clear();
+        self.name_before.clear();
+    }
+
     /// Passes what stands at the reading place when it is neither a number nor a command: a
     /// comment, a string, brackets, a name, a blank. False when it is none of these.
     pub(super) fn skip(&mut self) -> bool {
@@ -32,10 +58,16 @@ impl<'a> Commands<'a> {
                 self.i += 1;
             }
             b'{' => {
+                if self.braces == 0 {
+                    self.body_start = self.i + 1;
+                }
                 self.braces += 1;
                 self.i += 1;
             }
             b'}' => {
+                if self.braces == 1 {
+                    self.procedure = Some((std::mem::take(&mut self.last_name), &data[self.body_start..self.i]));
+                }
                 self.braces = self.braces.saturating_sub(1);
                 self.i += 1;
                 self.stack.clear();
@@ -47,7 +79,10 @@ impl<'a> Commands<'a> {
                 while self.i < n && !is_delimiter(data[self.i]) {
                     self.i += 1;
                 }
-                self.last_name = data[from..self.i].to_vec();
+                // Names inside a procedure are its own.
+                if self.braces == 0 {
+                    self.name_before = std::mem::replace(&mut self.last_name, data[from..self.i].to_vec());
+                }
             }
             _ if c.is_ascii_whitespace() => self.i += 1,
             _ => return false,

@@ -1,8 +1,7 @@
-//! A PDF's objects: found in the file, unpacked, and searched for the first page and what it draws.
+//! A PDF's objects: found in the file, unpacked, and what their dictionaries say.
 
-use super::painter::Painter;
+use super::find;
 use super::streams::stream_data;
-use super::{dedupe, find, Drawing};
 use std::collections::HashMap;
 
 /// Objects read in at most.
@@ -15,32 +14,8 @@ pub(super) struct Object {
     pub(super) stream: Option<(usize, usize)>,
 }
 
-pub(super) fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
-    let mut objects = objects_of(bytes);
-    unpack_object_streams(bytes, &mut objects);
-    let pages = pages_of(&objects);
-    let Some(&page) = pages.first() else {
-        return Err(crate::i18n::tr("No page was found in this PDF file.").into());
-    };
-    let mut d = Drawing::default();
-    if pages.len() > 1 {
-        d.left_out.push(crate::i18n::tr("Only the first page was read.").into());
-    }
-    let media = media_box(&objects, page);
-    let page_obj = objects[&page].clone();
-    let content = page_content(bytes, &objects, &page_obj);
-    let resources = resolve_dict(&objects, &page_obj.text, b"/Resources");
-    let start = [scale, 0.0, 0.0, scale, -media[0] * scale, -media[1] * scale];
-    let mut painter = Painter::new(start, sag);
-    let mut forms = |name: &[u8], res: &[u8]| form_named(bytes, &objects, name, res);
-    painter.resources = resources.unwrap_or_default();
-    painter.run(&content, false, &mut forms);
-    d.objects = dedupe(painter.objects);
-    Ok(d)
-}
-
 /// Every "n g obj ... endobj" in the file; later copies (updates) replace earlier ones.
-fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
+pub(super) fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
     let mut objects: HashMap<u32, Object> = HashMap::new();
     let mut i = 0;
     while let Some(at) = find(bytes, b" obj", i) {
@@ -70,10 +45,11 @@ fn objects_of(bytes: &[u8]) -> HashMap<u32, Object> {
 }
 
 /// Adds the objects packed in object streams.
-fn unpack_object_streams(bytes: &[u8], objects: &mut HashMap<u32, Object>) {
-    let packs: Vec<(u32, Object)> =
-        objects.iter().filter(|(_, o)| has_name(&o.text, b"/Type", b"/ObjStm")).map(|(k, o)| (*k, o.clone())).collect();
-    for (_, o) in packs {
+pub(super) fn unpack_object_streams(bytes: &[u8], objects: &mut HashMap<u32, Object>) {
+    let mut packs: Vec<Object> = objects.values().filter(|o| has_name(&o.text, b"/Type", b"/ObjStm")).cloned().collect();
+    // The last written first: an object changed since is in a later one.
+    packs.sort_by_key(|o| std::cmp::Reverse(o.stream));
+    for o in packs {
         let Some(data) = stream_data(bytes, &o) else { continue };
         let count = dict_number(&o.text, b"/N").unwrap_or(0.0) as usize;
         let first = dict_number(&o.text, b"/First").unwrap_or(0.0) as usize;
@@ -89,71 +65,6 @@ fn unpack_object_streams(bytes: &[u8], objects: &mut HashMap<u32, Object>) {
     }
 }
 
-/// The numbers of the objects that are pages, lowest first.
-fn pages_of(objects: &HashMap<u32, Object>) -> Vec<u32> {
-    let mut p: Vec<u32> = objects
-        .iter()
-        .filter(|(_, o)| has_name(&o.text, b"/Type", b"/Page") && !has_name(&o.text, b"/Type", b"/Pages"))
-        .map(|(k, _)| *k)
-        .collect();
-    p.sort_unstable();
-    p
-}
-
-/// The page's box: its own, or its parents'.
-fn media_box(objects: &HashMap<u32, Object>, page: u32) -> [f64; 4] {
-    let mut media = [0.0, 0.0, 612.0, 792.0];
-    let mut at = Some(page);
-    for _ in 0..16 {
-        let Some(o) = at.and_then(|k| objects.get(&k)) else { break };
-        if let Some(b) = dict_array(&o.text, b"/MediaBox") {
-            if b.len() == 4 {
-                media = [b[0], b[1], b[2], b[3]];
-                break;
-            }
-        }
-        at = dict_ref(&o.text, b"/Parent");
-    }
-    media
-}
-
-/// The page's contents: one stream or several, in order.
-fn page_content(bytes: &[u8], objects: &HashMap<u32, Object>, page_obj: &Object) -> Vec<u8> {
-    let mut content = Vec::new();
-    for r in dict_refs(&page_obj.text, b"/Contents") {
-        if let Some(o) = objects.get(&r) {
-            // An array of streams held by reference.
-            if o.stream.is_none() {
-                for inner in refs_in(&o.text) {
-                    if let Some(data) = objects.get(&inner).and_then(|o| stream_data(bytes, o)) {
-                        content.extend_from_slice(&data);
-                        content.push(b'\n');
-                    }
-                }
-            } else if let Some(data) = stream_data(bytes, o) {
-                content.extend_from_slice(&data);
-                content.push(b'\n');
-            }
-        }
-    }
-    content
-}
-
-/// The form called `name` among the resources `res`: its content, its matrix and its own resources.
-fn form_named(bytes: &[u8], objects: &HashMap<u32, Object>, name: &[u8], res: &[u8]) -> Option<(Vec<u8>, [f64; 6], Vec<u8>)> {
-    let xobjects = resolve_dict(objects, res, b"/XObject")?;
-    let r = dict_ref(&xobjects, name)?;
-    let o = objects.get(&r)?;
-    if !has_name(&o.text, b"/Subtype", b"/Form") {
-        return None;
-    }
-    let m = dict_array(&o.text, b"/Matrix")
-        .filter(|m| m.len() == 6)
-        .map_or([1.0, 0.0, 0.0, 1.0, 0.0, 0.0], |m| [m[0], m[1], m[2], m[3], m[4], m[5]]);
-    let res = resolve_dict(objects, &o.text, b"/Resources").unwrap_or_default();
-    Some((stream_data(bytes, o)?, m, res))
-}
-
 /// The object number and generation written just before `at` (" obj").
 fn number_pair_before(bytes: &[u8], at: usize) -> Option<(u32, u32)> {
     let from = at.saturating_sub(24);
@@ -165,7 +76,7 @@ fn number_pair_before(bytes: &[u8], at: usize) -> Option<(u32, u32)> {
     Some((num, generation))
 }
 
-fn has_name(text: &[u8], key: &[u8], value: &[u8]) -> bool {
+pub(super) fn has_name(text: &[u8], key: &[u8], value: &[u8]) -> bool {
     let mut i = 0;
     while let Some(at) = find(text, key, i) {
         i = at + key.len();
@@ -178,13 +89,15 @@ fn has_name(text: &[u8], key: &[u8], value: &[u8]) -> bool {
     false
 }
 
-fn dict_number(text: &[u8], key: &[u8]) -> Option<f64> {
+pub(super) fn dict_number(text: &[u8], key: &[u8]) -> Option<f64> {
     let rest = String::from_utf8_lossy(after_key(text, key)?).to_string();
     rest.split(|c: char| c.is_whitespace() || c == '/' || c == '>').find(|t| !t.is_empty())?.parse().ok()
 }
 
-fn dict_array(text: &[u8], key: &[u8]) -> Option<Vec<f64>> {
+pub(super) fn dict_array(objects: &HashMap<u32, Object>, text: &[u8], key: &[u8]) -> Option<Vec<f64>> {
     let rest = after_key(text, key)?;
+    // Written in place, or an object of its own.
+    let rest = dict_ref(text, key).and_then(|r| objects.get(&r)).map_or(rest, |o| &o.text[..]);
     let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
     if !rest.starts_with(b"[") {
         return None;
@@ -195,7 +108,7 @@ fn dict_array(text: &[u8], key: &[u8]) -> Option<Vec<f64>> {
 }
 
 /// One reference after a key, or every reference in the array after it.
-fn dict_refs(text: &[u8], key: &[u8]) -> Vec<u32> {
+pub(super) fn dict_refs(text: &[u8], key: &[u8]) -> Vec<u32> {
     let Some(rest) = after_key(text, key) else { return Vec::new() };
     let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
     if rest.starts_with(b"[") {
@@ -207,7 +120,7 @@ fn dict_refs(text: &[u8], key: &[u8]) -> Vec<u32> {
 }
 
 /// A dictionary given after `key`, written in place (<< >>) or held by reference.
-fn resolve_dict(objects: &HashMap<u32, Object>, text: &[u8], key: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn resolve_dict(objects: &HashMap<u32, Object>, text: &[u8], key: &[u8]) -> Option<Vec<u8>> {
     let rest = after_key(text, key)?;
     let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
     if rest.starts_with(b"<<") {
@@ -253,7 +166,7 @@ pub(super) fn after_key<'a>(text: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
 }
 
 /// The object a key refers to ("n 0 R").
-fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
+pub(super) fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
     let rest = after_key(text, key)?;
     let s = String::from_utf8_lossy(&rest[..rest.len().min(40)]).to_string();
     let mut it = s.split_whitespace();
@@ -263,7 +176,7 @@ fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
 }
 
 /// Every "n g R" in some text.
-fn refs_in(text: &[u8]) -> Vec<u32> {
+pub(super) fn refs_in(text: &[u8]) -> Vec<u32> {
     let s = String::from_utf8_lossy(text).replace(['[', ']'], " ");
     let t: Vec<&str> = s.split_whitespace().collect();
     (0..t.len().saturating_sub(2)).filter(|&k| t[k + 2] == "R").filter_map(|k| t[k].parse().ok()).collect()

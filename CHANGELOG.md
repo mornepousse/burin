@@ -14,6 +14,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   copies, frames within the drawing, style sheets, sizes in mm or %, and packed files (.svgz) are read.
 - DXF: binary files, the old polylines of every program, mirrored blocks and ellipses come in
   right, wide circles stay round, and hidden layers and the printed page's frame stay out.
+- PDF, AI and EPS: the page comes in turned and sized as it is shown, hidden layers stay out, older
+  packed files are read, and a locked file or one saved without its PDF part says so.
 - What is left out of a file (texts, hatchings, dimensions, hidden shapes...) is said, with how many.
 
 **Safer machine files.** Check again the files made by an earlier version if they use any of these.

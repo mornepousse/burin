@@ -3,6 +3,7 @@
 use super::objects::Object;
 use super::streams::{a85_decoded, hex_decoded, stream_data};
 use super::*;
+use crate::import::LeftOut;
 
 /// A PDF as a drawing program writes one, its page content compressed: a rectangle stroked and
 /// a circle-ish curve filled, under a transform that turns points into a page of 72 per inch.
@@ -76,4 +77,119 @@ fn an_eps_file_is_read_from_its_commands() {
     let d = read(ai, 1.0).unwrap();
     assert_eq!(d.objects.len(), 1);
     assert!(d.objects[0][0].closed && d.objects[0][0].pts.len() == 4);
+}
+
+/// A PDF of the objects given, each with its number.
+fn pdf_of(objects: &[(u32, String)]) -> Vec<u8> {
+    let body: String = objects.iter().map(|(n, o)| format!("{n} 0 obj\n{o}\nendobj\n")).collect();
+    format!("%PDF-1.4\n{body}trailer << /Root 1 0 R >>\n%%EOF\n").into_bytes()
+}
+
+fn stream(dict: &str, content: &str) -> String {
+    format!("<< {dict} /Length {} >>\nstream\n{content}\nendstream", content.len())
+}
+
+/// A document of one page: what the tree of pages says, what the page says, what it draws, and other objects.
+fn page(tree: &str, own: &str, content: &str, others: &[(u32, String)]) -> Vec<u8> {
+    let mut objects = vec![
+        (1, "<< /Type /Catalog /Pages 2 0 R >>".to_string()),
+        (2, format!("<< /Type /Pages /Kids [3 0 R] /Count 1 {tree} >>")),
+        (3, format!("<< /Type /Page /Parent 2 0 R /Contents 4 0 R {own} >>")),
+        (4, stream("", content)),
+    ];
+    objects.extend_from_slice(others);
+    pdf_of(&objects)
+}
+
+/// The box of everything a file draws, in inches.
+fn box_of(file: &[u8]) -> (crate::geom::P, crate::geom::P) {
+    crate::geom::bbox(read(file, 1.0).unwrap().objects.iter().flatten()).unwrap()
+}
+
+#[test]
+fn a_page_comes_in_the_way_it_is_shown() {
+    // From 1, 0.5 inch: 2 wide, 1 high; on a page of 10 × 5.
+    let draw = "72 36 144 72 re S";
+    let near = |got: (crate::geom::P, crate::geom::P), lo: [f64; 2], hi: [f64; 2]| {
+        let off = (0..2).map(|k| (got.0[k] - lo[k]).abs().max((got.1[k] - hi[k]).abs())).fold(0.0, f64::max);
+        assert!(off < 1e-9, "{got:?} is not {lo:?} {hi:?}");
+    };
+    near(box_of(&page("/MediaBox [0 0 720 360]", "", draw, &[])), [1.0, 0.5], [3.0, 1.5]);
+    near(box_of(&page("/MediaBox 9 0 R", "", draw, &[(9, "[72 0 792 360]".into())])), [0.0, 0.5], [2.0, 1.5]);
+    // A large sheet counts in a unit of its own.
+    near(box_of(&page("/MediaBox [0 0 720 360]", "/UserUnit 2", draw, &[])), [2.0, 1.0], [6.0, 3.0]);
+    near(box_of(&page("/MediaBox [0 0 720 360] /Rotate 90", "", draw, &[])), [0.5, 7.0], [1.5, 9.0]);
+    near(box_of(&page("/MediaBox [0 0 720 360]", "/Rotate 180", draw, &[])), [7.0, 3.5], [9.0, 4.5]);
+    near(box_of(&page("/MediaBox [0 0 720 360]", "/Rotate 270", draw, &[])), [3.5, 1.0], [4.5, 3.0]);
+}
+
+#[test]
+fn the_first_page_is_the_documents_first() {
+    let file = pdf_of(&[
+        (1, "<< /Type /Catalog /Pages 2 0 R >>".into()),
+        (2, "<< /Type /Pages /Kids [6 0 R 3 0 R] /MediaBox [0 0 720 360] >>".into()),
+        (3, "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>".into()),
+        (4, stream("", "0 0 72 72 re S")),
+        (6, "<< /Type /Page /Parent 2 0 R /Contents 7 0 R >>".into()),
+        (7, stream("", "0 0 360 72 re S")),
+    ]);
+    assert!((box_of(&file).1[0] - 5.0).abs() < 1e-9);
+    assert!(!read(&file, 1.0).unwrap().said.is_empty());
+}
+
+#[test]
+fn the_pages_above_give_their_forms_and_hidden_layers_stay_out() {
+    let content = "/F Do /OC /L1 BDC 0 0 9 9 re S EMC /OC /L2 BDC 0 0 8 8 re f EMC /P Do BT (a) Tj (b) Tj ET BT 3 Tr (seen by nobody) Tj ET 1 1 5 5 re W f";
+    let mut file = page(
+        "/MediaBox [0 0 720 360] /Resources << /XObject << /F 5 0 R /P 6 0 R >> /Properties << /L1 7 0 R /L2 8 0 R >> >>",
+        "",
+        content,
+        &[
+            (5, stream("/Subtype /Form", "0 0 72 72 re S")),
+            (6, "<< /Subtype /Image >>".into()),
+            (7, "<< /Type /OCG /Name (a) >>".into()),
+            (8, "<< /Type /OCG /Name (b) >>".into()),
+        ],
+    );
+    let catalog = b"/Type /Catalog";
+    let at = find(&file, catalog, 0).unwrap() + catalog.len();
+    file.splice(at..at, b" /OCProperties << /OCGs [7 0 R 8 0 R] /D << /OFF [7 0 R] >> >>".iter().copied());
+    let d = read(&file, 1.0).unwrap();
+    assert_eq!(d.objects.len(), 3, "the form, what is on the layer shown, what is painted through a clip");
+    let of = |k| d.left_out.of(k);
+    assert_eq!([of(LeftOut::Hidden), of(LeftOut::Picture), of(LeftOut::Text)], [1, 1, 1]);
+}
+
+#[test]
+fn locked_and_empty_files_are_explained() {
+    let mut locked = page("/MediaBox [0 0 9 9]", "", "xx", &[]);
+    let at = find(&locked, b"/Root", 0).unwrap();
+    locked.splice(at..at, b"/Encrypt 9 0 R ".iter().copied());
+    assert!(read(&locked, 1.0).unwrap_err().contains("protected"));
+    let notice = "BT (This file was saved without PDF Content.) Tj ET";
+    assert!(read(&page("/MediaBox [0 0 9 9]", "", notice, &[]), 1.0).unwrap_err().contains("compatibility"));
+}
+
+#[test]
+fn streams_packed_in_older_ways_are_read() {
+    // LZW, as its makers show it: 80 0B 60 50 22 0C 0C 85 01.
+    let lzw = [0x80, 0x0B, 0x60, 0x50, 0x22, 0x0C, 0x0C, 0x85, 0x01];
+    let of = |filter: &str, len: usize| Object { text: format!("<< /Filter /{filter} >>").into_bytes(), stream: Some((0, len)) };
+    assert_eq!(stream_data(&lzw, &of("LZWDecode", 9)).unwrap(), b"-----A---B");
+    assert_eq!(stream_data(b"\x02abc\xFEx\x80", &of("RunLengthDecode", 7)).unwrap(), b"abcxxx");
+    // Cut short, what came before is kept; and a checksum ending in a line end spoils nothing.
+    let packed = miniz_oxide::deflate::compress_to_vec_zlib(&b"0 0 m 5 5 l S\n".repeat(400), 6);
+    assert!(!stream_data(&packed, &of("FlateDecode", packed.len() - 8)).unwrap().is_empty());
+}
+
+#[test]
+fn an_eps_files_own_names_moves_and_arcs_are_followed() {
+    let eps = |body: &str| format!("\u{4}%!PS-Adobe-3.0 EPSF-3.0\n{body}\nshowpage\n").into_bytes();
+    let d = box_of(&eps("/M {moveto} bind def /R {rlineto} def /C {closepath stroke} bind def /C2 { C } def\n0 0 M 72 0 R 0 72 R C2"));
+    assert!((d.1[0] - 1.0).abs() < 1e-9 && (d.1[1] - 1.0).abs() < 1e-9, "{d:?}");
+    let d = box_of(&eps("gsave 72 72 translate 2 2 scale newpath 0 0 36 0 360 arc stroke grestore"));
+    assert!(d.0[0].abs() < 1e-3 && (d.1[0] - 2.0).abs() < 1e-3, "{d:?}");
+    // The path filled inside gsave is still there to be stroked: one shape.
+    let d = read(&eps("0 0 moveto 9 0 rlineto 0 9 rlineto closepath gsave fill grestore stroke (words) show"), 1.0).unwrap();
+    assert_eq!((d.objects.len(), d.left_out.of(LeftOut::Text)), (1, 1));
 }

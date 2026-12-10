@@ -102,7 +102,7 @@ fn read_drawing(path: &std::path::Path, bytes: &[u8], units: Units) -> Result<Dr
     match ending(path).as_str() {
         "pdf" | "ai" | "eps" => {
             let d = pdfin::read(bytes, per_inch)?;
-            Ok(DrawingRead { objects: d.objects, said: d.left_out, ..Default::default() })
+            Ok(DrawingRead { objects: d.objects, left_out: d.left_out, said: d.said, ..Default::default() })
         }
         "svg" | "svgz" => {
             let d = svg::read_file(bytes, per_inch)?;
