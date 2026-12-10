@@ -105,8 +105,7 @@ impl App {
             shortest: c.shortest,
         };
         let lists: Vec<&[toolpath::Move]> = chosen.iter().map(|i| self.doc.toolpaths[*i].moves.as_slice()).collect();
-        let moves = Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), metric));
-        moves
+        Arc::new(toolpath::merged_moves(&lists, choices, c.by_part, self.doc.machine_on_job(), metric))
     }
 
     /// The shapes the chosen toolpaths were made from, each once.
