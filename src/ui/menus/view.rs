@@ -8,6 +8,22 @@ use egui::Ui;
 
 impl App {
     pub(super) fn view_menu(&mut self, ui: &mut Ui) {
+        self.view_choice_items(ui);
+        ui.separator();
+        self.view_sheet_items(ui);
+        ui.separator();
+        self.view_3d_items(ui);
+        ui.separator();
+        if entry(ui, "Save Shaded Image", self.view3d, None) {
+            self.save_preview =
+                crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
+        }
+        ui.separator();
+        self.view_tiling_items(ui);
+    }
+
+    /// The 2D view or the 3D view.
+    fn view_choice_items(&mut self, ui: &mut Ui) {
         let keys = self.keys;
         if ui.selectable_label(!self.view3d, tr("2D View")).on_hover_text(keys.text(Action::View2d)).clicked() {
             self.view3d = false;
@@ -17,7 +33,11 @@ impl App {
             self.view3d = true;
             ui.close();
         }
-        ui.separator();
+    }
+
+    /// The sheet: zoom, grid, what is shown on it, and the guide lines.
+    fn view_sheet_items(&mut self, ui: &mut Ui) {
+        let keys = self.keys;
         if entry(ui, "Zoom to job", true, Some(keys.text(Action::ZoomFit))) {
             self.zoom_to_job();
         }
@@ -34,24 +54,30 @@ impl App {
         ui.checkbox(&mut self.shown.vectors, tr("Show Shapes"));
         ui.checkbox(&mut self.shown.toolpaths, tr("Show Toolpaths"));
         ui.checkbox(&mut self.rules.shown, tr("Show the drawing constraints"));
-        ui.menu_button(tr("Guide Lines"), |ui| {
-            ui.checkbox(&mut self.shown.guides, tr("Show Guides"))
-                .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
-            if entry(ui, "Add a Guide...", true, None) {
-                self.add_guide();
-            }
-            if entry(ui, "Remove All Guides", !self.doc.guides.is_empty(), None) {
-                self.checkpoint();
-                self.doc.guides.clear();
-            }
-            if entry(ui, "Lock All Existing Guides", !self.view2d.guides_locked, None) {
-                self.view2d.guides_locked = true;
-            }
-            if entry(ui, "Unlock All Existing Guides", self.view2d.guides_locked, None) {
-                self.view2d.guides_locked = false;
-            }
-        });
-        ui.separator();
+        ui.menu_button(tr("Guide Lines"), |ui| self.guide_lines_menu(ui));
+    }
+
+    /// The Guide Lines sub menu.
+    fn guide_lines_menu(&mut self, ui: &mut Ui) {
+        ui.checkbox(&mut self.shown.guides, tr("Show Guides"))
+            .on_hover_text(tr("Drag from a ruler onto the sheet to add one. Drag it back to remove it."));
+        if entry(ui, "Add a Guide...", true, None) {
+            self.add_guide();
+        }
+        if entry(ui, "Remove All Guides", !self.doc.guides.is_empty(), None) {
+            self.checkpoint();
+            self.doc.guides.clear();
+        }
+        if entry(ui, "Lock All Existing Guides", !self.view2d.guides_locked, None) {
+            self.view2d.guides_locked = true;
+        }
+        if entry(ui, "Unlock All Existing Guides", self.view2d.guides_locked, None) {
+            self.view2d.guides_locked = false;
+        }
+    }
+
+    /// What the 3D view draws and how it is lit; a change is kept for next time.
+    fn view_3d_items(&mut self, ui: &mut Ui) {
         let kept = self.view_prefs();
         ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
         ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
@@ -77,12 +103,10 @@ impl App {
             ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));
-        ui.separator();
-        if entry(ui, "Save Shaded Image", self.view3d, None) {
-            self.save_preview =
-                crate::platform::FileDialog::new().add_filter(tr("Picture"), &["png"]).set_file_name("preview.png").save_file();
-        }
-        ui.separator();
+    }
+
+    /// The two views side by side, one above the other, or one at a time.
+    fn view_tiling_items(&mut self, ui: &mut Ui) {
         let keys = self.keys;
         for (command, label, tiling, action) in [
             (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
