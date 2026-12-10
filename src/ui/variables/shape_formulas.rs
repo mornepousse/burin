@@ -71,7 +71,7 @@ impl crate::ui::app::Doc {
 
     /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
     /// shape a form draws (any more).
-    pub(in crate::ui) fn prim_with(
+    fn prim_with(
         &self,
         v: &crate::ui::app::Vector,
         sf: &crate::ui::app::ShapeFormulas,

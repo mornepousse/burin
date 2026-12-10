@@ -65,17 +65,18 @@ impl App {
             let (dx, dy) = (at[0] - lo[0], at[1] - lo[1]);
             for t in &template {
                 let mut v = t.clone();
+                v.settle_members();
+                // A text inside a group is filled in there.
+                v.each_mut(&mut |m| {
+                    if let Some(words) = text_of(m.id, k) {
+                        m.set_words(words);
+                    }
+                });
+                v.refresh_group_paths();
+                v.each_mut(&mut |m| m.shift(dx, dy));
+                v.sheet = self.doc.active_sheet + *sheet as u8;
                 if k > 0 {
                     v.id = self.doc.new_id();
-                }
-                for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *p = [p[0] + dx, p[1] + dy];
-                }
-                v.prim.translate(dx, dy);
-                v.sheet = self.doc.active_sheet + *sheet as u8;
-                if let (Some(new), Prim::Text { text, .. }) = (text_of(t.id, k), &mut v.prim) {
-                    *text = new;
-                    v.paths = v.prim.paths();
                 }
                 made.push(v.id);
                 match self.doc.vectors.iter_mut().find(|x| x.id == v.id) {

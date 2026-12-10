@@ -40,6 +40,10 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   their form still opens, and changing them there keeps them turned and stretched. They became
   plain lines before; a shape already turned into lines stays lines.
 - A double click on a text opens its form.
+- Copies with variables fill in a text that was grouped and then moved, resized or turned, a
+  resized text, and a text on a curve. The window says when nothing would change from copy to
+  copy, and why. Copies of a piece are pieces of their own.
+- Plates from data also fill in the texts inside a group.
 - A sum typed for a shape's size is kept when the shape is put in a group.
 
 ## 0.16.0 (2026-12-10)

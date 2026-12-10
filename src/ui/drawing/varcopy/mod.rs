@@ -23,11 +23,9 @@ impl App {
         // Texts inside groups too: a frame and its text are often grouped.
         for v in self.chosen_vectors() {
             v.each(&mut |m: &Vector| {
-                if let Prim::Text { text, .. } = &m.prim {
-                    for name in placeholders(text, DATA_MARK, DATA_MARK) {
-                        if !out.contains(&name) {
-                            out.push(name);
-                        }
+                for name in m.words().map_or_else(Vec::new, |words| placeholders(words, DATA_MARK, DATA_MARK)) {
+                    if !out.contains(&name) {
+                        out.push(name);
                     }
                 }
             });
@@ -71,6 +69,44 @@ impl App {
         }
     }
 
+    /// What will keep the copies from differing as the form asks, if anything: marks nothing
+    /// fills, or nothing to fill.
+    fn var_copy_warnings(&self, f: &VarCopyForm) -> Vec<String> {
+        let (columns, lines) = read_data(&f.data, f.titles);
+        let (mut marks, mut sums) = (Vec::new(), false);
+        for v in self.chosen_vectors() {
+            v.each(&mut |m: &Vector| {
+                marks.extend(m.words().map_or_else(Vec::new, |words| placeholders(words, "{", "}")));
+                sums |= self.doc.shape_formulas.contains_key(&m.id);
+            });
+        }
+        sums |= self
+            .doc
+            .constraints
+            .iter()
+            .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| self.selected.contains(&e.vector_id())));
+        let wanted = self.data_names();
+        let mut out = Vec::new();
+        for name in marks.iter().filter(|name| !self.doc.variables.iter().any(|v| v.name == **name)) {
+            let said = if columns.contains(name) {
+                tf!("{} is a column of the data: write ##{}## in the text.", name, name)
+            } else {
+                tf!("The document has no variable called {}: its place in the text stays as it is.", name)
+            };
+            if !out.contains(&said) {
+                out.push(said);
+            }
+        }
+        if wanted.is_empty() && marks.is_empty() && !sums {
+            out.push(tr("Nothing selected changes from copy to copy: write {a} or ##name## in a text, or a sum in a shape's size.").into());
+        } else if !lines.is_empty() && wanted.is_empty() {
+            out.push(tr("No selected text takes anything from the data: write a column's name between ## in it.").into());
+        } else if lines.is_empty() && !wanted.is_empty() {
+            out.push(tr("There is no data yet: the ##names## stay as they are.").into());
+        }
+        out
+    }
+
     /// Makes the copies, or says why it can't.
     pub(crate) fn make_var_copies(&mut self, f: &VarCopyForm) -> Result<usize, String> {
         let chosen: Vec<Vector> = self.chosen_vectors().cloned().collect();
@@ -88,11 +124,20 @@ impl App {
         }
         let (made, contexts) = self.var_copy_shapes(f, &chosen, &data, count)?;
         self.checkpoint();
-        let (copies, new_rules) = self.number_copies(made, &chosen, &contexts)?;
-        let mut new_ids = Vec::new();
-        for c in copies {
-            new_ids.push(c.id);
-            self.doc.vectors.push(c);
+        let (copies, new_rules) = match self.number_copies(made, &chosen, &contexts) {
+            Ok(numbered) => numbered,
+            Err(why) => {
+                self.do_undo();
+                return Err(why);
+            }
+        };
+        let new_ids: Vec<u64> = copies.iter().map(|c| c.id).collect();
+        for one in copies.chunks(chosen.len()) {
+            self.doc.vectors.extend_from_slice(one);
+            // A copy of a piece is a piece of its own, and a text on a curve follows its copy's.
+            let pairs: Vec<(u64, u64)> = chosen.iter().zip(one).map(|(v, copy)| (v.id, copy.id)).collect();
+            self.doc.sort_out_copied_pieces(&pairs.iter().map(|p| p.1).collect::<Vec<_>>());
+            self.doc.join_copies_to_toolpaths(&pairs);
         }
         if !self.add_rules_for(new_rules, &new_ids) {
             self.do_undo();
@@ -156,40 +201,24 @@ impl App {
         };
         let column = |name: &str| -> Option<String> { line.column(name) };
         let mut c = v.clone();
-        // Each shape of it, those inside groups too: shapes drawn with sums worked out
-        // with this copy's values, texts filled from its line of data and its variables.
-        let mut problem: Option<String> = None;
+        // Each shape of it, those inside groups too, where the group is now: shapes drawn with
+        // sums worked out with this copy's values, texts filled from its line of data and its
+        // variables.
+        self.doc.work_out_sums(&mut c, context)?;
+        let mut refilled = false;
         c.each_mut(&mut |m: &mut Vector| {
-            if let Some(sf) = self.doc.shape_formulas.get(&m.id) {
-                match self.doc.prim_with(m, sf, context) {
-                    Ok(Some(prim)) => {
-                        m.paths = prim.paths();
-                        m.prim = prim;
-                    }
-                    Ok(None) => {}
-                    Err(e) => problem = Some(e),
-                }
-            }
-            if let Prim::Text { at, height, text, style } = &m.prim {
-                let now = filled(&filled(text, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
-                if now != *text {
-                    m.prim = Prim::Text { at: *at, height: *height, text: now, style: style.clone() };
-                    m.paths = m.prim.paths();
-                }
+            let Some(words) = m.words() else { return };
+            let now = filled(&filled(words, DATA_MARK, DATA_MARK, &column), "{", "}", &variable);
+            if now != words {
+                m.set_words(now);
+                refilled = true;
             }
         });
-        if let Some(e) = problem {
-            return Err(e);
+        if refilled {
+            // A group's own lines are its members': gathered again after they changed.
+            c.refresh_group_paths();
         }
-        // A group's own lines are its members': gathered again after they changed.
-        c.refresh_group_paths();
-        c.each_mut(&mut |m: &mut Vector| {
-            for p in m.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                p[0] += shift[0];
-                p[1] += shift[1];
-            }
-            m.prim.translate(shift[0], shift[1]);
-        });
+        c.each_mut(&mut |m: &mut Vector| m.shift(shift[0], shift[1]));
         Ok(c)
     }
 

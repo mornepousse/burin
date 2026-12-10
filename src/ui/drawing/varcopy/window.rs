@@ -14,6 +14,13 @@ impl App {
         let (mut make, mut close) = (false, false);
         let unit = self.doc.job.unit();
         let data_names = self.data_names();
+        // Variables made while the window is open take a step too.
+        f.steps.retain(|(name, _)| self.doc.variables.iter().any(|v| v.name == *name));
+        for v in &self.doc.variables {
+            if !f.steps.iter().any(|(name, _)| *name == v.name) {
+                f.steps.push((v.name.clone(), 0.0));
+            }
+        }
         // Left of the selection's card, at the top right of the drawing (before the drawing has a
         // place, at the top right of the window).
         let at = self.beside_card(ctx);
@@ -34,7 +41,7 @@ impl App {
                 ui.separator();
                 var_copy_data_fields(ui, &mut f, &data_names);
                 ui.separator();
-                var_copy_summary(ui, &f, has_data);
+                var_copy_summary(ui, &f, has_data, &self.var_copy_warnings(&f));
                 ui.horizontal(|ui| {
                     if ui.button(tr("Make the copies")).clicked() {
                         make = true;
@@ -177,7 +184,7 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
 }
 
 /// How many copies would be made, and what stands in the way of making them.
-fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool) {
+fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool, warnings: &[String]) {
     ui.label(RichText::new(tf!("{} copies, beside the shapes copied (the grid's first place)", App::var_copy_count(f))).strong());
     if has_data {
         ui.label(
@@ -196,6 +203,9 @@ fn var_copy_summary(ui: &mut egui::Ui, f: &VarCopyForm, has_data: bool) {
                 .size(12.0)
                 .color(crate::ui::theme::WARNING),
         );
+    }
+    for said in warnings {
+        ui.label(RichText::new(said).size(12.0).color(crate::ui::theme::WARNING));
     }
     if let Some(p) = &f.problem {
         ui.label(RichText::new(p).color(crate::ui::theme::ERROR));

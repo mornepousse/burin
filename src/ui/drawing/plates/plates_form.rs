@@ -35,13 +35,10 @@ pub(crate) struct PlatesForm {
 
 impl PlatesForm {
     pub(super) fn new(app: &App) -> Self {
-        let texts = app
-            .chosen_vectors()
-            .filter_map(|v| match &v.prim {
-                Prim::Text { text, .. } => Some((v.id, text.clone(), Fill::Same)),
-                _ => None,
-            })
-            .collect();
+        let mut texts = Vec::new();
+        for v in app.chosen_vectors() {
+            v.each(&mut |m| texts.extend(m.words().map(|words| (m.id, words.to_string(), Fill::Same))));
+        }
         PlatesForm {
             margins: [0.0; 4],
             equal_margins: true,
