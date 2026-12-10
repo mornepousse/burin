@@ -70,18 +70,8 @@ impl App {
 
     pub(super) fn change_level(&mut self, k: usize, wish: LevelWish) {
         // Its name is typed letter by letter, and showing it isn't a change to undo.
-        match &wish {
-            LevelWish::Rename(name) => {
-                self.doc.levels[k].name = name.clone();
-                self.dirty = true;
-                return;
-            }
-            LevelWish::Show(on) => {
-                self.doc.levels[k].visible = *on;
-                self.model_changed();
-                return;
-            }
-            _ => {}
+        if self.rename_or_show_level(k, &wish) {
+            return;
         }
         let clip = self.chosen_clip();
         self.checkpoint();
@@ -96,31 +86,14 @@ impl App {
                 }
             }
             LevelWish::ClipAgain => {
-                let Some(old) = self.doc.levels[k].clip.clone() else { return };
-                let paths: Vec<_> = self
-                    .doc
-                    .vectors
-                    .iter()
-                    .filter(|v| old.shapes.contains(&v.id))
-                    .flat_map(|v| v.paths.iter().cloned())
-                    .filter(|p| p.closed)
-                    .collect();
-                if paths.is_empty() {
-                    self.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
-                } else {
-                    self.doc.levels[k].clip = Some(Clip { paths, ..old });
+                if !self.clip_level_again(k) {
+                    return;
                 }
             }
             LevelWish::Unclip => self.doc.levels[k].clip = None,
             LevelWish::Up => self.doc.levels.swap(k, k - 1),
             LevelWish::Down => self.doc.levels.swap(k, k + 1),
-            LevelWish::Remove => {
-                self.doc.levels.remove(k);
-                let to = self.doc.levels.get(k.saturating_sub(1)).map(|l| l.id);
-                for c in self.doc.components.iter_mut().filter(|c| c.level == Some(id)) {
-                    c.level = to;
-                }
-            }
+            LevelWish::Remove => self.remove_level_keeping_components(k, id),
             LevelWish::Delete => {
                 self.doc.levels.remove(k);
                 self.doc.components.retain(|c| c.level != Some(id));
@@ -132,5 +105,50 @@ impl App {
             self.doc.active_level = self.doc.levels.first().map_or(0, |l| l.id);
         }
         self.model_changed();
+    }
+
+    /// Gives level `k` its new name, or shows or hides it. True when `wish` was one of these two.
+    fn rename_or_show_level(&mut self, k: usize, wish: &LevelWish) -> bool {
+        match wish {
+            LevelWish::Rename(name) => {
+                self.doc.levels[k].name = name.clone();
+                self.dirty = true;
+                true
+            }
+            LevelWish::Show(on) => {
+                self.doc.levels[k].visible = *on;
+                self.model_changed();
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Clips level `k` to its shapes as they are now. False when it wasn't clipped at all.
+    fn clip_level_again(&mut self, k: usize) -> bool {
+        let Some(old) = self.doc.levels[k].clip.clone() else { return false };
+        let paths: Vec<_> = self
+            .doc
+            .vectors
+            .iter()
+            .filter(|v| old.shapes.contains(&v.id))
+            .flat_map(|v| v.paths.iter().cloned())
+            .filter(|p| p.closed)
+            .collect();
+        if paths.is_empty() {
+            self.status = tr("The shapes it was clipped to are gone: select others, and clip it to those.").into();
+        } else {
+            self.doc.levels[k].clip = Some(Clip { paths, ..old });
+        }
+        true
+    }
+
+    /// Takes level `k`, whose number is `id`, out of the list; its components go to the level before it.
+    fn remove_level_keeping_components(&mut self, k: usize, id: u64) {
+        self.doc.levels.remove(k);
+        let to = self.doc.levels.get(k.saturating_sub(1)).map(|l| l.id);
+        for c in self.doc.components.iter_mut().filter(|c| c.level == Some(id)) {
+            c.level = to;
+        }
     }
 }

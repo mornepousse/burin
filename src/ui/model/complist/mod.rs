@@ -48,6 +48,29 @@ impl App {
 
     /// The list of the components, under the modelling tools.
     pub(crate) fn component_list(&mut self, ui: &mut Ui) {
+        self.component_list_head(ui);
+        ui.separator();
+        if self.doc.components.is_empty() {
+            note(ui, tr("Draw a closed shape, select it, then use the first tool above to make it 3D."));
+        }
+        let mut wanted = None;
+        let before: Vec<bool> = self.doc.components.iter().map(|c| c.visible).collect();
+        self.component_rows(ui, before.len(), &mut wanted);
+        if before.iter().zip(&self.doc.components).any(|(was, c)| *was != c.visible) {
+            self.model_changed();
+        }
+        ui.add_space(4.0);
+        if worded_button(ui, true, Icon::Layer, tr("Add a level")).clicked() {
+            self.add_level();
+        }
+        if !self.doc.levels.is_empty() {
+            note(ui, tr("Drag a component by its dots to another place or level; with Ctrl held, a copy goes there. A right click on a level or a component shows what can be done with it."));
+        }
+        self.do_wanted(wanted);
+    }
+
+    /// The top of the list: showing or hiding everything, and moving the chosen component.
+    fn component_list_head(&mut self, ui: &mut Ui) {
         let comp = self.selected_comp.is_some();
         ui.horizontal(|ui| {
             let mut all = !self.doc.components.is_empty() && self.doc.components.iter().all(|c| c.visible);
@@ -67,35 +90,27 @@ impl App {
                 }
             });
         });
-        ui.separator();
-        if self.doc.components.is_empty() {
-            note(ui, tr("Draw a closed shape, select it, then use the first tool above to make it 3D."));
-        }
-        let mut wanted = None;
-        let before: Vec<bool> = self.doc.components.iter().map(|c| c.visible).collect();
+    }
+
+    /// Every row: the components alone, or each level followed by those of the first `count`
+    /// components that are on it.
+    fn component_rows(&mut self, ui: &mut Ui, count: usize, wanted: &mut Option<Wanted>) {
         if self.doc.levels.is_empty() {
             for i in 0..self.doc.components.len() {
-                self.component_row(ui, i, 0, &mut wanted);
+                self.component_row(ui, i, 0, wanted);
             }
         }
         for k in 0..self.doc.levels.len() {
-            self.level_row(ui, k, &mut wanted);
-            let on_it: Vec<usize> =
-                (0..before.len()).filter(|i| levels::level_of(&self.doc.components[*i], &self.doc.levels) == k).collect();
+            self.level_row(ui, k, wanted);
+            let on_it: Vec<usize> = (0..count).filter(|i| levels::level_of(&self.doc.components[*i], &self.doc.levels) == k).collect();
             for i in on_it {
-                self.component_row(ui, i, k, &mut wanted);
+                self.component_row(ui, i, k, wanted);
             }
         }
-        if before.iter().zip(&self.doc.components).any(|(was, c)| *was != c.visible) {
-            self.model_changed();
-        }
-        ui.add_space(4.0);
-        if worded_button(ui, true, Icon::Layer, tr("Add a level")).clicked() {
-            self.add_level();
-        }
-        if !self.doc.levels.is_empty() {
-            note(ui, tr("Drag a component by its dots to another place or level; with Ctrl held, a copy goes there. A right click on a level or a component shows what can be done with it."));
-        }
+    }
+
+    /// Does what a click in the list asked for.
+    fn do_wanted(&mut self, wanted: Option<Wanted>) {
         match wanted {
             Some(Wanted::Move(i, before, level, copy)) => self.put_component(i, before, level, copy),
             Some(Wanted::Edit(i)) => {
