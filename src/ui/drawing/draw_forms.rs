@@ -2,7 +2,6 @@
 
 use crate::fonts::Margin;
 use crate::geom;
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{ACCENT, MUTED, TEXT};
 use crate::ui::*;
