@@ -85,82 +85,92 @@ impl App {
             if let Some(i) = pick {
                 self.machines.edit = Some(i);
             }
-            ui.horizontal_wrapped(|ui| {
-                if crate::ui::worded_button(ui, true, Icon::Machine, tr("Find my machine..."))
-                    .on_hover_text(tr(
-                        "Picks yours among the common machines, with its size, its speeds and the files it reads. Burin's own extra.",
-                    ))
-                    .clicked()
-                {
-                    self.open_machine_setup();
-                }
-                if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
-                    let post = self.post_name(self.posts.index);
-                    let name = (1..100)
-                        .map(|n| tf!("Machine {}", n))
-                        .find(|n| !self.machines.list.iter().any(|m| m.name == *n))
-                        .unwrap_or_else(|| tr("Machine").into());
-                    self.machines.list.push(MachineProfile::new(&name, &post));
+            self.machine_buttons(ui);
+            self.machine_file_buttons(ui);
+        });
+    }
+
+    /// Finding, adding, copying and deleting a machine.
+    fn machine_buttons(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            if crate::ui::worded_button(ui, true, Icon::Machine, tr("Find my machine..."))
+                .on_hover_text(tr(
+                    "Picks yours among the common machines, with its size, its speeds and the files it reads. Burin's own extra.",
+                ))
+                .clicked()
+            {
+                self.open_machine_setup();
+            }
+            if crate::ui::worded_button(ui, true, Icon::New, tr("Add a machine")).clicked() {
+                let post = self.post_name(self.posts.index);
+                let name = (1..100)
+                    .map(|n| tf!("Machine {}", n))
+                    .find(|n| !self.machines.list.iter().any(|m| m.name == *n))
+                    .unwrap_or_else(|| tr("Machine").into());
+                self.machines.list.push(MachineProfile::new(&name, &post));
+                self.machines.edit = Some(self.machines.list.len() - 1);
+                self.remember_machines();
+            }
+            if let Some(i) = self.machine_editing() {
+                if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
+                    let mut m = self.machines.list[i].clone();
+                    m.name = self.unused_machine_name(&tf!("{} (copy)", m.name));
+                    self.machines.list.push(m);
                     self.machines.edit = Some(self.machines.list.len() - 1);
                     self.remember_machines();
                 }
-                if let Some(i) = self.machine_editing() {
-                    if crate::ui::worded_button(ui, true, Icon::Duplicate, tr("Duplicate")).clicked() {
-                        let mut m = self.machines.list[i].clone();
-                        m.name = self.unused_machine_name(&tf!("{} (copy)", m.name));
-                        self.machines.list.push(m);
-                        self.machines.edit = Some(self.machines.list.len() - 1);
-                        self.remember_machines();
-                    }
-                    if crate::ui::worded_button(ui, true, Icon::Trash, tr("Delete")).clicked() {
-                        self.machines.list.remove(i);
-                        self.machines.chosen = match self.machines.chosen {
-                            Some(c) if c == i => None,
-                            Some(c) if c > i => Some(c - 1),
-                            other => other,
-                        };
-                        self.machines.edit = None;
-                        self.remember_machines();
-                    }
+                if crate::ui::worded_button(ui, true, Icon::Trash, tr("Delete")).clicked() {
+                    self.machines.list.remove(i);
+                    self.machines.chosen = match self.machines.chosen {
+                        Some(c) if c == i => None,
+                        Some(c) if c > i => Some(c - 1),
+                        other => other,
+                    };
+                    self.machines.edit = None;
+                    self.remember_machines();
                 }
-            });
-            ui.horizontal_wrapped(|ui| {
-                if crate::ui::worded_button(ui, true, Icon::Import, tr("Import...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).pick_file() {
-                        match crate::platform::read_to_string(&path)
-                            .map_err(|e| e.to_string())
-                            .and_then(|t| serde_json::from_str::<Vec<MachineProfile>>(&t).map_err(|e| e.to_string()))
-                        {
-                            Ok(list) => {
-                                let n = list.len();
-                                // One of the same name is replaced; the one in use takes its new post processor.
-                                for m in list {
-                                    match self.machines.list.iter_mut().find(|x| x.name == m.name) {
-                                        Some(x) => *x = m,
-                                        None => self.machines.list.push(m),
-                                    }
-                                }
-                                if let Some(c) = self.machines.chosen {
-                                    self.use_machine(c);
-                                }
-                                self.remember_machines();
-                                self.status = tf!("{} machines read.", n);
-                            }
-                            Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
-                        }
-                    }
-                }
-                if crate::ui::worded_button(ui, !self.machines.list.is_empty(), Icon::Export, tr("Export...")).clicked() {
-                    if let Some(path) =
-                        crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).set_file_name("machines.json").save_file()
+            }
+        });
+    }
+
+    /// The machines read from a file, or written to one.
+    fn machine_file_buttons(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            if crate::ui::worded_button(ui, true, Icon::Import, tr("Import...")).clicked() {
+                if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).pick_file() {
+                    match crate::platform::read_to_string(&path)
+                        .map_err(|e| e.to_string())
+                        .and_then(|t| serde_json::from_str::<Vec<MachineProfile>>(&t).map_err(|e| e.to_string()))
                     {
-                        let text = serde_json::to_string_pretty(&self.machines.list).unwrap_or_default();
-                        if let Err(e) = crate::platform::write(&path, text) {
-                            self.message = Some(tf!("Could not write {}: {e}", path.display()));
+                        Ok(list) => {
+                            let n = list.len();
+                            // One of the same name is replaced; the one in use takes its new post processor.
+                            for m in list {
+                                match self.machines.list.iter_mut().find(|x| x.name == m.name) {
+                                    Some(x) => *x = m,
+                                    None => self.machines.list.push(m),
+                                }
+                            }
+                            if let Some(c) = self.machines.chosen {
+                                self.use_machine(c);
+                            }
+                            self.remember_machines();
+                            self.status = tf!("{} machines read.", n);
                         }
+                        Err(e) => self.message = Some(tf!("Could not read {}: {e}", path.display())),
                     }
                 }
-            });
+            }
+            if crate::ui::worded_button(ui, !self.machines.list.is_empty(), Icon::Export, tr("Export...")).clicked() {
+                if let Some(path) =
+                    crate::platform::FileDialog::new().add_filter(tr("Machines"), &["json"]).set_file_name("machines.json").save_file()
+                {
+                    let text = serde_json::to_string_pretty(&self.machines.list).unwrap_or_default();
+                    if let Err(e) = crate::platform::write(&path, text) {
+                        self.message = Some(tf!("Could not write {}: {e}", path.display()));
+                    }
+                }
+            }
         });
     }
 
@@ -181,51 +191,8 @@ impl App {
                         .color(theme::WARNING),
                 );
             }
-            crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
-            egui::ComboBox::from_id_salt("machine-post").selected_text(m.post.clone()).width(ui.available_width() - 8.0).show_ui(
-                ui,
-                |ui| {
-                    for p in &posts {
-                        ui.selectable_value(&mut m.post, p.clone(), p);
-                    }
-                },
-            );
-            if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files..."))
-                .on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too."))
-                .clicked()
-            {
-                if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
-                    // The machine being edited takes the first one loaded; the one in use, if
-                    // another, keeps writing with its own.
-                    let (before, first_new) = (self.posts.index, crate::cam::toolpath::POSTS.len() + self.posts.loaded.len());
-                    self.report_loaded_posts(files);
-                    if self.is_loaded_post(first_new) {
-                        m.post = self.post_name(first_new);
-                    }
-                    if self.machine_in_use().is_some() {
-                        self.posts.index = before;
-                    }
-                }
-            }
-            crate::ui::icon_caps(ui, Icon::Measure, tr("Travel"));
-            ui.horizontal(|ui| {
-                crate::ui::labelled(ui, "X", 12.0, &mut m.travel[0], 54.0, "");
-                crate::ui::labelled(ui, "Y", 12.0, &mut m.travel[1], 54.0, "");
-                crate::ui::labelled(ui, "Z", 12.0, &mut m.travel[2], 46.0, "mm");
-            });
-            crate::ui::icon_caps(ui, Icon::Clock, tr("Speeds"));
-            crate::ui::labelled(ui, tr("Fast moves"), 120.0, &mut m.rapid, 60.0, "mm/min");
-            crate::ui::labelled(ui, tr("Fastest cut"), 120.0, &mut m.max_feed, 60.0, "mm/min");
-            crate::ui::labelled(ui, tr("Acceleration"), 120.0, &mut m.accel, 60.0, "mm/s²");
-            crate::ui::icon_caps(ui, Icon::Tools, tr("Spindle and tools"));
-            ui.horizontal(|ui| {
-                crate::ui::labelled(ui, tr("From"), 30.0, &mut m.spindle[0], 56.0, "");
-                crate::ui::labelled(ui, tr("to"), 16.0, &mut m.spindle[1], 56.0, tr("rpm"));
-            });
-            ui.checkbox(&mut m.tool_changer, tr("Changes tools by itself"));
-            ui.label(tr("Notes"));
-            ui.add(egui::TextEdit::multiline(&mut m.notes).desired_rows(2).desired_width(f32::INFINITY));
-            ui.label(RichText::new(tr("0 where you don't know: it isn't checked then.")).size(11.0).color(theme::MUTED()));
+            self.machine_post_fields(ui, &mut m, &posts);
+            machine_numbers(ui, &mut m);
             for said in profile_problems(&m) {
                 ui.label(RichText::new(said).size(11.5).color(theme::WARNING));
             }
@@ -237,6 +204,38 @@ impl App {
                 }
             });
         });
+        self.keep_machine_form(i, m);
+    }
+
+    /// The machine's post processor, chosen in the list or added from files.
+    fn machine_post_fields(&mut self, ui: &mut Ui, m: &mut MachineProfile, posts: &[String]) {
+        crate::ui::icon_caps(ui, Icon::SaveTp, tr("Post processor"));
+        egui::ComboBox::from_id_salt("machine-post").selected_text(m.post.clone()).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+            for p in posts {
+                ui.selectable_value(&mut m.post, p.clone(), p);
+            }
+        });
+        if crate::ui::worded_button(ui, true, Icon::Open, tr("Add .pp files..."))
+            .on_hover_text(tr("Post processor files for this machine; they join the list in Machine files too."))
+            .clicked()
+        {
+            if let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Post processor"), &["pp", "PP"]).pick_files() {
+                // The machine being edited takes the first one loaded; the one in use, if
+                // another, keeps writing with its own.
+                let (before, first_new) = (self.posts.index, crate::cam::toolpath::POSTS.len() + self.posts.loaded.len());
+                self.report_loaded_posts(files);
+                if self.is_loaded_post(first_new) {
+                    m.post = self.post_name(first_new);
+                }
+                if self.machine_in_use().is_some() {
+                    self.posts.index = before;
+                }
+            }
+        }
+    }
+
+    /// The form's numbers, none below zero, go back to the machine when they changed.
+    fn keep_machine_form(&mut self, i: usize, mut m: MachineProfile) {
         for v in m.travel.iter_mut().chain([&mut m.rapid, &mut m.max_feed, &mut m.accel]).chain(m.spindle.iter_mut()) {
             *v = v.max(0.0);
         }
@@ -284,4 +283,27 @@ impl App {
             ui.label(RichText::new(format!("• {p}")).size(12.0).color(theme::WARNING));
         }
     }
+}
+
+/// The machine's travel, speeds, spindle and notes.
+fn machine_numbers(ui: &mut Ui, m: &mut MachineProfile) {
+    crate::ui::icon_caps(ui, Icon::Measure, tr("Travel"));
+    ui.horizontal(|ui| {
+        crate::ui::labelled(ui, "X", 12.0, &mut m.travel[0], 54.0, "");
+        crate::ui::labelled(ui, "Y", 12.0, &mut m.travel[1], 54.0, "");
+        crate::ui::labelled(ui, "Z", 12.0, &mut m.travel[2], 46.0, "mm");
+    });
+    crate::ui::icon_caps(ui, Icon::Clock, tr("Speeds"));
+    crate::ui::labelled(ui, tr("Fast moves"), 120.0, &mut m.rapid, 60.0, "mm/min");
+    crate::ui::labelled(ui, tr("Fastest cut"), 120.0, &mut m.max_feed, 60.0, "mm/min");
+    crate::ui::labelled(ui, tr("Acceleration"), 120.0, &mut m.accel, 60.0, "mm/s²");
+    crate::ui::icon_caps(ui, Icon::Tools, tr("Spindle and tools"));
+    ui.horizontal(|ui| {
+        crate::ui::labelled(ui, tr("From"), 30.0, &mut m.spindle[0], 56.0, "");
+        crate::ui::labelled(ui, tr("to"), 16.0, &mut m.spindle[1], 56.0, tr("rpm"));
+    });
+    ui.checkbox(&mut m.tool_changer, tr("Changes tools by itself"));
+    ui.label(tr("Notes"));
+    ui.add(egui::TextEdit::multiline(&mut m.notes).desired_rows(2).desired_width(f32::INFINITY));
+    ui.label(RichText::new(tr("0 where you don't know: it isn't checked then.")).size(11.0).color(theme::MUTED()));
 }
