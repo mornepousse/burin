@@ -187,20 +187,11 @@ pub(super) fn with_corner_ears(
     if drop <= 0.0 || n < 3 {
         return ring;
     }
-    let sharp = |a: P, p: P, b: P| -> Option<([f64; 2], [f64; 2], f64)> {
-        let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]), (b[0] - p[0]).hypot(b[1] - p[1]));
-        if la < crate::geom::SAME || lb < crate::geom::SAME {
-            return None;
-        }
-        let (u, v) = ([(p[0] - a[0]) / la, (p[1] - a[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]);
-        let turn = (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]);
-        (turn >= EAR_CORNER_DEGREES.to_radians()).then_some((u, v, turn))
-    };
     let mut out = Vec::with_capacity(n + 16);
     for k in 0..n {
         let (a, p, b) = (ring[(k + n - 1) % n], ring[k], ring[(k + 1) % n]);
         out.push(p);
-        let Some((u, v, turn)) = sharp(a, p, b) else { continue };
+        let Some((u, v, turn)) = sharp_corner(a, p, b) else { continue };
 
         let half = (std::f64::consts::PI - turn) / 2.0;
         let (bx, by) = (u[0] - v[0], u[1] - v[1]);
@@ -210,79 +201,15 @@ pub(super) fn with_corner_ears(
         }
         let reach = drop / half.sin();
         let straight = [p[0] + bx / bl * reach, p[1] + by / bl * reach];
-        // Only at a real corner: a ring's way still turning by that much a tool's diameter before
-        // and after. A step in a ragged side (a thin ring along a font's outline in the person's
-        // logo in a saved job) goes on straight either side of it.
-        let along = |from: usize, back: bool, length: f64| {
-            let (mut gone, mut k) = (0.0, from);
-            loop {
-                let next = if back { (k + n - 1) % n } else { (k + 1) % n };
-                gone += (ring[next][0] - ring[k][0]).hypot(ring[next][1] - ring[k][1]);
-                k = next;
-                if gone >= length || k == from {
-                    return ring[k];
-                }
-            }
-        };
-        let span = 2.0 * (reach_piece - cell);
-        let (before, after) = (along(k, true, span), along(k, false, span));
-        let (wu, wv) = ([p[0] - before[0], p[1] - before[1]], [after[0] - p[0], after[1] - p[1]]);
-        let wide = (wu[0] * wv[1] - wu[1] * wv[0]).atan2(wu[0] * wv[0] + wu[1] * wv[1]);
-        if wide < EAR_CORNER_DEGREES.to_radians() {
+        if wider_turn(&ring, k, 2.0 * (reach_piece - cell)) < EAR_CORNER_DEGREES.to_radians() {
             continue;
         }
-        // Along the branch: each level's sharp corner nearest the point before, no further than
-        // the straight way's step would take it, twice over.
-        let mut way: Vec<P> = Vec::new();
-        let mut at = p;
-        let each = reach / between.len().max(1) as f64;
-        for level in between {
-            let found = level
-                .iter()
-                .flat_map(|l| {
-                    let m = l.len();
-                    (0..m).filter(move |&j| sharp(l[(j + m - 1) % m], l[j], l[(j + 1) % m]).is_some()).map(move |j| l[j])
-                })
-                .map(|q| ((q[0] - at[0]).hypot(q[1] - at[1]), q))
-                .filter(|(d, _)| *d <= 2.0 * each)
-                .min_by(|x, y| x.0.total_cmp(&y.0));
-            match found {
-                Some((_, q)) => {
-                    way.push(q);
-                    at = q;
-                }
-                None => {
-                    way.clear();
-                    break;
-                }
-            }
-        }
+        let mut way = branch_way(between, p, reach / between.len().max(1) as f64);
         if way.len() != between.len() || between.is_empty() {
-            // The branch bends too much to follow level by level: the leftover piece at this
-            // corner, if there is one, is the ear, all along its middle (a corner meeting an arc
-            // in the person's saved jobs: the saved ear runs 5 mm round the curve).
-            let found = pieces
-                .iter()
-                .enumerate()
-                .filter_map(|(k, (_, m))| {
-                    m.iter().enumerate().map(|(j, q)| ((q[0] - p[0]).hypot(q[1] - p[1]), k, j)).min_by(|a, b| a.0.total_cmp(&b.0))
-                })
-                .filter(|(d, _, _)| *d <= reach_piece)
-                .min_by(|a, b| a.0.total_cmp(&b.0));
-            if let Some((_, k, _)) = found {
-                let (_, middle) = pieces.swap_remove(k);
-                // Not the piece's corners on the edge of what this ring clears: those are spurs
-                // off its middle, within the ring's reach already.
-                let reached = |q: &P| (0..n).any(|t| crate::geom::dist2_seg(*q, ring[t], ring[(t + 1) % n]) <= reach_piece * reach_piece);
-                let middle: Vec<P> = middle.into_iter().filter(|q| !reached(q)).collect();
-                let m = middle.len();
-                if let Some(j) = (0..m).min_by(|a, b| {
-                    (middle[*a][0] - p[0]).hypot(middle[*a][1] - p[1]).total_cmp(&(middle[*b][0] - p[0]).hypot(middle[*b][1] - p[1]))
-                }) {
-                    out.extend((0..=m).map(|t| middle[(j + t) % m]));
-                    out.push(p);
-                    continue;
-                }
+            if let Some(ear) = ear_along_piece(pieces, &ring, p, reach_piece) {
+                out.extend(ear);
+                out.push(p);
+                continue;
             }
             way = vec![straight];
         }
@@ -291,6 +218,98 @@ pub(super) fn with_corner_ears(
         out.push(p);
     }
     out
+}
+
+/// The corner at `p` coming from `a` and going on to `b`, when it turns left by `EAR_CORNER_DEGREES`
+/// or more: the directions in and out, and the turn.
+fn sharp_corner(a: P, p: P, b: P) -> Option<([f64; 2], [f64; 2], f64)> {
+    let (la, lb) = ((p[0] - a[0]).hypot(p[1] - a[1]), (b[0] - p[0]).hypot(b[1] - p[1]));
+    if la < crate::geom::SAME || lb < crate::geom::SAME {
+        return None;
+    }
+    let (u, v) = ([(p[0] - a[0]) / la, (p[1] - a[1]) / la], [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb]);
+    let turn = (u[0] * v[1] - u[1] * v[0]).atan2(u[0] * v[0] + u[1] * v[1]);
+    (turn >= EAR_CORNER_DEGREES.to_radians()).then_some((u, v, turn))
+}
+
+/// How much the ring turns at its point `k`, taken from `span` along it before to `span` after.
+/// Only at a real corner: a ring's way still turning by that much a tool's diameter before
+/// and after. A step in a ragged side (a thin ring along a font's outline in the person's
+/// logo in a saved job) goes on straight either side of it.
+fn wider_turn(ring: &[P], k: usize, span: f64) -> f64 {
+    let p = ring[k];
+    let (before, after) = (point_along_ring(ring, k, true, span), point_along_ring(ring, k, false, span));
+    let (wu, wv) = ([p[0] - before[0], p[1] - before[1]], [after[0] - p[0], after[1] - p[1]]);
+    (wu[0] * wv[1] - wu[1] * wv[0]).atan2(wu[0] * wv[0] + wu[1] * wv[1])
+}
+
+/// The ring's point `length` along it from its point `from`, backwards with `back`: the first one that far.
+fn point_along_ring(ring: &[P], from: usize, back: bool, length: f64) -> P {
+    let n = ring.len();
+    let (mut gone, mut k) = (0.0, from);
+    loop {
+        let next = if back { (k + n - 1) % n } else { (k + 1) % n };
+        gone += (ring[next][0] - ring[k][0]).hypot(ring[next][1] - ring[k][1]);
+        k = next;
+        if gone >= length || k == from {
+            return ring[k];
+        }
+    }
+}
+
+/// Along the branch: each level's sharp corner nearest the point before, no further than
+/// the straight way's step would take it, twice over. Nothing when a level has none.
+fn branch_way(between: &[Vec<Vec<P>>], p: P, each: f64) -> Vec<P> {
+    let mut way: Vec<P> = Vec::new();
+    let mut at = p;
+    for level in between {
+        let found = level
+            .iter()
+            .flat_map(|l| {
+                let m = l.len();
+                (0..m).filter(move |&j| sharp_corner(l[(j + m - 1) % m], l[j], l[(j + 1) % m]).is_some()).map(move |j| l[j])
+            })
+            .map(|q| ((q[0] - at[0]).hypot(q[1] - at[1]), q))
+            .filter(|(d, _)| *d <= 2.0 * each)
+            .min_by(|x, y| x.0.total_cmp(&y.0));
+        match found {
+            Some((_, q)) => {
+                way.push(q);
+                at = q;
+            }
+            None => {
+                way.clear();
+                break;
+            }
+        }
+    }
+    way
+}
+
+/// The branch bends too much to follow level by level: the leftover piece at this
+/// corner, if there is one, is the ear, all along its middle (a corner meeting an arc
+/// in the person's saved jobs: the saved ear runs 5 mm round the curve). The piece is taken out
+/// of `pieces`.
+fn ear_along_piece(pieces: &mut Vec<(Vec<P>, Vec<P>)>, ring: &[P], p: P, reach_piece: f64) -> Option<Vec<P>> {
+    let n = ring.len();
+    let found = pieces
+        .iter()
+        .enumerate()
+        .filter_map(|(k, (_, m))| {
+            m.iter().enumerate().map(|(j, q)| ((q[0] - p[0]).hypot(q[1] - p[1]), k, j)).min_by(|a, b| a.0.total_cmp(&b.0))
+        })
+        .filter(|(d, _, _)| *d <= reach_piece)
+        .min_by(|a, b| a.0.total_cmp(&b.0));
+    let (_, k, _) = found?;
+    let (_, middle) = pieces.swap_remove(k);
+    // Not the piece's corners on the edge of what this ring clears: those are spurs
+    // off its middle, within the ring's reach already.
+    let reached = |q: &P| (0..n).any(|t| crate::geom::dist2_seg(*q, ring[t], ring[(t + 1) % n]) <= reach_piece * reach_piece);
+    let middle: Vec<P> = middle.into_iter().filter(|q| !reached(q)).collect();
+    let m = middle.len();
+    let j = (0..m)
+        .min_by(|a, b| (middle[*a][0] - p[0]).hypot(middle[*a][1] - p[1]).total_cmp(&(middle[*b][0] - p[0]).hypot(middle[*b][1] - p[1])))?;
+    Some((0..=m).map(|t| middle[(j + t) % m]).collect())
 }
 
 /// What lies past the reach of a ring at `level` (its level and the tool's `radius` in) and out
