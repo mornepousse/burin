@@ -213,6 +213,8 @@ mod settings_io;
 mod shapeform;
 #[path = "ui/sheets.rs"]
 mod sheets;
+#[path = "ui/sheets_output.rs"]
+mod sheets_output;
 #[path = "ui/snap.rs"]
 mod snap;
 #[path = "ui/solidcraft.rs"]
