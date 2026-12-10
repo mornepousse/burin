@@ -77,91 +77,9 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPocket, crate::i18n::tr("Clearing"));
-            let way = if op.adaptive {
-                2
-            } else if op.raster {
-                1
-            } else {
-                0
-            };
-            if let Some(k) = crate::ui::pictured_pills(
-                ui,
-                &[
-                    (Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")),
-                    (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster")),
-                    (Some(crate::ui::Pic::ClearAdaptive), crate::i18n::tr("Adaptive")),
-                ],
-                way,
-            ) {
-                op.raster = k == 1;
-                op.adaptive = k == 2;
-            }
-            crate::ui::explain(
-                ui,
-                [crate::ui::Pic::ClearOffset, crate::ui::Pic::ClearRaster, crate::ui::Pic::ClearAdaptive][if op.adaptive {
-                    2
-                } else if op.raster {
-                    1
-                } else {
-                    0
-                }],
-                if op.adaptive {
-                    crate::i18n::tr(
-                        "The cutter never bites more than its stepover: gentler on small cutters. Taken from other CAM programs.",
-                    )
-                } else if op.raster {
-                    crate::i18n::tr("Back and forth in straight rows.")
-                } else {
-                    crate::i18n::tr("Rings that follow the shape, from the middle out.")
-                },
-            );
-            crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-            if let Some(k) = crate::ui::pictured_pills(
-                ui,
-                &[
-                    (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
-                    (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
-                ],
-                if op.climb { 0 } else { 1 },
-            ) {
-                op.climb = k == 0;
-            }
-            crate::ui::explain_direction(ui, op.climb);
-            if op.raster {
-                ui.horizontal(|ui| {
-                    ui.label(crate::i18n::tr("Rows at"));
-                    crate::ui::number(ui, &mut op.raster_angle, 44.0);
-                    ui.label("°");
-                });
-                ui.checkbox(&mut op.raster_second, crate::i18n::tr("Second raster at 90°"));
-                ui.label(RichText::new(crate::i18n::tr("Round the wall")).size(12.0).color(theme::MUTED()));
-                let pass = match op.profile_pass {
-                    ProfilePass::First => 0,
-                    ProfilePass::Last => 1,
-                    ProfilePass::None => 2,
-                };
-                if let Some(k) = crate::ui::pictured_pills(
-                    ui,
-                    &[
-                        (Some(crate::ui::Pic::WallFirst), crate::i18n::tr("before")),
-                        (Some(crate::ui::Pic::WallLast), crate::i18n::tr("after")),
-                        (Some(crate::ui::Pic::WallNever), crate::i18n::tr("never")),
-                    ],
-                    pass,
-                ) {
-                    op.profile_pass = [ProfilePass::First, ProfilePass::Last, ProfilePass::None][k];
-                }
-                if op.profile_pass != ProfilePass::None {
-                    labelled(
-                        ui,
-                        crate::i18n::tr("Rows stop short by"),
-                        theme::LABEL_AUTO,
-                        &mut op.raster_allowance,
-                        theme::FIELD_OPTION,
-                        unit,
-                    );
-                }
-            }
+            clearing_way(ui, op);
+            cut_direction(ui, op);
+            raster_fields(ui, op, unit);
             allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
             let tooltip = crate::i18n::tr(
@@ -216,6 +134,91 @@ impl App {
                 );
                 ui.checkbox(&mut op.clear_flat, crate::i18n::tr("Clear the whole flat with this end mill")).on_hover_text(tooltip);
             });
+        }
+    }
+}
+
+/// How a pocket is cleared: in rings, in rows, or never biting more than the stepover.
+fn clearing_way(ui: &mut Ui, op: &mut Op) {
+    let way = if op.adaptive {
+        2
+    } else if op.raster {
+        1
+    } else {
+        0
+    };
+    if let Some(k) = crate::ui::pictured_pills(
+        ui,
+        &[
+            (Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")),
+            (Some(crate::ui::Pic::ClearRaster), crate::i18n::tr("Raster")),
+            (Some(crate::ui::Pic::ClearAdaptive), crate::i18n::tr("Adaptive")),
+        ],
+        way,
+    ) {
+        op.raster = k == 1;
+        op.adaptive = k == 2;
+    }
+    crate::ui::explain(
+        ui,
+        [crate::ui::Pic::ClearOffset, crate::ui::Pic::ClearRaster, crate::ui::Pic::ClearAdaptive][if op.adaptive {
+            2
+        } else if op.raster {
+            1
+        } else {
+            0
+        }],
+        if op.adaptive {
+            crate::i18n::tr("The cutter never bites more than its stepover: gentler on small cutters. Taken from other CAM programs.")
+        } else if op.raster {
+            crate::i18n::tr("Back and forth in straight rows.")
+        } else {
+            crate::i18n::tr("Rings that follow the shape, from the middle out.")
+        },
+    );
+}
+
+/// Which way round the cutter goes.
+fn cut_direction(ui: &mut Ui, op: &mut Op) {
+    crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
+    if let Some(k) = crate::ui::pictured_pills(
+        ui,
+        &[(Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")), (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional"))],
+        if op.climb { 0 } else { 1 },
+    ) {
+        op.climb = k == 0;
+    }
+    crate::ui::explain_direction(ui, op.climb);
+}
+
+/// A pocket cleared in rows: their angle, and the pass round the wall.
+fn raster_fields(ui: &mut Ui, op: &mut Op, unit: &str) {
+    if op.raster {
+        ui.horizontal(|ui| {
+            ui.label(crate::i18n::tr("Rows at"));
+            crate::ui::number(ui, &mut op.raster_angle, 44.0);
+            ui.label("°");
+        });
+        ui.checkbox(&mut op.raster_second, crate::i18n::tr("Second raster at 90°"));
+        ui.label(RichText::new(crate::i18n::tr("Round the wall")).size(12.0).color(theme::MUTED()));
+        let pass = match op.profile_pass {
+            ProfilePass::First => 0,
+            ProfilePass::Last => 1,
+            ProfilePass::None => 2,
+        };
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[
+                (Some(crate::ui::Pic::WallFirst), crate::i18n::tr("before")),
+                (Some(crate::ui::Pic::WallLast), crate::i18n::tr("after")),
+                (Some(crate::ui::Pic::WallNever), crate::i18n::tr("never")),
+            ],
+            pass,
+        ) {
+            op.profile_pass = [ProfilePass::First, ProfilePass::Last, ProfilePass::None][k];
+        }
+        if op.profile_pass != ProfilePass::None {
+            labelled(ui, crate::i18n::tr("Rows stop short by"), theme::LABEL_AUTO, &mut op.raster_allowance, theme::FIELD_OPTION, unit);
         }
     }
 }

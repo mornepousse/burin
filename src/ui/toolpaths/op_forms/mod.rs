@@ -21,6 +21,45 @@ impl App {
     pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
         let unit = self.doc.job.unit();
+        self.take_picked_tool(&mut op);
+        let mut action = 0;
+        let bar_height = if error.is_some() { 76.0 } else { 44.0 };
+        let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
+        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
+                    ui.set_width(full.width() - 30.0);
+                    ui.spacing_mut().item_spacing.y = 6.0;
+                    op_head(ui, &mut op);
+                    if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
+                        self.op_shapes(ui, unit);
+                    }
+                    self.op_depths(ui, &mut op, unit);
+                    self.op_tool(ui, &mut op, unit);
+                    self.kind_cards(ui, &mut op, unit, &mut tab);
+                    picked_order_card(ui, &mut op);
+                    self.op_footer(ui, &mut op, unit);
+                });
+            });
+        });
+        // Always in view, however long the form above it.
+        ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
+            action = op_bar(ui, bar, error.as_deref());
+        });
+        if matches!(self.right, RightMode::Op { .. }) {
+            error = if action == 0 { error } else { None };
+            self.right = RightMode::Op { op: Box::new(op), editing, tab, error };
+        }
+        match action {
+            1 => self.confirm_depth_then_calculate(),
+            2 => self.right = RightMode::List,
+            _ => {}
+        }
+    }
+
+    /// The tool just picked in the tool list goes where it was asked for: the toolpath's own tool,
+    /// its clearing tool, or one more smaller clearing tool.
+    fn take_picked_tool(&mut self, op: &mut Op) {
         if let Some((target, mut tool)) = self.tool_list.picked.take() {
             // The tool's own rates for the material being cut, when it has some.
             if let Some(m) = self.doc.cut_material.as_deref().and_then(crate::cam::rates::Material::from_key) {
@@ -40,130 +79,33 @@ impl App {
                 op.clearance_tool = Some(tool);
             }
         }
-        let mut action = 0;
-        let bar_height = if error.is_some() { 76.0 } else { 44.0 };
-        let (form, bar) = full.split_top_bottom_at_y(full.bottom() - bar_height);
-        ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
-            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 6, bottom: 6 }).show(ui, |ui| {
-                    ui.set_width(full.width() - 30.0);
-                    ui.spacing_mut().item_spacing.y = 6.0;
-                    // Burin's own head: what kind of cut, small, then its name as the title.
-                    ui.horizontal(|ui| {
-                        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
-                        crate::ui::icons::paint(ui.painter(), r, op_icon(op.kind), true);
-                        ui.vertical(|ui| {
-                            ui.spacing_mut().item_spacing.y = 1.0;
-                            crate::ui::small_caps(ui, op.kind.title());
-                            ui.add(
-                                TextEdit::singleline(&mut op.name)
-                                    .font(egui::FontId::proportional(15.0))
-                                    .desired_width(f32::INFINITY)
-                                    .hint_text(crate::i18n::tr("Name")),
-                            );
-                        });
-                    });
-                    if !matches!(op.kind, OpKind::Rough3D | OpKind::Finish3D) {
-                        self.op_shapes(ui, unit);
-                    }
-                    self.op_depths(ui, &mut op, unit);
-                    self.op_tool(ui, &mut op, unit);
-                    match op.kind {
-                        OpKind::Profile => self.profile_cards(ui, &mut op, unit, &mut tab),
-                        OpKind::Pocket => self.pocket_cards(ui, &mut op, unit),
-                        OpKind::Drill => drill_cards(ui, &mut op, unit),
-                        OpKind::Engrave => engrave_cards(ui, &mut op, unit),
-                        OpKind::VCarve => self.vcarve_cards(ui, &mut op, unit),
-                        OpKind::Prism => {
-                            card(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    bold(ui, crate::i18n::tr("Cut"));
-                                    ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
-                                    ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
-                                });
-                            });
-                        }
-                        OpKind::Texture => texture_cards(ui, &mut op, unit),
-                        OpKind::Moulding => moulding_cards(ui, &mut op, unit),
-                        OpKind::Flute => flute_cards(ui, &mut op),
-                        OpKind::Thread => thread_cards(ui, &mut op, unit),
-                        OpKind::Photo => self.photo_cards(ui, &mut op, unit),
-                        OpKind::Chamfer => {
-                            card(ui, |ui| {
-                                crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
-                                if let Some(k) = crate::ui::pictured_pills(
-                                    ui,
-                                    &[
-                                        (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
-                                        (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
-                                    ],
-                                    if op.climb { 0 } else { 1 },
-                                ) {
-                                    op.climb = k == 0;
-                                    op.chamfer_direction = true;
-                                }
-                                crate::ui::explain_direction(ui, op.climb);
-                                if !op.chamfer_direction {
-                                    ui.label(
-                                        RichText::new(crate::i18n::tr(
-                                            "For now it goes the way each line was drawn, as in the job file it came from.",
-                                        ))
-                                        .size(11.5)
-                                        .color(theme::MUTED()),
-                                    );
-                                }
-                            });
-                        }
-                        OpKind::Rough3D => {
-                            // As in finishing: each only where the larger ones before it couldn't reach.
-                            self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools rough first"), true);
-                            model_cards(ui, &mut op, unit);
-                        }
-                        OpKind::Finish3D => {
-                            // Larger tools first, the toolpath's own tool only where they couldn't reach.
-                            self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools finish first"), true);
-                            model_cards(ui, &mut op, unit);
-                        }
-                    }
-                    if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
-                        card(ui, |ui| {
-                            let mut by_selection = op.order == toolpath::Order::AsDrawn;
-                            if ui.checkbox(&mut by_selection, crate::i18n::tr("Cut in the order the shapes were picked")).changed() {
-                                op.order = if by_selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
-                            }
-                        });
-                    }
-                    self.op_footer(ui, &mut op, unit);
-                });
-            });
-        });
-        // Always in view, however long the form above it.
-        ui.scope_builder(egui::UiBuilder::new().max_rect(bar), |ui| {
-            ui.painter().hline(bar.x_range(), bar.top(), egui::Stroke::new(1.0, theme::LINE()));
-            egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 8, bottom: 8 }).show(ui, |ui| {
-                ui.set_width(bar.width() - 30.0);
-                if let Some(e) = &error {
-                    ui.colored_label(theme::ERROR, e);
-                }
-                ui.horizontal(|ui| {
-                    if primary(ui, crate::i18n::tr("Calculate"), 92.0).clicked() {
-                        action = 1;
-                    }
-                    ui.add_space((ui.available_width() - 80.0).max(0.0));
-                    if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
-                        action = 2;
-                    }
-                });
-            });
-        });
-        if matches!(self.right, RightMode::Op { .. }) {
-            error = if action == 0 { error } else { None };
-            self.right = RightMode::Op { op: Box::new(op), editing, tab, error };
-        }
-        match action {
-            1 => self.confirm_depth_then_calculate(),
-            2 => self.right = RightMode::List,
-            _ => {}
+    }
+
+    /// The cards that belong to the kind of cut.
+    fn kind_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str, tab: &mut usize) {
+        match op.kind {
+            OpKind::Profile => self.profile_cards(ui, op, unit, tab),
+            OpKind::Pocket => self.pocket_cards(ui, op, unit),
+            OpKind::Drill => drill_cards(ui, op, unit),
+            OpKind::Engrave => engrave_cards(ui, op, unit),
+            OpKind::VCarve => self.vcarve_cards(ui, op, unit),
+            OpKind::Prism => climb_card(ui, op),
+            OpKind::Texture => texture_cards(ui, op, unit),
+            OpKind::Moulding => moulding_cards(ui, op, unit),
+            OpKind::Flute => flute_cards(ui, op),
+            OpKind::Thread => thread_cards(ui, op, unit),
+            OpKind::Photo => self.photo_cards(ui, op, unit),
+            OpKind::Chamfer => chamfer_direction_card(ui, op),
+            OpKind::Rough3D => {
+                // As in finishing: each only where the larger ones before it couldn't reach.
+                self.clearance_card(ui, op, crate::i18n::tr("Larger tools rough first"), true);
+                model_cards(ui, op, unit);
+            }
+            OpKind::Finish3D => {
+                // Larger tools first, the toolpath's own tool only where they couldn't reach.
+                self.clearance_card(ui, op, crate::i18n::tr("Larger tools finish first"), true);
+                model_cards(ui, op, unit);
+            }
         }
     }
 
@@ -193,45 +135,50 @@ impl App {
             if !open {
                 return;
             }
-            note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
-            let groups = self.similar_groups(self.default_similar_tolerance(), false);
-            if groups.is_empty() {
-                note(ui, crate::i18n::tr("Nothing drawn yet."));
-            }
-            let adding = ui.input(|i| i.modifiers.shift || i.modifiers.command);
-            egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
-                for g in &groups {
-                    let all = g.ids.iter().all(|id| self.selected.contains(id));
-                    let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
-                    let icon = match g.class {
-                        Class::Circle { .. } => Icon::Circle,
-                        Class::Rectangle { .. } => Icon::Rect,
-                        Class::Other { .. } => Icon::Curve,
-                    };
-                    let picked = ui
-                        .horizontal(|ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            crate::ui::icons::paint(ui.painter(), r, icon, true);
-                            ui.selectable_label(all, text).clicked()
-                        })
-                        .inner;
-                    if picked {
-                        if !adding {
-                            self.selected = g.ids.clone();
-                        } else if all {
-                            self.selected.retain(|id| !g.ids.contains(id));
-                        } else {
-                            for id in &g.ids {
-                                if !self.selected.contains(id) {
-                                    self.selected.push(*id);
-                                }
+            self.shape_group_lines(ui, unit);
+        });
+        ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
+    }
+
+    /// The groups of shapes alike on the sheet, each a line to pick.
+    fn shape_group_lines(&mut self, ui: &mut Ui, unit: &str) {
+        note(ui, crate::i18n::tr("Click a line to pick its shapes; with Shift or Ctrl, to add or take them away."));
+        let groups = self.similar_groups(self.default_similar_tolerance(), false);
+        if groups.is_empty() {
+            note(ui, crate::i18n::tr("Nothing drawn yet."));
+        }
+        let adding = ui.input(|i| i.modifiers.shift || i.modifiers.command);
+        egui::ScrollArea::vertical().max_height(160.0).id_salt("op_shape_groups_list").show(ui, |ui| {
+            for g in &groups {
+                let all = g.ids.iter().all(|id| self.selected.contains(id));
+                let text = format!("{} x  {}", g.ids.len(), g.class.describe(unit));
+                let icon = match g.class {
+                    Class::Circle { .. } => Icon::Circle,
+                    Class::Rectangle { .. } => Icon::Rect,
+                    Class::Other { .. } => Icon::Curve,
+                };
+                let picked = ui
+                    .horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                        crate::ui::icons::paint(ui.painter(), r, icon, true);
+                        ui.selectable_label(all, text).clicked()
+                    })
+                    .inner;
+                if picked {
+                    if !adding {
+                        self.selected = g.ids.clone();
+                    } else if all {
+                        self.selected.retain(|id| !g.ids.contains(id));
+                    } else {
+                        for id in &g.ids {
+                            if !self.selected.contains(id) {
+                                self.selected.push(*id);
                             }
                         }
                     }
                 }
-            });
+            }
         });
-        ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
     }
 
     fn op_footer(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
@@ -289,4 +236,95 @@ impl App {
     }
 
     // ----- Tool list -----
+}
+
+/// The head of the form: the kind of cut and the toolpath's name.
+fn op_head(ui: &mut Ui, op: &mut Op) {
+    // Burin's own head: what kind of cut, small, then its name as the title.
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(34.0, 34.0), Sense::hover());
+        crate::ui::icons::paint(ui.painter(), r, op_icon(op.kind), true);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            crate::ui::small_caps(ui, op.kind.title());
+            ui.add(
+                TextEdit::singleline(&mut op.name)
+                    .font(egui::FontId::proportional(15.0))
+                    .desired_width(f32::INFINITY)
+                    .hint_text(crate::i18n::tr("Name")),
+            );
+        });
+    });
+}
+
+/// Which way round the cutter goes, as two plain choices.
+fn climb_card(ui: &mut Ui, op: &mut Op) {
+    card(ui, |ui| {
+        ui.horizontal(|ui| {
+            bold(ui, crate::i18n::tr("Cut"));
+            ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
+            ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
+        });
+    });
+}
+
+/// Which way round a chamfer goes, once chosen.
+fn chamfer_direction_card(ui: &mut Ui, op: &mut Op) {
+    card(ui, |ui| {
+        crate::ui::icon_caps(ui, Icon::Rotate, crate::i18n::tr("Direction"));
+        if let Some(k) = crate::ui::pictured_pills(
+            ui,
+            &[
+                (Some(crate::ui::Pic::Climb), crate::i18n::tr("Climb")),
+                (Some(crate::ui::Pic::Conventional), crate::i18n::tr("Conventional")),
+            ],
+            if op.climb { 0 } else { 1 },
+        ) {
+            op.climb = k == 0;
+            op.chamfer_direction = true;
+        }
+        crate::ui::explain_direction(ui, op.climb);
+        if !op.chamfer_direction {
+            ui.label(
+                RichText::new(crate::i18n::tr("For now it goes the way each line was drawn, as in the job file it came from."))
+                    .size(11.5)
+                    .color(theme::MUTED()),
+            );
+        }
+    });
+}
+
+/// Whether the shapes are cut in the order they were picked.
+fn picked_order_card(ui: &mut Ui, op: &mut Op) {
+    if matches!(op.kind, OpKind::Pocket | OpKind::Drill | OpKind::VCarve | OpKind::Prism) {
+        card(ui, |ui| {
+            let mut by_selection = op.order == toolpath::Order::AsDrawn;
+            if ui.checkbox(&mut by_selection, crate::i18n::tr("Cut in the order the shapes were picked")).changed() {
+                op.order = if by_selection { toolpath::Order::AsDrawn } else { toolpath::Order::Nearest };
+            }
+        });
+    }
+}
+
+/// The bar under the form, always in view: what went wrong, Calculate and Close. Says which
+/// was clicked: 1 for Calculate, 2 for Close.
+fn op_bar(ui: &mut Ui, bar: egui::Rect, error: Option<&str>) -> i32 {
+    let mut action = 0;
+    ui.painter().hline(bar.x_range(), bar.top(), egui::Stroke::new(1.0, theme::LINE()));
+    egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 14, top: 8, bottom: 8 }).show(ui, |ui| {
+        ui.set_width(bar.width() - 30.0);
+        if let Some(e) = error {
+            ui.colored_label(theme::ERROR, e);
+        }
+        ui.horizontal(|ui| {
+            if primary(ui, crate::i18n::tr("Calculate"), 92.0).clicked() {
+                action = 1;
+            }
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                action = 2;
+            }
+        });
+    });
+    action
 }

@@ -26,49 +26,9 @@ impl App {
             if edit {
                 self.tp_list.edit_passes = !self.tp_list.edit_passes;
             }
-            if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {
-                let passes = toolpath::pass_list(op).len();
-                ui.horizontal_wrapped(|ui| {
-                    let said = if op.kind == OpKind::Rough3D {
-                        crate::i18n::tr("Passes chosen as it goes").to_string()
-                    } else if passes == 1 {
-                        crate::i18n::tr("In one pass").to_string()
-                    } else {
-                        tf!("In {passes} passes")
-                    };
-                    ui.label(RichText::new(said).color(theme::MUTED()));
-                    if crate::ui::worded_button(ui, true, Icon::TpRough, crate::i18n::tr("Change passes...")).clicked() {
-                        self.open_passes(op);
-                    }
-                });
-            }
+            self.passes_line(ui, op);
             if self.tp_list.edit_passes {
-                ui.separator();
-                labelled(ui, crate::i18n::tr("Pass depth"), theme::LABEL_TOOL_ROWS, &mut op.tool.pass_depth, theme::FIELD_TOOLPATH, unit);
-                labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_TOOL_ROWS, &mut op.tool.dia, theme::FIELD_TOOLPATH, unit);
-                if matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
-                    labelled(
-                        ui,
-                        crate::i18n::tr("Angle"),
-                        theme::LABEL_TOOL_ROWS,
-                        &mut op.tool.angle,
-                        theme::FIELD_TOOLPATH,
-                        crate::i18n::tr("degrees"),
-                    );
-                }
-                let mut percent = op.tool.stepover * 100.0;
-                if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_ROWS, &mut percent, theme::FIELD_TOOLPATH, "%") {
-                    op.tool.stepover = (percent / 100.0).clamp(0.01, 1.0);
-                }
-                rate_fields(ui, &mut op.tool, unit, theme::LABEL_TOOL_ROWS, theme::FIELD_TOOLPATH);
-                labelled(
-                    ui,
-                    crate::i18n::tr("Spindle"),
-                    theme::LABEL_TOOL_ROWS,
-                    &mut op.tool.rpm,
-                    theme::FIELD_TOOLPATH,
-                    crate::i18n::tr("rpm"),
-                );
+                tool_numbers(ui, op, unit);
             }
             if op.kind == OpKind::Engrave {
                 ui.separator();
@@ -83,6 +43,26 @@ impl App {
                 );
             }
         });
+    }
+
+    /// How many passes the cut takes, and the button that opens their window.
+    fn passes_line(&mut self, ui: &mut Ui, op: &mut Op) {
+        if matches!(op.kind, OpKind::Profile | OpKind::Pocket | OpKind::Rough3D) {
+            let passes = toolpath::pass_list(op).len();
+            ui.horizontal_wrapped(|ui| {
+                let said = if op.kind == OpKind::Rough3D {
+                    crate::i18n::tr("Passes chosen as it goes").to_string()
+                } else if passes == 1 {
+                    crate::i18n::tr("In one pass").to_string()
+                } else {
+                    tf!("In {passes} passes")
+                };
+                ui.label(RichText::new(said).color(theme::MUTED()));
+                if crate::ui::worded_button(ui, true, Icon::TpRough, crate::i18n::tr("Change passes...")).clicked() {
+                    self.open_passes(op);
+                }
+            });
+        }
     }
 }
 
@@ -100,4 +80,27 @@ fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
         });
     });
     result
+}
+
+/// The tool's numbers adjusted for this toolpath only.
+fn tool_numbers(ui: &mut Ui, op: &mut Op, unit: &str) {
+    ui.separator();
+    labelled(ui, crate::i18n::tr("Pass depth"), theme::LABEL_TOOL_ROWS, &mut op.tool.pass_depth, theme::FIELD_TOOLPATH, unit);
+    labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_TOOL_ROWS, &mut op.tool.dia, theme::FIELD_TOOLPATH, unit);
+    if matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
+        labelled(
+            ui,
+            crate::i18n::tr("Angle"),
+            theme::LABEL_TOOL_ROWS,
+            &mut op.tool.angle,
+            theme::FIELD_TOOLPATH,
+            crate::i18n::tr("degrees"),
+        );
+    }
+    let mut percent = op.tool.stepover * 100.0;
+    if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_ROWS, &mut percent, theme::FIELD_TOOLPATH, "%") {
+        op.tool.stepover = (percent / 100.0).clamp(0.01, 1.0);
+    }
+    rate_fields(ui, &mut op.tool, unit, theme::LABEL_TOOL_ROWS, theme::FIELD_TOOLPATH);
+    labelled(ui, crate::i18n::tr("Spindle"), theme::LABEL_TOOL_ROWS, &mut op.tool.rpm, theme::FIELD_TOOLPATH, crate::i18n::tr("rpm"));
 }
