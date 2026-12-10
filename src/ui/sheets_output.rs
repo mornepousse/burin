@@ -295,6 +295,7 @@ impl App {
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
                 metric: def.metric.unwrap_or(job_metric),
+                job_metric,
                 blend: (self.output.blend && self.post_takes_blend()).then_some(if def.metric.unwrap_or(job_metric) {
                     self.output.blend_mm
                 } else {
@@ -346,6 +347,7 @@ impl App {
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,
+                job_metric: j.units == Units::Mm,
                 arcs: self.output.arcs.then_some(if j.units == Units::Mm { 0.012 } else { 0.0005 }),
             };
             return Some(crate::planetcnc::gcode(&items, &info));
@@ -360,6 +362,7 @@ impl App {
             &items,
             &toolpath::PostSettings {
                 inches: !metric,
+                job_metric: j.units == Units::Mm,
                 origin: j.origin(),
                 z_shift: if j.z_on_bed { j.thickness } else { 0.0 },
                 scale,

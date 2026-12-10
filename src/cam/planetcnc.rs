@@ -21,6 +21,9 @@ pub struct PlanetJob<'a> {
     pub z_shift: f64,
     /// Job units to millimetres.
     pub scale: f64,
+    /// The job is in millimetres (else in inches): the unit its moves are in, and the one every
+    /// tool's numbers are put in before anything is written.
+    pub job_metric: bool,
     /// When set, curves are written as true arcs, following them within this distance.
     pub arcs: Option<f64>,
 }
@@ -74,10 +77,12 @@ fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
 }
 
 pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
+    let own = crate::toolpath::tools_in_job_unit(paths, job.job_metric);
+    let paths = crate::toolpath::with_tools(paths, &own);
     let k = job.scale;
     let mut s = String::new();
     let mut tools: Vec<&Tool> = Vec::new();
-    for p in paths {
+    for p in &paths {
         if !tools.contains(&p.tool) {
             tools.push(p.tool);
         }
@@ -92,7 +97,7 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
     let _ = write!(s, "{LINE}G21 G17 G40 G49 G90 G91.1 G94{LINE}{LINE}");
     let mut current: Option<&Tool> = None;
     let mut written = Written::default();
-    for path in paths {
+    for path in &paths {
         let tool = path.tool;
         if current != Some(tool) {
             if current.is_some() {
@@ -203,8 +208,23 @@ mod tests {
             origin: [0.0, 0.0],
             z_shift: 0.0,
             scale: 1.0,
+            job_metric: true,
             arcs,
         }
+    }
+
+    /// A tool kept in inches in a millimetre job is written with its rates in millimetres: the
+    /// same file as the tool in millimetres gives.
+    #[test]
+    fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
+        let (moves, t) = profile();
+        let inch = t.in_units(false);
+        assert!(!inch.metric && (inch.feed - 800.0 / 25.4).abs() < 1e-9);
+        let written =
+            |tool: &Tool| gcode(&[PostPath { name: "p", tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }], &job(None));
+        let text = written(&inch);
+        assert!(text.contains("F800.0") && text.contains("F300.0"), "{}", &text[..400]);
+        assert_eq!(text, written(&t));
     }
 
     #[test]
@@ -413,10 +433,8 @@ mod tests {
         let (moves, t) = profile();
         let inch: Vec<Move> =
             moves.iter().map(|m| Move { p: [m.p[0] / 25.4, m.p[1] / 25.4, m.p[2] / 25.4], rapid: m.rapid, join: m.join }).collect();
-        let mut tool_in = t.clone();
-        tool_in.feed /= 25.4;
-        tool_in.plunge /= 25.4;
-        let inches = PlanetJob { scale: 25.4, ..job(Some(0.0005)) };
+        let tool_in = t.in_units(false);
+        let inches = PlanetJob { scale: 25.4, job_metric: false, ..job(Some(0.0005)) };
         let a = replay(&gcode(
             &[PostPath { name: "p", tool: &tool_in, moves: &inch, dwell: 0.0, steps: None, notes: "", slow: None }],
             &inches,

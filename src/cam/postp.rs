@@ -369,6 +369,9 @@ pub struct PostJob<'a> {
     pub scale: f64,
     /// The file is written in millimetres (else in inches): the file's own unit, or the job's.
     pub metric: bool,
+    /// The job is in millimetres (else in inches): the unit its moves are in, and the one every
+    /// tool's numbers are put in before anything is written.
+    pub job_metric: bool,
     /// LinuxCNC's corner tolerance, in the file's unit, when asked for: Burin's own `[G64]` field.
     pub blend: Option<f64>,
     pub size: [f64; 3],
@@ -592,6 +595,8 @@ impl Writer<'_> {
 
 /// Writes the machine file the way the post processor describes.
 pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
+    let tools = crate::toolpath::tools_in_job_unit(paths, job.job_metric);
+    let paths = crate::toolpath::with_tools(paths, &tools);
     let mut w = Writer {
         wrote: Wrote::Header,
         written_rate: None,
@@ -866,6 +871,7 @@ begin FOOTER
             z_shift: 0.0,
             scale: 1.0,
             metric: true,
+            job_metric: true,
             blend: None,
             size: [100.0, 50.0, 10.0],
             home: [0.0, 0.0, 20.0],
@@ -986,6 +992,28 @@ begin FOOTER
         let text = render(&def(), &[PostPath { name: "p", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &j, None);
         assert!(text.contains(" X0.000 Y0.000 Z30.000"), "{text}");
         assert!(text.contains(&format!(" Z16.000 F{:.1}", t.plunge * 2.0)), "{text}");
+    }
+
+    /// A tool kept in inches in a millimetre job is written with its numbers in millimetres: the
+    /// same file as the tool in millimetres gives.
+    #[test]
+    fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
+        let t = mm_tool();
+        let inch = t.in_units(false);
+        assert!(!inch.metric && (inch.feed - t.feed / 25.4).abs() < 1e-9);
+        let m = moves();
+        let written = |tool: &Tool| {
+            render(&def(), &[PostPath { name: "p", tool, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &job(), None)
+        };
+        let text = written(&inch);
+        assert!(text.contains(&format!(" Z-2.000 F{:.1}", t.plunge)), "{text}");
+        assert!(text.contains(&format!("F{:.1}", t.feed)), "{text}");
+        assert_eq!(text, written(&t));
+        // And a millimetre tool in an inch job, written in inches.
+        let inch_job = PostJob { metric: false, job_metric: false, ..job() };
+        let text =
+            render(&def(), &[PostPath { name: "p", tool: &t, moves: &m, dwell: 0.0, steps: None, notes: "", slow: None }], &inch_job, None);
+        assert!(text.contains(&format!("F{:.1}", t.plunge / 25.4)) && text.contains(&format!("F{:.1}", t.feed / 25.4)), "{text}");
     }
 
     #[test]

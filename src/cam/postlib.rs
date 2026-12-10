@@ -81,6 +81,7 @@ mod tests {
             z_shift: 0.0,
             scale: 1.0,
             metric: true,
+            job_metric: true,
             blend: Some(0.03),
             size: [100.0, 50.0, 10.0],
             home: [0.0, 0.0, 20.0],

@@ -906,12 +906,15 @@ fn gcode_uses_units_origin_and_z_shift() {
     let t = o.tool.clone();
     let text = gcode(
         &[PostPath { name: "Drill 1", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, origin: [1.0, 1.0], z_shift: 0.5, scale: 1.0, arcs: None, blend: None },
+        &PostSettings { inches: true, job_metric: false, origin: [1.0, 1.0], z_shift: 0.5, scale: 1.0, arcs: None, blend: None },
     );
     assert!(text.starts_with("(Written by Burin)\nG20"));
     assert!(text.contains("X1.0000 Y2.0000 Z0.0000"), "{text}");
     assert!(text.trim_end().ends_with("M30"));
-    let mm = gcode(&[], &PostSettings { inches: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None });
+    let mm = gcode(
+        &[],
+        &PostSettings { inches: false, job_metric: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+    );
     assert!(mm.contains("G21"));
 }
 
@@ -1226,7 +1229,7 @@ fn peck_drilling_goes_down_in_steps_with_dwell_in_the_file() {
     assert_eq!(zs, vec![-0.125, -0.25, -0.375, -0.5]);
     let text = gcode(
         &[PostPath { name: "d", tool: &o.tool, moves: &moves, dwell: o.dwell, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
     );
     assert_eq!(text.matches("G4 P0.50").count(), 4, "{text}");
 }
@@ -1319,6 +1322,44 @@ fn tools_convert_between_units() {
 }
 
 /// Reads G-code back the way a machine would, returning points along the path it follows.
+/// A tool says which unit its own numbers are in. One kept in inches in a millimetre job (an old
+/// or hand-edited file) has its rates put in millimetres before they are written: as they stand
+/// they would be 25.4 times too slow, and a millimetre tool in an inch job 25.4 times too fast.
+#[test]
+fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
+    let inch = tool("End Mill (0.25 inch)");
+    assert!(!inch.metric && inch.feed > inch.plunge);
+    let moves = [
+        Move { p: [0.0, 0.0, 5.0], rapid: true, join: false },
+        Move { p: [0.0, 0.0, -1.0], rapid: false, join: false },
+        Move { p: [10.0, 0.0, -1.0], rapid: false, join: false },
+    ];
+    let written = |tool: &Tool, job_metric: bool, inches: bool, scale: f64| {
+        gcode(
+            &[PostPath { name: "p", tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
+            &PostSettings { inches, job_metric, origin: [0.0, 0.0], z_shift: 0.0, scale, arcs: None, blend: None },
+        )
+    };
+    // The rates a file states, in the order it states them: the plunge, then the cut.
+    let rates = |text: &str| -> Vec<f64> { text.split_whitespace().filter_map(|w| w.strip_prefix('F')?.parse().ok()).collect() };
+    let close = |got: Vec<f64>, plunge: f64, feed: f64| got.len() == 2 && (got[0] - plunge).abs() < 0.06 && (got[1] - feed).abs() < 0.06;
+    // An inch tool in a millimetre job, written in millimetres: 25.4 times its own numbers.
+    let mm = written(&inch, true, false, 1.0);
+    assert!(close(rates(&mm), inch.plunge * 25.4, inch.feed * 25.4), "{mm}");
+    // Byte for byte the file of the same tool converted beforehand.
+    assert_eq!(mm, written(&inch.in_units(true), true, false, 1.0));
+    // The same job written in inches: the tool's own numbers again.
+    let back = written(&inch, true, true, 1.0 / 25.4);
+    assert!(close(rates(&back), inch.plunge, inch.feed), "{back}");
+    // A millimetre tool in an inch job.
+    let metric = default_tools().into_iter().find(|t| t.metric && t.kind == ToolKind::EndMill).unwrap();
+    let inch_job = written(&metric, false, true, 1.0);
+    assert!(close(rates(&inch_job), metric.plunge / 25.4, metric.feed / 25.4), "{inch_job}");
+    // A tool in the job's own unit is written as it is.
+    assert!(close(rates(&written(&inch, false, true, 1.0)), inch.plunge, inch.feed));
+    assert!(close(rates(&written(&metric, true, false, 1.0)), metric.plunge, metric.feed));
+}
+
 fn run_gcode(text: &str) -> Vec<[f64; 3]> {
     let mut at = [0.0f64; 3];
     let mut mode = 0;
@@ -1369,7 +1410,7 @@ fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op
     let moves = generate(&o, M, &J, None).unwrap();
     let text = gcode(
         &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None },
+        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None },
     );
     (text, moves, o)
 }
@@ -3145,7 +3186,10 @@ fn names_never_put_one_comment_inside_another() {
     o.name = "Outside (top)".into();
     let moves = generate(&o, M, &J, None).unwrap();
     let path = PostPath { name: &o.name, tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None };
-    let text = gcode(&[path], &PostSettings { inches: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None });
+    let text = gcode(
+        &[path],
+        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+    );
     for line in text.lines() {
         let mut open = 0;
         for c in line.chars() {
@@ -3372,7 +3416,7 @@ fn the_machine_file_lowers_the_rate_near_corners() {
     let (moves, slow) = slow_corners(&moves, t.dia, 0.5, 1.0);
     let text = gcode(
         &[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: Some(&slow) }],
-        &PostSettings { inches: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
     );
     assert!(text.contains(&format!("F{:.1}", t.feed * 0.5)), "{text}");
     assert!(text.contains(&format!("F{:.1}", t.feed)));

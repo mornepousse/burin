@@ -549,6 +549,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             z_shift,
             scale: scale(job.metric, file_metric),
             metric: file_metric,
+            job_metric: job.metric,
             blend: (writer == "linuxcnc").then(|| blend(file_metric)),
             size: [job.size.width, job.size.height, job.size.thickness],
             home: job.machine.home,
@@ -569,6 +570,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             origin: job.origin,
             z_shift,
             scale: k,
+            job_metric: job.metric,
             arcs: Some(tolerance),
         };
         return planetcnc::gcode(&items, &info);
@@ -580,6 +582,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
         &items,
         &PostSettings {
             inches: !file_metric,
+            job_metric: job.metric,
             origin: job.origin,
             z_shift,
             scale: scale(job.metric, file_metric),

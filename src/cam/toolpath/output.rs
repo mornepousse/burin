@@ -4,6 +4,9 @@ use super::*;
 
 pub struct PostSettings {
     pub inches: bool,
+    /// The job is in millimetres (else in inches): the unit its moves are in, and the one every
+    /// tool's numbers are put in before anything is written.
+    pub job_metric: bool,
     /// Where the machine's origin sits, in job coordinates.
     pub origin: [f64; 2],
     /// Added to Z: the thickness when zero is on the machine bed.
@@ -18,6 +21,7 @@ pub struct PostSettings {
 }
 
 /// One cutting path ready for output.
+#[derive(Clone, Copy)]
 pub struct PostPath<'a> {
     pub name: &'a str,
     pub tool: &'a Tool,
@@ -185,9 +189,23 @@ fn in_comment(name: &str) -> String {
         .collect()
 }
 
-/// The rate a straight cutting move from `from` to `to` is written with, in the job's unit: the
-/// plunge rate when it goes up or down further than it goes across, otherwise the cutting rate,
-/// at its share near a tight corner. Every writer of machine files asks here.
+/// Each path's tool with its numbers in the job's unit. A tool says which unit its own numbers
+/// are in, and one kept in inches can sit in a millimetre job (an old or hand-edited file): its
+/// rates written as they stand would be 25.4 times off. Every writer of machine files starts
+/// here, so no rate or size of a tool reaches a file in another unit than the moves beside it.
+pub fn tools_in_job_unit(paths: &[PostPath], job_metric: bool) -> Vec<Tool> {
+    paths.iter().map(|p| p.tool.in_units(job_metric)).collect()
+}
+
+/// The same paths, each with its tool from `tools`.
+pub fn with_tools<'a>(paths: &[PostPath<'a>], tools: &'a [Tool]) -> Vec<PostPath<'a>> {
+    paths.iter().zip(tools).map(|(p, tool)| PostPath { tool, ..*p }).collect()
+}
+
+/// The rate a straight cutting move from `from` to `to` is written with, in the job's unit, for
+/// a tool whose numbers are in that unit (`tools_in_job_unit`): the plunge rate when it goes up
+/// or down further than it goes across, otherwise the cutting rate, at its share near a tight
+/// corner. Every writer of machine files asks here.
 pub fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMoves>) -> f64 {
     let flat = (to[0] - from[0]).hypot(to[1] - from[1]);
     if flat < (to[2] - from[2]).abs() {
@@ -197,13 +215,16 @@ pub fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMo
     }
 }
 
-/// The rate an arc is written with, in the job's unit: the cutting rate, whichever way it goes.
+/// The rate an arc is written with, in the job's unit, for a tool whose numbers are in that
+/// unit: the cutting rate, whichever way it goes.
 pub fn arc_rate(tool: &Tool) -> f64 {
     tool.feed
 }
 
 /// Plain G-code for a list of cutting paths.
 pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
+    let tools = tools_in_job_unit(paths, post.job_metric);
+    let paths = with_tools(paths, &tools);
     let mut s = String::new();
     let k = post.scale;
     let _ = writeln!(s, "(Written by Burin)");
@@ -212,7 +233,7 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
         let _ = writeln!(s, "G64 P{p:.4}");
     }
     let mut current: Option<&Tool> = None;
-    for path in paths {
+    for path in &paths {
         let (tool, moves) = (path.tool, path.moves);
         let _ = writeln!(s, "(Toolpath: {})", in_comment(path.name));
         if current != Some(tool) {
