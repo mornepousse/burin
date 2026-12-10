@@ -113,7 +113,7 @@ fn tool_groups_can_hold_groups() {
 /// Web addresses in a tool's notes become links.
 #[test]
 fn web_addresses_in_tool_notes_are_found() {
-    let found = crate::ui::panels::web_links(
+    let found = crate::ui::toolpaths::tool_list::web_links(
         "Bought at https://example.com/bits/6mm. Data: http://example.org/sheet.pdf, and nothing else www.no.com",
     );
     assert_eq!(found, ["https://example.com/bits/6mm", "http://example.org/sheet.pdf"]);

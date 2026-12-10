@@ -129,7 +129,7 @@ fn var_copy_layout_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, unit: &str) {
     ) {
         f.use_offset = k == 1;
     }
-    crate::ui::panels::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
+    crate::ui::drawing::xform_copies::grid_spacing_fields(ui, f.use_offset, &mut f.dx, &mut f.dy, &mut f.shift, unit);
     ui.checkbox(&mut f.group, tr("Group Copies"));
 }
 

@@ -33,10 +33,6 @@ pub(crate) use trim_stroke::TrimStroke;
 pub(crate) use typed_values::typed_numbers;
 pub(crate) use view2d_state::View2dState;
 
-// Worked out in the core; the interface's tests still ask for these here.
-#[cfg(test)]
-pub(crate) use crate::geom::{keep_proportions, turned_degrees};
-
 /// How wide the rulers along the top and the left of the drawing are, in points.
 const RULER_WIDTH: f32 = 24.0;
 

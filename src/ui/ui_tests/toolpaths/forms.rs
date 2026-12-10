@@ -283,7 +283,7 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
     h.state_mut().start_op(crate::cam::toolpath::OpKind::VCarve);
     h.run();
     let RightMode::Op { op, .. } = &h.state().right else { panic!("the form is open") };
-    assert!(crate::ui::panels::vcarve_can_use(op.tool.kind), "{:?}", op.tool.kind);
+    assert!(crate::ui::toolpaths::op_cards::vcarve_can_use(op.tool.kind), "{:?}", op.tool.kind);
 }
 
 /// A V-Carve clears its flats with an end mill, a ball nose or an engraving tool, never a V-bit
@@ -291,7 +291,7 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
 #[test]
 fn a_vcarve_clearing_tool_is_flat_round_or_engraving() {
     use crate::model3d::relief::ToolKind::*;
-    use crate::ui::panels::vcarve_clearing_can_use as ok;
+    use crate::ui::toolpaths::op_cards::vcarve_clearing_can_use as ok;
     assert!(ok(EndMill) && ok(BallNose) && ok(Engraving));
     assert!(!ok(VBit) && !ok(Drill));
 }

@@ -219,7 +219,7 @@ impl App {
                 ui.checkbox(&mut self.doc.toolpaths[i].visible, "");
                 let kind = self.doc.toolpaths[i].op.kind;
                 let (r, kind_resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover());
-                icons::paint(ui.painter(), r, crate::ui::panels::op_icon(kind), true);
+                icons::paint(ui.painter(), r, crate::ui::toolpaths::op_cards::op_icon(kind), true);
                 label_widget(&kind_resp, kind.title());
                 kind_resp.on_hover_text(kind.title());
                 self.toolpath_name(ui, i, clicked_edit);

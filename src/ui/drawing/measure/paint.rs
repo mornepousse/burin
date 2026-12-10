@@ -1,8 +1,8 @@
 //! Drawing what the measure tool shows on the drawing.
 
 use super::edge_near;
-use super::{MeasureMode, PieceKind};
-use crate::shapepiece::piece_of;
+use super::MeasureMode;
+use crate::shapepiece::{piece_of, PieceKind};
 use crate::ui::app::{App, Tool2};
 use egui::{vec2, Align2, Color32, FontId, Stroke};
 

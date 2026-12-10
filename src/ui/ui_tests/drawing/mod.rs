@@ -2,8 +2,7 @@
 
 use super::*;
 use crate::cam::toolpath::{move_kind, Move, MoveKind};
-use crate::geom::{circle, ellipse, rect, Path};
-use crate::ui::drawing::canvas::{keep_proportions, turned_degrees};
+use crate::geom::{circle, ellipse, keep_proportions, rect, turned_degrees, Path};
 use crate::ui::drawing::constraints::Kind;
 use crate::ui::drawing::dimhandle::Grip;
 use crate::ui::drawing::edit::FilletKind;

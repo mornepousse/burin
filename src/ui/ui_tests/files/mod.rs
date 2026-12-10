@@ -7,7 +7,7 @@ use crate::cam::toolpath::{self, blank_op, default_tools, generate, JobSize, Mov
 use crate::geom::{rect, Path};
 use crate::model3d::crv3d::tests::{material, sample};
 use crate::ui::form_types::Leave;
-use crate::ui::panels::{group_paths, move_group};
+use crate::ui::toolpaths::tool_list::{group_paths, move_group};
 use egui_kittest::kittest::NodeT;
 use std::io::{Read, Write};
 

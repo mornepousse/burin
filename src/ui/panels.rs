@@ -1,17 +1,9 @@
-//! The left panel's tabs and forms, and the right panel's toolpath forms and tool list: the small widgets they share, and the
-//! re-exports of what moved to the files next to it.
+//! The small widgets the left panel's forms and the right panel's toolpath forms share.
 
 use crate::ui::app::*;
 use crate::ui::label_widget;
 use crate::ui::theme;
 use egui::{vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
-
-pub(super) use crate::ui::drawing::xform_copies::grid_spacing_fields;
-pub(super) use crate::ui::toolpaths::op_cards::op_icon;
-#[cfg(test)]
-pub(super) use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_can_use};
-#[cfg(test)]
-pub(super) use crate::ui::toolpaths::tool_list::{group_paths, move_group, web_links};
 
 /// Every point a shape can be held or placed by.
 const ALL_SPOTS: [Datum; 9] = [

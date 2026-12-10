@@ -6,7 +6,7 @@
 use crate::geom::{self, P};
 use crate::i18n::tr;
 use crate::model3d::gridtools::section_path;
-use crate::shapepiece::piece_of;
+use crate::shapepiece::{piece_of, Piece};
 use crate::ui::app::{App, Prim};
 
 mod paint;
@@ -14,9 +14,6 @@ mod panel;
 mod types;
 
 pub(crate) use types::{Inspected, MeasureMode, MeasureState};
-
-// What a piece of an outline is, is worked out in the core; the rest of the program still asks for it here.
-pub(crate) use crate::shapepiece::{Piece, PieceKind};
 
 impl App {
     /// The measure tool on the drawing: by mode, two points dragged, a shape clicked, or a line
