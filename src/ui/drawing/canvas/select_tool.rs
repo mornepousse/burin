@@ -72,8 +72,8 @@ impl App {
         // A double click on a text on a curve opens its settings.
         let hit = pointer.and_then(|p| self.pick(p));
         if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.on_curve.is_some())) {
-            self.open_curve_text(id);
-            return true;
+            self.selected = vec![id];
+            return self.edit_selected_shape();
         }
         // A double click takes in the whole of a piece, without choosing it from the buttons.
         if !self.adjust_piece {

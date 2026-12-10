@@ -44,6 +44,7 @@ const SCREENS: &[Screen] = &[
     ("textfit", drawing::textfit),
     ("fonts", drawing::fonts),
     ("fonts-symbols", drawing::fonts_symbols),
+    ("missing-fonts", drawing::missing_fonts),
     ("fonts-single-line", drawing::fonts_single_line),
     ("single-line-sheet", drawing::single_line_sheet),
     ("trim_before", drawing::trim_before),

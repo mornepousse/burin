@@ -5,6 +5,7 @@ use crate::geom::{self, Path};
 use crate::i18n::tr;
 use crate::ui::app::{App, Datum, LeftForm, Prim, Tool2, Vector, Xform, XformForm};
 use crate::ui::card;
+use crate::ui::drawing::missingfonts::keeps_a_missing_font;
 use crate::ui::drawing::types::Drag;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
@@ -94,6 +95,9 @@ impl App {
     /// Opens the form of a text on a curve, with its settings.
     pub(super) fn open_curve_text(&mut self, id: u64) {
         self.selected = vec![id];
+        if self.ask_for_its_font(id) {
+            return;
+        }
         self.start_xform(Xform::TextOnCurve);
     }
 
@@ -203,7 +207,7 @@ impl App {
             .vectors
             .iter()
             .filter_map(|v| {
-                let on = v.on_curve.as_deref()?;
+                let on = v.on_curve.as_deref().filter(|on| crate::fonts::has_font(&on.style.font) || !keeps_a_missing_font(v))?;
                 let now = self.doc.vectors.iter().find(|c| c.id == on.curve)?.paths.first()?;
                 let same = now.closed == on.route.closed && now.pts == on.route.pts;
                 (!same && now.pts.len() > 1 && geom::sane(&now.pts)).then(|| (v.id, CurveText { route: now.clone(), ..on.clone() }))

@@ -108,6 +108,7 @@ impl App {
         self.reset_state();
         self.screen = Screen::Work;
         self.recalculate_all();
+        self.notice_missing_fonts();
         self.path = found.project.clone();
         self.dirty = true;
         self.unsaved.written = true;

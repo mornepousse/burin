@@ -103,6 +103,26 @@ impl Prim {
         now
     }
 
+    /// The font a text is written in.
+    pub(in crate::ui) fn font(&self) -> Option<&str> {
+        match self.kind() {
+            Prim::Text { style, .. } => Some(&style.font),
+            _ => None,
+        }
+    }
+
+    /// The same text in another font; what isn't a text stays as it is.
+    #[must_use]
+    pub(in crate::ui) fn with_font(&self, font: &str) -> Prim {
+        let mut now = self.clone();
+        match &mut now {
+            Prim::Placed { made, .. } => **made = made.with_font(font),
+            Prim::Text { style, .. } => style.font = font.to_string(),
+            _ => {}
+        }
+        now
+    }
+
     pub(in crate::ui) fn paths(&self) -> Vec<Path> {
         match self {
             Prim::Free => Vec::new(),

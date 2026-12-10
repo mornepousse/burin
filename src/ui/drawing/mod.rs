@@ -23,6 +23,7 @@ mod inspector;
 mod layerlist;
 pub(super) mod linetool;
 pub(super) mod measure;
+pub(super) mod missingfonts;
 mod nest_where;
 pub(super) mod nesting;
 pub(super) mod nodes;

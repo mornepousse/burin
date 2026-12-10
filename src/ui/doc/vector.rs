@@ -177,6 +177,22 @@ impl Vector {
         }
     }
 
+    /// The font it is written in, on a curve or not; None when it isn't a text.
+    pub(in crate::ui) fn font(&self) -> Option<&str> {
+        self.on_curve.as_ref().map(|on| on.style.font.as_str()).or_else(|| self.prim.font())
+    }
+
+    /// Makes it again in another font, where and how it stands.
+    pub(in crate::ui) fn set_font(&mut self, font: &str) {
+        if let Some(on) = &mut self.on_curve {
+            on.style.font = font.to_string();
+            self.paths = on.paths();
+        } else if self.prim.font().is_some() {
+            self.prim = self.prim.with_font(font);
+            self.paths = self.prim.paths();
+        }
+    }
+
     pub(super) fn holds(&self, id: u64) -> bool {
         self.id == id || self.members.iter().any(|m| m.holds(id))
     }

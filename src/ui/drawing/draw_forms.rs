@@ -11,6 +11,9 @@ impl App {
     /// Opens the tool the one selected shape was drawn with (or looks drawn with), to change it.
     /// False when it is not a shape a tool can change.
     pub(crate) fn edit_selected_shape(&mut self) -> bool {
+        if self.selected.len() == 1 && self.ask_for_its_font(self.selected[0]) {
+            return true;
+        }
         if let Some(id) = self.chosen_curve_text() {
             self.open_curve_text(id);
             return true;

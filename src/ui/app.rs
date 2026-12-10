@@ -120,6 +120,8 @@ pub(super) struct App {
     pub dim: crate::ui::drawing::constraints::DimEdit,
     /// The Copy with Variables window, while open.
     pub var_copy: Option<crate::ui::drawing::varcopy::VarCopyForm>,
+    /// The Missing Fonts window, while open.
+    pub missing_fonts: Option<crate::ui::drawing::missingfonts::MissingFonts>,
     /// The ends the last trim made: which shape, where, and what cut them.
     pub trim_ends: Vec<(u64, P, crate::ui::drawing::types::Elem)>,
     pub trim_stroke: Option<crate::ui::drawing::canvas::TrimStroke>,
@@ -288,6 +290,7 @@ impl Default for App {
             adjust_piece: false,
             dim: Default::default(),
             var_copy: None,
+            missing_fonts: None,
             trim_ends: Vec::new(),
             trim_stroke: None,
             pictures: Default::default(),

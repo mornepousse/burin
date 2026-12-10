@@ -36,12 +36,7 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Font:"));
         open_font_list_if_asked(ui);
-        egui::ComboBox::from_id_salt("text-font")
-            .width(150.0)
-            .height(LIST_HEIGHT)
-            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-            .selected_text(shown_name(&style.font))
-            .show_ui(ui, |ui| font_list(ui, style));
+        font_box(ui, &mut style.font);
     });
     ui.horizontal(|ui| {
         bold_button(ui, style);
@@ -57,6 +52,16 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     text_spacing_row(ui, style);
     font_notes(ui, style);
     *style != before
+}
+
+/// The box that shows a font's name and opens the list of fonts.
+pub(super) fn font_box(ui: &mut egui::Ui, font: &mut String) {
+    egui::ComboBox::from_id_salt("text-font")
+        .width(150.0)
+        .height(LIST_HEIGHT)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .selected_text(shown_name(font))
+        .show_ui(ui, |ui| font_list(ui, font));
 }
 
 /// The Bold button, greyed for a single-line font that has no bold: its lines have no thickness.
@@ -79,35 +84,37 @@ fn open_font_list_if_asked(ui: &mut egui::Ui) {
 
 /// The list of fonts: a search box, all of them or only the single-line ones, those used lately,
 /// Burin's own, the computer's, then the single-line ones.
-fn font_list(ui: &mut egui::Ui, style: &mut TextStyle) {
+fn font_list(ui: &mut egui::Ui, chosen: &mut String) {
     let filter_id = egui::Id::unique("text-font-filter");
     let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
     ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));
     ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
-    let only_lines = lines_only_pills(ui, is_single_line(&style.font));
+    let only_lines = lines_only_pills(ui, is_single_line(chosen));
     let filter = filter.to_lowercase();
     let wanted = |name: &str| filter.is_empty() || shown_name(name).to_lowercase().contains(&filter);
-    let was = style.font.clone();
+    let was = chosen.clone();
     let of_kind = |name: &String| wanted(name) && (!only_lines || is_single_line(name));
     let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(of_kind).collect();
     if !recent.is_empty() {
         list_heading(ui, crate::i18n::tr("Recently used"));
         ui.push_id("recent-fonts", |ui| {
             for font in &recent {
-                font_row(ui, &mut style.font, font);
+                font_row(ui, chosen, font);
             }
         });
         ui.separator();
     }
     if !only_lines {
-        font_row(ui, &mut style.font, "");
+        font_row(ui, chosen, "");
         for family in families().iter().filter(|f| wanted(&f.name)) {
-            font_row(ui, &mut style.font, &family.name);
+            font_row(ui, chosen, &family.name);
         }
     }
-    single_line_rows(ui, style, wanted);
-    if style.font != was {
-        note_recent_font(ui.ctx(), &style.font);
+    single_line_rows(ui, chosen, wanted);
+    if *chosen != was {
+        note_recent_font(ui.ctx(), chosen);
+        // The next search starts afresh.
+        ui.data_mut(|d| d.remove::<String>(filter_id));
     }
 }
 
@@ -128,14 +135,14 @@ fn lines_only_pills(ui: &mut egui::Ui, at_first: bool) -> bool {
 }
 
 /// The single-line fonts, those of each look under its name.
-fn single_line_rows(ui: &mut egui::Ui, style: &mut TextStyle, wanted: impl Fn(&str) -> bool) {
+fn single_line_rows(ui: &mut egui::Ui, chosen: &mut String, wanted: impl Fn(&str) -> bool) {
     for kind in SingleLineKind::ALL {
         let fonts: Vec<&SingleLineFont> = SINGLE_LINE.iter().filter(|f| f.kind == kind && wanted(f.name)).collect();
         if !fonts.is_empty() {
             ui.add_space(4.0);
             list_heading(ui, &tf!("Single line: {}", kind.title()));
             for font in fonts {
-                font_row(ui, &mut style.font, font.name);
+                font_row(ui, chosen, font.name);
             }
         }
     }
@@ -173,7 +180,7 @@ fn font_notes(ui: &mut egui::Ui, style: &TextStyle) {
                 .size(12.0)
                 .color(crate::ui::theme::MUTED()),
         );
-    } else if !style.font.is_empty() && !families().iter().any(|f| f.name == style.font) {
+    } else if !has_font(&style.font) {
         ui.label(
             egui::RichText::new(crate::i18n::tr("This computer doesn't have this font: Burin's own is used."))
                 .size(12.0)
@@ -229,7 +236,7 @@ fn recent_fonts(ctx: &egui::Context) -> Vec<String> {
     if let Some(list) = ctx.data(|d| d.get_temp::<Vec<String>>(id)) {
         return list;
     }
-    let known = |name: &str| is_single_line(name) || families().iter().any(|f| f.name == name);
+    let known = |name: &str| !name.is_empty() && has_font(name);
     let kept = crate::ui::settings::read(RECENT_FILE).unwrap_or_default();
     let list: Vec<String> = kept.lines().filter(|l| known(l)).take(MOST_RECENT).map(str::to_string).collect();
     ctx.data_mut(|d| d.insert_temp(id, list.clone()));

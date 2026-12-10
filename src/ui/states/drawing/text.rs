@@ -43,6 +43,20 @@ pub(in crate::ui::states) fn upright(app: &mut App) {
     app.left = LeftForm::Draw(f);
 }
 
+/// A project opened with texts in fonts this computer doesn't have.
+pub(in crate::ui::states) fn missing_fonts(app: &mut App) {
+    app.new_file();
+    app.left = LeftForm::None;
+    for (font, text, y) in
+        [("Invented Oldstyle", "Menuiserie", 7.0), ("Invented Oldstyle", "du Moulin", 5.0), ("Imaginary Sans", "Entrée", 3.0)]
+    {
+        let style = |font: &str| fonts::TextStyle { font: font.into(), ..Default::default() };
+        let drawn = Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style("Single Line Roman") };
+        app.doc.add_vector(drawn.paths(), Prim::Text { at: [2.0, y], height: 0.9, text: text.into(), style: style(font) });
+    }
+    app.notice_missing_fonts();
+}
+
 pub(in crate::ui::states) fn textfit(app: &mut App) {
     app.new_file();
     let plate = app.doc.add_vector(

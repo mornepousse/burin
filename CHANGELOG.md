@@ -50,6 +50,13 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,
 each name drawn in its font. French accents, œ, « », € and ° work in all of them, the two old ones
 included.
+- A project whose texts are in a font this computer doesn't have keeps their letters. Burin says which
+  fonts are missing and offers another in their place; such a text couldn't be changed at all before.
+
+**Text.** 36 more single-line fonts for engraving: plain, technical, with serifs, handwriting,
+scripts, gothic and decorative. The list of fonts has a "Single line" button that shows only them,
+each name drawn in its font. French accents, œ, « », € and ° work in all of them, the two old ones
+included.
 
 **The window.**
 - The drawing's constraints and dimensions are shown or hidden from the bar above the drawing, beside the shapes and

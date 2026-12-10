@@ -46,6 +46,12 @@ pub fn shown_name(font: &str) -> String {
     }
 }
 
+/// Whether texts can be written in `font` here: one of Burin's own, or one this computer has.
+pub fn has_font(font: &str) -> bool {
+    let name = font.trim_start_matches('@');
+    name.is_empty() || is_single_line(name) || families().iter().any(|f| f.name == name)
+}
+
 /// The letters of `text` moved to where a font of symbols keeps them.
 pub fn symbol_text(text: &str) -> String {
     text.chars().filter_map(|c| if c.is_ascii() { char::from_u32(0xF000 + c as u32) } else { Some(c) }).collect()

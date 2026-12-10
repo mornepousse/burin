@@ -87,6 +87,17 @@ impl App {
             .any(|c| !c.formula.trim().is_empty() && c.items.iter().all(|e| self.selected.contains(&e.vector_id())));
         let wanted = self.data_names();
         let mut out = Vec::new();
+        for v in self.chosen_vectors() {
+            v.each(&mut |m: &Vector| {
+                let filled_in = m.words().is_some_and(|words| !placeholders(words, "{", "}").is_empty() || words.contains(DATA_MARK));
+                if let Some(font) = m.font().filter(|font| filled_in && !crate::fonts::has_font(font)) {
+                    let said = tf!("This computer doesn't have the font {}: the copies' texts will be in Burin's own.", font);
+                    if !out.contains(&said) {
+                        out.push(said);
+                    }
+                }
+            });
+        }
         for name in marks.iter().filter(|name| !self.doc.variables.iter().any(|v| v.name == **name)) {
             let said = if columns.contains(name) {
                 tf!("{} is a column of the data: write ##{}## in the text.", name, name)

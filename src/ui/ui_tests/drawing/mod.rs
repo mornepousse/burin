@@ -12,6 +12,7 @@ use egui_kittest::kittest::NodeT;
 
 mod dimensions;
 mod lines_and_pencil;
+mod missing_fonts;
 mod moving;
 mod nodes;
 mod pieces;

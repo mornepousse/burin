@@ -98,6 +98,7 @@ impl App {
         self.reset_state();
         self.screen = Screen::Work;
         self.recalculate_all();
+        self.notice_missing_fonts();
         self.path = project;
         self.dirty = true;
         self.status = tf!(
