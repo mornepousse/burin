@@ -1,0 +1,184 @@
+//! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
+
+use crate::ui::app::*;
+use crate::ui::drawing::bulk::classify;
+use crate::ui::drawing::types::Class;
+use crate::ui::icons::Icon;
+use crate::ui::theme;
+use crate::ui::wide;
+use edges::xform_offset;
+use egui::{vec2, RichText, Sense, Ui};
+
+mod edges;
+mod line_form;
+mod marks;
+mod placing;
+
+impl App {
+    pub(crate) fn start_xform(&mut self, kind: Xform) {
+        let mut form = XformForm::new(kind, &self.doc.job);
+        if let Some((lo, hi)) = self.selected_bbox() {
+            let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+            match kind {
+                Xform::Move => (form.dx, form.dy) = (middle[0], middle[1]),
+                Xform::Rotate => {
+                    let (a, b) = self.moving_bbox().unwrap_or((lo, hi));
+                    form.pivot = [(a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0];
+                }
+                Xform::CircularCopy => (form.dx, form.dy) = (self.doc.job.width / 2.0, self.doc.job.height / 2.0),
+                Xform::BlockCopy => {
+                    form.dx = (hi[0] - lo[0]) * 0.25;
+                    form.dy = (hi[1] - lo[1]) * 0.25;
+                }
+                Xform::Bulk => self.prefill_bulk(&mut form),
+                _ => {}
+            }
+        } else if kind == Xform::CircularCopy {
+            (form.dx, form.dy) = (self.doc.job.width / 2.0, self.doc.job.height / 2.0);
+        }
+        self.tool = Tool2::Select;
+        self.left = LeftForm::Xform(form);
+        self.show_drawing();
+    }
+
+    /// Fills the bulk form with the size of the first selected shape of each kind.
+    pub(super) fn prefill_bulk(&self, f: &mut XformForm) {
+        for v in self.chosen_vectors() {
+            match classify(v) {
+                Some(Class::Circle { d }) if f.bulk_d == 0.0 => f.bulk_d = d,
+                Some(Class::Rectangle { w, h } | Class::Other { w, h }) if f.bulk_w == 0.0 => (f.bulk_w, f.bulk_h) = (w, h),
+                _ => {}
+            }
+        }
+    }
+
+    pub(super) fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
+        let some = !self.selected.is_empty();
+        let unit = self.doc.job.unit();
+        let (icon, title) = xform_title(f.kind);
+        let title = if f.zero_only { crate::i18n::tr("X/Y Zero") } else { title };
+        // Burin's own head: the tool's icon, large, and its name.
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(vec2(30.0, 30.0), Sense::hover());
+            crate::ui::icons::paint(ui.painter(), r, icon, true);
+            crate::ui::bold_sized(ui, title, 15.0, theme::TEXT());
+        });
+        let mut apply_label = Some(crate::i18n::tr("Apply"));
+        match f.kind {
+            Xform::WaveTexture => self.xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
+            // The machine's zero, on its own: what it is, where it is, and where to put it.
+            Xform::Move if f.zero_only => self.xform_zero_only(ui, &mut f, unit, &mut apply_label),
+            Xform::Move => self.xform_move(ui, &mut f, unit),
+            Xform::Scale => self.xform_scale(ui, &mut f, unit),
+            Xform::Rotate => self.xform_rotate(ui, &mut f),
+            Xform::Mirror => self.xform_mirror(ui, &mut f, &mut apply_label),
+            Xform::Align => self.xform_align(ui, &mut apply_label),
+            Xform::Offset => xform_offset(ui, &mut f, unit),
+            Xform::BlockCopy => self.xform_block_copy(ui, &mut f, unit, &mut apply_label),
+            Xform::CircularCopy => self.xform_circular_copy(ui, &mut f, unit, &mut apply_label),
+            Xform::CopyAlong => self.xform_copy_along(ui, &mut f, unit, &mut apply_label),
+            Xform::Join => self.xform_join(ui, &mut f, unit, &mut apply_label),
+            Xform::Fillet => self.xform_fillet(ui, &mut f, unit, &mut apply_label),
+            Xform::Trim => self.xform_trim(ui, &mut f, &mut apply_label),
+            Xform::Validate => self.xform_validate(ui, &mut apply_label),
+            Xform::Dimension => self.xform_dimension(ui, &mut f, unit, &mut apply_label),
+            Xform::Nest => self.xform_nest(ui, &mut f, unit, &mut apply_label),
+            Xform::Bulk => {
+                apply_label = None;
+                self.bulk_form(ui, &mut f, unit);
+            }
+            Xform::Constraints => {
+                apply_label = None;
+                self.constraint_form(ui, &mut f);
+            }
+            Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
+            Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit, &mut apply_label),
+        }
+        if matches!(self.left, LeftForm::Xform(_)) {
+            self.left = LeftForm::Xform(f.clone());
+        }
+        self.xform_footer(ui, &f, apply_label, some);
+    }
+
+    /// The foot of an Xform form: the Apply and Close buttons, or the Close button alone.
+    fn xform_footer(&mut self, ui: &mut Ui, f: &XformForm, apply_label: Option<&'static str>, some: bool) {
+        match apply_label {
+            Some(label) => {
+                let enabled = some || f.kind == Xform::WaveTexture;
+                if self.busy_apply.is_some() {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(crate::i18n::tr("Working it out..."));
+                    });
+                } else if self.apply_close(ui, label, enabled) {
+                    if matches!(f.kind, Xform::Offset | Xform::WaveTexture) {
+                        // Said first, then worked out two frames later, once the window shows it.
+                        self.busy_apply = Some(2);
+                        ui.ctx().request_repaint();
+                    } else {
+                        self.apply_xform();
+                    }
+                }
+            }
+            None => {
+                ui.horizontal(|ui| {
+                    ui.add_space((ui.available_width() - 80.0).max(0.0));
+                    if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                        if f.kind == Xform::Trim && f.rejoin {
+                            self.rejoin_all(f.distance.min(0.01));
+                        }
+                        self.left = LeftForm::None;
+                        self.issues.clear();
+                        self.bake_envelope();
+                        self.rules.picks.clear();
+                        self.rules.hover_elem = None;
+                    }
+                });
+            }
+        }
+    }
+
+    fn apply_close(&mut self, ui: &mut Ui, apply: &str, enabled: bool) -> bool {
+        // Enter applies.
+        let mut pressed = enabled && self.enter_applies(ui);
+        ui.horizontal(|ui| {
+            pressed |= ui
+                .add_enabled(
+                    enabled,
+                    egui::Button::new(RichText::new(apply).color(theme::ON_ACCENT).strong()).fill(theme::ACCENT).min_size(vec2(74.0, 22.0)),
+                )
+                .clicked();
+            ui.add_space((ui.available_width() - 80.0).max(0.0));
+            if wide(ui, crate::i18n::tr("Close"), 74.0).clicked() {
+                self.left = LeftForm::None;
+            }
+        });
+        pressed
+    }
+}
+
+/// The icon and the name an Xform form shows at its head.
+fn xform_title(kind: Xform) -> (Icon, &'static str) {
+    match kind {
+        Xform::Move => (Icon::Move, crate::i18n::tr("Move")),
+        Xform::Scale => (Icon::Scale, crate::i18n::tr("Size")),
+        Xform::Rotate => (Icon::Rotate, crate::i18n::tr("Rotate")),
+        Xform::Mirror => (Icon::Mirror, crate::i18n::tr("Mirror")),
+        Xform::Align => (Icon::Align, crate::i18n::tr("Line up")),
+        Xform::Offset => (Icon::Offset, crate::i18n::tr("Offset")),
+        Xform::BlockCopy => (Icon::BlockCopy, crate::i18n::tr("Copies in a grid")),
+        Xform::CircularCopy => (Icon::CircularCopy, crate::i18n::tr("Copies round a point")),
+        Xform::CopyAlong => (Icon::CopyAlong, crate::i18n::tr("Copy Along Vectors")),
+        Xform::Join => (Icon::Join, crate::i18n::tr("Join Vectors")),
+        Xform::Fillet => (Icon::Fillet, crate::i18n::tr("Create Fillets")),
+        Xform::Trim => (Icon::Trim, crate::i18n::tr("Interactive Vector Trim")),
+        Xform::Validate => (Icon::Validate, crate::i18n::tr("Check the drawing")),
+        Xform::Dimension => (Icon::Dimension, crate::i18n::tr("Dimensions")),
+        Xform::Nest => (Icon::Nest, crate::i18n::tr("Nest Parts")),
+        Xform::TextOnCurve => (Icon::TextCurve, crate::i18n::tr("Text On A Curve")),
+        Xform::Bulk => (Icon::Bulk, crate::i18n::tr("Modify Several Shapes")),
+        Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
+        Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
+        Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
+    }
+}
