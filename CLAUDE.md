@@ -17,7 +17,7 @@ cargo fmt --check                                         # rustfmt.toml: 140 co
 
 A picture of a screen: `target/release/burin --open <state> --screenshot out.png`, with
 `XDG_CONFIG_HOME` set to an empty temporary folder so no settings of this computer leak in. The
-states are in `open_state` (src/ui/states.rs).
+states are in the `SCREENS` table (src/ui/states/mod.rs), each with a function of its own.
 
 ## How the code is laid out
 
@@ -33,14 +33,14 @@ states are in `open_state` (src/ui/states.rs).
   settings) stays in src/ui/ itself. A file that acts on `App` goes under src/ui/, whatever its
   subject.
 - A module's path is its file's path: src/cam/toolpath.rs is `crate::cam::toolpath` (its parts
-  are the files of src/cam/toolpath/), src/ui/drawing/canvas.rs is `crate::ui::drawing::canvas`. The program imports the core's
-  modules at its root, so `crate::geom` and `crate::cam::toolpath` read the same in both crates;
+  are the files of src/cam/toolpath/), src/ui/drawing/canvas/mod.rs is
+  `crate::ui::drawing::canvas`. The program imports the core's modules at its root, so `crate::geom` and `crate::cam::toolpath` read the same in both crates;
   tests in tests/ write `burin::cam::toolpath`. A new file is named in its folder's mod.rs
   (src/ui/mod.rs is also the window's frame). No `#[path]`, except the one in
   src/ui/ui_tests.rs that shares tests/damage/ with the core's tests.
-- The interface tests sit in src/ui/ui_tests/, one file per subject (drawing, toolpaths,
+- The interface tests sit in src/ui/ui_tests/, one folder per subject (drawing, toolpaths,
   preview3d, sheets, files, interface); the helpers they share (`harness`, `click`, `drag`…)
-  stay in src/ui/ui_tests.rs. A new test goes in its subject's file, a new helper in the parent.
+  stay in src/ui/ui_tests.rs. A new test goes in its subject's folder, a new helper in the parent.
   Tests of `App` without clicks are in src/ui/app_tests.rs. Tests of the whole core are in
   tests/: reference.rs (machine files) and damaged.rs (damaged files).
 - The core's `#[cfg(test)]` code is only compiled for the library's own tests, not when the
@@ -71,9 +71,17 @@ states are in `open_state` (src/ui/states.rs).
   folder use lives in one place and is imported.
 - Nothing is declared inside a function body (`fn`, `struct`, `enum`, `use`), unless a tiny
   helper, no more than a closure would be, is clearer there.
-- Types several files of a folder share live in that folder's types.rs, or in the file that
-  already plays that role (src/ui/form_types.rs for the interface's choices and forms). A type
-  that is the heart of one file stays in it.
+- A type that matters has its own file, named after it, with its `impl` blocks and its fields
+  kept private: `Passes` is in passes.rs. Only tiny types (a few values, no methods) share their
+  folder's types.rs. Never a type in one file and its methods in another, except a very big one
+  (`App`, `Doc`) whose `impl` blocks are spread by subject.
+- Free functions go one file per subject, with a name that says it: no utils.rs, no helpers.rs.
+- A file that has types of its own and passes about 250 lines, or any file past 500, becomes a
+  folder: its way in in mod.rs, the rest by type and by subject, the tests in tests.rs or tests/.
+  No file passes 800 lines, unless it is a plain table (src/fr.rs).
+- A function stays under about 60 lines, most under 40: a longer one is cut into steps, each a
+  function named for what it does, so that it reads as a list. A plain table is an exception (a
+  `match` of names, one line per field, a list of drawing calls).
 - Every item has the least visibility that compiles: private first, then `pub(super)`, then
   `pub(crate)`, and `pub` only when the other crate needs it. A type that must hold to a rule
   (`Machine`, `JobSize`) keeps its fields private and is read through its functions. No
@@ -106,4 +114,4 @@ states are in `open_state` (src/ui/states.rs).
 - Nothing is pushed or released unless the person asks for it.
 - At each release, turn "Unreleased" in CHANGELOG.md into the version, and add the version's sample project to testdata/ (see testdata/README.md).
 - When a project saved by this Burin can't be read right by an older one, raise `FORMAT`
-  (src/ui/doc.rs): older versions then refuse it with a clear message instead of losing parts.
+  (src/ui/doc/file.rs): older versions then refuse it with a clear message instead of losing parts.

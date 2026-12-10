@@ -12,23 +12,23 @@ src/lib.rs    the core (library `burin`)       shapes, toolpaths, files, 3D     
 
 The core never calls the program: it is compiled on its own, so the compiler refuses it. It knows
 nothing of `App`, of egui, or of where settings are kept. What differs between a computer and a
-web browser is behind `src/platform.rs` in the core, and in `src/ui/desktop.rs` and
+web browser is behind `src/platform/` in the core, and in `src/ui/desktop.rs` and
 `src/ui/web.rs` in the program.
 
 ## What each folder holds
 
 | Folder | Holds | Start reading at |
 |---|---|---|
-| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser | `geom.rs`, `bezier.rs`, `i18n.rs` |
+| `src/` | What everything else leans on: 2D geometry, curves, sums typed in boxes, fonts, words, what differs between a computer and a browser | `geom/mod.rs`, `bezier/mod.rs`, `i18n.rs` |
 | `src/cam/` | Toolpaths, machine files, post processors, feeds and speeds, nesting | `toolpath.rs` |
-| `src/cam/toolpath/` | The parts of the toolpath engine, one file per kind of cut (profiles, pockets, V-carving, the 3D model…), Burin's own G-code writer, and the engine's tests | `profile.rs` |
-| `src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D meshes | `dxfin.rs` |
-| `src/model3d/` | The 3D model as a grid of heights, carving it, solids for CAD | `relief.rs` |
+| `src/cam/toolpath/` | The parts of the toolpath engine, a folder per kind of cut (profiles, pockets, V-carving, the 3D model…) and one for Burin's own G-code writer, a file per type (`Op`, `Tool`, `Machine`…), and the engine's tests | `profile/mod.rs` |
+| `src/import/` | Files read in: DXF, SVG, PDF, circuit boards, 3D meshes | `dxfin/mod.rs` |
+| `src/model3d/` | The 3D model as a grid of heights, carving it, solids for CAD | `relief/mod.rs` |
 | `src/ui/` | The program: `App`, the window's frame, menus, widgets, settings | `app.rs`, then `mod.rs` |
-| `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas.rs` |
+| `src/ui/drawing/` | The 2D view, its mouse tools, the forms that make and change shapes | `canvas/mod.rs` |
 | `src/ui/toolpaths/` | The toolpath list and forms, working them out, the carve preview, tools, machines | `toolpath_ops.rs` |
-| `src/ui/model/` | The 3D view, the component list, shaping and sculpting | `view3d.rs` |
-| `src/ui/files/` | New, open, save, import, print, templates, the copies kept in case of trouble | `project_io.rs` |
+| `src/ui/model/` | The 3D view, the component list, shaping and sculpting | `view3d/mod.rs` |
+| `src/ui/files/` | New, open, save, import, print, templates, the copies kept in case of trouble | `project_io/mod.rs` |
 | `src/ui/ui_tests/` | Tests that click and drag in the real interface | `../ui_tests.rs` (helpers) |
 | `tests/` | Tests of the whole core: machine files compared with kept ones, damaged files | `reference.rs` |
 | `tests/golden/` | The 70 machine files the reference test compares with | `README.md` |
@@ -39,29 +39,29 @@ web browser is behind `src/platform.rs` in the core, and in `src/ui/desktop.rs` 
 | `docs/` | The pictures of the README | |
 
 The folders are the module tree: a file's path is its module's path. `src/cam/toolpath.rs` is
-`crate::cam::toolpath`, `src/ui/drawing/canvas.rs` is `crate::ui::drawing::canvas`, and each
-folder's `mod.rs` names its files. Every folder belongs to one layer: `cam/`, `import/`,
+`crate::cam::toolpath`, `src/ui/drawing/canvas/mod.rs` is `crate::ui::drawing::canvas`, and each
+folder's `mod.rs` names its files. A type that matters is in the file named after it. Every folder belongs to one layer: `cam/`, `import/`,
 `model3d/` and the files of `src/` itself are the core, `main.rs` and `ui/` are the program. A
 file that acts on `App` is under `ui/` even when its subject is toolpaths or the 3D model. The
 program imports the core's modules at its root, so a core path reads the same in both layers.
 
 ## The main pieces
 
-- **`Doc`** (ui/doc.rs) is the project: sheets, shapes, layers, 3D components, toolpaths. It is
+- **`Doc`** (ui/doc/, a file per type) is the project: sheets, shapes, layers, 3D components, toolpaths. It is
   what a `.burin` file holds, as JSON headed by a format number. A field added to it needs
   `#[serde(default)]`.
 - **`App`** (ui/app.rs) is the program running: the `Doc`, the selection, the open window, the
   tool in hand. Each subject's fields are in a struct of its own (`app.measure`,
   `app.tool_list`…).
-- **Undo** (ui/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
+- **Undo** (ui/files/project_io/history.rs and ui/history.rs): call `app.checkpoint()` before a change; only what differs is kept.
 - **From a drawing to a machine file**: the shapes chosen and the settings of the form make an
   `Op` → `generate` in `cam/toolpath.rs` works out the moves (`Move`), with the files of
   `cam/toolpath/` for each kind of cut; it refuses heights and numbers no machine could run
-  (`ui/toolpaths/toolpath_ops.rs` starts it, `ui/toolpaths/recalc.rs` runs it away from the
+  (`ui/toolpaths/toolpath_ops.rs` starts it, `ui/toolpaths/recalc/` runs it away from the
   window) → one of three writers turns the moves into the machine's file: Burin's own G-code
-  (`cam/toolpath/output.rs`), a post processor file (`cam/postp.rs`, the built-in ones listed in
-  `cam/postlib.rs`) or the PlanetCNC file (`cam/planetcnc.rs`); `ui/sheets_output.rs` chooses
-  and `ui/toolpaths/save_form.rs` is the form → before saving, `ui/toolpaths/checks.rs` reads
+  (`cam/toolpath/output/`), a post processor file (`cam/postp/`, the built-in ones listed in
+  `cam/postlib.rs`) or the PlanetCNC file (`cam/planetcnc/`); `ui/sheets_output.rs` chooses
+  and `ui/toolpaths/save_form/` is the form → before saving, `ui/toolpaths/checks/` reads
   the file back (`cam/gcodein.rs`) and checks that it goes where the toolpath does.
 - **The 3D model** is a grid of heights seen from above (`model3d::relief::Grid`), so it has no
   undercuts.
@@ -69,8 +69,8 @@ program imports the core's modules at its root, so a core path reads the same in
 
 ## Where the tests are
 
-- Beside the code: a `mod tests` at the foot of a file tests that file. The toolpath engine's
-  are in `src/cam/toolpath/tests.rs`.
+- Beside the code: a `mod tests` at the foot of a file tests that file, a tests.rs tests its folder.
+  The toolpath engine's are in `src/cam/toolpath/tests/`.
 - `tests/reference.rs` writes the machine files of ten invented jobs in seven ways and compares
   each byte for byte with the one kept in `tests/golden/`. It is what shows that a change of
   structure changed nothing, and what a change of the G-code is read from.
@@ -78,8 +78,8 @@ program imports the core's modules at its root, so a core path reads the same in
   numbers: none may stop Burin.
 - `src/ui/app_tests.rs` tests the program's state without clicking, and opens the sample
   project of every released version (`testdata/`).
-- `src/ui/ui_tests/` clicks and drags in the real interface, one file per subject;
-  `src/ui/monkey.rs` does random things and checks that Burin never falls over.
+- `src/ui/ui_tests/` clicks and drags in the real interface, one folder per subject;
+  `src/ui/monkey/` does random things and checks that Burin never falls over.
 
 ## Adding a feature
 
@@ -88,7 +88,7 @@ program imports the core's modules at its root, so a core path reads the same in
 2. Give it a state struct of its own in a new file under `src/ui/` (in its subject's folder when
    there is one), named in that folder's `mod.rs`, and one field in `App`.
 3. Draw its panel there, through `tr`, with a French wording for every text and a picture for
-   every choice (`icons.rs`).
-4. Start its menu entry in `menus.rs`, and its action in `keys.rs` so that Ctrl+K finds it.
+   every choice (`icons/`).
+4. Start its menu entry in `menus/`, and its action in `keys/` so that Ctrl+K finds it.
 5. Test it by clicking, in `src/ui/ui_tests/`.
 6. Add a line to [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
