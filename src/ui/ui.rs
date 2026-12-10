@@ -2210,74 +2210,115 @@ impl App {
             return;
         }
         // Keys typed while dragging are a value, not shortcuts.
-        if matches!(
-            self.view2d.drag,
-            crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }
-        ) {
+        if self.dragging_a_value() {
             return;
         }
         if self.drawing_here() && self.line_tool_keys(&ctx) {
             return;
         }
-        let keys = self.keys;
         // An action chosen in the command search counts as its key pressed.
         let forced = self.palette.action.take();
-        let fired = |action: Action| forced == Some(action) || ctx.input(|i| keys.fired(action, i));
+        let k = KeyPress { keys: self.keys, forced, ctx };
+        // The order below is the order the keys are tried in: an earlier one can use up a key.
         if self.drawing_here() {
-            if fired(Action::Group) {
-                self.group_selected();
-            }
-            // All the levels or one, and everything back on its own layer or staying on the group's.
-            for (action, deep, own_layers) in [
-                (Action::Ungroup, false, true),
-                (Action::UngroupAll, true, true),
-                (Action::UngroupStay, false, false),
-                (Action::UngroupAllStay, true, false),
-            ] {
-                if fired(action) {
-                    self.ungroup_with(deep, own_layers);
-                }
-            }
-            if fired(Action::MakePiece) {
-                self.make_piece();
-            }
-            if fired(Action::SelectPiece) && self.selection_in_piece() {
-                self.select_piece();
-            }
-            if fired(Action::AdjustPiece) && (self.selection_in_piece() || self.adjust_piece) {
-                self.adjust_piece = !self.adjust_piece;
-            }
-            if fired(Action::ReleasePiece) {
-                self.release_piece();
-            }
-            // These belong to the select tool, with nothing being drawn or dragged.
-            if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) && matches!(self.view2d.drag, crate::canvas::Drag::None) {
-                for (action, across, about_job, copy) in [
-                    (Action::MirrorX, true, false, false),
-                    (Action::MirrorXJob, true, true, false),
-                    (Action::MirrorXCopy, true, false, true),
-                    (Action::MirrorXJobCopy, true, true, true),
-                    (Action::MirrorY, false, false, false),
-                    (Action::MirrorYJob, false, true, false),
-                    (Action::MirrorYCopy, false, false, true),
-                    (Action::MirrorYJobCopy, false, true, true),
-                ] {
-                    if fired(action) {
-                        self.mirror(across, None, about_job, copy);
-                    }
-                }
-                if fired(Action::TurnLeft) {
-                    self.turn_selected(45.0);
-                }
-                if fired(Action::TurnRight) {
-                    self.turn_selected(-45.0);
-                }
+            self.group_keys(&k);
+            self.piece_keys(&k);
+            self.mirror_and_turn_keys(&k);
+        }
+        self.delete_keys(&k);
+        if self.escape_and_enter_keys(&k) {
+            return;
+        }
+        self.history_and_selection_keys(&k);
+        self.file_keys(&k);
+        self.clipboard_keys(&k);
+        self.import_keys(&k);
+        self.view_keys(&k);
+        self.repeat_draw_key(&k);
+        self.side_and_zoom_keys(&k);
+        self.tab_keys(&k);
+        self.panel_keys(&k);
+        if self.drawing_here() {
+            self.tool_switch_keys(&k);
+            self.form_keys(&k);
+            self.draw_shape_keys(&k);
+        }
+    }
+
+    /// Whether a move, turn or scale is being dragged: the keys typed then are a value.
+    fn dragging_a_value(&self) -> bool {
+        matches!(
+            self.view2d.drag,
+            crate::canvas::Drag::Move { .. } | crate::canvas::Drag::Rotate { .. } | crate::canvas::Drag::Scale { .. }
+        )
+    }
+
+    /// Group, and the four ways to ungroup.
+    fn group_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Group) {
+            self.group_selected();
+        }
+        // All the levels or one, and everything back on its own layer or staying on the group's.
+        for (action, deep, own_layers) in [
+            (Action::Ungroup, false, true),
+            (Action::UngroupAll, true, true),
+            (Action::UngroupStay, false, false),
+            (Action::UngroupAllStay, true, false),
+        ] {
+            if k.fired(action) {
+                self.ungroup_with(deep, own_layers);
             }
         }
-        if (fired(Action::Delete) || fired(Action::DeleteAgain)) && self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
+    }
+
+    /// Making, choosing, adjusting and releasing a piece.
+    fn piece_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::MakePiece) {
+            self.make_piece();
+        }
+        if k.fired(Action::SelectPiece) && self.selection_in_piece() {
+            self.select_piece();
+        }
+        if k.fired(Action::AdjustPiece) && (self.selection_in_piece() || self.adjust_piece) {
+            self.adjust_piece = !self.adjust_piece;
+        }
+        if k.fired(Action::ReleasePiece) {
+            self.release_piece();
+        }
+    }
+
+    /// Mirroring and the quarter turns: these belong to the select tool, with nothing being drawn or dragged.
+    fn mirror_and_turn_keys(&mut self, k: &KeyPress) {
+        if self.tool != Tool2::Select || !matches!(self.left, LeftForm::None) || !matches!(self.view2d.drag, crate::canvas::Drag::None) {
+            return;
+        }
+        for (action, across, about_job, copy) in [
+            (Action::MirrorX, true, false, false),
+            (Action::MirrorXJob, true, true, false),
+            (Action::MirrorXCopy, true, false, true),
+            (Action::MirrorXJobCopy, true, true, true),
+            (Action::MirrorY, false, false, false),
+            (Action::MirrorYJob, false, true, false),
+            (Action::MirrorYCopy, false, false, true),
+            (Action::MirrorYJobCopy, false, true, true),
+        ] {
+            if k.fired(action) {
+                self.mirror(across, None, about_job, copy);
+            }
+        }
+        if k.fired(Action::TurnLeft) {
+            self.turn_selected(45.0);
+        }
+        if k.fired(Action::TurnRight) {
+            self.turn_selected(-45.0);
+        }
+    }
+
+    fn delete_keys(&mut self, k: &KeyPress) {
+        if (k.fired(Action::Delete) || k.fired(Action::DeleteAgain)) && self.tool == Tool2::Nodes && !self.live_picked_nodes().is_empty() {
             // With the node tool and points picked, Delete takes the points, not the shape.
             self.delete_picked_nodes();
-        } else if fired(Action::Delete) || fired(Action::DeleteAgain) {
+        } else if k.fired(Action::Delete) || k.fired(Action::DeleteAgain) {
             // A chosen rule goes first, and the shapes stay; with no shape chosen, the component goes.
             match self.rules.selected.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.remove_rule(i),
@@ -2286,25 +2327,28 @@ impl App {
                 None => self.delete_selected(),
             }
         }
+    }
+
+    /// Escape backs out of the tool in hand, Enter finishes a line. True when nothing after it should be tried.
+    fn escape_and_enter_keys(&mut self, k: &KeyPress) -> bool {
         use egui::Key;
-        let pressed = |k: Key| ctx.input(|i| i.key_pressed(k));
-        if pressed(Key::Escape) && self.dim.edit.is_some() {
+        if k.pressed(Key::Escape) && self.dim.edit.is_some() {
             // The dimension's box answers Escape itself: the tool behind it stays.
-        } else if pressed(Key::Escape) && self.tool == Tool2::Pencil {
+        } else if k.pressed(Key::Escape) && self.tool == Tool2::Pencil {
             // Escape drops a line being drawn, then leaves the pencil.
             if self.pencil.stroke.is_empty() {
                 self.tool = Tool2::Select;
             } else {
                 self.pencil.stroke.clear();
             }
-            return;
+            return true;
         }
-        if pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure.pending {
+        if k.pressed(Key::Escape) && self.tool == Tool2::Measure && self.measure.pending {
             // A measure begun is dropped first; the next Escape leaves the tool.
             self.measure.line = None;
             self.measure.pending = false;
             self.measure.press = None;
-        } else if pressed(Key::Escape) {
+        } else if k.pressed(Key::Escape) {
             // Only the select tool's own Escape drops the selection: anywhere else it just ends that tool.
             if self.tool == Tool2::Select && matches!(self.left, LeftForm::None) {
                 self.selected.clear();
@@ -2317,94 +2361,122 @@ impl App {
             self.tool = Tool2::Select;
             self.handles_on = None;
         }
-        if pressed(Key::Enter) && matches!(&self.left, LeftForm::Draw(f) if !f.points.is_empty()) {
+        if k.pressed(Key::Enter) && matches!(&self.left, LeftForm::Draw(f) if !f.points.is_empty()) {
             self.finish_line(false);
         }
-        if fired(Action::Undo) {
+        false
+    }
+
+    fn history_and_selection_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Undo) {
             self.do_undo();
         }
-        if fired(Action::Redo) || fired(Action::RedoAgain) {
+        if k.fired(Action::Redo) || k.fired(Action::RedoAgain) {
             self.do_redo();
         }
-        if fired(Action::SelectAll) {
+        if k.fired(Action::SelectAll) {
             self.select_all();
         }
-        if fired(Action::SelectSimilar) {
+        if k.fired(Action::SelectSimilar) {
             let tol = self.default_similar_tolerance();
             self.select_similar(tol);
         }
-        if fired(Action::Save) {
+    }
+
+    fn file_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Save) {
             self.dialog_save(false);
         }
-        if fired(Action::SaveAs) {
+        if k.fired(Action::SaveAs) {
             self.dialog_save(true);
         }
-        if fired(Action::Open) {
+        if k.fired(Action::Open) {
             self.leave_for(Leave::Open);
         }
-        if fired(Action::New) {
+        if k.fired(Action::New) {
             self.leave_for(Leave::New);
         }
-        if fired(Action::Copy) {
+    }
+
+    fn clipboard_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Copy) {
             self.copy_selected();
         }
-        if fired(Action::Cut) {
+        if k.fired(Action::Cut) {
             self.copy_selected();
             self.delete_selected();
         }
-        if fired(Action::Paste) {
-            let text = ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None }));
+        if k.fired(Action::Paste) {
+            let text = k.ctx.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { Some(t.clone()) } else { None }));
             self.paste_from(text);
         }
-        if fired(Action::Import) {
+    }
+
+    fn import_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Import) {
             self.dialog_import();
         }
-        if fired(Action::IncrementSave) {
+        if k.fired(Action::IncrementSave) {
             self.increment_and_save();
         }
-        if fired(Action::Refresh) {
-            ctx.request_repaint();
+    }
+
+    /// Redraw, and the 2D and 3D views.
+    fn view_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::Refresh) {
+            k.ctx.request_repaint();
         }
-        if fired(Action::View2d) {
+        if k.fired(Action::View2d) {
             self.view3d = false;
         }
-        if fired(Action::View3d) {
+        if k.fired(Action::View3d) {
             self.view3d = true;
         }
-        // Space opens the last drawing form again; with a line
-        // being drawn it finishes the line instead, which is handled by the line tool.
+    }
+
+    /// Space opens the last drawing form again; with a line being drawn it finishes the line
+    /// instead, which is handled by the line tool.
+    fn repeat_draw_key(&mut self, k: &KeyPress) {
         if self.drawing_here()
             && matches!(self.left, LeftForm::None)
             && matches!(self.view2d.drag, crate::canvas::Drag::None)
-            && ctx.input(|i| i.key_pressed(egui::Key::Space))
+            && k.pressed(egui::Key::Space)
         {
             if let Some(kind) = self.last_draw {
                 self.start_draw(kind);
             }
         }
-        if fired(Action::TopSide) {
+    }
+
+    /// The side of the job shown, tiling the windows, and zooming to the job.
+    fn side_and_zoom_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::TopSide) {
             self.set_active_face(0);
         }
-        if fired(Action::BottomSide) {
+        if k.fired(Action::BottomSide) {
             self.set_active_face(1);
         }
-        if fired(Action::MultiSided) && self.doc.job.two_sided {
+        if k.fired(Action::MultiSided) && self.doc.job.two_sided {
             self.carve.multi_sided = !self.carve.multi_sided;
         }
-        if fired(Action::TileSideBySide) {
+        if k.fired(Action::TileSideBySide) {
             self.tile(crate::app::Tiling::SideBySide);
         }
-        if fired(Action::TileStacked) {
+        if k.fired(Action::TileStacked) {
             self.tile(crate::app::Tiling::Stacked);
         }
-        if fired(Action::ZoomFit) || fired(Action::ZoomFitAgain) {
+        if k.fired(Action::ZoomFit) || k.fired(Action::ZoomFitAgain) {
             self.zoom_to_job();
         }
-        let tab = if fired(Action::DrawingOrModeling) {
+    }
+
+    /// The tabs of the left panel.
+    fn tab_keys(&mut self, k: &KeyPress) {
+        let tab = if k.fired(Action::DrawingOrModeling) {
             Some(if self.left_tab == LeftTab::Modeling { LeftTab::Drawing } else { LeftTab::Modeling })
-        } else if fired(Action::DrawingTab) {
+        } else if k.fired(Action::DrawingTab) {
             Some(LeftTab::Drawing)
-        } else if fired(Action::LayersTab) {
+        } else if k.fired(Action::LayersTab) {
             Some(LeftTab::Layers)
         } else {
             None
@@ -2417,7 +2489,10 @@ impl App {
                 self.set_persona(Persona::Design);
             }
         }
-        if fired(Action::LeftPanel) {
+    }
+
+    fn panel_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::LeftPanel) {
             if self.persona == Persona::Machining {
                 self.set_persona(Persona::Design);
             } else {
@@ -2425,7 +2500,7 @@ impl App {
             }
             self.view2d.auto_fit = true;
         }
-        if fired(Action::RightPanel) {
+        if k.fired(Action::RightPanel) {
             if self.persona == Persona::Design {
                 self.set_persona(Persona::Machining);
             } else {
@@ -2433,50 +2508,60 @@ impl App {
             }
             self.view2d.auto_fit = true;
         }
-        if self.drawing_here() {
-            if fired(Action::ZoomBox) && !self.view3d {
-                self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
+    }
+
+    /// Switching to the zoom box, node or measure tool.
+    fn tool_switch_keys(&mut self, k: &KeyPress) {
+        if k.fired(Action::ZoomBox) && !self.view3d {
+            self.tool = if self.tool == Tool2::ZoomBox { Tool2::Select } else { Tool2::ZoomBox };
+        }
+        if k.fired(Action::NodesOrSelect) && !self.form_to_nodes() {
+            self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
+            self.left = LeftForm::None;
+        }
+        if k.fired(Action::Measure) {
+            self.tool = Tool2::Measure;
+            self.left = LeftForm::None;
+        }
+    }
+
+    /// Opening the move, size, rotate, join and align forms, centring and editing a shape.
+    fn form_keys(&mut self, k: &KeyPress) {
+        for (action, form) in [
+            (Action::MoveForm, Xform::Move),
+            (Action::SizeForm, Xform::Scale),
+            (Action::RotateForm, Xform::Rotate),
+            (Action::JoinForm, Xform::Join),
+            (Action::AlignForm, Xform::Align),
+        ] {
+            if k.fired(action) {
+                self.start_xform(form);
             }
-            if fired(Action::NodesOrSelect) && !self.form_to_nodes() {
-                self.tool = if self.tool == Tool2::Nodes { Tool2::Select } else { Tool2::Nodes };
-                self.left = LeftForm::None;
-            }
-            if fired(Action::Measure) {
-                self.tool = Tool2::Measure;
-                self.left = LeftForm::None;
-            }
-            for (action, form) in [
-                (Action::MoveForm, Xform::Move),
-                (Action::SizeForm, Xform::Scale),
-                (Action::RotateForm, Xform::Rotate),
-                (Action::JoinForm, Xform::Join),
-                (Action::AlignForm, Xform::Align),
-            ] {
-                if fired(action) {
-                    self.start_xform(form);
-                }
-            }
-            if fired(Action::CentreOnMaterial) {
-                self.align_selected(Some(0), Some(0));
-            }
-            if fired(Action::EditShape) {
-                self.edit_selected_shape();
-            }
-            for (action, kind) in [
-                (Action::DrawLines, DrawKind::Polyline),
-                (Action::DrawCircle, DrawKind::Circle),
-                (Action::DrawEllipse, DrawKind::Ellipse),
-                (Action::DrawRect, DrawKind::Rect),
-                (Action::DrawPolygon, DrawKind::Polygon),
-                (Action::DrawStar, DrawKind::Star),
-                (Action::DrawArc, DrawKind::Arc),
-                (Action::DrawCurve, DrawKind::Curve),
-                (Action::DrawSpiral, DrawKind::Spiral),
-                (Action::DrawText, DrawKind::Text),
-            ] {
-                if fired(action) {
-                    self.start_draw(kind);
-                }
+        }
+        if k.fired(Action::CentreOnMaterial) {
+            self.align_selected(Some(0), Some(0));
+        }
+        if k.fired(Action::EditShape) {
+            self.edit_selected_shape();
+        }
+    }
+
+    /// Starting to draw each kind of shape.
+    fn draw_shape_keys(&mut self, k: &KeyPress) {
+        for (action, kind) in [
+            (Action::DrawLines, DrawKind::Polyline),
+            (Action::DrawCircle, DrawKind::Circle),
+            (Action::DrawEllipse, DrawKind::Ellipse),
+            (Action::DrawRect, DrawKind::Rect),
+            (Action::DrawPolygon, DrawKind::Polygon),
+            (Action::DrawStar, DrawKind::Star),
+            (Action::DrawArc, DrawKind::Arc),
+            (Action::DrawCurve, DrawKind::Curve),
+            (Action::DrawSpiral, DrawKind::Spiral),
+            (Action::DrawText, DrawKind::Text),
+        ] {
+            if k.fired(action) {
+                self.start_draw(kind);
             }
         }
     }
@@ -5479,6 +5564,24 @@ fn look_tile(ui: &mut Ui, light: bool, name: &str, chosen: bool) -> egui::Respon
 /// The place a box keeps its sum in, for one field of a shape's form.
 fn slot<'a>(sums: &'a mut std::collections::BTreeMap<String, String>, key: &str) -> &'a mut String {
     sums.entry(key.to_string()).or_default()
+}
+
+/// What a shortcut check needs: the context, the keys as the person set them, and an action
+/// chosen in the command search (which counts as its key pressed).
+struct KeyPress {
+    ctx: egui::Context,
+    keys: crate::keys::Keys,
+    forced: Option<Action>,
+}
+
+impl KeyPress {
+    fn fired(&self, action: Action) -> bool {
+        self.forced == Some(action) || self.ctx.input(|i| self.keys.fired(action, i))
+    }
+
+    fn pressed(&self, key: egui::Key) -> bool {
+        self.ctx.input(|i| i.key_pressed(key))
+    }
 }
 
 /// What an allowance is left on: decides what "bigger" and "smaller" mean.
