@@ -780,8 +780,11 @@ fn a_recalculation_in_the_background_warns_when_it_ends() {
     h.get_by_label("Recalculate all toolpaths").click();
     h.step();
     h.step();
-    assert!(h.state().message.is_none(), "not before it's done");
-    wait_for_recalc(&mut h);
+    // On a quick computer it can be done already.
+    assert!(h.state().recalc.is_none() || h.state().message.is_none(), "not before it's done");
+    if h.state().recalc.is_some() {
+        wait_for_recalc(&mut h);
+    }
     assert!(h.state().message.as_deref().unwrap_or("").contains("Profile 1"));
 }
 
