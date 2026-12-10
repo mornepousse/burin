@@ -1436,7 +1436,7 @@ impl XformForm {
             into_boundary: false,
             by_shape: false,
             nest_mirror: false,
-            nest_step: crate::edit::NEST_FORM_STEP,
+            nest_step: crate::nesting::NEST_FORM_STEP,
             each: false,
             constraint: None,
             smart: false,

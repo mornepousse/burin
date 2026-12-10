@@ -143,6 +143,8 @@ mod modeltools;
 #[cfg(test)]
 #[path = "ui/monkey.rs"]
 mod monkey;
+#[path = "ui/nesting.rs"]
+mod nesting;
 #[path = "ui/nodes.rs"]
 mod nodes;
 #[path = "ui/nogo.rs"]

@@ -1772,7 +1772,7 @@ impl App {
             note(ui, crate::i18n::tr("Parts are packed in rows by their outer box. Those that don't fit go on new sheets."));
             // None of these goes below 0.
             for v in [&mut f.tool_dia, &mut f.clearance, &mut f.border, &mut f.nest_step] {
-                *v = crate::edit::nest_value(*v);
+                *v = crate::nesting::nest_value(*v);
             }
         });
     }

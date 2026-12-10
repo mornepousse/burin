@@ -219,8 +219,8 @@ fn nesting_may_turn_parts() {
 /// A negative border, clearance or tool size counts as 0 when nesting.
 #[test]
 fn nesting_settings_below_zero_count_as_zero() {
-    assert_eq!(crate::edit::nest_value(-2.0), 0.0);
-    assert_eq!(crate::edit::nest_value(0.3), 0.3);
+    assert_eq!(crate::nesting::nest_value(-2.0), 0.0);
+    assert_eq!(crate::nesting::nest_value(0.3), 0.3);
     let mut h = harness();
     h.state_mut().new_file();
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
