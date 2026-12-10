@@ -588,6 +588,8 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             scale: scale(job.metric, file_metric),
             arcs: arcs.then_some(tolerance),
             blend: arcs.then(|| blend(file_metric)),
+            home: job.machine.home,
+            spin_up: toolpath::SPIN_UP_SECONDS,
         },
     )
 }

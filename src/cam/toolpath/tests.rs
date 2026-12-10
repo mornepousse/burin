@@ -906,14 +906,34 @@ fn gcode_uses_units_origin_and_z_shift() {
     let t = o.tool.clone();
     let text = gcode(
         &[PostPath { name: "Drill 1", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, job_metric: false, origin: [1.0, 1.0], z_shift: 0.5, scale: 1.0, arcs: None, blend: None },
+        &PostSettings {
+            inches: true,
+            job_metric: false,
+            origin: [1.0, 1.0],
+            z_shift: 0.5,
+            scale: 1.0,
+            arcs: None,
+            blend: None,
+            home: M.home,
+            spin_up: 0.0,
+        },
     );
     assert!(text.starts_with("(Written by Burin)\nG20"));
     assert!(text.contains("X1.0000 Y2.0000 Z0.0000"), "{text}");
     assert!(text.trim_end().ends_with("M30"));
     let mm = gcode(
         &[],
-        &PostSettings { inches: false, job_metric: true, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings {
+            inches: false,
+            job_metric: true,
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs: None,
+            blend: None,
+            home: M.home,
+            spin_up: 0.0,
+        },
     );
     assert!(mm.contains("G21"));
 }
@@ -1229,7 +1249,17 @@ fn peck_drilling_goes_down_in_steps_with_dwell_in_the_file() {
     assert_eq!(zs, vec![-0.125, -0.25, -0.375, -0.5]);
     let text = gcode(
         &[PostPath { name: "d", tool: &o.tool, moves: &moves, dwell: o.dwell, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings {
+            inches: true,
+            job_metric: false,
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs: None,
+            blend: None,
+            home: M.home,
+            spin_up: 0.0,
+        },
     );
     assert_eq!(text.matches("G4 P0.50").count(), 4, "{text}");
 }
@@ -1337,7 +1367,17 @@ fn a_tool_in_another_unit_than_the_job_is_written_in_the_jobs() {
     let written = |tool: &Tool, job_metric: bool, inches: bool, scale: f64| {
         gcode(
             &[PostPath { name: "p", tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-            &PostSettings { inches, job_metric, origin: [0.0, 0.0], z_shift: 0.0, scale, arcs: None, blend: None },
+            &PostSettings {
+                inches,
+                job_metric,
+                origin: [0.0, 0.0],
+                z_shift: 0.0,
+                scale,
+                arcs: None,
+                blend: None,
+                home: M.home,
+                spin_up: 0.0,
+            },
         )
     };
     // The rates a file states, in the order it states them: the plunge, then the cut.
@@ -1410,7 +1450,7 @@ fn profile_output(arcs: Option<f64>, origin: [f64; 2]) -> (String, Vec<Move>, Op
     let moves = generate(&o, M, &J, None).unwrap();
     let text = gcode(
         &[PostPath { name: "p", tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None }],
-        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None },
+        &PostSettings { inches: true, job_metric: false, origin, z_shift: 0.0, scale: 1.0, arcs, blend: None, home: M.home, spin_up: 0.0 },
     );
     (text, moves, o)
 }
@@ -3058,6 +3098,67 @@ fn a_file_only_goes_home_at_its_very_start_and_end() {
     assert_eq!(last[last.len() - 1].p, new_home);
 }
 
+/// Burin's own G-code changes tools at the home position, not above the last cut, and gives the
+/// spindle time to reach its speed each time it starts, before the tool moves off: at the first
+/// start of the file too. Two toolpaths with one tool follow on with neither.
+#[test]
+fn a_tool_is_changed_at_home_and_the_spindle_given_time_to_start() {
+    let o = |at: P, tool: Tool| {
+        let mut o = op(OpKind::Profile, vec![Path::closed(rect(at, 1.0, 1.0, 0.0))]);
+        (o.tool, o.cut_depth, o.side) = (Tool { pass_depth: 10.0, ..tool }, 0.1, Side::On);
+        o
+    };
+    let (quarter, eighth) = (tool("End Mill (0.25 inch)"), tool("End Mill (0.125 inch)"));
+    let ops = [o([2.0, 2.0], quarter.clone()), o([5.0, 5.0], quarter), o([8.0, 2.0], eighth)];
+    let home = [1.0, 0.5, 0.8];
+    let m = Machine { home, ..M };
+    let routes: Vec<Vec<Move>> = ops
+        .iter()
+        .enumerate()
+        .map(|(k, o)| route_in_file(&generate(o, m, &J, None).unwrap(), None, home, k == 0, k + 1 == ops.len()).0)
+        .collect();
+    let paths: Vec<PostPath> = ops
+        .iter()
+        .zip(&routes)
+        .map(|(o, moves)| PostPath { name: "p", tool: &o.tool, moves, dwell: 0.0, steps: None, notes: "", slow: None })
+        .collect();
+    let settings = |spin_up: f64| PostSettings {
+        inches: true,
+        job_metric: false,
+        origin: [1.0, 0.0],
+        z_shift: 0.5,
+        scale: 1.0,
+        arcs: None,
+        blend: None,
+        home,
+        spin_up,
+    };
+    let text = gcode(&paths, &settings(SPIN_UP_SECONDS));
+    let lines: Vec<&str> = text.lines().collect();
+    // Home as the file states it: less the origin, raised by the Z shift.
+    let at_home = "X0.0000 Y0.5000 Z1.3000";
+    let stops: Vec<usize> = (0..lines.len()).filter(|i| lines[*i].starts_with("M0 ")).collect();
+    assert_eq!(stops.len(), 2, "one stop to fit each tool, none between two toolpaths with one tool:\n{text}");
+    // The first start: the spindle, the wait, and only then the first move.
+    let first = stops[0];
+    assert_eq!(&lines[first - 1..first + 4], ["M5", lines[first], "S18000 M3", "G4 P3.00", &format!("G0 {at_home}")], "{text}");
+    // The change: home first, then the spindle stops; after it starts, the wait, then on to the cut.
+    let change = stops[1];
+    assert_eq!(&lines[change - 2..change + 3], [&format!("G0 {at_home}"), "M5", lines[change], "S18000 M3", "G4 P3.00"], "{text}");
+    assert!(lines[change + 3].starts_with("G0 X") && lines[change + 3] != format!("G0 {at_home}"), "{text}");
+    // The moves read back are the routes with the trip home at the change, nothing else.
+    assert_eq!(text.matches(at_home).count(), 3, "home at the start, at the change and at the end:\n{text}");
+    // With no wait asked for, none is written; the trip home stays.
+    let plain = gcode(&paths, &settings(0.0));
+    assert!(!plain.contains("G4"), "{plain}");
+    assert_eq!(plain.lines().count() + 2, lines.len());
+    // A route that already ends at home is not sent there twice.
+    let (ended, _) = route_in_file(&generate(&ops[1], m, &J, None).unwrap(), None, home, false, true);
+    let mut twice = paths.clone();
+    twice[1].moves = &ended;
+    assert_eq!(gcode(&twice, &settings(0.0)).matches(at_home).count(), 3);
+}
+
 #[test]
 fn a_raster_pocket_goes_row_to_row_without_lifting() {
     let mut o = op(OpKind::Pocket, vec![Path::closed(rect([20.0, 20.0], 30.0, 30.0, 0.0))]);
@@ -3188,7 +3289,17 @@ fn names_never_put_one_comment_inside_another() {
     let path = PostPath { name: &o.name, tool: &o.tool, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: None };
     let text = gcode(
         &[path],
-        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings {
+            inches: true,
+            job_metric: false,
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs: None,
+            blend: None,
+            home: M.home,
+            spin_up: 0.0,
+        },
     );
     for line in text.lines() {
         let mut open = 0;
@@ -3416,7 +3527,17 @@ fn the_machine_file_lowers_the_rate_near_corners() {
     let (moves, slow) = slow_corners(&moves, t.dia, 0.5, 1.0);
     let text = gcode(
         &[PostPath { name: "p", tool: &t, moves: &moves, dwell: 0.0, steps: None, notes: "", slow: Some(&slow) }],
-        &PostSettings { inches: true, job_metric: false, origin: [0.0, 0.0], z_shift: 0.0, scale: 1.0, arcs: None, blend: None },
+        &PostSettings {
+            inches: true,
+            job_metric: false,
+            origin: [0.0, 0.0],
+            z_shift: 0.0,
+            scale: 1.0,
+            arcs: None,
+            blend: None,
+            home: M.home,
+            spin_up: 0.0,
+        },
     );
     assert!(text.contains(&format!("F{:.1}", t.feed * 0.5)), "{text}");
     assert!(text.contains(&format!("F{:.1}", t.feed)));

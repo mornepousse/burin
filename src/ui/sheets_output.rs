@@ -217,6 +217,9 @@ impl App {
         let machine = self.doc.machine_on_job();
         // A post processor file sends the machine home itself, in its header and footer if it wants to.
         let own_format = self.posts.index < toolpath::POSTS.len();
+        // Burin's own G-code changes tools at the home position: the trip there is part of the
+        // route, so that it goes round the no-go zones like every other fast move.
+        let tool_changes_after = |k: usize| chosen.get(k + 1).is_some_and(|next| next.op.tool != chosen[k].op.tool);
         let routes: Vec<(Vec<Move>, Option<Vec<crate::arcs::Step>>)> = chosen
             .iter()
             .enumerate()
@@ -226,7 +229,7 @@ impl App {
                     t.kept_steps.as_ref().map(|s| s.as_slice()),
                     machine.home,
                     own_format && k == 0,
-                    own_format && k + 1 == chosen.len(),
+                    own_format && (k + 1 == chosen.len() || tool_changes_after(k)),
                 )
             })
             .collect();
@@ -372,6 +375,8 @@ impl App {
                 } else {
                     self.output.blend_mm / 25.4
                 }),
+                home: machine.home,
+                spin_up: toolpath::SPIN_UP_SECONDS,
             },
         ))
     }

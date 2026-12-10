@@ -18,7 +18,15 @@ pub struct PostSettings {
     /// When set, written as `G64 P` at the top: how far LinuxCNC may round a corner to keep its
     /// speed. Without it, LinuxCNC rounds as far as it likes (its G-code reference, G64).
     pub blend: Option<f64>,
+    /// The home position, in job coordinates: where the tool goes before each tool change.
+    pub home: [f64; 3],
+    /// Seconds the spindle is given to reach its speed each time it starts, before the tool moves
+    /// off; 0 for no wait.
+    pub spin_up: f64,
 }
+
+/// How long the spindle is given to reach its speed after it starts, in seconds, at first.
+pub const SPIN_UP_SECONDS: f64 = 3.0;
 
 /// One cutting path ready for output.
 #[derive(Clone, Copy)]
@@ -233,13 +241,27 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
         let _ = writeln!(s, "G64 P{p:.4}");
     }
     let mut current: Option<&Tool> = None;
+    // Where the paths written so far have left the tool.
+    let mut at: Option<[f64; 3]> = None;
     for path in &paths {
         let (tool, moves) = (path.tool, path.moves);
         let _ = writeln!(s, "(Toolpath: {})", in_comment(path.name));
         if current != Some(tool) {
             let name = in_comment(&tool.name);
             let _ = writeln!(s, "(Tool: {name})");
+            // A tool is changed at the home position, the known clear place the file also ends
+            // at: not above the last cut, wherever the path before stopped.
+            if at.is_some_and(|p| p != post.home) {
+                let h = post.home;
+                let (x, y, z) = ((h[0] - post.origin[0]) * k, (h[1] - post.origin[1]) * k, (h[2] + post.z_shift) * k);
+                let _ = writeln!(s, "G0 X{x:.4} Y{y:.4} Z{z:.4}");
+                at = Some(h);
+            }
             let _ = writeln!(s, "M5\nM0 (Fit tool: {name})\nS{:.0} M3", tool.rpm);
+            // The spindle is given time to reach its speed before the tool moves off and comes down.
+            if post.spin_up > 0.0 {
+                let _ = writeln!(s, "G4 P{:.2}", post.spin_up);
+            }
             current = Some(tool);
         }
         let mut was_rapid = None;
@@ -296,6 +318,9 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
             }
             was_rapid = Some(m.rapid);
             prev = m.p;
+        }
+        if !steps.is_empty() {
+            at = Some(prev);
         }
     }
     s.push_str("M5\nM30\n");
