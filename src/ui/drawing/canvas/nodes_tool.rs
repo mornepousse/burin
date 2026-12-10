@@ -42,47 +42,11 @@ impl App {
     }
 
     pub(super) fn handle_nodes(&mut self, response: &egui::Response, pointer: Option<Pos2>, press: Option<Pos2>) {
-        // A double click on a curve's anchor makes it smooth, or a corner again; on the line, adds a point.
-        if response.double_clicked() {
-            let on_part = pointer.and_then(|p| self.curve_part_at(p));
-            if on_part.is_none() {
-                if let Some(p) = pointer {
-                    let reach = (8.0 / self.view2d.scale) as f64;
-                    if self.add_node_at(self.to_world(p), reach) {
-                        return;
-                    }
-                }
-            }
-            if let Some((id, k, 0)) = on_part {
-                self.checkpoint();
-                if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                    if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                        crate::bezier::toggle_smooth(anchors, *closed, k);
-                        crate::bezier::refresh_smart(anchors, *closed);
-                    }
-                    v.paths = v.prim.paths();
-                }
-                return;
-            }
+        if response.double_clicked() && self.nodes_double_click(pointer) {
+            return;
         }
         if response.clicked() {
-            if let Some((id, anchor, part)) = pointer.and_then(|p| self.curve_part_at(p)) {
-                if part == 0 {
-                    let shift = response.ctx.input(|i| i.modifiers.shift);
-                    self.pick_node(id, anchor, shift);
-                }
-                return;
-            }
-            let hit = pointer.and_then(|p| self.pick(p));
-            // Shift adds a shape to those being edited, so its points can be picked with theirs.
-            if response.ctx.input(|i| i.modifiers.shift) {
-                if let Some(id) = hit.filter(|id| !self.selected.contains(id)) {
-                    self.selected.push(id);
-                }
-                return;
-            }
-            self.selected = hit.into_iter().collect();
-            self.picked_nodes.clear();
+            self.nodes_click(response, pointer);
             return;
         }
         if let Some(p) = press {
@@ -96,77 +60,15 @@ impl App {
                 self.view2d.drag = Drag::Handle { id, anchor, part };
             }
         }
-        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.view2d.drag, pointer) {
-            let (id, k, part) = (*id, *anchor, *part);
-            let world = self.snapped(self.to_world(p));
-            // Alt breaks a smooth anchor's handles apart.
-            let alt = response.ctx.input(|i| i.modifiers.alt);
-            // The other points picked on the same curve move along with the one held.
-            let along: Vec<usize> = if part == 0 && self.picked_nodes.contains(&(id, k)) {
-                self.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
-            } else {
-                Vec::new()
-            };
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
-                if let Prim::Bezier { anchors, closed } = &mut v.prim {
-                    if let Some(a) = anchors.get_mut(k) {
-                        let d = [world[0] - a.at[0], world[1] - a.at[1]];
-                        crate::bezier::drag(a, part, world, alt);
-                        for j in along {
-                            if let Some(b) = anchors.get_mut(j) {
-                                let to = [b.at[0] + d[0], b.at[1] + d[1]];
-                                crate::bezier::drag(b, 0, to, false);
-                            }
-                        }
-                    }
-                    crate::bezier::refresh_smart(anchors, *closed);
-                }
-                v.paths = v.prim.paths();
-            }
-            if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
-            }
+        if self.follow_curve_drags(response, pointer) {
             return;
         }
-        // A box drawn from an empty place picks the curve points inside it (Shift adds to them).
-        if let Drag::NodeBox(start) = self.view2d.drag {
-            if response.drag_stopped() {
-                if let Some(end) = pointer {
-                    let shift = response.ctx.input(|i| i.modifiers.shift);
-                    self.pick_nodes_in(Rect::from_two_pos(start, end), shift);
-                }
-                self.view2d.drag = Drag::None;
-            }
+        if press.is_some_and(|p| self.begin_stretch(p)) {
             return;
         }
-        // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
-        if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.view2d.drag.clone(), pointer) {
-            let keys = response.ctx.input(|i| i.modifiers);
-            let now = self.to_world(p);
-            let mut d = [now[0] - start[0], now[1] - start[1]];
-            if keys.shift {
-                d[if d[0].abs() > d[1].abs() { 1 } else { 0 }] = 0.0;
-            }
-            self.drag_stretch(stretch, &from, d, keys.alt);
-            if response.drag_stopped() {
-                self.view2d.drag = Drag::None;
-            }
-            return;
-        }
-        let point_near = |app: &App, p: Pos2| {
-            app.chosen_vectors()
-                .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
-                .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (app.to_screen(*q) - p).length() < 8.0))
-        };
-        if let Some((p, stretch)) = press.filter(|p| !point_near(self, *p)).and_then(|p| Some((p, self.stretch_under(p)?))) {
-            let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
-            if let Some(from) = from {
-                self.checkpoint();
-                self.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
-                return;
-            }
-        }
-        if response.hover_pos().is_some_and(|p| self.curve_part_at(p).is_none() && !point_near(self, p) && self.stretch_under(p).is_some())
+        if response
+            .hover_pos()
+            .is_some_and(|p| self.curve_part_at(p).is_none() && !self.plain_point_near(p) && self.stretch_under(p).is_some())
         {
             response.ctx.set_cursor_icon(egui::CursorIcon::Move);
         }
@@ -179,23 +81,7 @@ impl App {
             }
         }
         if let Some(p) = press {
-            let mut best: Option<(f32, u64, usize, usize)> = None;
-            // Curves are edited by their anchors and handles, not the points drawn along them.
-            for v in self.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
-                for (pi, path) in v.paths.iter().enumerate() {
-                    for (ni, n) in path.pts.iter().enumerate() {
-                        let d = (self.to_screen(*n) - p).length();
-                        if d < 8.0 && best.is_none_or(|b| d < b.0) {
-                            best = Some((d, v.id, pi, ni));
-                        }
-                    }
-                }
-            }
-            if let Some((_, id, path, index)) = best {
-                self.checkpoint();
-                let start = self.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
-                self.view2d.drag = Drag::Node { id, path, index, start };
-            }
+            self.begin_point_drag(p);
         }
         // Values typed while dragging a point place it.
         if self.typed_value(&response.ctx) {
@@ -211,6 +97,162 @@ impl App {
             if response.drag_stopped() {
                 self.view2d.drag = Drag::None;
             }
+        }
+    }
+
+    /// A double click on a curve's anchor makes it smooth, or a corner again; on the line, adds a point.
+    /// True when it was taken.
+    fn nodes_double_click(&mut self, pointer: Option<Pos2>) -> bool {
+        let on_part = pointer.and_then(|p| self.curve_part_at(p));
+        if on_part.is_none() {
+            if let Some(p) = pointer {
+                let reach = (8.0 / self.view2d.scale) as f64;
+                if self.add_node_at(self.to_world(p), reach) {
+                    return true;
+                }
+            }
+        }
+        if let Some((id, k, 0)) = on_part {
+            self.checkpoint();
+            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+                if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                    crate::bezier::toggle_smooth(anchors, *closed, k);
+                    crate::bezier::refresh_smart(anchors, *closed);
+                }
+                v.paths = v.prim.paths();
+            }
+            return true;
+        }
+        false
+    }
+
+    /// A click picks a curve's point, or the shape to edit.
+    fn nodes_click(&mut self, response: &egui::Response, pointer: Option<Pos2>) {
+        if let Some((id, anchor, part)) = pointer.and_then(|p| self.curve_part_at(p)) {
+            if part == 0 {
+                let shift = response.ctx.input(|i| i.modifiers.shift);
+                self.pick_node(id, anchor, shift);
+            }
+            return;
+        }
+        let hit = pointer.and_then(|p| self.pick(p));
+        // Shift adds a shape to those being edited, so its points can be picked with theirs.
+        if response.ctx.input(|i| i.modifiers.shift) {
+            if let Some(id) = hit.filter(|id| !self.selected.contains(id)) {
+                self.selected.push(id);
+            }
+            return;
+        }
+        self.selected = hit.into_iter().collect();
+        self.picked_nodes.clear();
+    }
+
+    /// The drags on a curve follow the pointer: a point or a handle, the box that picks points, a
+    /// stretch of line. True when one of them is under way.
+    fn follow_curve_drags(&mut self, response: &egui::Response, pointer: Option<Pos2>) -> bool {
+        if let (Drag::Handle { id, anchor, part }, Some(p)) = (&self.view2d.drag, pointer) {
+            let (id, k, part) = (*id, *anchor, *part);
+            self.drag_curve_part(response, (id, k, part), p);
+            if response.drag_stopped() {
+                self.view2d.drag = Drag::None;
+            }
+            return true;
+        }
+        // A box drawn from an empty place picks the curve points inside it (Shift adds to them).
+        if let Drag::NodeBox(start) = self.view2d.drag {
+            if response.drag_stopped() {
+                if let Some(end) = pointer {
+                    let shift = response.ctx.input(|i| i.modifiers.shift);
+                    self.pick_nodes_in(Rect::from_two_pos(start, end), shift);
+                }
+                self.view2d.drag = Drag::None;
+            }
+            return true;
+        }
+        // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
+        if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.view2d.drag.clone(), pointer) {
+            let keys = response.ctx.input(|i| i.modifiers);
+            let now = self.to_world(p);
+            let mut d = [now[0] - start[0], now[1] - start[1]];
+            if keys.shift {
+                d[if d[0].abs() > d[1].abs() { 1 } else { 0 }] = 0.0;
+            }
+            self.drag_stretch(stretch, &from, d, keys.alt);
+            if response.drag_stopped() {
+                self.view2d.drag = Drag::None;
+            }
+            return true;
+        }
+        false
+    }
+
+    /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
+    fn drag_curve_part(&mut self, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
+        let world = self.snapped(self.to_world(p));
+        // Alt breaks a smooth anchor's handles apart.
+        let alt = response.ctx.input(|i| i.modifiers.alt);
+        // The other points picked on the same curve move along with the one held.
+        let along: Vec<usize> = if part == 0 && self.picked_nodes.contains(&(id, k)) {
+            self.picked_nodes.iter().filter(|n| n.0 == id && n.1 != k).map(|n| n.1).collect()
+        } else {
+            Vec::new()
+        };
+        if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == id) {
+            if let Prim::Bezier { anchors, closed } = &mut v.prim {
+                if let Some(a) = anchors.get_mut(k) {
+                    let d = [world[0] - a.at[0], world[1] - a.at[1]];
+                    crate::bezier::drag(a, part, world, alt);
+                    for j in along {
+                        if let Some(b) = anchors.get_mut(j) {
+                            let to = [b.at[0] + d[0], b.at[1] + d[1]];
+                            crate::bezier::drag(b, 0, to, false);
+                        }
+                    }
+                }
+                crate::bezier::refresh_smart(anchors, *closed);
+            }
+            v.paths = v.prim.paths();
+        }
+    }
+
+    /// Whether a point of a plain shape (not a curve) being edited is under `p`.
+    fn plain_point_near(&self, p: Pos2) -> bool {
+        self.chosen_vectors()
+            .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
+            .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.to_screen(*q) - p).length() < 8.0))
+    }
+
+    /// A press on a stretch of line, away from its points, starts dragging it whole. True when it did.
+    fn begin_stretch(&mut self, p: Pos2) -> bool {
+        if let Some((p, stretch)) = Some(p).filter(|p| !self.plain_point_near(*p)).and_then(|p| Some((p, self.stretch_under(p)?))) {
+            let from = self.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
+            if let Some(from) = from {
+                self.checkpoint();
+                self.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
+                return true;
+            }
+        }
+        false
+    }
+
+    /// A press on a point of a plain shape starts dragging the nearest one.
+    fn begin_point_drag(&mut self, p: Pos2) {
+        let mut best: Option<(f32, u64, usize, usize)> = None;
+        // Curves are edited by their anchors and handles, not the points drawn along them.
+        for v in self.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
+            for (pi, path) in v.paths.iter().enumerate() {
+                for (ni, n) in path.pts.iter().enumerate() {
+                    let d = (self.to_screen(*n) - p).length();
+                    if d < 8.0 && best.is_none_or(|b| d < b.0) {
+                        best = Some((d, v.id, pi, ni));
+                    }
+                }
+            }
+        }
+        if let Some((_, id, path, index)) = best {
+            self.checkpoint();
+            let start = self.doc.vectors.iter().find(|v| v.id == id).map_or([0.0, 0.0], |v| v.paths[path].pts[index]);
+            self.view2d.drag = Drag::Node { id, path, index, start };
         }
     }
 }
