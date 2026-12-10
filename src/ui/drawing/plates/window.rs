@@ -115,6 +115,39 @@ impl App {
                 ui.radio_value(&mut f.separator, s, name);
             }
         });
+        self.plates_import_row(ui, f);
+        let (names, rows) = f.rows();
+        ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("What each text becomes")).strong());
+        if f.texts.is_empty() {
+            ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
+        }
+        let chosen = f.chosen_text.min(f.texts.len().saturating_sub(1));
+        for (k, (_, now, _)) in f.texts.iter().enumerate() {
+            if ui.selectable_label(k == chosen, format!("“{now}”")).clicked() {
+                f.chosen_text = k;
+            }
+        }
+        if let Some((_, _, fill)) = f.texts.get_mut(chosen) {
+            plate_fill_fields(ui, fill, &names);
+        }
+        ui.add_space(8.0);
+        if ui
+            .add_enabled(
+                !self.selected.is_empty(),
+                egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
+                    .fill(crate::ui::theme::ACCENT),
+            )
+            .clicked()
+        {
+            make = true;
+        }
+        make
+    }
+
+    /// Whether the first line names the columns, and the button that reads the data from a file.
+    fn plates_import_row(&mut self, ui: &mut egui::Ui, f: &mut PlatesForm) {
         ui.horizontal(|ui| {
             ui.checkbox(&mut f.titles, tr("First line = column names"));
             if ui.button(tr("Import from a file...")).clicked() {
@@ -133,71 +166,53 @@ impl App {
                 }
             }
         });
-        let (names, rows) = f.rows();
-        ui.label(RichText::new(tf!("Lines of data: {}", rows.len())).color(crate::ui::theme::MUTED()));
-        ui.add_space(6.0);
-        ui.label(RichText::new(tr("What each text becomes")).strong());
-        if f.texts.is_empty() {
-            ui.label(RichText::new(tr("The selected design has no text: every plate is the same.")).color(crate::ui::theme::MUTED()));
-        }
-        let chosen = f.chosen_text.min(f.texts.len().saturating_sub(1));
-        for (k, (_, now, _)) in f.texts.iter().enumerate() {
-            if ui.selectable_label(k == chosen, format!("“{now}”")).clicked() {
-                f.chosen_text = k;
-            }
-        }
-        if let Some((_, _, fill)) = f.texts.get_mut(chosen) {
-            let label = match fill {
-                Fill::Same => tr("Unchanged").to_string(),
-                Fill::Column(c) => tf!("Column {}", names.get(*c).cloned().unwrap_or_else(|| (*c + 1).to_string())),
-                Fill::Counter { .. } => tr("Counter").to_string(),
-            };
-            egui::ComboBox::from_id_salt("plate-fill").selected_text(label).show_ui(ui, |ui| {
-                ui.selectable_value(fill, Fill::Same, tr("Unchanged"));
-                for (c, name) in names.iter().enumerate() {
-                    ui.selectable_value(fill, Fill::Column(c), tf!("Column {}", name));
-                }
-                if !matches!(fill, Fill::Counter { .. }) && ui.selectable_label(false, tr("Counter")).clicked() {
-                    *fill = Fill::Counter { start: 1.0, step: 1.0, digits: 1, decimals: 0 };
-                }
-            });
-            if let Fill::Counter { start, step, digits, decimals } = fill {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Start"));
-                    crate::ui::number(ui, start, 50.0);
-                    ui.label(tr("Step"));
-                    crate::ui::number(ui, step, 50.0);
-                });
-                ui.horizontal(|ui| {
-                    ui.label(tr("Digits"));
-                    crate::ui::count_box(ui, digits, 30.0);
-                    ui.label(tr("Decimals"));
-                    crate::ui::count_box(ui, decimals, 30.0);
-                    *digits = (*digits).clamp(1, 12);
-                    *decimals = (*decimals).min(6);
-                });
-                ui.label(
-                    RichText::new(tf!(
-                        "First plates: {}, {}, {}",
-                        counted(*start, *step, *digits, *decimals, 0),
-                        counted(*start, *step, *digits, *decimals, 1),
-                        counted(*start, *step, *digits, *decimals, 2)
-                    ))
-                    .color(crate::ui::theme::MUTED()),
-                );
-            }
-        }
-        ui.add_space(8.0);
-        if ui
-            .add_enabled(
-                !self.selected.is_empty(),
-                egui::Button::new(RichText::new(tr("Make the Plates")).strong().color(crate::ui::theme::ON_ACCENT))
-                    .fill(crate::ui::theme::ACCENT),
-            )
-            .clicked()
-        {
-            make = true;
-        }
-        make
     }
+}
+
+/// What the chosen text becomes on each plate: unchanged, a column of the data, or a counter.
+fn plate_fill_fields(ui: &mut egui::Ui, fill: &mut Fill, names: &[String]) {
+    let label = match fill {
+        Fill::Same => tr("Unchanged").to_string(),
+        Fill::Column(c) => tf!("Column {}", names.get(*c).cloned().unwrap_or_else(|| (*c + 1).to_string())),
+        Fill::Counter { .. } => tr("Counter").to_string(),
+    };
+    egui::ComboBox::from_id_salt("plate-fill").selected_text(label).show_ui(ui, |ui| {
+        ui.selectable_value(fill, Fill::Same, tr("Unchanged"));
+        for (c, name) in names.iter().enumerate() {
+            ui.selectable_value(fill, Fill::Column(c), tf!("Column {}", name));
+        }
+        if !matches!(fill, Fill::Counter { .. }) && ui.selectable_label(false, tr("Counter")).clicked() {
+            *fill = Fill::Counter { start: 1.0, step: 1.0, digits: 1, decimals: 0 };
+        }
+    });
+    if let Fill::Counter { start, step, digits, decimals } = fill {
+        counter_fields(ui, start, step, digits, decimals);
+    }
+}
+
+/// The settings of a counter: where it starts, its step, its digits, and what the first plates get.
+fn counter_fields(ui: &mut egui::Ui, start: &mut f64, step: &mut f64, digits: &mut usize, decimals: &mut usize) {
+    ui.horizontal(|ui| {
+        ui.label(tr("Start"));
+        crate::ui::number(ui, start, 50.0);
+        ui.label(tr("Step"));
+        crate::ui::number(ui, step, 50.0);
+    });
+    ui.horizontal(|ui| {
+        ui.label(tr("Digits"));
+        crate::ui::count_box(ui, digits, 30.0);
+        ui.label(tr("Decimals"));
+        crate::ui::count_box(ui, decimals, 30.0);
+        *digits = (*digits).clamp(1, 12);
+        *decimals = (*decimals).min(6);
+    });
+    ui.label(
+        RichText::new(tf!(
+            "First plates: {}, {}, {}",
+            counted(*start, *step, *digits, *decimals, 0),
+            counted(*start, *step, *digits, *decimals, 1),
+            counted(*start, *step, *digits, *decimals, 2)
+        ))
+        .color(crate::ui::theme::MUTED()),
+    );
 }
