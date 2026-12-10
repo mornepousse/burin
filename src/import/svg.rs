@@ -8,8 +8,28 @@ pub struct SvgDrawing {
     pub objects: Vec<Vec<Path>>,
     /// Text, pictures and other things that have no outline to read.
     pub skipped: usize,
+    pub pictures: Vec<SvgPicture>,
     /// Objects the file shows only part of, through a mask.
     pub masked: usize,
+}
+
+/// Where a picture's pixels are.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Source {
+    Inside(Vec<u8>),
+    /// A file, as the drawing names it.
+    File(String),
+}
+
+/// A picture in the drawing, in job units.
+#[derive(Clone, Debug)]
+pub struct SvgPicture {
+    pub source: Source,
+    pub middle: P,
+    /// The place it's fitted in.
+    pub size: [f64; 2],
+    /// Turned anticlockwise, in degrees.
+    pub angle: f64,
 }
 
 /// x' = a x + c y + e, y' = b x + d y + f.
@@ -429,6 +449,29 @@ fn has_mask(node: roxmltree::Node) -> bool {
     node.attribute("clip-path").is_some() || node.attribute("style").is_some_and(|s| s.contains("clip-path"))
 }
 
+/// A picture: what's inside the file, or the name of the file it's in.
+fn picture(node: roxmltree::Node, m: &Matrix) -> Option<SvgPicture> {
+    let link = node.attributes().find(|a| a.name() == "href")?.value().trim();
+    let source = match link.strip_prefix("data:") {
+        Some(data) => {
+            let (kind, text) = data.split_once(',')?;
+            Source::Inside(crate::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
+        }
+        // Nothing is fetched from the web.
+        None if link.contains("://") => return None,
+        None => Source::File(link.to_string()),
+    };
+    let (x, y, w, h) = (attr(node, "x"), attr(node, "y"), attr(node, "width"), attr(node, "height"));
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let (o, right, down) = (m.apply([x, y]), m.apply([x + w, y]), m.apply([x, y + h]));
+    let way = |p: P| [p[0] - o[0], p[1] - o[1]];
+    let (right, down) = (way(right), way(down));
+    let size = [right[0].hypot(right[1]), down[0].hypot(down[1])];
+    Some(SvgPicture { source, middle: m.apply([x + w / 2.0, y + h / 2.0]), size, angle: right[1].atan2(right[0]).to_degrees() })
+}
+
 fn visit(node: roxmltree::Node, m: Matrix, tolerance: f64, inside_mask: bool, out: &mut SvgDrawing) {
     for child in node.children().filter(|c| c.is_element()) {
         if hidden(child) {
@@ -473,7 +516,14 @@ fn visit(node: roxmltree::Node, m: Matrix, tolerance: f64, inside_mask: bool, ou
                 shape.current.extend(v.chunks_exact(2).map(|c| [c[0], c[1]]));
                 shape.finish(name == "polygon");
             }
-            "text" | "image" | "use" | "flowRoot" => {
+            "image" => {
+                match picture(child, &here) {
+                    Some(p) => out.pictures.push(p),
+                    None => out.skipped += 1,
+                }
+                continue;
+            }
+            "text" | "use" | "flowRoot" => {
                 out.skipped += 1;
                 continue;
             }
@@ -509,13 +559,18 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     // Page coordinates to job coordinates: same scale, Y turned over.
     let flip = Matrix([k, 0.0, 0.0, -k, -x0 * k, (page.unwrap_or(0.0) + y0) * k]);
     let top = root.attribute("transform").map_or(flip, |t| flip.then_inner(transform_of(t)));
-    let mut out = SvgDrawing { objects: Vec::new(), skipped: 0, masked: 0 };
+    let mut out = SvgDrawing { objects: Vec::new(), pictures: Vec::new(), skipped: 0, masked: 0 };
     visit(root, top, 0.002 * per_inch, false, &mut out);
     // With no page height to go by, the drawing itself sits on Y = 0.
     if page.is_none() {
         let low = out.objects.iter().flatten().flat_map(|p| p.pts.iter()).map(|p| p[1]).fold(f64::MAX, f64::min);
         for p in out.objects.iter_mut().flatten().flat_map(|p| p.pts.iter_mut()) {
             p[1] -= low;
+        }
+        if low < f64::MAX {
+            for p in &mut out.pictures {
+                p.middle[1] -= low;
+            }
         }
     }
     Ok(out)
@@ -709,6 +764,25 @@ mod tests {
     fn numbers_after_a_close_end_the_path_instead_of_going_round_for_ever() {
         let d = read(r#"<svg xmlns="http://www.w3.org/2000/svg" width="10in" height="10in" viewBox="0 0 10 10"><path d="M1 1 L2 1 L2 7.Z9087 L3 3"/></svg>"#, 1.0).unwrap();
         assert_eq!(d.objects.len(), 1);
+    }
+
+    #[test]
+    fn pictures_are_found_with_their_place_and_turn() {
+        let text = r#"<svg width="2in" height="1in" viewBox="0 0 200 100" xmlns:xlink="http://www.w3.org/1999/xlink">
+            <image x="10" y="20" width="40" height="20" xlink:href="data:image/png;base64,Zm9v"/>
+            <image width="10" height="10" href="folder/photo.png" transform="rotate(90)"/>
+            <image width="10" height="10" href="https://example.com/a.png"/></svg>"#;
+        let d = read(text, 1.0).unwrap();
+        assert_eq!((d.pictures.len(), d.skipped), (2, 1), "nothing from the web");
+        let p = &d.pictures[0];
+        assert_eq!(p.source, Source::Inside(b"foo".to_vec()));
+        near(p.middle[0], 0.3);
+        near(p.middle[1], 0.7);
+        near(p.size[0], 0.4);
+        near(p.angle, 0.0);
+        // Turned clockwise in the file's way of counting.
+        assert_eq!(d.pictures[1].source, Source::File("folder/photo.png".into()));
+        near(d.pictures[1].angle, -90.0);
     }
 
     #[test]

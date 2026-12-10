@@ -1110,6 +1110,46 @@ fn any_files_are_imported_at_once() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The pictures inside an SVG come in with it, stay in the project, and can be carved.
+#[test]
+fn an_svgs_pictures_come_in_with_it() {
+    let dir = scratch_folder("svg-pictures");
+    let png = |c: u8| {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(20, 10, image::Rgba([c, c, c, 255])).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
+        bytes.into_inner()
+    };
+    std::fs::write(dir.join("beside.png"), png(200)).unwrap();
+    let drawing = dir.join("badge.svg");
+    let inside = crate::base64::encode(&png(0));
+    let image = |x: u32, link: &str| format!(r#"<image x="{x}" y="0" width="96" height="96" href="{link}"/>"#);
+    let all = [image(0, &format!("data:image/png;base64,{inside}")), image(200, "beside.png"), image(400, "../beside.png")].concat();
+    std::fs::write(&drawing, format!(r#"<svg width="10in" height="10in" viewBox="0 0 960 960">{all}</svg>"#)).unwrap();
+    let mut h = job_with_square([3.0, 3.0]);
+    h.state_mut().import_files(&[drawing]);
+    assert_eq!(h.state().message, None);
+    let b = &h.state().doc.bitmaps;
+    assert_eq!(b.len(), 2, "one inside, one beside; not the one elsewhere");
+    // An inch wide, half as tall, in the middle of its place.
+    assert!((b[0].width - 1.0).abs() < 1e-9 && (b[0].at[1] - 9.25).abs() < 1e-9, "{:?}", b[0].at);
+    let text = h.state().doc.to_text().unwrap();
+    let back = crate::app::Doc::from_text(&text).unwrap_or_else(|_| panic!("the project opens again"));
+    assert_eq!(back.bitmaps[0].data, b[0].data);
+    // Its pixels come from the project itself.
+    let mut other = App { doc: back, ..App::default() };
+    assert_eq!(other.bitmap_image(0).map(|i| (i.w, i.h)), Some((20, 10)));
+    // Carved turned on its side, it's taller than wide.
+    (other.doc.bitmaps[0].width, other.doc.bitmaps[0].at, other.doc.bitmaps[0].angle) = (4.0, [3.0, 4.0], 90.0);
+    other.start_op(crate::toolpath::OpKind::Photo);
+    other.calculate_op();
+    let moves = &other.doc.toolpaths[0].moves;
+    let (lo, hi) = moves.iter().filter(|m| m.p[2] < 0.0).fold(([f64::MAX; 2], [f64::MIN; 2]), |(lo, hi), m| {
+        ([lo[0].min(m.p[0]), lo[1].min(m.p[1])], [hi[0].max(m.p[0]), hi[1].max(m.p[1])])
+    });
+    assert!(lo[0] > 3.9 && hi[0] < 6.1 && lo[1] < 3.2 && hi[1] > 6.8, "{lo:?} {hi:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn notes_stay_with_the_job_and_go_on_its_sheet() {
     let mut h = job_with_square([3.0, 3.0]);

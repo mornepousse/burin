@@ -21,6 +21,29 @@ pub struct BitmapRef {
     /// 0 shows the picture fully, 1 hides it.
     pub fade: f32,
     pub visible: bool,
+    /// Turned anticlockwise about its middle, in degrees.
+    #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
+    pub angle: f64,
+    /// The picture itself, when it's in the project rather than in a file of its own.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "own_bytes")]
+    pub data: Option<Arc<Vec<u8>>>,
+}
+
+/// A project's own picture, written in it as base64.
+mod own_bytes {
+    use serde::{Deserialize, Deserializer, Serializer};
+    use std::sync::Arc;
+
+    pub fn serialize<S: Serializer>(data: &Option<Arc<Vec<u8>>>, s: S) -> Result<S::Ok, S::Error> {
+        match data {
+            Some(bytes) => s.serialize_str(&crate::base64::encode(bytes)),
+            None => s.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Arc<Vec<u8>>>, D::Error> {
+        Ok(Option::<String>::deserialize(d)?.and_then(|t| crate::base64::decode(&t)).map(Arc::new))
+    }
 }
 
 /// Decoded pixels: rows from the top, four bytes each.
@@ -33,8 +56,12 @@ pub struct Image {
 
 impl Image {
     pub fn load(file: &FilePath) -> Result<Image, String> {
-        let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?;
-        let decoded = image::load_from_memory(&bytes).map_err(|e| tf!("Could not read this picture: {e}"))?.to_rgba8();
+        Image::decode(&crate::platform::read(file).map_err(|e| tf!("Could not read this picture: {e}"))?)
+    }
+
+    /// The pixels of a picture's file.
+    pub fn decode(bytes: &[u8]) -> Result<Image, String> {
+        let decoded = image::load_from_memory(bytes).map_err(|e| tf!("Could not read this picture: {e}"))?.to_rgba8();
         let (w, h) = (decoded.width() as usize, decoded.height() as usize);
         if w == 0 || h == 0 {
             return Err(crate::i18n::tr("This picture is empty.").into());
@@ -308,6 +335,9 @@ pub struct PicturesState {
     pub missing: std::collections::HashSet<String>,
     /// A picture being chosen in the web version goes on the drawing.
     pub placing: bool,
+    /// The picture chosen on the drawing, and what's being dragged of it.
+    pub chosen: Option<usize>,
+    pub held: Option<crate::pictures::Held>,
     pub active: usize,
     pub trace_preview: Arc<Vec<Path>>,
 }
@@ -319,6 +349,8 @@ impl Default for PicturesState {
             textures: std::collections::HashMap::new(),
             missing: std::collections::HashSet::new(),
             placing: false,
+            chosen: None,
+            held: None,
             active: 0,
             trace_preview: Arc::new(Vec::new()),
         }
@@ -345,9 +377,67 @@ impl App {
         self.pictures.missing.remove(&file);
         self.pictures.textures.remove(&file);
         self.pictures.pixels.insert(file.clone(), img);
-        self.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true });
+        self.doc.bitmaps.push(BitmapRef { name, file, at, width, fade: DEFAULT_FADE, visible: true, angle: 0.0, data: None });
         self.pictures.active = self.doc.bitmaps.len() - 1;
         self.view3d = false;
+    }
+
+    /// Puts a picture that comes inside another file on the job, in the project itself: its middle,
+    /// its width, and how it's turned.
+    fn add_own_picture(&mut self, name: &str, bytes: Vec<u8>, p: &crate::svg::SvgPicture) -> bool {
+        let Ok(img) = Image::decode(&bytes) else { return false };
+        // As large as fits in its place, keeping its proportions.
+        let ratio = img.h as f64 / img.w as f64;
+        let width = p.size[0].min(p.size[1] / ratio);
+        if !(width.is_finite() && width > 0.0 && crate::geom::sane(&[p.middle])) {
+            return false;
+        }
+        let stamp = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
+        let file = format!("{name}#{stamp:016x}");
+        self.pictures.missing.remove(&file);
+        self.pictures.pixels.insert(file.clone(), img);
+        self.doc.bitmaps.push(BitmapRef {
+            name: name.to_string(),
+            file,
+            at: [p.middle[0] - width / 2.0, p.middle[1] - width * ratio / 2.0],
+            width,
+            fade: 0.0,
+            visible: true,
+            angle: p.angle,
+            data: Some(Arc::new(bytes)),
+        });
+        true
+    }
+
+    /// Puts the pictures of an SVG file on the job: those inside it, and those in files beside it.
+    /// Returns how many couldn't be.
+    pub(crate) fn add_svg_pictures(&mut self, pictures: &[crate::svg::SvgPicture], svg: &FilePath) -> usize {
+        let name = svg.file_stem().map_or_else(String::new, |n| n.to_string_lossy().to_string());
+        let mut left = 0;
+        for (k, p) in pictures.iter().enumerate() {
+            let bytes = match &p.source {
+                crate::svg::Source::Inside(bytes) => Some(bytes.clone()),
+                crate::svg::Source::File(file) => {
+                    // Beside the drawing or in a folder there, nowhere else.
+                    let file = FilePath::new(file);
+                    let beside = file.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+                        && crate::importing::PICTURES.contains(&crate::importing::ending(file).as_str());
+                    svg.parent().filter(|_| beside).and_then(|folder| crate::platform::read(folder.join(file)).ok())
+                }
+            };
+            let placed = bytes.is_some_and(|b| self.add_own_picture(&tf!("{} picture {}", name, k + 1), b, p));
+            left += usize::from(!placed);
+        }
+        left
+    }
+
+    /// The project's own pictures, ready for the toolpaths that carve them.
+    pub(crate) fn hold_pictures(&self) {
+        for b in &self.doc.bitmaps {
+            if let Some(bytes) = &b.data {
+                crate::photo::hold(&b.file, bytes);
+            }
+        }
     }
 
     /// A placed picture as a photo V-carve takes it: its file, place and size on the job.
@@ -359,6 +449,7 @@ impl App {
             file: b.file.clone(),
             at: b.at,
             size: [b.width, b.width * img.h as f64 / img.w as f64],
+            angle: b.angle,
             ..Default::default()
         })
     }
@@ -370,13 +461,14 @@ impl App {
 
     /// Pixels for a placed picture, read again from its file after a project is opened.
     pub fn bitmap_image(&mut self, index: usize) -> Option<Image> {
-        let file = self.doc.bitmaps.get(index)?.file.clone();
+        let (file, own) = self.doc.bitmaps.get(index).map(|b| (b.file.clone(), b.data.clone()))?;
         if !self.pictures.pixels.contains_key(&file) {
             // Looked for once: the drawing is repainted far too often to search each time.
             if self.pictures.missing.contains(&file) {
                 return None;
             }
-            match Image::load(FilePath::new(&file)) {
+            let read = own.map_or_else(|| Image::load(FilePath::new(&file)), |bytes| Image::decode(&bytes));
+            match read {
                 Ok(img) => {
                     self.pictures.pixels.insert(file.clone(), img);
                 }
@@ -422,7 +514,16 @@ impl App {
         let fit = TraceFit { at: b.at, width: b.width, corner: f.corner as f64, noise: f.noise as f64 };
         (0..sorted.palette.len())
             .filter(|k| f.ticked.get(*k).copied().unwrap_or(false))
-            .map(|k| trace_color(sorted, k as u8, fit))
+            .map(|k| {
+                let mut loops = trace_color(sorted, k as u8, fit);
+                if let Some(tall) = self.picture_tall(self.pictures.active).filter(|_| b.angle != 0.0) {
+                    let middle = [b.at[0] + b.width / 2.0, b.at[1] + tall / 2.0];
+                    for q in loops.iter_mut().flat_map(|l| l.pts.iter_mut()) {
+                        *q = crate::photo::turned(*q, middle, b.angle);
+                    }
+                }
+                loops
+            })
             .collect()
     }
 
@@ -493,14 +594,15 @@ impl App {
             let i = self.pictures.active;
             let zero = self.doc.job.origin();
             if let Some(b) = self.doc.bitmaps.get_mut(i) {
-                let was = (b.at, b.width);
+                let was = (b.at, b.width, b.angle);
                 ui.horizontal(|ui| {
                     labelled_from(ui, "X", 10.0, &mut b.at[0], zero[0], 52.0, "");
                     labelled_from(ui, "Y", 10.0, &mut b.at[1], zero[1], 52.0, "");
                 });
                 labelled(ui, crate::i18n::tr("Width"), 34.0, &mut b.width, 60.0, unit);
                 b.width = b.width.max(1e-3);
-                if was != (b.at, b.width) {
+                labelled(ui, crate::i18n::tr("Turned by"), 34.0, &mut b.angle, 48.0, "°");
+                if was != (b.at, b.width, b.angle) {
                     f.preview = Arc::new(Vec::new());
                 }
             }
@@ -656,19 +758,21 @@ impl App {
             let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
             if let Some(tex) = self.pictures.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
-                if self.view2d.lens.is_some() {
+                if self.view2d.lens.is_some() || b.angle != 0.0 {
+                    let middle = [b.at[0] + b.width / 2.0, b.at[1] + height / 2.0];
                     let mut sheet = egui::Mesh::with_texture(tex.id());
                     // In squares, for the perspective.
-                    const N: u32 = 12;
-                    for j in 0..=N {
-                        for i in 0..=N {
-                            let (u, v) = (i as f32 / N as f32, j as f32 / N as f32);
+                    let n: u32 = if self.view2d.lens.is_some() { 12 } else { 1 };
+                    for j in 0..=n {
+                        for i in 0..=n {
+                            let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
                             let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
+                            let at = crate::photo::turned(at, middle, b.angle);
                             sheet.vertices.push(egui::epaint::Vertex { pos: self.to_screen(at), uv: egui::pos2(u, v), color: tint });
-                            if i < N && j < N {
-                                let k = j * (N + 1) + i;
-                                sheet.add_triangle(k, k + 1, k + N + 1);
-                                sheet.add_triangle(k + 1, k + N + 2, k + N + 1);
+                            if i < n && j < n {
+                                let k = j * (n + 1) + i;
+                                sheet.add_triangle(k, k + 1, k + n + 1);
+                                sheet.add_triangle(k + 1, k + n + 2, k + n + 1);
                             }
                         }
                     }
@@ -811,6 +915,8 @@ mod tests {
             width: 1.0,
             fade: 0.5,
             visible: true,
+            angle: 0.0,
+            data: None,
         });
         assert!(a.bitmap_image(0).is_none());
         assert!(a.status.contains("can't be found"));

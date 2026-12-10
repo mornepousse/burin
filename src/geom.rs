@@ -43,6 +43,11 @@ pub const NEAR: f64 = 1e-6;
 /// What a length that may be zero is kept above to divide by it.
 pub const NIL: f64 = 1e-12;
 
+/// Whether a number is nothing, so it needn't be written in a file.
+pub fn is_nought(v: &f64) -> bool {
+    *v == 0.0
+}
+
 /// Whether every point is a real number no farther than `FARTHEST`.
 pub fn sane(pts: &[P]) -> bool {
     pts.iter().all(|p| p[0].is_finite() && p[1].is_finite() && p[0].abs() <= FARTHEST && p[1].abs() <= FARTHEST)

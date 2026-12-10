@@ -8,6 +8,7 @@
 #[macro_use]
 pub mod i18n;
 pub mod arcs;
+pub mod base64;
 pub mod bezier;
 #[path = "model3d/crv3d.rs"]
 pub mod crv3d;

@@ -3514,3 +3514,44 @@ fn a_text_follows_its_curve_unless_it_was_changed_on_its_own() {
     up(&mut h, &[line]);
     assert!((middle_of(&h, id)[1] - before - 4.0).abs() < 1e-6 && !on(&h), "it stays where it was put");
 }
+
+/// A picture chosen with a click is moved by its middle, sized by a corner and turned by the round
+/// handle, and Delete takes it off.
+#[test]
+fn a_picture_is_moved_sized_and_turned_by_its_handles() {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let img = crate::bitmap::Image { w: 20, h: 10, rgba: std::sync::Arc::new(vec![120; 800]) };
+    h.state_mut().place_bitmap("photo".into(), "photo".into(), img);
+    h.state_mut().doc.bitmaps[0].width = 4.0;
+    h.state_mut().doc.bitmaps[0].at = [3.0, 4.0];
+    h.run();
+    let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
+    let p = at(&h, [3.5, 4.5]);
+    click_at(&mut h, p);
+    assert_eq!(h.state().pictures.chosen, Some(0));
+    let (from, to) = (at(&h, [5.0, 5.0]), at(&h, [4.0, 6.0]));
+    drag(&mut h, from, to);
+    let b = h.state().doc.bitmaps[0].clone();
+    assert!((b.at[0] - 2.0).abs() < 0.1 && (b.at[1] - 5.0).abs() < 0.1, "{:?}", b.at);
+    // Its top right corner, half as far from the bottom left one.
+    let corner = |h: &Harness<'static, App>, k: usize| at(h, h.state().doc.bitmaps[0].corners(h.state().picture_tall(0).unwrap())[k]);
+    let (from, to) = (corner(&h, 2), corner(&h, 0).lerp(corner(&h, 2), 0.5));
+    drag(&mut h, from, to);
+    let c = h.state().doc.bitmaps[0].clone();
+    assert!((c.width - 2.0).abs() < 0.1 && (c.at[0] - b.at[0]).abs() < 1e-6, "{c:?}");
+    // A quarter turn, anticlockwise: from above its top to the left of it.
+    let middle = corner(&h, 0).lerp(corner(&h, 2), 0.5);
+    let up = corner(&h, 2).lerp(corner(&h, 3), 0.5) - egui::vec2(0.0, 26.0);
+    drag(&mut h, up, middle + egui::vec2(up.y - middle.y, 0.0));
+    let angle = h.state().doc.bitmaps[0].angle;
+    assert!((angle - 90.0).abs() < 3.0, "{angle}");
+    // What's carved or traced from it turns with it.
+    assert_eq!(h.state_mut().photo_source(0).map(|p| p.angle), Some(angle));
+    h.state_mut().do_undo();
+    assert_eq!(h.state().doc.bitmaps[0].angle, 0.0);
+    h.key_press(egui::Key::Delete);
+    h.run();
+    assert!(h.state().doc.bitmaps.is_empty());
+}

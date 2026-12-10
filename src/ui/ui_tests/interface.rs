@@ -228,6 +228,7 @@ fn french_wordings_stay_inside_their_panels() {
         "smooth",
         "replacebelow",
         "modelimport",
+        "picturehandles",
         "modeltrim",
         "textfit",
         "fonts",

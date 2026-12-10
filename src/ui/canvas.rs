@@ -777,7 +777,10 @@ impl App {
                 return;
             }
         }
-        if self.drag_dimension(response, pointer, press) || self.drag_curve_text(response, pointer, press) {
+        if self.drag_dimension(response, pointer, press)
+            || self.drag_curve_text(response, pointer, press)
+            || self.drag_picture(response, pointer, press)
+        {
             return;
         }
         // An existing guide can be picked up, unless a tool or a shape comes first.
@@ -1596,6 +1599,7 @@ impl App {
         }
 
         self.paint_drawing(ui, &painter, rect, sheet);
+        self.paint_picture_handles(&painter);
     }
 
     /// The shapes drawn, and everything that goes over them: their handles, what's being drawn or

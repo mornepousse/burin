@@ -189,6 +189,16 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
                 app.message = Some(why);
             }
         }
+        "picturehandles" => {
+            app.new_file();
+            app.place_bitmap("photo".into(), "photo".into(), demo_picture());
+            app.doc.bitmaps[0].width = 5.0;
+            app.doc.bitmaps[0].at = [2.5, 3.0];
+            app.doc.bitmaps[0].angle = 20.0;
+            app.doc.bitmaps[0].fade = 0.2;
+            app.pictures.chosen = Some(0);
+            app.left = LeftForm::None;
+        }
         "replacebelow" => {
             app.load_sample();
             app.selected_comp = Some(0);

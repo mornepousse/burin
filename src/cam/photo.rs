@@ -16,6 +16,9 @@ pub struct PhotoSource {
     pub at: P,
     /// Width and height on the job.
     pub size: [f64; 2],
+    /// Turned anticlockwise about its middle, in degrees.
+    #[serde(default, skip_serializing_if = "crate::geom::is_nought")]
+    pub angle: f64,
     /// Light parts are carved deep rather than dark ones: for a light carving on a dark wood.
     #[serde(default)]
     pub light_deep: bool,
@@ -42,6 +45,7 @@ impl Default for PhotoSource {
             file: String::new(),
             at: [0.0, 0.0],
             size: [0.0, 0.0],
+            angle: 0.0,
             light_deep: false,
             contrast: 1.0,
             from_model: false,
@@ -55,8 +59,8 @@ impl Default for PhotoSource {
 impl PhotoSource {
     /// Takes how another picture was carved, for this one.
     pub fn keep_look_of(&mut self, other: &PhotoSource) {
-        let (file, at, size, from_model) = (std::mem::take(&mut self.file), self.at, self.size, self.from_model);
-        *self = PhotoSource { file, at, size, from_model, ..other.clone() };
+        let (file, at, size, angle, from_model) = (std::mem::take(&mut self.file), self.at, self.size, self.angle, self.from_model);
+        *self = PhotoSource { file, at, size, angle, from_model, ..other.clone() };
     }
 }
 
@@ -120,12 +124,36 @@ impl Shades {
     }
 }
 
+/// `p` turned about `c`, anticlockwise.
+pub fn turned(p: P, c: P, degrees: f64) -> P {
+    let (s, k) = degrees.to_radians().sin_cos();
+    let (x, y) = (p[0] - c[0], p[1] - c[1]);
+    [c[0] + x * k - y * s, c[1] + x * s + y * k]
+}
+
+/// The pictures that are in a project rather than in files of their own.
+fn held() -> &'static Mutex<HashMap<String, Arc<Vec<u8>>>> {
+    static HELD: OnceLock<Mutex<HashMap<String, Arc<Vec<u8>>>>> = OnceLock::new();
+    HELD.get_or_init(Default::default)
+}
+
+/// Keeps a project's own picture, to be read as the file it goes by.
+pub fn hold(file: &str, bytes: &Arc<Vec<u8>>) {
+    if let Ok(mut h) = held().lock() {
+        h.entry(file.to_string()).or_insert_with(|| bytes.clone());
+    }
+}
+
 /// The picture's darkness, read once for each content of its file: changing the file and
 /// recalculating takes the new picture.
 pub fn shades(file: &str) -> Result<Arc<Shades>, String> {
     type Kept = Mutex<HashMap<(String, u64), Arc<Shades>>>;
     static READ: OnceLock<Kept> = OnceLock::new();
-    let bytes = crate::platform::read(file).map_err(|e| tf!("Could not read the picture {file}: {e}"))?;
+    let own = held().lock().ok().and_then(|h| h.get(file).cloned());
+    let bytes = match own {
+        Some(own) => own,
+        None => Arc::new(crate::platform::read(file).map_err(|e| tf!("Could not read the picture {file}: {e}"))?),
+    };
     let stamp = bytes.iter().fold(0xcbf29ce484222325u64, |h, b| (h ^ *b as u64).wrapping_mul(0x100000001b3));
     let key = (file.to_string(), stamp);
     let read = READ.get_or_init(Default::default);

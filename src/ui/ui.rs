@@ -1567,6 +1567,7 @@ impl App {
         let mut masked = 0;
         let mut page_note = None;
         let mut dxf_layers: Vec<String> = Vec::new();
+        let mut pictures = Vec::new();
         let name_text = path.to_string_lossy();
         let board = crate::pcbin::is_board_file(&name_text);
         let (objects, skipped) = if board {
@@ -1586,6 +1587,7 @@ impl App {
             let per_inch = if self.doc.job.units == Units::Mm { 25.4 } else { 1.0 };
             let d = crate::svg::read(&text, per_inch)?;
             masked = d.masked;
+            pictures = d.pictures;
             (d.objects, d.skipped)
         } else {
             // A DXF's layers come in as layers of their own (one of the same name is used); a
@@ -1615,7 +1617,7 @@ impl App {
             .unzip();
         let dxf_layers: Vec<String> =
             if dxf_layers.is_empty() { Vec::new() } else { layers.into_iter().map(Option::unwrap_or_default).collect() };
-        if objects.is_empty() {
+        if objects.is_empty() && pictures.is_empty() {
             return Err(tf!("{} has no lines, curves or shapes this program can read.", path.display()));
         }
         if impossible > 0 {
@@ -1647,6 +1649,7 @@ impl App {
             }
             self.selected.push(id);
         }
+        let skipped = skipped + self.add_svg_pictures(&pictures, path);
         self.view3d = false;
         let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().to_string());
         let mut note = tf!("Imported {name}.");
@@ -2046,6 +2049,7 @@ impl App {
             match self.rules.selected.filter(|_| matches!(&self.left, LeftForm::Xform(f) if f.kind == Xform::Constraints)) {
                 Some(i) => self.remove_rule(i),
                 None if self.component_list_in_use() => self.delete_component(),
+                None if self.delete_picture() => {}
                 None => self.delete_selected(),
             }
         }

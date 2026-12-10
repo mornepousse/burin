@@ -2663,13 +2663,19 @@ fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), String> {
         crate::photo::shades(&src.file)?
     };
     let shapes: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();
-    let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), p);
+    // Worked out with the picture upright, then turned as it is on the job.
+    let middle = [src.at[0] + src.size[0] / 2.0, src.at[1] + src.size[1] / 2.0];
+    let turn = if src.from_model { 0.0 } else { src.angle };
+    let place = |p: P| if turn == 0.0 { p } else { crate::photo::turned(p, middle, turn) };
+    let inside = |p: P| shapes.is_empty() || crate::geom::inside_even_odd(shapes.iter().copied(), place(p));
     let top = -op.start_depth;
+    let along = op.raster_angle - turn;
     let runs = if src.sketch {
-        crate::sketch::strokes(&src, &shades, depth, spacing, op.raster_angle, &inside)
+        crate::sketch::strokes(&src, &shades, depth, spacing, along, &inside)
     } else {
-        crate::photo::grooves(&src, &shades, depth, spacing, op.raster_angle, &inside).concat()
+        crate::photo::grooves(&src, &shades, depth, spacing, along, &inside).concat()
     };
+    let runs = runs.into_iter().map(|run| run.into_iter().map(|(p, d)| (place(p), d)).collect::<Vec<_>>());
     for run in runs {
         let (first, d) = run[0];
         e.go_to(first[0], first[1], top - d);
