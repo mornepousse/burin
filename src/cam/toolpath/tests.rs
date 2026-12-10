@@ -2326,7 +2326,7 @@ fn raster_rows_end_exactly_on_their_outline() {
     assert!(ends >= 8, "{ends}");
 }
 
-/// A circular lead of a large radius is drawn within `ARC_SAG` of its arc (the panels' 25 mm
+/// A circular lead of a large radius is drawn within `ARC_SAG_MM` of its arc (the panels' 25 mm
 /// leads strayed 0.07 mm with steps of 0.15 radians).
 #[test]
 fn a_wide_circular_lead_stays_on_its_arc() {
@@ -2344,7 +2344,29 @@ fn a_wide_circular_lead_stays_on_its_arc() {
         let mid = [(prev[0] + q[0]) / 2.0, (prev[1] + q[1]) / 2.0];
         let c = [0.0, -25.0];
         let off = 25.0 - (mid[0] - c[0]).hypot(mid[1] - c[1]);
-        assert!(off.abs() <= crate::geom::ARC_SAG + 1e-9, "a step strays {off:.4}");
+        assert!(off.abs() <= crate::geom::ARC_SAG_MM + 1e-9, "a step strays {off:.4}");
+        prev = q;
+    }
+}
+
+/// A round lead in an inch job is drawn as closely as the same lead in millimetres: within
+/// 0.005 mm of its arc, in as many steps. Taken as it stands in inches, the tolerance let a step
+/// stray 0.127 mm.
+#[test]
+fn a_circular_lead_in_inches_is_as_close_to_its_arc_as_in_millimetres() {
+    let lead = |tool: Tool, r: f64| {
+        let mut o = blank_op(OpKind::Profile, "t".into(), tool, 0.5, vec![Path::closed(rect([10.0 * r, 10.0 * r], 8.0 * r, 6.0 * r, 0.0))]);
+        (o.side, o.lead, o.lead_circular, o.lead_radius, o.lead_distance) = (Side::Outside, true, true, r, r);
+        lead_points_for([0.0, 0.0], [1.0, 0.0], 1.0, &o, true, r)
+    };
+    let inch = tool("End Mill (0.25 inch)");
+    let (in_inches, in_mm) = (lead(inch.clone(), 4.0), lead(inch.in_units(true), 4.0 * 25.4));
+    assert_eq!(in_inches.len(), in_mm.len());
+    let mut prev = [0.0, 0.0];
+    for q in in_inches {
+        let mid = [(prev[0] + q[0]) / 2.0, (prev[1] + q[1]) / 2.0];
+        let off = (4.0 - mid[0].hypot(mid[1] + 4.0)) * 25.4;
+        assert!((0.0..=crate::geom::ARC_SAG_MM + 1e-9).contains(&off), "a step strays {off:.5} mm");
         prev = q;
     }
 }
@@ -4911,6 +4933,9 @@ fn invented_jobs() -> Vec<InventedJob> {
         make(OpKind::Profile, "Cut out", tool_near(ToolKind::EndMill, 0.25, false), 0.5, vec![inch.outline()], |o| {
             (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 0.3, 0.1, 3);
             (o.ramp, o.ramp_distance) = (true, 0.5);
+        }),
+        make(OpKind::Profile, "Round leads", inch_mill(), 0.1, vec![inch.outline()], |o| {
+            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 0.5, true, true, 0.5)
         }),
     ];
     let inch_machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None };

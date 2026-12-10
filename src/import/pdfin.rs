@@ -24,8 +24,10 @@ pub struct Drawing {
 /// for millimetres).
 pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
     let scale = per_inch * POINT;
+    // Curves are followed as closely on the part whichever unit the job is in.
+    let sag = crate::geom::ARC_SAG_MM / 25.4 * per_inch;
     if bytes.starts_with(b"%PDF") || find(bytes, b"%PDF-", 0).is_some_and(|i| i < 1024) {
-        return read_pdf(bytes, scale);
+        return read_pdf(bytes, scale, sag);
     }
     // A DOS EPS (Windows) holds the PostScript at an offset given in its header.
     let ps = if bytes.starts_with(&[0xC5, 0xD0, 0xD3, 0xC6]) && bytes.len() > 12 {
@@ -37,7 +39,7 @@ pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
     };
     if ps.starts_with(b"%!") {
         let mut d = Drawing::default();
-        let mut painter = Painter::new([scale, 0.0, 0.0, scale, 0.0, 0.0]);
+        let mut painter = Painter::new([scale, 0.0, 0.0, scale, 0.0, 0.0], sag);
         painter.run(ps, true, &mut |_, _| None);
         d.objects = dedupe(painter.objects);
         return Ok(d);
@@ -59,7 +61,7 @@ struct Object {
     stream: Option<(usize, usize)>,
 }
 
-fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
+fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects: HashMap<u32, Object> = HashMap::new();
     // Every "n g obj ... endobj" in the file; later copies (updates) replace earlier ones.
     let mut i = 0;
@@ -153,7 +155,7 @@ fn read_pdf(bytes: &[u8], scale: f64) -> Result<Drawing, String> {
     }
     let resources = resolve_dict(&objects, &page_obj.text, b"/Resources");
     let start = [scale, 0.0, 0.0, scale, -media[0] * scale, -media[1] * scale];
-    let mut painter = Painter::new(start);
+    let mut painter = Painter::new(start, sag);
     let objects_ref = &objects;
     let mut forms = |name: &[u8], res: &[u8]| -> Option<(Vec<u8>, [f64; 6], Vec<u8>)> {
         let xobjects = resolve_dict(objects_ref, res, b"/XObject")?;
@@ -371,6 +373,8 @@ fn dedupe(objects: Vec<Vec<Path>>) -> Vec<Vec<Path>> {
 
 /// Follows a page's drawing commands, with the transforms in force.
 struct Painter {
+    /// How far a step drawn for a curve may stray from it, in the job's unit.
+    sag: f64,
     ctm: [f64; 6],
     saved: Vec<[f64; 6]>,
     path: Vec<Path>,
@@ -401,8 +405,9 @@ type Form = (Vec<u8>, [f64; 6], Vec<u8>);
 type FindForm<'a> = dyn FnMut(&[u8], &[u8]) -> Option<Form> + 'a;
 
 impl Painter {
-    fn new(ctm: [f64; 6]) -> Painter {
+    fn new(ctm: [f64; 6], sag: f64) -> Painter {
         Painter {
+            sag,
             ctm,
             saved: Vec::new(),
             path: Vec::new(),
@@ -448,7 +453,7 @@ impl Painter {
         }
         let (a, b, c, d) =
             (self.place(self.pen[0], self.pen[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
-        let n = crate::crv3d::bezier_steps(a, b, c, d).clamp(2, 400);
+        let n = crate::crv3d::bezier_steps(a, b, c, d, self.sag).clamp(2, 400);
         for k in 1..=n {
             let t = k as f64 / n as f64;
             let u = 1.0 - t;

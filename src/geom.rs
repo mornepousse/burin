@@ -630,13 +630,24 @@ pub fn text_paths(text: &str, height: f64, origin: P) -> Vec<Path> {
     crate::fonts::text_paths(text, height, origin, &crate::fonts::TextStyle::default())
 }
 
-/// How far a step drawn for an arc may stray from it: half the default toolpath
+/// How far a step drawn for an arc may stray from it, in millimetres: half the default toolpath
 /// tolerance (0.01 mm).
-pub const ARC_SAG: f64 = 0.005;
+pub const ARC_SAG_MM: f64 = 0.005;
 
-/// The points between two ends of a bowed side. A bulge is the tangent of a quarter of the
-/// angle the side turns through, positive turning anticlockwise.
-pub fn bow_points(a: P, b: P, bulge: f64) -> Vec<P> {
+/// The same in a job's unit, so that an arc is drawn as finely on the part in an inch job as in
+/// a millimetre one. Taken as it stands, 0.005 would be 0.127 mm in an inch job.
+pub fn arc_sag(metric: bool) -> f64 {
+    if metric {
+        ARC_SAG_MM
+    } else {
+        ARC_SAG_MM / 25.4
+    }
+}
+
+/// The points between two ends of a bowed side, its steps straying no more than `sag` from the
+/// arc (`arc_sag` of the job's unit). A bulge is the tangent of a quarter of the angle the side
+/// turns through, positive turning anticlockwise.
+pub fn bow_points(a: P, b: P, bulge: f64, sag: f64) -> Vec<P> {
     let chord = (b[0] - a[0]).hypot(b[1] - a[1]);
     if bulge.abs() < SAME || chord < NIL {
         return Vec::new();
@@ -650,9 +661,9 @@ pub fn bow_points(a: P, b: P, bulge: f64) -> Vec<P> {
     let c = [mid[0] + nx * back, mid[1] + ny * back];
     let start = (a[1] - c[1]).atan2(a[0] - c[0]);
     // Steps of at most 1/128 of a turn, and short enough that a step strays no more than
-    // `ARC_SAG` from the arc: on a wide, gentle arc (a plate's side of radius 700) steps of a turn's
+    // `sag` from the arc: on a wide, gentle arc (a plate's side of radius 700) steps of a turn's
     // 1/128 are centimetres long and miss the arc by 0.13 mm in their middle.
-    let by_sag = if radius > ARC_SAG { 2.0 * (1.0 - ARC_SAG / radius).acos() } else { TAU / 128.0 };
+    let by_sag = if radius > sag { 2.0 * (1.0 - sag / radius).acos() } else { TAU / 128.0 };
     let step = (TAU / 128.0).min(by_sag).max(1e-4);
     let steps = ((turn.abs() / step).ceil() as usize).clamp(2, 4096);
     (1..steps)
@@ -663,8 +674,8 @@ pub fn bow_points(a: P, b: P, bulge: f64) -> Vec<P> {
         .collect()
 }
 
-/// Turns the bowed sides of a polyline into curves of small straight steps.
-pub fn unbow(pts: &[P], bulges: &[f64], closed: bool) -> Vec<P> {
+/// Turns the bowed sides of a polyline into curves of small straight steps, within `sag` of them.
+pub fn unbow(pts: &[P], bulges: &[f64], closed: bool, sag: f64) -> Vec<P> {
     let n = pts.len();
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
@@ -673,7 +684,7 @@ pub fn unbow(pts: &[P], bulges: &[f64], closed: bool) -> Vec<P> {
             break;
         }
         let bulge = bulges.get(i).copied().unwrap_or(0.0);
-        out.extend(bow_points(pts[i], pts[(i + 1) % n], bulge));
+        out.extend(bow_points(pts[i], pts[(i + 1) % n], bulge, sag));
     }
     out
 }
@@ -831,7 +842,8 @@ pub fn dxf_read(text: &str) -> Vec<Path> {
             }
             _ if poly.len() >= 2 => {
                 let closed = flags & 1 == 1;
-                out.push(Path { pts: unbow(&poly, &bulges, closed), closed });
+                // This plain reader isn't told the job's unit: its numbers are followed as millimetres.
+                out.push(Path { pts: unbow(&poly, &bulges, closed, ARC_SAG_MM), closed });
             }
             _ => {}
         }
@@ -1064,18 +1076,30 @@ mod tests {
     }
 
     /// A wide, gentle arc (a plate's side, radius 700, 3° of it) is drawn with steps that stay
-    /// within `ARC_SAG` of it; a small one keeps steps of 1/128 of a turn.
+    /// within `ARC_SAG_MM` of it; a small one keeps steps of 1/128 of a turn. The same arc in an inch
+    /// job, its sizes in inches, is drawn with the same steps: as close to it on the part.
     #[test]
     fn an_arc_is_drawn_close_to_its_curve_however_wide() {
         let (r, turn) = (700.0f64, 3f64.to_radians());
         let (a, b) = ([r, 0.0], [r * turn.cos(), r * turn.sin()]);
-        let pts: Vec<P> = std::iter::once(a).chain(bow_points(a, b, (turn / 4.0).tan())).chain(std::iter::once(b)).collect();
+        let pts: Vec<P> = std::iter::once(a).chain(bow_points(a, b, (turn / 4.0).tan(), arc_sag(true))).chain(std::iter::once(b)).collect();
         for w in pts.windows(2) {
             let mid = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
             let off = r - mid[0].hypot(mid[1]);
-            assert!(off <= ARC_SAG + SAME, "a step strays {off:.4} from the arc");
+            assert!(off <= ARC_SAG_MM + SAME, "a step strays {off:.4} from the arc");
         }
-        let small = bow_points([1.0, 0.0], [-1.0, 0.0], 1.0);
+        let inch = |p: P| [p[0] / 25.4, p[1] / 25.4];
+        let in_inches = bow_points(inch(a), inch(b), (turn / 4.0).tan(), arc_sag(false));
+        assert_eq!(in_inches.len() + 2, pts.len(), "as many steps in inches as in millimetres");
+        let all: Vec<P> = std::iter::once(inch(a)).chain(in_inches).chain(std::iter::once(inch(b))).collect();
+        for w in all.windows(2) {
+            let mid = [(w[0][0] + w[1][0]) / 2.0, (w[0][1] + w[1][1]) / 2.0];
+            let off = (r / 25.4 - mid[0].hypot(mid[1])) * 25.4;
+            assert!(off <= ARC_SAG_MM + SAME, "a step strays {off:.4} mm from the arc in an inch job");
+        }
+        // Taken as it stands in inches, the tolerance would let steps stray 25 times further.
+        assert!(bow_points(inch(a), inch(b), (turn / 4.0).tan(), ARC_SAG_MM).len() + 2 < pts.len() / 2);
+        let small = bow_points([1.0, 0.0], [-1.0, 0.0], 1.0, arc_sag(true));
         assert_eq!(small.len(), 63, "half a turn of a small circle: 64 steps");
     }
 

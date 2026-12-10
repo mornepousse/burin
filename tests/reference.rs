@@ -334,6 +334,9 @@ fn inches() -> Job {
             (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 0.3, 0.1, 3);
             (o.ramp, o.ramp_distance) = (true, 0.5);
         }),
+        make(OpKind::Profile, "Round leads", mill(), 0.1, vec![s.outline()], |o| {
+            (o.lead, o.lead_distance, o.lead_out, o.lead_circular, o.lead_radius) = (true, 0.5, true, true, 0.5)
+        }),
     ];
     Job {
         name: "inches",

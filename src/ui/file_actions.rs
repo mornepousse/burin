@@ -168,7 +168,7 @@ impl App {
         } else {
             // A DXF's layers come in as layers of their own (one of the same name is used); a
             // drawing on one layer only goes on the active one, as before.
-            let shapes = crate::dxfin::read(&text);
+            let shapes = crate::dxfin::read(&text, crate::geom::arc_sag(self.doc.job.units == Units::Mm));
             let mut names: Vec<String> = shapes.iter().map(|s| s.layer.clone()).collect();
             names.sort();
             names.dedup();

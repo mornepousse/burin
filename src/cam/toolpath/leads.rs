@@ -77,9 +77,11 @@ pub(super) fn lead_points_for(p: P, t: P, side_sign: f64, op: &Op, out: bool, di
         let r = op.lead_radius;
         // Never more than a quarter of the way round.
         let sweep = (distance / r).min(std::f64::consts::FRAC_PI_2);
-        // Steps of at most 0.15 radians, short enough to stay within `ARC_SAG` of the arc: on the
-        // panels' 25 mm leads, 0.15 radians strayed 0.07 mm from the saved arc.
-        let by_sag = if r > crate::geom::ARC_SAG { 2.0 * (1.0 - crate::geom::ARC_SAG / r).acos() } else { 0.15 };
+        // Steps of at most 0.15 radians, short enough to stay within the arc tolerance of the arc,
+        // in the job's unit: on the panels' 25 mm leads, 0.15 radians strayed 0.07 mm from the
+        // saved arc.
+        let sag = crate::geom::arc_sag(op.tool.metric);
+        let by_sag = if r > sag { 2.0 * (1.0 - sag / r).acos() } else { 0.15 };
         let steps = ((sweep / 0.15f64.min(by_sag).max(1e-4)).ceil() as usize).clamp(3, 4096);
         (1..=steps)
             .map(|i| {
