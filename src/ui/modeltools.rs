@@ -482,13 +482,46 @@ pub fn draft_grid(grid: &Grid, angle: f64) -> Grid {
 pub const SLICE_LEFT_OVER: f64 = 1e-5;
 
 /// The Slice Model window's choices.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SliceForm {
     pub by_count: bool,
     pub thickness: f64,
     pub count: usize,
     pub boundaries: bool,
+    /// Boards of different thicknesses, from the bottom up; the last one goes on to the top.
+    pub uneven: bool,
+    pub boards: Vec<f64>,
 }
+
+impl SliceForm {
+    /// The slices it makes of a model between these heights.
+    pub fn bands(&self, low: f64, high: f64) -> Vec<(f64, f64)> {
+        match (self.uneven, self.by_count && self.count > 0) {
+            (true, _) => board_bands(low, high, &self.boards),
+            (_, true) => slice_bands(low, high, (high - low) / self.count as f64),
+            _ => slice_bands(low, high, self.thickness),
+        }
+    }
+}
+
+/// Where each slice starts and ends when the boards differ: in order from the bottom, the last one
+/// over again up to the top.
+pub fn board_bands(low: f64, high: f64, boards: &[f64]) -> Vec<(f64, f64)> {
+    let mut out = Vec::new();
+    let mut at = low;
+    for k in 0..MOST_SLICES {
+        let Some(thick) = boards.get(k).or(boards.last()).copied().filter(|t| *t > SLICE_LEFT_OVER) else { return Vec::new() };
+        if high - at <= SLICE_LEFT_OVER {
+            break;
+        }
+        out.push((at, at + thick));
+        at += thick;
+    }
+    out
+}
+
+/// A model isn't cut in more slices than this.
+const MOST_SLICES: usize = 200;
 
 /// Where each slice starts and ends, from the model's lowest and highest points.
 pub fn slice_bands(low: f64, high: f64, thickness: f64) -> Vec<(f64, f64)> {
@@ -1498,7 +1531,8 @@ impl App {
             return;
         }
         let count = slice_bands(lo, hi, thickness).len().max(1);
-        self.model_tools.slice = Some(SliceForm { by_count: false, thickness, count, boundaries: true });
+        self.model_tools.slice =
+            Some(SliceForm { by_count: false, thickness, count, boundaries: true, uneven: false, boards: vec![thickness] });
     }
 
     /// Cuts the visible model into slices, each a component of its own.
@@ -1507,8 +1541,7 @@ impl App {
             self.message = Some(tr("The model is empty. There is nothing to slice.").into());
             return false;
         };
-        let thickness = if form.by_count && form.count > 0 { (hi - lo) / form.count as f64 } else { form.thickness };
-        let bands = slice_bands(lo, hi, thickness);
+        let bands = form.bands(lo, hi);
         if bands.is_empty() {
             return false;
         }
@@ -1518,7 +1551,7 @@ impl App {
             let name = tf!("Slice {}", i + 1);
             let slice = slice_of(&model, bottom, top);
             if let Some((surface, height)) = surface_from(&slice) {
-                // Burin has no levels: the slices start hidden, so the model looks as it did.
+                // The slices start hidden, so the model looks as it did.
                 self.doc.components.push(Component {
                     name: name.clone(),
                     paths: outline_of(&slice),
@@ -1573,7 +1606,7 @@ impl App {
     }
 
     pub(crate) fn slice_model_window(&mut self, ctx: &egui::Context) {
-        let Some(mut form) = self.model_tools.slice else { return };
+        let Some(mut form) = self.model_tools.slice.clone() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let unit = self.doc.job.unit();
@@ -1590,32 +1623,66 @@ impl App {
             .show(ctx, |ui| {
                 ui.label(tf!("Model Thickness: {} {}", crate::toolpath::trim(height), unit));
                 ui.label(tf!("Material Thickness: {} {}", crate::toolpath::trim(material), unit));
-                ui.radio_value(&mut form.by_count, false, tr("Slice Thickness"));
-                ui.add_enabled_ui(!form.by_count, |ui| {
+                if ui.radio(!form.uneven && !form.by_count, tr("Slice Thickness")).clicked() {
+                    (form.uneven, form.by_count) = (false, false);
+                }
+                ui.add_enabled_ui(!form.uneven && !form.by_count, |ui| {
                     ui.horizontal(|ui| {
                         ui.add_space(18.0);
                         crate::ui::number(ui, &mut form.thickness, 60.0);
                         ui.label(unit);
                     });
                 });
-                ui.radio_value(&mut form.by_count, true, tr("Number of Slices"));
-                ui.add_enabled_ui(form.by_count, |ui| {
+                if ui.radio(!form.uneven && form.by_count, tr("Number of Slices")).clicked() {
+                    (form.uneven, form.by_count) = (false, true);
+                }
+                ui.add_enabled_ui(!form.uneven && form.by_count, |ui| {
                     ui.horizontal(|ui| {
                         ui.add_space(18.0);
                         if crate::ui::count_box(ui, &mut form.count, 44.0) {
-                            form.count = form.count.clamp(1, 200);
+                            form.count = form.count.clamp(1, MOST_SLICES);
                         }
                     });
                 });
-                let thickness = if form.by_count && form.count > 0 { height / form.count as f64 } else { form.thickness };
-                let bands = range.map(|(lo, hi)| slice_bands(lo, hi, thickness)).unwrap_or_default();
+                if ui.radio(form.uneven, tr("Boards of different thicknesses")).clicked() {
+                    form.uneven = true;
+                }
+                if form.uneven {
+                    let mut gone = None;
+                    let count = form.boards.len();
+                    for (k, thick) in form.boards.iter_mut().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.add_space(18.0);
+                            ui.label(if k == 0 { tr("From the bottom").to_string() } else { format!("{}", k + 1) });
+                            crate::ui::number(ui, thick, 60.0);
+                            ui.label(unit);
+                            let tip = tf!("Remove board {}", k + 1);
+                            if count > 1 && crate::ui::icon_button(ui, crate::icons::Icon::Delete, &tip, true, false).clicked() {
+                                gone = Some(k);
+                            }
+                        });
+                    }
+                    if let Some(k) = gone {
+                        form.boards.remove(k);
+                    }
+                    ui.horizontal(|ui| {
+                        ui.add_space(18.0);
+                        if crate::ui::worded_button(ui, count < MOST_SLICES, crate::icons::Icon::Layer, tr("Add a board")).clicked() {
+                            form.boards.push(form.boards.last().copied().unwrap_or(form.thickness));
+                        }
+                    });
+                    ui.label(egui::RichText::new(tr("The last one goes on up to the top.")).color(crate::theme::MUTED()));
+                }
+                let bands = range.map(|(lo, hi)| form.bands(lo, hi)).unwrap_or_default();
                 if let (Some(first), Some(top)) = (bands.first(), bands.last()) {
                     let (_, hi) = range.unwrap_or((0.0, 0.0));
                     ui.label(egui::RichText::new(tf!("Number of Slices: {}", bands.len())).color(crate::theme::MUTED()));
-                    ui.label(
-                        egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
-                            .color(crate::theme::MUTED()),
-                    );
+                    if !form.uneven {
+                        ui.label(
+                            egui::RichText::new(tf!("Slice Thickness: {} {}", crate::toolpath::trim(first.1 - first.0), unit))
+                                .color(crate::theme::MUTED()),
+                        );
+                    }
                     ui.label(
                         egui::RichText::new(tf!("Top Slice Thickness: {} {}", crate::toolpath::trim(hi - top.0), unit))
                             .color(crate::theme::MUTED()),
@@ -1627,7 +1694,7 @@ impl App {
                     cancel = ui.button(tr("Close")).clicked();
                 });
             });
-        let done = apply && self.slice_model(form);
+        let done = apply && self.slice_model(form.clone());
         self.model_tools.slice = if done || cancel || !open { None } else { Some(form) };
     }
 
@@ -1857,6 +1924,10 @@ mod tests {
         assert_eq!(b.len(), 3, "one more for what's left: {b:?}");
         assert!((b[2].0 - 0.8).abs() < 1e-9);
         assert!(slice_bands(0.0, 1.0, 0.0).is_empty());
+        // Boards of their own thicknesses, the last one over again.
+        assert_eq!(board_bands(0.0, 1.0, &[0.5, 0.25]), vec![(0.0, 0.5), (0.5, 0.75), (0.75, 1.0)]);
+        assert_eq!(board_bands(0.0, 1.0, &[0.75]).len(), 2);
+        assert!(board_bands(0.0, 1.0, &[0.5, 0.0]).is_empty() && board_bands(0.0, 1.0, &[]).is_empty());
         let mut g = Grid::new(2.0, 2.0, 400, 0.0);
         g.data[0] = 0.9;
         g.data[1] = 0.3;

@@ -49,7 +49,8 @@ material's form has common sheet sizes, and keeps yours.
 **3D modelling.** The model's components can be put on levels, each made on its own before it goes over the
 others, and clipped to a shape. Drag components in their list (Ctrl copies), and right-click them.
 Shapes have new sections across (smooth, hollow, or a line of yours), can stop at a height, rise to the outlines
-inside them, fade or tilt to one side, and are pulled by handles in the 3D view.
+inside them, fade or tilt to one side, and are pulled by handles in the 3D view. A model can be sliced in boards of
+different thicknesses.
 
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.
