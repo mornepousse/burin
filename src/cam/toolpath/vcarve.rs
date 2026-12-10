@@ -26,10 +26,6 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op) {
         // one stepover further in (levels `L + k * step`) might be added, yet the saved jobs
         // clear nothing in the middle of big letters, so what stops it isn't known yet.
         let mut rings: Vec<Vec<P>> = field.contours(reach).into_iter().map(|pts| oriented(pts, op.climb)).collect();
-        // F-Engrave clears the flat bottom with a clean-up after the
-        // carving (`Clean_Path_Calc`: the edge of the flat, then cuts every half diameter by
-        // default). Here the same end mill goes on inwards, a ring every stepover, until nothing
-        // is left.
         // With a clearing tool, the end mill also cuts where that tool can't get in: rings at
         // L + k * stepover (k from 1) below L + the clearing tool's radius, each only along the
         // parts of the shape too narrow for a disc of that size.
@@ -47,6 +43,8 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op) {
                 level += step;
             }
         }
+        // The flat bottom is cleared by the same end mill going on inwards, a ring every
+        // stepover, until nothing is left.
         if op.clear_flat && op.flat_depth > 0.0 {
             let step = step_of(op).max(field.cell);
             let mut level = reach + step;

@@ -972,12 +972,12 @@ pub(super) fn helix_down(e: &mut Emit, op: &Op, centre: P, r: f64, from: f64, z:
 /// the first direction that would take more.
 pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
 
-/// Adaptive clearing, as other CAM programs do it (FreeCAD's Adaptive, Fusion 360's adaptive
-/// clearing): the material left is kept on a grid, and the cutter moves on in small steps, each
-/// time turning to the direction where it removes no more than `load` across its path, keeping the
-/// material on its right for climb cutting (left for conventional). When nothing is left within
-/// reach it goes on to the nearest place where material starts. Returns the paths in order, each
-/// with whether the way to it from the end of the one before stays in cleared ground.
+/// Adaptive clearing: the material left is kept on a grid, and the cutter moves on in small
+/// steps, each time turning to the direction where it removes no more than `load` across its
+/// path, keeping the material on its right for climb cutting (left for conventional). When
+/// nothing is left within reach it goes on to the nearest place where material starts. Returns
+/// the paths in order, each with whether the way to it from the end of the one before stays in
+/// cleared ground.
 pub(super) fn adaptive_paths(field: &Field, tool: f64, centre_at: f64, load: f64, climb: bool, helix: f64) -> Vec<(Vec<P>, bool)> {
     let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
     let mut cell = field.cell.max(tool / 6.0);
