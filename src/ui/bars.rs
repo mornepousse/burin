@@ -1,7 +1,6 @@
 //! The menu bar, the quick actions row, the status bar and the update notice.
 
 use crate::cam::toolpath;
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;

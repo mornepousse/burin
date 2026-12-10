@@ -1,6 +1,5 @@
 //! The persona switch, the section rails and the left panel frame with its header and collapsed strip.
 
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
 use crate::ui::*;

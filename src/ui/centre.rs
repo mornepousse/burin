@@ -1,6 +1,5 @@
 //! The centre of the window: the 2D and 3D views, their top row, the faces and the floating windows.
 
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, CHROME, LINE};
 use crate::ui::*;

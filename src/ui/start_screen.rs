@@ -1,6 +1,5 @@
 //! The opening screen: the ornament, the two big choices and the recent projects.
 
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, CARD, LINE, PANEL, TEXT};
 use crate::ui::*;

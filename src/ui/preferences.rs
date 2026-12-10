@@ -1,6 +1,5 @@
 //! The preferences window.
 
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::keys::Shortcut;
 use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
