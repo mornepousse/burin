@@ -638,7 +638,7 @@ mod tests {
         let p = &d.objects[0][0];
         assert!(p.closed);
         assert_eq!(p.pts.len(), 4);
-        assert!((signed_area(&p.pts).abs() - 400.0).abs() < 1e-6);
+        assert!((signed_area(&p.pts).abs() - 400.0).abs() < crate::geom::NEAR);
         // A number with no letter repeats the line command after M.
         let s = r#"<svg width="100" height="100" viewBox="0 0 100 100"><path d="M0,0 10,0 10,10"/></svg>"#;
         let d = read(s, 96.0).unwrap();

@@ -450,7 +450,7 @@ impl Piece {
         };
         if !form.tile {
             // One copy stretched over the whole rail.
-            return sample(at / total.max(1e-12) * l, false);
+            return sample(at / total.max(crate::geom::NIL) * l, false);
         }
         let step = (l - form.overlap).max(l * 0.05);
         // Exactly: stretch the copies so a whole number of them fills the rail.
@@ -478,13 +478,14 @@ fn segments_cross(a: P, b: P, c: P, d: P) -> Option<(f64, f64)> {
     let r = [b[0] - a[0], b[1] - a[1]];
     let s = [d[0] - c[0], d[1] - c[1]];
     let den = r[0] * s[1] - r[1] * s[0];
-    if den.abs() < 1e-12 {
+    if den.abs() < crate::geom::NIL {
         return None;
     }
     let q = [c[0] - a[0], c[1] - a[1]];
     let t = (q[0] * s[1] - q[1] * s[0]) / den;
     let u = (q[0] * r[1] - q[1] * r[0]) / den;
-    (t > 1e-9 && t < 1.0 - 1e-9 && u > 1e-9 && u < 1.0 - 1e-9).then_some((t, u))
+    let within = |v: f64| v > crate::geom::ROUNDING && v < 1.0 - crate::geom::ROUNDING;
+    (within(t) && within(u)).then_some((t, u))
 }
 
 /// For each rail, the places along it (as distances) where it crosses a rail, and whether it goes
@@ -579,7 +580,7 @@ pub fn extrude_with(rails: &[Path], sections: &[Path], piece: Option<&Piece>, fo
         let segs = n - 1;
         let dir = |k: usize| {
             let (a, b) = (rail.pts[k], rail.pts[k + 1]);
-            let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(1e-12);
+            let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
             [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
         };
         // The best place on the rail for each cell: |offset| and (offset, distance along).
@@ -588,7 +589,7 @@ pub fn extrude_with(rails: &[Path], sections: &[Path], piece: Option<&Piece>, fo
             let (a, b) = (rail.pts[k], rail.pts[k + 1]);
             let t = dir(k);
             let len = rail.along[k + 1] - rail.along[k];
-            if len <= 1e-12 {
+            if len <= crate::geom::NIL {
                 continue;
             }
             let nrm = [-t[1], t[0]];

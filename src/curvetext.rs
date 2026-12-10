@@ -44,7 +44,7 @@ fn along(pts: &[P], s: f64) -> (P, P) {
         let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
         if left <= d || k + 2 == pts.len() {
             let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(1e-12);
+            let k = d.max(geom::NIL);
             let at = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
             return (at, [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
         }
@@ -212,8 +212,8 @@ mod tests {
         for (share, x) in [(0.25, 5.0), (0.8, 16.0)] {
             let t = on(line.clone(), Place::At(share));
             assert!((middle(&t.paths())[0] - x).abs() < 0.3, "{:?}", middle(&t.paths()));
-            assert!((t.share_at([x, 9.0]) - share).abs() < 1e-9);
-            assert!((t.anchor()[0] - x).abs() < 1e-9);
+            assert!((t.share_at([x, 9.0]) - share).abs() < geom::SAME);
+            assert!((t.anchor()[0] - x).abs() < geom::SAME);
         }
         let (lo, _) = geom::bbox(&on(line, Place::At(0.0)).paths()).unwrap();
         assert!(lo[0] > -0.3, "{lo:?}");
@@ -225,7 +225,7 @@ mod tests {
         t.turn_back();
         let m = middle(&t.paths());
         assert!((m[0] - 5.0).abs() < 0.3 && m[1] < 3.0, "{m:?}");
-        assert!((t.anchor()[0] - 5.0).abs() < 1e-9);
+        assert!((t.anchor()[0] - 5.0).abs() < geom::SAME);
     }
 
     #[test]

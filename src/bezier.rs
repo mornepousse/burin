@@ -477,7 +477,7 @@ pub fn sample(anchors: &[Anchor], closed: bool) -> Vec<P> {
         // More points on a longer, more bent piece.
         let span = len(sub(a.on, a.at)) + len(sub(b.back, a.on)) + len(sub(b.at, b.back));
         let chord = len(sub(b.at, a.at));
-        let steps = if span - chord < 1e-9 * span.max(1.0) {
+        let steps = if span - chord < crate::geom::ROUNDING * span.max(1.0) {
             1
         } else {
             ((span / chord.max(crate::geom::SAME)).sqrt() * 16.0).clamp(8.0, 64.0) as usize
@@ -746,6 +746,7 @@ fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usiz
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::geom::{NEAR, ROUNDING, SAME};
 
     #[test]
     fn two_ends_join_straight_curved_or_in_the_middle() {
@@ -779,7 +780,7 @@ mod tests {
         }
         bend_piece(&mut a, false, 0, 0.4, [-1.0, 0.5]);
         let now = at(a[0].at, a[0].on, a[1].back, a[1].at, 0.4);
-        assert!(len(sub(now, add(spot, [-1.0, 0.5]))) < 1e-9, "the point pulled follows: {now:?}");
+        assert!(len(sub(now, add(spot, [-1.0, 0.5]))) < SAME, "the point pulled follows: {now:?}");
         assert_eq!((a[0].at, a[1].at), ([0.0, 0.0], [4.0, 4.0]), "its ends stay");
         shift_piece(&mut a, false, 1, [1.0, 1.0]);
         assert_eq!((a[0].at, a[1].at, a[2].at), ([0.0, 0.0], [5.0, 5.0], [9.0, 1.0]));
@@ -793,10 +794,10 @@ mod tests {
         assert!(d < 1.0);
         let k = insert(&mut a, false, i, t).unwrap();
         assert_eq!(a.len(), 4);
-        assert!(len(sub(a[k].at, p)) < 1e-9);
+        assert!(len(sub(a[k].at, p)) < SAME);
         // The curve hasn't moved: every old point is on the new curve.
         for q in before.iter().step_by(4) {
-            assert!(nearest(&a, false, *q).unwrap().3 < 1e-6, "{q:?}");
+            assert!(nearest(&a, false, *q).unwrap().3 < NEAR, "{q:?}");
         }
         // Taken away again: back to three anchors, close to what it was.
         assert!(remove(&mut a, false, k));
@@ -844,7 +845,7 @@ mod tests {
         // A smart point follows its neighbours: the next one moved up, its handles turn.
         a[2].at = [6.0, 6.0];
         refresh_smart(&mut a, false);
-        assert!((a[1].on[1] - 4.0).abs() < 1e-9 && (a[1].back[1] - 2.0).abs() < 1e-9, "{:?}", a[1]);
+        assert!((a[1].on[1] - 4.0).abs() < SAME && (a[1].back[1] - 2.0).abs() < SAME, "{:?}", a[1]);
         // Its handle taken in hand, it is a plain smooth point again.
         drag(&mut a[1], 2, [4.0, 5.0], false);
         assert_eq!(a[1].kind(), Kind::Smooth);
@@ -882,7 +883,7 @@ mod tests {
         assert!(anchors[1..anchors.len() - 1].iter().all(|a| a.smooth), "a wave has no corners");
         for a in anchors.iter().filter(|a| a.smooth) {
             let (u, w) = (sub(a.at, a.back), sub(a.on, a.at));
-            assert!((u[0] * w[1] - u[1] * w[0]).abs() < 1e-9 * (len(u) * len(w)).max(1e-12), "handles in line");
+            assert!((u[0] * w[1] - u[1] * w[0]).abs() < ROUNDING * (len(u) * len(w)).max(1e-12), "handles in line");
         }
     }
 
@@ -913,7 +914,7 @@ mod tests {
         assert_eq!(anchors.len(), 4);
         let line = sample(&anchors, false);
         for p in pts {
-            assert!(line.iter().any(|q| len(sub(*q, p)) < 1e-9));
+            assert!(line.iter().any(|q| len(sub(*q, p)) < SAME));
         }
     }
 }

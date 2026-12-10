@@ -448,7 +448,7 @@ mod tests {
         for (p, d) in runs.iter().flatten() {
             let r = (p[0] - 6.0).hypot(p[1] - 7.0);
             assert!((r - 3.0).abs() < 0.15, "on the edge: {r}");
-            assert!(*d > 0.0 && *d <= 0.1 + 1e-9);
+            assert!(*d > 0.0 && *d <= 0.1 + crate::geom::SAME);
         }
         // Each stroke starts and ends fine.
         for r in &runs {
