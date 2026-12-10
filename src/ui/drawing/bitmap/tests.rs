@@ -1,0 +1,316 @@
+//! Tests of placing and tracing pictures.
+
+use super::paint::{shown_pixels, SHOWN_SIDE};
+use super::sorted::sort_black_white;
+use super::trace::{trace_color, TraceFit};
+use super::*;
+use crate::cam::toolpath::OpKind;
+use crate::geom::{bbox, signed_area, Path};
+
+/// White picture with a black disc, and optionally a red square.
+fn picture(w: usize, h: usize, red_square: bool) -> Image {
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    for y in 0..h {
+        for x in 0..w {
+            let (dx, dy) = (x as f64 - 50.0, y as f64 - 50.0);
+            let colour = if dx.hypot(dy) < 30.0 {
+                [0, 0, 0]
+            } else if red_square && (120..170).contains(&x) && (30..80).contains(&y) {
+                [220, 20, 20]
+            } else {
+                [255, 255, 255]
+            };
+            rgba.extend_from_slice(&[colour[0], colour[1], colour[2], 255]);
+        }
+    }
+    Image { w, h, rgba: Arc::new(rgba) }
+}
+
+fn fit() -> TraceFit {
+    TraceFit { at: [0.0, 0.0], width: 10.0, corner: 0.82, noise: 2.0 }
+}
+
+#[test]
+fn a_black_disc_traces_to_one_round_outline_in_the_right_place() {
+    let img = picture(100, 100, false);
+    let sorted = sort_black_white(&img, 0.5);
+    let loops = trace_color(&sorted, 0, fit());
+    assert_eq!(loops.len(), 1);
+    let (lo, hi) = bbox(&loops).unwrap();
+    // Pixel 50,50 of 100 is the middle of a 10 wide job; row 50 from the top too.
+    assert!(((lo[0] + hi[0]) / 2.0 - 5.05).abs() < 0.1, "{lo:?} {hi:?}");
+    assert!(((lo[1] + hi[1]) / 2.0 - 4.95).abs() < 0.1, "{lo:?} {hi:?}");
+    assert!((hi[0] - lo[0] - 6.0).abs() < 0.2, "diameter {}", hi[0] - lo[0]);
+    let area = signed_area(&loops[0].pts).abs();
+    assert!((area - std::f64::consts::PI * 9.0).abs() < 1.0, "{area}");
+    assert!(loops[0].closed);
+}
+
+#[test]
+fn up_in_the_picture_is_up_on_the_job() {
+    // A black bar along the top rows only.
+    let (w, h) = (40, 40);
+    let mut rgba = vec![255u8; w * h * 4];
+    for y in 0..5 {
+        for x in 0..w {
+            let i = (y * w + x) * 4;
+            rgba[i..i + 3].copy_from_slice(&[0, 0, 0]);
+        }
+    }
+    let img = Image { w, h, rgba: Arc::new(rgba) };
+    let loops = trace_color(&sort_black_white(&img, 0.5), 0, fit());
+    let (lo, _) = bbox(&loops).unwrap();
+    assert!(lo[1] > 8.0, "the bar is at the top: {lo:?}");
+}
+
+#[test]
+fn specks_are_filtered_out_by_the_noise_setting() {
+    let (w, h) = (100, 100);
+    let mut rgba = vec![255u8; w * h * 4];
+    for (x, y) in [(10, 10), (30, 40), (70, 20)] {
+        let i = (y * w + x) * 4;
+        rgba[i..i + 3].copy_from_slice(&[0, 0, 0]);
+    }
+    for y in 60..90 {
+        for x in 60..90 {
+            let i = (y * w + x) * 4;
+            rgba[i..i + 3].copy_from_slice(&[0, 0, 0]);
+        }
+    }
+    let img = Image { w, h, rgba: Arc::new(rgba) };
+    let sorted = sort_black_white(&img, 0.9);
+    assert_eq!(trace_color(&sorted, 0, TraceFit { noise: 5.0, ..fit() }).len(), 1, "only the big square");
+}
+
+#[test]
+fn a_tighter_corner_fit_keeps_more_points() {
+    let sorted = sort_black_white(&picture(100, 100, false), 0.5);
+    let tight = trace_color(&sorted, 0, TraceFit { corner: 1.0, ..fit() })[0].pts.len();
+    let loose = trace_color(&sorted, 0, TraceFit { corner: 0.0, ..fit() })[0].pts.len();
+    assert!(loose < tight && loose >= 6, "loose {loose}, tight {tight}");
+}
+
+#[test]
+fn colors_are_told_apart_and_traced_separately() {
+    let img = picture(200, 100, true);
+    let sorted = sort_colors(&img, 3);
+    assert_eq!(sorted.palette.len(), 3, "{:?}", sorted.palette);
+    let red = sorted.palette.iter().position(|c| c[0] > 150 && c[1] < 100).expect("red is found") as u8;
+    let black = sorted.palette.iter().position(|c| c[0] < 60).expect("black is found") as u8;
+    assert_eq!(trace_color(&sorted, red, TraceFit { width: 20.0, ..fit() }).len(), 1);
+    let disc = trace_color(&sorted, black, TraceFit { width: 20.0, ..fit() });
+    assert_eq!(disc.len(), 1);
+    assert!(bbox(&disc).unwrap().1[0] < 9.0, "the disc is on the left");
+}
+
+#[test]
+fn asking_for_more_colors_than_exist_gives_only_real_ones() {
+    let sorted = sort_colors(&picture(100, 100, false), 8);
+    assert_eq!(sorted.palette.len(), 2, "{:?}", sorted.palette);
+}
+
+#[test]
+fn very_large_pictures_are_reduced_for_the_screen_only() {
+    let img = Image { w: 9000, h: 2, rgba: Arc::new(vec![255; 9000 * 2 * 4]) };
+    let (size, pixels) = shown_pixels(&img);
+    assert!(size[0] <= SHOWN_SIDE && size[1] >= 1, "{size:?}");
+    assert_eq!(pixels.len(), size[0] * size[1] * 4);
+    let small = picture(100, 100, false);
+    assert_eq!(shown_pixels(&small).0, [100, 100]);
+    // A long thin picture still has something to trace.
+    assert_eq!(sort_black_white(&img, 0.5).h, 1);
+}
+
+#[test]
+fn a_missing_picture_is_only_searched_for_once() {
+    let mut a = App::default();
+    a.new_file();
+    a.doc.bitmaps.push(BitmapRef {
+        name: "gone".into(),
+        file: "/nowhere/gone.png".into(),
+        at: [0.0, 0.0],
+        width: 1.0,
+        fade: 0.5,
+        visible: true,
+        angle: 0.0,
+        data: None,
+    });
+    assert!(a.bitmap_image(0).is_none());
+    assert!(a.status.contains("can't be found"));
+    a.status.clear();
+    assert!(a.bitmap_image(0).is_none());
+    assert!(a.status.is_empty(), "not searched again");
+}
+
+#[test]
+fn transparent_pixels_count_as_white() {
+    let img = Image { w: 1, h: 1, rgba: Arc::new(vec![0, 0, 0, 0]) };
+    assert_eq!(img.pixel(0, 0), [255.0, 255.0, 255.0]);
+}
+
+#[test]
+fn a_shape_with_a_hole_gives_two_outlines() {
+    let (w, h) = (100, 100);
+    let mut rgba = vec![255u8; w * h * 4];
+    for y in 0..h {
+        for x in 0..w {
+            let r = (x as f64 - 50.0).hypot(y as f64 - 50.0);
+            if (15.0..35.0).contains(&r) {
+                let i = (y * w + x) * 4;
+                rgba[i..i + 3].copy_from_slice(&[0, 0, 0]);
+            }
+        }
+    }
+    let img = Image { w, h, rgba: Arc::new(rgba) };
+    assert_eq!(trace_color(&sort_black_white(&img, 0.5), 0, fit()).len(), 2);
+}
+
+#[test]
+fn apply_adds_vectors_and_undo_takes_them_away() {
+    let mut a = App::default();
+    a.new_file();
+    a.place_bitmap("disc".into(), "memory".into(), picture(100, 100, false));
+    assert!((a.doc.bitmaps[0].width - 10.0).abs() < 1e-9, "fills the job");
+    let mut f = TraceForm::new();
+    a.refresh_sorting(&mut f);
+    assert_eq!(f.ticked, vec![true, false], "black is traced, the white background isn't");
+    assert_eq!(a.apply_trace(&f), 1);
+    assert_eq!(a.doc.vectors.len(), 1);
+    assert_eq!(a.selected.len(), 1);
+    a.do_undo();
+    assert!(a.doc.vectors.is_empty());
+    f.ticked = vec![false, false];
+    assert_eq!(a.apply_trace(&f), 0);
+    assert!(a.status.contains("Nothing to trace"));
+}
+
+#[test]
+fn grouping_makes_one_shape_from_many_outlines() {
+    let mut a = App::default();
+    a.new_file();
+    a.place_bitmap("disc".into(), "memory".into(), picture(200, 100, true));
+    let mut f = TraceForm { color: true, colors: 3, group: true, ..TraceForm::new() };
+    a.refresh_sorting(&mut f);
+    assert_eq!(a.apply_trace(&f), 2, "black disc and red square");
+    assert_eq!(a.doc.vectors.len(), 2, "one group for each colour");
+}
+
+#[test]
+fn a_placed_picture_is_carved_as_grooves_deepest_where_it_is_darkest() {
+    let dir = std::env::temp_dir().join(format!("burin-photo-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("ball.png");
+    crate::ui::states::invented_picture().save(&file).unwrap();
+    let mut a = App::default();
+    a.new_file();
+    a.confirm_job();
+    a.import_bitmap(&file).unwrap();
+    a.doc.bitmaps[0].width = a.doc.job.width / 3.0;
+    a.start_op(OpKind::Photo);
+    let RightMode::Op { op, .. } = &a.right else { panic!("the form opens") };
+    let src = op.photo.clone().expect("the placed picture is taken");
+    assert_eq!(op.tool.kind, crate::model3d::relief::ToolKind::VBit);
+    assert!((src.size[1] / src.size[0] - 0.75).abs() < 1e-9, "its own proportions");
+    a.calculate_op();
+    assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
+    let tp = &a.doc.toolpaths[0];
+    let cuts: Vec<_> = tp.moves.iter().filter(|m| !m.rapid).collect();
+    assert!(cuts.len() > 100);
+    // The picture is 85% black at its darkest: grooves go that share of the depth down.
+    let deepest = cuts.iter().map(|m| m.p[2]).fold(0.0, f64::min);
+    assert!(deepest < -tp.op.cut_depth * 0.8 && deepest >= -tp.op.cut_depth - 1e-9, "{deepest}");
+    for m in &cuts {
+        let (lo, hi) = (src.at, [src.at[0] + src.size[0], src.at[1] + src.size[1]]);
+        assert!(
+            m.p[0] >= lo[0] - 1e-6 && m.p[0] <= hi[0] + 1e-6 && m.p[1] >= lo[1] - 1e-6 && m.p[1] <= hi[1] + 1e-6,
+            "inside the picture: {:?}",
+            m.p
+        );
+    }
+    // Recalculate works it out again, with no shapes chosen.
+    let before = tp.moves.clone();
+    a.doc.toolpaths[0].moves = std::sync::Arc::new(Vec::new());
+    a.recalculate_all();
+    assert_eq!(a.doc.toolpaths[0].moves, before);
+    // And the project keeps it.
+    let back = Doc::from_text(&a.doc.to_text().unwrap()).unwrap();
+    assert_eq!(back.toolpaths[0].op.photo.as_ref(), Some(&src));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// With a 3D model and no picture, the model is what's carved, drawn like a pencil drawing.
+#[test]
+fn the_3d_model_is_carved_as_a_drawing_and_follows_the_model() {
+    let mut a = App::default();
+    a.new_file();
+    a.confirm_job();
+    let (w, h) = (a.doc.job.width, a.doc.job.height);
+    let dome = |a: &mut App, at: f64| {
+        let id = a.doc.add_vector(vec![Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::ui::app::Prim::Free);
+        a.selected = vec![id];
+        a.add_component(crate::ui::app::ShapeForm {
+            profile: crate::model3d::relief::Profile::Round,
+            height: 0.3,
+            base: 0.0,
+            combine: crate::model3d::relief::Combine::Add,
+            shaping: Default::default(),
+            editing: None,
+        });
+        a.selected.clear();
+    };
+    dome(&mut a, w / 4.0);
+    assert!(!a.doc.components.is_empty());
+    a.start_op(OpKind::Photo);
+    let RightMode::Op { op, .. } = &mut a.right else { panic!("the form opens") };
+    let photo = op.photo.as_mut().expect("the model is taken");
+    assert!(photo.from_model);
+    photo.sketch = true;
+    a.calculate_op();
+    assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
+    let reach = |a: &App| a.doc.toolpaths[0].moves.iter().filter(|m| !m.rapid).map(|m| m.p[0]).fold(0.0, f64::max);
+    assert!(reach(&a) < w / 2.0, "only where the shape is: {}", reach(&a));
+    let Some(c) = a.doc.components.last_mut() else { unreachable!() };
+    c.visible = false;
+    dome(&mut a, w * 0.75);
+    a.recalculate_all();
+    assert!(reach(&a) > w / 2.0, "follows the model: {}", reach(&a));
+}
+
+#[test]
+fn a_photo_carve_without_a_v_bit_or_a_picture_says_what_it_needs() {
+    let mut a = App::default();
+    a.new_file();
+    a.confirm_job();
+    a.start_op(OpKind::Photo);
+    a.calculate_op();
+    assert!(a.doc.toolpaths.is_empty());
+    assert!(matches!(&a.right, RightMode::Op { error: Some(e), .. } if e.contains("picture")), "{:?}", a.right);
+}
+
+#[test]
+fn pictures_load_from_files_and_bad_files_are_explained() {
+    let dir = std::env::temp_dir().join(format!("burin-bitmap-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("shape.png");
+    let out = std::fs::File::create(&file).unwrap();
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(out), 4, 2);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().unwrap().write_image_data(&[0u8; 32]).unwrap();
+    let mut a = App::default();
+    a.new_file();
+    a.import_bitmap(&file).unwrap();
+    assert_eq!(a.doc.bitmaps[0].name, "shape.png");
+    assert!((a.doc.bitmaps[0].width - 10.0).abs() < 1e-9);
+    assert!((a.doc.bitmaps[0].at[1] - 2.5).abs() < 1e-9, "centred: {:?}", a.doc.bitmaps[0].at);
+    let bad = dir.join("broken.png");
+    crate::platform::write(&bad, "not a picture").unwrap();
+    assert!(a.import_bitmap(&bad).unwrap_err().contains("Could not read"));
+    // The pixels come back from the file after a project is reopened.
+    a.pictures.pixels.clear();
+    assert_eq!(a.bitmap_image(0).unwrap().w, 4);
+    std::fs::remove_dir_all(&dir).unwrap();
+    a.pictures.pixels.clear();
+    assert!(a.bitmap_image(0).is_none());
+    assert!(a.status.contains("can't be found"));
+}
