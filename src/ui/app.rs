@@ -2506,6 +2506,7 @@ impl App {
             shaded_background: self.shown.shaded_background,
             flat: self.shown.flat,
             drawing3d: self.shown.drawing3d,
+            live_help: self.shown.live_help,
         }
     }
 

@@ -1743,6 +1743,10 @@ impl App {
         }
 
         self.paint_drawing_in_3d(ui, &painter, rect, proj);
+        let busy = self.sculpt.is_some() || self.replace_below.is_some();
+        if busy || response.contains_pointer() || response.dragged() {
+            self.paint_live_help(&painter, rect);
+        }
         self.paint_shape_handles(&painter, &proj);
         self.paint_plane(&painter, &proj);
         self.view_controls(ui, rect);

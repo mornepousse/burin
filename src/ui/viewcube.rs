@@ -160,6 +160,7 @@ impl App {
         row(ui, Icon::Tools, tr("Tool"), &mut shown.tool);
         row(ui, Icon::Dome, tr("Shadows"), &mut shown.shadows);
         row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
+        row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
         if self.view_prefs() != kept {
             crate::viewprefs::save(self.view_prefs());
         }

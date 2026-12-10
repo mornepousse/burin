@@ -142,6 +142,8 @@ mod layerlist;
 mod linetool;
 #[path = "ui/linuxmenu.rs"]
 mod linuxmenu;
+#[path = "ui/livehelp.rs"]
+mod livehelp;
 #[path = "ui/machines.rs"]
 mod machines;
 #[path = "ui/machinesetup.rs"]

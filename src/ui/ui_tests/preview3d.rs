@@ -1268,3 +1268,21 @@ fn a_drawn_line_gives_a_3d_shape_its_section() {
     assert_eq!(c.paths.len(), 1, "the line isn't part of the shape");
     assert!(h.state().doc.to_text().unwrap().starts_with("{\"format\":2,"));
 }
+
+#[test]
+fn a_line_says_what_the_mouse_does_in_the_3d_view() {
+    let (mut h, _) = job_with_shape(Prim::Rect { c: [4.0, 4.0], w: 3.0, h: 3.0, corner: 0.0 });
+    h.state_mut().view3d = true;
+    h.run();
+    let says = |h: &Harness<'static, App>, keys: &str| h.state().live_help().iter().any(|(k, _)| *k == keys);
+    assert!(says(&h, "Drag") && !says(&h, "Wheel button"));
+    h.state_mut().shown.drawing3d = true;
+    assert!(says(&h, "Wheel button"), "the left button draws: the view is turned by the wheel's");
+    h.state_mut().shown.drawing3d = false;
+    let mut h = two_components();
+    h.state_mut().view3d = true;
+    h.state_mut().selected_comp = Some(0);
+    h.run();
+    h.state_mut().open_replace_below();
+    assert!(says(&h, "Drag the round handle"));
+}

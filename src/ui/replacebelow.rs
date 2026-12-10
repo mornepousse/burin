@@ -33,7 +33,7 @@ pub struct ReplaceBelow {
     pub plane: f64,
     pub with: Under,
     /// The handle held: where it was taken, and the plane then.
-    held: Option<(Pos2, f64)>,
+    pub held: Option<(Pos2, f64)>,
 }
 
 impl ReplaceBelow {

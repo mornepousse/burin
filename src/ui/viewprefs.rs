@@ -12,11 +12,13 @@ pub struct ViewPrefs {
     pub flat: bool,
     /// The drawing shows in the 3D view, and is worked on there.
     pub drawing3d: bool,
+    /// The line at the foot of the 3D view that says what the mouse does.
+    pub live_help: bool,
 }
 
 impl Default for ViewPrefs {
     fn default() -> Self {
-        ViewPrefs { draw_origin: false, draw_block: false, shaded_background: true, flat: false, drawing3d: false }
+        ViewPrefs { draw_origin: false, draw_block: false, shaded_background: true, flat: false, drawing3d: false, live_help: true }
     }
 }
 
@@ -31,6 +33,7 @@ pub fn from_text(text: &str) -> ViewPrefs {
             "shaded_background" => p.shaded_background = on,
             "flat" => p.flat = on,
             "drawing3d" => p.drawing3d = on,
+            "live_help" => p.live_help = on,
             _ => {}
         }
     }
@@ -45,6 +48,7 @@ pub fn to_text(p: ViewPrefs) -> String {
         ("shaded_background", p.shaded_background),
         ("flat", p.flat),
         ("drawing3d", p.drawing3d),
+        ("live_help", p.live_help),
     ]
     .map(|(name, on)| format!("{name}={}\n", word(on)))
     .concat()
@@ -87,6 +91,8 @@ pub struct ShownState {
     pub flat: bool,
     /// The drawing shows in the 3D view, and is worked on there.
     pub drawing3d: bool,
+    /// The line at the foot of the 3D view that says what the mouse does.
+    pub live_help: bool,
 }
 
 impl Default for ShownState {
@@ -95,6 +101,7 @@ impl Default for ShownState {
             full_layers_only: false,
             flat: crate::viewprefs::load().flat,
             drawing3d: crate::viewprefs::load().drawing3d,
+            live_help: crate::viewprefs::load().live_help,
             guides: true,
             vectors: true,
             pictures: true,
@@ -122,7 +129,7 @@ mod tests {
 
     #[test]
     fn view_choices_are_written_and_read_back() {
-        let p = ViewPrefs { draw_origin: true, draw_block: false, shaded_background: false, flat: true, drawing3d: true };
+        let p = ViewPrefs { draw_origin: true, draw_block: false, shaded_background: false, flat: true, drawing3d: true, live_help: false };
         assert_eq!(from_text(&to_text(p)), p);
         assert_eq!(from_text(""), ViewPrefs::default(), "at the start: no origin, no block, shaded");
         assert_eq!(from_text("draw_block=yes\nsomething=else"), ViewPrefs { draw_block: true, ..ViewPrefs::default() });
