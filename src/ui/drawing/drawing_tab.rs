@@ -225,6 +225,12 @@ impl App {
     fn edit_rows(&mut self, ui: &mut Ui, some: bool, many: bool) {
         let apart = self.can_ungroup();
         let (can_make, in_piece) = (self.can_make_piece(), self.selection_in_piece());
+        self.select_and_group_row(ui, many, apart);
+        self.pieces_row(ui, some, can_make, in_piece);
+    }
+
+    /// The row of buttons that select, edit points, group and ungroup.
+    fn select_and_group_row(&mut self, ui: &mut Ui, many: bool, apart: bool) {
         icon_row(ui, |ui| {
             if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.tool == Tool2::Select).clicked() {
                 self.tool = Tool2::Select;
@@ -269,6 +275,10 @@ impl App {
                 self.ungroup_with(true, true);
             }
         });
+    }
+
+    /// The row of buttons that make, select, adjust and release a piece, and delete the selection.
+    fn pieces_row(&mut self, ui: &mut Ui, some: bool, can_make: bool, in_piece: bool) {
         icon_row(ui, |ui| {
             let wording = tf!(
                 "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
