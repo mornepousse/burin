@@ -26,6 +26,34 @@ impl Passes<'_> {
         }
     }
 
+    /// Shape by shape: rough loops down to the depth before the last, then the finish at the last.
+    pub(super) fn rough_then_finish(&self, e: &mut Emit, loops: &Loops, zs: &[f64]) {
+        let op = self.op;
+        let rough = self.settle(loops.at(self.radius + self.extra), e.last());
+        let mut last = loops.at(self.radius);
+        if op.last_reverse {
+            for (pts, _) in &mut last {
+                pts.reverse();
+            }
+        }
+        // A ramp the whole way round only cuts flat at the last depth, so the rough loop goes there too.
+        let spiral = op.ramp && op.ramp_kind == RampKind::Spiral;
+        let upper = if spiral { zs } else { &zs[..zs.len() - 1] };
+        let bottom = &zs[zs.len() - 1..];
+        for shape in shapes_of(&rough, loops) {
+            let own: Vec<_> = rough.iter().filter(|item| loops.source(&item.0) == shape).cloned().collect();
+            let (finish, others): (Vec<_>, Vec<_>) = last.into_iter().partition(|item: &(Vec<P>, bool)| loops.source(&item.0) == shape);
+            last = others;
+            let linked = !upper.is_empty() && !op.ramp && !op.lead && own.len() == 1 && finish.len() == 1 && own[0].1 && finish[0].1;
+            if !upper.is_empty() {
+                self.run(e, own, upper, Stage::Rough { stay_down: linked });
+            }
+            self.run(e, finish, bottom, Stage::Finish { linked });
+        }
+        // A finish with no rough loop of its own: the offset can close up before reaching the shape.
+        self.run(e, last, bottom, Stage::Finish { linked: false });
+    }
+
     pub(super) fn run(&self, e: &mut Emit, items: Vec<(Vec<P>, bool)>, pass_zs: &[f64], stage: Stage) {
         let from = e.last();
         let finish = matches!(stage, Stage::Finish { .. });
@@ -57,4 +85,16 @@ impl Passes<'_> {
             at = if *closed || back_where_begun { pts[0] } else { pts[pts.len() - 1] };
         }
     }
+}
+
+/// The shapes the rough loops were worked out from, each once, in the order of the loops.
+fn shapes_of(rough: &[(Vec<P>, bool)], loops: &Loops) -> Vec<usize> {
+    let mut shapes: Vec<usize> = Vec::new();
+    for item in rough {
+        let shape = loops.source(&item.0);
+        if !shapes.contains(&shape) {
+            shapes.push(shape);
+        }
+    }
+    shapes
 }
