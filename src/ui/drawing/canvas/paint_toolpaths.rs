@@ -12,31 +12,10 @@ pub(crate) const MOST_UNSEEN_PIXELS: f32 = 1.5;
 
 impl App {
     pub(super) fn paint_toolpaths_2d(&self, painter: &egui::Painter) {
-        let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
-        let arrow = Stroke::new(1.0, theme::SHEET_INK);
         let view = painter.clip_rect().expand(12.0);
         // Filled: each cut as wide as its tool, to see what will be taken away.
         if self.shown.solid_previews {
-            for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
-                let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
-                let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
-                let mut run: Vec<Pos2> = Vec::new();
-                for m in crate::cam::toolpath::working_moves(&tp.moves) {
-                    let q = self.to_screen([m.p[0], m.p[1]]);
-                    if m.rapid {
-                        if run.len() >= 2 {
-                            painter.add(egui::Shape::line(std::mem::take(&mut run), Stroke::new(width, fill)));
-                        }
-                        run.clear();
-                    }
-                    if run.last().is_none_or(|l| (*l - q).length() >= MOST_UNSEEN_PIXELS) {
-                        run.push(q);
-                    }
-                }
-                if run.len() >= 2 {
-                    painter.add(egui::Shape::line(run, Stroke::new(width, fill)));
-                }
-            }
+            self.paint_solid_previews(painter);
         }
         // The tabs of the toolpath being set up, while they are put by hand.
         if let crate::ui::app::RightMode::Op { op, .. } = &self.right {
@@ -45,78 +24,11 @@ impl App {
             }
             // A moulding being set up: the strip each rail carves, and its profile picked out.
             if op.kind == crate::cam::toolpath::OpKind::Moulding {
-                let mut shaped = (**op).clone();
-                shaped.paths = self.op_paths(op);
-                let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
-                for band in crate::cam::toolpath::moulding_band(&shaped) {
-                    for side in band {
-                        let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
-                        painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
-                    }
-                }
-                if let Some((profile, _)) = crate::cam::toolpath::moulding_parts(&shaped) {
-                    let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.to_screen(*q)).collect();
-                    if profile.closed {
-                        pts.extend(pts.first().copied());
-                    }
-                    painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, theme::HUE_AMBER())));
-                }
+                self.paint_moulding_setup(painter, op);
             }
         }
         for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
-            let mut drawn = std::collections::HashSet::new();
-            let mut line_points: Vec<Pos2> = Vec::new();
-            let mut at_screen: Option<Pos2> = None;
-            let mut run = ARROW_SPACING / 2.0;
-            let flush = |points: &mut Vec<Pos2>| {
-                if points.len() >= 2 {
-                    painter.add(egui::Shape::line(std::mem::take(points), line));
-                } else {
-                    points.clear();
-                }
-            };
-            for m in crate::cam::toolpath::working_moves(&tp.moves) {
-                let q = self.to_screen([m.p[0], m.p[1]]);
-                if m.rapid {
-                    flush(&mut line_points);
-                    run = ARROW_SPACING / 2.0;
-                    at_screen = Some(q);
-                    continue;
-                }
-                let Some(p) = at_screen else {
-                    at_screen = Some(q);
-                    continue;
-                };
-                // What can't be seen isn't drawn: moves too small to show, and those off the screen.
-                let d = q - p;
-                let len = d.length();
-                if len < MOST_UNSEEN_PIXELS {
-                    continue;
-                }
-                at_screen = Some(q);
-                if off_to_one_side(p, q, view) {
-                    flush(&mut line_points);
-                    continue;
-                }
-                if line_points.is_empty() {
-                    line_points.push(p);
-                }
-                line_points.push(q);
-                let dir = d / len;
-                let side = vec2(-dir.y, dir.x);
-                let mut along = run;
-                while along <= len {
-                    let at = p + dir * along;
-                    // Passes stacked at the same place share their arrows.
-                    if drawn.insert(((at.x / (ARROW_SPACING * 0.6)) as i32, (at.y / (ARROW_SPACING * 0.6)) as i32)) {
-                        painter.line_segment([at - dir * 5.0 + side * 3.5, at], arrow);
-                        painter.line_segment([at - dir * 5.0 - side * 3.5, at], arrow);
-                    }
-                    along += ARROW_SPACING;
-                }
-                run = along - len;
-            }
-            flush(&mut line_points);
+            self.paint_toolpath_lines(painter, tp, view);
             if tp.op.tabs {
                 self.paint_tabs(painter, &tp.op, view);
             }
@@ -128,6 +40,96 @@ impl App {
             }
         }
     }
+
+    /// Each cut of the shown toolpaths as wide as its tool.
+    fn paint_solid_previews(&self, painter: &egui::Painter) {
+        for tp in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
+            let width = (tp.op.tool.dia as f32 * self.view2d.scale).max(1.0);
+            let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
+            let mut run: Vec<Pos2> = Vec::new();
+            for m in crate::cam::toolpath::working_moves(&tp.moves) {
+                let q = self.to_screen([m.p[0], m.p[1]]);
+                if m.rapid {
+                    if run.len() >= 2 {
+                        painter.add(egui::Shape::line(std::mem::take(&mut run), Stroke::new(width, fill)));
+                    }
+                    run.clear();
+                }
+                if run.last().is_none_or(|l| (*l - q).length() >= MOST_UNSEEN_PIXELS) {
+                    run.push(q);
+                }
+            }
+            if run.len() >= 2 {
+                painter.add(egui::Shape::line(run, Stroke::new(width, fill)));
+            }
+        }
+    }
+
+    /// A moulding being set up: the strip each rail carves, dashed, and its profile.
+    fn paint_moulding_setup(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op) {
+        let mut shaped = op.clone();
+        shaped.paths = self.op_paths(op);
+        let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
+        for band in crate::cam::toolpath::moulding_band(&shaped) {
+            for side in band {
+                let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
+                painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
+            }
+        }
+        if let Some((profile, _)) = crate::cam::toolpath::moulding_parts(&shaped) {
+            let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.to_screen(*q)).collect();
+            if profile.closed {
+                pts.extend(pts.first().copied());
+            }
+            painter.add(egui::Shape::line(pts, egui::Stroke::new(2.5, theme::HUE_AMBER())));
+        }
+    }
+
+    /// One toolpath's cutting moves as lines, with arrows showing which way the tool goes.
+    fn paint_toolpath_lines(&self, painter: &egui::Painter, tp: &crate::ui::app::Toolpath, view: Rect) {
+        let line = Stroke::new(1.0, Color32::from_rgb(196, 96, 96));
+        let mut drawn = std::collections::HashSet::new();
+        let mut line_points: Vec<Pos2> = Vec::new();
+        let mut at_screen: Option<Pos2> = None;
+        let mut run = ARROW_SPACING / 2.0;
+        let flush = |points: &mut Vec<Pos2>| {
+            if points.len() >= 2 {
+                painter.add(egui::Shape::line(std::mem::take(points), line));
+            } else {
+                points.clear();
+            }
+        };
+        for m in crate::cam::toolpath::working_moves(&tp.moves) {
+            let q = self.to_screen([m.p[0], m.p[1]]);
+            if m.rapid {
+                flush(&mut line_points);
+                run = ARROW_SPACING / 2.0;
+                at_screen = Some(q);
+                continue;
+            }
+            let Some(p) = at_screen else {
+                at_screen = Some(q);
+                continue;
+            };
+            // What can't be seen isn't drawn: moves too small to show, and those off the screen.
+            let d = q - p;
+            let len = d.length();
+            if len < MOST_UNSEEN_PIXELS {
+                continue;
+            }
+            at_screen = Some(q);
+            if off_to_one_side(p, q, view) {
+                flush(&mut line_points);
+                continue;
+            }
+            if line_points.is_empty() {
+                line_points.push(p);
+            }
+            line_points.push(q);
+            run = paint_arrows_along(painter, p, q, run, &mut drawn);
+        }
+        flush(&mut line_points);
+    }
 }
 
 /// Whether a line can't cross the view, both its ends being beyond the same edge.
@@ -136,4 +138,25 @@ pub(crate) fn off_to_one_side(p: Pos2, q: Pos2, view: Rect) -> bool {
         || (p.x > view.right() && q.x > view.right())
         || (p.y < view.top() && q.y < view.top())
         || (p.y > view.bottom() && q.y > view.bottom())
+}
+
+/// The arrows along one move from `p` to `q`, the first `run` pixels in; gives how far into the
+/// next move its first arrow goes. Passes stacked at the same place share their arrows (`drawn`).
+fn paint_arrows_along(painter: &egui::Painter, p: Pos2, q: Pos2, run: f32, drawn: &mut std::collections::HashSet<(i32, i32)>) -> f32 {
+    let arrow = Stroke::new(1.0, theme::SHEET_INK);
+    let d = q - p;
+    let len = d.length();
+    let dir = d / len;
+    let side = vec2(-dir.y, dir.x);
+    let mut along = run;
+    while along <= len {
+        let at = p + dir * along;
+        // Passes stacked at the same place share their arrows.
+        if drawn.insert(((at.x / (ARROW_SPACING * 0.6)) as i32, (at.y / (ARROW_SPACING * 0.6)) as i32)) {
+            painter.line_segment([at - dir * 5.0 + side * 3.5, at], arrow);
+            painter.line_segment([at - dir * 5.0 - side * 3.5, at], arrow);
+        }
+        along += ARROW_SPACING;
+    }
+    along - len
 }
