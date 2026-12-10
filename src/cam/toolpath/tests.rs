@@ -4685,6 +4685,77 @@ fn heights_that_would_drag_through_the_material_are_refused() {
     assert_eq!(both.height_faults(), vec![HeightFault::ClearanceInMaterial, HeightFault::HomeBelowClearance]);
 }
 
+/// A stepover, pass depth, pitch or diameter of nothing or next to nothing, or a number that is
+/// not one, is refused at once: counting rows, rings, passes or turns by it would never end. A
+/// file changed by hand can hold any of them.
+#[test]
+fn numbers_the_work_would_never_end_with_are_refused_at_once() {
+    // Worked out aside, so a calculation that doesn't end fails this test instead of stopping it.
+    let answer = |o: Op| -> Result<usize, String> {
+        let (tell, told) = std::sync::mpsc::channel();
+        std::thread::spawn(move || tell.send(generate(&o, M, &J, None).map(|moves| moves.len())));
+        told.recv_timeout(std::time::Duration::from_secs(20)).unwrap_or_else(|_| Err("still working after 20 seconds".into()))
+    };
+    let with = |kind: OpKind, side: f64, change: &dyn Fn(&mut Op)| {
+        let mut o = op(kind, vec![Path::closed(rect([5.0, 5.0], side, side, 0.0))]);
+        change(&mut o);
+        answer(o)
+    };
+    let refused = |what: &str, kind: OpKind, change: &dyn Fn(&mut Op)| {
+        let said = with(kind, 2.0, change).expect_err(what);
+        assert!(said.contains("impossible numbers"), "{what}: {said}");
+    };
+    let none = [-0.4, 0.0, 1e-9, 0.004, f64::NAN, f64::INFINITY];
+    for v in none {
+        // The tool's stepover, in every way of clearing a pocket, and where rows or rings fill a shape.
+        refused(&format!("pocket in rings, tool stepover {v}"), OpKind::Pocket, &|o| o.tool.stepover = v);
+        refused(&format!("pocket in rows, tool stepover {v}"), OpKind::Pocket, &|o| (o.raster, o.tool.stepover) = (true, v));
+        refused(&format!("adaptive pocket, tool stepover {v}"), OpKind::Pocket, &|o| (o.adaptive, o.tool.stepover) = (true, v));
+        refused(&format!("engraving filled, tool stepover {v}"), OpKind::Engrave, &|o| {
+            (o.fill, o.stepover, o.tool.stepover) = (true, 0.0, v)
+        });
+        refused(&format!("texture, tool stepover {v}"), OpKind::Texture, &|o| (o.stepover, o.tool.stepover) = (0.0, v));
+        refused(&format!("moulding, tool stepover {v}"), OpKind::Moulding, &|o| (o.stepover, o.tool.stepover) = (0.0, v));
+    }
+    for v in [1e-9, 1e-5, f64::NAN, f64::INFINITY] {
+        // The toolpath's own stepover, the pass depth and the pitch: a thousandth of the tool's diameter at least.
+        refused(&format!("pocket, own stepover {v}"), OpKind::Pocket, &|o| o.stepover = v);
+        refused(&format!("engraving filled, own stepover {v}"), OpKind::Engrave, &|o| (o.fill, o.stepover) = (true, v));
+        refused(&format!("outline, pass depth {v}"), OpKind::Profile, &|o| o.tool.pass_depth = v);
+        refused(&format!("pocket, pass depth {v}"), OpKind::Pocket, &|o| o.tool.pass_depth = v);
+        refused(&format!("pecks, pass depth {v}"), OpKind::Drill, &|o| (o.peck, o.tool.pass_depth) = (true, v));
+        refused(&format!("thread, pitch {v}"), OpKind::Thread, &|o| o.thread_pitch = v);
+    }
+    // More passes or turns than anything is cut in.
+    refused("an outline a million deep", OpKind::Profile, &|o| o.cut_depth = 1e6);
+    refused("a flat a million deep", OpKind::VCarve, &|o| o.flat_depth = 1e6);
+    refused("a thread a million deep", OpKind::Thread, &|o| (o.thread_pitch, o.cut_depth) = (0.05, 1e6));
+    // The tool itself, and its rates.
+    for v in [f64::NAN, f64::INFINITY] {
+        refused(&format!("diameter {v}"), OpKind::Profile, &|o| o.tool.dia = v);
+        refused(&format!("feed {v}"), OpKind::Profile, &|o| o.tool.feed = v);
+        refused(&format!("plunge rate {v}"), OpKind::Profile, &|o| o.tool.plunge = v);
+        refused(&format!("spindle speed {v}"), OpKind::Profile, &|o| o.tool.rpm = v);
+        refused(&format!("angle {v}"), OpKind::VCarve, &|o| o.tool.angle = v);
+    }
+    refused("a tool a hundredth of a thousandth of a millimetre across", OpKind::Pocket, &|o| o.tool.dia = 1e-5 / 25.4);
+    refused("a point of 1000 degrees", OpKind::VCarve, &|o| o.tool.angle = 1000.0);
+    // What is still cut: the finest stepover the tool list gives, a toolpath's own finer one, a
+    // tool with no pass depth (one pass), and a tool with no stepover where nothing counts by it.
+    let made = |what: &str, kind: OpKind, change: &dyn Fn(&mut Op)| {
+        let moves = with(kind, 0.5, change).unwrap_or_else(|why| panic!("{what}: {why}"));
+        assert!(moves > 4, "{what}: {moves} moves");
+    };
+    made("pocket, tool stepover of half a hundredth", OpKind::Pocket, &|o| o.tool.stepover = 0.005);
+    made("pocket, own stepover finer than a tool can have", OpKind::Pocket, &|o| o.stepover = 0.001);
+    made("outline, no pass depth", OpKind::Profile, &|o| o.tool.pass_depth = 0.0);
+    for v in none.into_iter().filter(|v| v.is_finite()) {
+        made(&format!("outline, tool stepover {v}"), OpKind::Profile, &|o| o.tool.stepover = v);
+        made(&format!("hole, tool stepover {v}"), OpKind::Drill, &|o| o.tool.stepover = v);
+        made(&format!("pocket with its own stepover, tool stepover {v}"), OpKind::Pocket, &|o| (o.stepover, o.tool.stepover) = (0.1, v));
+    }
+}
+
 /// A flute round a closed shape goes once round it and back to where it began, easing in from
 /// the surface and out to it.
 #[test]
