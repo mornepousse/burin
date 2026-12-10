@@ -80,7 +80,7 @@ mod app_tests;
 mod backups;
 #[path = "ui/bars.rs"]
 mod bars;
-#[path = "import/bitmap.rs"]
+#[path = "ui/bitmap.rs"]
 mod bitmap;
 #[path = "ui/boardpicture.rs"]
 mod boardpicture;
@@ -238,13 +238,13 @@ mod rails;
 mod recalc;
 #[path = "ui/recovery.rs"]
 mod recovery;
-#[path = "import/relief_import.rs"]
+#[path = "ui/relief_import.rs"]
 mod relief_import;
 #[path = "ui/replacebelow.rs"]
 mod replacebelow;
 #[path = "ui/save_form.rs"]
 mod save_form;
-#[path = "model3d/sculpt.rs"]
+#[path = "ui/sculpt.rs"]
 mod sculpt;
 #[path = "ui/selection_edit.rs"]
 mod selection_edit;
@@ -288,13 +288,13 @@ mod thumbs;
 mod tool_list;
 #[path = "ui/toolpath_actions.rs"]
 mod toolpath_actions;
-#[path = "cam/toolpath_array.rs"]
+#[path = "ui/toolpath_array.rs"]
 mod toolpath_array;
 #[path = "ui/toolpath_list.rs"]
 mod toolpath_list;
 #[path = "ui/toolpath_ops.rs"]
 mod toolpath_ops;
-#[path = "cam/tpgroups.rs"]
+#[path = "ui/tpgroups.rs"]
 mod tpgroups;
 #[path = "ui/turnedbox.rs"]
 mod turnedbox;
