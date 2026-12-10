@@ -4,7 +4,7 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
-## Unreleased
+## 0.16.0 (2026-12-10)
 
 **Drawing.**
 - Round a rectangle's corners by dragging the handles inside them.
@@ -70,13 +70,15 @@ folder used for that kind of file, in the project's or in one of your choice (pr
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.
 While the pointer is over the 3D view, a line at its foot says what the mouse and the keys do just then; the eye button takes it off.
-Drop-down lists are as tall as the window allows.
 
 **3D preview.** Painted and layered boards, backlit lithophanes and lit boards.
 
 **Sturdier.** Damaged files of every kind no longer close Burin. A project from a newer Burin is
 refused with the reason. Undo in a big drawing takes far less memory, and a big drawing with
 everything chosen is drawn about five times quicker. Burin says so when it can't keep a setting.
+Drop-down lists are as tall as the window allows.
+
+**Older versions.** A project that uses something new here may lose it, or not open, in Burin 0.15.1 or before.
 
 ## 0.15.1 (2026-12-09)
 
