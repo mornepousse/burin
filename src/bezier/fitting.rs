@@ -60,6 +60,28 @@ pub fn through(points: &[P], closed: bool) -> Vec<Anchor> {
 /// Few anchors for a line drawn by hand (`points`), the curve kept within `tol` of it; turns of more
 /// than `corner_degrees` stay corners. After Philip J. Schneider's curve fitting (Graphics Gems, 1990).
 pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anchor> {
+    let pts = distinct_points(points, closed);
+    if pts.len() < 2 {
+        return pts.iter().map(|p| Anchor::corner(*p)).collect();
+    }
+    if pts.len() == 2 {
+        return vec![Anchor::corner(pts[0]), Anchor::corner(pts[1])];
+    }
+    let (bounds, smooth_splits) = run_bounds(&pts, closed, tol, corner_degrees);
+    let (pieces, corner_after) = fitted_pieces(&pts, &bounds, &smooth_splits, tol);
+    let mut anchors = anchors_of(&pieces, &corner_after);
+    if closed && anchors.len() > 2 {
+        // The last anchor is the first again: one anchor, a corner where the line began and ended.
+        // More than two anchors, checked just above.
+        let last = anchors.pop().unwrap();
+        anchors[0].back = last.back;
+    }
+    handles_in_line(&mut anchors);
+    anchors
+}
+
+/// The points without those that repeat the one before; a loop gets its first point again at the end.
+fn distinct_points(points: &[P], closed: bool) -> Vec<P> {
     let mut pts: Vec<P> = Vec::with_capacity(points.len());
     for p in points {
         if pts.last().is_none_or(|q: &P| len(sub(*p, *q)) > crate::geom::SAME) {
@@ -69,14 +91,14 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
     if closed && pts.len() > 2 {
         pts.push(pts[0]);
     }
-    if pts.len() < 2 {
-        return pts.iter().map(|p| Anchor::corner(*p)).collect();
-    }
-    if pts.len() == 2 {
-        return vec![Anchor::corner(pts[0]), Anchor::corner(pts[1])];
-    }
+    pts
+}
+
+/// Where the line is split into runs, each fitted on its own: at its ends, at its corners, and for
+/// a loop where it is farthest from its start. The second list is the splits that are no corners.
+fn run_bounds(pts: &[P], closed: bool, tol: f64, corner_degrees: f64) -> (Vec<usize>, Vec<usize>) {
     // Split at the corners; each run fitted on its own.
-    let corners = crate::fit::sharp_corners(&pts, false, tol, corner_degrees);
+    let corners = crate::fit::sharp_corners(pts, false, tol, corner_degrees);
     let mut bounds = vec![0];
     bounds.extend(corners.iter().copied().filter(|c| *c > 0 && *c < pts.len() - 1));
     // A loop is split where it is farthest from its start too (smoothly): one piece of curve can't
@@ -91,6 +113,11 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
         bounds.sort_unstable();
     }
     bounds.push(pts.len() - 1);
+    (bounds, smooth_splits)
+}
+
+/// The pieces of curve fitted to each run, and for each piece whether it ends on a corner.
+fn fitted_pieces(pts: &[P], bounds: &[usize], smooth_splits: &[usize], tol: f64) -> (Vec<[P; 4]>, Vec<bool>) {
     let mut pieces: Vec<[P; 4]> = Vec::new();
     let mut corner_after: Vec<bool> = Vec::new();
     for (k, w) in bounds.windows(2).enumerate() {
@@ -104,6 +131,11 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
             corner_after.push(j == made - 1 && k + 2 < bounds.len() && !smooth_splits.contains(&w[1]));
         }
     }
+    (pieces, corner_after)
+}
+
+/// An anchor at each end of each piece, its handles the piece's controls.
+fn anchors_of(pieces: &[[P; 4]], corner_after: &[bool]) -> Vec<Anchor> {
     let mut anchors = vec![Anchor { at: pieces[0][0], back: pieces[0][0], on: pieces[0][1], smooth: false, smart: false }];
     for (i, piece) in pieces.iter().enumerate() {
         let next = pieces.get(i + 1);
@@ -115,13 +147,11 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
             smart: false,
         });
     }
-    if closed && anchors.len() > 2 {
-        // The last anchor is the first again: one anchor, a corner where the line began and ended.
-        // More than two anchors, checked just above.
-        let last = anchors.pop().unwrap();
-        anchors[0].back = last.back;
-    }
-    // A smooth anchor's handles in one straight line through it.
+    anchors
+}
+
+/// A smooth anchor's handles in one straight line through it.
+fn handles_in_line(anchors: &mut [Anchor]) {
     for a in anchors.iter_mut().filter(|a| a.smooth) {
         let dir = unit(sub(a.on, a.back));
         if len(dir) > 0.5 {
@@ -130,7 +160,6 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
             a.on = add(a.at, mul(dir, lo));
         }
     }
-    anchors
 }
 
 /// Pieces of curve for one run between corners.
