@@ -149,6 +149,65 @@ fn tool_card(ui: &mut Ui, tool: &Tool) -> (bool, bool) {
     result
 }
 
+/// The icon and the name an Xform form shows at its head.
+fn xform_title(kind: Xform) -> (Icon, &'static str) {
+    match kind {
+        Xform::Move => (Icon::Move, crate::i18n::tr("Move")),
+        Xform::Scale => (Icon::Scale, crate::i18n::tr("Size")),
+        Xform::Rotate => (Icon::Rotate, crate::i18n::tr("Rotate")),
+        Xform::Mirror => (Icon::Mirror, crate::i18n::tr("Mirror")),
+        Xform::Align => (Icon::Align, crate::i18n::tr("Line up")),
+        Xform::Offset => (Icon::Offset, crate::i18n::tr("Offset")),
+        Xform::BlockCopy => (Icon::BlockCopy, crate::i18n::tr("Copies in a grid")),
+        Xform::CircularCopy => (Icon::CircularCopy, crate::i18n::tr("Copies round a point")),
+        Xform::CopyAlong => (Icon::CopyAlong, crate::i18n::tr("Copy Along Vectors")),
+        Xform::Join => (Icon::Join, crate::i18n::tr("Join Vectors")),
+        Xform::Fillet => (Icon::Fillet, crate::i18n::tr("Create Fillets")),
+        Xform::Trim => (Icon::Trim, crate::i18n::tr("Interactive Vector Trim")),
+        Xform::Validate => (Icon::Validate, crate::i18n::tr("Check the drawing")),
+        Xform::Dimension => (Icon::Dimension, crate::i18n::tr("Dimensions")),
+        Xform::Nest => (Icon::Nest, crate::i18n::tr("Nest Parts")),
+        Xform::TextOnCurve => (Icon::TextCurve, crate::i18n::tr("Text On A Curve")),
+        Xform::Bulk => (Icon::Bulk, crate::i18n::tr("Modify Several Shapes")),
+        Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
+        Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
+        Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
+    }
+}
+
+/// The offset form: outward or inward, the distance, and the corners.
+fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
+    use crate::ui::{explain, pictured_pills, Pic};
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 4.0;
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
+            if f.outward { 0 } else { 1 },
+        ) {
+            f.outward = k == 0;
+        }
+        explain(
+            ui,
+            if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
+            if f.outward {
+                crate::i18n::tr("A new outline around the shape, this far out.")
+            } else {
+                crate::i18n::tr("A new outline inside the shape, this far in.")
+            },
+        );
+        labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
+        crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
+        if let Some(k) = pictured_pills(
+            ui,
+            &[(Some(Pic::CornersRound), crate::i18n::tr("Round corners")), (Some(Pic::CornersSharp), crate::i18n::tr("Sharp corners"))],
+            usize::from(f.sharp_corners),
+        ) {
+            f.sharp_corners = k == 1;
+        }
+    });
+}
+
 impl App {
     pub fn start_xform(&mut self, kind: Xform) {
         let mut form = XformForm::new(kind, &self.doc.job);
@@ -931,28 +990,7 @@ impl App {
     pub fn xform_form(&mut self, ui: &mut Ui, mut f: XformForm) {
         let some = !self.selected.is_empty();
         let unit = self.doc.job.unit();
-        let (icon, title) = match f.kind {
-            Xform::Move => (Icon::Move, crate::i18n::tr("Move")),
-            Xform::Scale => (Icon::Scale, crate::i18n::tr("Size")),
-            Xform::Rotate => (Icon::Rotate, crate::i18n::tr("Rotate")),
-            Xform::Mirror => (Icon::Mirror, crate::i18n::tr("Mirror")),
-            Xform::Align => (Icon::Align, crate::i18n::tr("Line up")),
-            Xform::Offset => (Icon::Offset, crate::i18n::tr("Offset")),
-            Xform::BlockCopy => (Icon::BlockCopy, crate::i18n::tr("Copies in a grid")),
-            Xform::CircularCopy => (Icon::CircularCopy, crate::i18n::tr("Copies round a point")),
-            Xform::CopyAlong => (Icon::CopyAlong, crate::i18n::tr("Copy Along Vectors")),
-            Xform::Join => (Icon::Join, crate::i18n::tr("Join Vectors")),
-            Xform::Fillet => (Icon::Fillet, crate::i18n::tr("Create Fillets")),
-            Xform::Trim => (Icon::Trim, crate::i18n::tr("Interactive Vector Trim")),
-            Xform::Validate => (Icon::Validate, crate::i18n::tr("Check the drawing")),
-            Xform::Dimension => (Icon::Dimension, crate::i18n::tr("Dimensions")),
-            Xform::Nest => (Icon::Nest, crate::i18n::tr("Nest Parts")),
-            Xform::TextOnCurve => (Icon::TextCurve, crate::i18n::tr("Text On A Curve")),
-            Xform::Bulk => (Icon::Bulk, crate::i18n::tr("Modify Several Shapes")),
-            Xform::Constraints => (Icon::Constraint, crate::i18n::tr("Dimensions and Rules")),
-            Xform::Distort => (Icon::Distort, crate::i18n::tr("Distort Object")),
-            Xform::WaveTexture => (Icon::TpTexture, crate::i18n::tr("Create Vector Texture")),
-        };
+        let (icon, title) = xform_title(f.kind);
         let title = if f.zero_only { crate::i18n::tr("X/Y Zero") } else { title };
         // Burin's own head: the tool's icon, large, and its name.
         ui.horizontal(|ui| {
@@ -964,80 +1002,19 @@ impl App {
         match f.kind {
             Xform::WaveTexture => self.xform_wave_texture(ui, &mut f, some, unit, &mut apply_label),
             // The machine's zero, on its own: what it is, where it is, and where to put it.
-            Xform::Move if f.zero_only => {
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    note(ui, crate::i18n::tr("The X/Y zero is the point the machine takes as X0 Y0: every position in the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: a corner, the middle, or a point of the selected shapes."));
-                    ui.horizontal(|ui| {
-                        crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
-                        ui.add_space(12.0);
-                        anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
-                    });
-                });
-                self.zero_card(ui, f.anchor, unit);
-                apply_label = None;
-            }
+            Xform::Move if f.zero_only => self.xform_zero_only(ui, &mut f, unit, &mut apply_label),
             Xform::Move => self.xform_move(ui, &mut f, unit),
             Xform::Scale => self.xform_scale(ui, &mut f, unit),
             Xform::Rotate => self.xform_rotate(ui, &mut f),
             Xform::Mirror => self.xform_mirror(ui, &mut f, &mut apply_label),
             Xform::Align => self.xform_align(ui, &mut apply_label),
-            Xform::Offset => {
-                use crate::ui::{explain, pictured_pills, Pic};
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    if let Some(k) = pictured_pills(
-                        ui,
-                        &[(Some(Pic::OffsetOut), crate::i18n::tr("Outward")), (Some(Pic::OffsetIn), crate::i18n::tr("Inward"))],
-                        if f.outward { 0 } else { 1 },
-                    ) {
-                        f.outward = k == 0;
-                    }
-                    explain(
-                        ui,
-                        if f.outward { Pic::OffsetOut } else { Pic::OffsetIn },
-                        if f.outward {
-                            crate::i18n::tr("A new outline around the shape, this far out.")
-                        } else {
-                            crate::i18n::tr("A new outline inside the shape, this far in.")
-                        },
-                    );
-                    labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
-                    crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
-                    if let Some(k) = pictured_pills(
-                        ui,
-                        &[
-                            (Some(Pic::CornersRound), crate::i18n::tr("Round corners")),
-                            (Some(Pic::CornersSharp), crate::i18n::tr("Sharp corners")),
-                        ],
-                        usize::from(f.sharp_corners),
-                    ) {
-                        f.sharp_corners = k == 1;
-                    }
-                });
-            }
+            Xform::Offset => xform_offset(ui, &mut f, unit),
             Xform::BlockCopy => self.xform_block_copy(ui, &mut f, unit, &mut apply_label),
             Xform::CircularCopy => self.xform_circular_copy(ui, &mut f, unit, &mut apply_label),
             Xform::CopyAlong => self.xform_copy_along(ui, &mut f, unit, &mut apply_label),
             Xform::Join => self.xform_join(ui, &mut f, unit, &mut apply_label),
             Xform::Fillet => self.xform_fillet(ui, &mut f, unit, &mut apply_label),
-            Xform::Trim => {
-                use crate::ui::{explain, Pic};
-                apply_label = None;
-                card(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    explain(ui, Pic::Icon(Icon::Trim), crate::i18n::tr("To trim overlapping vectors click on sections of vectors you want to delete, or hold the button and sweep across them."));
-                    explain(
-                        ui,
-                        Pic::Icon(Icon::Delete),
-                        crate::i18n::tr("To delete closed non-overlapping vectors hold down the Shift key when clicking."),
-                    );
-                    ui.checkbox(&mut f.rejoin, crate::i18n::tr("Join what's left when closing"));
-                    if !self.doc.constraints.is_empty() {
-                        note(ui, crate::i18n::tr("Rules stay on the edges they were on. A dimension on a shortened line takes its new length, and rules on a removed part are removed."));
-                    }
-                });
-            }
+            Xform::Trim => self.xform_trim(ui, &mut f, &mut apply_label),
             Xform::Validate => self.xform_validate(ui, &mut apply_label),
             Xform::Dimension => self.xform_dimension(ui, &mut f, unit, &mut apply_label),
             Xform::Nest => self.xform_nest(ui, &mut f, unit, &mut apply_label),
@@ -1055,6 +1032,45 @@ impl App {
         if matches!(self.left, LeftForm::Xform(_)) {
             self.left = LeftForm::Xform(f.clone());
         }
+        self.xform_footer(ui, &f, apply_label, some);
+    }
+
+    /// The machine's zero, on its own: what it is, where it is, and where to put it.
+    fn xform_zero_only(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            note(ui, crate::i18n::tr("The X/Y zero is the point the machine takes as X0 Y0: every position in the toolpaths' files is counted from it. Put it where you will set the machine's zero on the board: a corner, the middle, or a point of the selected shapes."));
+            ui.horizontal(|ui| {
+                crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Point of the selection"));
+                ui.add_space(12.0);
+                anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
+            });
+        });
+        self.zero_card(ui, f.anchor, unit);
+        *apply_label = None;
+    }
+
+    /// The trim form: how to trim, and whether to join what is left.
+    fn xform_trim(&mut self, ui: &mut Ui, f: &mut XformForm, apply_label: &mut Option<&'static str>) {
+        use crate::ui::{explain, Pic};
+        *apply_label = None;
+        card(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            explain(ui, Pic::Icon(Icon::Trim), crate::i18n::tr("To trim overlapping vectors click on sections of vectors you want to delete, or hold the button and sweep across them."));
+            explain(
+                ui,
+                Pic::Icon(Icon::Delete),
+                crate::i18n::tr("To delete closed non-overlapping vectors hold down the Shift key when clicking."),
+            );
+            ui.checkbox(&mut f.rejoin, crate::i18n::tr("Join what's left when closing"));
+            if !self.doc.constraints.is_empty() {
+                note(ui, crate::i18n::tr("Rules stay on the edges they were on. A dimension on a shortened line takes its new length, and rules on a removed part are removed."));
+            }
+        });
+    }
+
+    /// The foot of an Xform form: the Apply and Close buttons, or the Close button alone.
+    fn xform_footer(&mut self, ui: &mut Ui, f: &XformForm, apply_label: Option<&'static str>, some: bool) {
         match apply_label {
             Some(label) => {
                 let enabled = some || f.kind == Xform::WaveTexture;
