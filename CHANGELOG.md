@@ -55,6 +55,10 @@ included.
 - The drawing's constraints and dimensions are shown or hidden from the bar above the drawing, beside the shapes and
   the toolpaths.
 - In Machining, the CNC machines come before the machine files in the strip of icons.
+- Drag the edge of a side panel to make it wider or narrower; double-click it for its usual width. Burin keeps the
+  width of each panel, and the forms follow it.
+- The drawing tools take less room. In a narrow panel they are a small grid of icons, with each name under the
+  pointer; a form opened from there widens the panel, which goes back when the form closes.
 
 ## 0.16.0 (2026-12-10)
 

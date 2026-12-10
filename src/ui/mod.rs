@@ -7,6 +7,7 @@ use crate::ui::illustrations::*;
 use crate::ui::job_setup::*;
 use crate::ui::picture_widgets::*;
 use crate::ui::rails::*;
+use crate::ui::side_panels::PanelSide;
 use crate::ui::theme::setup_style;
 use crate::ui::theme::{CHROME, WORKSPACE};
 use crate::ui::toolpaths::allowance::*;
@@ -54,6 +55,7 @@ mod settings_io;
 mod sheets;
 mod sheets_output;
 mod shortcuts;
+mod side_panels;
 mod solidcraft;
 mod start_screen;
 mod starters;
@@ -71,12 +73,8 @@ mod variables;
 mod web;
 mod widgets;
 
-/// The width of the left panel, in points.
-const SIDE_W: f32 = 272.0;
 /// The width of the strip of section icons along the left edge, in points.
 const RAIL_W: f32 = 44.0;
-/// The width of the right panel, in points.
-const RIGHT_W: f32 = 306.0;
 
 impl App {
     // ----- The whole window -----
@@ -268,9 +266,14 @@ impl App {
                 .frame(Frame::new().fill(CHROME()).inner_margin(Margin::symmetric(4, 2)))
                 .show(ui, |ui| self.status_bar(ui));
             self.follow_persona();
-            self.left_panel(ui);
-            self.right_panel(ui);
+            let left = self.left_panel(ui);
+            let right = self.right_panel(ui);
             egui::CentralPanel::default().frame(Frame::new().fill(WORKSPACE())).show(ui, |ui| self.centre(ui));
+            for (side, panel) in [(PanelSide::Left, left), (PanelSide::Right, right)] {
+                if let Some(panel) = panel {
+                    self.panel_edge(ui, side, panel);
+                }
+            }
             self.inspector(ctx);
         }
     }

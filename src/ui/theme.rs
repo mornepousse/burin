@@ -107,6 +107,8 @@ pub(super) const FIELD_TOOL_FORM: f32 = 64.0;
 pub(super) const GAP_GROUP: f32 = 4.0;
 /// Between two sections of a tab.
 pub(super) const GAP_SECTION: f32 = 6.0;
+/// The space between the sections of the drawing tools, which stand close together.
+pub(super) const GAP_TOOLS: f32 = 3.0;
 /// The text boxes of the tool's own form (the form is 350 wide).
 pub(super) const TOOL_TEXT_W: f32 = 340.0;
 

@@ -154,7 +154,7 @@ impl App {
 
     /// Which sheet nesting fills.
     fn nest_where(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(crate::i18n::tr("Nest on"));
             let before = f.nest.sheet;
             let says = |app: &App, s: OnSheet| match s {

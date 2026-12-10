@@ -8,3 +8,4 @@ use egui::{Key, Modifiers};
 mod keys;
 mod languages;
 mod menus_and_panels;
+mod side_panels;

@@ -193,7 +193,7 @@ impl App {
 
     /// The buttons that bring a picture in from a file and take the traced one away.
     fn import_or_remove_bitmap(&mut self, ui: &mut Ui, f: &mut TraceForm, has_bitmap: bool) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
                 if let Some(path) = crate::platform::FileDialog::new()
                     .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
@@ -230,15 +230,13 @@ impl App {
     /// How faded the traced picture is shown, and the button that puts it back as it starts.
     fn bitmap_fading_fields(&mut self, ui: &mut Ui, has_bitmap: bool) {
         let i = self.pictures.active;
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Bitmap"));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
-                    if let Some(b) = self.doc.bitmaps.get_mut(i) {
-                        b.fade = DEFAULT_FADE;
-                    }
+            if ui.add_enabled(has_bitmap, egui::Button::new(crate::i18n::tr("Default Fading"))).clicked() {
+                if let Some(b) = self.doc.bitmaps.get_mut(i) {
+                    b.fade = DEFAULT_FADE;
                 }
-            });
+            }
         });
         slider_ends(ui, crate::i18n::tr("None"), crate::i18n::tr("Full"));
         let mut fade = self.doc.bitmaps.get(i).map_or(DEFAULT_FADE, |b| b.fade);
@@ -306,13 +304,11 @@ fn traced_color_ticks(ui: &mut Ui, f: &mut TraceForm, palette: &[[u8; 3]]) {
 
 /// How closely the trace follows the picture's corners, with the button that puts it back as it starts.
 fn corner_fit_fields(ui: &mut Ui, f: &mut TraceForm) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         bold(ui, crate::i18n::tr("Corner Fit"));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(crate::i18n::tr("Default Corner Fit")).clicked() {
-                f.corner = DEFAULT_CORNER;
-            }
-        });
+        if ui.button(crate::i18n::tr("Default Corner Fit")).clicked() {
+            f.corner = DEFAULT_CORNER;
+        }
     });
     slider_ends(ui, crate::i18n::tr("Loose"), crate::i18n::tr("Tight"));
     ui.add(egui::Slider::new(&mut f.corner, 0.0..=1.0).custom_formatter(|v, _| format!("{:.0}%", v * 100.0)));
@@ -320,13 +316,11 @@ fn corner_fit_fields(ui: &mut Ui, f: &mut TraceForm) {
 
 /// The size of the patches a trace ignores, with the button that puts it back as it starts.
 fn noise_filter_fields(ui: &mut Ui, f: &mut TraceForm) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         bold(ui, crate::i18n::tr("Noise Filter"));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(crate::i18n::tr("Default Noise")).clicked() {
-                f.noise = DEFAULT_NOISE;
-            }
-        });
+        if ui.button(crate::i18n::tr("Default Noise")).clicked() {
+            f.noise = DEFAULT_NOISE;
+        }
     });
     slider_ends(ui, crate::i18n::tr("1 Pixel"), crate::i18n::tr("10 Pixels"));
     ui.add(egui::Slider::new(&mut f.noise, 1.0..=10.0).step_by(1.0).fixed_decimals(0));

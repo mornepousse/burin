@@ -137,7 +137,7 @@ impl App {
                 whole |= lock;
                 whole |= ui.radio_value(&mut self.doc.active_layer, i, "").on_hover_text(tr("Draw on this layer"));
                 // All the room left in the row, keeping some for the delete button. A longer name shows when pointed at.
-                let room = (ui.available_width() - if count > 1 { 40.0 } else { 8.0 }).max(62.0);
+                let room = (ui.available_width() - if count > 1 { 40.0 } else { 8.0 }).max(34.0);
                 let name = self.doc.layers[i].name.clone();
                 whole |= ui.add(TextEdit::singleline(&mut self.doc.layers[i].name).desired_width(room)).on_hover_text(name);
                 if count > 1 {

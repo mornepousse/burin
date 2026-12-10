@@ -17,6 +17,9 @@ mod depths;
 mod tool;
 mod zero;
 
+/// In less room than this, in points, the line of the shapes to cut takes two.
+const ONE_LINE_OF_SHAPES: f32 = 268.0;
+
 impl App {
     pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
@@ -117,9 +120,15 @@ impl App {
         let open_id = egui::Id::unique("op_shape_groups_open");
         let mut open = ui.ctx().data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
         card(ui, |ui| {
-            // One line: how many are picked, the look-alikes, and the groups of shapes alike.
-            ui.horizontal(|ui| {
+            // One line: how many are picked, the look-alikes, and the groups of shapes alike. Two in a narrow panel.
+            let narrow = ui.available_width() < ONE_LINE_OF_SHAPES;
+            if narrow {
                 crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
+            }
+            ui.horizontal(|ui| {
+                if !narrow {
+                    crate::ui::icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes to cut"));
+                }
                 ui.label(RichText::new(tf!("{} shapes picked", self.selected.len())).color(theme::MUTED()));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let some = !self.selected.is_empty();
@@ -260,7 +269,7 @@ fn op_head(ui: &mut Ui, op: &mut Op) {
 /// Which way round the cutter goes, as two plain choices.
 fn climb_card(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             bold(ui, crate::i18n::tr("Cut"));
             ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
             ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));

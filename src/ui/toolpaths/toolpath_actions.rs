@@ -5,7 +5,7 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::{bold, icon_button, icon_row, label_widget, wide, wood_block};
+use crate::ui::{bold, icon_button, icon_row, label_widget, wood_block};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl App {
@@ -61,7 +61,7 @@ impl App {
                         ui.label(RichText::new(size).size(12.0).color(theme::TEXT()));
                         let text = format!("X0 Y0: {}, {}", toolpath::trim(zero[0]), toolpath::trim(zero[1]));
                         ui.label(RichText::new(text).size(11.0).color(theme::MUTED()));
-                        if wide(ui, crate::i18n::tr("Set ..."), 60.0).clicked() {
+                        if ui.button(crate::i18n::tr("Set ...")).clicked() {
                             self.right = RightMode::Material(Box::new(self.doc.clone()));
                         }
                     });

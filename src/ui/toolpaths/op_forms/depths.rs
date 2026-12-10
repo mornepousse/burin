@@ -36,7 +36,7 @@ impl App {
                 unit,
             );
             let mut flat = op.flat_depth > 0.0;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui.checkbox(&mut flat, crate::i18n::tr("Flat depth")).changed() {
                     op.flat_depth = if flat { self.doc.job.thickness * 0.2 } else { 0.0 };
                     op.formulas.flat_depth.clear();

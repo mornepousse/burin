@@ -8,9 +8,10 @@ use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, Ui};
 
 impl App {
-    pub(crate) fn right_panel(&mut self, ui: &mut Ui) {
+    /// The toolpaths' panel. Returns where it is, if it's open.
+    pub(crate) fn right_panel(&mut self, ui: &mut Ui) -> Option<Rect> {
         if self.persona == Persona::Design {
-            return;
+            return None;
         }
         // In Machining the toolpath panel sits on the left, by the strip that opens it again.
         let on_left = self.persona == Persona::Machining;
@@ -18,10 +19,11 @@ impl App {
             if !on_left {
                 self.collapsed_strip(ui, false);
             }
-            return;
+            return None;
         }
+        let wide = self.panel_width(PanelSide::Right, ui.ctx().content_rect().width());
         let panel = if on_left { egui::Panel::left("toolpaths-left") } else { egui::Panel::right("right") };
-        panel.exact_size(RIGHT_W).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
+        let panel = panel.exact_size(wide).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
             let whole = ui.max_rect();
             let header = Rect::from_min_size(whole.min, vec2(whole.width(), 22.0));
             self.panel_header(ui, header, crate::i18n::tr("Toolpaths"), false);
@@ -46,6 +48,7 @@ impl App {
             }
             icons::set_tint(None);
         });
+        Some(panel.response.rect)
     }
 
     fn toolpath_list(&mut self, ui: &mut Ui) {

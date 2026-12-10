@@ -11,17 +11,16 @@ use crate::ui::{bold, icon_button, icon_button_saying, icon_row};
 use egui::{RichText, Sense, Ui};
 
 impl App {
+    /// The tools, section by section. Their icons go on as many rows as the panel's width asks for:
+    /// down to two columns of icons alone.
     pub(crate) fn drawing_tab(&mut self, ui: &mut Ui) {
+        ui.spacing_mut().item_spacing.y = theme::GAP_TOOLS;
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
         self.shapes_section(ui);
-        ui.add_space(theme::GAP_SECTION);
         self.transform_section(ui, some);
-        ui.add_space(theme::GAP_SECTION);
         self.edit_shapes_section(ui, some, many);
-        ui.add_space(theme::GAP_SECTION);
         self.offset_section(ui, some);
-        ui.add_space(theme::GAP_SECTION);
         self.sketch_section(ui, some);
     }
 
@@ -39,8 +38,6 @@ impl App {
                         self.start_draw(kind);
                     }
                 }
-            });
-            icon_row(ui, |ui| {
                 for (icon, tip, kind) in [
                     (Icon::Lines, crate::i18n::tr("Draw lines"), DrawKind::Polyline),
                     (Icon::Arc, crate::i18n::tr("Draw arc"), DrawKind::Arc),
@@ -56,8 +53,6 @@ impl App {
                     self.left = LeftForm::None;
                     self.show_drawing();
                 }
-            });
-            icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Text, crate::i18n::tr("Draw text"), true, false).clicked() {
                     self.start_draw(DrawKind::Text);
                 }
@@ -78,8 +73,8 @@ impl App {
 
     fn edit_shapes_section(&mut self, ui: &mut Ui, some: bool, many: bool) {
         if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
-            self.edit_rows(ui, some, many);
             icon_row(ui, |ui| {
+                self.edit_buttons(ui, some, many);
                 let weldable = self.can_combine(BoolOp::Weld);
                 if icon_button(ui, Icon::Weld, crate::i18n::tr("Weld shapes"), weldable, false).clicked() {
                     self.boolean_selected(BoolOp::Weld);
@@ -96,8 +91,6 @@ impl App {
                 if icon_button(ui, Icon::Join, crate::i18n::tr("Join vectors"), true, false).clicked() {
                     self.start_xform(Xform::Join);
                 }
-            });
-            icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Fillet, crate::i18n::tr("Create fillets"), true, false).clicked() {
                     self.start_xform(Xform::Fillet);
                 }
@@ -107,8 +100,6 @@ impl App {
                 if icon_button(ui, Icon::Validate, crate::i18n::tr("Vector validator"), true, false).clicked() {
                     self.start_xform(Xform::Validate);
                 }
-            });
-            icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Similar, crate::i18n::tr("Select similar shapes"), some, false).clicked() {
                     let tol = self.default_similar_tolerance();
                     self.select_similar(tol);
@@ -167,8 +158,6 @@ impl App {
                 if icon_button(ui, Icon::Constraint, crate::i18n::tr("Drawing constraints"), true, on).clicked() {
                     self.start_constraint_form();
                 }
-            });
-            icon_row(ui, |ui| {
                 let vars_open = self.variables_form.is_some();
                 if icon_button(ui, Icon::Variables, crate::i18n::tr("Document Variables..."), true, vars_open).clicked() {
                     self.open_variables();
@@ -209,117 +198,113 @@ impl App {
         }
     }
 
-    fn edit_rows(&mut self, ui: &mut Ui, some: bool, many: bool) {
+    fn edit_buttons(&mut self, ui: &mut Ui, some: bool, many: bool) {
         let apart = self.can_ungroup();
         let (can_make, in_piece) = (self.can_make_piece(), self.selection_in_piece());
-        self.select_and_group_row(ui, many, apart);
-        self.pieces_row(ui, some, can_make, in_piece);
+        self.select_and_group_buttons(ui, many, apart);
+        self.piece_buttons(ui, some, can_make, in_piece);
     }
 
-    /// The row of buttons that select, edit points, group and ungroup.
-    fn select_and_group_row(&mut self, ui: &mut Ui, many: bool, apart: bool) {
-        icon_row(ui, |ui| {
-            if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.tool == Tool2::Select).clicked() {
-                self.tool = Tool2::Select;
-                self.left = LeftForm::None;
-            }
-            if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.tool == Tool2::Nodes).clicked() {
-                self.tool = Tool2::Nodes;
-                self.left = LeftForm::None;
-                self.show_drawing();
-            }
-            if icon_button_saying(
-                ui,
-                Icon::Group,
-                crate::i18n::tr("Group"),
-                &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)),
-                many,
-                false,
-            )
-            .clicked()
-            {
-                self.group_selected();
-            }
-            let wording = tf!(
-                "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
+    /// The buttons that select, edit points, group and ungroup.
+    fn select_and_group_buttons(&mut self, ui: &mut Ui, many: bool, apart: bool) {
+        if icon_button(ui, Icon::Select, crate::i18n::tr("Select"), true, self.tool == Tool2::Select).clicked() {
+            self.tool = Tool2::Select;
+            self.left = LeftForm::None;
+        }
+        if icon_button(ui, Icon::Nodes, crate::i18n::tr("Edit points"), true, self.tool == Tool2::Nodes).clicked() {
+            self.tool = Tool2::Nodes;
+            self.left = LeftForm::None;
+            self.show_drawing();
+        }
+        if icon_button_saying(
+            ui,
+            Icon::Group,
+            crate::i18n::tr("Group"),
+            &tf!("Group ({})\nHold the selected shapes together. Select two or more.", self.keys.text(Action::Group)),
+            many,
+            false,
+        )
+        .clicked()
+        {
+            self.group_selected();
+        }
+        let wording = tf!(
+            "Ungroup ({})\nTake the selected groups apart by one level, each shape back on its own \
                 layer.\n{}: they stay on the group's layer.",
-                self.keys.text(Action::Ungroup),
-                self.keys.text(Action::UngroupStay)
-            );
-            if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
-                self.ungroup_selected();
-            }
-            if icon_button_saying(
-                ui,
-                Icon::UngroupAll,
-                crate::i18n::tr("Ungroup All"),
-                &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)),
-                apart,
-                false,
-            )
-            .clicked()
-            {
-                self.ungroup_with(true, true);
-            }
-        });
+            self.keys.text(Action::Ungroup),
+            self.keys.text(Action::UngroupStay)
+        );
+        if icon_button_saying(ui, Icon::Ungroup, crate::i18n::tr("Ungroup"), &wording, apart, false).clicked() {
+            self.ungroup_selected();
+        }
+        if icon_button_saying(
+            ui,
+            Icon::UngroupAll,
+            crate::i18n::tr("Ungroup All"),
+            &tf!("Ungroup All ({})\nTake the selected groups apart, and the groups inside them.", self.keys.text(Action::UngroupAll)),
+            apart,
+            false,
+        )
+        .clicked()
+        {
+            self.ungroup_with(true, true);
+        }
     }
 
-    /// The row of buttons that make, select, adjust and release a piece, and delete the selection.
-    fn pieces_row(&mut self, ui: &mut Ui, some: bool, can_make: bool, in_piece: bool) {
-        icon_row(ui, |ui| {
-            let wording = tf!(
-                "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
+    /// The buttons that make, select, adjust and release a piece, and delete the selection.
+    fn piece_buttons(&mut self, ui: &mut Ui, some: bool, can_make: bool, in_piece: bool) {
+        let wording = tf!(
+            "Make Piece ({})\nEach shape can still be selected alone, for its toolpaths, but moving \
                 one moves them all. A group in the selection comes apart. Select two or more shapes, or a group.",
-                self.keys.text(Action::MakePiece)
-            );
-            if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
-                self.make_piece();
-            }
-            if icon_button_saying(
-                ui,
-                Icon::SelectPiece,
-                crate::i18n::tr("Select Piece"),
-                &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)),
-                in_piece,
-                false,
-            )
-            .clicked()
-            {
-                self.select_piece();
-            }
-            let wording = tf!(
-                "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
+            self.keys.text(Action::MakePiece)
+        );
+        if icon_button_saying(ui, Icon::MakePiece, crate::i18n::tr("Make Piece"), &wording, can_make, false).clicked() {
+            self.make_piece();
+        }
+        if icon_button_saying(
+            ui,
+            Icon::SelectPiece,
+            crate::i18n::tr("Select Piece"),
+            &tf!("Select Piece ({})\nSelect all the shapes of this piece.", self.keys.text(Action::SelectPiece)),
+            in_piece,
+            false,
+        )
+        .clicked()
+        {
+            self.select_piece();
+        }
+        let wording = tf!(
+            "Adjust Alone ({})\nWhile this is on, moving or turning a shape of a piece leaves the \
                 rest where it is, to adjust its place in the piece. Its size can always be changed alone.",
-                self.keys.text(Action::AdjustPiece)
-            );
-            if icon_button_saying(
-                ui,
-                Icon::AdjustPiece,
-                crate::i18n::tr("Adjust Alone"),
-                &wording,
-                in_piece || self.adjust_piece,
-                self.adjust_piece,
-            )
-            .clicked()
-            {
-                self.adjust_piece = !self.adjust_piece;
-            }
-            if icon_button_saying(
-                ui,
-                Icon::ReleasePiece,
-                crate::i18n::tr("Release Piece"),
-                &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)),
-                in_piece,
-                false,
-            )
-            .clicked()
-            {
-                self.release_piece();
-            }
-            if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
-                self.delete_selected();
-            }
-        });
+            self.keys.text(Action::AdjustPiece)
+        );
+        if icon_button_saying(
+            ui,
+            Icon::AdjustPiece,
+            crate::i18n::tr("Adjust Alone"),
+            &wording,
+            in_piece || self.adjust_piece,
+            self.adjust_piece,
+        )
+        .clicked()
+        {
+            self.adjust_piece = !self.adjust_piece;
+        }
+        if icon_button_saying(
+            ui,
+            Icon::ReleasePiece,
+            crate::i18n::tr("Release Piece"),
+            &tf!("Release Piece ({})\nThe shapes stay as they are, but no longer move together.", self.keys.text(Action::ReleasePiece)),
+            in_piece,
+            false,
+        )
+        .clicked()
+        {
+            self.release_piece();
+        }
+        if icon_button(ui, Icon::Delete, crate::i18n::tr("Delete"), some, false).clicked() {
+            self.delete_selected();
+        }
     }
 
     fn array_buttons(&mut self, ui: &mut Ui, some: bool) {
@@ -390,7 +375,7 @@ impl App {
         self.transform_section(ui, some);
         ui.add_space(theme::GAP_SECTION);
         if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
-            self.edit_rows(ui, some, many);
+            icon_row(ui, |ui| self.edit_buttons(ui, some, many));
         }
         ui.add_space(theme::GAP_SECTION);
         if self.section_open(ui, crate::i18n::tr("Repeat")) {

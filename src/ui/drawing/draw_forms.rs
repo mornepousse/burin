@@ -386,7 +386,7 @@ fn put_back_row(ui: &mut Ui, f: &mut DrawForm) {
 
 /// The button that fits the text into the chosen shape, and the share of it the text fills.
 fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)>) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         let fit = ui
             .add_enabled(target.is_some(), egui::Button::new(crate::i18n::tr("Fit to Selected Shape")))
             .on_disabled_hover_text(crate::i18n::tr("Select the shape to fill first."));

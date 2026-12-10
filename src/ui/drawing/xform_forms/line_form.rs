@@ -42,7 +42,7 @@ impl App {
 
     /// The buttons that add the typed point, take the last one back, and finish the line.
     fn line_point_buttons(&mut self, ui: &mut Ui, f: &mut DrawForm, add_typed: bool) {
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if worded_button(ui, true, Icon::Lines, crate::i18n::tr("Add")).clicked() || add_typed {
                 f.points.push(f.next);
             }

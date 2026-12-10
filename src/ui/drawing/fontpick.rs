@@ -148,7 +148,7 @@ fn list_heading(ui: &mut egui::Ui, text: &str) {
 
 /// How far apart the letters and the lines of a text are.
 fn text_spacing_row(ui: &mut egui::Ui, style: &mut TextStyle) {
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.label(crate::i18n::tr("Letters:"));
         let mut percent = style.spacing * 100.0;
         if crate::ui::number(ui, &mut percent, 40.0) {

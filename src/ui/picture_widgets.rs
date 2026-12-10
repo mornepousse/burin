@@ -7,14 +7,14 @@ use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Shape, Stroke, Str
 
 /// A small button with a picture of what it does before its words.
 pub(super) fn pic_button(ui: &mut Ui, pic: Pic, label: &str) -> egui::Response {
-    let font = FontId::proportional(12.0);
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font, TEXT());
-    let (r, resp) = ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 24.0), Sense::click());
+    let galley = button_words(ui, label, 36.0, TEXT());
+    let size = vec2(16.0 + 14.0 + galley.size().x + 6.0, (galley.size().y + 6.0).max(24.0));
+    let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     let fill = if resp.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
     ui.painter().rect_filled(r, 6.0, fill);
     draw_pic(
         ui.painter(),
-        Rect::from_min_size(r.min + vec2(5.0, 4.0), vec2(16.0, 16.0)),
+        Rect::from_min_size(pos2(r.left() + 5.0, r.center().y - 8.0), vec2(16.0, 16.0)),
         pic,
         if resp.hovered() { ACCENT } else { TEXT() },
     );

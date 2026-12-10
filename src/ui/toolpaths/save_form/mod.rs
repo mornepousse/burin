@@ -75,10 +75,11 @@ impl App {
         crate::ui::icon_caps(ui, Icon::Edit, crate::i18n::tr("Options"));
         ui.checkbox(&mut self.output.arcs, crate::i18n::tr("Write curves as arcs (G2 / G3)"))
             .on_hover_text(crate::i18n::tr("Smaller files and smoother curves. Try it in the air on your machine first."));
+        ui.checkbox(&mut self.output.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr(
+            "Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra.",
+        ));
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.output.corner_slow, crate::i18n::tr("Slow down in tight corners")).on_hover_text(crate::i18n::tr(
-                "Near a sharp turn the cutter takes a wider bite; other CAM programs lower the rate there. Burin's own extra.",
-            ));
+            ui.add_space(24.0);
             ui.add_enabled_ui(self.output.corner_slow, |ui| {
                 let mut pct = self.output.corner_share * 100.0;
                 crate::ui::number(ui, &mut pct, 40.0);
@@ -87,11 +88,9 @@ impl App {
             });
         });
         if self.post_takes_blend() {
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut self.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(
-                    crate::i18n::tr("Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra."),
-                );
-            });
+            ui.checkbox(&mut self.output.blend, crate::i18n::tr("Corner tolerance for LinuxCNC (G64 P)")).on_hover_text(crate::i18n::tr(
+                "Without it, LinuxCNC may round corners as far as it likes to keep its speed. Burin's own extra.",
+            ));
             ui.horizontal(|ui| {
                 ui.add_space(24.0);
                 ui.add_enabled_ui(self.output.blend, |ui| {

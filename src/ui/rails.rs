@@ -5,6 +5,9 @@ use crate::ui::theme::{self, ACCENT, CARD, CHROME, LINE, MUTED, PANEL, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, CornerRadius, FontId, Frame, Rect, Sense, Stroke, StrokeKind, Ui};
 
+/// In a panel narrower than this, in points, the tools stand closer to its sides.
+const TOOLS_CLOSE_BELOW: f32 = 170.0;
+
 impl App {
     /// Goes to the workspace that what was just opened belongs to: a toolpath's form, the
     /// preview or the material to Machining; a drawing form or the job's setup to Design.
@@ -200,16 +203,15 @@ impl App {
         });
     }
 
-    pub(super) fn left_panel(&mut self, ui: &mut Ui) {
+    /// The left panel, after its strip of icons. Returns where it is, if it's open.
+    pub(super) fn left_panel(&mut self, ui: &mut Ui) -> Option<Rect> {
         self.section_rail(ui);
-        if self.persona == Persona::Machining {
-            return;
+        if self.persona == Persona::Machining || !self.left_open {
+            return None;
         }
-        if !self.left_open {
-            return;
-        }
+        let wide = self.panel_width(PanelSide::Left, ui.ctx().content_rect().width());
         let job_open = matches!(self.left, LeftForm::Job { .. });
-        egui::Panel::left("left").exact_size(SIDE_W).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
+        let panel = egui::Panel::left("left").exact_size(wide).resizable(false).frame(Frame::new().fill(PANEL())).show(ui, |ui| {
             let whole = ui.max_rect();
             if job_open {
                 self.paint_ornament(ui, whole, whole.top() + 660.0);
@@ -227,7 +229,8 @@ impl App {
                 LeftTab::Layers => crate::i18n::tr("Layers"),
             };
             self.panel_header(ui, header, title, true);
-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(10.0, 6.0))));
+            let side = if body.width() < TOOLS_CLOSE_BELOW { 6.0 } else { 10.0 };
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body.shrink2(vec2(side, 6.0))));
             egui::ScrollArea::vertical().auto_shrink(false).show(&mut child, |ui| {
                 ui.spacing_mut().item_spacing.y = 4.0;
                 let form_open = matches!(
@@ -253,6 +256,7 @@ impl App {
             });
             icons::set_tint(None);
         });
+        Some(panel.response.rect)
     }
 
     pub(super) fn collapsed_strip(&mut self, ui: &mut Ui, left: bool) {
@@ -279,7 +283,11 @@ impl App {
     }
 
     pub(super) fn panel_header(&mut self, ui: &mut Ui, rect: Rect, title: &str, left: bool) {
-        ui.painter().text(rect.left_center() + vec2(12.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), TEXT());
+        // In a panel too narrow for it, the title gives way: the strip of icons shows which tab it is.
+        let galley = ui.painter().layout_no_wrap(title.to_string(), FontId::proportional(12.5), TEXT());
+        if galley.size().x + 12.0 < rect.width() - 36.0 {
+            ui.painter().galley(pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0), galley, TEXT());
+        }
         let b = Rect::from_center_size(pos2(rect.right() - 26.0, rect.center().y), vec2(16.0, 16.0));
         let name = if left {
             crate::i18n::tr("Hide left panel")

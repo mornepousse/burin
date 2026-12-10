@@ -34,6 +34,8 @@ pub(super) struct App {
     pub right_open: bool,
     /// The workspace showing.
     pub persona: Persona,
+    /// How wide the side panels are.
+    pub side_panels: crate::ui::side_panels::SidePanels,
     /// What the two panels held last frame, to switch workspace when that changes.
     pub persona_seen: (u8, u8),
     /// The command search (Ctrl+K).
@@ -240,6 +242,7 @@ impl Default for App {
             // The tests see both sides at once, as most were written that way.
             persona: if cfg!(test) { Persona::Both } else { Persona::Design },
             persona_seen: (0, 0),
+            side_panels: crate::ui::side_panels::SidePanels::load(),
             palette: Default::default(),
             project_templates: Default::default(),
             curve_text_kept: None,

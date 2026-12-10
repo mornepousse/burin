@@ -4,6 +4,7 @@
 use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind, Side};
 use crate::model3d::crv3d::tests::{material, sample_with_toolpath};
 use crate::ui::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
+use crate::ui::side_panels::PanelSide;
 use egui::{vec2, Pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
@@ -357,20 +358,32 @@ fn left_of(h: &Harness<'static, App>, id: u64) -> f64 {
 /// What runs out of a side panel or the window on a screen of the program, not counting the menu bar
 /// and rulers, which go across the panels' edges anyway.
 fn out_of_place(state: &str) -> Vec<String> {
+    out_of_place_at(state, None)
+}
+
+/// The same, the two panels left that wide.
+fn out_of_place_at(state: &str, widths: Option<(f32, f32)>) -> Vec<String> {
     let mut h = harness();
+    if let Some((left, right)) = widths {
+        h.state_mut().side_panels.choose(PanelSide::Left, left);
+        h.state_mut().side_panels.choose(PanelSide::Right, right);
+    }
     crate::ui::states::open_state(h.state_mut(), state);
     for _ in 0..4 {
         h.step();
     }
-    let (w, left, right) = (1910.0, (crate::ui::RAIL_W + crate::ui::SIDE_W) as f64, 1910.0 - crate::ui::RIGHT_W as f64);
+    // Where the panels end: at their edges, which may be dragged.
+    let w = 1910.0;
+    let edges = [PanelSide::Left, PanelSide::Right].map(|s| s.edge_name());
+    let ends: Vec<f64> = edges.iter().filter_map(|e| Some(h.query_by_label(e)?.rect().center().x as f64)).collect();
     let mut found = Vec::new();
     for node in h.root().children_recursive() {
         let node = node.accesskit_node();
         let Some(b) = node.bounding_box() else { continue };
-        if b.y0 > 34.0
-            && b.x1 - b.x0 < 1000.0
-            && (b.x1 > w + 1.0 || (b.x0 < left - 1.0 && b.x1 > left + 1.0) || (b.x0 < right - 1.0 && b.x1 > right + 1.0))
-        {
+        if node.label().is_some_and(|l| edges.contains(&l.as_str())) {
+            continue;
+        }
+        if b.y0 > 34.0 && b.x1 - b.x0 < 1000.0 && (b.x1 > w + 1.0 || ends.iter().any(|e| b.x0 < e - 1.0 && b.x1 > e + 1.0)) {
             found.push(format!("{state}: {:?} {:?} {:.0}..{:.0}", node.label(), node.value(), b.x0, b.x1));
         }
     }

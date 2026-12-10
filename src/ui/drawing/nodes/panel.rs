@@ -32,6 +32,8 @@ impl App {
         ui.label(egui::RichText::new(tr("Kind of point")).strong());
         let current = self.picked_kind();
         let mut chosen = None;
+        // The three side by side, whatever the panel's width.
+        let wide = ((ui.available_width() - 12.0) / 3.0).clamp(40.0, 78.0);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             for (kind, icon, name, tip) in [
@@ -39,7 +41,7 @@ impl App {
                 (Kind::Smooth, Icon::NodeSmooth, tr("Smooth point"), tr("The line goes through without a bend: its handles stay in line.")),
                 (Kind::Smart, Icon::NodeSmart, tr("Smart point"), tr("Smooth, its handles set by themselves from the points beside it.")),
             ] {
-                if kind_tile(ui, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
+                if kind_tile(ui, wide, icon, name, tip, picked > 0, current == Some(kind)).clicked() {
                     chosen = Some(kind);
                 }
             }
@@ -148,8 +150,8 @@ fn points_of_line_help(ui: &mut Ui) {
 }
 
 /// A button showing a kind of point: its picture above its name, lit when it's the picked points' kind.
-fn kind_tile(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(78.0, 58.0), if enabled { Sense::click() } else { Sense::hover() });
+fn kind_tile(ui: &mut Ui, wide: f32, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(wide, 58.0), if enabled { Sense::click() } else { Sense::hover() });
     let p = ui.painter();
     let fill = if active {
         crate::ui::theme::ACCENT_SOFT()

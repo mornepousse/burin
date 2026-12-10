@@ -244,7 +244,7 @@ fn allowance_key(ui: &mut Ui) {
         });
     };
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
+        ui.spacing_mut().item_spacing.x = 4.0;
         entry(ui, crate::i18n::tr("material"), &|p, r| {
             p.rect(r.shrink2(vec2(2.0, 1.0)), 1.0, ALLOWANCE_WOOD, Stroke::new(1.0, Color32::from_rgb(150, 105, 62)), StrokeKind::Inside);
         });

@@ -10,12 +10,23 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, S
 /// The most a typed whole number can be (a count). No count Burin asks for needs more than this; more
 /// would only keep it busy for hours.
 const LARGEST_COUNT: usize = 1000;
+/// The side of a tool's icon button, in points.
+const ICON_SIDE: f32 = 28.0;
+/// The space between two of them, in points.
+const ICON_GAP: f32 = 3.0;
+/// In less room than this, in points, the sections show their icons without their title's words.
+const ICONS_ALONE_BELOW: f32 = 150.0;
+/// The room a slider's value takes after it, with the spaces, in points.
+const SLIDER_VALUE_W: f32 = 70.0;
+/// How tall a section's title is without its words, in points.
+const NARROW_TITLE_H: f32 = 12.0;
 
 impl App {
     /// A section's title, which folds it away when clicked. Says whether what's under it is showing.
     pub(super) fn section_open(&mut self, ui: &mut Ui, title: &str) -> bool {
         let mut open = !self.folded.iter().any(|f| f == title);
-        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
+        let narrow = ui.available_width() < ICONS_ALONE_BELOW;
+        let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if narrow { NARROW_TITLE_H } else { 22.0 }), Sense::click());
         if resp.hovered() {
             ui.painter().rect_filled(rect, 6.0, theme::CARD());
         }
@@ -23,14 +34,21 @@ impl App {
         let hue = theme::section_hue(title);
         icons::set_tint(hue);
         let colour = if resp.hovered() { TEXT() } else { hue.unwrap_or(theme::MUTED()) };
-        let c = rect.left_center() + vec2(9.0, 0.0);
+        let c = rect.left_center() + vec2(if narrow { 6.0 } else { 9.0 }, 0.0);
         let arrow = if open {
             vec![c + vec2(-4.0, -2.0), c + vec2(4.0, -2.0), c + vec2(0.0, 3.0)]
         } else {
             vec![c + vec2(-2.0, -4.0), c + vec2(3.0, 0.0), c + vec2(-2.0, 4.0)]
         };
         ui.painter().add(egui::Shape::convex_polygon(arrow, colour, Stroke::NONE));
-        ui.painter().text(rect.left_center() + vec2(19.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), colour);
+        let resp = if narrow {
+            // No room for the words: a line in the section's colour, which says its name under the pointer.
+            ui.painter().line_segment([c + vec2(9.0, 0.0), rect.right_center() - vec2(2.0, 0.0)], Stroke::new(1.5, colour));
+            resp.on_hover_text(title)
+        } else {
+            ui.painter().text(rect.left_center() + vec2(19.0, 0.0), Align2::LEFT_CENTER, title, FontId::proportional(12.5), colour);
+            resp
+        };
         label_widget(&resp, title);
         if resp.clicked() {
             open = !open;
@@ -61,11 +79,21 @@ pub(super) fn bold(ui: &mut Ui, text: &str) -> egui::Response {
 }
 
 pub(super) fn bold_sized(ui: &mut Ui, text: &str, size: f32, color: Color32) -> egui::Response {
-    let galley = ui.painter().layout_no_wrap(text.to_string(), FontId::proportional(size), color);
+    // Longer than a side panel is wide, it's cut short with three dots, and whole under the pointer.
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), FontId::proportional(size), color);
+    if in_side_panel(ui) {
+        job.wrap = egui::text::TextWrapping::truncate_at_width((ui.available_width() - 1.0).max(40.0));
+    }
+    let galley = ui.painter().layout_job(job);
+    let cut = galley.elided;
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(1.0, 0.0), Sense::hover());
     ui.painter().galley(rect.min, galley.clone(), color);
     ui.painter().galley(rect.min + vec2(0.7, 0.0), galley, color);
-    resp
+    if cut {
+        resp.on_hover_text(text)
+    } else {
+        resp
+    }
 }
 
 /// A white box grouping related controls, as in the side panels of the pictures.
@@ -162,11 +190,30 @@ pub(super) fn labelled_formula(
     width: f32,
     unit: &str,
 ) -> bool {
+    labelled_row(ui, label, label_w, width, unit, |ui| number_formula(ui, value, formula, width))
+}
+
+pub(super) fn labelled(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, width: f32, unit: &str) -> bool {
+    labelled_row(ui, label, label_w, width, unit, |ui| number(ui, value, width))
+}
+
+/// A wording, right against the box that follows it, then its unit. In a side panel too narrow for
+/// all three, the wording goes on a line of its own.
+fn labelled_row(ui: &mut Ui, label: &str, label_w: f32, width: f32, unit: &str, add: impl FnOnce(&mut Ui) -> bool) -> bool {
+    let long = |text: &str| ui.painter().layout_no_wrap(text.to_string(), FontId::proportional(12.5), TEXT()).size().x;
+    // A wording longer than its place takes the room it needs, rather than running out of the panel.
+    let (needs, gap) = (long(label) + 2.0, ui.spacing().item_spacing.x);
+    let tail = gap + width + if unit.is_empty() { 0.0 } else { gap + long(unit) };
+    let above = label_w.max(needs) + tail > ui.available_width() && in_side_panel(ui) && !ui.layout().is_horizontal();
+    if above && !label.is_empty() {
+        ui.label(RichText::new(label).size(12.5).color(TEXT()));
+    }
     ui.horizontal(|ui| {
-        let needs = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), TEXT()).size().x + 2.0;
-        let (r, _) = ui.allocate_exact_size(vec2(label_w.max(needs), 18.0), Sense::hover());
-        ui.painter().text(r.right_center() - vec2(1.0, 0.0), Align2::RIGHT_CENTER, label, FontId::proportional(12.5), TEXT());
-        let changed = number_formula(ui, value, formula, width);
+        if !above {
+            let (r, _) = ui.allocate_exact_size(vec2(label_w.max(needs), 18.0), Sense::hover());
+            ui.painter().text(r.right_center() - vec2(1.0, 0.0), Align2::RIGHT_CENTER, label, FontId::proportional(12.5), TEXT());
+        }
+        let changed = add(ui);
         if !unit.is_empty() {
             ui.add(egui::Label::new(unit).wrap_mode(egui::TextWrapMode::Extend));
         }
@@ -175,19 +222,31 @@ pub(super) fn labelled_formula(
     .inner
 }
 
-pub(super) fn labelled(ui: &mut Ui, label: &str, label_w: f32, value: &mut f64, width: f32, unit: &str) -> bool {
-    ui.horizontal(|ui| {
-        // A wording longer than its place takes the room it needs, rather than running out of the panel.
-        let needs = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(12.5), TEXT()).size().x + 2.0;
-        let (r, _) = ui.allocate_exact_size(vec2(label_w.max(needs), 18.0), Sense::hover());
-        ui.painter().text(r.right_center() - vec2(1.0, 0.0), Align2::RIGHT_CENTER, label, FontId::proportional(12.5), TEXT());
-        let changed = number(ui, value, width);
-        if !unit.is_empty() {
-            ui.add(egui::Label::new(unit).wrap_mode(egui::TextWrapMode::Extend));
-        }
-        changed
-    })
-    .inner
+/// A slider after its name, or under it in a side panel too narrow for both.
+pub(super) fn named_slider(ui: &mut Ui, name: &str, slider: egui::Slider<'_>) {
+    let words = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.0), TEXT()).size().x;
+    if words + ui.spacing().slider_width + SLIDER_VALUE_W > ui.available_width() && in_side_panel(ui) {
+        ui.label(name);
+        ui.add(slider);
+    } else {
+        ui.horizontal(|ui| {
+            ui.label(name);
+            ui.add(slider);
+        });
+    }
+}
+
+/// Whether this is drawn in the window itself, whose panels have a width of their own, rather than
+/// in a window over it, which is as wide as what it holds.
+fn in_side_panel(ui: &Ui) -> bool {
+    ui.layer_id().order == egui::Order::Background
+}
+
+/// The words of a button, on more than one line where the side panel is too narrow for one.
+/// `beside` is the room its picture and margins take.
+pub(super) fn button_words(ui: &Ui, text: &str, beside: f32, colour: Color32) -> std::sync::Arc<egui::Galley> {
+    let room = if in_side_panel(ui) { (ui.max_rect().width() - beside).max(60.0) } else { f32::INFINITY };
+    ui.painter().layout(text.to_string(), FontId::proportional(12.0), colour, room)
 }
 
 pub(super) fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, active: bool) -> egui::Response {
@@ -196,7 +255,7 @@ pub(super) fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, act
 
 /// The same, with more to say when the pointer rests on it than what it's called.
 pub(super) fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str, enabled: bool, active: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (rect, resp) = ui.allocate_exact_size(vec2(ICON_SIDE, ICON_SIDE), if enabled { Sense::click() } else { Sense::hover() });
     if resp.clicked() {
         crate::ui::crash::note(name);
     }
@@ -210,12 +269,19 @@ pub(super) fn icon_button_saying(ui: &mut Ui, icon: Icon, name: &str, tip: &str,
     resp.on_hover_text(tip)
 }
 
-/// A row of tool icons at a 30 pixel pitch.
+/// Tool icons side by side, on as many rows as they need. In a panel too narrow for words they
+/// stand in the middle of it.
 pub(super) fn icon_row(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    ui.horizontal(|ui| {
-        ui.add_space(5.0);
-        ui.spacing_mut().item_spacing = vec2(4.0, 2.0);
-        add(ui);
+    let room = ui.available_width();
+    let left = if room < ICONS_ALONE_BELOW {
+        let across = ((room + ICON_GAP) / (ICON_SIDE + ICON_GAP)).floor().max(1.0);
+        ((room - across * (ICON_SIDE + ICON_GAP) + ICON_GAP) / 2.0).clamp(0.0, 20.0)
+    } else {
+        5.0
+    };
+    Frame::new().inner_margin(Margin { left: left as i8, ..Margin::ZERO }).show(ui, |ui| {
+        ui.spacing_mut().item_spacing = vec2(ICON_GAP, 2.0);
+        ui.horizontal_wrapped(add);
     });
 }
 
@@ -256,14 +322,13 @@ pub(super) fn icon_caps(ui: &mut Ui, icon: Icon, text: &str) {
 
 /// A small button with an icon before its words.
 pub(super) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str) -> egui::Response {
-    let font = FontId::proportional(12.0);
     let colour = if enabled { TEXT() } else { MUTED() };
-    let galley = ui.painter().layout_no_wrap(label.to_string(), font, colour);
-    let (r, resp) =
-        ui.allocate_exact_size(vec2(16.0 + 14.0 + galley.size().x + 6.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let galley = button_words(ui, label, 36.0, colour);
+    let size = vec2(16.0 + 14.0 + galley.size().x + 6.0, (galley.size().y + 4.0).max(22.0));
+    let (r, resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
     let fill = if enabled && resp.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
     ui.painter().rect_filled(r, 6.0, fill);
-    icons::paint(ui.painter(), Rect::from_min_size(r.min + vec2(5.0, 3.0), vec2(16.0, 16.0)), icon, enabled);
+    icons::paint(ui.painter(), Rect::from_min_size(pos2(r.left() + 5.0, r.center().y - 8.0), vec2(16.0, 16.0)), icon, enabled);
     ui.painter().galley(pos2(r.min.x + 25.0, r.center().y - galley.size().y / 2.0), galley, colour);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     resp

@@ -146,10 +146,8 @@ fn photo_look(ui: &mut Ui, src: &mut PhotoSource, unit: &str) {
             )
         },
     );
-    ui.horizontal(|ui| {
-        ui.label(crate::i18n::tr("Contrast"));
-        ui.add(egui::Slider::new(&mut src.contrast, 0.3..=3.0).logarithmic(true).fixed_decimals(2));
-    });
+    let slider = egui::Slider::new(&mut src.contrast, 0.3..=3.0).logarithmic(true).fixed_decimals(2);
+    crate::ui::named_slider(ui, crate::i18n::tr("Contrast"), slider);
 }
 
 /// A pencil drawing: how fine its outlines are, and whether the shadows are hatched.
@@ -163,10 +161,8 @@ fn sketch_fields(ui: &mut Ui, src: &mut PhotoSource) {
                 shadows hatched. Burin's own extra.",
             ),
         );
-        ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr("Fineness of the outlines"));
-            ui.add(egui::Slider::new(&mut src.detail, 0.0..=1.0).fixed_decimals(2));
-        });
+        let slider = egui::Slider::new(&mut src.detail, 0.0..=1.0).fixed_decimals(2);
+        crate::ui::named_slider(ui, crate::i18n::tr("Fineness of the outlines"), slider);
         ui.checkbox(&mut src.hatching, crate::i18n::tr("Hatch the shadows"));
     }
 }

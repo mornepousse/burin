@@ -64,7 +64,7 @@ fn finishing_card(ui: &mut Ui, op: &mut Op, unit: &str) {
             ui.radio_value(&mut op.raster, false, crate::i18n::tr("Offset"));
             ui.radio_value(&mut op.raster, true, crate::i18n::tr("Raster"));
         });
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             ui.label(crate::i18n::tr("Cut Direction"));
             ui.radio_value(&mut op.climb, true, crate::i18n::tr("Climb"));
             ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));

@@ -105,25 +105,28 @@ impl App {
                 anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Anchor"));
             });
             icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
+            // Two boxes side by side: both smaller in a narrow panel.
+            let tight = if ui.available_width() < 236.0 { 10.0 } else { 0.0 };
+            let (field, percent) = (theme::FIELD_FORM_WIDE - tight, theme::FIELD_PERCENT - tight);
             let mut w = size[0] * f.sx / 100.0;
             ui.horizontal(|ui| {
-                if labelled(ui, crate::i18n::tr("Width"), theme::LABEL_SIZE_FORM, &mut w, theme::FIELD_FORM_WIDE, unit) && size[0] > 0.0 {
+                if labelled(ui, crate::i18n::tr("Width"), theme::LABEL_SIZE_FORM, &mut w, field, unit) && size[0] > 0.0 {
                     f.sx = w / size[0] * 100.0;
                 }
-                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sx, theme::FIELD_PERCENT, "%");
+                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sx, percent, "%");
             });
             if f.keep_ratio {
                 f.sy = f.sx;
             }
             let mut h = size[1] * f.sy / 100.0;
             ui.horizontal(|ui| {
-                if labelled(ui, crate::i18n::tr("Height"), theme::LABEL_SIZE_FORM, &mut h, theme::FIELD_FORM_WIDE, unit) && size[1] > 0.0 {
+                if labelled(ui, crate::i18n::tr("Height"), theme::LABEL_SIZE_FORM, &mut h, field, unit) && size[1] > 0.0 {
                     f.sy = h / size[1] * 100.0;
                     if f.keep_ratio {
                         f.sx = f.sy;
                     }
                 }
-                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sy, theme::FIELD_PERCENT, "%");
+                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sy, percent, "%");
             });
             ui.checkbox(&mut f.keep_ratio, crate::i18n::tr("Keep the proportions"));
             ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own"));
