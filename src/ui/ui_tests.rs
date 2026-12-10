@@ -1,10 +1,13 @@
 //! Clicks and drags through the real interface. The helpers they share live here; the tests
 //! themselves, one file per subject, in ui_tests/.
 
+use crate::cam::toolpath::{self, blank_op, default_tools, Move, OpKind, Side};
+use crate::model3d::crv3d::tests::{material, sample_with_toolpath};
 use crate::ui::app::{App, Datum, Job, LeftForm, Prim, RightMode, Screen, Units, Xform};
 use egui::{vec2, Pos2};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
+use std::io::Write;
 
 #[path = "../../tests/damage/mod.rs"]
 mod damage;
@@ -14,6 +17,36 @@ mod interface;
 mod preview3d;
 mod sheets;
 mod toolpaths;
+
+/// The test's language goes back to English when it ends, whatever happens.
+struct InFrench;
+
+impl InFrench {
+    fn start() -> InFrench {
+        crate::set_language(crate::i18n::Lang::French);
+        InFrench
+    }
+}
+
+impl Drop for InFrench {
+    fn drop(&mut self) {
+        crate::set_language(crate::i18n::Lang::English);
+    }
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+struct DroppedForTest(std::path::PathBuf);
+
+#[cfg(test)]
+impl egui::DroppedFile for DroppedForTest {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
 
 fn harness() -> Harness<'static, App> {
     let h = Harness::builder()
@@ -137,7 +170,6 @@ fn is_square(a: &App, id: u64) -> bool {
 
 /// A project with a toolpath, opened: the sheet's top left corner is the file's zero.
 fn opened_with_toolpath(dir_name: &str) -> App {
-    use crate::model3d::crv3d::tests::{material, sample_with_toolpath};
     let dir = std::env::temp_dir().join(format!("burin-{dir_name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
@@ -324,26 +356,9 @@ fn left_of(h: &Harness<'static, App>, id: u64) -> f64 {
     crate::geom::bbox(&h.state().doc.vectors.iter().find(|v| v.id == id).unwrap().paths).unwrap().0[0]
 }
 
-/// The test's language goes back to English when it ends, whatever happens.
-struct InFrench;
-
-impl InFrench {
-    fn start() -> InFrench {
-        crate::set_language(crate::i18n::Lang::French);
-        InFrench
-    }
-}
-
-impl Drop for InFrench {
-    fn drop(&mut self) {
-        crate::set_language(crate::i18n::Lang::English);
-    }
-}
-
 /// What runs out of a side panel or the window on a screen of the program, not counting the menu bar
 /// and rulers, which go across the panels' edges anyway.
 fn out_of_place(state: &str) -> Vec<String> {
-    use egui_kittest::kittest::NodeT;
     let mut h = harness();
     crate::ui::states::open_state(h.state_mut(), state);
     for _ in 0..4 {
@@ -388,7 +403,6 @@ fn cut_piece() -> (Harness<'static, App>, u64, u64, u64) {
 /// square further on with the same again, so the file has two parts.
 #[cfg(test)]
 fn two_parts_in_two_toolpaths(h: &mut Harness<'static, App>) {
-    use crate::cam::toolpath::{self, Move, OpKind};
     let square = |x: f64, y: f64, size: f64, z: f64| -> Vec<Move> {
         let mut m = vec![Move { p: [x, y, 0.2], rapid: true, join: false }, Move { p: [x, y, z], rapid: false, join: false }];
         for p in [[x + size, y], [x + size, y + size], [x, y + size], [x, y]] {
@@ -432,7 +446,6 @@ fn merged_depths(h: &Harness<'static, App>) -> Vec<(f64, f64)> {
 
 #[cfg(test)]
 fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
-    use crate::cam::toolpath::{self, OpKind};
     h.state_mut().doc.layers.push(crate::ui::app::Layer::named("Outlines"));
     let on = h.state().doc.layers.len() - 1;
     let id = h.state().doc.vectors[0].id;
@@ -469,7 +482,6 @@ pub(crate) fn local_job(name: &str) -> Option<std::path::PathBuf> {
         return Some(file);
     }
     // Written straight to stderr: what a passing test says with eprintln! is hidden.
-    use std::io::Write;
     let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
     None
 }
@@ -498,24 +510,9 @@ fn a_saved_crash(dir: &std::path::Path) {
     crate::ui::crash::save_in(&dir.join("crashes"), report, 1794041400);
 }
 
-#[cfg(test)]
-#[derive(Debug)]
-struct DroppedForTest(std::path::PathBuf);
-
-#[cfg(test)]
-impl egui::DroppedFile for DroppedForTest {
-    fn path(&self) -> &std::path::Path {
-        &self.0
-    }
-    fn bytes(&self) -> Result<Vec<u8>, String> {
-        std::fs::read(&self.0).map_err(|e| e.to_string())
-    }
-}
-
 /// A 20 mm square cut out by a profile right through, with a pocket 3 mm deep and a hole drilled
 /// through, as a project to export parts from.
 fn part_with_pocket_and_hole() -> App {
-    use crate::cam::toolpath::{blank_op, default_tools, OpKind, Side};
     let mut a = App::default();
     a.doc.job.width = 100.0;
     a.doc.job.height = 100.0;

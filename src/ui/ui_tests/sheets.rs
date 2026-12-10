@@ -1,6 +1,44 @@
 //! Sheets, layers, nesting and copies.
 
 use super::*;
+use crate::ui::drawing::constraints::{DimMode, Elem};
+use crate::ui::drawing::nesting::OnSheet;
+
+/// A job with squares of these sizes, all chosen, about to be nested.
+fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
+    let mut h = harness();
+    h.state_mut().new_file();
+    let ids: Vec<u64> = sizes
+        .iter()
+        .map(|s| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], *s, *s, 0.0))], Prim::Free))
+        .collect();
+    h.state_mut().selected = ids.clone();
+    h.state_mut().start_xform(Xform::Nest);
+    (h, ids)
+}
+
+fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::ui::app::XformForm {
+    match &mut h.state_mut().left {
+        LeftForm::Xform(f) => f,
+        _ => panic!("no form"),
+    }
+}
+
+fn none_overlap(a: &App, sheet: u8) -> usize {
+    let on: Vec<_> = a.doc.vectors.iter().filter(|v| v.sheet == sheet).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
+    for i in 0..on.len() {
+        for j in i + 1..on.len() {
+            let (p, q) = (on[i], on[j]);
+            let apart = p.1[0] <= q.0[0] || q.1[0] <= p.0[0] || p.1[1] <= q.0[1] || q.1[1] <= p.0[1];
+            assert!(apart, "{p:?} {q:?}");
+        }
+    }
+    on.len()
+}
+
+fn nest_form_like(h: &Harness<'static, App>) -> crate::ui::app::XformForm {
+    crate::ui::app::XformForm::new(Xform::Nest, &h.state().doc.job)
+}
 
 #[test]
 fn a_piece_leaves_every_shape_on_its_own_layer() {
@@ -685,7 +723,6 @@ fn changing_a_variable_redraws_what_uses_it() {
     });
     // A line with a dimension typed as {len}*2.
     let line = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 8.0], [6.0, 8.0]])], Prim::Free);
-    use crate::ui::drawing::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: line, path: 0, seg: 0 }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{len}*2".into();
@@ -732,7 +769,6 @@ fn copies_with_variables_follow_a_dimension_typed_with_a_variable() {
     let round = h.state_mut().doc.add_vector(circle.paths(), circle);
     h.run();
     // Its diameter dimensioned as {d}: the variable is made with the diameter it has (10).
-    use crate::ui::drawing::constraints::{DimMode, Elem};
     assert!(h.state_mut().make_dimension(&[Elem::Round { v: round }], DimMode::Smart));
     h.run();
     h.state_mut().dim.text = "{d}".into();
@@ -852,38 +888,6 @@ fn copy_with_variables_fills_texts_from_each_line_of_data() {
     }
 }
 
-/// A job with squares of these sizes, all chosen, about to be nested.
-fn squares_to_nest(sizes: &[f64]) -> (Harness<'static, App>, Vec<u64>) {
-    let mut h = harness();
-    h.state_mut().new_file();
-    let ids: Vec<u64> = sizes
-        .iter()
-        .map(|s| h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], *s, *s, 0.0))], Prim::Free))
-        .collect();
-    h.state_mut().selected = ids.clone();
-    h.state_mut().start_xform(Xform::Nest);
-    (h, ids)
-}
-
-fn nest_form<'a>(h: &'a mut Harness<'static, App>) -> &'a mut crate::ui::app::XformForm {
-    match &mut h.state_mut().left {
-        LeftForm::Xform(f) => f,
-        _ => panic!("no form"),
-    }
-}
-
-fn none_overlap(a: &App, sheet: u8) -> usize {
-    let on: Vec<_> = a.doc.vectors.iter().filter(|v| v.sheet == sheet).map(|v| crate::geom::bbox(&v.paths).unwrap()).collect();
-    for i in 0..on.len() {
-        for j in i + 1..on.len() {
-            let (p, q) = (on[i], on[j]);
-            let apart = p.1[0] <= q.0[0] || q.1[0] <= p.0[0] || p.1[1] <= q.0[1] || q.1[1] <= p.0[1];
-            assert!(apart, "{p:?} {q:?}");
-        }
-    }
-    on.len()
-}
-
 #[test]
 fn nesting_fills_the_room_left_with_copies() {
     for by_shape in [false, true] {
@@ -910,7 +914,6 @@ fn nesting_fills_the_room_left_with_copies() {
 
 #[test]
 fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
-    use crate::ui::drawing::nesting::OnSheet;
     for by_shape in [false, true] {
         let (mut h, ids) = squares_to_nest(&[3.0, 3.0, 3.0]);
         h.state_mut().add_sheet();
@@ -933,10 +936,6 @@ fn nesting_goes_on_the_sheet_chosen_and_keeps_clear_of_what_is_there() {
         h.state_mut().apply_xform();
         assert_eq!((h.state().doc.sheet_count(), none_overlap(h.state(), 2)), (3, 3));
     }
-}
-
-fn nest_form_like(h: &Harness<'static, App>) -> crate::ui::app::XformForm {
-    crate::ui::app::XformForm::new(Xform::Nest, &h.state().doc.job)
 }
 
 #[test]

@@ -1,43 +1,20 @@
 //! The menu bar, and the small things only it starts.
 
-use crate::cam::toolpath::OpKind;
+use crate::cam::toolpath::{OpKind, Side};
+use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text, POINTS_PER_MM};
 use crate::geom::{self, Path};
 use crate::i18n::tr;
+use crate::model3d::solid::{band, loops_of, overlay, Removal};
 use crate::ui::app::*;
 use crate::ui::drawing::edit::Edge;
+use crate::ui::icons::Icon;
 use crate::ui::keys::Action;
 use egui::Ui;
+use i_overlay::core::overlay_rule::OverlayRule;
 use std::path::{Path as FilePath, PathBuf};
-
-/// An entry that does something, its key (if it has one) written on the right of its line, as
-/// menus show them (the person asked for it).
-/// A key's text may go on with a hint on the next lines: the key goes on the line, the hint shows
-/// when the pointer rests on the entry.
-fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -> bool {
-    let key = key.unwrap_or_default();
-    let (key, hint) = key.split_once('\n').map_or((key.as_str(), ""), |(k, h)| (k, h));
-    let button = if key.is_empty() { egui::Button::new(tr(label)) } else { egui::Button::new(tr(label)).shortcut_text(key) };
-    let response = ui.add_enabled(enabled, button);
-    // Named by its words alone: the key written on its line isn't part of its name.
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tr(label)));
-    let response = if hint.is_empty() { response } else { response.on_hover_text(hint).on_disabled_hover_text(hint) };
-    if response.clicked() {
-        crate::ui::crash::note(label);
-        ui.close();
-        true
-    } else {
-        false
-    }
-}
 
 /// How wide the right-click menu's rows are, so their keys line up on the right.
 const MENU_WIDTH: f32 = 300.0;
-
-/// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
-/// counts as its key pressed (`forced_action`), so it does exactly what the key does.
-fn action_row(ui: &mut Ui, keys: &crate::ui::keys::Keys, icon: crate::ui::icons::Icon, action: Action, enabled: bool) -> bool {
-    pictured_row(ui, icon, crate::ui::keys::action_name(action), keys.text(action), enabled)
-}
 
 pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'static str, key: String, enabled: bool) -> bool {
     let font = egui::FontId::proportional(13.0);
@@ -66,11 +43,6 @@ pub(crate) fn pictured_row(ui: &mut Ui, icon: crate::ui::icons::Icon, label: &'s
     }
 }
 
-/// An entry that Burin doesn't do yet. It stays in its place, greyed.
-fn later(ui: &mut Ui, label: &'static str) {
-    ui.add_enabled(false, egui::Button::new(tr(label))).on_disabled_hover_text(tr("Not in this version"));
-}
-
 /// The next name of a numbered project: a number after a hyphen, an underscore or a space goes up by
 /// one, with no zeros kept in front, and any other name gets `_1`. Taken names are passed over, up to
 /// a hundred of them. After that it gives up, and the project is named by hand.
@@ -90,8 +62,6 @@ pub fn incremented(path: &FilePath) -> Option<PathBuf> {
     }
     None
 }
-
-use crate::export::{ai_text, eps_text, grey_picture, pdf_bytes, stl_bytes, svg_text, POINTS_PER_MM};
 
 impl App {
     /// Back to the first screen, with no project open.
@@ -288,7 +258,6 @@ impl App {
 
     /// The right-click menu of the drawing: what the chosen shapes can do, each with its key.
     pub fn canvas_menu(&mut self, ui: &mut Ui) {
-        use crate::ui::icons::Icon;
         let keys = self.keys;
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
@@ -368,9 +337,6 @@ impl App {
     /// the tool's width. V-carves, 3D and textures aren't shapes a CAD program models this way and
     /// are left out.
     pub fn machined_parts(&self) -> Vec<(crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
-        use crate::cam::toolpath::{OpKind, Side};
-        use crate::model3d::solid::{band, loops_of, overlay, Removal};
-        use i_overlay::core::overlay_rule::OverlayRule;
         let thickness = self.doc.job.thickness;
         let through = |d: f64| d >= thickness - crate::geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
@@ -1313,7 +1279,6 @@ impl App {
         }
         ui.separator();
         let keys = self.keys;
-        use crate::ui::app::Tiling;
         for (command, label, tiling, action) in [
             (crate::ui::app::TILE_HORIZONTAL_COMMAND, "Tile Windows Horizontal", Tiling::Stacked, Action::TileStacked),
             (crate::ui::app::TILE_VERTICAL_COMMAND, "Tile Windows Vertical", Tiling::SideBySide, Action::TileSideBySide),
@@ -1414,6 +1379,38 @@ impl App {
         }
         ui.menu_button(tr("Help"), |ui| self.help_menu(ui));
     }
+}
+
+/// An entry that does something, its key (if it has one) written on the right of its line, as
+/// menus show them (the person asked for it).
+/// A key's text may go on with a hint on the next lines: the key goes on the line, the hint shows
+/// when the pointer rests on the entry.
+fn entry(ui: &mut Ui, label: &'static str, enabled: bool, key: Option<String>) -> bool {
+    let key = key.unwrap_or_default();
+    let (key, hint) = key.split_once('\n').map_or((key.as_str(), ""), |(k, h)| (k, h));
+    let button = if key.is_empty() { egui::Button::new(tr(label)) } else { egui::Button::new(tr(label)).shortcut_text(key) };
+    let response = ui.add_enabled(enabled, button);
+    // Named by its words alone: the key written on its line isn't part of its name.
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tr(label)));
+    let response = if hint.is_empty() { response } else { response.on_hover_text(hint).on_disabled_hover_text(hint) };
+    if response.clicked() {
+        crate::ui::crash::note(label);
+        ui.close();
+        true
+    } else {
+        false
+    }
+}
+
+/// A row of the right-click menu: its picture, its words, and its key on the right. Picked, it
+/// counts as its key pressed (`forced_action`), so it does exactly what the key does.
+fn action_row(ui: &mut Ui, keys: &crate::ui::keys::Keys, icon: crate::ui::icons::Icon, action: Action, enabled: bool) -> bool {
+    pictured_row(ui, icon, crate::ui::keys::action_name(action), keys.text(action), enabled)
+}
+
+/// An entry that Burin doesn't do yet. It stays in its place, greyed.
+fn later(ui: &mut Ui, label: &'static str) {
+    ui.add_enabled(false, egui::Button::new(tr(label))).on_disabled_hover_text(tr("Not in this version"));
 }
 
 #[cfg(test)]

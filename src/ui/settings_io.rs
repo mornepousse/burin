@@ -5,6 +5,18 @@ use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
+/// How many recently opened files are kept.
+pub(crate) const RECENT_FILES: usize = 4;
+
+/// This computer's tool list: the tools and their groups, kept each time the tool list is accepted
+/// and given to every new job.
+#[derive(Serialize, Deserialize)]
+struct KeptTools {
+    tools: Vec<Tool>,
+    #[serde(default)]
+    groups: Vec<String>,
+}
+
 pub(crate) fn load_clip_folders() -> Vec<PathBuf> {
     crate::ui::settings::read("clipart-folders.txt")
         .map(|s| s.lines().map(PathBuf::from).filter(|p| p.is_dir()).collect())
@@ -160,15 +172,6 @@ impl App {
     }
 }
 
-/// This computer's tool list: the tools and their groups, kept each time the tool list is accepted
-/// and given to every new job.
-#[derive(Serialize, Deserialize)]
-struct KeptTools {
-    tools: Vec<Tool>,
-    #[serde(default)]
-    groups: Vec<String>,
-}
-
 pub(crate) fn saved_tools() -> Option<(Vec<Tool>, Vec<String>)> {
     let kept: KeptTools = crate::ui::settings::read_json("tools.json")?;
     (!kept.tools.is_empty()).then_some((kept.tools, kept.groups))
@@ -198,9 +201,6 @@ pub(crate) fn load_folded() -> Vec<String> {
 pub fn save_folded(folded: &[String]) {
     crate::ui::settings::write("folded-sections.txt", folded.join("\n"));
 }
-
-/// How many recently opened files are kept.
-pub(crate) const RECENT_FILES: usize = 4;
 
 pub(crate) fn load_recent() -> Vec<PathBuf> {
     crate::ui::settings::read("recent.txt")

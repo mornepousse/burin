@@ -1,7 +1,6 @@
 //! Widgets built on the illustration pictures: picture buttons, explanations, pills and the shape preview.
 
 use crate::geom;
-use crate::ui::app::*;
 use crate::ui::theme::{self, ACCENT, CARD, INPUT, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, FontId, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui};

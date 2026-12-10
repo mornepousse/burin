@@ -11,143 +11,22 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+/// How many designs this run has written so far (a count): it names each one's own temporary folder.
+static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 /// How far a point may stray from the circle it is taken to lie on, in the drawing's units.
 const ARC_TOLERANCE: f64 = 0.01;
-
-/// One part: the name it gets in SolidCraft, its outline and what is cut into it.
-pub struct Part {
-    pub name: String,
-    pub outline: Shapes,
-    pub removals: Vec<Removal>,
-}
-
-/// The script building every part, lengths times `scale` (to millimetres).
-pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
-    let mm = |v: f64| v * scale;
-    let through = |d: f64| d >= thickness - crate::geom::NEAR;
-    // Each depth something is cut to, shallowest first: one parameter each.
-    let mut depths: Vec<f64> =
-        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > crate::geom::NEAR && !through(*d)).collect();
-    depths.sort_by(f64::total_cmp);
-    depths.dedup_by(|a, b| (*a - *b).abs() < crate::geom::NEAR);
-    let mut commands =
-        vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
-    for (k, d) in depths.iter().enumerate() {
-        commands.push(json!({"command": "parameters.add", "params": {"name": format!("depth_{}", k + 1), "expression": format!("{} mm", number(mm(*d)))}}));
-    }
-    let point = |p: P| json!([number(mm(p[0])), number(mm(p[1]))]);
-    for part in parts {
-        let outline = loops_of(&part.outline);
-        let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth)).map(|r| &r.region));
-        let base = clean(if holes.is_empty() {
-            overlay(&outline, &[], OverlayRule::Subject)
-        } else {
-            overlay(&outline, &holes, OverlayRule::Difference)
-        });
-        if base.is_empty() {
-            continue;
-        }
-        let base_loops = loops_of(&base);
-        // The floors: each depth's face is what is cut to that depth and no deeper.
-        let covered = |d: f64| -> Vec<Vec<P>> {
-            let at: Vec<Vec<P>> =
-                union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth)).map(|r| &r.region));
-            if at.is_empty() {
-                at
-            } else {
-                loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect))
-            }
-        };
-        let floors: Vec<(usize, Shapes)> = depths
-            .iter()
-            .enumerate()
-            .filter_map(|(k, d)| {
-                let here = covered(*d);
-                if here.is_empty() {
-                    return None;
-                }
-                let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
-                let face = clean(if deeper.is_empty() {
-                    overlay(&here, &[], OverlayRule::Subject)
-                } else {
-                    overlay(&here, &deeper, OverlayRule::Difference)
-                });
-                (!face.is_empty()).then_some((k, face))
-            })
-            .collect();
-        // Every edge once, in pieces between the points where outlines meet, each piece drawn
-        // with the same curves in every sketch it bounds: a pocket's wall along the part's edge
-        // is then the very same surface as the edge, as when a person reuses one sketch.
-        let mut faces: Vec<&Shapes> = vec![&base];
-        faces.extend(floors.iter().map(|(_, f)| f));
-        let pieces = Pieces::of(&faces);
-        commands.push(json!({"command": "component.create", "params": {"name": part.name}}));
-        pieces.sketch(&mut commands, 0, scale);
-        commands.push(json!({"command": "solid.extrude", "params": {
-            "distance": "thickness",
-            "profiles": base.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
-            "operation": "new",
-            "name": "Outline",
-            "body_name": part.name,
-        }}));
-        for (f, (k, face)) in floors.iter().enumerate() {
-            pieces.sketch(&mut commands, f + 1, scale);
-            commands.push(json!({"command": "solid.extrude", "params": {
-                "distance": format!("depth_{}", k + 1),
-                "profiles": face.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
-                "operation": "cut",
-                "start_offset": "thickness",
-                "direction": "negative",
-                "name": format!("Cut {}", k + 1),
-                "targets": [part.name],
-            }}));
-        }
-    }
-    Value::Array(commands)
-}
 
 /// The narrowest loop kept, on average (twice its area over its perimeter), in the drawing's
 /// units: narrower, it is a sliver left where two tool bands meet, which no one would draw and
 /// which leaves a CAD program unsure what region a point is in.
 const NARROWEST: f64 = 0.01;
 
-/// `shapes` without their slivers and with points closer than a thousandth taken as one.
-fn clean(shapes: Shapes) -> Shapes {
-    let wide = |l: &Vec<P>| {
-        let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
-        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(crate::geom::NIL) > NARROWEST
-    };
-    let loops: Vec<Vec<P>> = loops_of(&shapes)
-        .into_iter()
-        .map(|l| {
-            let mut out: Vec<P> = Vec::with_capacity(l.len());
-            for p in l {
-                if out.last().is_none_or(|q: &P| (q[0] - p[0]).hypot(q[1] - p[1]) > 1e-3) {
-                    out.push(p);
-                }
-            }
-            while out.len() > 1 && (out[0][0] - out[out.len() - 1][0]).hypot(out[0][1] - out[out.len() - 1][1]) <= 1e-3 {
-                out.pop();
-            }
-            out
-        })
-        .filter(wide)
-        .collect();
-    overlay(&loops, &[], OverlayRule::Subject)
-        .into_iter()
-        .map(|shape| shape.into_iter().filter(wide).collect::<Vec<_>>())
-        .filter(|s| !s.is_empty() && wide(&s[0]))
-        .collect()
-}
-
-/// A number as SolidCraft reads it, without the noise of the last digits.
-fn number(v: f64) -> f64 {
-    let r = (v * 1e6).round() / 1e6;
-    if r == 0.0 {
-        0.0
-    } else {
-        r
-    }
+/// One part: the name it gets in SolidCraft, its outline and what is cut into it.
+pub struct Part {
+    pub name: String,
+    pub outline: Shapes,
+    pub removals: Vec<Removal>,
 }
 
 /// The edges of several faces, welded where they meet and cut into pieces at every point where
@@ -341,6 +220,229 @@ impl Pieces {
     }
 }
 
+#[derive(Debug)]
+enum Curve {
+    Circle(crate::model3d::solid::Circle),
+    /// From, through, to.
+    Arc(P, P, P),
+    Lines(Vec<P>),
+}
+
+/// The script building every part, lengths times `scale` (to millimetres).
+pub fn script(parts: &[Part], thickness: f64, scale: f64) -> Value {
+    let mm = |v: f64| v * scale;
+    let through = |d: f64| d >= thickness - crate::geom::NEAR;
+    // Each depth something is cut to, shallowest first: one parameter each.
+    let mut depths: Vec<f64> =
+        parts.iter().flat_map(|p| p.removals.iter().map(|r| r.depth)).filter(|d| *d > crate::geom::NEAR && !through(*d)).collect();
+    depths.sort_by(f64::total_cmp);
+    depths.dedup_by(|a, b| (*a - *b).abs() < crate::geom::NEAR);
+    let mut commands =
+        vec![json!({"command": "parameters.add", "params": {"name": "thickness", "expression": format!("{} mm", number(mm(thickness)))}})];
+    for (k, d) in depths.iter().enumerate() {
+        commands.push(json!({"command": "parameters.add", "params": {"name": format!("depth_{}", k + 1), "expression": format!("{} mm", number(mm(*d)))}}));
+    }
+    let point = |p: P| json!([number(mm(p[0])), number(mm(p[1]))]);
+    for part in parts {
+        let outline = loops_of(&part.outline);
+        let holes: Vec<Vec<P>> = union_all(part.removals.iter().filter(|r| through(r.depth)).map(|r| &r.region));
+        let base = clean(if holes.is_empty() {
+            overlay(&outline, &[], OverlayRule::Subject)
+        } else {
+            overlay(&outline, &holes, OverlayRule::Difference)
+        });
+        if base.is_empty() {
+            continue;
+        }
+        let base_loops = loops_of(&base);
+        // The floors: each depth's face is what is cut to that depth and no deeper.
+        let covered = |d: f64| -> Vec<Vec<P>> {
+            let at: Vec<Vec<P>> =
+                union_all(part.removals.iter().filter(|r| r.depth > d - crate::geom::NEAR && !through(r.depth)).map(|r| &r.region));
+            if at.is_empty() {
+                at
+            } else {
+                loops_of(&overlay(&at, &base_loops, OverlayRule::Intersect))
+            }
+        };
+        let floors: Vec<(usize, Shapes)> = depths
+            .iter()
+            .enumerate()
+            .filter_map(|(k, d)| {
+                let here = covered(*d);
+                if here.is_empty() {
+                    return None;
+                }
+                let deeper = depths.get(k + 1).map(|n| covered(*n)).unwrap_or_default();
+                let face = clean(if deeper.is_empty() {
+                    overlay(&here, &[], OverlayRule::Subject)
+                } else {
+                    overlay(&here, &deeper, OverlayRule::Difference)
+                });
+                (!face.is_empty()).then_some((k, face))
+            })
+            .collect();
+        // Every edge once, in pieces between the points where outlines meet, each piece drawn
+        // with the same curves in every sketch it bounds: a pocket's wall along the part's edge
+        // is then the very same surface as the edge, as when a person reuses one sketch.
+        let mut faces: Vec<&Shapes> = vec![&base];
+        faces.extend(floors.iter().map(|(_, f)| f));
+        let pieces = Pieces::of(&faces);
+        commands.push(json!({"command": "component.create", "params": {"name": part.name}}));
+        pieces.sketch(&mut commands, 0, scale);
+        commands.push(json!({"command": "solid.extrude", "params": {
+            "distance": "thickness",
+            "profiles": base.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
+            "operation": "new",
+            "name": "Outline",
+            "body_name": part.name,
+        }}));
+        for (f, (k, face)) in floors.iter().enumerate() {
+            pieces.sketch(&mut commands, f + 1, scale);
+            commands.push(json!({"command": "solid.extrude", "params": {
+                "distance": format!("depth_{}", k + 1),
+                "profiles": face.iter().map(|shape| json!({"point": point(inner_point(shape))})).collect::<Vec<_>>(),
+                "operation": "cut",
+                "start_offset": "thickness",
+                "direction": "negative",
+                "name": format!("Cut {}", k + 1),
+                "targets": [part.name],
+            }}));
+        }
+    }
+    Value::Array(commands)
+}
+
+/// A point well inside one shape (its outline first, then its holes), to pick its region of a
+/// sketch by: beside the middle of an edge of the outline, as far in as the shape allows.
+pub fn inner_point(shape: &[Vec<P>]) -> P {
+    let edges: Vec<(P, P)> = shape.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
+    let clearance = |q: P| edges.iter().map(|(a, b)| crate::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
+    let paths: Vec<crate::geom::Path> = shape.iter().map(|l| crate::geom::Path::closed(l.clone())).collect();
+    let outline = &shape[0];
+    let mut order: Vec<usize> = (0..outline.len()).collect();
+    let length = |k: usize| {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        (b[0] - a[0]).hypot(b[1] - a[1])
+    };
+    order.sort_by(|a, b| length(*b).total_cmp(&length(*a)));
+    for off in [2.0, 0.5, 0.1, 0.02] {
+        for &k in &order {
+            let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+            let len = length(k);
+            if len < off {
+                continue;
+            }
+            // The outline runs anticlockwise: inside is on its left.
+            let q = [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * off, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * off];
+            if crate::geom::inside_even_odd(paths.iter(), q) && clearance(q) >= off * 0.9 {
+                return q;
+            }
+        }
+    }
+    let (a, b) = (outline[0], outline[1]);
+    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+    [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * 1e-3, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * 1e-3]
+}
+
+/// SolidCraft's command line, when it is on this computer: the AppImage the desktop starts (kept
+/// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
+/// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
+/// newest AppImage where people keep them.
+pub fn command_line() -> Option<std::process::Command> {
+    let from_image = |image: PathBuf| {
+        let mut command = std::process::Command::new(image);
+        command.env("SOLIDCRAFT_APPIMAGE_CLI", "1");
+        command
+    };
+    if let Some(image) = desktop_image() {
+        return Some(from_image(image));
+    }
+    if let Some(found) = on_path(if cfg!(windows) { "solidcraft-cli.exe" } else { "solidcraft-cli" }).filter(|f| launcher_works(f)) {
+        return Some(std::process::Command::new(found));
+    }
+    app_image().map(from_image)
+}
+
+/// SolidCraft itself, to open a design in.
+pub fn program() -> Option<PathBuf> {
+    desktop_image()
+        .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
+        .or_else(app_image)
+}
+
+/// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
+pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
+    let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
+    // A folder of its own, even with two built at once.
+    let folder = std::env::temp_dir().join(format!(
+        "burin-solidcraft-{}-{}",
+        std::process::id(),
+        COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let file = folder.join("parts.json");
+    std::fs::write(&file, serde_json::to_vec_pretty(script).unwrap_or_default()).map_err(|e| e.to_string())?;
+    let out = command
+        .arg("run")
+        .arg(&file)
+        .arg("--save")
+        .arg(target)
+        .arg("--quiet")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_dir_all(&folder);
+    if out.status.success() && target.is_file() {
+        Ok(())
+    } else {
+        let said = String::from_utf8_lossy(&out.stderr);
+        // What SolidCraft says went wrong, from its error line on.
+        let lines: Vec<&str> = said.lines().filter(|l| !l.trim().is_empty() && !l.contains("installed in")).collect();
+        let from = lines.iter().position(|l| l.trim_start().starts_with("error")).unwrap_or(0);
+        Err(lines[from..].iter().take(4).copied().collect::<Vec<_>>().join("\n"))
+    }
+}
+
+/// `shapes` without their slivers and with points closer than a thousandth taken as one.
+fn clean(shapes: Shapes) -> Shapes {
+    let wide = |l: &Vec<P>| {
+        let perimeter: f64 = (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum();
+        l.len() >= 3 && 2.0 * crate::geom::signed_area(l).abs() / perimeter.max(crate::geom::NIL) > NARROWEST
+    };
+    let loops: Vec<Vec<P>> = loops_of(&shapes)
+        .into_iter()
+        .map(|l| {
+            let mut out: Vec<P> = Vec::with_capacity(l.len());
+            for p in l {
+                if out.last().is_none_or(|q: &P| (q[0] - p[0]).hypot(q[1] - p[1]) > 1e-3) {
+                    out.push(p);
+                }
+            }
+            while out.len() > 1 && (out[0][0] - out[out.len() - 1][0]).hypot(out[0][1] - out[out.len() - 1][1]) <= 1e-3 {
+                out.pop();
+            }
+            out
+        })
+        .filter(wide)
+        .collect();
+    overlay(&loops, &[], OverlayRule::Subject)
+        .into_iter()
+        .map(|shape| shape.into_iter().filter(wide).collect::<Vec<_>>())
+        .filter(|s| !s.is_empty() && wide(&s[0]))
+        .collect()
+}
+
+/// A number as SolidCraft reads it, without the noise of the last digits.
+fn number(v: f64) -> f64 {
+    let r = (v * 1e6).round() / 1e6;
+    if r == 0.0 {
+        0.0
+    } else {
+        r
+    }
+}
+
 /// A run of points on circle `c` as one arc from its first point to its last, through the point
 /// halfway round: only when the points go round one way, less than a whole turn. A run that
 /// turns back on itself would give three points of a circle going the other way round, nearly
@@ -420,14 +522,6 @@ fn open_curves(l: &[P]) -> Vec<Curve> {
     out
 }
 
-#[derive(Debug)]
-enum Curve {
-    Circle(crate::model3d::solid::Circle),
-    /// From, through, to.
-    Arc(P, P, P),
-    Lines(Vec<P>),
-}
-
 /// A closed loop as the curves it is drawn with, end to end.
 fn curves(l: &[P]) -> Vec<Curve> {
     let n = l.len();
@@ -485,64 +579,6 @@ fn straightened(pts: Vec<P>) -> Vec<P> {
         out.push(p);
     }
     out
-}
-
-/// A point well inside one shape (its outline first, then its holes), to pick its region of a
-/// sketch by: beside the middle of an edge of the outline, as far in as the shape allows.
-pub fn inner_point(shape: &[Vec<P>]) -> P {
-    let edges: Vec<(P, P)> = shape.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
-    let clearance = |q: P| edges.iter().map(|(a, b)| crate::geom::dist2_seg(q, *a, *b).sqrt()).fold(f64::INFINITY, f64::min);
-    let paths: Vec<crate::geom::Path> = shape.iter().map(|l| crate::geom::Path::closed(l.clone())).collect();
-    let outline = &shape[0];
-    let mut order: Vec<usize> = (0..outline.len()).collect();
-    let length = |k: usize| {
-        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
-        (b[0] - a[0]).hypot(b[1] - a[1])
-    };
-    order.sort_by(|a, b| length(*b).total_cmp(&length(*a)));
-    for off in [2.0, 0.5, 0.1, 0.02] {
-        for &k in &order {
-            let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
-            let len = length(k);
-            if len < off {
-                continue;
-            }
-            // The outline runs anticlockwise: inside is on its left.
-            let q = [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * off, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * off];
-            if crate::geom::inside_even_odd(paths.iter(), q) && clearance(q) >= off * 0.9 {
-                return q;
-            }
-        }
-    }
-    let (a, b) = (outline[0], outline[1]);
-    let len = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
-    [(a[0] + b[0]) / 2.0 - (b[1] - a[1]) / len * 1e-3, (a[1] + b[1]) / 2.0 + (b[0] - a[0]) / len * 1e-3]
-}
-
-/// SolidCraft's command line, when it is on this computer: the AppImage the desktop starts (kept
-/// up to date by SolidCraft itself), else a `solidcraft-cli` that still runs (an AppImage's
-/// launcher can outlive the AppImage it was written for once SolidCraft is updated), else the
-/// newest AppImage where people keep them.
-pub fn command_line() -> Option<std::process::Command> {
-    let from_image = |image: PathBuf| {
-        let mut command = std::process::Command::new(image);
-        command.env("SOLIDCRAFT_APPIMAGE_CLI", "1");
-        command
-    };
-    if let Some(image) = desktop_image() {
-        return Some(from_image(image));
-    }
-    if let Some(found) = on_path(if cfg!(windows) { "solidcraft-cli.exe" } else { "solidcraft-cli" }).filter(|f| launcher_works(f)) {
-        return Some(std::process::Command::new(found));
-    }
-    app_image().map(from_image)
-}
-
-/// SolidCraft itself, to open a design in.
-pub fn program() -> Option<PathBuf> {
-    desktop_image()
-        .or_else(|| on_path(if cfg!(windows) { "solidcraft.exe" } else { "solidcraft" }).filter(|f| launcher_works(f)))
-        .or_else(app_image)
 }
 
 /// Whether a program found on the path can start: a small launcher script naming a program that
@@ -604,40 +640,6 @@ fn app_image() -> Option<PathBuf> {
         .collect();
     found.sort_by_key(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok());
     found.pop()
-}
-
-/// Replays `script` into a SolidCraft design at `target`, with SolidCraft's command line.
-pub fn write_design(script: &Value, target: &std::path::Path) -> Result<(), String> {
-    let mut command = command_line().ok_or_else(|| crate::i18n::tr("SolidCraft isn't on this computer.").to_string())?;
-    // A folder of its own, even with two built at once.
-    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let folder = std::env::temp_dir().join(format!(
-        "burin-solidcraft-{}-{}",
-        std::process::id(),
-        COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    ));
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let file = folder.join("parts.json");
-    std::fs::write(&file, serde_json::to_vec_pretty(script).unwrap_or_default()).map_err(|e| e.to_string())?;
-    let out = command
-        .arg("run")
-        .arg(&file)
-        .arg("--save")
-        .arg(target)
-        .arg("--quiet")
-        .stdin(std::process::Stdio::null())
-        .output()
-        .map_err(|e| e.to_string())?;
-    let _ = std::fs::remove_dir_all(&folder);
-    if out.status.success() && target.is_file() {
-        Ok(())
-    } else {
-        let said = String::from_utf8_lossy(&out.stderr);
-        // What SolidCraft says went wrong, from its error line on.
-        let lines: Vec<&str> = said.lines().filter(|l| !l.trim().is_empty() && !l.contains("installed in")).collect();
-        let from = lines.iter().position(|l| l.trim_start().starts_with("error")).unwrap_or(0);
-        Err(lines[from..].iter().take(4).copied().collect::<Vec<_>>().join("\n"))
-    }
 }
 
 #[cfg(test)]

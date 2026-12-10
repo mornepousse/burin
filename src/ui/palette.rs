@@ -9,16 +9,6 @@ use crate::ui::keys::Action;
 use crate::ui::theme;
 use egui::{Align2, Key, RichText};
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Command {
-    Act(Action),
-    Toolpath(OpKind),
-    Workspace(Persona),
-    Preview,
-    SaveToolpaths,
-    RecalculateAll,
-}
-
 const KINDS: [OpKind; 14] = [
     OpKind::Profile,
     OpKind::Pocket,
@@ -36,6 +26,30 @@ const KINDS: [OpKind; 14] = [
     OpKind::Photo,
 ];
 
+/// The most lines shown at once.
+const SHOWN: usize = 10;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Command {
+    Act(Action),
+    Toolpath(OpKind),
+    Workspace(Persona),
+    Preview,
+    SaveToolpaths,
+    RecalculateAll,
+}
+
+/// The command search (Ctrl+K).
+#[derive(Default)]
+pub struct PaletteState {
+    /// The command search (Ctrl+K): open, what's typed, which line is chosen.
+    pub open: bool,
+    pub query: String,
+    pub pick: usize,
+    /// An action asked for by the command search, done as its key would do it.
+    pub action: Option<crate::ui::keys::Action>,
+}
+
 /// Every command with what it's called.
 pub fn commands() -> Vec<(Command, String)> {
     let mut out: Vec<(Command, String)> =
@@ -47,22 +61,6 @@ pub fn commands() -> Vec<(Command, String)> {
     out.push((Command::SaveToolpaths, tr("Save toolpaths").to_string()));
     out.push((Command::RecalculateAll, tr("Recalculate all toolpaths").to_string()));
     out
-}
-
-/// Letters without their accents and in small case, so "decaler" finds "Décaler".
-fn plain(text: &str) -> String {
-    text.chars()
-        .flat_map(|c| c.to_lowercase())
-        .map(|c| match c {
-            'à' | 'â' | 'ä' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'î' | 'ï' => 'i',
-            'ô' | 'ö' => 'o',
-            'ù' | 'û' | 'ü' => 'u',
-            'ç' => 'c',
-            c => c,
-        })
-        .collect()
 }
 
 /// The commands whose name holds every word typed, those starting with the first word first.
@@ -78,20 +76,6 @@ pub fn matching(query: &str) -> Vec<(Command, String)> {
         .collect();
     found.sort_by_key(|f| !f.0);
     found.into_iter().map(|(_, c, n)| (c, n)).collect()
-}
-
-/// The most lines shown at once.
-const SHOWN: usize = 10;
-
-/// The command search (Ctrl+K).
-#[derive(Default)]
-pub struct PaletteState {
-    /// The command search (Ctrl+K): open, what's typed, which line is chosen.
-    pub open: bool,
-    pub query: String,
-    pub pick: usize,
-    /// An action asked for by the command search, done as its key would do it.
-    pub action: Option<crate::ui::keys::Action>,
 }
 
 impl App {
@@ -199,6 +183,22 @@ impl App {
             self.run_command(command);
         }
     }
+}
+
+/// Letters without their accents and in small case, so "decaler" finds "Décaler".
+fn plain(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| c.to_lowercase())
+        .map(|c| match c {
+            'à' | 'â' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'î' | 'ï' => 'i',
+            'ô' | 'ö' => 'o',
+            'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            c => c,
+        })
+        .collect()
 }
 
 #[cfg(test)]

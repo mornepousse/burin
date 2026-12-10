@@ -10,19 +10,22 @@
 
 use crate::formula::{self, Variable};
 use crate::i18n::tr;
-use crate::ui::app::App;
+use crate::ui::app::{App, DrawForm, DrawKind};
 use crate::ui::dialog;
+
+/// The extension for a file of document variables.
+pub const DOCVARS_EXTENSION: &str = "DocVars";
+/// The newest version of that file that is read.
+pub const DOCVARS_VERSION: u32 = 1;
+
+/// The value that means "none", never kept as a variable.
+pub const NO_VALUE: f64 = 1.7976931348623157e308;
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
 pub struct VariablesForm {
     pub rows: Vec<(String, f64)>,
 }
-
-/// The extension for a file of document variables.
-pub const DOCVARS_EXTENSION: &str = "DocVars";
-/// The newest version of that file that is read.
-pub const DOCVARS_VERSION: u32 = 1;
 
 /// The variables as a `.DocVars` file.
 pub fn docvars_text(rows: &[(String, f64)]) -> String {
@@ -81,9 +84,6 @@ pub fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, 
     }
     Ok(skipped)
 }
-
-/// The value that means "none", never kept as a variable.
-pub const NO_VALUE: f64 = 1.7976931348623157e308;
 
 impl App {
     /// What sums can use now.
@@ -323,7 +323,6 @@ impl crate::ui::app::Doc {
         sf: &crate::ui::app::ShapeFormulas,
         context: &formula::Context,
     ) -> Result<Option<crate::ui::app::Prim>, String> {
-        use crate::ui::app::DrawForm;
         let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
         let mut f = DrawForm::new(kind, &self.job);
         if !f.load_shape(v) {
@@ -354,7 +353,6 @@ impl crate::ui::app::Doc {
 
 /// A shape's kind, as the forms name it.
 fn kind_label(kind: crate::ui::app::DrawKind) -> &'static str {
-    use crate::ui::app::DrawKind;
     match kind {
         DrawKind::Circle => tr("Circle"),
         DrawKind::Ellipse => tr("Ellipse"),

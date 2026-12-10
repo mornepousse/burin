@@ -6,6 +6,10 @@ use crate::model3d::relief::{Combine, Profile};
 use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 
+pub const TILE_HORIZONTAL_COMMAND: u32 = 57651;
+pub const TILE_VERTICAL_COMMAND: u32 = 57652;
+pub const CASCADE_COMMAND: u32 = 57650;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Screen {
     Start,
@@ -21,10 +25,6 @@ pub enum Tiling {
     /// Tile Windows Horizontal (`Page Down`).
     Stacked,
 }
-
-pub const TILE_HORIZONTAL_COMMAND: u32 = 57651;
-pub const TILE_VERTICAL_COMMAND: u32 = 57652;
-pub const CASCADE_COMMAND: u32 = 57650;
 
 /// Which workspace shows, as Affinity's personas: drawing and modelling, or machining. Each has
 /// its own panels; the other's are put away until it's chosen. `Both` shows the two side by side.

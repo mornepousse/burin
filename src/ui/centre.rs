@@ -6,6 +6,9 @@ use crate::ui::theme::{self, CHROME, LINE};
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, Ui};
 
+/// Space between two tiled views, in points.
+const TILE_GAP: f32 = 4.0;
+
 impl App {
     pub(crate) fn centre(&mut self, ui: &mut Ui) {
         let whole = ui.max_rect();
@@ -356,6 +359,3 @@ pub(crate) fn tile_rects(view: Rect, tiling: crate::ui::app::Tiling) -> (Rect, R
         }
     }
 }
-
-/// Space between two tiled views, in points.
-const TILE_GAP: f32 = 4.0;

@@ -2,6 +2,25 @@
 
 use egui::{vec2, Align2, Color32, FontId, Painter, Rect, Shape, Stroke, StrokeKind};
 
+const BLUE: Color32 = Color32::from_rgb(158, 186, 245);
+const SKY: Color32 = Color32::from_rgb(112, 160, 236);
+const YELLOW: Color32 = Color32::from_rgb(226, 170, 74);
+const RED: Color32 = Color32::from_rgb(244, 118, 100);
+const BLACK: Color32 = Color32::from_rgb(233, 235, 238);
+const INK: Color32 = Color32::from_rgb(40, 34, 28);
+const PAPER: Color32 = Color32::from_rgb(92, 100, 114);
+const WOOD: Color32 = Color32::from_rgb(214, 160, 104);
+const WOOD_DARK: Color32 = Color32::from_rgb(142, 92, 52);
+/// The icons' main colour, the logo's orange (the name stays from when it was teal).
+const TEAL: Color32 = Color32::from_rgb(255, 138, 40);
+const SLATE: Color32 = Color32::from_rgb(58, 66, 80);
+const SLATE_EDGE: Color32 = Color32::from_rgb(96, 108, 128);
+
+thread_local! {
+    /// What the icons' teal is drawn in for now: the colour of the section they're in.
+    static TINT: std::cell::Cell<Option<Color32>> = const { std::cell::Cell::new(None) };
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Icon {
     New,
@@ -153,36 +172,6 @@ pub enum Icon {
     RConstruction,
 }
 
-const BLUE: Color32 = Color32::from_rgb(158, 186, 245);
-const SKY: Color32 = Color32::from_rgb(112, 160, 236);
-const YELLOW: Color32 = Color32::from_rgb(226, 170, 74);
-const RED: Color32 = Color32::from_rgb(244, 118, 100);
-const BLACK: Color32 = Color32::from_rgb(233, 235, 238);
-const INK: Color32 = Color32::from_rgb(40, 34, 28);
-const PAPER: Color32 = Color32::from_rgb(92, 100, 114);
-const WOOD: Color32 = Color32::from_rgb(214, 160, 104);
-const WOOD_DARK: Color32 = Color32::from_rgb(142, 92, 52);
-/// The icons' main colour, the logo's orange (the name stays from when it was teal).
-const TEAL: Color32 = Color32::from_rgb(255, 138, 40);
-const SLATE: Color32 = Color32::from_rgb(58, 66, 80);
-const SLATE_EDGE: Color32 = Color32::from_rgb(96, 108, 128);
-
-thread_local! {
-    /// What the icons' teal is drawn in for now: the colour of the section they're in.
-    static TINT: std::cell::Cell<Option<Color32>> = const { std::cell::Cell::new(None) };
-}
-
-/// Icons drawn from here on take this colour where they'd be teal; None for teal again.
-pub fn set_tint(colour: Option<Color32>) {
-    TINT.with(|t| t.set(colour));
-}
-
-fn faded(c: Color32) -> Color32 {
-    // Blended towards the panel grey, still tinted so it reads as a dimmed icon.
-    let mix = |v: u8, panel: f32| (v as f32 * 0.3 + panel * 0.7) as u8;
-    Color32::from_rgb(mix(c.r(), 54.0), mix(c.g(), 58.0), mix(c.b(), 66.0))
-}
-
 /// What every icon's drawing shares: the painter, where the icon's middle is, how big a unit is,
 /// and how a colour is turned into the one actually used (section tint, light look, disabled).
 struct Ctx<'a> {
@@ -313,6 +302,11 @@ impl Ctx<'_> {
         self.fill(&[(-10.0, -4.0), (5.0, -8.0), (10.0, 4.0), (-5.0, 8.0)], WOOD);
         self.closed(&[(-10.0, -4.0), (5.0, -8.0), (10.0, 4.0), (-5.0, 8.0)], WOOD_DARK, 1.2);
     }
+}
+
+/// Icons drawn from here on take this colour where they'd be teal; None for teal again.
+pub fn set_tint(colour: Option<Color32>) {
+    TINT.with(|t| t.set(colour));
 }
 
 pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
@@ -450,6 +444,12 @@ pub fn paint(p: &Painter, rect: Rect, icon: Icon, enabled: bool) {
         | Icon::RConstruction
         | Icon::Constraint => constraint_icons(&g, icon),
     }
+}
+
+fn faded(c: Color32) -> Color32 {
+    // Blended towards the panel grey, still tinted so it reads as a dimmed icon.
+    let mix = |v: u8, panel: f32| (v as f32 * 0.3 + panel * 0.7) as u8;
+    Color32::from_rgb(mix(c.r(), 54.0), mix(c.g(), 58.0), mix(c.b(), 66.0))
 }
 
 /// The file icons: new, open, save, import and export.

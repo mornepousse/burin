@@ -17,6 +17,7 @@
 //!
 //! Only tests run these, so an `unwrap` or a `panic!` here is how a monkey says what it found.
 
+use crate::model3d::crv3d::tests::{material, sample, sample_compound};
 use crate::ui::app::App;
 use egui::accesskit::Role;
 use egui::{vec2, Event, Key, Modifiers, PointerButton, Pos2};
@@ -24,76 +25,11 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::Harness;
 use std::time::{Duration, Instant};
 
-/// A small, fast random source (xorshift*), the same everywhere for the same seed.
-struct Dice(u64);
-
-impl Dice {
-    fn new(seed: u64) -> Self {
-        Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
-    }
-    fn next(&mut self) -> u64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
-    }
-    fn below(&mut self, n: usize) -> usize {
-        if n == 0 {
-            0
-        } else {
-            (self.next() % n as u64) as usize
-        }
-    }
-    fn unit(&mut self) -> f32 {
-        (self.next() >> 40) as f32 / (1u64 << 24) as f32
-    }
-    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.below(items.len())]
-    }
-}
-
-fn setting(name: &str, default: u64) -> u64 {
-    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
-}
-
-/// Every point of every shape is a real number of a sane size.
-fn shapes_are_sound(app: &App) -> Result<(), String> {
-    for v in &app.doc.vectors {
-        for p in v.paths.iter().flat_map(|p| p.pts.iter()) {
-            if !p[0].is_finite() || !p[1].is_finite() || p[0].abs() > 1e12 || p[1].abs() > 1e12 {
-                return Err(format!("shape {} has the point {p:?}", v.id));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
-    e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "a panic".into())
-}
-
+/// Makes the quiet panic hook be put in place once only, however many monkeys run.
+static ONCE: std::sync::Once = std::sync::Once::new();
 thread_local! {
     static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
-
-/// From now on a panic on this thread prints nothing: the monkey catches it and reports it itself.
-/// Only this thread goes quiet. The other tests run beside it in the same program, and one that
-/// fails must still say why.
-fn panic_quietly_here() {
-    static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
-        let said = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            if !QUIET.with(|q| q.get()) {
-                said(info);
-            }
-        }));
-    });
-    QUIET.with(|q| q.set(true));
-}
-
-// ---------------------------------------------------------------------------------------------
-// The file monkey
 
 /// Odd things to put in a file.
 const ODD: &[&[u8]] = &[
@@ -148,6 +84,153 @@ const ODD: &[&[u8]] = &[
     b"\xe2\x82",
 ];
 
+/// What the monkey must not press: it would leave the test (other programs) or only wait.
+const NOT_PRESSED: &[&str] = &["Open in SolidCraft...", "Add to Applications Menu", "Remove from Applications Menu"];
+
+const PRESSED_ROLES: &[Role] = &[
+    Role::Button,
+    Role::CheckBox,
+    Role::RadioButton,
+    Role::ComboBox,
+    Role::MenuItem,
+    Role::MenuItemCheckBox,
+    Role::MenuItemRadio,
+    Role::Tab,
+    Role::Slider,
+];
+
+const KEYS: &[Key] = &[
+    Key::Escape,
+    Key::Enter,
+    Key::Delete,
+    Key::Backspace,
+    Key::Tab,
+    Key::Space,
+    Key::ArrowLeft,
+    Key::ArrowRight,
+    Key::ArrowUp,
+    Key::ArrowDown,
+    Key::Z,
+    Key::Y,
+    Key::C,
+    Key::V,
+    Key::X,
+    Key::A,
+    Key::G,
+    Key::U,
+    Key::D,
+    Key::H,
+    Key::M,
+    Key::R,
+    Key::S,
+    Key::N,
+    Key::Num0,
+    Key::Num1,
+    Key::Num5,
+    Key::Plus,
+    Key::Minus,
+    Key::Equals,
+    Key::F1,
+    Key::F2,
+    Key::F3,
+    Key::F5,
+    Key::F9,
+    Key::F11,
+    Key::Home,
+    Key::End,
+    Key::PageUp,
+    Key::PageDown,
+];
+
+const TYPED: &[&str] = &[
+    "0",
+    "1",
+    "2.5",
+    "-3",
+    "8*3",
+    "100",
+    "1e9",
+    "-0",
+    "abc",
+    "",
+    "1/0",
+    "(2+3)*4",
+    "999999999",
+    "0.0001",
+    "12,5",
+    "3'",
+    "π",
+    "  7  ",
+    "x",
+    "-1e-9",
+];
+
+/// A small, fast random source (xorshift*), the same everywhere for the same seed.
+struct Dice(u64);
+
+impl Dice {
+    fn new(seed: u64) -> Self {
+        Dice(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1)
+    }
+    fn next(&mut self) -> u64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+    fn below(&mut self, n: usize) -> usize {
+        if n == 0 {
+            0
+        } else {
+            (self.next() % n as u64) as usize
+        }
+    }
+    fn unit(&mut self) -> f32 {
+        (self.next() >> 40) as f32 / (1u64 << 24) as f32
+    }
+    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
+        &items[self.below(items.len())]
+    }
+}
+
+fn setting(name: &str, default: u64) -> u64 {
+    std::env::var(name).ok().and_then(|v| v.parse().ok()).unwrap_or(default)
+}
+
+/// Every point of every shape is a real number of a sane size.
+fn shapes_are_sound(app: &App) -> Result<(), String> {
+    for v in &app.doc.vectors {
+        for p in v.paths.iter().flat_map(|p| p.pts.iter()) {
+            if !p[0].is_finite() || !p[1].is_finite() || p[0].abs() > 1e12 || p[1].abs() > 1e12 {
+                return Err(format!("shape {} has the point {p:?}", v.id));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
+    e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_else(|| "a panic".into())
+}
+
+/// From now on a panic on this thread prints nothing: the monkey catches it and reports it itself.
+/// Only this thread goes quiet. The other tests run beside it in the same program, and one that
+/// fails must still say why.
+fn panic_quietly_here() {
+    ONCE.call_once(|| {
+        let said = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            if !QUIET.with(|q| q.get()) {
+                said(info);
+            }
+        }));
+    });
+    QUIET.with(|q| q.set(true));
+}
+
+// ---------------------------------------------------------------------------------------------
+// The file monkey
+
 fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
     let mut b = good.to_vec();
     for _ in 0..1 + dice.below(4) {
@@ -199,7 +282,6 @@ fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
 
 /// Good files of every kind, by their file ending.
 fn good_files() -> Vec<(&'static str, Vec<u8>)> {
-    use crate::model3d::crv3d::tests::{material, sample, sample_compound};
     let mut app = App::default();
     app.load_sample();
     let paths: Vec<crate::geom::Path> = app.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();
@@ -287,119 +369,8 @@ fn open_damaged(ending: &str, bytes: Vec<u8>, dir: &std::path::Path, n: usize) -
     }
 }
 
-#[test]
-fn monkey_damaged_files_never_crash_burin() {
-    let rounds = setting("BURIN_MONKEY_ROUNDS", 12) as usize;
-    let seed = setting("BURIN_MONKEY_SEED", 1);
-    let dir = std::env::temp_dir().join(format!("burin-monkey-files-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let mut failures = Vec::new();
-    let mut n = 0;
-    for (k, (ending, good)) in good_files().into_iter().enumerate() {
-        let mut dice = Dice::new(seed * 1000 + k as u64);
-        // The good file itself first: it must open.
-        for round in 0..=rounds {
-            let bytes = if round == 0 { good.clone() } else { damaged(&good, &mut dice) };
-            n += 1;
-            if let Err(why) = open_damaged(ending, bytes.clone(), &dir, n) {
-                let kept = dir.join(format!("failed-{n}.{ending}"));
-                let _ = std::fs::write(&kept, &bytes);
-                failures.push(format!("{ending} (seed {seed}, file {k}, round {round}): {why} — kept as {}", kept.display()));
-                if failures.len() >= 20 {
-                    break;
-                }
-            }
-        }
-    }
-    if failures.is_empty() {
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-    assert!(failures.is_empty(), "{} of {n} damaged files went wrong:\n{}", failures.len(), failures.join("\n"));
-}
-
 // ---------------------------------------------------------------------------------------------
 // The window monkey
-
-/// What the monkey must not press: it would leave the test (other programs) or only wait.
-const NOT_PRESSED: &[&str] = &["Open in SolidCraft...", "Add to Applications Menu", "Remove from Applications Menu"];
-
-const PRESSED_ROLES: &[Role] = &[
-    Role::Button,
-    Role::CheckBox,
-    Role::RadioButton,
-    Role::ComboBox,
-    Role::MenuItem,
-    Role::MenuItemCheckBox,
-    Role::MenuItemRadio,
-    Role::Tab,
-    Role::Slider,
-];
-
-const KEYS: &[Key] = &[
-    Key::Escape,
-    Key::Enter,
-    Key::Delete,
-    Key::Backspace,
-    Key::Tab,
-    Key::Space,
-    Key::ArrowLeft,
-    Key::ArrowRight,
-    Key::ArrowUp,
-    Key::ArrowDown,
-    Key::Z,
-    Key::Y,
-    Key::C,
-    Key::V,
-    Key::X,
-    Key::A,
-    Key::G,
-    Key::U,
-    Key::D,
-    Key::H,
-    Key::M,
-    Key::R,
-    Key::S,
-    Key::N,
-    Key::Num0,
-    Key::Num1,
-    Key::Num5,
-    Key::Plus,
-    Key::Minus,
-    Key::Equals,
-    Key::F1,
-    Key::F2,
-    Key::F3,
-    Key::F5,
-    Key::F9,
-    Key::F11,
-    Key::Home,
-    Key::End,
-    Key::PageUp,
-    Key::PageDown,
-];
-
-const TYPED: &[&str] = &[
-    "0",
-    "1",
-    "2.5",
-    "-3",
-    "8*3",
-    "100",
-    "1e9",
-    "-0",
-    "abc",
-    "",
-    "1/0",
-    "(2+3)*4",
-    "999999999",
-    "0.0001",
-    "12,5",
-    "3'",
-    "π",
-    "  7  ",
-    "x",
-    "-1e-9",
-];
 
 fn window_harness() -> Harness<'static, App> {
     let h = Harness::builder()
@@ -566,6 +537,36 @@ fn window_run(seed: u64, steps: usize) {
             panic!("window monkey, seed {seed}, step {step}: {why}\nlast actions:\n  {}", last.join("\n  "));
         }
     }
+}
+
+#[test]
+fn monkey_damaged_files_never_crash_burin() {
+    let rounds = setting("BURIN_MONKEY_ROUNDS", 12) as usize;
+    let seed = setting("BURIN_MONKEY_SEED", 1);
+    let dir = std::env::temp_dir().join(format!("burin-monkey-files-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut failures = Vec::new();
+    let mut n = 0;
+    for (k, (ending, good)) in good_files().into_iter().enumerate() {
+        let mut dice = Dice::new(seed * 1000 + k as u64);
+        // The good file itself first: it must open.
+        for round in 0..=rounds {
+            let bytes = if round == 0 { good.clone() } else { damaged(&good, &mut dice) };
+            n += 1;
+            if let Err(why) = open_damaged(ending, bytes.clone(), &dir, n) {
+                let kept = dir.join(format!("failed-{n}.{ending}"));
+                let _ = std::fs::write(&kept, &bytes);
+                failures.push(format!("{ending} (seed {seed}, file {k}, round {round}): {why} — kept as {}", kept.display()));
+                if failures.len() >= 20 {
+                    break;
+                }
+            }
+        }
+    }
+    if failures.is_empty() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    assert!(failures.is_empty(), "{} of {n} damaged files went wrong:\n{}", failures.len(), failures.join("\n"));
 }
 
 #[test]

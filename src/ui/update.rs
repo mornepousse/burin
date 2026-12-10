@@ -5,6 +5,8 @@
 
 use std::sync::Mutex;
 
+static STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, started: false, read: false });
+
 /// What is known so far.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
@@ -15,8 +17,6 @@ pub struct State {
     started: bool,
     read: bool,
 }
-
-static STATE: Mutex<State> = Mutex::new(State { choice: None, newer: None, started: false, read: false });
 
 /// Where the project is kept, as `owner/name`: from the page for reports written in at build time.
 /// A copy built by hand has none, and never asks.
@@ -41,14 +41,6 @@ pub fn state() -> State {
         s.choice = read_choice(&crate::ui::settings::read("updates.txt").unwrap_or_default());
     }
     s.clone()
-}
-
-fn read_choice(text: &str) -> Option<bool> {
-    text.lines().find_map(|l| match l.trim() {
-        "check=yes" => Some(true),
-        "check=no" => Some(false),
-        _ => None,
-    })
 }
 
 /// Keeps the person's answer; a yes starts the question at once.
@@ -93,12 +85,6 @@ pub fn start(ctx: &egui::Context) {
     });
 }
 
-fn fetch(address: &str) -> Option<String> {
-    let (worked, answer) =
-        crate::platform::curl(&["-fsSL", "--max-time", "10", "-H", "Accept: application/vnd.github+json", address], &[])?;
-    worked.then_some(answer)
-}
-
 /// The release GitHub gives, when its number is above `current`: the number and its page.
 pub fn newer_release(json: &str, current: &str) -> Option<(String, String)> {
     let value: serde_json::Value = serde_json::from_str(json).ok()?;
@@ -109,6 +95,20 @@ pub fn newer_release(json: &str, current: &str) -> Option<(String, String)> {
     }
     let version = tag.trim_start_matches('v');
     (numbers(version)? > numbers(current)? && page.starts_with("https://github.com/")).then(|| (version.to_string(), page.to_string()))
+}
+
+fn read_choice(text: &str) -> Option<bool> {
+    text.lines().find_map(|l| match l.trim() {
+        "check=yes" => Some(true),
+        "check=no" => Some(false),
+        _ => None,
+    })
+}
+
+fn fetch(address: &str) -> Option<String> {
+    let (worked, answer) =
+        crate::platform::curl(&["-fsSL", "--max-time", "10", "-H", "Accept: application/vnd.github+json", address], &[])?;
+    worked.then_some(answer)
 }
 
 fn numbers(version: &str) -> Option<Vec<u64>> {

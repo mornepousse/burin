@@ -8,6 +8,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 #[cfg(not(target_arch = "wasm32"))]
+/// Written when the program closes normally: a log without it belongs to one that died.
+pub const CLOSED: &str = "Closed.";
+
+/// Another copy is running, and the log is that copy's.
+static SECOND_COPY: AtomicBool = AtomicBool::new(false);
+#[cfg(not(target_arch = "wasm32"))]
+/// Held while the program runs. The system lets it go however the program ends.
+static SESSION: Mutex<Option<std::fs::File>> = Mutex::new(None);
+static GRAPHICS: Mutex<String> = Mutex::new(String::new());
+
+#[cfg(not(target_arch = "wasm32"))]
 /// The ways of drawing the window, tried in this order. Older graphics cards often have no Direct3D 12
 /// or recent OpenGL but do have older OpenGL; the last one needs no graphics card at all.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -36,24 +47,6 @@ pub fn attempts(asked: Option<&str>) -> Vec<Engine> {
         Some(word) => all.into_iter().filter(|e| e.word() == word).collect(),
         None => all.to_vec(),
     }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-/// Written when the program closes normally: a log without it belongs to one that died.
-pub const CLOSED: &str = "Closed.";
-
-/// Another copy is running, and the log is that copy's.
-static SECOND_COPY: AtomicBool = AtomicBool::new(false);
-#[cfg(not(target_arch = "wasm32"))]
-/// Held while the program runs. The system lets it go however the program ends.
-static SESSION: Mutex<Option<std::fs::File>> = Mutex::new(None);
-static GRAPHICS: Mutex<String> = Mutex::new(String::new());
-
-fn log_file() -> Option<PathBuf> {
-    if SECOND_COPY.load(Ordering::Relaxed) {
-        return None;
-    }
-    crate::ui::settings::file("startup-log.txt")
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -349,6 +342,13 @@ pub fn failure_text(started: bool, reasons: &[String]) -> String {
         )
     };
     format!("{heading}\n\n{advice}\n\n{}{where_to}", reasons.join("\n"))
+}
+
+fn log_file() -> Option<PathBuf> {
+    if SECOND_COPY.load(Ordering::Relaxed) {
+        return None;
+    }
+    crate::ui::settings::file("startup-log.txt")
 }
 
 #[cfg(test)]

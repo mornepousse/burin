@@ -1,6 +1,12 @@
 //! Toolpaths: their forms, calculating them, the moves and the machine files they make.
 
 use super::*;
+use crate::cam::toolpath::{Move, OpKind, RampKind, StartAt};
+use crate::geom::Path;
+use crate::model3d::crv3d::tests::{material, sample, sample_compound};
+use crate::ui::toolpaths::recalc::{Finish, Message};
+use crate::ui::{allowance_says, AllowanceOn};
+use egui::{Event, Key, Modifiers};
 
 #[test]
 fn every_toolpath_form_opens_and_explains_what_it_needs() {
@@ -79,7 +85,6 @@ fn all_holes_of_one_size_can_be_resized_from_the_form() {
 
 #[test]
 fn a_flute_and_a_chamfer_calculate_from_the_toolpath_panel() {
-    use crate::cam::toolpath::OpKind;
     for kind in [OpKind::Flute, OpKind::Chamfer] {
         let mut h = harness();
         click(&mut h, "Start a new project");
@@ -122,7 +127,6 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
 
 #[test]
 fn a_zero_away_from_the_corners_is_kept_exactly() {
-    use crate::model3d::crv3d::tests::{material, sample, sample_compound};
     let dir = std::env::temp_dir().join(format!("burin-crv3d-off-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (name, min, max, datum, origin, bed) in [
@@ -274,7 +278,6 @@ fn the_selector_chooses_by_kind_and_keeps_following_the_drawing() {
 
 #[test]
 fn every_tab_of_the_profile_form_changes_the_cut() {
-    use crate::cam::toolpath::{RampKind, StartAt};
     let mut h = job_with_square([5.0, 5.0]);
     h.get_all_by_label("Toolpaths").last().unwrap().click();
     h.run();
@@ -450,7 +453,6 @@ fn opening_a_toolpath_forgets_other_shapes_that_were_selected() {
 
 #[test]
 fn holding_an_arrow_is_one_undo_and_the_toolpath_stays() {
-    use egui::{Event, Key, Modifiers};
     let (mut h, _) = profile_of_square();
     let (x, cut, steps) = (square_left(&h), cut_right_edge(&h), h.state().undo.len());
     let down = |repeat: bool| Event::Key { key: Key::ArrowRight, physical_key: None, pressed: true, repeat, modifiers: Modifiers::NONE };
@@ -606,7 +608,6 @@ fn toolpaths_are_worked_out_away_from_the_window_with_the_same_result() {
 
 #[test]
 fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
-    use crate::ui::toolpaths::recalc::{Finish, Message};
     let (mut h, _) = profile_of_square();
     let op = h.state().doc.toolpaths[0].op.clone();
     let x = square_left(&h);
@@ -651,7 +652,6 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
 
 #[test]
 fn stopping_keeps_the_old_moves_of_what_isnt_finished() {
-    use crate::ui::toolpaths::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     let send = hold_recalc(
@@ -682,7 +682,6 @@ fn recalculating_with_no_toolpaths_says_so() {
 
 #[test]
 fn stopping_a_calculation_leaves_the_toolpath_and_its_form() {
-    use crate::ui::toolpaths::recalc::Finish;
     let (mut h, _) = profile_of_square();
     let before = h.state().doc.toolpaths[0].moves.clone();
     h.state_mut().selected_tp = Some(0);
@@ -950,7 +949,6 @@ fn the_board_is_set_in_the_job_and_material_forms_and_converts_with_units() {
 
 #[test]
 fn changing_where_a_toolpath_starts_moves_its_first_cut() {
-    use crate::cam::toolpath::Move;
     let first = |moves: &[Move]| moves.windows(2).find(|w| w[0].rapid && !w[1].rapid).map(|w| w[1].p).unwrap();
     let mut h = job_with_square([5.0, 5.0]);
     h.get_all_by_label("Toolpaths").last().unwrap().click();
@@ -1491,8 +1489,6 @@ fn a_vcarve_clearing_tool_is_flat_round_or_engraving() {
 /// when it was made from a shape somewhere else.
 #[test]
 fn a_saved_contour_made_from_another_shape_is_told_apart() {
-    use crate::cam::toolpath::Move;
-    use crate::geom::Path;
     let square = Path::closed(vec![[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]]);
     let around = |dx: f64| -> Vec<Move> {
         let mut m = vec![Move { p: [-1.5 + dx, -1.5, 5.0], rapid: true, join: false }];
@@ -1694,7 +1690,6 @@ fn toolpaths_can_be_grouped() {
 /// drillings go together, always to the nearest hole next, then all its profiles the same way.
 #[test]
 fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     let tool = crate::cam::toolpath::default_tools()[0].clone();
     let holes = |xs: &[f64]| {
@@ -1761,7 +1756,6 @@ fn an_optimised_group_takes_the_nearest_cut_across_its_toolpaths() {
 /// their order (a pass then the deeper one), and only the parts are put nearest first.
 #[test]
 fn an_optimised_group_keeps_each_parts_passes_in_order() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     let tool = crate::cam::toolpath::default_tools()[0].clone();
     // Two squares cut in two passes each, the far one listed first.
@@ -1851,7 +1845,6 @@ fn toolpaths_are_dragged_in_the_list_and_constraints_toggle() {
 /// The optimised order shows in the carve preview and in the machining time, not only in the file.
 #[test]
 fn the_optimised_order_is_carved_and_timed() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     let tool = crate::cam::toolpath::default_tools()[0].clone();
     let holes = |xs: &[f64]| {
@@ -1923,7 +1916,6 @@ fn the_optimised_order_is_carved_and_timed() {
 /// nearest part, even when the pocket and the outline are separate toolpaths of different kinds.
 #[test]
 fn an_optimised_group_works_part_by_part_with_each_tool() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     let mill = crate::cam::toolpath::default_tools()[0].clone();
     let mut drill = mill.clone();
@@ -2094,7 +2086,6 @@ fn only_toolpaths_with_the_same_tool_make_a_group() {
 /// the part, the list shows it beside the toolpath, and the job sheet gives it.
 #[test]
 fn allowances_are_spelled_out() {
-    use crate::ui::{allowance_says, AllowanceOn};
     assert_eq!(allowance_says(0.0, AllowanceOn::Part, "mm"), "No allowance: cut to the size drawn.");
     assert_eq!(
         allowance_says(0.5, AllowanceOn::Part, "mm"),

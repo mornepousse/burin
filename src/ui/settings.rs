@@ -38,11 +38,6 @@ pub fn file(name: &str) -> Option<PathBuf> {
     folder().map(|f| f.join(name))
 }
 
-fn kept(name: &str) -> bool {
-    let only_there = crate::platform::WEB && ONLY_ON_A_COMPUTER.contains(&name);
-    !cfg!(test) && !only_there
-}
-
 /// What was kept as `name`, if anything. Nothing in tests.
 pub fn read(name: &str) -> Option<String> {
     crate::platform::read_to_string(file(name).filter(|_| kept(name))?).ok()
@@ -82,17 +77,6 @@ pub fn read_json<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
     }
 }
 
-fn note_trouble(why: &str) {
-    tell(
-        "settings",
-        tf!("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", why),
-    );
-}
-
-fn locked(list: &Mutex<Vec<String>>) -> MutexGuard<'_, Vec<String>> {
-    list.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 /// Tells the person `what` went wrong about `subject`, the first time only. May be called from any thread.
 pub fn tell(subject: &str, what: String) {
     let mut said = locked(&SAID);
@@ -106,6 +90,22 @@ pub fn tell(subject: &str, what: String) {
 pub fn trouble() -> Option<String> {
     let mut waiting = locked(&TROUBLE);
     (!waiting.is_empty()).then(|| waiting.remove(0))
+}
+
+fn kept(name: &str) -> bool {
+    let only_there = crate::platform::WEB && ONLY_ON_A_COMPUTER.contains(&name);
+    !cfg!(test) && !only_there
+}
+
+fn note_trouble(why: &str) {
+    tell(
+        "settings",
+        tf!("Burin can't keep its settings on this computer ({}). What you change in them will be forgotten when it closes.", why),
+    );
+}
+
+fn locked(list: &Mutex<Vec<String>>) -> MutexGuard<'_, Vec<String>> {
+    list.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[cfg(test)]

@@ -1,6 +1,34 @@
 //! The 3D side: the carve preview, components and the model tools.
 
 use super::*;
+use crate::cam::toolpath::{Move, OpKind};
+use crate::ui::app::Quality3d;
+
+/// A job with two flat 3D shapes side by side, the modelling tab open.
+fn two_components() -> Harness<'static, App> {
+    let mut h = harness();
+    click(&mut h, "Start a new project");
+    click(&mut h, "OK");
+    let a = h.state_mut();
+    for (k, x) in [3.0, 7.0].into_iter().enumerate() {
+        a.doc.components.push(crate::model3d::relief::Component {
+            name: format!("Block {k}"),
+            paths: vec![crate::geom::Path::closed(crate::geom::rect([x, 5.0], 3.0, 3.0, 0.0))],
+            height: 0.2 + 0.1 * k as f64,
+            ..Default::default()
+        });
+    }
+    a.model_dirty = true;
+    a.left_tab = crate::ui::app::LeftTab::Modeling;
+    h.run();
+    h
+}
+
+/// Where a place on the drawing is in the 3D view.
+fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
+    let a = h.state();
+    crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
+}
 
 #[test]
 fn modeling_tab_makes_a_shape_visible_in_3d() {
@@ -223,7 +251,6 @@ fn starting_something_new_drops_the_picture_being_made() {
 
 #[test]
 fn the_3d_quality_can_be_chosen_from_the_preview_panel() {
-    use crate::ui::app::Quality3d;
     let mut h = carved_square();
     wait_for_picture(&mut h);
     assert_eq!(h.state().surface.quality, Quality3d::Balanced);
@@ -695,7 +722,6 @@ fn what_is_copied_to_the_other_face_lies_behind() {
 /// the way the job flips, and where the two sides' cuts meet the material is gone.
 #[test]
 fn both_sides_preview_as_one_block() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().doc.job.two_sided = true;
     h.state_mut().right_open = true;
@@ -763,7 +789,6 @@ fn both_sides_preview_as_one_block() {
 /// top side's cuts meet it from the other side, the active side first.
 #[test]
 fn both_sides_preview_from_the_active_side() {
-    use crate::cam::toolpath::{Move, OpKind};
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().doc.job.two_sided = true;
     let slot = |y: f64| -> std::sync::Arc<Vec<Move>> {
@@ -1049,26 +1074,6 @@ fn swapping_the_faces_puts_each_sides_shapes_and_toolpaths_on_the_other() {
     assert_eq!((h.state().doc.vectors[0].face, h.state().doc.toolpaths[0].face), (0, 0));
 }
 
-/// A job with two flat 3D shapes side by side, the modelling tab open.
-fn two_components() -> Harness<'static, App> {
-    let mut h = harness();
-    click(&mut h, "Start a new project");
-    click(&mut h, "OK");
-    let a = h.state_mut();
-    for (k, x) in [3.0, 7.0].into_iter().enumerate() {
-        a.doc.components.push(crate::model3d::relief::Component {
-            name: format!("Block {k}"),
-            paths: vec![crate::geom::Path::closed(crate::geom::rect([x, 5.0], 3.0, 3.0, 0.0))],
-            height: 0.2 + 0.1 * k as f64,
-            ..Default::default()
-        });
-    }
-    a.model_dirty = true;
-    a.left_tab = crate::ui::app::LeftTab::Modeling;
-    h.run();
-    h
-}
-
 #[test]
 fn components_go_from_level_to_level_and_a_level_goes_with_its_own() {
     let mut h = two_components();
@@ -1122,12 +1127,6 @@ fn a_level_is_clipped_to_a_shape() {
     click(&mut h, "Stop clipping it");
     h.run();
     assert!(height(&h, 7.0) > 0.1);
-}
-
-/// Where a place on the drawing is in the 3D view.
-fn in_3d(h: &Harness<'static, App>, p: [f64; 2]) -> Pos2 {
-    let a = h.state();
-    crate::ui::model::view3d::Projection::new(a.cam, a.view_rect, a.doc.job.width, a.doc.job.height).project(p[0] as f32, p[1] as f32, 0.0)
 }
 
 /// Replace below: the plane's change shows at once, Cancel takes it back, OK is one step of undo.

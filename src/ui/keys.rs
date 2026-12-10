@@ -3,197 +3,6 @@
 use crate::i18n::{self, tr, Lang};
 use egui::{Event, InputState, Key};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Shortcut {
-    pub ctrl: bool,
-    pub shift: bool,
-    pub alt: bool,
-    pub key: Key,
-}
-
-const fn plain(key: Key) -> Shortcut {
-    Shortcut { ctrl: false, shift: false, alt: false, key }
-}
-const fn shift(key: Key) -> Shortcut {
-    Shortcut { ctrl: false, shift: true, alt: false, key }
-}
-const fn ctrl(key: Key) -> Shortcut {
-    Shortcut { ctrl: true, shift: false, alt: false, key }
-}
-const fn ctrl_shift(key: Key) -> Shortcut {
-    Shortcut { ctrl: true, shift: true, alt: false, key }
-}
-
-impl Shortcut {
-    /// As it's shown, in the current language.
-    pub fn text(self) -> String {
-        let mut text = String::new();
-        if self.ctrl {
-            text.push_str("Ctrl+");
-        }
-        if self.shift {
-            text.push_str(tr("Shift"));
-            text.push('+');
-        }
-        if self.alt {
-            text.push_str("Alt+");
-        }
-        text.push_str(match self.key {
-            Key::Delete => tr("Delete"),
-            Key::Backspace => tr("Backspace"),
-            key => key.name(),
-        });
-        text
-    }
-
-    /// As it's kept in the file, the same in any language.
-    fn saved(self) -> String {
-        format!(
-            "{}{}{}{}",
-            if self.ctrl { "ctrl+" } else { "" },
-            if self.shift { "shift+" } else { "" },
-            if self.alt { "alt+" } else { "" },
-            self.key.name()
-        )
-    }
-
-    fn from_saved(text: &str) -> Option<Shortcut> {
-        let mut s = plain(Key::A);
-        let mut rest = text;
-        loop {
-            if let Some(after) = rest.strip_prefix("ctrl+") {
-                s.ctrl = true;
-                rest = after;
-            } else if let Some(after) = rest.strip_prefix("shift+") {
-                s.shift = true;
-                rest = after;
-            } else if let Some(after) = rest.strip_prefix("alt+") {
-                s.alt = true;
-                rest = after;
-            } else {
-                break;
-            }
-        }
-        s.key = Key::from_name(rest)?;
-        (!reserved(s.key)).then_some(s)
-    }
-
-    /// Whether this was pressed in this frame. The windowing library turns the usual clipboard keys
-    /// into their own events, so those count as the keys they came from.
-    pub fn fired(self, input: &InputState) -> bool {
-        input.events.iter().any(|event| match event {
-            Event::Key { key, pressed: true, modifiers, .. } => {
-                *key == self.key && modifiers.command == self.ctrl && modifiers.shift == self.shift && modifiers.alt == self.alt
-            }
-            Event::Copy => self == clipboard_key(input, Key::C),
-            Event::Cut => self == clipboard_key(input, Key::X),
-            Event::Paste(_) | Event::PasteImage(_) => self == clipboard_key(input, Key::V),
-            _ => false,
-        })
-    }
-
-    /// The first key pressed in this frame, for choosing a new one.
-    pub fn pressed_now(input: &InputState) -> Option<Shortcut> {
-        input.events.iter().find_map(|event| match event {
-            Event::Key { key, pressed: true, repeat: false, modifiers, .. } => {
-                Some(Shortcut { ctrl: modifiers.command, shift: modifiers.shift, alt: modifiers.alt, key: *key })
-            }
-            Event::Copy => Some(clipboard_key(input, Key::C)),
-            Event::Cut => Some(clipboard_key(input, Key::X)),
-            Event::Paste(_) | Event::PasteImage(_) => Some(clipboard_key(input, Key::V)),
-            _ => None,
-        })
-    }
-}
-
-/// The key a clipboard event came from. It doesn't say about Shift, which is held or not at the time.
-fn clipboard_key(input: &InputState, key: Key) -> Shortcut {
-    if input.modifiers.shift {
-        ctrl_shift(key)
-    } else {
-        ctrl(key)
-    }
-}
-
-/// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.
-pub fn reserved(key: Key) -> bool {
-    matches!(key, Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown | Key::Escape | Key::Enter | Key::Space | Key::Tab)
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Action {
-    New,
-    Open,
-    Save,
-    SaveAs,
-    Undo,
-    Redo,
-    RedoAgain,
-    Cut,
-    Copy,
-    Paste,
-    Delete,
-    DeleteAgain,
-    SelectAll,
-    SelectSimilar,
-    Group,
-    Ungroup,
-    UngroupAll,
-    UngroupStay,
-    UngroupAllStay,
-    MirrorX,
-    MirrorXJob,
-    MirrorXCopy,
-    MirrorXJobCopy,
-    MirrorY,
-    MirrorYJob,
-    MirrorYCopy,
-    MirrorYJobCopy,
-    TurnLeft,
-    TurnRight,
-    Import,
-    ZoomFit,
-    ZoomFitAgain,
-    ZoomBox,
-    View2d,
-    View3d,
-    TileSideBySide,
-    TileStacked,
-    TopSide,
-    BottomSide,
-    MultiSided,
-    DrawingOrModeling,
-    DrawingTab,
-    LayersTab,
-    LeftPanel,
-    RightPanel,
-    NodesOrSelect,
-    MoveForm,
-    SizeForm,
-    RotateForm,
-    JoinForm,
-    AlignForm,
-    CentreOnMaterial,
-    Measure,
-    IncrementSave,
-    Refresh,
-    DrawLines,
-    DrawCircle,
-    DrawEllipse,
-    DrawRect,
-    DrawPolygon,
-    DrawStar,
-    DrawArc,
-    DrawCurve,
-    DrawSpiral,
-    DrawText,
-    MakePiece,
-    SelectPiece,
-    AdjustPiece,
-    ReleasePiece,
-    EditShape,
-}
-
 const COUNT: usize = 70;
 
 /// Each action: its name in the file, what it's called, and its key to begin with.
@@ -361,28 +170,172 @@ pub const SECTIONS: [(&str, &[Action]); 8] = [
     ),
 ];
 
-/// Every action, in the order of the list of keys.
-pub fn all_actions() -> impl Iterator<Item = Action> {
-    ACTIONS.iter().map(|a| a.0)
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Shortcut {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+    pub key: Key,
 }
 
-pub fn action_name(action: Action) -> &'static str {
-    tr(ACTIONS[action as usize].2)
+impl Shortcut {
+    /// As it's shown, in the current language.
+    pub fn text(self) -> String {
+        let mut text = String::new();
+        if self.ctrl {
+            text.push_str("Ctrl+");
+        }
+        if self.shift {
+            text.push_str(tr("Shift"));
+            text.push('+');
+        }
+        if self.alt {
+            text.push_str("Alt+");
+        }
+        text.push_str(match self.key {
+            Key::Delete => tr("Delete"),
+            Key::Backspace => tr("Backspace"),
+            key => key.name(),
+        });
+        text
+    }
+
+    /// As it's kept in the file, the same in any language.
+    fn saved(self) -> String {
+        format!(
+            "{}{}{}{}",
+            if self.ctrl { "ctrl+" } else { "" },
+            if self.shift { "shift+" } else { "" },
+            if self.alt { "alt+" } else { "" },
+            self.key.name()
+        )
+    }
+
+    fn from_saved(text: &str) -> Option<Shortcut> {
+        let mut s = plain(Key::A);
+        let mut rest = text;
+        loop {
+            if let Some(after) = rest.strip_prefix("ctrl+") {
+                s.ctrl = true;
+                rest = after;
+            } else if let Some(after) = rest.strip_prefix("shift+") {
+                s.shift = true;
+                rest = after;
+            } else if let Some(after) = rest.strip_prefix("alt+") {
+                s.alt = true;
+                rest = after;
+            } else {
+                break;
+            }
+        }
+        s.key = Key::from_name(rest)?;
+        (!reserved(s.key)).then_some(s)
+    }
+
+    /// Whether this was pressed in this frame. The windowing library turns the usual clipboard keys
+    /// into their own events, so those count as the keys they came from.
+    pub fn fired(self, input: &InputState) -> bool {
+        input.events.iter().any(|event| match event {
+            Event::Key { key, pressed: true, modifiers, .. } => {
+                *key == self.key && modifiers.command == self.ctrl && modifiers.shift == self.shift && modifiers.alt == self.alt
+            }
+            Event::Copy => self == clipboard_key(input, Key::C),
+            Event::Cut => self == clipboard_key(input, Key::X),
+            Event::Paste(_) | Event::PasteImage(_) => self == clipboard_key(input, Key::V),
+            _ => false,
+        })
+    }
+
+    /// The first key pressed in this frame, for choosing a new one.
+    pub fn pressed_now(input: &InputState) -> Option<Shortcut> {
+        input.events.iter().find_map(|event| match event {
+            Event::Key { key, pressed: true, repeat: false, modifiers, .. } => {
+                Some(Shortcut { ctrl: modifiers.command, shift: modifiers.shift, alt: modifiers.alt, key: *key })
+            }
+            Event::Copy => Some(clipboard_key(input, Key::C)),
+            Event::Cut => Some(clipboard_key(input, Key::X)),
+            Event::Paste(_) | Event::PasteImage(_) => Some(clipboard_key(input, Key::V)),
+            _ => None,
+        })
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Action {
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Undo,
+    Redo,
+    RedoAgain,
+    Cut,
+    Copy,
+    Paste,
+    Delete,
+    DeleteAgain,
+    SelectAll,
+    SelectSimilar,
+    Group,
+    Ungroup,
+    UngroupAll,
+    UngroupStay,
+    UngroupAllStay,
+    MirrorX,
+    MirrorXJob,
+    MirrorXCopy,
+    MirrorXJobCopy,
+    MirrorY,
+    MirrorYJob,
+    MirrorYCopy,
+    MirrorYJobCopy,
+    TurnLeft,
+    TurnRight,
+    Import,
+    ZoomFit,
+    ZoomFitAgain,
+    ZoomBox,
+    View2d,
+    View3d,
+    TileSideBySide,
+    TileStacked,
+    TopSide,
+    BottomSide,
+    MultiSided,
+    DrawingOrModeling,
+    DrawingTab,
+    LayersTab,
+    LeftPanel,
+    RightPanel,
+    NodesOrSelect,
+    MoveForm,
+    SizeForm,
+    RotateForm,
+    JoinForm,
+    AlignForm,
+    CentreOnMaterial,
+    Measure,
+    IncrementSave,
+    Refresh,
+    DrawLines,
+    DrawCircle,
+    DrawEllipse,
+    DrawRect,
+    DrawPolygon,
+    DrawStar,
+    DrawArc,
+    DrawCurve,
+    DrawSpiral,
+    DrawText,
+    MakePiece,
+    SelectPiece,
+    AdjustPiece,
+    ReleasePiece,
+    EditShape,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Keys([Option<Shortcut>; COUNT]);
-
-impl Default for Keys {
-    fn default() -> Keys {
-        let mut keys = [None; COUNT];
-        for (i, (action, _, _, key)) in ACTIONS.iter().enumerate() {
-            debug_assert_eq!(*action as usize, i);
-            keys[i] = *key;
-        }
-        Keys(keys)
-    }
-}
 
 impl Keys {
     pub fn get(&self, action: Action) -> Option<Shortcut> {
@@ -428,10 +381,87 @@ impl Keys {
     }
 }
 
+impl Default for Keys {
+    fn default() -> Keys {
+        let mut keys = [None; COUNT];
+        for (i, (action, _, _, key)) in ACTIONS.iter().enumerate() {
+            debug_assert_eq!(*action as usize, i);
+            keys[i] = *key;
+        }
+        Keys(keys)
+    }
+}
+
 /// What's kept between sessions.
 pub struct Preferences {
     pub language: Option<Lang>,
     pub keys: Keys,
+}
+
+/// The preferences window, and changing a shortcut in it.
+#[derive(Default)]
+pub struct PrefsState {
+    pub open: bool,
+    pub waiting: Option<crate::ui::keys::Action>,
+    pub note: String,
+    /// Words typed to find a shortcut in the preferences.
+    pub filter: String,
+    /// The folders file boxes open in, as last kept.
+    pub folders: Option<crate::places::Places>,
+}
+
+/// Keys with a use of their own: drawing a line, moving the selection, leaving a tool, moving between boxes.
+pub fn reserved(key: Key) -> bool {
+    matches!(key, Key::ArrowLeft | Key::ArrowRight | Key::ArrowUp | Key::ArrowDown | Key::Escape | Key::Enter | Key::Space | Key::Tab)
+}
+
+/// Every action, in the order of the list of keys.
+pub fn all_actions() -> impl Iterator<Item = Action> {
+    ACTIONS.iter().map(|a| a.0)
+}
+
+pub fn action_name(action: Action) -> &'static str {
+    tr(ACTIONS[action as usize].2)
+}
+
+/// Reads the file, and starts in the computer's language if none has been chosen yet.
+pub fn load() -> Keys {
+    if cfg!(test) {
+        return Keys::default();
+    }
+    let text = crate::ui::settings::read("preferences.txt").unwrap_or_default();
+    let prefs = from_text(&text);
+    crate::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
+    prefs.keys
+}
+
+pub fn save(keys: Keys) {
+    crate::ui::settings::write("preferences.txt", to_text(i18n::language(), keys));
+}
+
+const fn plain(key: Key) -> Shortcut {
+    Shortcut { ctrl: false, shift: false, alt: false, key }
+}
+
+const fn shift(key: Key) -> Shortcut {
+    Shortcut { ctrl: false, shift: true, alt: false, key }
+}
+
+const fn ctrl(key: Key) -> Shortcut {
+    Shortcut { ctrl: true, shift: false, alt: false, key }
+}
+
+const fn ctrl_shift(key: Key) -> Shortcut {
+    Shortcut { ctrl: true, shift: true, alt: false, key }
+}
+
+/// The key a clipboard event came from. It doesn't say about Shift, which is held or not at the time.
+fn clipboard_key(input: &InputState, key: Key) -> Shortcut {
+    if input.modifiers.shift {
+        ctrl_shift(key)
+    } else {
+        ctrl(key)
+    }
 }
 
 fn from_text(text: &str) -> Preferences {
@@ -450,33 +480,6 @@ fn from_text(text: &str) -> Preferences {
 
 fn to_text(language: Lang, keys: Keys) -> String {
     format!("language={}\n{}", language.code(), keys.to_text())
-}
-
-/// Reads the file, and starts in the computer's language if none has been chosen yet.
-pub fn load() -> Keys {
-    if cfg!(test) {
-        return Keys::default();
-    }
-    let text = crate::ui::settings::read("preferences.txt").unwrap_or_default();
-    let prefs = from_text(&text);
-    crate::set_language(prefs.language.unwrap_or_else(i18n::of_this_computer));
-    prefs.keys
-}
-
-pub fn save(keys: Keys) {
-    crate::ui::settings::write("preferences.txt", to_text(i18n::language(), keys));
-}
-
-/// The preferences window, and changing a shortcut in it.
-#[derive(Default)]
-pub struct PrefsState {
-    pub open: bool,
-    pub waiting: Option<crate::ui::keys::Action>,
-    pub note: String,
-    /// Words typed to find a shortcut in the preferences.
-    pub filter: String,
-    /// The folders file boxes open in, as last kept.
-    pub folders: Option<crate::places::Places>,
 }
 
 #[cfg(test)]

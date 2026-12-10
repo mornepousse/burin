@@ -8,23 +8,6 @@ use crate::ui::dialog;
 /// The Help Contents command.
 pub const HELP_CONTENTS_COMMAND: u32 = 57670;
 
-/// One page of help, in English and in French.
-pub struct Page {
-    pub title: &'static str,
-    pub text: &'static str,
-    pub titre: &'static str,
-    pub texte: &'static str,
-}
-
-impl Page {
-    fn shown(&self) -> (&'static str, &'static str) {
-        match language() {
-            Lang::French => (self.titre, self.texte),
-            Lang::English => (self.title, self.text),
-        }
-    }
-}
-
 pub const PAGES: [Page; 9] = [
     Page {
         title: "Getting Started",
@@ -128,6 +111,23 @@ pub const PAGES: [Page; 9] = [
                 Aide > Détails pour l'assistance donne un texte à coller quand on vous demande votre ordinateur et votre version.",
     },
 ];
+
+/// One page of help, in English and in French.
+pub struct Page {
+    pub title: &'static str,
+    pub text: &'static str,
+    pub titre: &'static str,
+    pub texte: &'static str,
+}
+
+impl Page {
+    fn shown(&self) -> (&'static str, &'static str) {
+        match language() {
+            Lang::French => (self.titre, self.texte),
+            Lang::English => (self.title, self.text),
+        }
+    }
+}
 
 impl App {
     pub(crate) fn help_window(&mut self, ctx: &egui::Context) {

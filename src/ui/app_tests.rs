@@ -308,7 +308,6 @@ mod tests {
 
     #[test]
     fn toolpaths_go_on_following_shapes_put_in_a_group() {
-        use crate::cam::toolpath::OpKind;
         let mut a = working();
         let (one, two) = (add_circle(&mut a, [3.0, 3.0], 1.0), add_circle(&mut a, [7.0, 3.0], 1.0));
         let tool = default_tools()[0].clone();

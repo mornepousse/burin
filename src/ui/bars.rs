@@ -7,6 +7,11 @@ use crate::ui::theme::{self, ACCENT, CARD, LINE, MUTED, TEXT};
 use crate::ui::*;
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
+/// The room one icon button of the quick actions row takes, in points.
+const ICON: f32 = 29.0;
+/// The room a divider between two groups of the quick actions row takes, in points.
+const DIVIDER: f32 = 15.0;
+
 impl App {
     /// Under the version on the start page: once, whether to look for new versions at start
     /// (Burin asks nothing of anyone without a yes); then, when one is out, a link to it.
@@ -127,8 +132,6 @@ impl App {
             self.do_redo();
         }
         // Everything from here on is also in the menus, so it can give way on a narrow window.
-        const ICON: f32 = 29.0;
-        const DIVIDER: f32 = 15.0;
         let room = ui.available_width() - chip_width - sheet_width - 12.0;
         if room >= 4.0 * ICON + DIVIDER {
             divider(ui);

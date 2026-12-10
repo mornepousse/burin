@@ -374,15 +374,6 @@ impl App {
     }
 }
 
-/// The title of the stock and origin form.
-fn job_setup_head(ui: &mut Ui) {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
-        icons::paint(ui.painter(), r, Icon::JobSetup, true);
-        bold_sized(ui, crate::i18n::tr("Stock & origin"), 15.0, TEXT());
-    });
-}
-
 /// A small slab of wood, used as the picture in several panels.
 /// A point on the top of the wood block: 0,0 is the job's bottom left corner, 1,1 its top right.
 pub(crate) fn wood_top_point(r: Rect, u: f32, v: f32) -> egui::Pos2 {
@@ -415,4 +406,13 @@ pub(crate) fn zero_marker(p: &egui::Painter, at: egui::Pos2) {
     p.circle_stroke(at, 4.0, white);
     p.line_segment([at - vec2(7.0, 0.0), at + vec2(7.0, 0.0)], white);
     p.line_segment([at - vec2(0.0, 7.0), at + vec2(0.0, 7.0)], white);
+}
+
+/// The title of the stock and origin form.
+fn job_setup_head(ui: &mut Ui) {
+    ui.horizontal(|ui| {
+        let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
+        icons::paint(ui.painter(), r, Icon::JobSetup, true);
+        bold_sized(ui, crate::i18n::tr("Stock & origin"), 15.0, TEXT());
+    });
 }

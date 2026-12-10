@@ -1,6 +1,15 @@
 //! Files: projects, imports, saving, backups, crash reports and machine set-up.
 
+use super::damage::{as_text, survives, survives_some};
 use super::*;
+use crate::cam::postp::PostDef;
+use crate::cam::toolpath::{self, blank_op, default_tools, generate, JobSize, Move, OpKind, Side};
+use crate::geom::{rect, Path};
+use crate::model3d::crv3d::tests::{material, sample};
+use crate::ui::app::Leave;
+use crate::ui::panels::{group_paths, move_group};
+use egui_kittest::kittest::NodeT;
+use std::io::{Read, Write};
 
 #[test]
 fn from_start_screen_to_a_carved_ring() {
@@ -307,7 +316,6 @@ fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
 
 #[test]
 fn a_crv3d_project_opens_as_a_new_job() {
-    use crate::model3d::crv3d::tests::{material, sample};
     let dir = std::env::temp_dir().join(format!("burin-crv3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
@@ -355,7 +363,6 @@ fn a_project_that_cant_be_read_leaves_the_current_job_alone() {
 
 #[test]
 fn opening_a_project_brings_its_toolpaths_with_their_tool_settings_and_moves() {
-    use crate::cam::toolpath::{OpKind, Side};
     let a = opened_with_toolpath("tp");
     assert_eq!(a.doc.toolpaths.len(), 1);
     assert!(a.status.contains("1 toolpaths"), "{}", a.status);
@@ -528,7 +535,6 @@ fn a_file_of_several_toolpaths_goes_home_once_and_home_follows_the_zero() {
 
 #[test]
 fn leaving_unsaved_work_asks_first() {
-    use crate::ui::app::Leave;
     let mut h = harness();
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
@@ -582,8 +588,6 @@ fn a_project_saved_over_itself_is_whole_and_leaves_nothing_beside_it() {
 
 #[test]
 fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
-    use crate::cam::postp::PostDef;
-    use crate::cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind};
     let mut a = App::default();
     let tools = default_tools();
     let id =
@@ -715,8 +719,6 @@ fn the_save_form_can_choose_one_piece() {
 
 #[test]
 fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
-    use crate::cam::toolpath::{self, JobSize, OpKind};
-    use crate::geom::{rect, Path};
     let mut h = job_with_square([1.0, 1.0]);
     let tool = toolpath::default_tools().remove(0);
     let squares = |size: f64| vec![Path::closed(rect([2.5, 2.5], size, size, 0.0)), Path::closed(rect([7.5, 2.5], size, size, 0.0))];
@@ -1242,7 +1244,6 @@ fn the_backups_window_says_what_to_do_without_a_file() {
 
 #[test]
 fn saving_stops_on_a_danger_until_told_to_go_on() {
-    use crate::cam::toolpath::Move;
     let mut h = job_with_square([3.0, 3.0]);
     let mut op = crate::cam::toolpath::blank_op(
         crate::cam::toolpath::OpKind::Profile,
@@ -1600,7 +1601,6 @@ fn shortest_travel_against_saved_jobs() {
 /// in it, and a group dragged onto another goes inside with everything it holds.
 #[test]
 fn tool_groups_can_hold_groups() {
-    use crate::ui::panels::{group_paths, move_group};
     let mut tools = crate::cam::toolpath::default_tools();
     tools[0].group = "Roughing/Big".into();
     let mut groups = vec!["Finishing".to_string()];
@@ -2028,7 +2028,6 @@ fn series_against_saved_projects() {
     let mut files: Vec<_> =
         std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "crv3d")).collect();
     files.sort();
-    use crate::cam::toolpath::Move;
     let traces = |m: &[Move]| -> Vec<Vec<[f64; 3]>> {
         let mut out = Vec::new();
         let mut cur: Vec<[f64; 3]> = Vec::new();
@@ -2641,7 +2640,6 @@ fn feedback_goes_by_mail_when_the_release_has_an_address() {
 /// too many reports is said in plain words.
 #[test]
 fn feedback_is_sent_straight_to_the_relay() {
-    use std::io::{Read, Write};
     let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}/api/report", server.local_addr().unwrap());
     let heard = std::thread::spawn(move || {
@@ -2713,7 +2711,6 @@ fn feedback_is_sent_straight_to_the_relay() {
 /// machine file saved at once, each with its own origin.
 #[test]
 fn sheets_at_the_top_and_a_file_for_each() {
-    use crate::cam::toolpath::Move;
     let mut h = job_with_square([5.0, 5.0]);
     let tp = |sheet: u8, name: &str| {
         let mut op = crate::cam::toolpath::blank_op(
@@ -3162,7 +3159,6 @@ fn the_tool_database_opens_with_no_job() {
 /// by default, and once one is, the choice holds.
 #[test]
 fn the_first_machine_file_waits_for_a_chosen_format() {
-    use egui_kittest::kittest::NodeT;
     let mut h = square_with_profile();
     h.state_mut().posts.never_chosen = true;
     h.state_mut().right = RightMode::Save;
@@ -3188,7 +3184,6 @@ fn the_first_machine_file_waits_for_a_chosen_format() {
 /// The program's own readers, given damaged files (the others are in tests/damaged.rs).
 #[test]
 fn damaged_reliefs_clipart_and_variables_are_turned_down() {
-    use super::damage::{as_text, survives};
     let app = std::cell::RefCell::new(App::default());
     let mut solid = vec![0u8; 80];
     solid.extend(2u32.to_le_bytes());
@@ -3231,7 +3226,6 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
 /// A project damaged one way or another opens, or says why not; and what opens can be drawn.
 #[test]
 fn damaged_projects_open_or_say_why_not() {
-    use super::damage::survives_some;
     let dir = std::env::temp_dir().join(format!("burin-damaged-projects-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let whole = include_bytes!("../../../testdata/project-0.15.1.burin");

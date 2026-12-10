@@ -6,6 +6,8 @@ use crate::ui::files::recovery;
 use crate::ui::startup::Engine;
 use crate::ui::{app, crash, startup, states};
 use crate::{fit_scale, geom, icon, ui, write_png};
+use eframe::egui_wgpu::{wgpu, WgpuSetupCreateNew};
+use eframe::glow::HasContext;
 use std::path::PathBuf;
 
 /// Once the window has been drawn, trying another way of drawing it no longer helps.
@@ -107,7 +109,6 @@ impl eframe::App for Program {
 
 /// The window's settings for a way of drawing.
 pub fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOptions {
-    use eframe::egui_wgpu::{wgpu, WgpuSetupCreateNew};
     let mut options = base;
     match engine {
         Engine::Graphics => options.renderer = eframe::Renderer::Wgpu,
@@ -126,18 +127,6 @@ pub fn options(engine: Engine, base: eframe::NativeOptions) -> eframe::NativeOpt
         }
     }
     options
-}
-
-/// Tells the person in a message box why Burin stopped or could not open.
-fn show_failure(text: &str) {
-    eprintln!("{text}");
-    let answer = rfd::MessageDialog::new()
-        .set_level(rfd::MessageLevel::Error)
-        .set_title("Burin")
-        .set_description(text)
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show();
-    startup::log(&format!("Message box closed: {answer:?}"));
 }
 
 pub fn main() {
@@ -217,6 +206,18 @@ pub fn main() {
     std::process::exit(1);
 }
 
+/// Tells the person in a message box why Burin stopped or could not open.
+fn show_failure(text: &str) {
+    eprintln!("{text}");
+    let answer = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Burin")
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+    startup::log(&format!("Message box closed: {answer:?}"));
+}
+
 fn open_window(
     engine: startup::Engine,
     screenshot: Option<PathBuf>,
@@ -251,10 +252,7 @@ fn open_window(
                 .as_ref()
                 .map(|s| s.adapter.get_info())
                 .map(|i| format!("{} ({:?}, {:?}, driver {})", i.name, i.backend, i.device_type, i.driver));
-            let gl = cc.gl.as_ref().map(|gl| {
-                use eframe::glow::HasContext;
-                unsafe { gl.get_parameter_string(eframe::glow::RENDERER) }
-            });
+            let gl = cc.gl.as_ref().map(|gl| unsafe { gl.get_parameter_string(eframe::glow::RENDERER) });
             if let Some(card) = adapter.or(gl) {
                 startup::set_graphics(&card);
             }

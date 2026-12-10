@@ -1,11 +1,32 @@
 //! The project document and everything that can be done to it, without any drawing code.
 
+use crate::arcs::Step;
 use crate::cam::toolpath::{default_tools, Machine, Move, Op, Tool};
 use crate::geom::{self, BoolOp, Path, P};
 use crate::model3d::relief::Component;
 use crate::ui::app::ShapeFormulas;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
+
+pub const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
+    ("Beech Dark", [247, 201, 142], [232, 170, 112]),
+    ("Maple", [248, 226, 186], [236, 208, 160]),
+    ("Oak", [214, 170, 112], [186, 138, 84]),
+    ("Cherry", [190, 112, 76], [160, 84, 54]),
+    ("Walnut", [128, 88, 62], [96, 62, 42]),
+];
+
+pub const RESOLUTIONS: [(&str, &str, usize); 4] = [
+    ("Standard (fastest)", "1 million points", 1_000_000),
+    ("High", "2 million points", 2_000_000),
+    ("Very High", "4 million points", 4_000_000),
+    ("Highest", "8 million points", 8_000_000),
+];
+
+/// The format of project files. Raised when a project this Burin saves can't be read right by an
+/// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
+/// in the 3D model, and shapes with curves of their own, fades and tilts. A project is marked with the oldest that can read it right.
+pub const FORMAT: u32 = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Units {
@@ -53,14 +74,6 @@ impl Datum {
     }
 }
 
-pub const MATERIALS: [(&str, [u8; 3], [u8; 3]); 5] = [
-    ("Beech Dark", [247, 201, 142], [232, 170, 112]),
-    ("Maple", [248, 226, 186], [236, 208, 160]),
-    ("Oak", [214, 170, 112], [186, 138, 84]),
-    ("Cherry", [190, 112, 76], [160, 84, 54]),
-    ("Walnut", [128, 88, 62], [96, 62, 42]),
-];
-
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Job {
     pub width: f64,
@@ -94,37 +107,6 @@ pub struct Job {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub flip_around_y: bool,
 }
-
-impl Default for Job {
-    fn default() -> Self {
-        Job {
-            width: 10.0,
-            height: 10.0,
-            thickness: 0.5,
-            spoil_board: 0.0,
-            units: Units::Inches,
-            z_on_bed: false,
-            datum: Datum::BottomLeft,
-            use_offset: false,
-            offset: [0.0, 0.0],
-            resolution: 0,
-            material: None,
-            solid: [122, 122, 62],
-            preview_material: Some(0),
-            picture: None,
-            layers: Default::default(),
-            two_sided: false,
-            flip_around_y: false,
-        }
-    }
-}
-
-pub const RESOLUTIONS: [(&str, &str, usize); 4] = [
-    ("Standard (fastest)", "1 million points", 1_000_000),
-    ("High", "2 million points", 2_000_000),
-    ("Very High", "4 million points", 4_000_000),
-    ("Highest", "8 million points", 8_000_000),
-];
 
 impl Job {
     /// The largest job Burin works on, in millimetres: 50 m across, 2 m thick. A size past these is
@@ -178,6 +160,30 @@ impl Job {
             o[1] -= self.offset[1];
         }
         o
+    }
+}
+
+impl Default for Job {
+    fn default() -> Self {
+        Job {
+            width: 10.0,
+            height: 10.0,
+            thickness: 0.5,
+            spoil_board: 0.0,
+            units: Units::Inches,
+            z_on_bed: false,
+            datum: Datum::BottomLeft,
+            use_offset: false,
+            offset: [0.0, 0.0],
+            resolution: 0,
+            material: None,
+            solid: [122, 122, 62],
+            preview_material: Some(0),
+            picture: None,
+            layers: Default::default(),
+            two_sided: false,
+            flip_around_y: false,
+        }
     }
 }
 
@@ -362,10 +368,6 @@ pub struct Vector {
     pub turn: f64,
 }
 
-fn is_zero(v: &u8) -> bool {
-    *v == 0
-}
-
 impl Vector {
     pub fn is_group(&self) -> bool {
         !self.members.is_empty()
@@ -471,10 +473,6 @@ pub struct Layer {
     pub color: [u8; 3],
     #[serde(default)]
     pub locked: bool,
-}
-
-fn default_layer_colour() -> [u8; 3] {
-    [24, 26, 30]
 }
 
 impl Layer {
@@ -597,92 +595,10 @@ pub struct Doc {
     pub piece_names: std::collections::BTreeMap<u64, String>,
 }
 
-impl Default for Doc {
-    fn default() -> Self {
-        Doc {
-            job: Job::default(),
-            vectors: Vec::new(),
-            piece_names: Default::default(),
-            notes: String::new(),
-            variables: Vec::new(),
-            layers: vec![Layer::named(crate::i18n::tr("Layer 1"))],
-            active_layer: 0,
-            components: Vec::new(),
-            levels: Vec::new(),
-            active_level: 0,
-            tools: default_tools(),
-            tool_groups: Vec::new(),
-            toolpaths: Vec::new(),
-            machine: Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None },
-            next_id: 1,
-            constraints: Vec::new(),
-            new_construction: false,
-            active_face: 0,
-            extra_sheets: 0,
-            sheet_jobs: Vec::new(),
-            sheet_names: Vec::new(),
-            optimized_groups: Vec::new(),
-            shape_formulas: Default::default(),
-            fillets: Vec::new(),
-            nest_copies: Default::default(),
-            nest_fill: Default::default(),
-            active_sheet: 0,
-            bitmaps: Vec::new(),
-            guides: Vec::new(),
-            no_go: Vec::new(),
-            no_go_gap: 0.0,
-            cut_material: None,
-        }
-    }
-}
-
-/// The format of project files. Raised when a project this Burin saves can't be read right by an
-/// older one; 1 is the first that says it (files from before count as 0), 2 the first with levels
-/// in the 3D model, and shapes with curves of their own, fades and tilts. A project is marked with the oldest that can read it right.
-pub const FORMAT: u32 = 2;
-
-/// Why a project's text couldn't be opened.
-#[derive(Debug, PartialEq)]
-pub enum Unreadable {
-    /// Saved by a newer Burin, in a format this one doesn't know: reading it could lose what it holds.
-    Newer {
-        format: u32,
-        written_by: String,
-    },
-    NotAProject,
-}
-
-impl Unreadable {
-    /// What to tell the person about the file at `path`.
-    pub fn say(&self, path: &std::path::Path) -> String {
-        match self {
-            Unreadable::Newer { written_by, .. } if !written_by.is_empty() => {
-                tf!(
-                    "{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.",
-                    path.display(),
-                    written_by,
-                    env!("CARGO_PKG_VERSION")
-                )
-            }
-            Unreadable::Newer { .. } => {
-                tf!("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", path.display(), env!("CARGO_PKG_VERSION"))
-            }
-            Unreadable::NotAProject => tf!("{} is not a project made by this program.", path.display()),
-        }
-    }
-}
-
 impl Doc {
     /// The project as its file holds it: the format and the Burin that wrote it first, then the
     /// project itself.
     pub fn to_text(&self) -> Result<String, String> {
-        #[derive(Serialize)]
-        struct Written<'a> {
-            format: u32,
-            written_by: &'static str,
-            #[serde(flatten)]
-            doc: &'a Doc,
-        }
         serde_json::to_string(&Written { format: self.format(), written_by: env!("CARGO_PKG_VERSION"), doc: self })
             .map_err(|e| e.to_string())
     }
@@ -694,13 +610,6 @@ impl Doc {
 
     /// A project from its file's text, refused when a newer Burin wrote it in a newer format.
     pub fn from_text(text: &str) -> Result<Doc, Unreadable> {
-        #[derive(Deserialize)]
-        struct Stamp {
-            #[serde(default)]
-            format: u32,
-            #[serde(default)]
-            written_by: String,
-        }
         let stamp: Stamp = serde_json::from_str(text).map_err(|_| Unreadable::NotAProject)?;
         if stamp.format > FORMAT {
             return Err(Unreadable::Newer { format: stamp.format, written_by: stamp.written_by });
@@ -794,7 +703,6 @@ impl Doc {
                 tp.kept_moves = Some(tp.moves.clone());
             }
             if let Some(steps) = &tp.kept_steps {
-                use crate::arcs::Step;
                 tp.kept_steps = Some(Arc::new(
                     steps
                         .iter()
@@ -1001,4 +909,98 @@ impl Doc {
     pub fn top_of(&self, id: u64) -> Option<u64> {
         self.vectors.iter().find(|v| v.holds(id)).map(|v| v.id)
     }
+}
+
+impl Default for Doc {
+    fn default() -> Self {
+        Doc {
+            job: Job::default(),
+            vectors: Vec::new(),
+            piece_names: Default::default(),
+            notes: String::new(),
+            variables: Vec::new(),
+            layers: vec![Layer::named(crate::i18n::tr("Layer 1"))],
+            active_layer: 0,
+            components: Vec::new(),
+            levels: Vec::new(),
+            active_level: 0,
+            tools: default_tools(),
+            tool_groups: Vec::new(),
+            toolpaths: Vec::new(),
+            machine: Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None },
+            next_id: 1,
+            constraints: Vec::new(),
+            new_construction: false,
+            active_face: 0,
+            extra_sheets: 0,
+            sheet_jobs: Vec::new(),
+            sheet_names: Vec::new(),
+            optimized_groups: Vec::new(),
+            shape_formulas: Default::default(),
+            fillets: Vec::new(),
+            nest_copies: Default::default(),
+            nest_fill: Default::default(),
+            active_sheet: 0,
+            bitmaps: Vec::new(),
+            guides: Vec::new(),
+            no_go: Vec::new(),
+            no_go_gap: 0.0,
+            cut_material: None,
+        }
+    }
+}
+
+/// Why a project's text couldn't be opened.
+#[derive(Debug, PartialEq)]
+pub enum Unreadable {
+    /// Saved by a newer Burin, in a format this one doesn't know: reading it could lose what it holds.
+    Newer {
+        format: u32,
+        written_by: String,
+    },
+    NotAProject,
+}
+
+impl Unreadable {
+    /// What to tell the person about the file at `path`.
+    pub fn say(&self, path: &std::path::Path) -> String {
+        match self {
+            Unreadable::Newer { written_by, .. } if !written_by.is_empty() => {
+                tf!(
+                    "{} was saved by Burin {}, which is newer than this one ({}). Update Burin to open it.",
+                    path.display(),
+                    written_by,
+                    env!("CARGO_PKG_VERSION")
+                )
+            }
+            Unreadable::Newer { .. } => {
+                tf!("{} was saved by a newer Burin than this one ({}). Update Burin to open it.", path.display(), env!("CARGO_PKG_VERSION"))
+            }
+            Unreadable::NotAProject => tf!("{} is not a project made by this program.", path.display()),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Written<'a> {
+    format: u32,
+    written_by: &'static str,
+    #[serde(flatten)]
+    doc: &'a Doc,
+}
+
+#[derive(Deserialize)]
+struct Stamp {
+    #[serde(default)]
+    format: u32,
+    #[serde(default)]
+    written_by: String,
+}
+
+fn is_zero(v: &u8) -> bool {
+    *v == 0
+}
+
+fn default_layer_colour() -> [u8; 3] {
+    [24, 26, 30]
 }

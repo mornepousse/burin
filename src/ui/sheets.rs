@@ -5,6 +5,7 @@
 
 use crate::i18n::tr;
 use crate::ui::app::*;
+use crate::ui::icons::Icon;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke};
 
 impl App {
@@ -205,7 +206,6 @@ impl App {
     /// The sheets' tabs along the bottom of the 2D view: a click shows one, a double click renames
     /// it, a right click opens its menu; + adds a sheet.
     pub(crate) fn sheet_tabs(&mut self, ui: &mut egui::Ui, view: Rect) {
-        use crate::ui::icons::Icon;
         let count = self.doc.sheet_count();
         let font = FontId::proportional(12.0);
         let mut x = view.left() + 6.0;
@@ -374,7 +374,6 @@ impl App {
     }
 
     pub(crate) fn sheet_chip(&mut self, ui: &mut egui::Ui, compact: bool) {
-        use crate::ui::icons::Icon;
         let count = self.doc.sheet_count();
         let text = self.sheet_chip_label(compact);
         let galley = ui.painter().layout_no_wrap(text, FontId::proportional(12.5), crate::ui::theme::TEXT());

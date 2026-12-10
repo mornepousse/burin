@@ -4,6 +4,8 @@ use crate::cam::toolpath::{self, Move};
 use crate::geom::P;
 use crate::ui::app::*;
 
+type Route = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>);
+
 impl App {
     /// Shows another sheet; what was chosen on the one before is let go.
     pub fn show_sheet(&mut self, sheet: usize) {
@@ -260,7 +262,6 @@ impl App {
         }
         // Slower near tight corners, when asked: the moves there are split off first. Paths that
         // keep exact arcs from another program's file stay as they are.
-        type Route = (Vec<Move>, Option<Vec<crate::arcs::Step>>, Option<toolpath::SlowMoves>);
         let routes: Vec<Route> = chosen
             .iter()
             .zip(routes)

@@ -220,20 +220,6 @@ pub struct App {
     pub view_rect: egui::Rect,
 }
 
-/// What would drop the project on screen.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Leave {
-    Close,
-    New,
-    Open,
-    /// Back to the first screen, with the window still open.
-    ToStart,
-    /// To the project in `recent_wanted`.
-    Recent,
-    /// To a new project from the template in `project_templates`.
-    Template,
-}
-
 impl Default for App {
     fn default() -> Self {
         App {
@@ -355,4 +341,18 @@ impl Default for App {
             view_rect: egui::Rect::NOTHING,
         }
     }
+}
+
+/// What would drop the project on screen.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Leave {
+    Close,
+    New,
+    Open,
+    /// Back to the first screen, with the window still open.
+    ToStart,
+    /// To the project in `recent_wanted`.
+    Recent,
+    /// To a new project from the template in `project_templates`.
+    Template,
 }

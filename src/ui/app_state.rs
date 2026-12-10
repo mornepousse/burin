@@ -7,16 +7,11 @@ use crate::ui::app::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-impl App {
-    /// The toolpath at this place of the carve's queue.
-    pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
-        if self.carve.anim.staged.is_empty() {
-            self.doc.toolpaths.get(i)
-        } else {
-            self.carve.anim.staged.get(i).map(|(_, t)| t)
-        }
-    }
-}
+/// How many of the 3D detail choices, from the first, a new job remembers for the next one; the
+/// highest isn't kept (saved when the index is below 3).
+pub const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
+
+pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
 /// The clipart tab: its folders, and what is in the one chosen.
 pub struct ClipartState {
@@ -217,10 +212,6 @@ impl Quality3d {
     }
 }
 
-/// How many of the 3D detail choices, from the first, a new job remembers for the next one; the
-/// highest isn't kept (saved when the index is below 3).
-pub const NEW_JOB_REMEMBERED_RESOLUTIONS: usize = 3;
-
 /// What a new job starts from: the material of the last new job confirmed: the units, the Z and
 /// X/Y zeros, the size, the job type and its flip. The 3D detail comes along only when it isn't
 /// the highest (it is saved below 3).
@@ -268,6 +259,17 @@ impl NewJob {
     }
 }
 
+impl App {
+    /// The toolpath at this place of the carve's queue.
+    pub(crate) fn queued(&self, i: usize) -> Option<&Toolpath> {
+        if self.carve.anim.staged.is_empty() {
+            self.doc.toolpaths.get(i)
+        } else {
+            self.carve.anim.staged.get(i).map(|(_, t)| t)
+        }
+    }
+}
+
 pub(crate) fn saved_new_job() -> Option<NewJob> {
     crate::ui::settings::read_json("new-job.json")
 }
@@ -282,8 +284,6 @@ pub(crate) fn load_quality() -> Quality3d {
     let first = if crate::platform::WEB { Quality3d::Light } else { Quality3d::Balanced };
     Quality3d::ALL.into_iter().find(|q| saved.as_deref().is_some_and(|s| s.trim() == q.name())).unwrap_or(first)
 }
-
-pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
 
 /// Sample shapes for the Clipart tab, in a unit box around the origin.
 pub fn clipart_shape(name: &str) -> Vec<Path> {

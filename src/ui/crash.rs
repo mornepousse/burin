@@ -21,6 +21,15 @@ const RECENT_ACTIONS: usize = 32;
 #[cfg(not(target_arch = "wasm32"))]
 const MOST_FRAMES: usize = 40;
 
+static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+#[cfg(not(target_arch = "wasm32"))]
+static STARTED: OnceLock<Instant> = OnceLock::new();
+static SHAPES: AtomicUsize = AtomicUsize::new(0);
+static TOOLPATHS: AtomicUsize = AtomicUsize::new(0);
+static MOVES: AtomicU64 = AtomicU64::new(0);
+#[cfg(not(target_arch = "wasm32"))]
+static WRITTEN: AtomicUsize = AtomicUsize::new(0);
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Report {
     pub format: String,
@@ -105,16 +114,16 @@ impl Report {
     }
 }
 
-// ---- What's going on, for when something goes wrong ----
+/// The reports of Burin stopping by itself, and the window that lists them.
+#[derive(Default)]
+pub struct CrashState {
+    pub open: bool,
+    pub chosen: usize,
+    pub unseen: usize,
+    pub checked: bool,
+}
 
-static RECENT: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-#[cfg(not(target_arch = "wasm32"))]
-static STARTED: OnceLock<Instant> = OnceLock::new();
-static SHAPES: AtomicUsize = AtomicUsize::new(0);
-static TOOLPATHS: AtomicUsize = AtomicUsize::new(0);
-static MOVES: AtomicU64 = AtomicU64::new(0);
-#[cfg(not(target_arch = "wasm32"))]
-static WRITTEN: AtomicUsize = AtomicUsize::new(0);
+// ---- What's going on, for when something goes wrong ----
 
 #[cfg(not(target_arch = "wasm32"))]
 pub fn begin_session() {
@@ -379,15 +388,6 @@ pub fn check_last_run(log: &str) {
     if let (Some(dir), Some(report)) = (folder(), died_last_time(log, env!("CARGO_PKG_VERSION"))) {
         save_in(&dir, report, crate::platform::seconds_now());
     }
-}
-
-/// The reports of Burin stopping by itself, and the window that lists them.
-#[derive(Default)]
-pub struct CrashState {
-    pub open: bool,
-    pub chosen: usize,
-    pub unseen: usize,
-    pub checked: bool,
 }
 
 #[cfg(test)]

@@ -13,6 +13,19 @@ pub(crate) use crate::ui::toolpaths::op_cards::{vcarve_can_use, vcarve_clearing_
 #[cfg(test)]
 pub(crate) use crate::ui::toolpaths::tool_list::{group_paths, move_group, web_links};
 
+/// Every point a shape can be held or placed by.
+const ALL_SPOTS: [Datum; 9] = [
+    Datum::TopLeft,
+    Datum::Top,
+    Datum::TopRight,
+    Datum::Left,
+    Datum::Centre,
+    Datum::Right,
+    Datum::BottomLeft,
+    Datum::Bottom,
+    Datum::BottomRight,
+];
+
 pub(crate) fn note(ui: &mut Ui, text: &str) {
     ui.label(RichText::new(text).size(11.5).color(theme::MUTED()));
 }
@@ -26,19 +39,6 @@ pub fn anchor_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
 pub fn datum_grid(ui: &mut Ui, value: &mut Datum, name: &str) {
     anchor_spots(ui, value, name, &[Datum::TopLeft, Datum::TopRight, Datum::Centre, Datum::BottomLeft, Datum::BottomRight]);
 }
-
-/// Every point a shape can be held or placed by.
-const ALL_SPOTS: [Datum; 9] = [
-    Datum::TopLeft,
-    Datum::Top,
-    Datum::TopRight,
-    Datum::Left,
-    Datum::Centre,
-    Datum::Right,
-    Datum::BottomLeft,
-    Datum::Bottom,
-    Datum::BottomRight,
-];
 
 /// How the grid of copies will look: one square per copy, the rows and columns shifted as asked.
 pub(crate) fn copies_grid_preview(ui: &mut Ui, rows: usize, cols: usize, shift: [f64; 2]) {

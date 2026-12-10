@@ -1,6 +1,9 @@
 //! The interface itself: menus, keys, panels, languages and the look.
 
 use super::*;
+use crate::ui::app::{DrawKind, LeftForm, LeftTab, Tiling, Tool2};
+use crate::ui::keys::Action;
+use egui::{Key, Modifiers};
 
 #[test]
 fn view_tools_stay_clear_of_the_right_panel_in_a_narrow_window() {
@@ -103,7 +106,6 @@ fn the_look_stays_dark_on_a_computer_set_to_light() {
 
 #[test]
 fn the_keys_can_be_changed_from_the_preferences() {
-    use crate::ui::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
     let id = h.state().doc.vectors[0].id;
     h.state_mut().prefs.open = true;
@@ -160,7 +162,6 @@ fn the_keys_can_be_changed_from_the_preferences() {
 
 #[test]
 fn a_key_can_be_chosen_by_clicking_its_button() {
-    use crate::ui::keys::Action;
     let mut h = job_with_square([5.0, 5.0]);
     h.state_mut().prefs.open = true;
     h.run();
@@ -346,8 +347,6 @@ fn french_wordings_stay_inside_their_panels() {
 
 #[test]
 fn the_first_keys_open_the_tools_and_views() {
-    use crate::ui::app::{LeftTab, Tool2};
-    use egui::{Key, Modifiers};
     let mut h = job_with_square([1.0, 1.0]);
     let id = h.state().doc.vectors[0].id;
     let form = |h: &Harness<'static, App>| match &h.state().left {
@@ -405,7 +404,6 @@ fn the_first_keys_open_the_tools_and_views() {
 
 #[test]
 fn letters_start_the_drawing_tools() {
-    use crate::ui::app::{DrawKind, LeftForm};
     let mut h = job_with_square([1.0, 1.0]);
     for (key, kind) in [
         (egui::Key::L, DrawKind::Polyline),
@@ -497,7 +495,6 @@ fn help_contents_opens_its_pages_and_the_light_settings_can_be_switched() {
 /// use first; the same key again goes back to one view, and a click in the other view uses it.
 #[test]
 fn page_keys_show_both_views_at_once() {
-    use crate::ui::app::Tiling;
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
     let whole = h.state().view_rect;
@@ -527,7 +524,6 @@ fn page_keys_show_both_views_at_once() {
 /// The view toolbar's last two buttons are Tile Windows Vertical and Horizontal.
 #[test]
 fn toolbar_tiles_the_views() {
-    use crate::ui::app::Tiling;
     let mut h = job_with_square([5.0, 5.0]);
     h.run();
     click(&mut h, "Tile Windows Vertical");

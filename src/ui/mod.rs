@@ -1,5 +1,17 @@
 //! The window: menus, side panels, forms and the status bar.
 
+use crate::ui::app::*;
+use egui::{Frame, Margin, Rect, Ui};
+
+pub(crate) use crate::ui::illustrations::*;
+pub(crate) use crate::ui::job_setup::*;
+pub(crate) use crate::ui::picture_widgets::*;
+pub(crate) use crate::ui::rails::*;
+pub use crate::ui::theme::setup_style;
+use crate::ui::theme::{CHROME, WORKSPACE};
+pub(crate) use crate::ui::toolpaths::allowance::*;
+pub use crate::ui::widgets::*;
+
 pub mod app;
 pub mod app_state;
 #[cfg(test)]
@@ -59,17 +71,6 @@ pub mod variables;
 pub mod web;
 pub mod widgets;
 
-use crate::ui::app::*;
-use egui::{Frame, Margin, Rect, Ui};
-
-pub(crate) use crate::ui::illustrations::*;
-pub(crate) use crate::ui::job_setup::*;
-pub(crate) use crate::ui::picture_widgets::*;
-pub(crate) use crate::ui::rails::*;
-pub use crate::ui::theme::setup_style;
-use crate::ui::theme::{CHROME, WORKSPACE};
-pub(crate) use crate::ui::toolpaths::allowance::*;
-pub use crate::ui::widgets::*;
 pub const SIDE_W: f32 = 272.0;
 /// The strip of section icons along the left edge.
 pub const RAIL_W: f32 = 44.0;

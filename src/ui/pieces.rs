@@ -15,6 +15,51 @@ pub struct PieceRow {
     pub shapes: Vec<u64>,
 }
 
+/// The machine file choices kept from one session to the next: slowing in tight corners and the
+/// LinuxCNC corner tolerance. Burin's own, as those options are.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct OutputChoices {
+    pub corner_slow: bool,
+    pub corner_share: f64,
+    pub blend: bool,
+    pub blend_mm: f64,
+}
+
+impl OutputChoices {
+    /// Read from their file's text; anything unreadable, or out of range, is as at first.
+    pub fn from_text(text: &str) -> Self {
+        let mut c: OutputChoices = serde_json::from_str(text).unwrap_or_default();
+        let d = OutputChoices::default();
+        if !(0.05..=1.0).contains(&c.corner_share) {
+            c.corner_share = d.corner_share;
+        }
+        if !(0.001..=1.0).contains(&c.blend_mm) {
+            c.blend_mm = d.blend_mm;
+        }
+        c
+    }
+
+    pub fn load() -> Self {
+        crate::ui::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
+    }
+
+    pub fn save(&self) {
+        crate::ui::settings::write_json("output-choices.json", self);
+    }
+}
+
+impl Default for OutputChoices {
+    fn default() -> Self {
+        OutputChoices {
+            corner_slow: false,
+            corner_share: crate::cam::toolpath::CORNER_RATE_SHARE,
+            blend: false,
+            blend_mm: crate::cam::toolpath::BLEND_TOLERANCE_MM,
+        }
+    }
+}
+
 /// A name made fit for a file: the characters that can't be in one become underscores.
 pub fn file_stem_of(name: &str) -> String {
     let stem: String = name.chars().map(|c| if ":\"/'<>?*|^\\".contains(c) { '_' } else { c }).collect();
@@ -58,51 +103,6 @@ pub(crate) fn report_written(app: &mut App, path: &std::path::Path, written: std
                 path.display()
             ))
         }
-    }
-}
-
-/// The machine file choices kept from one session to the next: slowing in tight corners and the
-/// LinuxCNC corner tolerance. Burin's own, as those options are.
-#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-pub struct OutputChoices {
-    pub corner_slow: bool,
-    pub corner_share: f64,
-    pub blend: bool,
-    pub blend_mm: f64,
-}
-
-impl Default for OutputChoices {
-    fn default() -> Self {
-        OutputChoices {
-            corner_slow: false,
-            corner_share: crate::cam::toolpath::CORNER_RATE_SHARE,
-            blend: false,
-            blend_mm: crate::cam::toolpath::BLEND_TOLERANCE_MM,
-        }
-    }
-}
-
-impl OutputChoices {
-    /// Read from their file's text; anything unreadable, or out of range, is as at first.
-    pub fn from_text(text: &str) -> Self {
-        let mut c: OutputChoices = serde_json::from_str(text).unwrap_or_default();
-        let d = OutputChoices::default();
-        if !(0.05..=1.0).contains(&c.corner_share) {
-            c.corner_share = d.corner_share;
-        }
-        if !(0.001..=1.0).contains(&c.blend_mm) {
-            c.blend_mm = d.blend_mm;
-        }
-        c
-    }
-
-    pub fn load() -> Self {
-        crate::ui::settings::read("output-choices.json").map_or_else(OutputChoices::default, |t| OutputChoices::from_text(&t))
-    }
-
-    pub fn save(&self) {
-        crate::ui::settings::write_json("output-choices.json", self);
     }
 }
 
@@ -363,6 +363,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn file_names_are_made_safe() {
@@ -375,7 +376,6 @@ mod tests {
 
     #[test]
     fn a_file_with_no_extension_gets_the_post_processors() {
-        use std::path::PathBuf;
         assert_eq!(with_extension(PathBuf::from("/a/plate"), "tap"), PathBuf::from("/a/plate.tap"));
         assert_eq!(with_extension(PathBuf::from("/a/plate.nc"), "tap"), PathBuf::from("/a/plate.nc"));
     }

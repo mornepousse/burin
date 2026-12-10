@@ -4,15 +4,15 @@
 use crate::geom::P;
 use std::path::Path as FilePath;
 
+/// The most points kept for one drawing: enough to recognise it, little to draw.
+const MOST_POINTS: usize = 4000;
+
 /// A project's outlines in a 0..1 square, with the sheet's width over its height.
 #[derive(Clone, Debug, Default)]
 pub struct Thumb {
     pub lines: Vec<Vec<[f32; 2]>>,
     pub aspect: f32,
 }
-
-/// The most points kept for one drawing: enough to recognise it, little to draw.
-const MOST_POINTS: usize = 4000;
 
 /// The outlines of a saved project, or None when the file can't be read.
 pub fn read(path: &FilePath) -> Option<Thumb> {

@@ -46,34 +46,6 @@ impl Step {
     }
 }
 
-/// Each shape, the one kept already when it's the same.
-fn share_shapes(now: &[Vector], kept: &[Arc<Vector>]) -> Vec<Arc<Vector>> {
-    // Looked for at the same place in the list, else by its id.
-    let mut places: Option<HashMap<u64, usize>> = None;
-    now.iter()
-        .enumerate()
-        .map(|(i, v)| {
-            let at = if kept.get(i).is_some_and(|o| o.id == v.id) {
-                Some(i)
-            } else {
-                places.get_or_insert_with(|| kept.iter().enumerate().map(|(k, o)| (o.id, k)).collect()).get(&v.id).copied()
-            };
-            at.map(|k| &kept[k]).filter(|o| ***o == *v).cloned().unwrap_or_else(|| Arc::new(v.clone()))
-        })
-        .collect()
-}
-
-fn share_cuts(doc: &Doc, near: Option<&Step>) -> Vec<Arc<Vec<Path>>> {
-    let kept: &[Arc<Vec<Path>>] = near.map_or(&[], |s| s.cuts.as_slice());
-    doc.toolpaths
-        .iter()
-        .map(|t| {
-            let same = kept.iter().find(|k| k.len() == t.op.paths.len() && ***k == t.op.paths);
-            same.cloned().unwrap_or_else(|| Arc::new(t.op.paths.clone()))
-        })
-        .collect()
-}
-
 /// The steps that can be undone, or redone, the latest last.
 #[derive(Default)]
 pub struct History(Vec<Step>);
@@ -122,6 +94,34 @@ impl History {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
+}
+
+/// Each shape, the one kept already when it's the same.
+fn share_shapes(now: &[Vector], kept: &[Arc<Vector>]) -> Vec<Arc<Vector>> {
+    // Looked for at the same place in the list, else by its id.
+    let mut places: Option<HashMap<u64, usize>> = None;
+    now.iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let at = if kept.get(i).is_some_and(|o| o.id == v.id) {
+                Some(i)
+            } else {
+                places.get_or_insert_with(|| kept.iter().enumerate().map(|(k, o)| (o.id, k)).collect()).get(&v.id).copied()
+            };
+            at.map(|k| &kept[k]).filter(|o| ***o == *v).cloned().unwrap_or_else(|| Arc::new(v.clone()))
+        })
+        .collect()
+}
+
+fn share_cuts(doc: &Doc, near: Option<&Step>) -> Vec<Arc<Vec<Path>>> {
+    let kept: &[Arc<Vec<Path>>] = near.map_or(&[], |s| s.cuts.as_slice());
+    doc.toolpaths
+        .iter()
+        .map(|t| {
+            let same = kept.iter().find(|k| k.len() == t.op.paths.len() && ***k == t.op.paths);
+            same.cloned().unwrap_or_else(|| Arc::new(t.op.paths.clone()))
+        })
+        .collect()
 }
 
 #[cfg(test)]

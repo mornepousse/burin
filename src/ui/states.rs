@@ -8,10 +8,14 @@
 use super::*;
 use crate::{cam, export, fonts, formula, geom, model3d};
 use app::{Datum, DrawForm, DrawKind, LeftForm, Prim, RightMode};
+use cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
+use drawing::constraints::{DimMode, Elem, Kind};
+
+/// The text of a small post processor, as its file holds it, for the screen that lists them.
+const DEMO: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
 
 /// A square part held by tabs, cut with a 6 mm tool, with one tab in the middle of the job.
 pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
-    use cam::toolpath::{blank_op, default_tools, generate, JobSize, OpKind, Side};
     app.load_sample();
     app.doc = app::Doc::default();
     app.doc.set_units(app::Units::Mm);
@@ -75,6 +79,25 @@ pub(crate) fn invented_picture() -> image::GrayImage {
     })
 }
 
+/// Opens one of the known screens, for checking the look against the pictures.
+pub(crate) fn open_state(app: &mut App, state: &str) {
+    // The numbers below are in inches; only this one shows a new job as it really starts.
+    app.metric_by_default = state == "millimetres";
+    app.background_recalc = false;
+    app.surface.in_background = false;
+    if state == "sample3d" || state.starts_with("file:") {
+        open_carved_job(app, state);
+        return;
+    }
+    let _handled = drawing_scenes(app, state)
+        || model_scenes(app, state)
+        || toolpath_scenes(app, state)
+        || job_scenes(app, state)
+        || sheet_scenes(app, state)
+        || machine_scenes(app, state)
+        || dialog_scenes(app, state);
+}
+
 /// A real job carved in the preview, for looking at it closely (`file:<path>`), or the sample project for the website's picture of the
 /// 3D preview (`sample3d`).
 fn open_carved_job(app: &mut App, state: &str) {
@@ -116,25 +139,6 @@ fn circle(app: &mut App) {
     let (c, r) = ([4.3034, 5.9983], 1.2);
     let id = app.doc.add_vector(vec![geom::Path::closed(geom::circle(c, r))], Prim::Circle { c, r });
     app.selected = vec![id];
-}
-
-/// Opens one of the known screens, for checking the look against the pictures.
-pub(crate) fn open_state(app: &mut App, state: &str) {
-    // The numbers below are in inches; only this one shows a new job as it really starts.
-    app.metric_by_default = state == "millimetres";
-    app.background_recalc = false;
-    app.surface.in_background = false;
-    if state == "sample3d" || state.starts_with("file:") {
-        open_carved_job(app, state);
-        return;
-    }
-    let _handled = drawing_scenes(app, state)
-        || model_scenes(app, state)
-        || toolpath_scenes(app, state)
-        || job_scenes(app, state)
-        || sheet_scenes(app, state)
-        || machine_scenes(app, state)
-        || dialog_scenes(app, state);
 }
 
 /// Shapes drawn, edited, moved and measured on the 2D drawing. Returns whether `state` is one of them.
@@ -341,7 +345,6 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.left = LeftForm::Draw(f);
         }
         "trim_before" | "trim_after" => {
-            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let plate = app.doc.add_vector(
@@ -360,7 +363,6 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             }
         }
         "tee_before" | "tee_after" => {
-            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let mut rect_at = |c: [f64; 2], w: f64, h: f64| {
@@ -459,7 +461,6 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.view3d = state == "grid3d";
         }
         "sketch" => {
-            use drawing::constraints::{DimMode, Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             app.right_open = false;
@@ -511,7 +512,6 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
                     app.select_similar(0.01);
                 }
                 "rules" => {
-                    use drawing::constraints::{Elem, Kind};
                     let round = |v| Elem::Round { v };
                     app.add_constraint(Kind::Equal, vec![round(holes[0]), round(holes[1])]);
                     app.add_constraint(Kind::Equal, vec![round(holes[1]), round(holes[2])]);
@@ -708,7 +708,6 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             }
         }
         "anglearc" => {
-            use drawing::constraints::{Elem, Kind};
             app.new_file();
             app.left = LeftForm::None;
             let k = if app.doc.job.units == app::Units::Mm { 40.0 } else { 1.0 };
@@ -2008,7 +2007,6 @@ fn machine_scenes(app: &mut App, state: &str) -> bool {
             }
         }
         "posts" => {
-            const DEMO: &str = "POST_NAME = \"Router G-code (mm) (*.tap)\"\nFILE_EXTENSION = \"tap\"\nUNITS = \"MM\"\nSUBSTITUTE = \"([91])[93]\"\nVAR X_POSITION = [X|C| X|1.3]\nbegin HEADER\n\"G21 [UNKNOWN_FIELD]\"\nbegin RAPID_MOVE\n\"G0[X]\"\nbegin FEED_MOVE\n\"G1[X]\"\n";
             app.new_file();
             app.left = LeftForm::None;
             circle(app);

@@ -39,14 +39,6 @@ pub fn desktop_text(program: &Path, icon: &Path) -> String {
     )
 }
 
-fn mime_text() -> String {
-    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"{MIME_TYPE}\">\n    <comment>Burin project</comment>\n    <glob pattern=\"*.burin\"/>\n  </mime-type>\n</mime-info>\n")
-}
-
-fn desktop_file(data: &Path) -> PathBuf {
-    data.join("applications").join(DESKTOP)
-}
-
 pub fn installed_in(data: &Path) -> bool {
     desktop_file(data).exists()
 }
@@ -86,6 +78,14 @@ pub fn refresh(data: &Path) {
     if installed_in(data) {
         run("xdg-mime", &[std::ffi::OsStr::new("default"), std::ffi::OsStr::new(DESKTOP), std::ffi::OsStr::new(MIME_TYPE)]);
     }
+}
+
+fn mime_text() -> String {
+    format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n  <mime-type type=\"{MIME_TYPE}\">\n    <comment>Burin project</comment>\n    <glob pattern=\"*.burin\"/>\n  </mime-type>\n</mime-info>\n")
+}
+
+fn desktop_file(data: &Path) -> PathBuf {
+    data.join("applications").join(DESKTOP)
 }
 
 #[cfg(test)]

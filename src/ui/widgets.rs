@@ -7,6 +7,10 @@ use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use egui::{pos2, vec2, Align2, Color32, FontId, Frame, Margin, Rect, RichText, Sense, Stroke, TextEdit, Ui};
 
+/// The most a typed whole number can be (a count). No count Burin asks for needs more than this; more
+/// would only keep it busy for hours.
+const MOST: usize = 1000;
+
 impl App {
     /// A section's title, which folds it away when clicked. Says whether what's under it is showing.
     pub(crate) fn section_open(&mut self, ui: &mut Ui, title: &str) -> bool {
@@ -100,71 +104,9 @@ pub fn number_formula(ui: &mut Ui, value: &mut f64, formula: &mut String, width:
     number_box(ui, value, formula, true, width)
 }
 
-fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, width: f32) -> bool {
-    let id = ui.next_auto_id();
-    let resting = if keep && !formula.is_empty() { formula.clone() } else { toolpath::trim(*value) };
-    let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(resting);
-    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
-    // Reached with Tab (or a click), the whole number is chosen: typing replaces it.
-    if resp.gained_focus() {
-        let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
-        state.cursor.set_char_range(Some(egui::text::CCursorRange::select_all_str(&text)));
-        TextEdit::store_state(ui.ctx(), id, state);
-    }
-    let context = crate::formula::context();
-    let unit = if context.metric { "mm" } else { "in" };
-    let mut changed = false;
-    if resp.has_focus() {
-        let typed = text.trim();
-        if crate::formula::is_formula(typed) {
-            match crate::formula::evaluate(typed, &context).and_then(|v| {
-                if v.abs() <= geom::FARTHEST {
-                    Ok(v)
-                } else {
-                    Err(crate::formula::FormulaError::TooBig)
-                }
-            }) {
-                Ok(v) => {
-                    if v != *value {
-                        *value = v;
-                        changed = true;
-                    }
-                    if keep && formula.as_str() != typed {
-                        *formula = typed.to_string();
-                        changed = true;
-                    }
-                    resp.show_tooltip_text(crate::formula::shown(typed, v, unit, context.metric));
-                }
-                Err(e) => resp.show_tooltip_text(e.text()),
-            }
-        } else if let Ok(v) = typed.parse::<f64>() {
-            // A number past ten kilometres is a typing slip: it would leave the work going for hours.
-            if v.abs() > geom::FARTHEST {
-                resp.show_tooltip_text(crate::i18n::tr("That number is too big."));
-            } else if v.is_finite() && v != *value {
-                *value = v;
-                changed = true;
-            }
-            if keep && !formula.is_empty() {
-                formula.clear();
-                changed = true;
-            }
-        }
-        ui.data_mut(|d| d.insert_temp(id, text));
-    } else {
-        ui.data_mut(|d| d.remove::<String>(id));
-        if keep && !formula.is_empty() {
-            resp.on_hover_text(crate::formula::shown(formula, *value, unit, context.metric));
-        }
-    }
-    changed
-}
-
 /// A typed whole number, or a sum worked out and rounded to one (never below zero).
 pub(crate) fn whole_number(text: &str) -> Option<usize> {
     let typed = text.trim();
-    // No count Burin asks for needs more than this; more would only keep it busy for hours.
-    const MOST: usize = 1000;
     if let Ok(v) = typed.parse::<usize>() {
         return Some(v.min(MOST));
     }
@@ -325,4 +267,64 @@ pub(crate) fn worded_button(ui: &mut Ui, enabled: bool, icon: Icon, label: &str)
     ui.painter().galley(pos2(r.min.x + 25.0, r.center().y - galley.size().y / 2.0), galley, colour);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
     resp
+}
+
+fn number_box(ui: &mut Ui, value: &mut f64, formula: &mut String, keep: bool, width: f32) -> bool {
+    let id = ui.next_auto_id();
+    let resting = if keep && !formula.is_empty() { formula.clone() } else { toolpath::trim(*value) };
+    let mut text: String = ui.data_mut(|d| d.get_temp::<String>(id)).unwrap_or(resting);
+    let resp = ui.add(TextEdit::singleline(&mut text).id(id).desired_width(width).margin(vec2(3.0, 1.0)));
+    // Reached with Tab (or a click), the whole number is chosen: typing replaces it.
+    if resp.gained_focus() {
+        let mut state = TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::select_all_str(&text)));
+        TextEdit::store_state(ui.ctx(), id, state);
+    }
+    let context = crate::formula::context();
+    let unit = if context.metric { "mm" } else { "in" };
+    let mut changed = false;
+    if resp.has_focus() {
+        let typed = text.trim();
+        if crate::formula::is_formula(typed) {
+            match crate::formula::evaluate(typed, &context).and_then(|v| {
+                if v.abs() <= geom::FARTHEST {
+                    Ok(v)
+                } else {
+                    Err(crate::formula::FormulaError::TooBig)
+                }
+            }) {
+                Ok(v) => {
+                    if v != *value {
+                        *value = v;
+                        changed = true;
+                    }
+                    if keep && formula.as_str() != typed {
+                        *formula = typed.to_string();
+                        changed = true;
+                    }
+                    resp.show_tooltip_text(crate::formula::shown(typed, v, unit, context.metric));
+                }
+                Err(e) => resp.show_tooltip_text(e.text()),
+            }
+        } else if let Ok(v) = typed.parse::<f64>() {
+            // A number past ten kilometres is a typing slip: it would leave the work going for hours.
+            if v.abs() > geom::FARTHEST {
+                resp.show_tooltip_text(crate::i18n::tr("That number is too big."));
+            } else if v.is_finite() && v != *value {
+                *value = v;
+                changed = true;
+            }
+            if keep && !formula.is_empty() {
+                formula.clear();
+                changed = true;
+            }
+        }
+        ui.data_mut(|d| d.insert_temp(id, text));
+    } else {
+        ui.data_mut(|d| d.remove::<String>(id));
+        if keep && !formula.is_empty() {
+            resp.on_hover_text(crate::formula::shown(formula, *value, unit, context.metric));
+        }
+    }
+    changed
 }

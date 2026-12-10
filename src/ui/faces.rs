@@ -46,31 +46,6 @@ impl Doc {
     }
 }
 
-/// Mirrors a component: across the job (left for right) or up and down, on a job this big.
-fn mirror_component(c: &mut Component, across: bool, size: f64) {
-    let k = if across { 0 } else { 1 };
-    for q in c.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-        q[k] = size - q[k];
-    }
-    if let Some(map) = &mut c.surface {
-        let (w, h) = (map.w, map.h);
-        let tall = map.width * h as f64 / w as f64;
-        map.at[k] = size - map.at[k] - if across { map.width } else { tall };
-        c.file = None;
-        let from = |x: usize, y: usize| if across { y * w + (w - 1 - x) } else { (h - 1 - y) * w + x };
-        map.data = Arc::new((0..w * h).map(|i| map.data[from(i % w, i / w)]).collect());
-    }
-    if let Some(s) = &mut c.shaping {
-        let turned = |dir: f64| if across { 180.0 - dir } else { -dir };
-        if let Some(t) = &mut s.tilt {
-            t.dir = turned(t.dir);
-        }
-        if let Some(f) = &mut s.fade {
-            f.dir = turned(f.dir);
-        }
-    }
-}
-
 impl App {
     /// What toolpaths need of the model, face by face.
     pub(crate) fn face_models(&self, tasks: &[Task], finish: &Finish) -> FaceModels {
@@ -158,6 +133,31 @@ impl App {
             [self.doc.job.width - p[0], p[1]]
         } else {
             [p[0], self.doc.job.height - p[1]]
+        }
+    }
+}
+
+/// Mirrors a component: across the job (left for right) or up and down, on a job this big.
+fn mirror_component(c: &mut Component, across: bool, size: f64) {
+    let k = if across { 0 } else { 1 };
+    for q in c.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+        q[k] = size - q[k];
+    }
+    if let Some(map) = &mut c.surface {
+        let (w, h) = (map.w, map.h);
+        let tall = map.width * h as f64 / w as f64;
+        map.at[k] = size - map.at[k] - if across { map.width } else { tall };
+        c.file = None;
+        let from = |x: usize, y: usize| if across { y * w + (w - 1 - x) } else { (h - 1 - y) * w + x };
+        map.data = Arc::new((0..w * h).map(|i| map.data[from(i % w, i / w)]).collect());
+    }
+    if let Some(s) = &mut c.shaping {
+        let turned = |dir: f64| if across { 180.0 - dir } else { -dir };
+        if let Some(t) = &mut s.tilt {
+            t.dir = turned(t.dir);
+        }
+        if let Some(f) = &mut s.fade {
+            f.dir = turned(f.dir);
         }
     }
 }

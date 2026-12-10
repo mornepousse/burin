@@ -3,7 +3,25 @@
 use crate::cam::toolpath;
 use crate::ui::app::*;
 use crate::ui::keys::Action;
-use egui::Ui;
+use egui::{Key, Ui};
+
+/// What a shortcut check needs: the context, the keys as the person set them, and an action
+/// chosen in the command search (which counts as its key pressed).
+struct KeyPress {
+    ctx: egui::Context,
+    keys: crate::ui::keys::Keys,
+    forced: Option<Action>,
+}
+
+impl KeyPress {
+    fn fired(&self, action: Action) -> bool {
+        self.forced == Some(action) || self.ctx.input(|i| self.keys.fired(action, i))
+    }
+
+    fn pressed(&self, key: egui::Key) -> bool {
+        self.ctx.input(|i| i.key_pressed(key))
+    }
+}
 
 impl App {
     /// The component list takes the keys when a component is chosen and no shape is, standing in for
@@ -33,7 +51,6 @@ impl App {
     /// The arrow keys move the selection: Shift ten times as far, Ctrl a hundred, Alt a tenth,
     /// and Ctrl with Shift a fixed distance.
     fn nudge(&mut self, ctx: &egui::Context) {
-        use egui::Key;
         let arrows = [(Key::ArrowLeft, -1.0, 0.0), (Key::ArrowRight, 1.0, 0.0), (Key::ArrowDown, 0.0, -1.0), (Key::ArrowUp, 0.0, 1.0)];
         if self.nudging && !ctx.input(|i| arrows.iter().any(|(k, ..)| i.key_down(*k))) {
             self.nudging = false;
@@ -260,7 +277,6 @@ impl App {
 
     /// Escape backs out of the tool in hand, Enter finishes a line. True when nothing after it should be tried.
     fn escape_and_enter_keys(&mut self, k: &KeyPress) -> bool {
-        use egui::Key;
         if k.pressed(Key::Escape) && self.dim.edit.is_some() {
             // The dimension's box answers Escape itself: the tool behind it stays.
         } else if k.pressed(Key::Escape) && self.tool == Tool2::Pencil {
@@ -493,23 +509,5 @@ impl App {
                 self.start_draw(kind);
             }
         }
-    }
-}
-
-/// What a shortcut check needs: the context, the keys as the person set them, and an action
-/// chosen in the command search (which counts as its key pressed).
-struct KeyPress {
-    ctx: egui::Context,
-    keys: crate::ui::keys::Keys,
-    forced: Option<Action>,
-}
-
-impl KeyPress {
-    fn fired(&self, action: Action) -> bool {
-        self.forced == Some(action) || self.ctx.input(|i| self.keys.fired(action, i))
-    }
-
-    fn pressed(&self, key: egui::Key) -> bool {
-        self.ctx.input(|i| i.key_pressed(key))
     }
 }
