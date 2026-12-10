@@ -2,6 +2,16 @@
 
 use crate::cam::toolpath::Move;
 
+/// How far around the circle one straight side may go and still be part of a curve: 8 degrees.
+const MOST_PER_SIDE: f64 = 8.0 * std::f64::consts::PI / 180.0;
+
+/// How far a curve's sides may bulge from the arc that stands in for them, in tolerances; sides
+/// any longer make a polygon. Burin's choice.
+const SIDE_BULGE_MOST: f64 = 16.0;
+
+/// The fewest moves a run must have to be tried as an arc (a count of moves).
+const SHORTEST: usize = 4;
+
 /// One thing the machine does.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Step {
@@ -9,12 +19,52 @@ pub enum Step {
     Arc { end: [f64; 3], centre: [f64; 2], counter_clockwise: bool },
 }
 
-/// How far around the circle one straight side may go and still be part of a curve: 8 degrees.
-const MOST_PER_SIDE: f64 = 8.0 * std::f64::consts::PI / 180.0;
-
-/// How far a curve's sides may bulge from the arc that stands in for them, in tolerances; sides
-/// any longer make a polygon. Burin's choice.
-const SIDE_BULGE_MOST: f64 = 16.0;
+/// The moves with their curved runs as arcs. Arcs are only made at one height.
+pub fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
+    let mut out = Vec::with_capacity(moves.len() / 2);
+    let mut i = 0;
+    if let Some(first) = moves.first() {
+        out.push(Step::Straight(*first));
+    }
+    while i + 1 < moves.len() {
+        let mut best = None;
+        let mut reach = i + SHORTEST;
+        // Grow while it still fits, then narrow down to the last move that does.
+        let mut last_good = None;
+        let mut grow = SHORTEST;
+        while reach < moves.len() {
+            match fit(moves, i, reach, tol) {
+                Some(step) => {
+                    best = Some(step);
+                    last_good = Some(reach);
+                    grow *= 2;
+                    reach += grow;
+                }
+                None => break,
+            }
+        }
+        if let Some(good) = last_good {
+            let (mut lo, mut hi) = (good, reach.min(moves.len()));
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2;
+                match fit(moves, i, mid, tol) {
+                    Some(step) => {
+                        best = Some(step);
+                        lo = mid;
+                    }
+                    None => hi = mid,
+                }
+            }
+            // `best` was set together with `last_good`, so there is one.
+            out.push(best.expect("a fit was found"));
+            i = lo;
+        } else {
+            out.push(Step::Straight(moves[i + 1]));
+            i += 1;
+        }
+    }
+    out
+}
 
 /// The circle through three points.
 fn circle_through(a: [f64; 3], b: [f64; 3], c: [f64; 3]) -> Option<[f64; 2]> {
@@ -85,54 +135,6 @@ fn fit(moves: &[Move], from: usize, to: usize, tol: f64) -> Option<Step> {
         return None;
     }
     Some(Step::Arc { end: b, centre, counter_clockwise: swept > 0.0 })
-}
-
-/// The moves with their curved runs as arcs. Arcs are only made at one height.
-pub fn fit_arcs(moves: &[Move], tol: f64) -> Vec<Step> {
-    let mut out = Vec::with_capacity(moves.len() / 2);
-    let mut i = 0;
-    if let Some(first) = moves.first() {
-        out.push(Step::Straight(*first));
-    }
-    const SHORTEST: usize = 4;
-    while i + 1 < moves.len() {
-        let mut best = None;
-        let mut reach = i + SHORTEST;
-        // Grow while it still fits, then narrow down to the last move that does.
-        let mut last_good = None;
-        let mut grow = SHORTEST;
-        while reach < moves.len() {
-            match fit(moves, i, reach, tol) {
-                Some(step) => {
-                    best = Some(step);
-                    last_good = Some(reach);
-                    grow *= 2;
-                    reach += grow;
-                }
-                None => break,
-            }
-        }
-        if let Some(good) = last_good {
-            let (mut lo, mut hi) = (good, reach.min(moves.len()));
-            while hi - lo > 1 {
-                let mid = (lo + hi) / 2;
-                match fit(moves, i, mid, tol) {
-                    Some(step) => {
-                        best = Some(step);
-                        lo = mid;
-                    }
-                    None => hi = mid,
-                }
-            }
-            // `best` was set together with `last_good`, so there is one.
-            out.push(best.expect("a fit was found"));
-            i = lo;
-        } else {
-            out.push(Step::Straight(moves[i + 1]));
-            i += 1;
-        }
-    }
-    out
 }
 
 #[cfg(test)]

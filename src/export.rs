@@ -3,11 +3,15 @@
 
 use crate::geom::Path;
 
-/// Number text for drawing files, with no more digits than it needs.
-fn num(v: f64) -> String {
-    let text = format!("{v:.5}");
-    text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
+/// Points to the millimetre, as the EPS and AI exports scale: 72 / 25.4.
+pub const POINTS_PER_MM: f64 = 2.834645669291339;
+
+/// The days of the week as a long date names them, Sunday first.
+const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/// The months as a long date names them, January first.
+const MONTHS: [&str; 12] =
+    ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /// The shapes as an SVG file, at their real size. SVG's Y goes down, and the job's goes up.
 pub fn svg_text(paths: &[Path], width: f64, height: f64, unit: &str) -> String {
@@ -34,70 +38,11 @@ pub fn svg_text(paths: &[Path], width: f64, height: f64, unit: &str) -> String {
     s
 }
 
-/// The drawing operators both EPS and PDF use, in points from the job's bottom left corner.
-fn line_art(paths: &[Path], points_per_unit: f64, moveto: &str, lineto: &str, close: &str, stroke: &str) -> String {
-    let mut s = String::new();
-    for path in paths {
-        for (i, p) in path.pts.iter().enumerate() {
-            s.push_str(&format!(
-                "{} {} {}\n",
-                num(p[0] * points_per_unit),
-                num(p[1] * points_per_unit),
-                if i == 0 { moveto } else { lineto }
-            ));
-        }
-        if path.closed {
-            s.push_str(close);
-            s.push('\n');
-        }
-        s.push_str(stroke);
-        s.push('\n');
-    }
-    s
-}
-
-/// Points to the millimetre, as the EPS and AI exports scale: 72 / 25.4.
-pub const POINTS_PER_MM: f64 = 2.834645669291339;
-
-/// The shapes' box in points for the EPS and AI exports: whole points outwards
-/// for `%%BoundingBox`, eight decimals for `%%HiResBoundingBox`.
-fn point_box(paths: &[Path], k: f64) -> (String, String) {
-    let (lo, hi) = crate::geom::bbox(paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
-    (
-        format!(
-            "%%BoundingBox: {} {} {} {}\n",
-            (lo[0] * k).floor() as i64,
-            (lo[1] * k).floor() as i64,
-            (hi[0] * k).ceil() as i64,
-            (hi[1] * k).ceil() as i64
-        ),
-        format!("%%HiResBoundingBox: {:.8} {:.8} {:.8} {:.8}\n", lo[0] * k, lo[1] * k, hi[0] * k, hi[1] * k),
-    )
-}
-
-/// Each shape as a move, its lines, and its stroke. A closed one draws its last side back to the
-/// start rather than closing.
-fn ps_paths(paths: &[Path], k: f64, moveto: &str, lineto: &str, stroke: &str) -> String {
-    let mut s = String::new();
-    for path in paths.iter().filter(|p| !p.pts.is_empty()) {
-        let pts = path.pts.iter().chain(path.closed.then(|| &path.pts[0]));
-        for (i, p) in pts.enumerate() {
-            s.push_str(&format!("{:.6} {:.6} {}\n", p[0] * k, p[1] * k, if i == 0 { moveto } else { lineto }));
-        }
-        s.push_str(stroke);
-        s.push('\n');
-    }
-    s
-}
-
 /// Today as these files write it ("%A, %B %d, %Y": "Sunday, November 08, 2026").
 pub fn long_date() -> String {
     let (date, _) = crate::cam::postp::now_strings();
     let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = parts[..] else { return date };
-    const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    const MONTHS: [&str; 12] =
-        ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     // Sakamoto's day of the week.
     let t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let yy = if m < 3 { y - 1 } else { y };
@@ -286,6 +231,65 @@ pub fn grey_picture(model: &crate::model3d::relief::Grid) -> image::ImageBuffer<
         let level = if z.is_finite() { (z - low) / range } else { 0.0 };
         image::Luma([(level.clamp(0.0, 1.0) * 65535.0) as u16])
     })
+}
+
+/// Number text for drawing files, with no more digits than it needs.
+fn num(v: f64) -> String {
+    let text = format!("{v:.5}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// The drawing operators both EPS and PDF use, in points from the job's bottom left corner.
+fn line_art(paths: &[Path], points_per_unit: f64, moveto: &str, lineto: &str, close: &str, stroke: &str) -> String {
+    let mut s = String::new();
+    for path in paths {
+        for (i, p) in path.pts.iter().enumerate() {
+            s.push_str(&format!(
+                "{} {} {}\n",
+                num(p[0] * points_per_unit),
+                num(p[1] * points_per_unit),
+                if i == 0 { moveto } else { lineto }
+            ));
+        }
+        if path.closed {
+            s.push_str(close);
+            s.push('\n');
+        }
+        s.push_str(stroke);
+        s.push('\n');
+    }
+    s
+}
+
+/// The shapes' box in points for the EPS and AI exports: whole points outwards
+/// for `%%BoundingBox`, eight decimals for `%%HiResBoundingBox`.
+fn point_box(paths: &[Path], k: f64) -> (String, String) {
+    let (lo, hi) = crate::geom::bbox(paths).unwrap_or(([0.0, 0.0], [0.0, 0.0]));
+    (
+        format!(
+            "%%BoundingBox: {} {} {} {}\n",
+            (lo[0] * k).floor() as i64,
+            (lo[1] * k).floor() as i64,
+            (hi[0] * k).ceil() as i64,
+            (hi[1] * k).ceil() as i64
+        ),
+        format!("%%HiResBoundingBox: {:.8} {:.8} {:.8} {:.8}\n", lo[0] * k, lo[1] * k, hi[0] * k, hi[1] * k),
+    )
+}
+
+/// Each shape as a move, its lines, and its stroke. A closed one draws its last side back to the
+/// start rather than closing.
+fn ps_paths(paths: &[Path], k: f64, moveto: &str, lineto: &str, stroke: &str) -> String {
+    let mut s = String::new();
+    for path in paths.iter().filter(|p| !p.pts.is_empty()) {
+        let pts = path.pts.iter().chain(path.closed.then(|| &path.pts[0]));
+        for (i, p) in pts.enumerate() {
+            s.push_str(&format!("{:.6} {:.6} {}\n", p[0] * k, p[1] * k, if i == 0 { moveto } else { lineto }));
+        }
+        s.push_str(stroke);
+        s.push('\n');
+    }
+    s
 }
 
 #[cfg(test)]

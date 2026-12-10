@@ -5,60 +5,8 @@
 
 use crate::geom::{Path, P};
 
-fn distance_to_segment(p: P, a: P, b: P) -> f64 {
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let len2 = dx * dx + dy * dy;
-    let t = if len2 > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
-    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
-}
-
-/// Douglas and Peucker: only the points further than `tol` from the line kept.
-fn simplified(pts: &[P], tol: f64) -> Vec<P> {
-    if pts.len() < 3 {
-        return pts.to_vec();
-    }
-    let mut keep = vec![false; pts.len()];
-    keep[0] = true;
-    keep[pts.len() - 1] = true;
-    let mut spans = vec![(0, pts.len() - 1)];
-    while let Some((a, b)) = spans.pop() {
-        let far = (a + 1..b).map(|i| (i, distance_to_segment(pts[i], pts[a], pts[b]))).fold((0, 0.0), |m, x| if x.1 > m.1 { x } else { m });
-        if far.1 > tol {
-            keep[far.0] = true;
-            spans.push((a, far.0));
-            spans.push((far.0, b));
-        }
-    }
-    pts.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
-}
-
-/// A Catmull-Rom curve through the points, `per` points to each span, round a loop if `closed`.
-fn spline(pts: &[P], closed: bool, per: usize) -> Vec<P> {
-    let n = pts.len();
-    if n < 3 {
-        return pts.to_vec();
-    }
-    let at = |i: isize| if closed { pts[i.rem_euclid(n as isize) as usize] } else { pts[i.clamp(0, n as isize - 1) as usize] };
-    let spans = if closed { n } else { n - 1 };
-    let mut out = Vec::with_capacity(spans * per + 1);
-    for i in 0..spans as isize {
-        let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
-        for s in 0..per {
-            let t = s as f64 / per as f64;
-            let f = |k: usize| {
-                0.5 * (2.0 * p1[k]
-                    + (p2[k] - p0[k]) * t
-                    + (2.0 * p0[k] - 5.0 * p1[k] + 4.0 * p2[k] - p3[k]) * t * t
-                    + (3.0 * p1[k] - p0[k] - 3.0 * p2[k] + p3[k]) * t * t * t)
-            };
-            out.push([f(0), f(1)]);
-        }
-    }
-    if !closed {
-        out.push(pts[n - 1]);
-    }
-    out
-}
+/// The most points one arc or straight run may stand for (a count of points).
+const LONGEST_RUN: usize = 600;
 
 /// What a fit makes of a shape.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,68 +14,6 @@ pub enum FitKind {
     Arcs,
     Bezier,
     Lines,
-}
-
-/// The circle through three points, unless they're in a line.
-fn circle3(a: P, b: P, c: P) -> Option<(P, f64)> {
-    let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
-    if d.abs() < crate::geom::NIL {
-        return None;
-    }
-    let sq = |p: P| p[0] * p[0] + p[1] * p[1];
-    let x = (sq(a) * (b[1] - c[1]) + sq(b) * (c[1] - a[1]) + sq(c) * (a[1] - b[1])) / d;
-    let y = (sq(a) * (c[0] - b[0]) + sq(b) * (a[0] - c[0]) + sq(c) * (b[0] - a[0])) / d;
-    let r = (a[0] - x).hypot(a[1] - y);
-    (r.is_finite() && r < 1e7).then_some(([x, y], r))
-}
-
-/// Points along `pts` as circular arcs and straight lines, each run as long as it stays within
-/// `tol` of all the points it stands for.
-fn arcs_through(pts: &[P], tol: f64) -> Vec<P> {
-    const LONGEST_RUN: usize = 600;
-    let n = pts.len();
-    if n < 3 {
-        return pts.to_vec();
-    }
-    let mut out = vec![pts[0]];
-    let mut s = 0;
-    while s < n - 1 {
-        let mut best = s + 1;
-        let mut best_arc: Option<(P, f64, usize)> = None;
-        let mut j = s + 2;
-        while j < n && j - s <= LONGEST_RUN {
-            let m = (s + j) / 2;
-            let straight = pts[s..=j].iter().all(|p| distance_to_segment(*p, pts[s], pts[j]) <= tol);
-            if straight {
-                best = j;
-                best_arc = None;
-            } else if let Some((c, r)) = circle3(pts[s], pts[m], pts[j]) {
-                // Every point near the circle, and none of the arc's span swept the wrong way round.
-                if pts[s..=j].iter().all(|p| ((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() <= tol) {
-                    best = j;
-                    best_arc = Some((c, r, m));
-                } else {
-                    break;
-                }
-            } else {
-                break;
-            }
-            j += 1;
-        }
-        match best_arc {
-            Some((c, r, m)) => {
-                let arc = crate::geom::arc_through(c, r, pts[s], pts[best], pts[m]);
-                out.extend(arc.into_iter().skip(1));
-                // The arc's end exactly where the shape's point is.
-                if let Some(last) = out.last_mut() {
-                    *last = pts[best];
-                }
-            }
-            None => out.push(pts[best]),
-        }
-        s = best;
-    }
-    out
 }
 
 /// Where a line turns sharply: the indexes of points where its way changes by more than
@@ -259,6 +145,122 @@ pub fn fitted(path: &Path, tol: f64) -> Path {
     };
     let pts = spline(&kept, path.closed, 8);
     Path { pts, closed: path.closed }
+}
+
+fn distance_to_segment(p: P, a: P, b: P) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let len2 = dx * dx + dy * dy;
+    let t = if len2 > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
+    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+}
+
+/// Douglas and Peucker: only the points further than `tol` from the line kept.
+fn simplified(pts: &[P], tol: f64) -> Vec<P> {
+    if pts.len() < 3 {
+        return pts.to_vec();
+    }
+    let mut keep = vec![false; pts.len()];
+    keep[0] = true;
+    keep[pts.len() - 1] = true;
+    let mut spans = vec![(0, pts.len() - 1)];
+    while let Some((a, b)) = spans.pop() {
+        let far = (a + 1..b).map(|i| (i, distance_to_segment(pts[i], pts[a], pts[b]))).fold((0, 0.0), |m, x| if x.1 > m.1 { x } else { m });
+        if far.1 > tol {
+            keep[far.0] = true;
+            spans.push((a, far.0));
+            spans.push((far.0, b));
+        }
+    }
+    pts.iter().zip(keep).filter(|(_, k)| *k).map(|(p, _)| *p).collect()
+}
+
+/// A Catmull-Rom curve through the points, `per` points to each span, round a loop if `closed`.
+fn spline(pts: &[P], closed: bool, per: usize) -> Vec<P> {
+    let n = pts.len();
+    if n < 3 {
+        return pts.to_vec();
+    }
+    let at = |i: isize| if closed { pts[i.rem_euclid(n as isize) as usize] } else { pts[i.clamp(0, n as isize - 1) as usize] };
+    let spans = if closed { n } else { n - 1 };
+    let mut out = Vec::with_capacity(spans * per + 1);
+    for i in 0..spans as isize {
+        let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
+        for s in 0..per {
+            let t = s as f64 / per as f64;
+            let f = |k: usize| {
+                0.5 * (2.0 * p1[k]
+                    + (p2[k] - p0[k]) * t
+                    + (2.0 * p0[k] - 5.0 * p1[k] + 4.0 * p2[k] - p3[k]) * t * t
+                    + (3.0 * p1[k] - p0[k] - 3.0 * p2[k] + p3[k]) * t * t * t)
+            };
+            out.push([f(0), f(1)]);
+        }
+    }
+    if !closed {
+        out.push(pts[n - 1]);
+    }
+    out
+}
+
+/// The circle through three points, unless they're in a line.
+fn circle3(a: P, b: P, c: P) -> Option<(P, f64)> {
+    let d = 2.0 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+    if d.abs() < crate::geom::NIL {
+        return None;
+    }
+    let sq = |p: P| p[0] * p[0] + p[1] * p[1];
+    let x = (sq(a) * (b[1] - c[1]) + sq(b) * (c[1] - a[1]) + sq(c) * (a[1] - b[1])) / d;
+    let y = (sq(a) * (c[0] - b[0]) + sq(b) * (a[0] - c[0]) + sq(c) * (b[0] - a[0])) / d;
+    let r = (a[0] - x).hypot(a[1] - y);
+    (r.is_finite() && r < 1e7).then_some(([x, y], r))
+}
+
+/// Points along `pts` as circular arcs and straight lines, each run as long as it stays within
+/// `tol` of all the points it stands for.
+fn arcs_through(pts: &[P], tol: f64) -> Vec<P> {
+    let n = pts.len();
+    if n < 3 {
+        return pts.to_vec();
+    }
+    let mut out = vec![pts[0]];
+    let mut s = 0;
+    while s < n - 1 {
+        let mut best = s + 1;
+        let mut best_arc: Option<(P, f64, usize)> = None;
+        let mut j = s + 2;
+        while j < n && j - s <= LONGEST_RUN {
+            let m = (s + j) / 2;
+            let straight = pts[s..=j].iter().all(|p| distance_to_segment(*p, pts[s], pts[j]) <= tol);
+            if straight {
+                best = j;
+                best_arc = None;
+            } else if let Some((c, r)) = circle3(pts[s], pts[m], pts[j]) {
+                // Every point near the circle, and none of the arc's span swept the wrong way round.
+                if pts[s..=j].iter().all(|p| ((p[0] - c[0]).hypot(p[1] - c[1]) - r).abs() <= tol) {
+                    best = j;
+                    best_arc = Some((c, r, m));
+                } else {
+                    break;
+                }
+            } else {
+                break;
+            }
+            j += 1;
+        }
+        match best_arc {
+            Some((c, r, m)) => {
+                let arc = crate::geom::arc_through(c, r, pts[s], pts[best], pts[m]);
+                out.extend(arc.into_iter().skip(1));
+                // The arc's end exactly where the shape's point is.
+                if let Some(last) = out.last_mut() {
+                    *last = pts[best];
+                }
+            }
+            None => out.push(pts[best]),
+        }
+        s = best;
+    }
+    out
 }
 
 #[cfg(test)]

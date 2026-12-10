@@ -5,37 +5,21 @@
 //! saved go to its downloads, work is done in turn instead of side by side, and time comes from the page.
 
 use std::io;
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// In the web version, where settings files are: the browser keeps them for the site, in its local storage.
 pub const SETTINGS: &str = "/settings";
 
-/// Seconds since 1970, by the computer's clock or, in a browser, the page's.
-pub fn seconds_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
-}
-
 /// True in the web version.
 pub const WEB: bool = cfg!(target_arch = "wasm32");
 
-/// How many threads to share work between. Always one in a browser, where none can be started.
-pub fn threads(leave_one: bool) -> usize {
-    if WEB {
-        return 1;
-    }
-    let all = std::thread::available_parallelism().map_or(4, |n| n.get());
-    if leave_one {
-        all.saturating_sub(1).max(1)
-    } else {
-        all
-    }
-}
-
-/// Work shared between threads that all end before this returns. In a browser, each piece is done in turn.
-#[cfg(not(target_arch = "wasm32"))]
-pub use std::thread::scope;
+/// Asks for a new frame when something arrives from outside, such as a file picked in the browser.
+/// The program says how: the core knows nothing of the window.
+static WAKE: std::sync::Mutex<Option<Box<dyn Fn() + Send + Sync>>> = std::sync::Mutex::new(None);
 
 #[cfg(target_arch = "wasm32")]
 pub struct InTurn;
@@ -45,96 +29,6 @@ impl InTurn {
     pub fn spawn<F: FnOnce()>(&self, f: F) {
         f()
     }
-}
-
-#[cfg(target_arch = "wasm32")]
-pub fn scope<R>(f: impl FnOnce(&InTurn) -> R) -> R {
-    f(&InTurn)
-}
-
-/// Runs `f` on its own thread, or right away in a browser.
-pub fn spawn(f: impl FnOnce() + Send + 'static) {
-    #[cfg(not(target_arch = "wasm32"))]
-    std::thread::spawn(f);
-    #[cfg(target_arch = "wasm32")]
-    f();
-}
-
-/// Reads a file. In a browser, only files the person chose or dropped on the page are there.
-pub fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
-    #[cfg(not(target_arch = "wasm32"))]
-    return std::fs::read(path);
-    #[cfg(target_arch = "wasm32")]
-    return web::read(path.as_ref());
-}
-
-pub fn read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
-    String::from_utf8(read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
-}
-
-/// Writes a file. In a browser, a file the person chose to save is downloaded; anything else is kept
-/// for as long as the page stays open.
-pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<()> {
-    #[cfg(not(target_arch = "wasm32"))]
-    return std::fs::write(path, contents);
-    #[cfg(target_arch = "wasm32")]
-    return web::write(path.as_ref(), contents.as_ref());
-}
-
-/// Makes a folder, and those it is in. Nothing to make in a browser, which has none.
-pub fn create_folder(path: impl AsRef<Path>) -> io::Result<()> {
-    if WEB {
-        return Ok(());
-    }
-    std::fs::create_dir_all(path)
-}
-
-/// Runs the computer's `curl` with these options, giving it `input` to send: whether it worked and
-/// what it answered, or nothing when it can't be run (a browser runs no programs).
-pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-    let mut command = Command::new("curl");
-    command.args(["-A", concat!("Burin/", env!("CARGO_PKG_VERSION"))]).args(options);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // No console window flashing up.
-        command.creation_flags(0x0800_0000);
-    }
-    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
-    if let Some(mut pipe) = child.stdin.take() {
-        // When it can't be given what to send, its answer says so.
-        let _ = pipe.write_all(input);
-    }
-    let out = child.wait_with_output().ok()?;
-    Some((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
-}
-
-/// Whether the computer speaks French to the person: what Windows is set to.
-#[cfg(windows)]
-pub fn speaks_french() -> bool {
-    #[link(name = "kernel32")]
-    unsafe extern "system" {
-        fn GetUserDefaultUILanguage() -> u16;
-    }
-    // The low ten bits are the language, and 0x0c is French wherever it's spoken.
-    unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x0c }
-}
-
-/// In a browser: the language the browser asks pages for.
-#[cfg(target_arch = "wasm32")]
-pub fn speaks_french() -> bool {
-    web_sys::window().and_then(|w| w.navigator().language()).is_some_and(|l| l.starts_with("fr"))
-}
-
-#[cfg(not(any(windows, target_arch = "wasm32")))]
-pub fn speaks_french() -> bool {
-    ["LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .filter_map(|name| std::env::var(name).ok())
-        .find(|value| !value.is_empty())
-        .is_some_and(|value| value.starts_with("fr"))
 }
 
 /// The file dialogs, with the calls Burin makes. In a browser, saving gives a name to download to,
@@ -271,6 +165,116 @@ impl FileDialog {
     }
 }
 
+/// Seconds since 1970, by the computer's clock or, in a browser, the page's.
+pub fn seconds_now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// How many threads to share work between. Always one in a browser, where none can be started.
+pub fn threads(leave_one: bool) -> usize {
+    if WEB {
+        return 1;
+    }
+    let all = std::thread::available_parallelism().map_or(4, |n| n.get());
+    if leave_one {
+        all.saturating_sub(1).max(1)
+    } else {
+        all
+    }
+}
+
+/// Work shared between threads that all end before this returns. In a browser, each piece is done in turn.
+#[cfg(not(target_arch = "wasm32"))]
+pub use std::thread::scope;
+
+#[cfg(target_arch = "wasm32")]
+pub fn scope<R>(f: impl FnOnce(&InTurn) -> R) -> R {
+    f(&InTurn)
+}
+
+/// Runs `f` on its own thread, or right away in a browser.
+pub fn spawn(f: impl FnOnce() + Send + 'static) {
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(f);
+    #[cfg(target_arch = "wasm32")]
+    f();
+}
+
+/// Reads a file. In a browser, only files the person chose or dropped on the page are there.
+pub fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return std::fs::read(path);
+    #[cfg(target_arch = "wasm32")]
+    return web::read(path.as_ref());
+}
+
+pub fn read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
+    String::from_utf8(read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+/// Writes a file. In a browser, a file the person chose to save is downloaded; anything else is kept
+/// for as long as the page stays open.
+pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<()> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return std::fs::write(path, contents);
+    #[cfg(target_arch = "wasm32")]
+    return web::write(path.as_ref(), contents.as_ref());
+}
+
+/// Makes a folder, and those it is in. Nothing to make in a browser, which has none.
+pub fn create_folder(path: impl AsRef<Path>) -> io::Result<()> {
+    if WEB {
+        return Ok(());
+    }
+    std::fs::create_dir_all(path)
+}
+
+/// Runs the computer's `curl` with these options, giving it `input` to send: whether it worked and
+/// what it answered, or nothing when it can't be run (a browser runs no programs).
+pub fn curl(options: &[&str], input: &[u8]) -> Option<(bool, String)> {
+    let mut command = Command::new("curl");
+    command.args(["-A", concat!("Burin/", env!("CARGO_PKG_VERSION"))]).args(options);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // No console window flashing up.
+        command.creation_flags(0x0800_0000);
+    }
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    if let Some(mut pipe) = child.stdin.take() {
+        // When it can't be given what to send, its answer says so.
+        let _ = pipe.write_all(input);
+    }
+    let out = child.wait_with_output().ok()?;
+    Some((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
+}
+
+/// Whether the computer speaks French to the person: what Windows is set to.
+#[cfg(windows)]
+pub fn speaks_french() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetUserDefaultUILanguage() -> u16;
+    }
+    // The low ten bits are the language, and 0x0c is French wherever it's spoken.
+    unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x0c }
+}
+
+/// In a browser: the language the browser asks pages for.
+#[cfg(target_arch = "wasm32")]
+pub fn speaks_french() -> bool {
+    web_sys::window().and_then(|w| w.navigator().language()).is_some_and(|l| l.starts_with("fr"))
+}
+
+#[cfg(not(any(windows, target_arch = "wasm32")))]
+pub fn speaks_french() -> bool {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .is_some_and(|value| value.starts_with("fr"))
+}
+
 /// Files chosen in the browser's picker since the last call, kept so they can be read.
 pub fn picked() -> Vec<PathBuf> {
     #[cfg(target_arch = "wasm32")]
@@ -286,6 +290,18 @@ pub fn keep_dropped(name: &str, bytes: Vec<u8>) {
     web::arrived(web::keep(name, bytes));
     #[cfg(not(target_arch = "wasm32"))]
     let _ = (name, bytes);
+}
+
+pub fn set_waker(wake: impl Fn() + Send + Sync + 'static) {
+    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(wake));
+}
+
+// Only the web version has anything arriving from outside.
+#[cfg(target_arch = "wasm32")]
+fn wake() {
+    if let Some(wake) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
+        wake();
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -463,21 +479,5 @@ mod web {
         on_cancel.forget();
         choose.focus()?;
         Ok(())
-    }
-}
-
-/// Asks for a new frame when something arrives from outside, such as a file picked in the browser.
-/// The program says how: the core knows nothing of the window.
-static WAKE: std::sync::Mutex<Option<Box<dyn Fn() + Send + Sync>>> = std::sync::Mutex::new(None);
-
-pub fn set_waker(wake: impl Fn() + Send + Sync + 'static) {
-    *WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Box::new(wake));
-}
-
-// Only the web version has anything arriving from outside.
-#[cfg(target_arch = "wasm32")]
-fn wake() {
-    if let Some(wake) = WAKE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref() {
-        wake();
     }
 }

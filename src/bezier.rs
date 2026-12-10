@@ -20,17 +20,6 @@ pub struct Anchor {
     pub smart: bool,
 }
 
-/// What kind of point an anchor is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    /// A corner: the line may turn there.
-    Sharp,
-    /// The line goes straight through: its two handles stay in line.
-    Smooth,
-    /// Smooth, its handles set by themselves from the points beside it.
-    Smart,
-}
-
 impl Anchor {
     pub fn corner(at: P) -> Self {
         Anchor { at, back: at, on: at, smooth: false, smart: false }
@@ -54,28 +43,26 @@ impl Anchor {
     }
 }
 
-fn add(a: P, b: P) -> P {
-    [a[0] + b[0], a[1] + b[1]]
+/// What kind of point an anchor is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A corner: the line may turn there.
+    Sharp,
+    /// The line goes straight through: its two handles stay in line.
+    Smooth,
+    /// Smooth, its handles set by themselves from the points beside it.
+    Smart,
 }
-fn sub(a: P, b: P) -> P {
-    [a[0] - b[0], a[1] - b[1]]
-}
-fn mul(a: P, k: f64) -> P {
-    [a[0] * k, a[1] * k]
-}
-fn dot(a: P, b: P) -> f64 {
-    a[0] * b[0] + a[1] * b[1]
-}
-fn len(a: P) -> f64 {
-    a[0].hypot(a[1])
-}
-fn unit(a: P) -> P {
-    let l = len(a);
-    if l > crate::geom::NIL {
-        mul(a, 1.0 / l)
-    } else {
-        [0.0, 0.0]
-    }
+
+/// How two ends of lines are brought together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Joint {
+    /// A straight piece between them.
+    Straight,
+    /// A curved piece that carries on from both lines.
+    Curved,
+    /// Both moved to the middle between them.
+    Middle,
 }
 
 /// Moves part of an anchor to `to`: the anchor itself (its handles with it), or one handle. A smooth
@@ -149,26 +136,6 @@ pub fn toggle_smooth(anchors: &mut [Anchor], closed: bool, k: usize) {
         a.on = add(a.at, mul(dir, on_len));
     }
     a.smooth = true;
-}
-
-/// The anchors before and after anchor `k`, if any.
-fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
-    let n = anchors.len();
-    let prev = if k > 0 {
-        Some(anchors[k - 1].at)
-    } else if closed && n > 1 {
-        Some(anchors[n - 1].at)
-    } else {
-        None
-    };
-    let next = if k + 1 < n {
-        Some(anchors[k + 1].at)
-    } else if closed && n > 1 {
-        Some(anchors[0].at)
-    } else {
-        None
-    };
-    (prev, next)
 }
 
 /// Makes anchor `k` a point of this kind. Sharp pulls its handles in, so the line meets it straight
@@ -352,17 +319,6 @@ pub fn bend_piece(anchors: &mut [Anchor], closed: bool, i: usize, t: f64, d: P) 
     refresh_smart(anchors, closed);
 }
 
-/// How two ends of lines are brought together.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Joint {
-    /// A straight piece between them.
-    Straight,
-    /// A curved piece that carries on from both lines.
-    Curved,
-    /// Both moved to the middle between them.
-    Middle,
-}
-
 /// The same line run the other way.
 pub fn reversed(anchors: &[Anchor]) -> Vec<Anchor> {
     anchors.iter().rev().map(|a| Anchor { back: a.on, on: a.back, ..*a }).collect()
@@ -404,37 +360,6 @@ pub fn close(anchors: &[Anchor], how: Joint) -> Option<Vec<Anchor>> {
     refresh_smart(&mut out, true);
     let flat = out.len() < 2 || crate::geom::signed_area(&sample(&out, true)).abs() < crate::geom::SAME;
     (!flat).then_some(out)
-}
-
-/// Sets the handles (and, for the middle, the places) of two ends about to be joined: `a` ends a
-/// line, `b` starts the next. `before` and `after` are what the lines head from and to beyond them.
-fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how: Joint) {
-    (a.smart, b.smart) = (false, false);
-    (a.smooth, b.smooth) = (false, false);
-    match how {
-        Joint::Straight => (a.on, b.back) = (a.at, b.at),
-        Joint::Curved => {
-            // Out of each line the way it was going.
-            let reach = len(sub(b.at, a.at)) * 0.4;
-            let way = |end: P, handle: P, from: Option<P>| {
-                let own = sub(end, handle);
-                if len(own) > crate::geom::SAME {
-                    unit(own)
-                } else {
-                    from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
-                }
-            };
-            a.smooth = a.back != a.at;
-            b.smooth = b.on != b.at;
-            a.on = add(a.at, mul(way(a.at, a.back, before), reach));
-            b.back = add(b.at, mul(way(b.at, b.on, after), reach));
-        }
-        Joint::Middle => {
-            let mid = mul(add(a.at, b.at), 0.5);
-            drag(a, 0, mid, false);
-            drag(b, 0, mid, false);
-        }
-    }
 }
 
 /// A curve of anchors for a line drawn as points: corners where it turns sharply, smooth curves
@@ -598,6 +523,81 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
         }
     }
     anchors
+}
+
+fn add(a: P, b: P) -> P {
+    [a[0] + b[0], a[1] + b[1]]
+}
+fn sub(a: P, b: P) -> P {
+    [a[0] - b[0], a[1] - b[1]]
+}
+fn mul(a: P, k: f64) -> P {
+    [a[0] * k, a[1] * k]
+}
+fn dot(a: P, b: P) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+fn len(a: P) -> f64 {
+    a[0].hypot(a[1])
+}
+fn unit(a: P) -> P {
+    let l = len(a);
+    if l > crate::geom::NIL {
+        mul(a, 1.0 / l)
+    } else {
+        [0.0, 0.0]
+    }
+}
+
+/// The anchors before and after anchor `k`, if any.
+fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
+    let n = anchors.len();
+    let prev = if k > 0 {
+        Some(anchors[k - 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[n - 1].at)
+    } else {
+        None
+    };
+    let next = if k + 1 < n {
+        Some(anchors[k + 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[0].at)
+    } else {
+        None
+    };
+    (prev, next)
+}
+
+/// Sets the handles (and, for the middle, the places) of two ends about to be joined: `a` ends a
+/// line, `b` starts the next. `before` and `after` are what the lines head from and to beyond them.
+fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how: Joint) {
+    (a.smart, b.smart) = (false, false);
+    (a.smooth, b.smooth) = (false, false);
+    match how {
+        Joint::Straight => (a.on, b.back) = (a.at, b.at),
+        Joint::Curved => {
+            // Out of each line the way it was going.
+            let reach = len(sub(b.at, a.at)) * 0.4;
+            let way = |end: P, handle: P, from: Option<P>| {
+                let own = sub(end, handle);
+                if len(own) > crate::geom::SAME {
+                    unit(own)
+                } else {
+                    from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
+                }
+            };
+            a.smooth = a.back != a.at;
+            b.smooth = b.on != b.at;
+            a.on = add(a.at, mul(way(a.at, a.back, before), reach));
+            b.back = add(b.at, mul(way(b.at, b.on, after), reach));
+        }
+        Joint::Middle => {
+            let mid = mul(add(a.at, b.at), 0.5);
+            drag(a, 0, mid, false);
+            drag(b, 0, mid, false);
+        }
+    }
 }
 
 /// Pieces of curve for one run between corners.

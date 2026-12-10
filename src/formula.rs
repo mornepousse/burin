@@ -28,6 +28,19 @@ pub const INCH_PER_MM: f64 = 0.03937;
 /// The Document Variables command.
 pub const DOCUMENT_VARIABLES_COMMAND: u32 = 33702;
 
+thread_local! {
+    static CURRENT: RefCell<Context> = RefCell::new(Context::default());
+}
+
+/// What the feet sign multiplies by: inches in a foot (the text `)*12`).
+pub const FEET_TIMES: &str = "*12";
+
+/// The largest whole number whose factorial still fits in a number Burin can show.
+pub const FACTORIAL_MOST: f64 = 170.0;
+
+/// The marks around a column of data in a text: `##name##`.
+pub const DATA_MARK: &str = "##";
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Variable {
     pub name: String,
@@ -66,125 +79,6 @@ pub struct Context {
     pub thickness: f64,
     pub metric: bool,
 }
-
-thread_local! {
-    static CURRENT: RefCell<Context> = RefCell::new(Context::default());
-}
-
-/// Set at each frame, so every number box can work out sums with the open document's values.
-pub fn set_context(context: Context) {
-    CURRENT.with(|c| *c.borrow_mut() = context);
-}
-
-pub fn context() -> Context {
-    CURRENT.with(|c| c.borrow().clone())
-}
-
-/// Whether the text is a sum rather than a plain number.
-pub fn is_formula(text: &str) -> bool {
-    text.chars().enumerate().any(|(i, c)| !(c.is_ascii_digit() || matches!(c, '\t' | ' ' | ',' | '.') || (c == '-' && i == 0)))
-}
-
-/// A name a variable may have.
-pub fn valid_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars.next().is_some_and(char::is_alphabetic) && chars.all(|c| c.is_alphanumeric() || c == '_')
-}
-
-/// Whether a sum uses this variable.
-pub fn uses(text: &str, name: &str) -> bool {
-    text.contains(&format!("{{{name}}}"))
-}
-
-/// Works the sum out.
-pub fn evaluate(text: &str, context: &Context) -> Result<f64, FormulaError> {
-    let mut s: String = text.chars().filter(|c| !matches!(c, '=' | '"' | ' ' | '\t')).collect();
-    // The variables first, so their names aren't taken for the letters below.
-    let mut out = String::new();
-    let mut rest = s.as_str();
-    while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
-        let after = &rest[open + 1..];
-        let close = after.find('}').ok_or(FormulaError::Expression)?;
-        let name = &after[..close];
-        if !valid_name(name) {
-            return Err(FormulaError::Expression);
-        }
-        let value = context.variables.iter().find(|v| v.name == name).ok_or_else(|| FormulaError::Unknown(name.to_string()))?.value;
-        out.push_str(&format!("({value:.6})"));
-        rest = &after[close + 1..];
-    }
-    out.push_str(rest);
-    s = out;
-    let size = |v: f64| format!("{v:.6}");
-    for (letters, value) in [
-        ("Pp", PI_TEXT.to_string()),
-        ("Mm", MM_PER_INCH.to_string()),
-        ("Ii", INCH_PER_MM.to_string()),
-        ("WwXx", size(context.width)),
-        ("HhYy", size(context.height)),
-        ("TtZz", size(context.thickness)),
-    ] {
-        for letter in letters.chars() {
-            s = s.replace(letter, &value);
-        }
-    }
-    let s = feet(&s).replace(',', ".");
-    let mut p = Parser { s: s.as_bytes(), at: 0 };
-    let depth = s.bytes().try_fold(0i32, |d, b| {
-        let d = d + match b {
-            b'(' => 1,
-            b')' => -1,
-            _ => 0,
-        };
-        (d >= 0).then_some(d)
-    });
-    if depth != Some(0) {
-        return Err(FormulaError::Brackets);
-    }
-    let value = p.sum()?;
-    if p.at != p.s.len() || !value.is_finite() {
-        return Err(FormulaError::Expression);
-    }
-    Ok(value)
-}
-
-/// The feet sign: each `'` goes, `)*12` takes its place and `(` goes at the very start, so all
-/// that's written before it counts in feet. Burin adds a `+` when a number or a bracket follows straight on, so
-/// `5'6` is 66, not `(5)*126`.
-pub fn feet(text: &str) -> String {
-    let mut s = text.to_string();
-    while let Some(i) = s.find('\'') {
-        let rest = &s[i + 1..];
-        let join = if rest.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | '(')) { "+" } else { "" };
-        s = format!("({}){FEET_TIMES}{join}{rest}", &s[..i]);
-    }
-    s
-}
-
-/// What the feet sign multiplies by: inches in a foot (the text `)*12`).
-pub const FEET_TIMES: &str = "*12";
-
-/// How the answer shows next to the box.
-pub fn shown(text: &str, value: f64, unit: &str, metric: bool) -> String {
-    if metric {
-        format!("{text} = {value:4.3} {unit}")
-    } else {
-        format!("{text} = {value:4.4} {unit}")
-    }
-}
-
-/// `n!`: 1 × 2 × … × n, with n cut to a whole number and 0! = 1. Past 170! the answer is too big to show anyway, so the
-/// sum is refused instead.
-fn factorial(n: f64) -> Result<f64, FormulaError> {
-    if !(0.0..=FACTORIAL_MOST).contains(&n) {
-        return Err(FormulaError::Expression);
-    }
-    Ok((1..=n.trunc() as u32).fold(1.0, |p, k| p * f64::from(k)))
-}
-
-/// The largest whole number whose factorial still fits in a number Burin can show.
-pub const FACTORIAL_MOST: f64 = 170.0;
 
 struct Parser<'a> {
     s: &'a [u8],
@@ -280,20 +174,108 @@ impl Parser<'_> {
     }
 }
 
-// Text with names to fill in, and data in columns to fill them from (copies from a table,
-// a tool's name from a pattern).
+/// Set at each frame, so every number box can work out sums with the open document's values.
+pub fn set_context(context: Context) {
+    CURRENT.with(|c| *c.borrow_mut() = context);
+}
 
-/// The column separator a piece of data uses: tab, then semicolon, else comma.
-fn separator(data: &str) -> char {
-    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    if first.contains('\t') {
-        '\t'
-    } else if first.contains(';') {
-        ';'
+pub fn context() -> Context {
+    CURRENT.with(|c| c.borrow().clone())
+}
+
+/// Whether the text is a sum rather than a plain number.
+pub fn is_formula(text: &str) -> bool {
+    text.chars().enumerate().any(|(i, c)| !(c.is_ascii_digit() || matches!(c, '\t' | ' ' | ',' | '.') || (c == '-' && i == 0)))
+}
+
+/// A name a variable may have.
+pub fn valid_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    chars.next().is_some_and(char::is_alphabetic) && chars.all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// Whether a sum uses this variable.
+pub fn uses(text: &str, name: &str) -> bool {
+    text.contains(&format!("{{{name}}}"))
+}
+
+/// Works the sum out.
+pub fn evaluate(text: &str, context: &Context) -> Result<f64, FormulaError> {
+    let mut s: String = text.chars().filter(|c| !matches!(c, '=' | '"' | ' ' | '\t')).collect();
+    // The variables first, so their names aren't taken for the letters below.
+    let mut out = String::new();
+    let mut rest = s.as_str();
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        let close = after.find('}').ok_or(FormulaError::Expression)?;
+        let name = &after[..close];
+        if !valid_name(name) {
+            return Err(FormulaError::Expression);
+        }
+        let value = context.variables.iter().find(|v| v.name == name).ok_or_else(|| FormulaError::Unknown(name.to_string()))?.value;
+        out.push_str(&format!("({value:.6})"));
+        rest = &after[close + 1..];
+    }
+    out.push_str(rest);
+    s = out;
+    let size = |v: f64| format!("{v:.6}");
+    for (letters, value) in [
+        ("Pp", PI_TEXT.to_string()),
+        ("Mm", MM_PER_INCH.to_string()),
+        ("Ii", INCH_PER_MM.to_string()),
+        ("WwXx", size(context.width)),
+        ("HhYy", size(context.height)),
+        ("TtZz", size(context.thickness)),
+    ] {
+        for letter in letters.chars() {
+            s = s.replace(letter, &value);
+        }
+    }
+    let s = feet(&s).replace(',', ".");
+    let mut p = Parser { s: s.as_bytes(), at: 0 };
+    let depth = s.bytes().try_fold(0i32, |d, b| {
+        let d = d + match b {
+            b'(' => 1,
+            b')' => -1,
+            _ => 0,
+        };
+        (d >= 0).then_some(d)
+    });
+    if depth != Some(0) {
+        return Err(FormulaError::Brackets);
+    }
+    let value = p.sum()?;
+    if p.at != p.s.len() || !value.is_finite() {
+        return Err(FormulaError::Expression);
+    }
+    Ok(value)
+}
+
+/// The feet sign: each `'` goes, `)*12` takes its place and `(` goes at the very start, so all
+/// that's written before it counts in feet. Burin adds a `+` when a number or a bracket follows straight on, so
+/// `5'6` is 66, not `(5)*126`.
+pub fn feet(text: &str) -> String {
+    let mut s = text.to_string();
+    while let Some(i) = s.find('\'') {
+        let rest = &s[i + 1..];
+        let join = if rest.starts_with(|c: char| c.is_ascii_digit() || matches!(c, '.' | ',' | '(')) { "+" } else { "" };
+        s = format!("({}){FEET_TIMES}{join}{rest}", &s[..i]);
+    }
+    s
+}
+
+/// How the answer shows next to the box.
+pub fn shown(text: &str, value: f64, unit: &str, metric: bool) -> String {
+    if metric {
+        format!("{text} = {value:4.3} {unit}")
     } else {
-        ','
+        format!("{text} = {value:4.4} {unit}")
     }
 }
+
+// Text with names to fill in, and data in columns to fill them from (copies from a table,
+// a tool's name from a pattern).
 
 /// The data's column names (or none) and its lines, each split in columns.
 pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
@@ -341,8 +323,26 @@ pub fn filled(text: &str, open: &str, close: &str, value_of: &dyn Fn(&str) -> Op
     out
 }
 
-/// The marks around a column of data in a text: `##name##`.
-pub const DATA_MARK: &str = "##";
+/// `n!`: 1 × 2 × … × n, with n cut to a whole number and 0! = 1. Past 170! the answer is too big to show anyway, so the
+/// sum is refused instead.
+fn factorial(n: f64) -> Result<f64, FormulaError> {
+    if !(0.0..=FACTORIAL_MOST).contains(&n) {
+        return Err(FormulaError::Expression);
+    }
+    Ok((1..=n.trunc() as u32).fold(1.0, |p, k| p * f64::from(k)))
+}
+
+/// The column separator a piece of data uses: tab, then semicolon, else comma.
+fn separator(data: &str) -> char {
+    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    if first.contains('\t') {
+        '\t'
+    } else if first.contains(';') {
+        ';'
+    } else {
+        ','
+    }
+}
 
 #[cfg(test)]
 mod tests {

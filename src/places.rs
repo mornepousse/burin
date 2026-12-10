@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+static NOW: Mutex<Now> = Mutex::new(Now { places: Places { ways: BTreeMap::new(), last: BTreeMap::new() }, project: None });
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Kind {
     Project,
@@ -92,12 +94,6 @@ struct Now {
     project: Option<PathBuf>,
 }
 
-static NOW: Mutex<Now> = Mutex::new(Now { places: Places { ways: BTreeMap::new(), last: BTreeMap::new() }, project: None });
-
-fn now<R>(f: impl FnOnce(&mut Now) -> R) -> R {
-    f(&mut NOW.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
-}
-
 pub fn places() -> Places {
     now(|n| n.places.clone())
 }
@@ -122,6 +118,10 @@ pub fn opens_in(kind: Kind) -> Option<PathBuf> {
 
 pub fn went(kind: Kind, file: &Path) {
     now(|n| n.places.went(kind, file));
+}
+
+fn now<R>(f: impl FnOnce(&mut Now) -> R) -> R {
+    f(&mut NOW.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
 }
 
 #[cfg(test)]

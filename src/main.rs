@@ -56,26 +56,18 @@ mod platform {
     }
 }
 
+// The interface: every window, panel and mouse tool, in src/ui/.
+mod ui;
+
+/// The narrowest window the panels are laid out for, in screen pixels: a narrower one is drawn smaller.
+const NARROWEST: f32 = 1300.0;
+
 /// The language of the whole program; in tests, of the test's own thread, as tests run side by side.
 pub fn set_language(lang: i18n::Lang) {
     if cfg!(test) {
         i18n::set_language_here(lang);
     } else {
         i18n::set_language(lang);
-    }
-}
-
-// The interface: every window, panel and mouse tool, in src/ui/.
-mod ui;
-
-/// Keeps the panels usable in narrow windows by drawing smaller, down to real pixel size.
-fn fit_scale(ctx: &egui::Context) {
-    const NARROWEST: f32 = 1300.0;
-    let Some(native) = ctx.native_pixels_per_point() else { return };
-    let pixels = ctx.content_rect().width() * ctx.pixels_per_point();
-    let wanted = (pixels / NARROWEST).clamp(native.min(1.0), native);
-    if (wanted - ctx.pixels_per_point()).abs() > 0.01 {
-        ctx.set_zoom_factor(wanted / native);
     }
 }
 
@@ -93,6 +85,16 @@ pub(crate) fn write_png(path: &std::path::Path, image: &egui::ColorImage) -> Res
         writer.write_image_data(&bytes).map_err(|e| e.to_string())?;
     }
     platform::write(path, file).map_err(|e| e.to_string())
+}
+
+/// Keeps the panels usable in narrow windows by drawing smaller, down to real pixel size.
+fn fit_scale(ctx: &egui::Context) {
+    let Some(native) = ctx.native_pixels_per_point() else { return };
+    let pixels = ctx.content_rect().width() * ctx.pixels_per_point();
+    let wanted = (pixels / NARROWEST).clamp(native.min(1.0), native);
+    if (wanted - ctx.pixels_per_point()).abs() > 0.01 {
+        ctx.set_zoom_factor(wanted / native);
+    }
 }
 
 fn icon() -> egui::IconData {

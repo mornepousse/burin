@@ -5,6 +5,24 @@ use crate::fr::FR;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+// One language for the whole program, so threads working in the background write in it too.
+// A thread may also keep its own, which comes first: tests run side by side and each keeps its own.
+thread_local! {
+    static HERE: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
+}
+static FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The French wording of each English text, built once from the table in fr.rs.
+static TABLE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+
+/// Like `format!`, in the current language.
+#[macro_export]
+macro_rules! tf {
+    ($template:literal $($rest:tt)*) => {
+        $crate::i18n::fill($template, format!($template $($rest)*))
+    };
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lang {
     English,
@@ -34,13 +52,6 @@ impl Lang {
     }
 }
 
-// One language for the whole program, so threads working in the background write in it too.
-// A thread may also keep its own, which comes first: tests run side by side and each keeps its own.
-thread_local! {
-    static HERE: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
-}
-static FRENCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
 pub fn language() -> Lang {
     HERE.with(|l| l.get()).unwrap_or_else(|| if FRENCH.load(std::sync::atomic::Ordering::Relaxed) { Lang::French } else { Lang::English })
 }
@@ -59,31 +70,12 @@ pub fn set_language_here(lang: Lang) {
     HERE.with(|l| l.set(Some(lang)));
 }
 
-fn french() -> &'static HashMap<&'static str, &'static str> {
-    static TABLE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    TABLE.get_or_init(|| FR.iter().copied().collect())
-}
-
 /// A fixed text in the current language.
 pub fn tr(english: &'static str) -> &'static str {
     match language() {
         Lang::English => english,
         Lang::French => french().get(english).copied().unwrap_or(english),
     }
-}
-
-/// The parts of a `format!` text: words, and blanks such as `{}` or `{unit}`, in turn.
-fn pieces(template: &str) -> (Vec<&str>, Vec<&str>) {
-    let (mut words, mut blanks) = (Vec::new(), Vec::new());
-    let mut rest = template;
-    while let Some(open) = rest.find('{') {
-        let Some(close) = rest[open..].find('}') else { break };
-        words.push(&rest[..open]);
-        blanks.push(&rest[open..open + close + 1]);
-        rest = &rest[open + close + 1..];
-    }
-    words.push(rest);
-    (words, blanks)
 }
 
 /// Puts what was filled into an English `format!` text into the current language's wording of it.
@@ -124,14 +116,6 @@ pub fn fill(template: &'static str, formatted: String) -> String {
     out
 }
 
-/// Like `format!`, in the current language.
-#[macro_export]
-macro_rules! tf {
-    ($template:literal $($rest:tt)*) => {
-        $crate::i18n::fill($template, format!($template $($rest)*))
-    };
-}
-
 /// The language to start in when none has been chosen: the computer's, if there's a wording for it.
 pub fn of_this_computer() -> Lang {
     if crate::platform::speaks_french() {
@@ -139,6 +123,24 @@ pub fn of_this_computer() -> Lang {
     } else {
         Lang::English
     }
+}
+
+fn french() -> &'static HashMap<&'static str, &'static str> {
+    TABLE.get_or_init(|| FR.iter().copied().collect())
+}
+
+/// The parts of a `format!` text: words, and blanks such as `{}` or `{unit}`, in turn.
+fn pieces(template: &str) -> (Vec<&str>, Vec<&str>) {
+    let (mut words, mut blanks) = (Vec::new(), Vec::new());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        let Some(close) = rest[open..].find('}') else { break };
+        words.push(&rest[..open]);
+        blanks.push(&rest[open..open + close + 1]);
+        rest = &rest[open + close + 1..];
+    }
+    words.push(rest);
+    (words, blanks)
 }
 
 #[cfg(test)]

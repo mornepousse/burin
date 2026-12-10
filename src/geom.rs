@@ -6,6 +6,32 @@ use i_overlay::float::single::SingleFloatOverlay;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+const TAU: f64 = std::f64::consts::TAU;
+
+/// The farthest a point of a shape may be from zero, in any unit: ten kilometres in millimetres.
+/// Damaged files can hold infinite or absurd numbers; such shapes are left out where files come in.
+pub const FARTHEST: f64 = 1e7;
+
+/// Nothing but what rounding leaves: two points this near are one, a length or an area below it is
+/// none, a number this far past another hasn't passed it.
+pub const SAME: f64 = 1e-9;
+/// Closer than any machine goes or anyone draws: places, depths and sizes this near count as equal.
+pub const NEAR: f64 = 1e-6;
+/// What a length that may be zero is kept above to divide by it.
+pub const NIL: f64 = 1e-12;
+/// No unit: the share of a size, or of a place from 0 to 1 along a piece, that rounding may leave.
+pub const ROUNDING: f64 = 1e-9;
+
+/// The side, in cells, of the square blocks a distance field is worked out by.
+const BLOCK: usize = 8;
+
+/// How far a step drawn for an arc may stray from it, in millimetres: half the default toolpath
+/// tolerance (0.01 mm).
+pub const ARC_SAG_MM: f64 = 0.005;
+
+/// How far past its own ends a line still counts as touching another, as a share of its length.
+const HAIR: f64 = 1e-9;
+
 pub type P = [f64; 2];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -29,21 +55,200 @@ impl Path {
     }
 }
 
-const TAU: f64 = std::f64::consts::TAU;
+/// A regular grid of signed distances: positive inside the shape, negative outside.
+#[derive(Clone, Debug)]
+pub struct Field {
+    pub x0: f64,
+    pub y0: f64,
+    pub cell: f64,
+    pub nx: usize,
+    pub ny: usize,
+    pub d: Vec<f32>,
+}
 
-/// The farthest a point of a shape may be from zero, in any unit: ten kilometres in millimetres.
-/// Damaged files can hold infinite or absurd numbers; such shapes are left out where files come in.
-pub const FARTHEST: f64 = 1e7;
+impl Field {
+    /// Exact signed distance to the closed paths, with `margin` of room around them.
+    pub fn build(paths: &[Path], margin: f64, max_cells: usize) -> Option<Field> {
+        Self::build_to(paths, margin, max_cells, 0.0)
+    }
 
-/// Nothing but what rounding leaves: two points this near are one, a length or an area below it is
-/// none, a number this far past another hasn't passed it.
-pub const SAME: f64 = 1e-9;
-/// Closer than any machine goes or anyone draws: places, depths and sizes this near count as equal.
-pub const NEAR: f64 = 1e-6;
-/// What a length that may be zero is kept above to divide by it.
-pub const NIL: f64 = 1e-12;
-/// No unit: the share of a size, or of a place from 0 to 1 along a piece, that rounding may leave.
-pub const ROUNDING: f64 = 1e-9;
+    /// The grid holds about `max_cells` squared cells whatever its shape, so a long thin slot is
+    /// seen as finely as a square of the same area; none is smaller than `finest`.
+    pub fn build_to(paths: &[Path], margin: f64, max_cells: usize, finest: f64) -> Option<Field> {
+        let closed: Vec<&Path> = paths.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
+        let (lo, hi) = bbox(closed.iter().copied())?;
+        let (wide, tall) = (hi[0] - lo[0] + 2.0 * margin, hi[1] - lo[1] + 2.0 * margin);
+        let coarsest = wide.max(tall) / 12_000.0;
+        let cell = ((wide.max(NEAR) * tall.max(NEAR)).sqrt() / max_cells as f64).max(finest).max(coarsest).max(NEAR);
+        let x0 = lo[0] - margin - cell * 2.0;
+        let y0 = lo[1] - margin - cell * 2.0;
+        let nx = ((hi[0] - lo[0] + 2.0 * margin) / cell).ceil() as usize + 5;
+        let ny = ((hi[1] - lo[1] + 2.0 * margin) / cell).ceil() as usize + 5;
+        let segs: Vec<(P, P)> = closed.iter().flat_map(|p| p.segments()).collect();
+        let mut d = vec![0f32; nx * ny];
+        // One core is left for the window, so it stays alive on a modest computer. Each worker
+        // takes whole blocks of rows.
+        let threads = crate::platform::threads(true);
+        let rows_per = ny.div_ceil(BLOCK).div_ceil(threads).max(1) * BLOCK;
+        crate::platform::scope(|s| {
+            for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
+                let segs = &segs;
+                s.spawn(move || {
+                    let mut near: Vec<Vec<u32>> = Vec::new();
+                    for (r, row) in chunk.chunks_mut(nx).enumerate() {
+                        let iy = ci * rows_per + r;
+                        let y = y0 + iy as f64 * cell;
+                        // The segments that can be nearest somewhere in each block of this band
+                        // of rows, worked out from the block's middle once for the whole band.
+                        if iy.is_multiple_of(BLOCK) {
+                            near = nearest_candidates(segs, x0, y0, cell, nx, iy);
+                        }
+                        // Even-odd crossings of this row, for a fast inside test.
+                        let mut xs: Vec<f64> = segs
+                            .iter()
+                            .filter(|(a, b)| (a[1] > y) != (b[1] > y))
+                            .map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                            .collect();
+                        xs.sort_by(f64::total_cmp);
+                        let mut crossed = 0;
+                        for (i, v) in row.iter_mut().enumerate() {
+                            let x = x0 + i as f64 * cell;
+                            while crossed < xs.len() && xs[crossed] <= x {
+                                crossed += 1;
+                            }
+                            let best = near[i / BLOCK]
+                                .iter()
+                                .map(|k| {
+                                    let (a, b) = segs[*k as usize];
+                                    dist2_seg([x, y], a, b)
+                                })
+                                .fold(f64::MAX, f64::min)
+                                .sqrt();
+                            *v = if crossed % 2 == 1 { best as f32 } else { -(best as f32) };
+                        }
+                    }
+                });
+            }
+        });
+        Some(Field { x0, y0, cell, nx, ny, d })
+    }
+
+    pub fn at(&self, ix: usize, iy: usize) -> f32 {
+        self.d[iy * self.nx + ix]
+    }
+
+    /// Interpolated value at a point; far negative outside the grid.
+    pub fn sample(&self, x: f64, y: f64) -> f64 {
+        let (fx, fy) = ((x - self.x0) / self.cell, (y - self.y0) / self.cell);
+        if fx < 0.0 || fy < 0.0 || fx >= (self.nx - 1) as f64 || fy >= (self.ny - 1) as f64 {
+            return -1e9;
+        }
+        let (ix, iy) = (fx as usize, fy as usize);
+        let (tx, ty) = ((fx - ix as f64) as f32, (fy - iy as f64) as f32);
+        let a = self.at(ix, iy) * (1.0 - tx) + self.at(ix + 1, iy) * tx;
+        let b = self.at(ix, iy + 1) * (1.0 - tx) + self.at(ix + 1, iy + 1) * tx;
+        (a * (1.0 - ty) + b * ty) as f64
+    }
+
+    /// Closed loops where the field equals `level` (marching squares).
+    pub fn contours(&self, level: f64) -> Vec<Vec<P>> {
+        let level = level as f32;
+        // An edge id: 2*(node index) for the horizontal edge from that node, +1 for the vertical.
+        let h = |ix: usize, iy: usize| 2 * (iy * self.nx + ix);
+        let v = |ix: usize, iy: usize| 2 * (iy * self.nx + ix) + 1;
+        let point = |edge: usize| -> P {
+            let node = edge / 2;
+            let (ix, iy) = (node % self.nx, node / self.nx);
+            let a = self.at(ix, iy);
+            let (b, dx, dy) = if edge.is_multiple_of(2) { (self.at(ix + 1, iy), 1.0, 0.0) } else { (self.at(ix, iy + 1), 0.0, 1.0) };
+            let t = ((level - a) / (b - a)).clamp(0.0, 1.0) as f64;
+            [self.x0 + (ix as f64 + dx * t) * self.cell, self.y0 + (iy as f64 + dy * t) * self.cell]
+        };
+        let mut next: HashMap<usize, usize> = HashMap::new();
+        for iy in 0..self.ny - 1 {
+            for ix in 0..self.nx - 1 {
+                let (a, b, c, d) = (
+                    self.at(ix, iy) >= level,
+                    self.at(ix + 1, iy) >= level,
+                    self.at(ix + 1, iy + 1) >= level,
+                    self.at(ix, iy + 1) >= level,
+                );
+                let (bottom, right, top, left) = (h(ix, iy), v(ix + 1, iy), h(ix, iy + 1), v(ix, iy));
+                let case = a as u8 | (b as u8) << 1 | (c as u8) << 2 | (d as u8) << 3;
+                // Each segment keeps the higher values on its right.
+                let mut seg = |from: usize, to: usize| {
+                    next.insert(from, to);
+                };
+                match case {
+                    1 => seg(left, bottom),
+                    2 => seg(bottom, right),
+                    3 => seg(left, right),
+                    4 => seg(right, top),
+                    6 => seg(bottom, top),
+                    7 => seg(left, top),
+                    8 => seg(top, left),
+                    9 => seg(top, bottom),
+                    11 => seg(top, right),
+                    12 => seg(right, left),
+                    13 => seg(right, bottom),
+                    14 => seg(bottom, left),
+                    5 | 10 => {
+                        let centre = (self.at(ix, iy) + self.at(ix + 1, iy) + self.at(ix + 1, iy + 1) + self.at(ix, iy + 1)) / 4.0 >= level;
+                        match (case, centre) {
+                            (5, true) => {
+                                seg(left, top);
+                                seg(right, bottom);
+                            }
+                            (5, false) => {
+                                seg(left, bottom);
+                                seg(right, top);
+                            }
+                            (_, true) => {
+                                seg(bottom, right);
+                                seg(top, left);
+                            }
+                            (_, false) => {
+                                seg(bottom, left);
+                                seg(top, right);
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut loops = Vec::new();
+        let mut starts: Vec<usize> = next.keys().copied().collect();
+        starts.sort_unstable();
+        for start in starts {
+            if !next.contains_key(&start) {
+                continue;
+            }
+            let mut pts = Vec::new();
+            let mut at = start;
+            let mut closed = false;
+            while let Some(to) = next.remove(&at) {
+                pts.push(point(at));
+                at = to;
+                if at == start {
+                    closed = true;
+                    break;
+                }
+            }
+            if closed && pts.len() >= 3 {
+                loops.push(simplify_loop(&pts, self.cell * 0.02));
+            }
+        }
+        loops
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BoolOp {
+    Weld,
+    Subtract,
+    Intersect,
+}
 
 /// Whether a number is nothing, so it needn't be written in a file.
 pub fn is_nought(v: &f64) -> bool {
@@ -354,228 +559,12 @@ pub fn segment_cross(a: P, b: P, c: P, d: P) -> Option<f64> {
     let t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / denom;
     let u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / denom;
     // A line that only touches another (a T, an end on a line) counts, within a hair.
-    const HAIR: f64 = 1e-9;
     ((-HAIR..=1.0 + HAIR).contains(&t) && (-HAIR..=1.0 + HAIR).contains(&u)).then_some(t.clamp(0.0, 1.0))
 }
 
 /// The point a share `t` of the way from `a` to `b`.
 pub fn lerp(a: P, b: P, t: f64) -> P {
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
-}
-
-/// A regular grid of signed distances: positive inside the shape, negative outside.
-#[derive(Clone, Debug)]
-pub struct Field {
-    pub x0: f64,
-    pub y0: f64,
-    pub cell: f64,
-    pub nx: usize,
-    pub ny: usize,
-    pub d: Vec<f32>,
-}
-
-/// The side, in cells, of the square blocks a distance field is worked out by.
-const BLOCK: usize = 8;
-
-/// For each block of `BLOCK` by `BLOCK` cells in the band of rows starting at `iy`, the segments
-/// that can be the nearest one to some point of it. A point lies within half the block's diagonal
-/// `h` of its middle, so its nearest segment is no further from the middle than the middle's
-/// nearest plus `2h`: every other segment is left out, and the distances found are exactly the
-/// ones measuring against every segment would give.
-fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, iy: usize) -> Vec<Vec<u32>> {
-    let half = BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
-    let cy = y0 + (iy as f64 + (BLOCK - 1) as f64 / 2.0) * cell;
-    let mut out = Vec::with_capacity(nx.div_ceil(BLOCK));
-    let mut far: Vec<f64> = vec![0.0; segs.len()];
-    for bx in 0..nx.div_ceil(BLOCK) {
-        let c = [x0 + ((bx * BLOCK) as f64 + (BLOCK - 1) as f64 / 2.0) * cell, cy];
-        let mut nearest = f64::MAX;
-        for (k, (a, b)) in segs.iter().enumerate() {
-            far[k] = dist2_seg(c, *a, *b).sqrt();
-            nearest = nearest.min(far[k]);
-        }
-        // A hair more, so rounding can never leave the nearest out.
-        let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
-        out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
-    }
-    out
-}
-
-impl Field {
-    /// Exact signed distance to the closed paths, with `margin` of room around them.
-    pub fn build(paths: &[Path], margin: f64, max_cells: usize) -> Option<Field> {
-        Self::build_to(paths, margin, max_cells, 0.0)
-    }
-
-    /// The grid holds about `max_cells` squared cells whatever its shape, so a long thin slot is
-    /// seen as finely as a square of the same area; none is smaller than `finest`.
-    pub fn build_to(paths: &[Path], margin: f64, max_cells: usize, finest: f64) -> Option<Field> {
-        let closed: Vec<&Path> = paths.iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
-        let (lo, hi) = bbox(closed.iter().copied())?;
-        let (wide, tall) = (hi[0] - lo[0] + 2.0 * margin, hi[1] - lo[1] + 2.0 * margin);
-        let coarsest = wide.max(tall) / 12_000.0;
-        let cell = ((wide.max(NEAR) * tall.max(NEAR)).sqrt() / max_cells as f64).max(finest).max(coarsest).max(NEAR);
-        let x0 = lo[0] - margin - cell * 2.0;
-        let y0 = lo[1] - margin - cell * 2.0;
-        let nx = ((hi[0] - lo[0] + 2.0 * margin) / cell).ceil() as usize + 5;
-        let ny = ((hi[1] - lo[1] + 2.0 * margin) / cell).ceil() as usize + 5;
-        let segs: Vec<(P, P)> = closed.iter().flat_map(|p| p.segments()).collect();
-        let mut d = vec![0f32; nx * ny];
-        // One core is left for the window, so it stays alive on a modest computer. Each worker
-        // takes whole blocks of rows.
-        let threads = crate::platform::threads(true);
-        let rows_per = ny.div_ceil(BLOCK).div_ceil(threads).max(1) * BLOCK;
-        crate::platform::scope(|s| {
-            for (ci, chunk) in d.chunks_mut(nx * rows_per).enumerate() {
-                let segs = &segs;
-                s.spawn(move || {
-                    let mut near: Vec<Vec<u32>> = Vec::new();
-                    for (r, row) in chunk.chunks_mut(nx).enumerate() {
-                        let iy = ci * rows_per + r;
-                        let y = y0 + iy as f64 * cell;
-                        // The segments that can be nearest somewhere in each block of this band
-                        // of rows, worked out from the block's middle once for the whole band.
-                        if iy.is_multiple_of(BLOCK) {
-                            near = nearest_candidates(segs, x0, y0, cell, nx, iy);
-                        }
-                        // Even-odd crossings of this row, for a fast inside test.
-                        let mut xs: Vec<f64> = segs
-                            .iter()
-                            .filter(|(a, b)| (a[1] > y) != (b[1] > y))
-                            .map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-                            .collect();
-                        xs.sort_by(f64::total_cmp);
-                        let mut crossed = 0;
-                        for (i, v) in row.iter_mut().enumerate() {
-                            let x = x0 + i as f64 * cell;
-                            while crossed < xs.len() && xs[crossed] <= x {
-                                crossed += 1;
-                            }
-                            let best = near[i / BLOCK]
-                                .iter()
-                                .map(|k| {
-                                    let (a, b) = segs[*k as usize];
-                                    dist2_seg([x, y], a, b)
-                                })
-                                .fold(f64::MAX, f64::min)
-                                .sqrt();
-                            *v = if crossed % 2 == 1 { best as f32 } else { -(best as f32) };
-                        }
-                    }
-                });
-            }
-        });
-        Some(Field { x0, y0, cell, nx, ny, d })
-    }
-
-    pub fn at(&self, ix: usize, iy: usize) -> f32 {
-        self.d[iy * self.nx + ix]
-    }
-
-    /// Interpolated value at a point; far negative outside the grid.
-    pub fn sample(&self, x: f64, y: f64) -> f64 {
-        let (fx, fy) = ((x - self.x0) / self.cell, (y - self.y0) / self.cell);
-        if fx < 0.0 || fy < 0.0 || fx >= (self.nx - 1) as f64 || fy >= (self.ny - 1) as f64 {
-            return -1e9;
-        }
-        let (ix, iy) = (fx as usize, fy as usize);
-        let (tx, ty) = ((fx - ix as f64) as f32, (fy - iy as f64) as f32);
-        let a = self.at(ix, iy) * (1.0 - tx) + self.at(ix + 1, iy) * tx;
-        let b = self.at(ix, iy + 1) * (1.0 - tx) + self.at(ix + 1, iy + 1) * tx;
-        (a * (1.0 - ty) + b * ty) as f64
-    }
-
-    /// Closed loops where the field equals `level` (marching squares).
-    pub fn contours(&self, level: f64) -> Vec<Vec<P>> {
-        let level = level as f32;
-        // An edge id: 2*(node index) for the horizontal edge from that node, +1 for the vertical.
-        let h = |ix: usize, iy: usize| 2 * (iy * self.nx + ix);
-        let v = |ix: usize, iy: usize| 2 * (iy * self.nx + ix) + 1;
-        let point = |edge: usize| -> P {
-            let node = edge / 2;
-            let (ix, iy) = (node % self.nx, node / self.nx);
-            let a = self.at(ix, iy);
-            let (b, dx, dy) = if edge.is_multiple_of(2) { (self.at(ix + 1, iy), 1.0, 0.0) } else { (self.at(ix, iy + 1), 0.0, 1.0) };
-            let t = ((level - a) / (b - a)).clamp(0.0, 1.0) as f64;
-            [self.x0 + (ix as f64 + dx * t) * self.cell, self.y0 + (iy as f64 + dy * t) * self.cell]
-        };
-        let mut next: HashMap<usize, usize> = HashMap::new();
-        for iy in 0..self.ny - 1 {
-            for ix in 0..self.nx - 1 {
-                let (a, b, c, d) = (
-                    self.at(ix, iy) >= level,
-                    self.at(ix + 1, iy) >= level,
-                    self.at(ix + 1, iy + 1) >= level,
-                    self.at(ix, iy + 1) >= level,
-                );
-                let (bottom, right, top, left) = (h(ix, iy), v(ix + 1, iy), h(ix, iy + 1), v(ix, iy));
-                let case = a as u8 | (b as u8) << 1 | (c as u8) << 2 | (d as u8) << 3;
-                // Each segment keeps the higher values on its right.
-                let mut seg = |from: usize, to: usize| {
-                    next.insert(from, to);
-                };
-                match case {
-                    1 => seg(left, bottom),
-                    2 => seg(bottom, right),
-                    3 => seg(left, right),
-                    4 => seg(right, top),
-                    6 => seg(bottom, top),
-                    7 => seg(left, top),
-                    8 => seg(top, left),
-                    9 => seg(top, bottom),
-                    11 => seg(top, right),
-                    12 => seg(right, left),
-                    13 => seg(right, bottom),
-                    14 => seg(bottom, left),
-                    5 | 10 => {
-                        let centre = (self.at(ix, iy) + self.at(ix + 1, iy) + self.at(ix + 1, iy + 1) + self.at(ix, iy + 1)) / 4.0 >= level;
-                        match (case, centre) {
-                            (5, true) => {
-                                seg(left, top);
-                                seg(right, bottom);
-                            }
-                            (5, false) => {
-                                seg(left, bottom);
-                                seg(right, top);
-                            }
-                            (_, true) => {
-                                seg(bottom, right);
-                                seg(top, left);
-                            }
-                            (_, false) => {
-                                seg(bottom, left);
-                                seg(top, right);
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
-        let mut loops = Vec::new();
-        let mut starts: Vec<usize> = next.keys().copied().collect();
-        starts.sort_unstable();
-        for start in starts {
-            if !next.contains_key(&start) {
-                continue;
-            }
-            let mut pts = Vec::new();
-            let mut at = start;
-            let mut closed = false;
-            while let Some(to) = next.remove(&at) {
-                pts.push(point(at));
-                at = to;
-                if at == start {
-                    closed = true;
-                    break;
-                }
-            }
-            if closed && pts.len() >= 3 {
-                loops.push(simplify_loop(&pts, self.cell * 0.02));
-            }
-        }
-        loops
-    }
 }
 
 /// Removes points that lie within `tol` of the straight line between their neighbours.
@@ -596,13 +585,6 @@ pub fn simplify_loop(pts: &[P], tol: f64) -> Vec<P> {
     } else {
         pts.to_vec()
     }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BoolOp {
-    Weld,
-    Subtract,
-    Intersect,
 }
 
 /// Combines the shapes: `Subtract` removes `clip` from `subject`.
@@ -629,10 +611,6 @@ pub fn letters_welded(paths: &[Path]) -> Vec<Path> {
 pub fn text_paths(text: &str, height: f64, origin: P) -> Vec<Path> {
     crate::fonts::text_paths(text, height, origin, &crate::fonts::TextStyle::default())
 }
-
-/// How far a step drawn for an arc may stray from it, in millimetres: half the default toolpath
-/// tolerance (0.01 mm).
-pub const ARC_SAG_MM: f64 = 0.005;
 
 /// The same in a job's unit, so that an arc is drawn as finely on the part in an inch job as in
 /// a millimetre one. Taken as it stands, 0.005 would be 0.127 mm in an inch job.
@@ -721,40 +699,6 @@ pub fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     }
     let closed = (flags & 1 == 1 || meets) && pts.len() >= 3;
     Some(Path { pts, closed })
-}
-
-/// Follows a spline along its knots, in steps fine enough for its number of control points.
-fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
-    let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
-    let (from, to) = (knots[degree], knots[control.len()]);
-    let count = (control.len() * 8).clamp(16, 1024);
-    let mut out = Vec::with_capacity(count + 1);
-    for s in 0..=count {
-        let t = from + (to - from) * s as f64 / count as f64;
-        let mut span = degree;
-        while span + 1 < control.len() && knots[span + 1] <= t {
-            span += 1;
-        }
-        // De Boor's method, carrying each point's weight along.
-        let mut d: Vec<[f64; 3]> = (0..=degree)
-            .map(|j| {
-                let i = span + j - degree;
-                let w = weight(i);
-                [control[i][0] * w, control[i][1] * w, w]
-            })
-            .collect();
-        for r in 1..=degree {
-            for j in (r..=degree).rev() {
-                let i = span + j - degree;
-                let under = knots[i + degree - r + 1] - knots[i];
-                let a = if under.abs() < NIL { 0.0 } else { (t - knots[i]) / under };
-                d[j] = std::array::from_fn(|k| (1.0 - a) * d[j - 1][k] + a * d[j][k]);
-            }
-        }
-        let [x, y, w] = d[degree];
-        out.push([x / w, y / w]);
-    }
-    out
 }
 
 pub fn dxf_read(text: &str) -> Vec<Path> {
@@ -1024,6 +968,64 @@ pub fn arc_through(centre: P, r: f64, from: P, to: P, through: P) -> Vec<P> {
             [centre[0] + r * t.cos(), centre[1] + r * t.sin()]
         })
         .collect()
+}
+
+/// For each block of `BLOCK` by `BLOCK` cells in the band of rows starting at `iy`, the segments
+/// that can be the nearest one to some point of it. A point lies within half the block's diagonal
+/// `h` of its middle, so its nearest segment is no further from the middle than the middle's
+/// nearest plus `2h`: every other segment is left out, and the distances found are exactly the
+/// ones measuring against every segment would give.
+fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, iy: usize) -> Vec<Vec<u32>> {
+    let half = BLOCK as f64 * cell * std::f64::consts::FRAC_1_SQRT_2;
+    let cy = y0 + (iy as f64 + (BLOCK - 1) as f64 / 2.0) * cell;
+    let mut out = Vec::with_capacity(nx.div_ceil(BLOCK));
+    let mut far: Vec<f64> = vec![0.0; segs.len()];
+    for bx in 0..nx.div_ceil(BLOCK) {
+        let c = [x0 + ((bx * BLOCK) as f64 + (BLOCK - 1) as f64 / 2.0) * cell, cy];
+        let mut nearest = f64::MAX;
+        for (k, (a, b)) in segs.iter().enumerate() {
+            far[k] = dist2_seg(c, *a, *b).sqrt();
+            nearest = nearest.min(far[k]);
+        }
+        // A hair more, so rounding can never leave the nearest out.
+        let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
+        out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
+    }
+    out
+}
+
+/// Follows a spline along its knots, in steps fine enough for its number of control points.
+fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
+    let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
+    let (from, to) = (knots[degree], knots[control.len()]);
+    let count = (control.len() * 8).clamp(16, 1024);
+    let mut out = Vec::with_capacity(count + 1);
+    for s in 0..=count {
+        let t = from + (to - from) * s as f64 / count as f64;
+        let mut span = degree;
+        while span + 1 < control.len() && knots[span + 1] <= t {
+            span += 1;
+        }
+        // De Boor's method, carrying each point's weight along.
+        let mut d: Vec<[f64; 3]> = (0..=degree)
+            .map(|j| {
+                let i = span + j - degree;
+                let w = weight(i);
+                [control[i][0] * w, control[i][1] * w, w]
+            })
+            .collect();
+        for r in 1..=degree {
+            for j in (r..=degree).rev() {
+                let i = span + j - degree;
+                let under = knots[i + degree - r + 1] - knots[i];
+                let a = if under.abs() < NIL { 0.0 } else { (t - knots[i]) / under };
+                d[j] = std::array::from_fn(|k| (1.0 - a) * d[j - 1][k] + a * d[j][k]);
+            }
+        }
+        let [x, y, w] = d[degree];
+        out.push([x / w, y / w]);
+    }
+    out
 }
 
 #[cfg(test)]

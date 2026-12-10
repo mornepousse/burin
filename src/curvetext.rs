@@ -37,22 +37,6 @@ pub struct CurveText {
     pub place: Place,
 }
 
-/// The point and direction `s` along a polyline; its last piece goes on past its end.
-fn along(pts: &[P], s: f64) -> (P, P) {
-    let mut left = s.max(0.0);
-    for (k, w) in pts.windows(2).enumerate() {
-        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
-        if left <= d || k + 2 == pts.len() {
-            let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
-            let k = d.max(geom::NIL);
-            let at = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
-            return (at, [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
-        }
-        left -= d;
-    }
-    (pts.first().copied().unwrap_or_default(), [1.0, 0.0])
-}
-
 impl CurveText {
     /// The curve as a line from end to end, back to its start when it's closed.
     fn line(&self) -> Vec<P> {
@@ -179,6 +163,22 @@ impl CurveText {
             0.0
         }
     }
+}
+
+/// The point and direction `s` along a polyline; its last piece goes on past its end.
+fn along(pts: &[P], s: f64) -> (P, P) {
+    let mut left = s.max(0.0);
+    for (k, w) in pts.windows(2).enumerate() {
+        let d = (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1]);
+        if left <= d || k + 2 == pts.len() {
+            let t = if d > 0.0 { (left / d).min(1.0) } else { 0.0 };
+            let k = d.max(geom::NIL);
+            let at = [w[0][0] + (w[1][0] - w[0][0]) * t, w[0][1] + (w[1][1] - w[0][1]) * t];
+            return (at, [(w[1][0] - w[0][0]) / k, (w[1][1] - w[0][1]) / k]);
+        }
+        left -= d;
+    }
+    (pts.first().copied().unwrap_or_default(), [1.0, 0.0])
 }
 
 #[cfg(test)]

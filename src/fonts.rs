@@ -13,6 +13,7 @@ use crate::geom::{Path, P};
 use ab_glyph::{Font, FontRef, FontVec, OutlineCurve};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -20,6 +21,38 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub const SLANT: f64 = 0.2;
 /// Lines of text are this many capital heights apart.
 pub const LINE_GAP: f64 = 1.5;
+
+/// How much one click moves letters or lines, as a share of the letter's advance or the line's
+/// height: 0.05, or 0.2 with Ctrl.
+pub const KERN_STEP: f64 = 0.05;
+pub const KERN_STEP_COARSE: f64 = 0.2;
+/// A letter's advance can't be brought under this share of itself; if it would be, the letter is
+/// put this share of its advance back instead.
+pub const LEAST_ADVANCE_SHARE: f64 = 0.1;
+pub const CLOSEST_OFFSET_SHARE: f64 = -0.1;
+
+/// The single-line fonts: their names, and the drawings for upright and bold.
+pub const SINGLE_LINE: [(&str, &str, &str); 2] = [
+    ("Single Line Sans", include_str!("../assets/fonts/futural.jhf"), include_str!("../assets/fonts/futuram.jhf")),
+    ("Single Line Script", include_str!("../assets/fonts/scripts.jhf"), include_str!("../assets/fonts/scripts.jhf")),
+];
+
+/// How much of a box text fills when fitted to it, at first, in percent: it starts at
+/// 100.
+pub const FILL_PERCENT: f64 = 100.0;
+
+pub const MARGIN_NORMAL: f64 = 0.1;
+pub const MARGIN_WIDE: f64 = 0.2;
+
+/// How far down the next letter of an upright text goes, in capital heights, before the letter
+/// spacing: about a font's whole height, top of the tallest letter to the bottom of the lowest.
+pub const UPRIGHT_ADVANCE: f64 = 1.4;
+
+/// The fonts installed on this computer, kept once they are found.
+static FOUND: OnceLock<Vec<Family>> = OnceLock::new();
+
+/// The faces whose bytes are already read, by file and face number.
+static CACHE: OnceLock<Mutex<Loaded>> = OnceLock::new();
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TextAlign {
@@ -62,6 +95,39 @@ pub struct TextStyle {
     pub line_gaps: Vec<f64>,
 }
 
+impl TextStyle {
+    fn letter_gap(&self, index: usize) -> f64 {
+        self.letter_gaps.get(index).copied().unwrap_or(0.0)
+    }
+
+    /// How far below the first baseline line `row`'s baseline is.
+    fn line_drop(&self, row: usize, height: f64) -> f64 {
+        (1..=row).map(|r| self.line_spacing + self.line_gaps.get(r).copied().unwrap_or(0.0)).sum::<f64>() * height
+    }
+}
+
+impl TextStyle {
+    pub fn is_default(&self) -> bool {
+        *self == TextStyle::default()
+    }
+}
+
+impl Default for TextStyle {
+    fn default() -> Self {
+        TextStyle {
+            font: String::new(),
+            bold: false,
+            italic: false,
+            align: TextAlign::Left,
+            spacing: 1.0,
+            line_spacing: LINE_GAP,
+            vertical: false,
+            letter_gaps: Vec::new(),
+            line_gaps: Vec::new(),
+        }
+    }
+}
+
 /// A place between two letters (the letter after it, by its place in the text) or between two
 /// lines (the line below), where a click moves them closer or apart.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -70,14 +136,74 @@ pub enum TextGap {
     Line(usize),
 }
 
-/// How much one click moves letters or lines, as a share of the letter's advance or the line's
-/// height: 0.05, or 0.2 with Ctrl.
-pub const KERN_STEP: f64 = 0.05;
-pub const KERN_STEP_COARSE: f64 = 0.2;
-/// A letter's advance can't be brought under this share of itself; if it would be, the letter is
-/// put this share of its advance back instead.
-pub const LEAST_ADVANCE_SHARE: f64 = 0.1;
-pub const CLOSEST_OFFSET_SHARE: f64 = -0.1;
+/// Where a letter was put: its place in the whole text, its line, where it starts across from the
+/// line's start (with the origin added), its advance, the font's kerning before it, and its baseline.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Caret {
+    pub index: usize,
+    pub row: usize,
+    pub x: f64,
+    pub advance: f64,
+    pub kern: f64,
+    pub base: f64,
+}
+
+/// One face of a font on the computer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Face {
+    pub path: PathBuf,
+    pub index: u32,
+    pub bold: bool,
+    pub italic: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Family {
+    pub name: String,
+    pub faces: Vec<Face>,
+}
+
+/// The Auto Layout Text margin: none, a tenth or a fifth of the
+/// box's width on each side.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Margin {
+    #[default]
+    None,
+    Normal,
+    Wide,
+}
+
+impl Margin {
+    pub fn share(self) -> f64 {
+        match self {
+            Margin::None => 0.0,
+            Margin::Normal => MARGIN_NORMAL,
+            Margin::Wide => MARGIN_WIDE,
+        }
+    }
+}
+
+/// How a text is laid out in a box.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BoxLayout {
+    /// Burin's share of the room left inside the margins.
+    pub percent: f64,
+    pub margin: Margin,
+    /// Horizontal choice 2: the letters spread until the widest line fills the width.
+    pub spread_letters: bool,
+    /// Centred across whatever the alignment, as Fit to Selected Shape always did.
+    pub centre_across: bool,
+}
+
+/// A single-line letter: its left and right edges, and its strokes, in the font's units with y going up.
+#[derive(Clone, Debug, Default)]
+pub struct Stroked {
+    pub left: i32,
+    pub right: i32,
+    pub strokes: Vec<Vec<(i32, i32)>>,
+}
+
+type Loaded = HashMap<(PathBuf, u32), Arc<FontVec>>;
 
 /// The gap between letters or lines at `p`, within `reach` across.
 pub fn gap_at(text: &str, height: f64, origin: P, style: &TextStyle, p: P, reach: f64) -> Option<TextGap> {
@@ -163,70 +289,6 @@ pub fn adjust_line(text: &str, height: f64, origin: P, style: &mut TextStyle, in
     true
 }
 
-/// Where a letter was put: its place in the whole text, its line, where it starts across from the
-/// line's start (with the origin added), its advance, the font's kerning before it, and its baseline.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Caret {
-    pub index: usize,
-    pub row: usize,
-    pub x: f64,
-    pub advance: f64,
-    pub kern: f64,
-    pub base: f64,
-}
-
-impl TextStyle {
-    fn letter_gap(&self, index: usize) -> f64 {
-        self.letter_gaps.get(index).copied().unwrap_or(0.0)
-    }
-
-    /// How far below the first baseline line `row`'s baseline is.
-    fn line_drop(&self, row: usize, height: f64) -> f64 {
-        (1..=row).map(|r| self.line_spacing + self.line_gaps.get(r).copied().unwrap_or(0.0)).sum::<f64>() * height
-    }
-}
-
-fn one() -> f64 {
-    1.0
-}
-fn is_one(v: &f64) -> bool {
-    *v == 1.0
-}
-fn line_gap() -> f64 {
-    LINE_GAP
-}
-fn is_line_gap(v: &f64) -> bool {
-    *v == LINE_GAP
-}
-
-impl Default for TextStyle {
-    fn default() -> Self {
-        TextStyle {
-            font: String::new(),
-            bold: false,
-            italic: false,
-            align: TextAlign::Left,
-            spacing: 1.0,
-            line_spacing: LINE_GAP,
-            vertical: false,
-            letter_gaps: Vec::new(),
-            line_gaps: Vec::new(),
-        }
-    }
-}
-
-impl TextStyle {
-    pub fn is_default(&self) -> bool {
-        *self == TextStyle::default()
-    }
-}
-
-/// The single-line fonts: their names, and the drawings for upright and bold.
-pub const SINGLE_LINE: [(&str, &str, &str); 2] = [
-    ("Single Line Sans", include_str!("../assets/fonts/futural.jhf"), include_str!("../assets/fonts/futuram.jhf")),
-    ("Single Line Script", include_str!("../assets/fonts/scripts.jhf"), include_str!("../assets/fonts/scripts.jhf")),
-];
-
 /// Whether this font draws each letter as lines for the tool to follow, not outlines.
 pub fn is_single_line(font: &str) -> bool {
     SINGLE_LINE.iter().any(|(name, ..)| *name == font)
@@ -248,45 +310,9 @@ pub fn symbol_text(text: &str) -> String {
     text.chars().filter_map(|c| if c.is_ascii() { char::from_u32(0xF000 + c as u32) } else { Some(c) }).collect()
 }
 
-/// One face of a font on the computer.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Face {
-    pub path: PathBuf,
-    pub index: u32,
-    pub bold: bool,
-    pub italic: bool,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct Family {
-    pub name: String,
-    pub faces: Vec<Face>,
-}
-
 /// The fonts installed on this computer, by family, found once.
 pub fn families() -> &'static [Family] {
-    static FOUND: OnceLock<Vec<Family>> = OnceLock::new();
     FOUND.get_or_init(|| if crate::platform::WEB || cfg!(test) { Vec::new() } else { find_families(&font_folders()) })
-}
-
-/// Where systems keep fonts.
-fn font_folders() -> Vec<PathBuf> {
-    let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
-    let mut dirs = Vec::new();
-    if cfg!(windows) {
-        dirs.extend(env("WINDIR").map(|w| w.join("Fonts")));
-        dirs.extend(env("LOCALAPPDATA").map(|l| l.join("Microsoft").join("Windows").join("Fonts")));
-    } else if cfg!(target_os = "macos") {
-        dirs.extend(["/Library/Fonts", "/System/Library/Fonts"].map(PathBuf::from));
-        dirs.extend(env("HOME").map(|h| h.join("Library").join("Fonts")));
-    } else {
-        dirs.extend(env("HOME").map(|h| h.join(".local/share/fonts")));
-        dirs.extend(env("HOME").map(|h| h.join(".fonts")));
-        let data = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
-        dirs.extend(data.split(':').filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("fonts")));
-        dirs.extend(["/usr/share/fonts", "/usr/local/share/fonts", "/run/current-system/sw/share/X11/fonts"].map(PathBuf::from));
-    }
-    dirs
 }
 
 pub fn find_families(folders: &[PathBuf]) -> Vec<Family> {
@@ -310,6 +336,201 @@ pub fn find_families(folders: &[PathBuf]) -> Vec<Family> {
     families
 }
 
+/// The face of a family nearest the style asked for, and whether italic still has to be made by leaning it.
+pub fn pick_face(family: &Family, bold: bool, italic: bool) -> Option<(Face, bool)> {
+    let score = |f: &Face| u8::from(f.bold == bold) * 2 + u8::from(f.italic == italic);
+    let face = family.faces.iter().max_by_key(|f| score(f))?;
+    Some((face.clone(), italic && !face.italic))
+}
+
+/// The height and point that make `text` fill `percent` of the box from `lo` to `hi`, keeping its proportions
+/// and centred in it. None for an empty text or box.
+pub fn fit_in_box(text: &str, style: &TextStyle, lo: P, hi: P, percent: f64) -> Option<(P, f64)> {
+    let layout = BoxLayout { percent, margin: Margin::None, spread_letters: false, centre_across: true };
+    lay_out_in_box(text, style, lo, hi, &layout).map(|(at, height, _)| (at, height))
+}
+
+/// Lays a text out in the box from `lo` to `hi` as Auto Layout Text does: inside
+/// the margin (a share of the box's width each side, the room `1 - 2 × share` of it each way), as big as fits
+/// both ways keeping its proportions, centred top to bottom, and starting at the margin (left aligned), ending at
+/// it (right) or centred. Gives the place, the capital height and the letter spacing.
+pub fn lay_out_in_box(text: &str, style: &TextStyle, lo: P, hi: P, layout: &BoxLayout) -> Option<(P, f64, f64)> {
+    let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
+    let m = layout.margin.share();
+    let (room_w, room_h) = (w * (1.0 - 2.0 * m), h * (1.0 - 2.0 * m));
+    let share = (layout.percent / 100.0).clamp(0.01, 10.0);
+    let size_of = |style: &TextStyle, height: f64| crate::geom::bbox(text_paths(text, height, [0.0, 0.0], style).iter());
+    let (a, b) = size_of(style, 1.0)?;
+    let (tw, th) = (b[0] - a[0], b[1] - a[1]);
+    if tw <= crate::geom::SAME || th <= crate::geom::SAME || room_w <= 0.0 || room_h <= 0.0 {
+        return None;
+    }
+    let height = (room_w * share / tw).min(room_h * share / th);
+    let mut spaced = style.clone();
+    if layout.spread_letters && text.chars().filter(|c| !c.is_whitespace()).count() > 1 {
+        // Wider letter spacing until the widest line reaches the width.
+        let wanted = room_w * share;
+        let width_at = |s: f64| size_of(&TextStyle { spacing: s, ..style.clone() }, height).map_or(0.0, |(p, q)| q[0] - p[0]);
+        if width_at(style.spacing) < wanted - crate::geom::SAME {
+            let (mut lo_s, mut hi_s) = (style.spacing, style.spacing.max(1.0) * 2.0);
+            while width_at(hi_s) < wanted && hi_s < 50.0 {
+                hi_s *= 2.0;
+            }
+            for _ in 0..40 {
+                let mid = (lo_s + hi_s) / 2.0;
+                if width_at(mid) < wanted {
+                    lo_s = mid;
+                } else {
+                    hi_s = mid;
+                }
+            }
+            spaced.spacing = lo_s;
+        }
+    }
+    let (a, b) = size_of(&spaced, height)?;
+    let middle_y = (lo[1] + hi[1]) / 2.0 - (a[1] + b[1]) / 2.0;
+    let x = if layout.centre_across {
+        (lo[0] + hi[0]) / 2.0 - (a[0] + b[0]) / 2.0
+    } else {
+        match style.align {
+            TextAlign::Left => lo[0] + w * m - a[0],
+            TextAlign::Centre => (lo[0] + hi[0]) / 2.0 - (a[0] + b[0]) / 2.0,
+            TextAlign::Right => hi[0] - w * m - b[0],
+        }
+    };
+    Some(([x, middle_y], height, spaced.spacing))
+}
+
+/// The letters of `text` as paths; `height` is the capital height and `origin` the start of the first
+/// baseline (or its middle or end, as the text is aligned). A font this computer doesn't have is
+/// written in Burin's own.
+pub fn text_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
+    laid_out(text, height, origin, style, &mut Vec::new())
+}
+
+/// Where each letter of a text goes, for clicking between letters and lines.
+pub fn letter_carets(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Caret> {
+    let mut carets = Vec::new();
+    laid_out(text, height, origin, style, &mut carets);
+    carets
+}
+
+/// Reads a Hershey font: one letter a line from the space on, each a number, a count of points, then the
+/// points as pairs of letters counted from `R`, with ` R` lifting the pen. The first pair is the letter's edges.
+pub fn parse_jhf(src: &str) -> Vec<Stroked> {
+    src.lines()
+        .map(|line| {
+            let bytes = line.as_bytes();
+            if bytes.len() < 10 {
+                return Stroked::default();
+            }
+            let pair = |i: usize| (bytes[i] as i32 - b'R' as i32, bytes[i + 1] as i32 - b'R' as i32);
+            let (left, right) = pair(8);
+            let mut strokes = vec![Vec::new()];
+            let mut i = 10;
+            while i + 1 < bytes.len() {
+                if bytes[i] == b' ' && bytes[i + 1] == b'R' {
+                    strokes.push(Vec::new());
+                } else {
+                    let (x, y) = pair(i);
+                    // `strokes` starts with one stroke and only grows.
+                    strokes.last_mut().unwrap().push((x, -y));
+                }
+                i += 2;
+            }
+            strokes.retain(|s| s.len() >= 2);
+            Stroked { left, right, strokes }
+        })
+        .collect()
+}
+
+pub fn single_line(
+    text: &str,
+    height: f64,
+    origin: P,
+    glyphs: &[Stroked],
+    lean: bool,
+    style: &TextStyle,
+    carets: &mut Vec<Caret>,
+) -> Vec<Path> {
+    let glyph = |ch: char| (ch as u32).checked_sub(32).and_then(|i| glyphs.get(i as usize)).or_else(|| glyphs.get('?' as usize - 32));
+    // The capital's height and the baseline, from the H.
+    let (base, top) = glyph('H').map_or((-9, 12), |g| {
+        let ys = g.strokes.iter().flatten().map(|p| p.1);
+        (ys.clone().min().unwrap_or(-9), ys.max().unwrap_or(12))
+    });
+    let k = height / ((top - base).max(1) as f64);
+    let slant = if lean { SLANT } else { 0.0 };
+    let mut paths = Vec::new();
+    let mut first = 0;
+    for (row, line) in text.split('\n').enumerate() {
+        let gaps: f64 = (1..line.chars().count()).map(|i| style.letter_gap(first + i) * height).sum();
+        let width: f64 = line.chars().filter_map(glyph).map(|g| (g.right - g.left) as f64 * k * style.spacing).sum::<f64>() + gaps;
+        let mut x = line_start(style.align, width);
+        let y = -style.line_drop(row, height);
+        for (i, ch) in line.chars().enumerate() {
+            if i > 0 {
+                x += style.letter_gap(first + i) * height;
+            }
+            let Some(g) = glyph(ch) else { continue };
+            carets.push(Caret {
+                index: first + i,
+                row,
+                x: origin[0] + x,
+                advance: (g.right - g.left) as f64 * k * style.spacing,
+                kern: 0.0,
+                base: origin[1] + y,
+            });
+            for stroke in &g.strokes {
+                let pts = stroke
+                    .iter()
+                    .map(|&(sx, sy)| {
+                        let (gx, gy) = ((sx - g.left) as f64 * k, (sy - base) as f64 * k);
+                        [origin[0] + x + gx + gy * slant, origin[1] + y + gy]
+                    })
+                    .collect();
+                paths.push(Path::open(pts));
+            }
+            x += (g.right - g.left) as f64 * k * style.spacing;
+        }
+        first += line.chars().count() + 1;
+    }
+    paths
+}
+
+fn one() -> f64 {
+    1.0
+}
+fn is_one(v: &f64) -> bool {
+    *v == 1.0
+}
+fn line_gap() -> f64 {
+    LINE_GAP
+}
+fn is_line_gap(v: &f64) -> bool {
+    *v == LINE_GAP
+}
+
+/// Where systems keep fonts.
+fn font_folders() -> Vec<PathBuf> {
+    let env = |k: &str| std::env::var_os(k).map(PathBuf::from);
+    let mut dirs = Vec::new();
+    if cfg!(windows) {
+        dirs.extend(env("WINDIR").map(|w| w.join("Fonts")));
+        dirs.extend(env("LOCALAPPDATA").map(|l| l.join("Microsoft").join("Windows").join("Fonts")));
+    } else if cfg!(target_os = "macos") {
+        dirs.extend(["/Library/Fonts", "/System/Library/Fonts"].map(PathBuf::from));
+        dirs.extend(env("HOME").map(|h| h.join("Library").join("Fonts")));
+    } else {
+        dirs.extend(env("HOME").map(|h| h.join(".local/share/fonts")));
+        dirs.extend(env("HOME").map(|h| h.join(".fonts")));
+        let data = std::env::var("XDG_DATA_DIRS").unwrap_or_else(|_| "/usr/local/share:/usr/share".into());
+        dirs.extend(data.split(':').filter(|d| !d.is_empty()).map(|d| PathBuf::from(d).join("fonts")));
+        dirs.extend(["/usr/share/fonts", "/usr/local/share/fonts", "/run/current-system/sw/share/X11/fonts"].map(PathBuf::from));
+    }
+    dirs
+}
+
 fn collect_fonts(dir: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>, seen: &mut std::collections::HashSet<PathBuf>) {
     let Ok(real) = std::fs::canonicalize(dir) else { return };
     if depth > 6 || !seen.insert(real) {
@@ -329,7 +550,6 @@ fn collect_fonts(dir: &std::path::Path, depth: usize, out: &mut Vec<PathBuf>, se
 /// The family name and style of each face in a font file, from its `name`, `OS/2` and `head` tables only:
 /// a few kilobytes even of a big file.
 fn read_faces(file: &std::path::Path) -> Vec<(String, Face)> {
-    use std::io::{Read, Seek, SeekFrom};
     let Ok(mut f) = std::fs::File::open(file) else { return Vec::new() };
     let mut at = |offset: u64, len: usize| -> Option<Vec<u8>> {
         f.seek(SeekFrom::Start(offset)).ok()?;
@@ -405,8 +625,6 @@ fn family_name(table: &[u8]) -> Option<String> {
 
 /// A face's bytes, read once.
 fn loaded(face: &Face) -> Option<Arc<FontVec>> {
-    type Loaded = HashMap<(PathBuf, u32), Arc<FontVec>>;
-    static CACHE: OnceLock<Mutex<Loaded>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
     let key = (face.path.clone(), face.index);
     if let Some(f) = cache.lock().ok()?.get(&key) {
@@ -416,124 +634,6 @@ fn loaded(face: &Face) -> Option<Arc<FontVec>> {
     let font = Arc::new(FontVec::try_from_vec_and_index(bytes, face.index).ok()?);
     cache.lock().ok()?.insert(key, font.clone());
     Some(font)
-}
-
-/// The face of a family nearest the style asked for, and whether italic still has to be made by leaning it.
-pub fn pick_face(family: &Family, bold: bool, italic: bool) -> Option<(Face, bool)> {
-    let score = |f: &Face| u8::from(f.bold == bold) * 2 + u8::from(f.italic == italic);
-    let face = family.faces.iter().max_by_key(|f| score(f))?;
-    Some((face.clone(), italic && !face.italic))
-}
-
-/// How much of a box text fills when fitted to it, at first, in percent: it starts at
-/// 100.
-pub const FILL_PERCENT: f64 = 100.0;
-
-/// The height and point that make `text` fill `percent` of the box from `lo` to `hi`, keeping its proportions
-/// and centred in it. None for an empty text or box.
-pub fn fit_in_box(text: &str, style: &TextStyle, lo: P, hi: P, percent: f64) -> Option<(P, f64)> {
-    let layout = BoxLayout { percent, margin: Margin::None, spread_letters: false, centre_across: true };
-    lay_out_in_box(text, style, lo, hi, &layout).map(|(at, height, _)| (at, height))
-}
-
-/// The Auto Layout Text margin: none, a tenth or a fifth of the
-/// box's width on each side.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Margin {
-    #[default]
-    None,
-    Normal,
-    Wide,
-}
-
-impl Margin {
-    pub fn share(self) -> f64 {
-        match self {
-            Margin::None => 0.0,
-            Margin::Normal => MARGIN_NORMAL,
-            Margin::Wide => MARGIN_WIDE,
-        }
-    }
-}
-
-pub const MARGIN_NORMAL: f64 = 0.1;
-pub const MARGIN_WIDE: f64 = 0.2;
-
-/// How a text is laid out in a box.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BoxLayout {
-    /// Burin's share of the room left inside the margins.
-    pub percent: f64,
-    pub margin: Margin,
-    /// Horizontal choice 2: the letters spread until the widest line fills the width.
-    pub spread_letters: bool,
-    /// Centred across whatever the alignment, as Fit to Selected Shape always did.
-    pub centre_across: bool,
-}
-
-/// Lays a text out in the box from `lo` to `hi` as Auto Layout Text does: inside
-/// the margin (a share of the box's width each side, the room `1 - 2 × share` of it each way), as big as fits
-/// both ways keeping its proportions, centred top to bottom, and starting at the margin (left aligned), ending at
-/// it (right) or centred. Gives the place, the capital height and the letter spacing.
-pub fn lay_out_in_box(text: &str, style: &TextStyle, lo: P, hi: P, layout: &BoxLayout) -> Option<(P, f64, f64)> {
-    let (w, h) = (hi[0] - lo[0], hi[1] - lo[1]);
-    let m = layout.margin.share();
-    let (room_w, room_h) = (w * (1.0 - 2.0 * m), h * (1.0 - 2.0 * m));
-    let share = (layout.percent / 100.0).clamp(0.01, 10.0);
-    let size_of = |style: &TextStyle, height: f64| crate::geom::bbox(text_paths(text, height, [0.0, 0.0], style).iter());
-    let (a, b) = size_of(style, 1.0)?;
-    let (tw, th) = (b[0] - a[0], b[1] - a[1]);
-    if tw <= crate::geom::SAME || th <= crate::geom::SAME || room_w <= 0.0 || room_h <= 0.0 {
-        return None;
-    }
-    let height = (room_w * share / tw).min(room_h * share / th);
-    let mut spaced = style.clone();
-    if layout.spread_letters && text.chars().filter(|c| !c.is_whitespace()).count() > 1 {
-        // Wider letter spacing until the widest line reaches the width.
-        let wanted = room_w * share;
-        let width_at = |s: f64| size_of(&TextStyle { spacing: s, ..style.clone() }, height).map_or(0.0, |(p, q)| q[0] - p[0]);
-        if width_at(style.spacing) < wanted - crate::geom::SAME {
-            let (mut lo_s, mut hi_s) = (style.spacing, style.spacing.max(1.0) * 2.0);
-            while width_at(hi_s) < wanted && hi_s < 50.0 {
-                hi_s *= 2.0;
-            }
-            for _ in 0..40 {
-                let mid = (lo_s + hi_s) / 2.0;
-                if width_at(mid) < wanted {
-                    lo_s = mid;
-                } else {
-                    hi_s = mid;
-                }
-            }
-            spaced.spacing = lo_s;
-        }
-    }
-    let (a, b) = size_of(&spaced, height)?;
-    let middle_y = (lo[1] + hi[1]) / 2.0 - (a[1] + b[1]) / 2.0;
-    let x = if layout.centre_across {
-        (lo[0] + hi[0]) / 2.0 - (a[0] + b[0]) / 2.0
-    } else {
-        match style.align {
-            TextAlign::Left => lo[0] + w * m - a[0],
-            TextAlign::Centre => (lo[0] + hi[0]) / 2.0 - (a[0] + b[0]) / 2.0,
-            TextAlign::Right => hi[0] - w * m - b[0],
-        }
-    };
-    Some(([x, middle_y], height, spaced.spacing))
-}
-
-/// The letters of `text` as paths; `height` is the capital height and `origin` the start of the first
-/// baseline (or its middle or end, as the text is aligned). A font this computer doesn't have is
-/// written in Burin's own.
-pub fn text_paths(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Path> {
-    laid_out(text, height, origin, style, &mut Vec::new())
-}
-
-/// Where each letter of a text goes, for clicking between letters and lines.
-pub fn letter_carets(text: &str, height: f64, origin: P, style: &TextStyle) -> Vec<Caret> {
-    let mut carets = Vec::new();
-    laid_out(text, height, origin, style, &mut carets);
-    carets
 }
 
 fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut Vec<Caret>) -> Vec<Path> {
@@ -556,10 +656,6 @@ fn laid_out(text: &str, height: f64, origin: P, style: &TextStyle, carets: &mut 
         Err(_) => Vec::new(),
     }
 }
-
-/// How far down the next letter of an upright text goes, in capital heights, before the letter
-/// spacing: about a font's whole height, top of the tallest letter to the bottom of the lowest.
-pub const UPRIGHT_ADVANCE: f64 = 1.4;
 
 /// Upright writing: each letter standing up, centred on its column, one under the other from the
 /// origin down; each line of the text is a column, the next to the left of it.
@@ -701,97 +797,6 @@ fn outlines(text: &str, height: f64, origin: P, font: &impl Font, lean: bool, st
         if p.pts.len() > 3 && p.pts.first() == p.pts.last() {
             p.pts.pop();
         }
-    }
-    paths
-}
-
-/// A single-line letter: its left and right edges, and its strokes, in the font's units with y going up.
-#[derive(Clone, Debug, Default)]
-pub struct Stroked {
-    pub left: i32,
-    pub right: i32,
-    pub strokes: Vec<Vec<(i32, i32)>>,
-}
-
-/// Reads a Hershey font: one letter a line from the space on, each a number, a count of points, then the
-/// points as pairs of letters counted from `R`, with ` R` lifting the pen. The first pair is the letter's edges.
-pub fn parse_jhf(src: &str) -> Vec<Stroked> {
-    src.lines()
-        .map(|line| {
-            let bytes = line.as_bytes();
-            if bytes.len() < 10 {
-                return Stroked::default();
-            }
-            let pair = |i: usize| (bytes[i] as i32 - b'R' as i32, bytes[i + 1] as i32 - b'R' as i32);
-            let (left, right) = pair(8);
-            let mut strokes = vec![Vec::new()];
-            let mut i = 10;
-            while i + 1 < bytes.len() {
-                if bytes[i] == b' ' && bytes[i + 1] == b'R' {
-                    strokes.push(Vec::new());
-                } else {
-                    let (x, y) = pair(i);
-                    // `strokes` starts with one stroke and only grows.
-                    strokes.last_mut().unwrap().push((x, -y));
-                }
-                i += 2;
-            }
-            strokes.retain(|s| s.len() >= 2);
-            Stroked { left, right, strokes }
-        })
-        .collect()
-}
-
-pub fn single_line(
-    text: &str,
-    height: f64,
-    origin: P,
-    glyphs: &[Stroked],
-    lean: bool,
-    style: &TextStyle,
-    carets: &mut Vec<Caret>,
-) -> Vec<Path> {
-    let glyph = |ch: char| (ch as u32).checked_sub(32).and_then(|i| glyphs.get(i as usize)).or_else(|| glyphs.get('?' as usize - 32));
-    // The capital's height and the baseline, from the H.
-    let (base, top) = glyph('H').map_or((-9, 12), |g| {
-        let ys = g.strokes.iter().flatten().map(|p| p.1);
-        (ys.clone().min().unwrap_or(-9), ys.max().unwrap_or(12))
-    });
-    let k = height / ((top - base).max(1) as f64);
-    let slant = if lean { SLANT } else { 0.0 };
-    let mut paths = Vec::new();
-    let mut first = 0;
-    for (row, line) in text.split('\n').enumerate() {
-        let gaps: f64 = (1..line.chars().count()).map(|i| style.letter_gap(first + i) * height).sum();
-        let width: f64 = line.chars().filter_map(glyph).map(|g| (g.right - g.left) as f64 * k * style.spacing).sum::<f64>() + gaps;
-        let mut x = line_start(style.align, width);
-        let y = -style.line_drop(row, height);
-        for (i, ch) in line.chars().enumerate() {
-            if i > 0 {
-                x += style.letter_gap(first + i) * height;
-            }
-            let Some(g) = glyph(ch) else { continue };
-            carets.push(Caret {
-                index: first + i,
-                row,
-                x: origin[0] + x,
-                advance: (g.right - g.left) as f64 * k * style.spacing,
-                kern: 0.0,
-                base: origin[1] + y,
-            });
-            for stroke in &g.strokes {
-                let pts = stroke
-                    .iter()
-                    .map(|&(sx, sy)| {
-                        let (gx, gy) = ((sx - g.left) as f64 * k, (sy - base) as f64 * k);
-                        [origin[0] + x + gx + gy * slant, origin[1] + y + gy]
-                    })
-                    .collect();
-                paths.push(Path::open(pts));
-            }
-            x += (g.right - g.left) as f64 * k * style.spacing;
-        }
-        first += line.chars().count() + 1;
     }
     paths
 }

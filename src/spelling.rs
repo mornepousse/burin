@@ -40,31 +40,6 @@ impl Spot {
     }
 }
 
-fn condition(text: &str) -> Vec<Spot> {
-    let mut out = Vec::new();
-    let mut letters = text.chars();
-    while let Some(c) = letters.next() {
-        out.push(match c {
-            '.' => Spot::Any,
-            '[' => {
-                let mut list: Vec<char> = letters.by_ref().take_while(|c| *c != ']').collect();
-                if list.first() == Some(&'^') {
-                    list.remove(0);
-                    Spot::NotAmong(list)
-                } else {
-                    Spot::Among(list)
-                }
-            }
-            c => Spot::One(c),
-        });
-    }
-    // Anything at all asks for nothing.
-    if matches!(out.as_slice(), [Spot::Any]) {
-        out.clear();
-    }
-    out
-}
-
 /// A beginning or an ending some words take.
 struct Affix {
     flag: Flag,
@@ -91,61 +66,6 @@ pub struct Speller {
     /// A word with this flag isn't one on its own, or isn't one at all.
     unfinished: Vec<Flag>,
     forbidden: Option<Flag>,
-}
-
-/// The text of a dictionary's file, by the encoding its first lines give.
-fn text_of(bytes: &[u8], encoding: &str) -> Result<String, String> {
-    let name = encoding.trim().to_ascii_uppercase();
-    match name.as_str() {
-        "" | "UTF-8" | "UTF8" => Ok(String::from_utf8_lossy(bytes).into_owned()),
-        "ISO8859-1" | "ISO-8859-1" | "ISO8859-15" | "ISO-8859-15" | "MICROSOFT-CP1252" | "CP1252" => {
-            let late = name.ends_with("15");
-            Ok(bytes
-                .iter()
-                .map(|b| match (b, late) {
-                    (0xbd, true) => 'œ',
-                    (0xbc, true) => 'Œ',
-                    (0x9c, false) => 'œ',
-                    (0x8c, false) => 'Œ',
-                    (0x92, _) => '’',
-                    (b, _) => *b as char,
-                })
-                .collect())
-        }
-        _ => Err(tf!("This dictionary is written in a way Burin doesn't read ({}).", name)),
-    }
-}
-
-fn encoding_of(bytes: &[u8]) -> String {
-    let head = String::from_utf8_lossy(bytes);
-    head.lines().find_map(|l| l.trim_start_matches('\u{feff}').strip_prefix("SET ")).unwrap_or("").trim().to_string()
-}
-
-struct Flags {
-    kind: FlagKind,
-    /// Sets of flags, said by their number.
-    sets: Vec<Vec<Flag>>,
-}
-
-impl Flags {
-    fn plain(&self, text: &str) -> Vec<Flag> {
-        match self.kind {
-            FlagKind::Letter => text.chars().map(|c| c as Flag).collect(),
-            FlagKind::Two => {
-                let c: Vec<char> = text.chars().collect();
-                c.chunks_exact(2).map(|p| ((p[0] as Flag) << 11) ^ p[1] as Flag).collect()
-            }
-            FlagKind::Number => text.split(',').filter_map(|n| n.trim().parse().ok()).collect(),
-        }
-    }
-
-    fn read(&self, text: &str) -> Vec<Flag> {
-        if self.sets.is_empty() {
-            return self.plain(text);
-        }
-        let set = text.parse::<usize>().ok().and_then(|n| self.sets.get(n.checked_sub(1)?));
-        set.cloned().unwrap_or_else(|| self.plain(text))
-    }
 }
 
 impl Speller {
@@ -376,23 +296,30 @@ impl Speller {
     }
 }
 
-fn capitalised(word: &str) -> String {
-    let mut letters = word.chars();
-    letters.next().map_or_else(String::new, |c| c.to_uppercase().chain(letters).collect())
+struct Flags {
+    kind: FlagKind,
+    /// Sets of flags, said by their number.
+    sets: Vec<Vec<Flag>>,
 }
 
-/// A letter without its accent.
-fn bare(c: char) -> char {
-    match c {
-        'à' | 'â' | 'ä' | 'á' | 'ã' | 'å' => 'a',
-        'é' | 'è' | 'ê' | 'ë' => 'e',
-        'î' | 'ï' | 'í' | 'ì' => 'i',
-        'ô' | 'ö' | 'ó' | 'ò' | 'õ' => 'o',
-        'ù' | 'û' | 'ü' | 'ú' => 'u',
-        'ç' => 'c',
-        'ñ' => 'n',
-        'ÿ' => 'y',
-        c => c,
+impl Flags {
+    fn plain(&self, text: &str) -> Vec<Flag> {
+        match self.kind {
+            FlagKind::Letter => text.chars().map(|c| c as Flag).collect(),
+            FlagKind::Two => {
+                let c: Vec<char> = text.chars().collect();
+                c.chunks_exact(2).map(|p| ((p[0] as Flag) << 11) ^ p[1] as Flag).collect()
+            }
+            FlagKind::Number => text.split(',').filter_map(|n| n.trim().parse().ok()).collect(),
+        }
+    }
+
+    fn read(&self, text: &str) -> Vec<Flag> {
+        if self.sets.is_empty() {
+            return self.plain(text);
+        }
+        let set = text.parse::<usize>().ok().and_then(|n| self.sets.get(n.checked_sub(1)?));
+        set.cloned().unwrap_or_else(|| self.plain(text))
     }
 }
 
@@ -481,6 +408,79 @@ pub fn installed() -> Vec<(String, PathBuf)> {
         }
     }
     out
+}
+
+fn condition(text: &str) -> Vec<Spot> {
+    let mut out = Vec::new();
+    let mut letters = text.chars();
+    while let Some(c) = letters.next() {
+        out.push(match c {
+            '.' => Spot::Any,
+            '[' => {
+                let mut list: Vec<char> = letters.by_ref().take_while(|c| *c != ']').collect();
+                if list.first() == Some(&'^') {
+                    list.remove(0);
+                    Spot::NotAmong(list)
+                } else {
+                    Spot::Among(list)
+                }
+            }
+            c => Spot::One(c),
+        });
+    }
+    // Anything at all asks for nothing.
+    if matches!(out.as_slice(), [Spot::Any]) {
+        out.clear();
+    }
+    out
+}
+
+/// The text of a dictionary's file, by the encoding its first lines give.
+fn text_of(bytes: &[u8], encoding: &str) -> Result<String, String> {
+    let name = encoding.trim().to_ascii_uppercase();
+    match name.as_str() {
+        "" | "UTF-8" | "UTF8" => Ok(String::from_utf8_lossy(bytes).into_owned()),
+        "ISO8859-1" | "ISO-8859-1" | "ISO8859-15" | "ISO-8859-15" | "MICROSOFT-CP1252" | "CP1252" => {
+            let late = name.ends_with("15");
+            Ok(bytes
+                .iter()
+                .map(|b| match (b, late) {
+                    (0xbd, true) => 'œ',
+                    (0xbc, true) => 'Œ',
+                    (0x9c, false) => 'œ',
+                    (0x8c, false) => 'Œ',
+                    (0x92, _) => '’',
+                    (b, _) => *b as char,
+                })
+                .collect())
+        }
+        _ => Err(tf!("This dictionary is written in a way Burin doesn't read ({}).", name)),
+    }
+}
+
+fn encoding_of(bytes: &[u8]) -> String {
+    let head = String::from_utf8_lossy(bytes);
+    head.lines().find_map(|l| l.trim_start_matches('\u{feff}').strip_prefix("SET ")).unwrap_or("").trim().to_string()
+}
+
+fn capitalised(word: &str) -> String {
+    let mut letters = word.chars();
+    letters.next().map_or_else(String::new, |c| c.to_uppercase().chain(letters).collect())
+}
+
+/// A letter without its accent.
+fn bare(c: char) -> char {
+    match c {
+        'à' | 'â' | 'ä' | 'á' | 'ã' | 'å' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'î' | 'ï' | 'í' | 'ì' => 'i',
+        'ô' | 'ö' | 'ó' | 'ò' | 'õ' => 'o',
+        'ù' | 'û' | 'ü' | 'ú' => 'u',
+        'ç' => 'c',
+        'ñ' => 'n',
+        'ÿ' => 'y',
+        c => c,
+    }
 }
 
 #[cfg(test)]
