@@ -151,7 +151,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op) {
     // How deep the walk goes at a point, and how near two of its pieces' ends must be to be one cut
     // (the tolerance times 10.0).
     let mut walks = carve.middle_walks(full, capped);
-    carve.cut_rings(e, depths, passes, capped, clearing, usual, &mut walks);
+    carve.cut_rings(e, RingPasses { depths, passes, capped, clearing, usual }, &mut walks);
     carve.cut_walks(e, walks);
 }
 
@@ -208,9 +208,9 @@ impl Carve<'_> {
     }
 
     /// The walks along the middle line, outline by outline: its pieces, or the one plunge of a round hole.
-    fn middle_walks(&self, full: f64, capped: bool) -> Vec<(Vec<Vec<P>>, Option<P>)> {
+    fn middle_walks(&self, full: f64, capped: bool) -> Vec<Walk> {
         // Per outline: its walk's pieces, or the one plunge of a round hole.
-        let mut walks: Vec<(Vec<Vec<P>>, Option<P>)> = Vec::new();
+        let mut walks: Vec<Walk> = Vec::new();
         // The last pass's walk, worked out before the rings: along the middle line, each point as deep as the tool reaches there (no
         // deeper than it may go). The outline, just inside, drawn onto the middle: its points climb
         // straight in until the distance from the outline stops growing.
@@ -326,187 +326,28 @@ impl Carve<'_> {
     }
 
     /// The rings at each pass depth, then at the full depth where the tool can't reach the middle.
-    // Each argument is one thing about this one carving; a struct for them would serve this call alone.
-    #[allow(clippy::too_many_arguments)]
-    fn cut_rings(
-        &self,
-        e: &mut Emit,
-        depths: Vec<f64>,
-        passes: usize,
-        capped: bool,
-        clearing: f64,
-        usual: f64,
-        walks: &mut [(Vec<Vec<P>>, Option<P>)],
-    ) {
-        let last_depth = depths.len().saturating_sub(1);
-        for (n, depth) in depths.into_iter().enumerate() {
-            let pass_no = n;
-            let step = if n < passes { clearing } else { usual };
+    fn cut_rings(&self, e: &mut Emit, plan: RingPasses, walks: &mut [Walk]) {
+        let last_depth = plan.depths.len().saturating_sub(1);
+        for (n, depth) in plan.depths.into_iter().enumerate() {
+            let step = if n < plan.passes { plan.clearing } else { plan.usual };
             let z = -(self.op.start_depth + depth);
             let first = self.offset_at(depth) + self.op.allowance;
             // Every ring of this pass, by level, then each kept with the outline ring it lies in.
-            let mut levels: Vec<Vec<Vec<P>>> = Vec::new();
-            // At the flat depth with a clearing tool, which clears the flat itself: past the first
-            // ring, rings only below the first ring's level and the clearing tool's radius, and only
-            // where that tool can't get in, the middle line nearer than that (the
-            // limit is L + the clearing tool's radius), as for an end mill.
-            let clearing_limit =
-                self.op.last_clearance().filter(|_| n >= passes && self.op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
-            let reached = clearing_limit.map(|limit| middle_reach(self.field, first + step, limit));
-            let mut level = first;
-            loop {
-                let found: Vec<Vec<P>> = match (clearing_limit, &reached) {
-                    (Some(limit), Some(reached)) if level > first => {
-                        if level >= limit {
-                            break;
-                        }
-                        let mut band = self.field.clone();
-                        for (i, v) in band.d.iter_mut().enumerate() {
-                            *v = (*v - level as f32).min(limit as f32 - reached[i]);
-                        }
-                        band.contours(0.0).into_iter().filter(|l| l.len() >= 3).collect()
-                    }
-                    _ => self.field.contours(level).into_iter().filter(|l| l.len() >= 3).collect(),
-                };
-                if found.is_empty() && clearing_limit.is_none() {
-                    break;
-                }
-                // Specks the grid leaves where a level just touches the middle (a ring shorter than
-                // two steps round): the ring a step further out covers them. Burin's choice, as for
-                // pockets; exact offsets don't make them.
-                let found: Vec<Vec<P>> =
-                    if level > first { found.into_iter().filter(|r| ring_length(r) >= 2.0 * step).collect() } else { found };
-                levels.push(found);
-                level += step;
-            }
+            let mut levels = self.ring_levels(first, step, n >= plan.passes);
             let mut outlines = self.roots(first);
             // The first level's other rings go round holes in the shapes (a letter's inside): cut
             // with the outline they lie in, last before it.
             if let Some(found) = levels.first_mut() {
                 found.retain(|r| !outlines.iter().any(|o| o.len() == r.len() && o[0] == r[0]));
             }
+            let pass = RingPass { z, step, first, capped_full: plan.capped && n == last_depth };
             while !outlines.is_empty() {
-                let last = e.last();
-                let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
-                // The loop runs while `outlines` isn't empty, so there is a nearest.
-                let i = (0..outlines.len()).min_by(|a, b| near(&outlines[*a]).total_cmp(&near(&outlines[*b]))).unwrap();
-                let outline = outlines.swap_remove(i);
-                let around = [Path::closed(outline.clone())];
-                // From the inside out, each ring from its point nearest the tool, going on at depth
-                // from the ring before when it is within a step.
-                let mut group: Vec<Vec<P>> = Vec::new();
-                for found in levels.iter_mut().rev() {
-                    let (inside, rest): (Vec<Vec<P>>, Vec<Vec<P>>) = found.drain(..).partition(|r| inside_even_odd(around.iter(), r[0]));
-                    *found = rest;
-                    group.extend(inside);
-                }
-                let inner = group.len();
-                group.push(outline);
+                let outline = outlines.swap_remove(nearest_ring(e, &outlines));
+                let group = with_rings_inside(outline, &mut levels);
+                let inner = group.len() - 1;
                 let mut started = false;
                 for (g, ring) in group.into_iter().enumerate() {
-                    let is_outline = g == inner;
-                    let at_full = pass_no == last_depth;
-                    let mut pts = oriented(ring, self.op.climb);
-                    let last = e.last();
-                    let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
-                    // From the place on the ring nearest the tool, between its points if need be: its
-                    // points are a grid cell apart, so the nearest point can be further than the ring.
-                    let here = [last[0], last[1]];
-                    let (seg, foot) = (0..pts.len())
-                        .map(|k| {
-                            let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
-                            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                            let t = (((here[0] - a[0]) * dx + (here[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
-                            (k, [a[0] + dx * t, a[1] + dy * t])
-                        })
-                        .min_by(|x, y| far(&x.1).total_cmp(&far(&y.1)))
-                        .unwrap_or((0, pts[0]));
-                    let n = pts.len();
-                    pts.rotate_left((seg + 1) % n);
-                    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geom::SAME
-                        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME
-                    {
-                        pts.insert(0, foot);
-                    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME {
-                        pts.rotate_right(1);
-                    }
-                    // Also on, at depth, when the straight way stays in the flat, where the V's sides
-                    // can't reach an outline: the way goes on when it crosses no
-                    // ring; in a flat everything the way crosses is cleared to
-                    // that depth anyway. Not with a clearing tool: the person's plates then lift between
-                    // their rings (26 traces saved).
-                    let in_flat = |a: P, b: P| {
-                        let len = (b[0] - a[0]).hypot(b[1] - a[1]);
-                        let n = (len / (self.field.cell * 0.5)).ceil().max(1.0) as usize;
-                        (0..=n).all(|i| {
-                            let t = i as f64 / n as f64;
-                            self.field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= first - self.field.cell * 0.5
-                        })
-                    };
-                    if started
-                        && (last[2] - z).abs() < crate::geom::SAME
-                        && (far(&pts[0]) <= step * RING_LINK_STEPS + self.field.cell * 0.1
-                            || (capped && pass_no == last_depth && self.op.clearance_tool.is_none() && in_flat([last[0], last[1]], pts[0])))
-                    {
-                        e.feed(pts[0][0], pts[0][1], z);
-                    } else {
-                        e.go_to(pts[0][0], pts[0][1], z);
-                    }
-                    // At the full depth, the outline's ring takes in the walk's pieces that reach it
-                    // (out along the middle line into a corner and back), going on without lifting:
-                    // the ring and corner pieces come as one cut.
-                    let spliced: Vec<(usize, f64, P, Vec<P>)> = if is_outline && at_full && capped {
-                        // The ring's piece nearest a point, how far along it, the foot and the distance.
-                        let near_ring = |q: &P| {
-                            (0..pts.len())
-                                .map(|k| {
-                                    let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
-                                    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-                                    let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
-                                    let f = [a[0] + dx * t, a[1] + dy * t];
-                                    (k, t, f, (f[0] - q[0]).hypot(f[1] - q[1]))
-                                })
-                                .min_by(|a, b| a.3.total_cmp(&b.3))
-                                .filter(|x| x.3 <= self.join)
-                        };
-                        let mut taken = Vec::new();
-                        for (chains, _) in walks.iter_mut() {
-                            let mut k = 0;
-                            while k < chains.len() {
-                                let c = &chains[k];
-                                // Chains are never empty (see above).
-                                match (near_ring(&c[0]), near_ring(c.last().unwrap())) {
-                                    (Some((at, t, f, _)), Some(_)) if c.len() >= 2 => taken.push((at, t, f, chains.swap_remove(k))),
-                                    _ => k += 1,
-                                }
-                            }
-                        }
-                        taken.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-                        taken
-                    } else {
-                        Vec::new()
-                    };
-                    if spliced.is_empty() {
-                        walk(e, &pts, true, z, self.op, None, None);
-                    } else {
-                        let mut next = 0;
-                        for k in 0..=pts.len() {
-                            let q = pts[k % pts.len()];
-                            e.feed(q[0], q[1], z);
-                            if k == pts.len() {
-                                break;
-                            }
-                            while next < spliced.len() && spliced[next].0 == k {
-                                let (_, _, foot, run) = &spliced[next];
-                                e.feed(foot[0], foot[1], z);
-                                for r in run {
-                                    e.feed(r[0], r[1], self.walk_z(r));
-                                }
-                                e.feed(foot[0], foot[1], z);
-                                next += 1;
-                            }
-                        }
-                    }
+                    self.cut_ring(e, ring, &pass, started, (g == inner).then_some(&mut *walks));
                     started = true;
                 }
                 e.retract();
@@ -514,8 +355,148 @@ impl Carve<'_> {
         }
     }
 
+    /// Every ring of one pass, by level from `first` inwards, a `step` apart. `at_full`: past
+    /// the whole pass depths, at the full depth itself.
+    fn ring_levels(&self, first: f64, step: f64, at_full: bool) -> Vec<Vec<Vec<P>>> {
+        let mut levels: Vec<Vec<Vec<P>>> = Vec::new();
+        // At the flat depth with a clearing tool, which clears the flat itself: past the first
+        // ring, rings only below the first ring's level and the clearing tool's radius, and only
+        // where that tool can't get in, the middle line nearer than that (the
+        // limit is L + the clearing tool's radius), as for an end mill.
+        let clearing_limit = self.op.last_clearance().filter(|_| at_full && self.op.flat_depth > 0.0).map(|ct| first + ct.dia / 2.0);
+        let reached = clearing_limit.map(|limit| middle_reach(self.field, first + step, limit));
+        let mut level = first;
+        loop {
+            let found: Vec<Vec<P>> = match (clearing_limit, &reached) {
+                (Some(limit), Some(reached)) if level > first => {
+                    if level >= limit {
+                        break;
+                    }
+                    let mut band = self.field.clone();
+                    for (i, v) in band.d.iter_mut().enumerate() {
+                        *v = (*v - level as f32).min(limit as f32 - reached[i]);
+                    }
+                    band.contours(0.0).into_iter().filter(|l| l.len() >= 3).collect()
+                }
+                _ => self.field.contours(level).into_iter().filter(|l| l.len() >= 3).collect(),
+            };
+            if found.is_empty() && clearing_limit.is_none() {
+                break;
+            }
+            // Specks the grid leaves where a level just touches the middle (a ring shorter than
+            // two steps round): the ring a step further out covers them. Burin's choice, as for
+            // pockets; exact offsets don't make them.
+            let found: Vec<Vec<P>> =
+                if level > first { found.into_iter().filter(|r| ring_length(r) >= 2.0 * step).collect() } else { found };
+            levels.push(found);
+            level += step;
+        }
+        levels
+    }
+
+    /// One ring, from the place on it nearest the tool, going on at depth
+    /// from the ring before when it is within a step. `walks`: for an outline's ring, the walks
+    /// along the middle line, whose pieces that reach the ring it takes in at the full depth.
+    fn cut_ring(&self, e: &mut Emit, ring: Vec<P>, pass: &RingPass, started: bool, walks: Option<&mut [Walk]>) {
+        let (z, step) = (pass.z, pass.step);
+        let last = e.last();
+        let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
+        let pts = from_nearest_place(oriented(ring, self.op.climb), last);
+        // Also on, at depth, when the straight way stays in the flat, where the V's sides
+        // can't reach an outline: the way goes on when it crosses no
+        // ring; in a flat everything the way crosses is cleared to
+        // that depth anyway. Not with a clearing tool: the person's plates then lift between
+        // their rings (26 traces saved).
+        if started
+            && (last[2] - z).abs() < crate::geom::SAME
+            && (far(&pts[0]) <= step * RING_LINK_STEPS + self.field.cell * 0.1
+                || (pass.capped_full && self.op.clearance_tool.is_none() && self.in_flat([last[0], last[1]], pts[0], pass.first)))
+        {
+            e.feed(pts[0][0], pts[0][1], z);
+        } else {
+            e.go_to(pts[0][0], pts[0][1], z);
+        }
+        // At the full depth, the outline's ring takes in the walk's pieces that reach it
+        // (out along the middle line into a corner and back), going on without lifting:
+        // the ring and corner pieces come as one cut.
+        let spliced = match walks {
+            Some(walks) if pass.capped_full => self.pieces_reaching(&pts, walks),
+            _ => Vec::new(),
+        };
+        if spliced.is_empty() {
+            walk(e, &pts, true, z, self.op, None, None);
+        } else {
+            self.walk_with_pieces(e, &pts, &spliced, z);
+        }
+    }
+
+    /// Whether the straight way from `a` to `b` stays in the flat, no nearer the outline than
+    /// the pass's first ring.
+    fn in_flat(&self, a: P, b: P, first: f64) -> bool {
+        let len = (b[0] - a[0]).hypot(b[1] - a[1]);
+        let n = (len / (self.field.cell * 0.5)).ceil().max(1.0) as usize;
+        (0..=n).all(|i| {
+            let t = i as f64 / n as f64;
+            self.field.sample(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) >= first - self.field.cell * 0.5
+        })
+    }
+
+    /// The walks' pieces with both ends on the ring, taken out of the walks, in their order along
+    /// the ring: the ring's piece each leaves from, how far along it, the foot there, and the piece.
+    fn pieces_reaching(&self, pts: &[P], walks: &mut [Walk]) -> Vec<(usize, f64, P, Vec<P>)> {
+        // The ring's piece nearest a point, how far along it, the foot and the distance.
+        let near_ring = |q: &P| {
+            (0..pts.len())
+                .map(|k| {
+                    let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
+                    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+                    let t = (((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
+                    let f = [a[0] + dx * t, a[1] + dy * t];
+                    (k, t, f, (f[0] - q[0]).hypot(f[1] - q[1]))
+                })
+                .min_by(|a, b| a.3.total_cmp(&b.3))
+                .filter(|x| x.3 <= self.join)
+        };
+        let mut taken = Vec::new();
+        for (chains, _) in walks.iter_mut() {
+            let mut k = 0;
+            while k < chains.len() {
+                let c = &chains[k];
+                // Chains are never empty (see above).
+                match (near_ring(&c[0]), near_ring(c.last().unwrap())) {
+                    (Some((at, t, f, _)), Some(_)) if c.len() >= 2 => taken.push((at, t, f, chains.swap_remove(k))),
+                    _ => k += 1,
+                }
+            }
+        }
+        taken.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        taken
+    }
+
+    /// Round the ring at `z`, leaving it at each piece's foot to walk the piece at its own
+    /// depths and come back.
+    fn walk_with_pieces(&self, e: &mut Emit, pts: &[P], spliced: &[(usize, f64, P, Vec<P>)], z: f64) {
+        let mut next = 0;
+        for k in 0..=pts.len() {
+            let q = pts[k % pts.len()];
+            e.feed(q[0], q[1], z);
+            if k == pts.len() {
+                break;
+            }
+            while next < spliced.len() && spliced[next].0 == k {
+                let (_, _, foot, run) = &spliced[next];
+                e.feed(foot[0], foot[1], z);
+                for r in run {
+                    e.feed(r[0], r[1], self.walk_z(r));
+                }
+                e.feed(foot[0], foot[1], z);
+                next += 1;
+            }
+        }
+    }
+
     /// What is left of the walks, cut outline by outline.
-    fn cut_walks(&self, e: &mut Emit, walks: Vec<(Vec<Vec<P>>, Option<P>)>) {
+    fn cut_walks(&self, e: &mut Emit, walks: Vec<Walk>) {
         // What is left of the walk, outline by outline.
         for (mut chains, plunge) in walks {
             if let Some(c) = plunge {
@@ -554,6 +535,77 @@ impl Carve<'_> {
             e.retract();
         }
     }
+}
+
+/// One outline's walk along the middle line: its pieces, or the one plunge of a round hole.
+type Walk = (Vec<Vec<P>>, Option<P>);
+
+/// The depths a carving's rings are cut at: every whole pass depth (the first `passes` of
+/// them, their rings a `clearing` step apart), then the full depth when the carving is `capped`
+/// there (its rings a `usual` step apart).
+struct RingPasses {
+    depths: Vec<f64>,
+    passes: usize,
+    capped: bool,
+    clearing: f64,
+    usual: f64,
+}
+
+/// One depth's rings: their height, the step between them, the level of the first, and whether
+/// this is the full depth of a carving capped there.
+struct RingPass {
+    z: f64,
+    step: f64,
+    first: f64,
+    capped_full: bool,
+}
+
+/// Which of these rings is nearest the tool. There must be one.
+fn nearest_ring(e: &Emit, rings: &[Vec<P>]) -> usize {
+    let last = e.last();
+    let near = |r: &Vec<P>| r.iter().map(|q| (q[0] - last[0]).hypot(q[1] - last[1])).fold(f64::MAX, f64::min);
+    // The caller's loop runs while there are rings, so there is a nearest.
+    (0..rings.len()).min_by(|a, b| near(&rings[*a]).total_cmp(&near(&rings[*b]))).unwrap()
+}
+
+/// The rings that lie inside an outline's ring, taken out of `levels`, from the inside out, then
+/// the outline's ring itself.
+fn with_rings_inside(outline: Vec<P>, levels: &mut [Vec<Vec<P>>]) -> Vec<Vec<P>> {
+    let around = [Path::closed(outline.clone())];
+    let mut group: Vec<Vec<P>> = Vec::new();
+    for found in levels.iter_mut().rev() {
+        let (inside, rest): (Vec<Vec<P>>, Vec<Vec<P>>) = found.drain(..).partition(|r| inside_even_odd(around.iter(), r[0]));
+        *found = rest;
+        group.extend(inside);
+    }
+    group.push(outline);
+    group
+}
+
+/// The ring turned to start at the place on it nearest the tool, between its points if need be: its
+/// points are a grid cell apart, so the nearest point can be further than the ring.
+fn from_nearest_place(mut pts: Vec<P>, last: [f64; 3]) -> Vec<P> {
+    let far = |q: &P| (q[0] - last[0]).hypot(q[1] - last[1]);
+    let here = [last[0], last[1]];
+    let (seg, foot) = (0..pts.len())
+        .map(|k| {
+            let (a, b) = (pts[k], pts[(k + 1) % pts.len()]);
+            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+            let t = (((here[0] - a[0]) * dx + (here[1] - a[1]) * dy) / (dx * dx + dy * dy).max(1e-18)).clamp(0.0, 1.0);
+            (k, [a[0] + dx * t, a[1] + dy * t])
+        })
+        .min_by(|x, y| far(&x.1).total_cmp(&far(&y.1)))
+        .unwrap_or((0, pts[0]));
+    let n = pts.len();
+    pts.rotate_left((seg + 1) % n);
+    if (pts[pts.len() - 1][0] - foot[0]).hypot(pts[pts.len() - 1][1] - foot[1]) > crate::geom::SAME
+        && (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME
+    {
+        pts.insert(0, foot);
+    } else if (pts[0][0] - foot[0]).hypot(pts[0][1] - foot[1]) > crate::geom::SAME {
+        pts.rotate_right(1);
+    }
+    pts
 }
 
 /// For each grid point between `from` and `limit` from the outline: how far from the outline the
