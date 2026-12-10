@@ -148,7 +148,7 @@ impl App {
         if template.metric != metric {
             let k = if metric { 25.4 } else { 1.0 / 25.4 };
             for item in &mut template.toolpaths {
-                op_in_units(&mut item.op, k, metric);
+                item.op.change_units(k, metric);
             }
         }
         let mut missing: Vec<String> = Vec::new();

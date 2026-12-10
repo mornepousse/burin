@@ -787,7 +787,7 @@ impl Doc {
         }
         let metric = units == Units::Mm;
         for tp in &mut self.toolpaths {
-            op_in_units(&mut tp.op, k, metric);
+            tp.op.change_units(k, metric);
             tp.moves =
                 Arc::new(tp.moves.iter().map(|m| Move { p: [m.p[0] * k, m.p[1] * k, m.p[2] * k], rapid: m.rapid, join: m.join }).collect());
             if tp.kept_moves.is_some() {
@@ -4601,45 +4601,6 @@ impl App {
     }
 }
 
-/// A toolpath's settings in the other unit: `k` is what lengths are multiplied by.
-pub(crate) fn op_in_units(o: &mut toolpath::Op, k: f64, metric: bool) {
-    o.tool = o.tool.in_units(metric);
-    o.clearance_tool = o.clearance_tool.as_ref().map(|t| t.in_units(metric));
-    o.more_clearance = o.more_clearance.iter().map(|t| t.in_units(metric)).collect();
-    o.stepover *= k;
-    o.retract_gap *= k;
-    o.boundary_offset *= k;
-    o.gap *= k;
-    o.tex_cut = [o.tex_cut[0] * k, o.tex_cut[1] * k];
-    o.tex_length = [o.tex_length[0] * k, o.tex_length[1] * k];
-    for p in o.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-        p[0] *= k;
-        p[1] *= k;
-    }
-    o.start_depth *= k;
-    o.cut_depth *= k;
-    o.allowance *= k;
-    o.raster_allowance *= k;
-    o.last_thickness *= k;
-    o.last_allowance *= k;
-    o.tab_length *= k;
-    o.tab_thickness *= k;
-    o.ramp_distance *= k;
-    o.lead_distance *= k;
-    o.flat_depth *= k;
-    o.chamfer_width *= k;
-    o.lead_radius *= k;
-    o.ramp_angle_limit *= k;
-    o.overcut *= k;
-    for p in &mut o.passes {
-        *p *= k;
-    }
-    if let Some(f) = &mut o.selector {
-        f.diameter *= k;
-        f.tolerance *= k;
-    }
-}
-
 pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
 
 pub const CLIPART: [&str; 9] = ["Heart", "Arrow", "Leaf", "Flower", "Cross", "Moon", "Shield", "Gear", "Drop"];
@@ -5086,6 +5047,50 @@ mod tests {
         assert!((d.job.width - 254.0).abs() < 1e-9);
         d.set_units(Units::Inches);
         assert!((d.job.width - 10.0).abs() < 1e-9);
+    }
+
+    /// A thread, tabs put by hand and a carved picture follow the job into the other unit.
+    #[test]
+    fn changing_units_converts_threads_tabs_and_pictures() {
+        let mm = default_tools().into_iter().find(|t| t.metric).unwrap();
+        let mut op = toolpath::blank_op(OpKind::Thread, "t".into(), mm, 5.0, vec![Path::closed(geom::circle([50.8, 25.4], 5.0))]);
+        (op.thread_pitch, op.thread_depth) = (1.5, 0.92);
+        op.tab_spots = vec![[50.8, 30.4], [25.4, 76.2]];
+        op.photo = Some(crate::photo::PhotoSource {
+            file: "p".into(),
+            at: [25.4, 50.8],
+            size: [101.6, 76.2],
+            ..crate::photo::PhotoSource::default()
+        });
+        let mut a = working();
+        a.doc.set_units(Units::Mm);
+        a.keep_calculated(vec![(op, Arc::new(Vec::new()))], None);
+        a.doc.set_units(Units::Inches);
+        let op = &a.doc.toolpaths[0].op;
+        let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+        assert!(near(op.paths[0].pts[0][0], 55.8 / 25.4), "the shape itself was already converted");
+        let mut wrong = Vec::new();
+        if !near(op.thread_pitch, 1.5 / 25.4) {
+            wrong.push(format!("thread_pitch {}", op.thread_pitch));
+        }
+        if !near(op.thread_depth, 0.92 / 25.4) {
+            wrong.push(format!("thread_depth {}", op.thread_depth));
+        }
+        if !(near(op.tab_spots[0][0], 2.0)
+            && near(op.tab_spots[0][1], 30.4 / 25.4)
+            && near(op.tab_spots[1][0], 1.0)
+            && near(op.tab_spots[1][1], 3.0))
+        {
+            wrong.push(format!("tab_spots {:?}", op.tab_spots));
+        }
+        let photo = op.photo.as_ref().unwrap();
+        if !(near(photo.at[0], 1.0) && near(photo.at[1], 2.0)) {
+            wrong.push(format!("photo.at {:?}", photo.at));
+        }
+        if !(near(photo.size[0], 4.0) && near(photo.size[1], 3.0)) {
+            wrong.push(format!("photo.size {:?}", photo.size));
+        }
+        assert!(wrong.is_empty(), "left in millimetres: {}", wrong.join(", "));
     }
 
     /// A new job starts from the last new job's material, but not
