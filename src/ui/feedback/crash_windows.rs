@@ -7,6 +7,17 @@ use crate::ui::dialog;
 use crate::ui::theme;
 use egui::RichText;
 
+/// What was asked for in the list of crash reports.
+#[derive(Default)]
+struct ReportsAnswer {
+    /// The report to send with a message.
+    report_it: Option<crash::Report>,
+    /// The file of the report to delete.
+    remove: Option<std::path::PathBuf>,
+    /// Delete every report.
+    remove_all: bool,
+}
+
 impl App {
     /// The list of crash reports, and the one chosen.
     pub(in crate::ui) fn crash_window(&mut self, ctx: &egui::Context) {
@@ -17,80 +28,77 @@ impl App {
         let mut reports = dir.as_ref().map_or(Vec::new(), |d| crash::list_in(d));
         crash::mark_seen(&mut reports);
         let mut open = true;
-        let mut report_it = None;
-        let mut remove = None;
-        let mut remove_all = false;
+        let mut asked = ReportsAnswer::default();
         dialog::tool_window(ctx, tr("Crash Reports"), "crash-reports", &mut open)
             .resizable(true)
             .default_width(640.0)
             .default_height(420.0)
-            .show(ctx, |ui| {
-                if reports.is_empty() {
-                    ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
-                    return;
-                }
-                ui.label(
-                    RichText::new(tr("These stay on this computer. Nothing is sent unless you choose to report one."))
-                        .size(12.0)
-                        .color(theme::MUTED()),
-                );
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical().id_salt("crash-list").max_height(130.0).show(ui, |ui| {
-                    for (i, r) in reports.iter().enumerate() {
-                        let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
-                        let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                        if ui.selectable_label(self.crashes.chosen == i, line).clicked() {
-                            self.crashes.chosen = i;
-                        }
-                    }
-                });
-                let chosen = self.crashes.chosen.min(reports.len() - 1);
-                ui.separator();
-                let text = reports[chosen].text();
-                egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
-                    let mut shown = text.as_str();
-                    ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
-                });
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(tr("Report This...")).clicked() {
-                        report_it = Some(reports[chosen].clone());
-                    }
-                    if ui.button(tr("Copy the Text")).clicked() {
-                        ui.ctx().copy_text(text.clone());
-                    }
-                    if ui.button(tr("Delete")).clicked() {
-                        remove = Some(reports[chosen].file.clone());
-                    }
-                    if ui.button(tr("Delete All")).clicked() {
-                        remove_all = true;
-                    }
-                });
-            });
-        if let Some(file) = remove {
+            .show(ctx, |ui| asked = self.crash_reports(ui, &reports));
+        if let Some(file) = asked.remove {
             let _ = std::fs::remove_file(file);
         }
-        if remove_all {
+        if asked.remove_all {
             for r in &reports {
                 let _ = std::fs::remove_file(&r.file);
             }
         }
         self.crashes.open = open;
-        if let Some(report) = report_it {
+        if let Some(report) = asked.report_it {
             self.crashes.open = false;
             self.open_feedback(ctx, Some(report));
         }
     }
 
+    /// What the crash reports window holds: the list, the chosen report's text and its buttons.
+    fn crash_reports(&mut self, ui: &mut egui::Ui, reports: &[crash::Report]) -> ReportsAnswer {
+        let mut asked = ReportsAnswer::default();
+        if reports.is_empty() {
+            ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
+            return asked;
+        }
+        ui.label(
+            RichText::new(tr("These stay on this computer. Nothing is sent unless you choose to report one."))
+                .size(12.0)
+                .color(theme::MUTED()),
+        );
+        ui.add_space(4.0);
+        egui::ScrollArea::vertical().id_salt("crash-list").max_height(130.0).show(ui, |ui| {
+            for (i, r) in reports.iter().enumerate() {
+                let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
+                let line = format!("{}{times}  {}", r.last_seen, r.headline());
+                if ui.selectable_label(self.crashes.chosen == i, line).clicked() {
+                    self.crashes.chosen = i;
+                }
+            }
+        });
+        let chosen = self.crashes.chosen.min(reports.len() - 1);
+        ui.separator();
+        let text = reports[chosen].text();
+        egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
+            let mut shown = text.as_str();
+            ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
+        });
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(tr("Report This...")).clicked() {
+                asked.report_it = Some(reports[chosen].clone());
+            }
+            if ui.button(tr("Copy the Text")).clicked() {
+                ui.ctx().copy_text(text.clone());
+            }
+            if ui.button(tr("Delete")).clicked() {
+                asked.remove = Some(reports[chosen].file.clone());
+            }
+            if ui.button(tr("Delete All")).clicked() {
+                asked.remove_all = true;
+            }
+        });
+        asked
+    }
+
     /// Said once at the start, after a crash: what was kept, and what can be got back.
     pub(in crate::ui) fn after_crash_window(&mut self, ctx: &egui::Context) {
-        if !self.crashes.checked {
-            self.crashes.checked = true;
-            if let Some(data) = self.data_dir.clone() {
-                self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.unsaved.found = crate::ui::files::recovery::find(&data);
-            }
-        }
+        self.look_at_last_time();
         if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
             return;
         }
@@ -122,6 +130,14 @@ impl App {
             self.crashes.open = true;
             self.crashes.unseen = 0;
         }
+        self.answer_about_unsaved_work(restore, forget);
+        if !open {
+            self.last_time_left_unanswered();
+        }
+    }
+
+    /// The unsaved work kept last time is got back, or its copy deleted, as answered.
+    fn answer_about_unsaved_work(&mut self, restore: bool, forget: bool) {
         if restore {
             if let Some(found) = self.unsaved.found.take() {
                 if let Err(why) = self.restore_recovery(&found) {
@@ -134,13 +150,25 @@ impl App {
                 crate::ui::files::recovery::remove(&data);
             }
         }
-        if !open {
-            // Closed unanswered: the copy stays for next time, and the report in its list.
-            self.crashes.unseen = 0;
-            self.unsaved.left = self.unsaved.found.take().is_some();
-            if let Some(data) = &self.data_dir {
-                crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
+    }
+
+    /// Once, at the start: how many crash reports haven't been seen, and the unsaved work kept.
+    fn look_at_last_time(&mut self) {
+        if !self.crashes.checked {
+            self.crashes.checked = true;
+            if let Some(data) = self.data_dir.clone() {
+                self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
+                self.unsaved.found = crate::ui::files::recovery::find(&data);
             }
+        }
+    }
+
+    /// Closed unanswered: the copy stays for next time, and the report in its list.
+    fn last_time_left_unanswered(&mut self) {
+        self.crashes.unseen = 0;
+        self.unsaved.left = self.unsaved.found.take().is_some();
+        if let Some(data) = &self.data_dir {
+            crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
         }
     }
 }
