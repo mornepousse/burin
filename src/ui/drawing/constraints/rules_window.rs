@@ -10,6 +10,17 @@ use crate::ui::theme;
 use crate::ui::worded_button;
 use egui::{vec2, Color32};
 
+/// What the person did in the list during this frame.
+#[derive(Default)]
+struct ListSaid {
+    /// The row under the pointer.
+    hover: Option<usize>,
+    /// The rule whose bin was clicked.
+    remove: Option<usize>,
+    /// A value was typed.
+    changed: bool,
+}
+
 impl App {
     /// How defined the drawing is, in words.
     pub(crate) fn definition_text(&self) -> Option<(String, Color32)> {
@@ -106,9 +117,7 @@ impl App {
 
     fn rules_list(&mut self, ui: &mut egui::Ui) {
         let unit = self.doc.job.unit();
-        let mut list_hover = None;
-        let mut remove = None;
-        let mut changed = false;
+        let mut said = ListSaid::default();
         if self.rules.conflict {
             ui.colored_label(theme::ERROR, crate::i18n::tr("These rules can't all be met."));
         }
@@ -126,66 +135,7 @@ impl App {
             egui::Frame::new().fill(theme::INPUT()).corner_radius(6).inner_margin(egui::Margin::symmetric(4, 3)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().max_height(420.0).id_salt("rule_list").show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 1.0;
-                    let mut heading: Option<bool> = None;
-                    for i in order {
-                        // The measures first, then the relations, each under its heading.
-                        let valued = self.doc.constraints[i].kind.has_value();
-                        if heading != Some(valued) {
-                            heading = Some(valued);
-                            let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
-                            ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
-                        }
-                        let on = self.rules.selected == Some(i) || self.rules.hover == Some(i);
-                        let row = egui::Frame::new()
-                            .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
-                            .corner_radius(4)
-                            .inner_margin(egui::Margin::symmetric(3, 1))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    let kind = self.doc.constraints[i].kind;
-                                    ui.spacing_mut().item_spacing.x = 4.0;
-                                    let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
-                                    icons::paint(ui.painter(), r, relation_icon(kind), true);
-                                    if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
-                                        self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
-                                    }
-                                    if kind.has_value() {
-                                        // Shown as seen (an angle at its corner), kept as the rule counts it.
-                                        let rule = self.doc.constraints[i].clone();
-                                        let mut shown = self.shown_value(&rule);
-                                        let mut formula = rule.formula.clone();
-                                        if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
-                                            let value = self.rule_value(&rule, shown);
-                                            let c = &mut self.doc.constraints[i];
-                                            c.value = value;
-                                            c.formula = formula;
-                                            changed = true;
-                                            self.dim.anchor = self.doc.constraints[i].items.last().copied();
-                                        }
-                                        ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
-                                    }
-                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
-                                        icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
-                                        crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
-                                        if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
-                                            remove = Some(i);
-                                        }
-                                    });
-                                });
-                                // What it ties, under its name.
-                                let targets = self.rule_targets(&self.doc.constraints[i]);
-                                ui.horizontal(|ui| {
-                                    ui.add_space(20.0);
-                                    ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
-                                });
-                            });
-                        if ui.rect_contains_pointer(row.response.rect) {
-                            list_hover = Some(i);
-                        }
-                    }
+                    self.rule_rows(ui, order, unit, &mut said);
                 });
             });
         }
@@ -194,11 +144,11 @@ impl App {
             self.doc.constraints.clear();
             self.rules.selected = None;
         }
-        self.rules.hover = list_hover;
-        if let Some(i) = remove {
+        self.rules.hover = said.hover;
+        if let Some(i) = said.remove {
             self.remove_rule(i);
         }
-        if changed {
+        if said.changed {
             self.rules.failed_print = None;
             for c in &mut self.doc.constraints {
                 if c.kind.has_value() && c.kind != Kind::Angle {
@@ -206,5 +156,72 @@ impl App {
                 }
             }
         }
+    }
+
+    /// The rows of the list: the measures first, then the relations, each under its heading.
+    fn rule_rows(&mut self, ui: &mut egui::Ui, order: Vec<usize>, unit: &str, said: &mut ListSaid) {
+        ui.spacing_mut().item_spacing.y = 1.0;
+        let mut heading: Option<bool> = None;
+        for i in order {
+            // The measures first, then the relations, each under its heading.
+            let valued = self.doc.constraints[i].kind.has_value();
+            if heading != Some(valued) {
+                heading = Some(valued);
+                let title = if valued { crate::i18n::tr("Measures") } else { crate::i18n::tr("Relations") };
+                ui.label(egui::RichText::new(title).size(11.0).strong().color(theme::MUTED()));
+            }
+            let on = self.rules.selected == Some(i) || self.rules.hover == Some(i);
+            let row = egui::Frame::new()
+                .fill(if on { theme::ACCENT_SOFT() } else { Color32::TRANSPARENT })
+                .corner_radius(4)
+                .inner_margin(egui::Margin::symmetric(3, 1))
+                .show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| self.rule_row(ui, i, unit, said));
+                    // What it ties, under its name.
+                    let targets = self.rule_targets(&self.doc.constraints[i]);
+                    ui.horizontal(|ui| {
+                        ui.add_space(20.0);
+                        ui.add(egui::Label::new(egui::RichText::new(targets).size(11.0).color(theme::MUTED())).wrap());
+                    });
+                });
+            if ui.rect_contains_pointer(row.response.rect) {
+                said.hover = Some(i);
+            }
+        }
+    }
+
+    /// One rule's line: its picture and name (a click chooses it), its value when it has one, and its bin.
+    fn rule_row(&mut self, ui: &mut egui::Ui, i: usize, unit: &str, said: &mut ListSaid) {
+        let kind = self.doc.constraints[i].kind;
+        ui.spacing_mut().item_spacing.x = 4.0;
+        let (r, _) = ui.allocate_exact_size(vec2(16.0, 18.0), egui::Sense::hover());
+        icons::paint(ui.painter(), r, relation_icon(kind), true);
+        if ui.add(egui::Label::new(kind.name()).sense(egui::Sense::click())).clicked() {
+            self.rules.selected = if self.rules.selected == Some(i) { None } else { Some(i) };
+        }
+        if kind.has_value() {
+            // Shown as seen (an angle at its corner), kept as the rule counts it.
+            let rule = self.doc.constraints[i].clone();
+            let mut shown = self.shown_value(&rule);
+            let mut formula = rule.formula.clone();
+            if crate::ui::number_formula(ui, &mut shown, &mut formula, 48.0) {
+                let value = self.rule_value(&rule, shown);
+                let c = &mut self.doc.constraints[i];
+                c.value = value;
+                c.formula = formula;
+                said.changed = true;
+                self.dim.anchor = self.doc.constraints[i].items.last().copied();
+            }
+            ui.label(egui::RichText::new(if kind == Kind::Angle { "deg" } else { unit }).color(theme::MUTED()));
+        }
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let (r, response) = ui.allocate_exact_size(vec2(18.0, 18.0), egui::Sense::click());
+            icons::paint(ui.painter(), r.shrink(1.0), Icon::Trash, response.hovered());
+            crate::ui::label_widget(&response, &tf!("Remove rule {}", i + 1));
+            if response.on_hover_text(crate::i18n::tr("Remove this rule")).clicked() {
+                said.remove = Some(i);
+            }
+        });
     }
 }
