@@ -194,7 +194,7 @@ pub struct View2dState {
     pub cursor: Option<P>,
     pub guides_locked: bool,
     /// The 3D view the drawing is being worked on through (draw3d.rs), none in the 2D view.
-    pub lens: Option<crate::ui::view3d::Projection>,
+    pub lens: Option<crate::ui::model::view3d::Projection>,
     /// A drag in the 3D view is the drawing's, rather than turning the view.
     pub lens_held: bool,
 }

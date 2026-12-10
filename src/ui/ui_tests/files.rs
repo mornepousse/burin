@@ -1653,8 +1653,8 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     h.state_mut().add_zero_plane();
     let cs = h.state().doc.components.clone();
     assert_eq!(cs.len(), 2);
-    let text = crate::ui::modeltools::clip3d_text(&cs);
-    let back = crate::ui::modeltools::read_clip3d(&text).unwrap();
+    let text = crate::ui::model::modeltools::clip3d_text(&cs);
+    let back = crate::ui::model::modeltools::read_clip3d(&text).unwrap();
     assert_eq!(back.len(), 2, "every component");
     assert_eq!(back[0].name, "Zero Plane", "in their order");
     let all: Vec<crate::geom::Path> = back.iter().flat_map(|c| c.paths.clone()).collect();
@@ -1662,8 +1662,8 @@ fn the_model_goes_out_as_3d_clipart_and_comes_back() {
     assert!(lo[0].abs() < 1e-9 && lo[1].abs() < 1e-9, "kept from their corner");
     // A file of the first version, with one component, still reads.
     let old = serde_json::json!({ "burin_3dclip": 1, "component": cs[1] }).to_string();
-    assert_eq!(crate::ui::modeltools::read_clip3d(&old).unwrap().len(), 1);
-    assert!(crate::ui::modeltools::read_clip3d("{}").is_err());
+    assert_eq!(crate::ui::model::modeltools::read_clip3d(&old).unwrap().len(), 1);
+    assert!(crate::ui::model::modeltools::read_clip3d("{}").is_err());
     let dir = std::env::temp_dir().join(format!("burin-clip3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("dome.3dclip"), &text).unwrap();
@@ -3218,10 +3218,10 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
         whole: false,
         ..Default::default()
     };
-    let clip = crate::ui::modeltools::clip3d_text(&[shape]);
-    assert!(crate::ui::modeltools::read_clip3d(&clip).is_ok());
+    let clip = crate::ui::model::modeltools::clip3d_text(&[shape]);
+    assert!(crate::ui::model::modeltools::read_clip3d(&clip).is_ok());
     survives("3D clipart", clip.as_bytes(), true, |b| {
-        let _ = crate::ui::modeltools::read_clip3d(&as_text(b));
+        let _ = crate::ui::model::modeltools::read_clip3d(&as_text(b));
     });
     survives("variables", b"[DocumentVariables]\nVersion=1\n[Variables]\nWidth=12.5\nHeight=3\n", true, |b| {
         let _ = crate::ui::variables::read_docvars(&as_text(b), &mut Vec::new());

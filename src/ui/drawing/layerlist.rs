@@ -102,7 +102,7 @@ impl App {
         let count = self.doc.layers.len();
         let row = ui
             .horizontal(|ui| {
-                let grip = crate::ui::complist::dots(ui, &tf!("Move layer {}", i + 1));
+                let grip = crate::ui::model::complist::dots(ui, &tf!("Move layer {}", i + 1));
                 grip.dnd_set_drag_payload(LayerDrag(i));
                 let mut whole = grip.on_hover_cursor(egui::CursorIcon::Grab);
                 let on = self.doc.layers[i].visible;

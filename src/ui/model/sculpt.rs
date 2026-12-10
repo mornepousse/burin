@@ -387,7 +387,7 @@ impl App {
     pub(crate) fn write_sculpt(&mut self) {
         let Some(s) = &self.sculpt else { return };
         let Some(c) = self.doc.components.get_mut(s.comp) else { return };
-        match crate::ui::modeltools::surface_from(&s.grid) {
+        match crate::ui::model::modeltools::surface_from(&s.grid) {
             Some((surface, top)) => {
                 c.surface = Some(surface);
                 c.file = None;
@@ -396,7 +396,7 @@ impl App {
                 c.shaping = None;
                 c.base = 0.0;
                 if !s.preserve {
-                    c.paths = crate::ui::modeltools::outline_of(&s.grid);
+                    c.paths = crate::ui::model::modeltools::outline_of(&s.grid);
                 }
             }
             None => c.height = 0.0,

@@ -534,7 +534,7 @@ pub enum LeftForm {
     Xform(XformForm),
     Shape(ShapeForm),
     Trace(Box<crate::ui::drawing::bitmap::TraceForm>),
-    Relief(Box<crate::ui::relief_import::ReliefForm>),
+    Relief(Box<crate::ui::model::relief_import::ReliefForm>),
 }
 
 #[derive(Clone, Debug)]

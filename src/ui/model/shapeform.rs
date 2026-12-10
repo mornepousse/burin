@@ -5,9 +5,9 @@ use crate::model3d::relief::{Combine, Component, Profile};
 use crate::model3d::shaping::{Curve, Fade, Tilt};
 use crate::ui::app::{App, LeftForm, LeftTab, ShapeForm};
 use crate::ui::icons::{self, Icon};
+use crate::ui::model::view3d::Projection;
 use crate::ui::panels::note;
 use crate::ui::theme;
-use crate::ui::view3d::Projection;
 use crate::ui::{bold_sized, card, explain, icon_caps, labelled, pictured_pills, worded_button, Pic};
 use egui::{pos2, vec2, Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui};
 

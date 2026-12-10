@@ -82,7 +82,7 @@ pub struct Job {
     pub preview_material: Option<usize>,
     /// The board's own picture, for the look after those of `MATERIALS`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub picture: Option<crate::ui::boardpicture::BoardPicture>,
+    pub picture: Option<crate::ui::model::boardpicture::BoardPicture>,
     /// The board as layers in the carve preview: coats of paint on top, or plies.
     #[serde(default, skip_serializing_if = "crate::model3d::layers::BoardLayers::is_plain")]
     pub layers: crate::model3d::layers::BoardLayers,

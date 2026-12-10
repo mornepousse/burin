@@ -3,7 +3,7 @@
 //! the screen goes through the 3D view's (`View2dState::lens`).
 
 use crate::ui::app::{App, LeftForm, Tool2};
-use crate::ui::view3d::Projection;
+use crate::ui::model::view3d::Projection;
 use egui::{Painter, PointerButton, Pos2, Rect, Response, Ui};
 
 impl App {

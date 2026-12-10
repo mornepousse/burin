@@ -22,7 +22,7 @@ impl App {
     /// The one import button: any file Burin reads, several at once.
     pub fn dialog_import(&mut self) {
         let boards = [crate::import::pcbin::DRILL_ENDINGS, crate::import::pcbin::GERBER_ENDINGS].concat();
-        let clip = [crate::ui::modeltools::CLIP3D_EXTENSION];
+        let clip = [crate::ui::model::modeltools::CLIP3D_EXTENSION];
         let all = [&DRAWINGS[..], &PICTURES, &MODELS, &clip, &boards].concat();
         let drawings = [&DRAWINGS[..], &boards].concat();
         let models = [&MODELS[..], &clip].concat();
@@ -68,7 +68,7 @@ impl App {
             self.import_bitmap(path).map_err(|why| format!("{} : {why}", name()))
         } else if MODELS.contains(&end) {
             self.open_model_file(path)
-        } else if end == crate::ui::modeltools::CLIP3D_EXTENSION {
+        } else if end == crate::ui::model::modeltools::CLIP3D_EXTENSION {
             self.import_3d_clipart(path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
@@ -93,7 +93,7 @@ impl App {
             e if PICTURES.contains(&e) && !placing && !matches!(self.left, LeftForm::Trace(_)) => {
                 match crate::ui::drawing::bitmap::Image::load(&path) {
                     Ok(img) => {
-                        self.open_relief_picture(crate::ui::relief_import::short_name(&path), &img);
+                        self.open_relief_picture(crate::ui::model::relief_import::short_name(&path), &img);
                         Ok(())
                     }
                     Err(why) => Err(why),

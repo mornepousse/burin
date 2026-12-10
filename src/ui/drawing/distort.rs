@@ -305,7 +305,7 @@ impl App {
         let Some(env) = self.envelope.clone() else { return };
         if let Some((i, before)) = &env.component {
             let warped = env.warp(before);
-            if *i < self.doc.components.len() && crate::ui::modeltools::surface_from(&warped).is_some() {
+            if *i < self.doc.components.len() && crate::ui::model::modeltools::surface_from(&warped).is_some() {
                 self.replace_heights(*i, &warped);
                 self.selected_comp = Some(*i);
             }

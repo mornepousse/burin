@@ -4,8 +4,8 @@
 use crate::i18n::tr;
 use crate::ui::app::App;
 use crate::ui::icons::{self, Icon};
+use crate::ui::model::view3d::Camera;
 use crate::ui::theme;
-use crate::ui::view3d::Camera;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 /// Half the side of the cube, in points.
@@ -102,7 +102,7 @@ impl App {
             }
         }
         if self.view_prefs() != kept {
-            crate::ui::viewprefs::save(self.view_prefs());
+            crate::ui::model::viewprefs::save(self.view_prefs());
         }
         let buttons = [
             (Icon::ViewFit, tr("Fit view"), None),
@@ -162,7 +162,7 @@ impl App {
         row(ui, Icon::ViewFlat, tr("Without perspective"), &mut shown.flat);
         row(ui, Icon::Pan, tr("What the mouse does"), &mut shown.live_help);
         if self.view_prefs() != kept {
-            crate::ui::viewprefs::save(self.view_prefs());
+            crate::ui::model::viewprefs::save(self.view_prefs());
         }
     }
 

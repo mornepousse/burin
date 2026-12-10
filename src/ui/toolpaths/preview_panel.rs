@@ -273,7 +273,7 @@ fn carve_button(ui: &mut Ui, can: bool) -> egui::Response {
 }
 
 /// A hint about offcuts, and how long the last picture took.
-fn preview_notes(ui: &mut Ui, surface: &crate::ui::view3d::SurfaceState) {
+fn preview_notes(ui: &mut Ui, surface: &crate::ui::model::view3d::SurfaceState) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         icons::paint(ui.painter(), r, Icon::Select, true);

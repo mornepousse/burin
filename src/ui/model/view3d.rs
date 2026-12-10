@@ -152,7 +152,7 @@ struct ImageKey {
     pixels_per_point: f32,
     size: [f64; 3],
     material: Option<usize>,
-    picture: crate::ui::boardpicture::BoardKey,
+    picture: crate::ui::model::boardpicture::BoardKey,
     solid: [u8; 3],
     layers: crate::model3d::layers::BoardLayers,
     machined: Machined,
@@ -169,7 +169,7 @@ struct ImageKey {
 /// What a surface was made from, whether it is only the small copy, and whether the true surface
 /// was left out for the lightest pictures.
 type BakedFor = (u64, [f64; 3], bool, u32, bool, bool, Option<[u32; 3]>);
-type WoodFor = (Option<usize>, [f64; 3], crate::ui::boardpicture::BoardKey);
+type WoodFor = (Option<usize>, [f64; 3], crate::ui::model::boardpicture::BoardKey);
 
 pub struct SurfaceCache {
     key: ImageKey,
@@ -233,7 +233,7 @@ struct Order {
     wood_for: WoodFor,
     wood: Option<Arc<WoodTable>>,
     /// The board's own picture, when it looks like one.
-    picture: Option<crate::ui::boardpicture::BoardPicture>,
+    picture: Option<crate::ui::model::boardpicture::BoardPicture>,
     /// Which toolpath cut each cell, only when the machined area is coloured.
     tags: Option<Vec<u8>>,
     proj: Projection,
@@ -322,7 +322,7 @@ impl Order {
                 if let Some((img, p)) = self.picture.as_ref().and_then(|p| Some((p.image()?, p))) {
                     let wide = p.wide as f32;
                     return Arc::new(WoodTable::of(self.w, self.h, self.thick, |x, y| {
-                        crate::ui::boardpicture::board_colour(&img, wide, x, y)
+                        crate::ui::model::boardpicture::board_colour(&img, wide, x, y)
                     }));
                 }
                 let (_, a, b) = MATERIALS[m.min(MATERIALS.len() - 1)];
@@ -1108,9 +1108,9 @@ fn picture_size(rect: Rect, pixels_per_point: f32, scale: f32, cell: f32, fine: 
 
 /// The 3D view's pictures: the last one, the one being made, and how long they take.
 pub struct SurfaceState {
-    pub mesh: Option<crate::ui::view3d::SurfaceCache>,
+    pub mesh: Option<crate::ui::model::view3d::SurfaceCache>,
     /// The 3D picture being made away from the window.
-    pub job: Option<crate::ui::view3d::SurfaceJob>,
+    pub job: Option<crate::ui::model::view3d::SurfaceJob>,
     /// The tests and the screenshot option want each picture at once.
     pub in_background: bool,
     /// Pictures are made a slice at a time between frames instead of on a thread: in a browser,
@@ -1143,7 +1143,7 @@ impl Default for SurfaceState {
             next_cut: None,
             // A browser has one thread for everything, so it starts smaller and grows if it keeps up.
             quick_pixels: if cfg!(test) {
-                crate::ui::view3d::MOST_QUICK_PIXELS
+                crate::ui::model::view3d::MOST_QUICK_PIXELS
             } else if crate::platform::WEB {
                 100_000.0
             } else {
@@ -1435,7 +1435,7 @@ impl App {
     fn view_input(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         // While sculpting, the left button sculpts, unless the tool is Twiddle or Alt is held.
         let alt = ui.input(|i| i.modifiers.alt);
-        let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::sculpt::SculptTool::Twiddle) && !alt;
+        let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
         if sculpting {
             let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
             if response.dragged_by(egui::PointerButton::Primary)

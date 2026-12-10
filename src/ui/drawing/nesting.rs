@@ -201,7 +201,7 @@ impl App {
         self.translate_ids(ids, dx, dy);
         let (comps, others) = company.of(ids);
         for c in comps {
-            crate::ui::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
+            crate::ui::model::modeltools::shift_component(&mut self.doc.components[c], [dx, dy]);
             self.model_dirty = true;
         }
         let (ox, oy) = if self.doc.job.flip_around_y { (-dx, dy) } else { (dx, -dy) };

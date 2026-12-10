@@ -599,7 +599,7 @@ impl App {
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
-            crate::ui::shapeform::combine_choices(ui, &mut f.combine);
+            crate::ui::model::shapeform::combine_choices(ui, &mut f.combine);
         });
         if !f.is_picture {
             card(ui, |ui| {

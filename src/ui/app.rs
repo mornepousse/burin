@@ -41,8 +41,8 @@ pub struct App {
     pub project_templates: crate::ui::projtemplates::TemplateState,
     /// The text on a curve whose change, still going on, is already a step of undo.
     pub curve_text_kept: Option<u64>,
-    pub shape_handles: crate::ui::shapeform::ShapeHandles,
-    pub replace_below: Option<crate::ui::replacebelow::ReplaceBelow>,
+    pub shape_handles: crate::ui::model::shapeform::ShapeHandles,
+    pub replace_below: Option<crate::ui::model::replacebelow::ReplaceBelow>,
     /// The selection's card: an edit under way (one step to undo), and whether width and height go together.
     pub inspector_editing: bool,
     pub inspector_keep_ratio: bool,
@@ -79,7 +79,7 @@ pub struct App {
     /// The toolpath list: groups folded away, names being typed, a toolpath being dropped.
     pub tp_list: ToolpathListState,
     /// What the views show of toolpaths, the block and the model.
-    pub shown: crate::ui::viewprefs::ShownState,
+    pub shown: crate::ui::model::viewprefs::ShownState,
     pub issues: Vec<crate::ui::drawing::edit::Issue>,
     /// The clipart tab: its folders, and what is in the one chosen.
     pub clipart: ClipartState,
@@ -151,11 +151,11 @@ pub struct App {
     /// The carving preview: the carved block, the animation and how it looks.
     pub carve: CarveState,
     /// Sculpting a component, while its form is open.
-    pub sculpt: Option<crate::ui::sculpt::Sculpt>,
+    pub sculpt: Option<crate::ui::model::sculpt::Sculpt>,
     pub save_preview: Option<PathBuf>,
-    pub cam: crate::ui::view3d::Camera,
+    pub cam: crate::ui::model::view3d::Camera,
     /// The 3D view's pictures: the last one, the one being made, and how long they take.
-    pub surface: crate::ui::view3d::SurfaceState,
+    pub surface: crate::ui::model::view3d::SurfaceState,
     /// The keyboard shortcuts in use, and the window that changes them.
     pub keys: crate::ui::keys::Keys,
     /// The preferences window, and changing a shortcut in it.
@@ -174,7 +174,7 @@ pub struct App {
     pub support_open: bool,
     pub help_open: bool,
     /// The 3D model tools' windows, and what each was last set to.
-    pub model_tools: crate::ui::modeltools::ModelToolsState,
+    pub model_tools: crate::ui::model::modeltools::ModelToolsState,
     /// For the screen of known states: the text form's font list opens at once.
     pub open_font_list: Option<String>,
     pub variables_form: Option<crate::ui::variables::VariablesForm>,
@@ -317,7 +317,7 @@ impl Default for App {
             carve: Default::default(),
             sculpt: None,
             save_preview: None,
-            cam: crate::ui::view3d::Camera::default(),
+            cam: crate::ui::model::view3d::Camera::default(),
             surface: Default::default(),
             keys: crate::ui::keys::load(),
             prefs: Default::default(),

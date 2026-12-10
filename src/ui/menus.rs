@@ -997,35 +997,37 @@ impl App {
             if entry(ui, "Create Shape from Selection...", true, None) {
                 self.open_shape_form(None);
             }
-            if ui.push_id(crate::ui::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
+            if ui.push_id(crate::ui::model::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
                 self.open_two_rail_sweep();
             }
-            if ui.push_id(crate::ui::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
+            if ui.push_id(crate::ui::model::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
                 self.open_extrude();
             }
-            if ui.push_id(crate::ui::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
+            if ui.push_id(crate::ui::model::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
                 self.open_turn_spin();
             }
             if ui
-                .push_id(crate::ui::modeltools::TEXTURE_AREA_COMMAND, |ui| {
+                .push_id(crate::ui::model::modeltools::TEXTURE_AREA_COMMAND, |ui| {
                     entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
                 })
                 .inner
             {
                 self.open_texture_area();
             }
-            if ui.push_id(crate::ui::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
+            if ui.push_id(crate::ui::model::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
                 self.add_zero_plane();
             }
         });
         ui.menu_button(tr("Create Component from..."), |ui| {
-            if ui.push_id(crate::ui::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None)).inner
+            if ui
+                .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None))
+                .inner
             {
                 self.bake_component();
             }
             let has_model = !self.doc.components.is_empty();
             if ui
-                .push_id(crate::ui::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
+                .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
                     entry(ui, "Create Component from Visible Model", has_model, None)
                 })
                 .inner
@@ -1033,21 +1035,24 @@ impl App {
                 self.component_from_visible_model();
             }
             if ui
-                .push_id(crate::ui::modeltools::DRAFT_COMMAND, |ui| {
+                .push_id(crate::ui::model::modeltools::DRAFT_COMMAND, |ui| {
                     entry(ui, "Create Component with Draft from Visible Model", has_model, None)
                 })
                 .inner
             {
                 self.open_draft_model();
             }
-            if ui.push_id(crate::ui::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
+            if ui
+                .push_id(crate::ui::model::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None))
+                .inner
+            {
                 self.open_offset_model();
             }
-            if ui.push_id(crate::ui::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
+            if ui.push_id(crate::ui::model::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
                 self.open_slice_model();
             }
             if ui
-                .push_id(crate::ui::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
+                .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
                     entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
                 })
                 .inner
@@ -1068,34 +1073,38 @@ impl App {
         if entry(ui, "Export as Grayscale Bitmap", has_model, None) {
             self.export_grey();
         }
-        if ui.push_id(crate::ui::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
+        if ui.push_id(crate::ui::model::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
             self.export_3d_clipart();
         }
         ui.separator();
-        if ui.push_id(crate::ui::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
+        if ui.push_id(crate::ui::model::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
             self.open_sculpt();
         }
         if entry(ui, "Sculpt the Whole Model", has_model, None) {
             self.sculpt_whole_model();
         }
-        if ui.push_id(crate::ui::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
-            self.model_tools.smooth = Some(crate::ui::modeltools::SmoothForm::default());
+        if ui.push_id(crate::ui::model::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
+            self.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
         }
         let comp = self.selected_comp.is_some();
-        if ui.push_id(crate::ui::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner {
+        if ui.push_id(crate::ui::model::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner
+        {
             self.reset_component(true);
         }
-        if ui.push_id(crate::ui::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None)).inner {
+        if ui
+            .push_id(crate::ui::model::modeltools::RESET_OUTSIDE_COMMAND, |ui| entry(ui, "Reset Outside Selected Vectors", comp, None))
+            .inner
+        {
             self.reset_component(false);
         }
-        if ui.push_id(crate::ui::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
+        if ui.push_id(crate::ui::model::modeltools::SPLIT_COMMAND, |ui| entry(ui, "Split Selected Component", comp, None)).inner {
             self.split_component();
         }
         if entry(ui, "Replace Below...", has_model, None) {
             self.open_replace_below();
         }
         if ui
-            .push_id(crate::ui::modeltools::BOUNDARY_COMMAND, |ui| {
+            .push_id(crate::ui::model::modeltools::BOUNDARY_COMMAND, |ui| {
                 entry(ui, "Create Vector Boundary Around Selected Components", comp, None)
             })
             .inner
@@ -1103,10 +1112,13 @@ impl App {
             self.boundary_around_component();
         }
         ui.separator();
-        if ui.push_id(crate::ui::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None)).inner {
+        if ui
+            .push_id(crate::ui::model::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None))
+            .inner
+        {
             self.open_emboss();
         }
-        if ui.push_id(crate::ui::modeltools::SCALE_Z_COMMAND, |ui| entry(ui, "Scale Model Z Height", has_model, None)).inner {
+        if ui.push_id(crate::ui::model::modeltools::SCALE_Z_COMMAND, |ui| entry(ui, "Scale Model Z Height", has_model, None)).inner {
             self.open_scale_z();
         }
         if ui
@@ -1271,13 +1283,13 @@ impl App {
         ui.separator();
         let kept = self.view_prefs();
         ui.checkbox(&mut self.shown.origin, tr("Draw Origin"));
-        ui.push_id(crate::ui::view3d::MODELING_PLANE_COMMAND, |ui| {
+        ui.push_id(crate::ui::model::view3d::MODELING_PLANE_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.modeling_plane, tr("Draw Modeling Plane"));
         });
         ui.checkbox(&mut self.shown.block, tr("Draw Material Block"));
         ui.separator();
         let two = self.doc.job.two_sided;
-        ui.push_id(crate::ui::view3d::MULTI_SIDED_COMMAND, |ui| {
+        ui.push_id(crate::ui::model::view3d::MULTI_SIDED_COMMAND, |ui| {
             let r = ui.add_enabled(two, egui::Checkbox::new(&mut self.carve.multi_sided, tr("Multi-Sided View")));
             r.on_hover_text(self.keys.text(Action::MultiSided)).on_disabled_hover_text(tr("For two-sided jobs"));
         });
@@ -1285,12 +1297,12 @@ impl App {
         later(ui, "Color Shaded View");
         ui.checkbox(&mut self.shown.shaded_background, tr("Use Shaded Background"));
         if self.view_prefs() != kept {
-            crate::ui::viewprefs::save(self.view_prefs());
+            crate::ui::model::viewprefs::save(self.view_prefs());
         }
-        ui.push_id(crate::ui::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
+        ui.push_id(crate::ui::model::view3d::LIGHT_FOLLOWS_VIEWER_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.light_follows_viewer, tr("Light Follows Viewer"));
         });
-        ui.push_id(crate::ui::view3d::SHADOW_SHADING_COMMAND, |ui| {
+        ui.push_id(crate::ui::model::view3d::SHADOW_SHADING_COMMAND, |ui| {
             ui.checkbox(&mut self.shown.shadows, tr("Use Shadow Shading"));
         });
         ui.menu_button(tr("3D Quality"), |ui| self.quality_list(ui));

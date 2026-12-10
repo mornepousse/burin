@@ -149,19 +149,19 @@ impl Default for SmoothForm {
 pub struct ModelToolsState {
     /// The Scale Model Z Height window, with the height asked for.
     pub scale_z: Option<f64>,
-    pub smooth: Option<crate::ui::modeltools::SmoothForm>,
-    pub offset: Option<crate::ui::modeltools::OffsetForm>,
-    pub texture: Option<crate::ui::modeltools::TextureForm>,
-    pub emboss: Option<crate::ui::modeltools::EmbossForm>,
+    pub smooth: Option<crate::ui::model::modeltools::SmoothForm>,
+    pub offset: Option<crate::ui::model::modeltools::OffsetForm>,
+    pub texture: Option<crate::ui::model::modeltools::TextureForm>,
+    pub emboss: Option<crate::ui::model::modeltools::EmbossForm>,
     pub sweep: Option<crate::model3d::sweep::SweepForm>,
     pub extrude: Option<crate::model3d::sweep::ExtrudeForm>,
     /// The texture settings last used, offered again.
-    pub last_texture: Option<crate::ui::modeltools::TextureForm>,
-    pub slice: Option<crate::ui::modeltools::SliceForm>,
+    pub last_texture: Option<crate::ui::model::modeltools::TextureForm>,
+    pub slice: Option<crate::ui::model::modeltools::SliceForm>,
     /// The Add Draft form's angle while it is open, and the last angle used.
     pub draft: Option<f64>,
     pub last_draft: Option<f64>,
-    pub turn: Option<crate::ui::modeltools::TurnForm>,
+    pub turn: Option<crate::ui::model::modeltools::TurnForm>,
     /// Turn or Spin, and the height, as last used.
     pub turn_mode: Option<bool>,
     pub turn_height: Option<f64>,

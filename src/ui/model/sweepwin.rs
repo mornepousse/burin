@@ -80,12 +80,12 @@ impl App {
             }
         }
         let Some(grid) = grid else { return false };
-        let Some((surface, top)) = crate::ui::modeltools::surface_from(&grid) else {
+        let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
             self.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();
-        let paths = crate::ui::modeltools::outline_of(&grid);
+        let paths = crate::ui::model::modeltools::outline_of(&grid);
         self.doc.components.push(Component {
             name: tr("Two Rail Sweep").into(),
             paths,
@@ -237,12 +237,12 @@ impl App {
         let j = &self.doc.job;
         let like = Grid::new(j.width, j.height, j.points(), 0.0);
         let Some(grid) = extrude_with(&rails, &sections, piece.as_ref(), form, &like) else { return false };
-        let Some((surface, top)) = crate::ui::modeltools::surface_from(&grid) else {
+        let Some((surface, top)) = crate::ui::model::modeltools::surface_from(&grid) else {
             self.message = Some(tr("Failed to create sweep shape data").into());
             return false;
         };
         self.checkpoint();
-        let paths = crate::ui::modeltools::outline_of(&grid);
+        let paths = crate::ui::model::modeltools::outline_of(&grid);
         self.doc.components.push(Component {
             name: tr("Extrude and Weave").into(),
             paths,

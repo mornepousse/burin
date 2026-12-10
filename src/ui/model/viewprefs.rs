@@ -99,9 +99,9 @@ impl Default for ShownState {
     fn default() -> Self {
         ShownState {
             full_layers_only: false,
-            flat: crate::ui::viewprefs::load().flat,
-            drawing3d: crate::ui::viewprefs::load().drawing3d,
-            live_help: crate::ui::viewprefs::load().live_help,
+            flat: crate::ui::model::viewprefs::load().flat,
+            drawing3d: crate::ui::model::viewprefs::load().drawing3d,
+            live_help: crate::ui::model::viewprefs::load().live_help,
             guides: true,
             vectors: true,
             pictures: true,
@@ -115,9 +115,9 @@ impl Default for ShownState {
             shadows: false,
             modeling_plane: true,
             solid_previews: false,
-            shaded_background: crate::ui::viewprefs::load().shaded_background,
-            origin: crate::ui::viewprefs::load().draw_origin,
-            block: crate::ui::viewprefs::load().draw_block,
+            shaded_background: crate::ui::model::viewprefs::load().shaded_background,
+            origin: crate::ui::model::viewprefs::load().draw_origin,
+            block: crate::ui::model::viewprefs::load().draw_block,
             rapids: true,
         }
     }

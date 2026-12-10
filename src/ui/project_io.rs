@@ -115,8 +115,8 @@ impl App {
     }
 
     /// The 3D view's choices that are kept between sessions.
-    pub fn view_prefs(&self) -> crate::ui::viewprefs::ViewPrefs {
-        crate::ui::viewprefs::ViewPrefs {
+    pub fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
+        crate::ui::model::viewprefs::ViewPrefs {
             draw_origin: self.shown.origin,
             draw_block: self.shown.block,
             shaded_background: self.shown.shaded_background,

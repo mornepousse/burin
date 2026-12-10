@@ -4,7 +4,7 @@
 use crate::cam::toolpath::trim;
 use crate::i18n::tr;
 use crate::ui::app::{App, Tool2};
-use crate::ui::sculpt::SculptTool;
+use crate::ui::model::sculpt::SculptTool;
 use crate::ui::theme;
 use egui::{pos2, vec2, Align2, FontId, Painter, Rect};
 
