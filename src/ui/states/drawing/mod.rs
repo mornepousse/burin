@@ -11,7 +11,9 @@ mod sketch;
 mod text;
 
 pub(super) use sketch::{anglearc, dimension_handles, sketch, varcopy, varshape};
-pub(super) use text::{distort, distorted, fonts, fonts_symbols, kerning, spelling, text_on_curve, textfit, upright};
+pub(super) use text::{
+    distort, distorted, fonts, fonts_single_line, fonts_symbols, kerning, single_line_sheet, spelling, text_on_curve, textfit, upright,
+};
 
 /// The shapes of the plate the similar-shapes, rules and 2D toolpath screens share, by number.
 struct HoledPlate {

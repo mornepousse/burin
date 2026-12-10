@@ -20,6 +20,8 @@ const NAMES: &[&str] = &[
     "textfit",
     "fonts",
     "fonts-symbols",
+    "fonts-single-line",
+    "single-line-sheet",
     "trim_before",
     "trim_after",
     "tee_before",

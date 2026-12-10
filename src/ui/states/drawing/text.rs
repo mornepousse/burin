@@ -68,6 +68,36 @@ pub(in crate::ui::states) fn fonts_symbols(app: &mut App) {
     font_list(app, "Awesome".into());
 }
 
+/// The font list open on the single-line fonts.
+pub(in crate::ui::states) fn fonts_single_line(app: &mut App) {
+    font_list(app, String::new());
+    if let LeftForm::Draw(f) = &mut app.left {
+        f.text_style = fonts::TextStyle { font: fonts::SINGLE_LINE[1].name.into(), ..Default::default() };
+    }
+}
+
+/// A French sentence in every single-line font, in two columns, with each font's name.
+pub(in crate::ui::states) fn single_line_sheet(app: &mut App) {
+    const ROW: f64 = 22.0;
+    const COLUMN: f64 = 480.0;
+    app.new_file();
+    let rows = fonts::SINGLE_LINE.len().div_ceil(2);
+    app.doc.set_units(crate::ui::app::Units::Mm);
+    (app.doc.job.width, app.doc.job.height) = (2.0 * COLUMN, ROW * (rows as f64 + 0.6));
+    app.left = LeftForm::None;
+    for (i, font) in fonts::SINGLE_LINE.iter().enumerate() {
+        let (x, y) = ((i / rows) as f64 * COLUMN + 8.0, app.doc.job.height - ROW * (1.0 + (i % rows) as f64));
+        let name = Prim::Text { at: [x, y + 2.0], height: 3.5, text: font.label().into(), style: Default::default() };
+        let style = fonts::TextStyle { font: font.name.into(), ..Default::default() };
+        let text = "Voix ambiguë d'un cœur : « Ça va », près d'Évry, 25 €, n° 7".into();
+        let sentence = Prim::Text { at: [x + 48.0, y], height: 6.8, text, style };
+        for prim in [name, sentence] {
+            app.doc.add_vector(prim.paths(), prim);
+        }
+    }
+    app.selected.clear();
+}
+
 /// Lines of text in several fonts, the text form open, and the font list open on the fonts whose name holds `filter`.
 fn font_list(app: &mut App, filter: String) {
     app.new_file();
