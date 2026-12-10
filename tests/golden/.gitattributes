@@ -1,0 +1,2 @@
+# Line ends are part of what is compared: kept as they were written.
+*.txt -text
