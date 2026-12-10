@@ -37,4 +37,11 @@ impl Rail {
         let k = if span > 0.0 { (d - self.along[i - 1]) / span } else { 0.0 };
         [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]
     }
+
+    /// The way the rail runs from its point `k` to the next, as a length of 1.
+    pub(super) fn heading(&self, k: usize) -> P {
+        let (a, b) = (self.pts[k], self.pts[k + 1]);
+        let l = (b[0] - a[0]).hypot(b[1] - a[1]).max(crate::geom::NIL);
+        [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    }
 }

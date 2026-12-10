@@ -1,6 +1,10 @@
 //! Cross sections read as heights across their own chord.
 
 use crate::geom::Path;
+use crate::model3d::relief::Grid;
+
+/// A cross section as `section_profile` reads it: its heights across its chord, and the chord's length.
+pub(super) type Section = (Vec<(f64, f64)>, f64);
 
 /// A cross section as heights across its own chord: `(share across, height)` pairs in order,
 /// and the chord's length. It hangs on the side most of it stands on.
@@ -39,4 +43,37 @@ pub(super) fn profile_height(profile: &[(f64, f64)], u: f64) -> f64 {
         }
     }
     0.0
+}
+
+/// Which two of `m` sections a place lies between, a share `t` of the way along the rails, and
+/// how far it is from the first of the two to the second.
+pub(super) fn sections_at(t: f64, m: usize) -> (usize, f64) {
+    if m <= 1 {
+        (0, 0.0)
+    } else {
+        let at = t * (m - 1) as f64;
+        let k = (at.floor() as usize).min(m - 2);
+        (k, at - k as f64)
+    }
+}
+
+/// The height the sections give, each read by `one`: one alone as it is, else the section
+/// numbered `k` blended with the next by `frac`.
+pub(super) fn blended(profiles: &[Section], k: usize, frac: f64, one: impl Fn(&Section) -> f64) -> f64 {
+    if profiles.len() == 1 {
+        one(&profiles[0])
+    } else {
+        one(&profiles[k]) * (1.0 - frac) + one(&profiles[k + 1]) * frac
+    }
+}
+
+/// Scale to exact height: the heights stretched so the highest is `height`.
+pub(super) fn scale_to_height(g: &mut Grid, height: f64) {
+    let top = g.data.iter().copied().fold(0.0f32, f32::max);
+    if top > 0.0 {
+        let k = height as f32 / top;
+        for h in &mut g.data {
+            *h *= k;
+        }
+    }
 }

@@ -12,6 +12,7 @@ mod extrude_form;
 mod piece;
 mod rail;
 mod sections;
+mod stretch;
 mod sweep_form;
 #[cfg(test)]
 mod tests;
