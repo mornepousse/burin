@@ -168,7 +168,7 @@ impl App {
         } else {
             // A DXF's layers come in as layers of their own (one of the same name is used); a
             // drawing on one layer only goes on the active one, as before.
-            let shapes = crate::import::dxfin::read(&text, crate::geom::arc_sag(self.doc.job.units == Units::Mm));
+            let shapes = crate::import::dxfin::read(&text, geom::arc_sag(self.doc.job.units == Units::Mm));
             let mut names: Vec<String> = shapes.iter().map(|s| s.layer.clone()).collect();
             names.sort();
             names.dedup();
@@ -242,7 +242,7 @@ impl App {
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         let picked = self.chosen_vectors();
         if geom::bbox(picked.flat_map(|v| v.paths.iter()))
-            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + crate::geom::NEAR || hi[1] > h + crate::geom::NEAR)
+            .is_some_and(|(lo, hi)| lo[0] < -1e-6 || lo[1] < -1e-6 || hi[0] > w + geom::NEAR || hi[1] > h + geom::NEAR)
         {
             note += crate::i18n::tr(" Part of it lies outside the job.");
         }

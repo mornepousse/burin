@@ -1,7 +1,8 @@
 //! The 3D view's choices that are kept from one session to the next. Light Follows Viewer isn't
 //! among them: each session starts with it off.
 
-const FILE: &str = "view3d.txt";
+/// The file the 3D view's choices are kept in, among the settings.
+const VIEW_PREFS_FILE: &str = "view3d.txt";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ViewPrefs {
@@ -116,11 +117,11 @@ fn to_text(p: ViewPrefs) -> String {
 }
 
 fn load() -> ViewPrefs {
-    crate::ui::settings::read(FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
+    crate::ui::settings::read(VIEW_PREFS_FILE).map_or_else(ViewPrefs::default, |t| from_text(&t))
 }
 
 pub(crate) fn save(p: ViewPrefs) {
-    crate::ui::settings::write(FILE, to_text(p));
+    crate::ui::settings::write(VIEW_PREFS_FILE, to_text(p));
 }
 
 #[cfg(test)]

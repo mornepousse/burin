@@ -6,11 +6,16 @@ use crate::ui::app::*;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const EVERY_SECONDS: u64 = 120;
-const COPY: &str = "recovery.burin";
-const WHERE_IT_WAS: &str = "recovery-path.txt";
+/// How often the copy is made when the person hasn't chosen, in seconds.
+const COPY_EVERY_SECONDS: u64 = 120;
+/// The copy's file, among the program's own data.
+const COPY_FILE: &str = "recovery.burin";
+/// The file beside the copy that holds the path of the project it is a copy of (empty for work
+/// never saved).
+const PROJECT_PATH_FILE: &str = "recovery-path.txt";
 
-static WRITING: AtomicBool = AtomicBool::new(false);
+/// True while a copy is being written away from the window, so a second one doesn't start.
+static WRITING_COPY: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Found {
@@ -23,8 +28,8 @@ pub(crate) struct Found {
 /// The copy of unsaved work, kept in case Burin stops by itself.
 #[derive(Default)]
 pub(crate) struct RecoveryState {
-    pub found: Option<crate::ui::files::recovery::Found>,
-    at: Option<crate::platform::Instant>,
+    pub found: Option<Found>,
+    at: Option<Instant>,
     pub every: Option<u64>,
     written: bool,
     /// The person put off deciding about the last copy: it stays as it is for next time.
@@ -32,17 +37,19 @@ pub(crate) struct RecoveryState {
 }
 
 pub(crate) fn find(data: &Path) -> Option<Found> {
-    let file = data.join(COPY);
+    let file = data.join(COPY_FILE);
     let modified = std::fs::metadata(&file).ok()?.modified().ok()?;
     let seconds = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
-    let project =
-        crate::platform::read_to_string(data.join(WHERE_IT_WAS)).ok().filter(|p| !p.trim().is_empty()).map(|p| PathBuf::from(p.trim()));
+    let project = crate::platform::read_to_string(data.join(PROJECT_PATH_FILE))
+        .ok()
+        .filter(|p| !p.trim().is_empty())
+        .map(|p| PathBuf::from(p.trim()));
     Some(Found { file, project, saved_at: crate::ui::crash::stamp(seconds) })
 }
 
 pub(crate) fn remove(data: &Path) {
-    let _ = std::fs::remove_file(data.join(COPY));
-    let _ = std::fs::remove_file(data.join(WHERE_IT_WAS));
+    let _ = std::fs::remove_file(data.join(COPY_FILE));
+    let _ = std::fs::remove_file(data.join(PROJECT_PATH_FILE));
 }
 
 /// Written beside it first, so that a crash while writing leaves the last good copy.
@@ -51,8 +58,8 @@ pub(crate) fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<()
     let text = doc.to_text()?;
     let beside = data.join("recovery.saving");
     crate::platform::write(&beside, text).map_err(|e| e.to_string())?;
-    std::fs::rename(&beside, data.join(COPY)).map_err(|e| e.to_string())?;
-    crate::platform::write(data.join(WHERE_IT_WAS), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
+    std::fs::rename(&beside, data.join(COPY_FILE)).map_err(|e| e.to_string())?;
+    crate::platform::write(data.join(PROJECT_PATH_FILE), project.map_or(String::new(), |p| p.to_string_lossy().to_string()))
         .map_err(|e| e.to_string())
 }
 
@@ -71,8 +78,8 @@ impl App {
             }
             return;
         }
-        let due = self.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.unsaved.every.unwrap_or(EVERY_SECONDS);
-        if due && !WRITING.swap(true, Ordering::Relaxed) {
+        let due = self.unsaved.at.get_or_insert_with(Instant::now).elapsed().as_secs() >= self.unsaved.every.unwrap_or(COPY_EVERY_SECONDS);
+        if due && !WRITING_COPY.swap(true, Ordering::Relaxed) {
             self.unsaved.at = Some(Instant::now());
             self.unsaved.written = true;
             let (doc, project) = (self.doc.clone(), self.path.clone());
@@ -83,7 +90,7 @@ impl App {
                         tf!("Burin can't keep a copy of unsaved work on this computer ({}). Save often: after a crash, what wasn't saved would be lost.", e),
                     );
                 }
-                WRITING.store(false, Ordering::Relaxed);
+                WRITING_COPY.store(false, Ordering::Relaxed);
             };
             if self.surface.in_background {
                 crate::platform::spawn(run);

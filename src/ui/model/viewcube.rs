@@ -9,9 +9,10 @@ use crate::ui::theme;
 use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui};
 
 /// Half the side of the cube, in points.
-const HALF: f32 = 21.0;
+const CUBE_HALF_SIDE: f32 = 21.0;
 
-const SIDES: [Side; 5] = [
+/// The sides of the cube that can show (the bottom never does), each with the name written on it.
+const CUBE_SIDES: [Side; 5] = [
     ([0.0, 0.0, 1.0], "Top", 0.0, 0.0),
     ([0.0, -1.0, 0.0], "Front", 0.0, 90.0),
     ([1.0, 0.0, 0.0], "Right side", -90.0, 90.0),
@@ -20,7 +21,7 @@ const SIDES: [Side; 5] = [
 ];
 
 /// The corners of the top, each with the turn that brings it to the front.
-const CORNERS: [([f32; 3], f32); 4] =
+const TOP_CORNERS: [([f32; 3], f32); 4] =
     [([-1.0, -1.0, 1.0], 45.0), ([1.0, -1.0, 1.0], -45.0), ([1.0, 1.0, 1.0], -135.0), ([-1.0, 1.0, 1.0], 135.0)];
 
 /// A side of the cube: the way it faces, and the turn and tilt (in degrees) that look straight at it.
@@ -45,7 +46,7 @@ impl Seen {
         let (sin, cos) = self.cam.yaw.sin_cos();
         let (ts, tc) = self.cam.tilt.sin_cos();
         let (x, y) = (p[0] * cos - p[1] * sin, p[0] * sin + p[1] * cos);
-        (pos2(self.centre.x + x * HALF, self.centre.y - (y * tc + p[2] * ts) * HALF), p[2] * tc - y * ts)
+        (pos2(self.centre.x + x * CUBE_HALF_SIDE, self.centre.y - (y * tc + p[2] * ts) * CUBE_HALF_SIDE), p[2] * tc - y * ts)
     }
 
     /// A side's four corners on the screen, when it can be seen.
@@ -59,15 +60,25 @@ impl Seen {
     }
 
     fn under(&self, p: Pos2) -> Option<Spot> {
-        let corner = CORNERS.iter().position(|(c, _)| {
+        let corner = TOP_CORNERS.iter().position(|(c, _)| {
             let (at, near) = self.place(*c);
             near > 0.2 && (at - p).length() < 7.0
         });
         if let Some(k) = corner {
             return Some(Spot::Corner(k));
         }
-        SIDES.iter().position(|s| self.face(s.0).is_some_and(|f| inside(&f, p))).map(Spot::Side)
+        CUBE_SIDES.iter().position(|s| self.face(s.0).is_some_and(|f| inside(&f, p))).map(Spot::Side)
     }
+}
+
+/// Whether a point is inside a convex outline.
+fn inside(outline: &[Pos2], p: Pos2) -> bool {
+    let turn = |k: usize| {
+        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
+        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+    };
+    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
+    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
 }
 
 impl App {
@@ -171,7 +182,7 @@ impl App {
         let seen = Seen { cam: self.cam, centre };
         let under = resp.hover_pos().filter(|_| !resp.dragged()).and_then(|p| seen.under(p));
         let painter = ui.painter();
-        for (k, (n, name, ..)) in SIDES.iter().enumerate() {
+        for (k, (n, name, ..)) in CUBE_SIDES.iter().enumerate() {
             let Some(face) = seen.face(*n) else { continue };
             let near = seen.place(*n).1;
             let lit = under == Some(Spot::Side(k));
@@ -185,16 +196,18 @@ impl App {
                 painter.text(middle, Align2::CENTER_CENTER, word, FontId::proportional(size), Color32::from_gray(25));
             }
         }
-        for (k, (c, _)) in CORNERS.iter().enumerate() {
+        for (k, (c, _)) in TOP_CORNERS.iter().enumerate() {
             if under == Some(Spot::Corner(k)) {
                 painter.circle_filled(seen.place(*c).0, 5.0, theme::ACCENT);
             }
         }
         if resp.clicked() {
             match resp.interact_pointer_pos().and_then(|p| seen.under(p)) {
-                Some(Spot::Side(k)) => self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..self.looking(SIDES[k].2, SIDES[k].3) },
+                Some(Spot::Side(k)) => {
+                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..self.looking(CUBE_SIDES[k].2, CUBE_SIDES[k].3) }
+                }
                 Some(Spot::Corner(k)) => {
-                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..Camera::look(CORNERS[k].1, 54.7356) }
+                    self.cam = Camera { zoom: self.cam.zoom, pan: self.cam.pan, ..Camera::look(TOP_CORNERS[k].1, 54.7356) }
                 }
                 None => {}
             }
@@ -212,16 +225,6 @@ impl App {
     }
 }
 
-/// Whether a point is inside a convex outline.
-fn inside(outline: &[Pos2], p: Pos2) -> bool {
-    let turn = |k: usize| {
-        let (a, b) = (outline[k], outline[(k + 1) % outline.len()]);
-        (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
-    };
-    let turns: Vec<f32> = (0..outline.len()).map(turn).collect();
-    turns.iter().all(|t| *t >= 0.0) || turns.iter().all(|t| *t <= 0.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -233,11 +236,11 @@ mod tests {
         assert_eq!(above.under(centre), Some(Spot::Side(0)), "the top, from above");
         let front = Seen { cam: Camera::look(0.0, 90.0), centre };
         assert_eq!(front.under(centre), Some(Spot::Side(1)));
-        for (n, _, yaw, tilt) in SIDES {
+        for (n, _, yaw, tilt) in CUBE_SIDES {
             let seen = Seen { cam: Camera::look(yaw, tilt), centre };
             assert!(seen.place(n).1 > 0.999, "looking straight at it: {n:?}");
         }
-        for (c, yaw) in CORNERS {
+        for (c, yaw) in TOP_CORNERS {
             let seen = Seen { cam: Camera::look(yaw, 54.7356), centre };
             assert!((seen.place(c).0 - centre).length() < 0.1, "this corner is the nearest: {c:?}");
         }

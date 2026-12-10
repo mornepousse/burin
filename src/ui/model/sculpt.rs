@@ -20,16 +20,19 @@ use SculptMode::{Lower, Normal};
 /// Model > Sculpt Visible Model.
 pub(crate) const SCULPT_COMMAND: u32 = 33182;
 
-/// Burin's own starting numbers: the brush a tenth of the job's smaller side, at half strength
-/// and half smoothness, and each dab of Deposit or Remove a fiftieth of the brush's width at full
-/// strength.
+/// How wide the brush starts: a tenth of the job's smaller side (a share, no unit). Burin's own
+/// starting number, as the three after it.
 const SCULPT_DIAMETER_SHARE: f64 = 0.1;
+/// The strength the brush starts at, from 0 to 1.
 const SCULPT_STRENGTH: f64 = 0.5;
+/// The smoothness the brush starts at, from 0 to 1.
 const SCULPT_SMOOTHNESS: f64 = 0.5;
+/// How much each dab of Deposit or Remove adds at full strength: a fiftieth of the brush's width
+/// (a share, no unit).
 const SCULPT_DAB_SHARE: f64 = 0.02;
 
-/// Where the person's own brushes are kept.
-const BRUSHES: &str = "brushes.json";
+/// The file the person's own brushes are kept in, among the settings.
+const BRUSHES_FILE: &str = "brushes.json";
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum SculptTool {
@@ -79,7 +82,7 @@ struct BrushPreset {
 
 /// A brush in the shape of a component: its heights, from 0 to 1, `grid.cell` apart.
 #[derive(Clone, Debug)]
-struct Stamp {
+struct ShapedBrush {
     name: String,
     grid: Grid,
     /// Its longest side and its height, on the job.
@@ -87,9 +90,9 @@ struct Stamp {
     height: f64,
 }
 
-impl Stamp {
+impl ShapedBrush {
     /// The brush a component's heights make; none when it's empty.
-    fn of(name: &str, g: &Grid) -> Option<Stamp> {
+    fn of(name: &str, g: &Grid) -> Option<ShapedBrush> {
         let top = g.max();
         let on = |k: &usize| g.data[*k] > 0.0;
         let cells: Vec<usize> = (0..g.data.len()).filter(on).collect();
@@ -98,7 +101,7 @@ impl Stamp {
         let (nx, ny) = (x1 - x0 + 1, y1 - y0 + 1);
         let data = (0..nx * ny).map(|k| (g.data[(y0 + k / nx) * g.nx + x0 + k % nx] / top).max(0.0)).collect();
         let side = (nx.max(ny) as f64 * g.cell).max(g.cell);
-        Some(Stamp { name: name.into(), grid: Grid { nx, ny, cell: g.cell, data }, side, height: top as f64 })
+        Some(ShapedBrush { name: name.into(), grid: Grid { nx, ny, cell: g.cell, data }, side, height: top as f64 })
     }
 
     /// How high it is, from 0 to 1, this far from its middle, when it's `diameter` across.
@@ -137,7 +140,7 @@ pub(crate) struct Sculpt {
     /// Where the last dab of this stroke was, for smudging.
     pub last: Option<P>,
     /// The brush in the shape of a component; none, it's round.
-    stamp: Option<Stamp>,
+    stamp: Option<ShapedBrush>,
     /// How strongly the pictures show over the model, from 0 to 1.
     pub overlay: f32,
     presets: Vec<BrushPreset>,
@@ -161,7 +164,7 @@ impl Sculpt {
             last: None,
             stamp: None,
             overlay: 0.0,
-            presets: crate::ui::settings::read_json(BRUSHES).unwrap_or_default(),
+            presets: crate::ui::settings::read_json(BRUSHES_FILE).unwrap_or_default(),
             naming: String::new(),
         }
     }
@@ -356,7 +359,7 @@ impl App {
             }
             if let Some(k) = gone {
                 s.presets.remove(k);
-                crate::ui::settings::write_json(BRUSHES, &s.presets);
+                crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
             }
             ui.separator();
             ui.add(egui::TextEdit::singleline(&mut s.naming).hint_text(tr("Name of a new preset")).desired_width(220.0));
@@ -365,7 +368,7 @@ impl App {
                 s.presets.retain(|b| b.name != name);
                 s.presets.push(s.preset(&name, side));
                 s.naming.clear();
-                crate::ui::settings::write_json(BRUSHES, &s.presets);
+                crate::ui::settings::write_json(BRUSHES_FILE, &s.presets);
                 ui.close();
             }
         });
@@ -529,16 +532,12 @@ impl App {
             }
             Self::brush_presets(ui, &mut s, side);
             ui.checkbox(&mut s.preserve, tr("Preserve Transparency (0)"));
-            crate::ui::icon_caps(ui, crate::ui::icons::Icon::Dome, tr("Mode"));
+            icon_caps(ui, crate::ui::icons::Icon::Dome, tr("Mode"));
             let modes = [SculptMode::Normal, SculptMode::Raise, SculptMode::Lower];
             let at = modes.iter().position(|m| *m == s.mode).unwrap_or(0);
-            if let Some(k) = crate::ui::pictured_pills(
+            if let Some(k) = pictured_pills(
                 ui,
-                &[
-                    (Some(crate::ui::Pic::BrushBoth), tr("Normal")),
-                    (Some(crate::ui::Pic::BrushOnlyUp), tr("Raise")),
-                    (Some(crate::ui::Pic::BrushOnlyDown), tr("Lower")),
-                ],
+                &[(Some(Pic::BrushBoth), tr("Normal")), (Some(Pic::BrushOnlyUp), tr("Raise")), (Some(Pic::BrushOnlyDown), tr("Lower"))],
                 at,
             ) {
                 s.mode = modes[k];
@@ -552,7 +551,7 @@ impl App {
         });
         match shape {
             Some(None) => s.stamp = None,
-            Some(Some(k)) => s.stamp = Stamp::of(&names[k], &self.component_grid(k)),
+            Some(Some(k)) => s.stamp = ShapedBrush::of(&names[k], &self.component_grid(k)),
             None => {}
         }
         self.sculpt = Some(s);
@@ -645,7 +644,7 @@ mod tests {
         let mut flat = dome();
         flat.data.fill(1.0);
         let mut s = Sculpt::new(0, flat, 10.0);
-        s.stamp = Stamp::of("Dome", &dome());
+        s.stamp = ShapedBrush::of("Dome", &dome());
         (s.tool, s.diameter, s.strength) = (SculptTool::Deposit, 3.0, 1.0);
         assert!(s.dab([5.0, 5.0], false));
         // Half as wide as the component: half as high.

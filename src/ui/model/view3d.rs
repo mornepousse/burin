@@ -10,7 +10,7 @@ use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 
 /// How much of the 3D view the board takes when the view is fitted, along the side that limits it
-/// (642 of 953 pixels in a reference 3D view; estimated from that one picture).
+/// (a share of that side, from 0 to 1).
 const VIEW_FILL: f32 = 0.67;
 
 /// Spots per side of a pixel on edges, in the first full-sized picture.
@@ -23,10 +23,13 @@ const PICTURE_SLICE_MS: f32 = 12.0;
 
 /// The most pixels of the quick picture; fewer on a computer that can't keep up.
 const MOST_QUICK_PIXELS: f32 = 1_200_000.0;
+/// The fewest pixels of the quick picture, however slow the computer is.
 const FEWEST_QUICK_PIXELS: f32 = 60_000.0;
 /// How long a quick picture may take, so that moving the view stays smooth.
 const QUICK_PICTURE_MS: f32 = 22.0;
 
+/// The spot of the interface's texture that is plain white, for triangles of one colour (texture
+/// coordinates, from 0 to 1).
 const WHITE_UV: Pos2 = egui::epaint::WHITE_UV;
 
 /// Grain runs through the wood: each level down shows a slightly different layer.
@@ -36,9 +39,11 @@ const GRAIN_PER_DEPTH: f32 = 1.2;
 /// from the other side so nothing goes black (`render3d::FILL_LIGHT`).
 const KEY_LIGHT: [f32; 3] = [-0.46, -0.38, 0.8];
 
-/// The Light Follows Viewer and Use Shadow Shading commands.
+/// The Light Follows Viewer command: the number its menu entry goes by.
 pub(crate) const LIGHT_FOLLOWS_VIEWER_COMMAND: u32 = 32889;
+/// The Use Shadow Shading command: the number its menu entry goes by.
 pub(crate) const SHADOW_SHADING_COMMAND: u32 = 33698;
+
 /// How close to the modeling plane, in cells, a point of the surface counts as lying on it. The
 /// rays find a flat surface only to about this much, so a whole job at 0 (a zero plane) would
 /// otherwise come out striped.
@@ -48,24 +53,27 @@ const PLANE_REACH: f32 = 0.05;
 /// only when there are two sides, and turned on by Preview All Sides at its end.
 pub(crate) const MULTI_SIDED_COMMAND: u32 = 33839;
 
-/// The Draw Modeling Plane command, and how see-through the plane is.
+/// The Draw Modeling Plane command: the number its menu entry goes by.
 pub(crate) const MODELING_PLANE_COMMAND: u32 = 33188;
+/// How solid the modeling plane is drawn, from 0 (not seen) to 1 (hides what is behind).
 const MODELING_PLANE_OPACITY: f32 = 0.4;
 
-/// How wide, in cells, the two rings are that tell how hollow a spot is.
+/// How wide, in cells, the nearer of the two rings is that tell how hollow a spot is.
 const NEAR_RING: usize = 6;
+/// How wide, in cells, the farther of the two rings is.
 const FAR_RING: usize = 30;
 
 /// How much the true surface may cost: the share of the surface it is needed on times the moves
 /// each look-up goes through. Past this a picture would take many seconds, as for a whole 3D finish,
 /// and the grid draws those parts. Upright walls show the most, so they get more.
 const MOST_SHAPE_WORK: f32 = 8.0;
+/// The same limit for upright walls, in the same measure as `MOST_SHAPE_WORK`.
 const MOST_WALL_WORK: f32 = 30.0;
 /// Even a little of it is too slow when each look-up goes through this many moves.
 const MOST_CROWDING: f32 = 150.0;
 
 /// How far along the light's beam a cast shadow is looked for, in cells of the shading grid.
-const REACH: [f32; 16] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 27.0, 36.0, 48.0, 64.0, 85.0, 113.0, 150.0];
+const SHADOW_REACH: [f32; 16] = [1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 11.0, 15.0, 20.0, 27.0, 36.0, 48.0, 64.0, 85.0, 113.0, 150.0];
 
 /// How many cells the soft part of the light is worked out on, however fine the surface is.
 const SHADE_CELLS: usize = 1_000_000;
@@ -74,8 +82,9 @@ const SHADE_CELLS: usize = 1_000_000;
 #[cfg(test)]
 const EDGE_SAMPLES: usize = 6;
 
-/// The finished picture in a browser: at most this many pixels and samples. Burin's choice.
+/// The finished picture in a browser: at most this many pixels. Burin's choice.
 const WEB_FINE_PIXELS: f32 = 1_500_000.0;
+/// The finished picture in a browser: at most this many samples, all pixels together. Burin's choice.
 const WEB_FINE_SAMPLES: usize = 2_000_000;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -661,7 +670,7 @@ impl Baked {
                         continue;
                     }
                     let mut shadow = 0f32;
-                    for s in REACH {
+                    for s in SHADOW_REACH {
                         let climb = rise * s * shade_cell;
                         if here + climb > z_max {
                             break;
@@ -1716,7 +1725,7 @@ mod tests {
         for flat in [false, true] {
             for (yaw, tilt) in [(0.0, 0.0), (-26.0, 30.0), (120.0, 75.0)] {
                 let cam = Camera { flat, zoom: 2.0, ..Camera::look(yaw, tilt) };
-                let proj = Projection::new(cam, VIEW, 10.0, 10.0);
+                let proj = Projection::new(cam, TEST_VIEW, 10.0, 10.0);
                 for (x, y) in [(0.0, 0.0), (9.5, 2.0), (3.0, 8.0)] {
                     let back = proj.unproject(proj.project(x, y, 0.0));
                     assert!((back[0] - x as f64).abs() < 1e-2 && (back[1] - y as f64).abs() < 1e-2, "{cam:?} {back:?}");
@@ -1739,7 +1748,8 @@ mod tests {
         }
     }
 
-    const VIEW: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(700.0, 700.0) };
+    /// The 3D view the tests look through: 700 points a side.
+    const TEST_VIEW: Rect = Rect { min: pos2(0.0, 0.0), max: pos2(700.0, 700.0) };
 
     /// A 10 by 10 job, half an inch thick, with `cut` setting the height of each cell.
     fn surface(points: usize, cut: impl Fn(f64, f64) -> Option<f32>) -> Baked {
@@ -1754,16 +1764,17 @@ mod tests {
         Baked::new(&g, None, 0.0, 0.5, 10.0, 10.0)
     }
 
-    static PLAIN: crate::model3d::layers::BoardLayers =
+    /// A board that is plain wood right through, with no coats.
+    static PLAIN_BOARD: crate::model3d::layers::BoardLayers =
         crate::model3d::layers::BoardLayers { kind: crate::model3d::layers::LayerKind::Plain, coats: Vec::new() };
 
     fn scene(baked: &Baked) -> Scene<'_> {
         Scene {
-            proj: Projection::new(Camera::iso(), VIEW, 10.0, 10.0),
+            proj: Projection::new(Camera::iso(), TEST_VIEW, 10.0, 10.0),
             baked,
             wood: None,
             solid: [200.0, 200.0, 200.0],
-            layers: &PLAIN,
+            layers: &PLAIN_BOARD,
             tags: None,
             machined: Machined::Material,
             fill: [255.0, 255.0, 255.0],
@@ -1923,9 +1934,9 @@ mod tests {
         let cell = Grid::new(10.0, 10.0, 1_000_000, 0.0).cell;
         let baked = surface(1_000_000, |x, _| ((x - 5.01).abs() < cell * 0.6).then_some(-0.1));
         let s = scene(&baked);
-        let (w, h, samples) = picture_size(VIEW, 1.0, s.proj.scale, baked.cell, true, MOST_QUICK_PIXELS);
+        let (w, h, samples) = picture_size(TEST_VIEW, 1.0, s.proj.scale, baked.cell, true, MOST_QUICK_PIXELS);
         assert!(samples >= 2, "{samples}");
-        let picture = s.render(VIEW, w, h, samples, EDGE_SAMPLES);
+        let picture = s.render(TEST_VIEW, w, h, samples, EDGE_SAMPLES);
         // Along the screen row through the middle of the job: the groove is the darkest spot.
         let middle = s.proj.project(5.0, 5.0, 0.0);
         let y = middle.y as usize;
@@ -1940,11 +1951,11 @@ mod tests {
         let baked = surface(40_000, |_, _| None);
         let s = scene(&baked);
         let partial = |p: &Vec<Color32>| p.iter().filter(|c| c.a() > 0 && c.a() < 255).count();
-        let sharp = s.render(VIEW, 200, 200, 1, EDGE_SAMPLES);
+        let sharp = s.render(TEST_VIEW, 200, 200, 1, EDGE_SAMPLES);
         assert!(partial(&sharp) > 20);
         let levels: std::collections::HashSet<u8> = sharp.iter().map(|c| c.a()).collect();
         assert!(levels.len() > 8, "edges fade in many steps, not a few: {}", levels.len());
-        let quick = s.render(VIEW, 200, 200, 1, 1);
+        let quick = s.render(TEST_VIEW, 200, 200, 1, 1);
         assert_eq!(partial(&quick), 0);
         assert!(quick.iter().any(|c| c.a() == 0) && quick.iter().any(|c| c.a() == 255), "board and background");
     }
@@ -1958,11 +1969,11 @@ mod tests {
         let (w, h, samples) = picture_size(big, 1.0, 50.0, 0.01, true, MOST_QUICK_PIXELS);
         assert_eq!((w, h), (2500, 1500));
         assert!(w * h * samples * samples <= 8_000_000, "{samples}");
-        let (_, _, samples) = picture_size(VIEW, 1.0, 35.0, 0.01, true, MOST_QUICK_PIXELS);
+        let (_, _, samples) = picture_size(TEST_VIEW, 1.0, 35.0, 0.01, true, MOST_QUICK_PIXELS);
         assert_eq!(samples, 3, "coarse views look closer so thin cuts are not skipped");
-        let (_, _, samples) = picture_size(VIEW, 1.0, 200.0, 0.01, true, MOST_QUICK_PIXELS);
+        let (_, _, samples) = picture_size(TEST_VIEW, 1.0, 200.0, 0.01, true, MOST_QUICK_PIXELS);
         assert_eq!(samples, 1, "zoomed in, one look per pixel is enough away from edges");
-        let (w, h, _) = picture_size(VIEW, 2.0, 35.0, 0.01, true, MOST_QUICK_PIXELS);
+        let (w, h, _) = picture_size(TEST_VIEW, 2.0, 35.0, 0.01, true, MOST_QUICK_PIXELS);
         assert_eq!((w, h), (1400, 1400), "follows the screen's real pixels");
     }
 
@@ -1981,16 +1992,16 @@ mod tests {
     fn a_good_picture_comes_first_unless_the_light_one_is_all_there_is() {
         let mut a = carved_sample();
         let job = a.doc.job.clone();
-        let proj = Projection::new(a.cam, VIEW, job.width, job.height);
+        let proj = Projection::new(a.cam, TEST_VIEW, job.width, job.height);
         let handed = |a: &App| {
             let mut stages = Vec::new();
             let mut surfaces = 0;
-            a.order(&proj, VIEW, a.image_key(VIEW, 1.0, true)).run(&AtomicBool::new(false), &mut |done| {
+            a.order(&proj, TEST_VIEW, a.image_key(TEST_VIEW, 1.0, true)).run(&AtomicBool::new(false), &mut |done| {
                 stages.push(done.key.fine);
                 surfaces += usize::from(done.baked.cuts.is_some());
                 assert_eq!(
                     (done.picture.size[0], done.picture.size[1]),
-                    (VIEW.width() as usize, VIEW.height() as usize),
+                    (TEST_VIEW.width() as usize, TEST_VIEW.height() as usize),
                     "never the small picture"
                 );
             });
@@ -2034,8 +2045,8 @@ mod tests {
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         let mut s = scene(&baked);
         let cam = Camera { zoom: 7.0, ..Camera::look(0.0, 0.0) };
-        s.proj = Projection::new(cam, VIEW, 10.0, 10.0);
-        let picture = s.render(VIEW, 700, 700, 1, EDGE_SAMPLES);
+        s.proj = Projection::new(cam, TEST_VIEW, 10.0, 10.0);
+        let picture = s.render(TEST_VIEW, 700, 700, 1, EDGE_SAMPLES);
         // Across the outer edge, along many directions: where the picture crosses half cover.
         let centre = s.proj.project(5.0, 5.0, 0.0);
         let px_per_unit = s.proj.project(6.0, 5.0, 0.0).x - centre.x;
@@ -2445,12 +2456,12 @@ mod tests {
         let baked = surface(40_000, |x, y| inside(x, y, 3.0, 7.0).then_some(-0.2));
         let mut s = scene(&baked);
         s.quick = true;
-        let quick = s.render(VIEW, 100, 100, 1, 1);
+        let quick = s.render(TEST_VIEW, 100, 100, 1, 1);
         assert!(quick.iter().any(|c| c.a() == 255), "it draws");
         // Told to stop, nothing is drawn.
         let stop = AtomicBool::new(true);
         s.stop = Some(&stop);
-        let stopped = s.render(VIEW, 100, 100, 1, EDGE_SAMPLES);
+        let stopped = s.render(TEST_VIEW, 100, 100, 1, EDGE_SAMPLES);
         assert!(stopped.iter().all(|c| c.a() == 0));
     }
 

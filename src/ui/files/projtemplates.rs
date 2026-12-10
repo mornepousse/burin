@@ -10,7 +10,7 @@ use egui::{vec2, Align2, Sense, Stroke, TextEdit, Ui};
 use std::path::{Path, PathBuf};
 
 /// The file the sheet sizes the person keeps are in.
-const SIZES: &str = "sheet-sizes.json";
+const SHEET_SIZES_FILE: &str = "sheet-sizes.json";
 
 /// A sheet size the person keeps.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -183,7 +183,11 @@ impl App {
     /// The common sheet sizes, and those the person keeps, in a menu: whether one was chosen.
     pub(crate) fn sheet_sizes(&mut self, ui: &mut Ui) -> bool {
         let units = self.doc.job.units;
-        let kept = self.project_templates.sizes.get_or_insert_with(|| crate::ui::settings::read_json(SIZES).unwrap_or_default()).clone();
+        let kept = self
+            .project_templates
+            .sizes
+            .get_or_insert_with(|| crate::ui::settings::read_json(SHEET_SIZES_FILE).unwrap_or_default())
+            .clone();
         let now = SheetSize::of(&self.doc.job);
         let mut chosen: Option<(f64, f64, Option<f64>)> = None;
         let mut keeping = kept.clone();
@@ -217,7 +221,7 @@ impl App {
             }
         });
         if keeping != kept {
-            crate::ui::settings::write_json(SIZES, &keeping);
+            crate::ui::settings::write_json(SHEET_SIZES_FILE, &keeping);
             self.project_templates.sizes = Some(keeping);
         }
         let Some((w, h, t)) = chosen else { return false };

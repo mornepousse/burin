@@ -26,6 +26,7 @@ pub(crate) enum Paper {
 }
 
 impl Paper {
+    /// Every paper the form offers, in the order shown.
     const ALL: [Paper; 4] = [Paper::JobSize, Paper::A4, Paper::A3, Paper::Letter];
 
     fn name(self) -> &'static str {
@@ -174,6 +175,23 @@ pub(crate) fn pdf(paths: &[Path], size: [f64; 2], points_per_unit: f64, setup: &
     out.into_bytes()
 }
 
+/// A number as a PDF holds it: four decimals at most, no zeros left at the end.
+fn num(v: f64) -> String {
+    let text = format!("{v:.4}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// Text for a PDF string: plain letters only, as the standard font has no others.
+fn pdf_text(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            '(' | ')' | '\\' => format!("\\{c}"),
+            c if c.is_ascii() && !c.is_control() => c.to_string(),
+            _ => "?".into(),
+        })
+        .collect()
+}
+
 impl App {
     pub(crate) fn print_setup_window(&mut self, ctx: &egui::Context) {
         if !self.print_setup_open {
@@ -237,26 +255,11 @@ impl App {
     }
 }
 
-fn num(v: f64) -> String {
-    let text = format!("{v:.4}");
-    text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-/// Text for a PDF string: plain letters only, as the standard font has no others.
-fn pdf_text(text: &str) -> String {
-    text.chars()
-        .map(|c| match c {
-            '(' | ')' | '\\' => format!("\\{c}"),
-            c if c.is_ascii() && !c.is_control() => c.to_string(),
-            _ => "?".into(),
-        })
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// A sheet of A4, upright: its width and height in points.
     const A4: [f64; 2] = [595.2756, 841.8898];
 
     #[test]

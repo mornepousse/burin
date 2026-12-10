@@ -57,7 +57,9 @@ use crate::ui::dialog;
 pub(crate) use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
 pub(crate) use crate::model3d::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};
 
+/// The Create Component from Visible Model command: the number its menu entry goes by.
 pub(crate) const VISIBLE_MODEL_COMMAND: u32 = 33743;
+/// The Add Zero Plane command: the number its menu entry goes by.
 pub(crate) const ZERO_PLANE_COMMAND: u32 = 33643;
 /// Emboss Component.
 pub(crate) const EMBOSS_COMMAND: u32 = 33689;
@@ -65,25 +67,39 @@ pub(crate) const EMBOSS_COMMAND: u32 = 33689;
 pub(crate) const TEXTURE_AREA_COMMAND: u32 = 33697;
 /// Export Component as a 3d Clipart File.
 pub(crate) const EXPORT_CLIP3D_COMMAND: u32 = 33605;
+/// The Create Vector Boundary Around Selected Components command: the number its menu entry goes by.
 pub(crate) const BOUNDARY_COMMAND: u32 = 33355;
+/// The Reset Inside Selected Vectors command: the number its menu entry goes by.
 pub(crate) const RESET_INSIDE_COMMAND: u32 = 33196;
+/// The Reset Outside Selected Vectors command: the number its menu entry goes by.
 pub(crate) const RESET_OUTSIDE_COMMAND: u32 = 33197;
+/// The Scale Model Z Height command: the number its menu entry goes by.
 pub(crate) const SCALE_Z_COMMAND: u32 = 33228;
+/// The Smooth Selected Components command: the number its menu entry goes by.
 pub(crate) const SMOOTH_COMMAND: u32 = 33227;
+/// The Bake Components command: the number its menu entry goes by.
 pub(crate) const BAKE_COMMAND: u32 = 33332;
+/// The Split Selected Component command: the number its menu entry goes by.
 pub(crate) const SPLIT_COMMAND: u32 = 33341;
+/// The Create an Offset Model command: the number its menu entry goes by.
 pub(crate) const OFFSET_MODEL_COMMAND: u32 = 33692;
+/// The Slice Model command: the number its menu entry goes by.
 pub(crate) const SLICE_COMMAND: u32 = 33237;
+/// The Create Component from Toolpath Preview command: the number its menu entry goes by.
 pub(crate) const PREVIEW_COMPONENT_COMMAND: u32 = 33247;
+/// The Create Component with Draft from Visible Model command: the number its menu entry goes by.
 pub(crate) const DRAFT_COMMAND: u32 = 33608;
+/// The Turn and Spin command: the number its menu entry goes by.
 pub(crate) const TURN_SPIN_COMMAND: u32 = 33708;
 
-/// The draft angle the form starts at, and the slider's largest.
+/// The draft angle the form starts at, in degrees.
 pub(crate) const DRAFT_ANGLE: f64 = 10.0;
+/// The largest draft angle the slider offers, in degrees.
 const DRAFT_SLIDER_MOST: f64 = 45.0;
 
-/// The Offset Model form's first distance, in inches and in millimetres.
+/// The Offset Model form's first distance on a job in inches, in inches.
 pub(crate) const OFFSET_DISTANCE_INCH: f64 = 0.125;
+/// The Offset Model form's first distance on a job in millimetres, in millimetres.
 const OFFSET_DISTANCE_MM: f64 = 2.5;
 /// The longest offset, as a share of the model's smaller side.
 const OFFSET_MOST_SHARE: f64 = 0.1;

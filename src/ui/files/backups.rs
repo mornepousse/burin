@@ -1,7 +1,7 @@
-//! Earlier versions of a project, kept beside it each time it's saved, like KiCad's
-//! `<project>-backups` folder. Differences: each version is a plain `.burin` that opens as it is, a
-//! version the same as the last isn't kept twice, and old ones are thinned out by age rather than cut
-//! at a count, so last week stays as well as the last hour.
+//! Earlier versions of a project, kept beside it each time it's saved, in a `<project>-backups`
+//! folder. Each version is a plain `.burin` that opens as it is, a version the same as the last isn't
+//! kept twice, and old ones are thinned out by age rather than cut at a count, so last week stays as
+//! well as the last hour.
 
 use crate::i18n::tr;
 use crate::ui::app::*;
@@ -9,13 +9,19 @@ use crate::ui::dialog;
 use egui::RichText;
 use std::path::{Path, PathBuf};
 
-const EXTENSION: &str = "burin";
-/// Within this, every version; then one an hour for a day, one a day for 30 days, one a week.
-const RECENT: u64 = 3600;
-const DAY: u64 = 86400;
-const MONTH: u64 = 30 * DAY;
-const BUCKET_WEEK: u64 = 7 * DAY;
-const DEFAULT_MB: u64 = 200;
+/// The end of a project file's name, without the dot.
+const PROJECT_EXTENSION: &str = "burin";
+/// Within this many seconds, every version stays; then one an hour for a day, one a day for 30 days,
+/// one a week.
+const RECENT_SECONDS: u64 = 3600;
+/// A day, in seconds.
+const DAY_SECONDS: u64 = 86400;
+/// Thirty days, in seconds.
+const MONTH_SECONDS: u64 = 30 * DAY_SECONDS;
+/// A week, in seconds.
+const WEEK_SECONDS: u64 = 7 * DAY_SECONDS;
+/// The most the versions of one project may take together, to start with, in megabytes.
+const DEFAULT_MOST_MB: u64 = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Settings {
@@ -26,7 +32,7 @@ pub(crate) struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { on: true, most_mb: DEFAULT_MB }
+        Settings { on: true, most_mb: DEFAULT_MOST_MB }
     }
 }
 
@@ -44,7 +50,7 @@ pub(crate) fn load_settings() -> Settings {
     for line in text.lines() {
         match line.split_once('=').map(|(k, v)| (k.trim(), v.trim())) {
             Some(("on", v)) => s.on = v != "no",
-            Some(("most_mb", v)) => s.most_mb = v.parse().unwrap_or(DEFAULT_MB).max(1),
+            Some(("most_mb", v)) => s.most_mb = v.parse().unwrap_or(DEFAULT_MOST_MB).max(1),
             _ => {}
         }
     }
@@ -63,7 +69,7 @@ fn folder_for(project: &Path) -> PathBuf {
 fn name_at(stem: &str, time: u64) -> String {
     let stamp = crate::ui::crash::stamp(time);
     let (date, clock) = stamp.split_once(' ').unwrap_or((&stamp, ""));
-    format!("{stem} {date} {}.{EXTENSION}", clock.replace(':', ""))
+    format!("{stem} {date} {}.{PROJECT_EXTENSION}", clock.replace(':', ""))
 }
 
 /// The versions of a project, the newest first.
@@ -75,7 +81,7 @@ pub(crate) fn list(project: &Path) -> Vec<Version> {
         .filter_map(|e| {
             let path = e.path();
             let name = path.file_stem()?.to_string_lossy().to_string();
-            if path.extension()? != EXTENSION || !name.starts_with(&stem) {
+            if path.extension()? != PROJECT_EXTENSION || !name.starts_with(&stem) {
                 return None;
             }
             Some(Version { time: time_in_name(&name)?, size: e.metadata().ok()?.len(), file: path })
@@ -92,14 +98,14 @@ fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> {
     let mut keep: Vec<usize> = Vec::new();
     for (i, v) in versions.iter().enumerate() {
         let age = now.saturating_sub(v.time);
-        let slot = if age < RECENT {
+        let slot = if age < RECENT_SECONDS {
             (0, i as u64)
-        } else if age < DAY {
+        } else if age < DAY_SECONDS {
             (1, v.time / 3600)
-        } else if age < MONTH {
-            (2, v.time / DAY)
+        } else if age < MONTH_SECONDS {
+            (2, v.time / DAY_SECONDS)
         } else {
-            (3, v.time / BUCKET_WEEK)
+            (3, v.time / WEEK_SECONDS)
         };
         if i == 0 || !seen.contains(&slot) {
             seen.push(slot);
@@ -118,7 +124,7 @@ fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> {
 /// Keeps the file as it is now, before `new` is saved over it. Nothing is kept for a file that isn't
 /// there yet, that isn't changing, or that's the same as the last version kept.
 pub(crate) fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settings) -> Result<Option<PathBuf>, String> {
-    if !settings.on || project.extension().is_none_or(|e| e != EXTENSION) || !project.exists() {
+    if !settings.on || project.extension().is_none_or(|e| e != PROJECT_EXTENSION) || !project.exists() {
         return Ok(None);
     }
     let bytes = crate::platform::read(project).map_err(|e| e.to_string())?;
@@ -151,9 +157,9 @@ fn how_long_ago(seconds: u64) -> String {
     match seconds {
         s if s < 60 => tr("just now").to_string(),
         s if s < 3600 => tf!("{} min ago", s / 60),
-        s if s < DAY => tf!("{} h ago", s / 3600),
-        s if s < 2 * DAY => tr("1 day ago").to_string(),
-        s => tf!("{} days ago", s / DAY),
+        s if s < DAY_SECONDS => tf!("{} h ago", s / 3600),
+        s if s < 2 * DAY_SECONDS => tr("1 day ago").to_string(),
+        s => tf!("{} days ago", s / DAY_SECONDS),
     }
 }
 
@@ -276,7 +282,7 @@ fn time_in_name(name: &str) -> Option<u64> {
     let day_of_year = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + day - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     let days = era * 146097 + day_of_era - 719468;
-    Some(u64::try_from(days).ok()? * DAY + h * 3600 + min * 60 + s)
+    Some(u64::try_from(days).ok()? * DAY_SECONDS + h * 3600 + min * 60 + s)
 }
 
 #[cfg(test)]
@@ -300,7 +306,7 @@ mod tests {
 
     #[test]
     fn older_versions_thin_out_by_age() {
-        let now = 100 * DAY;
+        let now = 100 * DAY_SECONDS;
         // Every minute for the last 2 hours, newest first.
         let versions: Vec<Version> = (0..120).map(|m| v(now - m * 60, 1)).collect();
         let gone = to_remove(&versions, now, u64::MAX);
@@ -310,7 +316,7 @@ mod tests {
         assert!(kept.iter().filter(|m| **m >= 60).count() <= 2, "one an hour after that: {kept:?}");
 
         // A version a day for 90 days: daily for a month, then weekly.
-        let versions: Vec<Version> = (0..90).map(|d| v(now - d * DAY, 1)).collect();
+        let versions: Vec<Version> = (0..90).map(|d| v(now - d * DAY_SECONDS, 1)).collect();
         let gone = to_remove(&versions, now, u64::MAX);
         let kept = versions.len() - gone.len();
         assert!((30 + 8..=30 + 10).contains(&kept), "{kept}");
@@ -318,8 +324,8 @@ mod tests {
 
     #[test]
     fn the_size_limit_drops_the_oldest_but_never_the_newest() {
-        let now = 10 * DAY;
-        let versions: Vec<Version> = (0..5).map(|d| v(now - d * DAY, 100)).collect();
+        let now = 10 * DAY_SECONDS;
+        let versions: Vec<Version> = (0..5).map(|d| v(now - d * DAY_SECONDS, 100)).collect();
         assert_eq!(to_remove(&versions, now, 250), [2, 3, 4]);
         assert_eq!(to_remove(&versions, now, 1), [1, 2, 3, 4]);
     }

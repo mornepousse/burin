@@ -14,15 +14,15 @@ use std::path::Path;
 use std::sync::Arc;
 
 /// The longest side of the preview of what's being brought in, in screen points.
-const SIDE: f32 = 120.0;
+const PREVIEW_SIDE: f32 = 120.0;
 
 /// The longest side of an imported height grid.
-const MAX_SIDE: usize = 800;
+const MOST_GRID_SIDE: usize = 800;
 
 /// How many pieces of a model can be 3D shapes of their own.
 const MOST_PIECES: usize = 40;
 
-type Kept = Option<(usize, bool, egui::TextureHandle)>;
+type KeptPreview = Option<(usize, bool, egui::TextureHandle)>;
 
 /// A model seen from straight above: heights, and its size in the file's own units.
 #[derive(Clone, Debug)]
@@ -105,7 +105,7 @@ fn parse_stl(bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     }
     let tris: Vec<Triangle> = corners.chunks_exact(3).map(|c| [c[0], c[1], c[2]]).collect();
     if tris.is_empty() {
-        return Err(crate::i18n::tr("This file has no 3D surface this program can read.").into());
+        return Err(tr("This file has no 3D surface this program can read.").into());
     }
     Ok(tris)
 }
@@ -124,7 +124,7 @@ fn top_view(tris: &[Triangle], max_side: usize) -> Result<TopView, String> {
     }
     let size = [(hi[0] - lo[0]) as f64, (hi[1] - lo[1]) as f64, (hi[2] - lo[2]) as f64];
     if !(size[0] > 0.0 && size[1] > 0.0) {
-        return Err(crate::i18n::tr("This model has no width seen from above.").into());
+        return Err(tr("This model has no width seen from above.").into());
     }
     let cell = size[0].max(size[1]) / max_side as f64;
     let w = ((size[0] / cell).ceil() as usize).max(1);
@@ -241,7 +241,7 @@ impl App {
     }
 
     pub(crate) fn open_relief_picture(&mut self, name: String, img: &Image) {
-        let (w, h, heights) = picture_heights(img, MAX_SIDE);
+        let (w, h, heights) = picture_heights(img, MOST_GRID_SIDE);
         let form = self.relief_form(name, true, w, h, heights, None);
         self.show_relief_form(form);
     }
@@ -267,7 +267,7 @@ impl App {
             (form.at, form.width, form.base, form.combine) = (map.at, wide, c.base, c.combine);
             form.height = c.height / how.size[2].max(crate::geom::SAME) * view.size[2];
             form.smooth = how.smooth;
-            self.status = crate::i18n::tr("This file has been brought in before: the form starts with the same settings.").into();
+            self.status = tr("This file has been brought in before: the form starts with the same settings.").into();
         }
         how.size = view.size;
         form.file = how;
@@ -317,8 +317,7 @@ impl App {
     }
 
     pub(crate) fn dialog_import_model(&mut self) {
-        let Some(file) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
+        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
         else {
             return;
         };
@@ -333,8 +332,7 @@ impl App {
     }
 
     pub(crate) fn dialog_relief_picture(&mut self) {
-        let Some(file) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
+        let Some(file) = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
         else {
             return;
         };
@@ -381,7 +379,7 @@ impl App {
         for (k, piece) in f.pieces.iter().take(MOST_PIECES).enumerate() {
             let how = ModelFile { piece: Some(k), smooth: f.smooth, ..f.file.clone() };
             let own: Vec<Triangle> = piece.iter().map(|i| whole[*i]).collect();
-            let (Some((from, _)), Ok(view)) = (mesh::bounds(&own), top_view(&own, MAX_SIDE)) else { continue };
+            let (Some((from, _)), Ok(view)) = (mesh::bounds(&own), top_view(&own, MOST_GRID_SIDE)) else { continue };
             let offset = |k: usize| (from[k] - lo[k]) as f64;
             let at = [f.at[0] + offset(0) * across, f.at[1] + offset(1) * across];
             let width = view.size[0] * across;
@@ -419,18 +417,18 @@ impl App {
     fn relief_preview(ui: &mut Ui, f: &ReliefForm) {
         let id = egui::Id::unique("relief preview");
         let key = Arc::as_ptr(&f.heights) as usize;
-        let kept: Kept = ui.data(|d| d.get_temp(id)).flatten().filter(|k: &(usize, bool, _)| k.0 == key && k.1 == f.invert);
+        let kept: KeptPreview = ui.data(|d| d.get_temp(id)).flatten().filter(|k: &(usize, bool, _)| k.0 == key && k.1 == f.invert);
         let texture = match kept {
             Some((_, _, t)) => t,
             None => {
                 let heights = if f.invert { inverted(&f.heights) } else { f.heights.as_ref().clone() };
                 let t = ui.ctx().load_texture("relief preview", relief_picture(f.w, f.h, &heights, 240), egui::TextureOptions::LINEAR);
-                ui.data_mut(|d| d.insert_temp::<Kept>(id, Some((key, f.invert, t.clone()))));
+                ui.data_mut(|d| d.insert_temp::<KeptPreview>(id, Some((key, f.invert, t.clone()))));
                 t
             }
         };
         let [w, h] = texture.size();
-        let k = SIDE / w.max(h) as f32;
+        let k = PREVIEW_SIDE / w.max(h) as f32;
         ui.vertical_centered(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(w as f32 * k, h as f32 * k), egui::Sense::hover());
             let all = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0));
@@ -497,7 +495,7 @@ impl App {
     }
 
     pub(crate) fn relief_form_ui(&mut self, ui: &mut Ui, mut f: ReliefForm) {
-        let title = if f.is_picture { crate::i18n::tr("3D Relief from Picture") } else { crate::i18n::tr("Import 3D Model") };
+        let title = if f.is_picture { tr("3D Relief from Picture") } else { tr("Import 3D Model") };
         title_card(ui, if f.is_picture { Icon::ReliefPicture } else { Icon::ImportModel }, title);
         let unit = self.doc.job.unit();
         let zero = self.doc.job.origin();
@@ -509,12 +507,12 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             ui.add(egui::Label::new(f.name.as_str()).truncate());
             ui.add_space(2.0);
-            bold(ui, crate::i18n::tr("Position and Size"));
+            bold(ui, tr("Position and Size"));
             ui.horizontal(|ui| {
                 labelled_from(ui, "X", 10.0, &mut f.at[0], zero[0], 52.0, "");
                 labelled_from(ui, "Y", 10.0, &mut f.at[1], zero[1], 52.0, "");
             });
-            labelled(ui, crate::i18n::tr("Width"), 44.0, &mut f.width, 60.0, unit);
+            labelled(ui, tr("Width"), 44.0, &mut f.width, 60.0, unit);
             f.width = f.width.max(1e-3);
             ui.label(
                 RichText::new(tf!("Depth (Y): {} {unit}", crate::cam::toolpath::trim(f.width * f.h as f64 / f.w as f64)))
@@ -523,26 +521,26 @@ impl App {
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, crate::i18n::tr("Height"));
-            labelled(ui, crate::i18n::tr("Height"), 44.0, &mut f.height, 60.0, unit);
-            labelled(ui, crate::i18n::tr("Base"), 44.0, &mut f.base, 60.0, unit);
+            bold(ui, tr("Height"));
+            labelled(ui, tr("Height"), 44.0, &mut f.height, 60.0, unit);
+            labelled(ui, tr("Base"), 44.0, &mut f.base, 60.0, unit);
             f.height = f.height.max(0.0);
             f.base = f.base.max(0.0);
             if let Some(r) = f.true_ratio {
                 let natural = r * f.width;
                 ui.label(RichText::new(tf!("True proportions: {} {unit}", crate::cam::toolpath::trim(natural))).color(theme::MUTED()));
-                if ui.button(crate::i18n::tr("Use True Proportions")).clicked() {
+                if ui.button(tr("Use True Proportions")).clicked() {
                     f.height = natural;
                 }
             }
             if f.is_picture {
                 ui.add_space(3.0);
-                ui.radio_value(&mut f.invert, false, crate::i18n::tr("Light is high"));
-                ui.radio_value(&mut f.invert, true, crate::i18n::tr("Dark is high (lithophane)"));
+                ui.radio_value(&mut f.invert, false, tr("Light is high"));
+                ui.radio_value(&mut f.invert, true, tr("Dark is high (lithophane)"));
             }
             let mut smooth = f.smooth as f32;
             ui.add_space(3.0);
-            ui.label(crate::i18n::tr("Smoothing"));
+            ui.label(tr("Smoothing"));
             ui.spacing_mut().slider_width = 130.0;
             if ui.add(egui::Slider::new(&mut smooth, 0.0..=8.0).step_by(1.0).fixed_decimals(0)).changed() {
                 f.smooth = smooth as usize;
@@ -555,12 +553,12 @@ impl App {
         if !f.is_picture {
             card(ui, |ui| {
                 ui.label(
-                    RichText::new(crate::i18n::tr("The model is read from straight above: what is hidden underneath is filled in."))
+                    RichText::new(tr("The model is read from straight above: what is hidden underneath is filled in."))
                         .color(theme::MUTED()),
                 );
             });
         }
-        if self.form_buttons(ui, crate::i18n::tr("Apply")) {
+        if self.form_buttons(ui, tr("Apply")) {
             self.apply_relief(&f);
         } else if matches!(self.left, LeftForm::Relief(_)) {
             self.left = LeftForm::Relief(Box::new(f));
@@ -579,7 +577,7 @@ fn parse_model(name: &str, bytes: &[u8]) -> Result<Vec<Triangle>, String> {
     }
     let tris = mesh::parse_obj(&String::from_utf8_lossy(bytes));
     if tris.is_empty() {
-        return Err(crate::i18n::tr("This file has no 3D surface this program can read.").into());
+        return Err(tr("This file has no 3D surface this program can read.").into());
     }
     Ok(tris)
 }
@@ -590,7 +588,7 @@ fn laid_view(tris: &[Triangle], pieces: &[Vec<usize>], how: &ModelFile) -> Resul
         Some(p) => p.iter().map(|i| tris[*i]).collect(),
         None => tris.to_vec(),
     };
-    top_view(&mesh::laid(&own, how.up, how.turn), MAX_SIDE)
+    top_view(&mesh::laid(&own, how.up, how.turn), MOST_GRID_SIDE)
 }
 
 /// The box two 3D shapes both cover, if any.

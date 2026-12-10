@@ -201,7 +201,7 @@ impl App {
         j.use_offset = false;
         let named = j.origin();
         let gap = [named[0] - shift[0], named[1] - shift[1]];
-        if gap[0].abs() > crate::geom::NEAR || gap[1].abs() > crate::geom::NEAR {
+        if gap[0].abs() > geom::NEAR || gap[1].abs() > geom::NEAR {
             j.use_offset = true;
             j.offset = gap;
         }
@@ -229,7 +229,7 @@ impl App {
             for q in &mut outline.pts {
                 *q = [q[0] + shift[0], q[1] + shift[1]];
             }
-            if !crate::geom::sane(&outline.pts) {
+            if !geom::sane(&outline.pts) {
                 impossible += 1;
                 continue;
             }
@@ -298,13 +298,13 @@ impl App {
             let mut was: Option<[f64; 3]> = None;
             for step in &saved.steps {
                 let end = match step {
-                    crate::arcs::Step::Straight(m) => {
+                    Step::Straight(m) => {
                         if let (true, Some(from)) = (m.join, was) {
                             joins.insert((from.map(f64::to_bits), m.p.map(f64::to_bits)));
                         }
                         m.p
                     }
-                    crate::arcs::Step::Arc { end, .. } => *end,
+                    Step::Arc { end, .. } => *end,
                 };
                 was = Some(end);
             }
@@ -331,13 +331,13 @@ impl App {
                 op.paths = Vec::new();
             }
             let moves = Arc::new(moves);
-            let steps: Vec<crate::arcs::Step> = fast_descent_steps(&saved.steps, saved.plunge_gap)
+            let steps: Vec<Step> = fast_descent_steps(&saved.steps, saved.plunge_gap)
                 .into_iter()
                 .map(|s| match s {
-                    crate::arcs::Step::Straight(m) => crate::arcs::Step::Straight(Move { p: place(m.p), rapid: m.rapid, join: m.join }),
-                    crate::arcs::Step::Arc { end, centre, counter_clockwise } => {
+                    Step::Straight(m) => Step::Straight(Move { p: place(m.p), rapid: m.rapid, join: m.join }),
+                    Step::Arc { end, centre, counter_clockwise } => {
                         let c = place([centre[0], centre[1], 0.0]);
-                        crate::arcs::Step::Arc { end: place(end), centre: [c[0], c[1]], counter_clockwise }
+                        Step::Arc { end: place(end), centre: [c[0], c[1]], counter_clockwise }
                     }
                 })
                 .collect();
@@ -381,7 +381,7 @@ impl App {
                 let (flat, half, carve_allowance) = (op.flat_depth, (op.tool.angle.to_radians() / 2.0).tan(), op.allowance);
                 if flat > 0.0 && op.tool.angle >= toolpath::FLAT_TOOL_ANGLE {
                     let clear = &mut doc.toolpaths[base + j].op;
-                    if clear.kind == OpKind::Pocket && clear.allowance.abs() < crate::geom::SAME {
+                    if clear.kind == OpKind::Pocket && clear.allowance.abs() < geom::SAME {
                         clear.allowance = flat * half + carve_allowance;
                     }
                 }
@@ -395,8 +395,8 @@ impl App {
         }
         // Guide lines: straight up and down, across, or at an angle through their point.
         for g in &p.guides {
-            let vertical = g.kind == 1 || g.direction[0].abs() < crate::geom::SAME;
-            let across = g.kind == 2 || g.direction[1].abs() < crate::geom::SAME;
+            let vertical = g.kind == 1 || g.direction[0].abs() < geom::SAME;
+            let across = g.kind == 2 || g.direction[1].abs() < geom::SAME;
             let at = [g.point[0] + shift[0], g.point[1] + shift[1]];
             if vertical {
                 doc.guides.push(crate::ui::drawing::types::Guide::straight(true, at[0]));
@@ -600,7 +600,7 @@ pub(crate) fn kept_moves_follow(paths: &[Path], moves: &[Move], reach: f64) -> b
         }
     }
     let reach2 = reach * reach;
-    let near = |q: [f64; 2]| grid.get(&key(q)).is_some_and(|sides| sides.iter().any(|(a, b)| crate::geom::dist2_seg(q, *a, *b) <= reach2));
+    let near = |q: [f64; 2]| grid.get(&key(q)).is_some_and(|sides| sides.iter().any(|(a, b)| geom::dist2_seg(q, *a, *b) <= reach2));
     // Every cutting move, all along it: a contour made from these shapes never strays further
     // than the tool's radius, its allowance and its lead. Places too narrow for the tool aren't
     // cut at all, so they don't count against it.
@@ -672,15 +672,14 @@ fn saved_tool(saved: &crate::model3d::crv3d::SavedToolpath) -> Tool {
 }
 
 /// The same as `fast_descents`, for the list with true arcs.
-fn fast_descent_steps(steps: &[crate::arcs::Step], gap: f64) -> Vec<crate::arcs::Step> {
+fn fast_descent_steps(steps: &[Step], gap: f64) -> Vec<Step> {
     let mut out = Vec::with_capacity(steps.len() + 8);
     let mut at: Option<[f64; 3]> = None;
     for s in steps {
         match s {
             Step::Straight(m) => {
                 if let (Some(p), false) = (at, m.rapid) {
-                    let straight_down =
-                        (p[0] - m.p[0]).abs() < crate::geom::NEAR && (p[1] - m.p[1]).abs() < crate::geom::NEAR && m.p[2] < p[2];
+                    let straight_down = (p[0] - m.p[0]).abs() < geom::NEAR && (p[1] - m.p[1]).abs() < geom::NEAR && m.p[2] < p[2];
                     if straight_down && p[2] > gap && m.p[2] < gap {
                         out.push(Step::Straight(Move { p: [m.p[0], m.p[1], gap], rapid: true, join: false }));
                     }
@@ -823,7 +822,7 @@ fn fast_descents(moves: &[([f64; 3], bool)], gap: f64) -> Vec<([f64; 3], bool)> 
     let mut at: Option<[f64; 3]> = None;
     for (q, rapid) in moves {
         if let (Some(p), false) = (at, *rapid) {
-            let straight_down = (p[0] - q[0]).abs() < crate::geom::NEAR && (p[1] - q[1]).abs() < crate::geom::NEAR && q[2] < p[2];
+            let straight_down = (p[0] - q[0]).abs() < geom::NEAR && (p[1] - q[1]).abs() < geom::NEAR && q[2] < p[2];
             if straight_down && p[2] > gap && q[2] < gap {
                 out.push(([q[0], q[1], gap], true));
             }

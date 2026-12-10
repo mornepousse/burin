@@ -14,7 +14,7 @@ const OWN_LOOK: usize = MATERIALS.len();
 /// The longest side kept of a picture, in pixels: enough for a board on the screen.
 const MOST_PIXELS: u32 = 1200;
 /// The folder, among the settings, of the pictures used.
-const FOLDER: &str = "boards";
+const PICTURES_FOLDER: &str = "boards";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) struct BoardPicture {
@@ -166,7 +166,9 @@ fn kept() -> Vec<(String, PathBuf)> {
     if crate::platform::WEB || cfg!(test) {
         return Vec::new();
     }
-    let Some(entries) = crate::ui::settings::folder().and_then(|f| std::fs::read_dir(f.join(FOLDER)).ok()) else { return Vec::new() };
+    let Some(entries) = crate::ui::settings::folder().and_then(|f| std::fs::read_dir(f.join(PICTURES_FOLDER)).ok()) else {
+        return Vec::new();
+    };
     let mut out: Vec<(String, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
@@ -179,7 +181,7 @@ fn kept() -> Vec<(String, PathBuf)> {
 
 /// Keeps a picture with the settings, for other projects.
 fn keep(p: &BoardPicture) {
-    let (Some(folder), Some(bytes)) = (crate::ui::settings::folder().map(|f| f.join(FOLDER)), &p.data) else { return };
+    let (Some(folder), Some(bytes)) = (crate::ui::settings::folder().map(|f| f.join(PICTURES_FOLDER)), &p.data) else { return };
     if crate::platform::WEB || cfg!(test) {
         return;
     }
