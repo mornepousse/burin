@@ -153,8 +153,26 @@ fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: b
 pub fn merged_moves(lists: &[&[Move]], choices: OrderChoices, by_part: bool, machine: Machine, metric: bool) -> Vec<Move> {
     let same_spot = if metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
     let cuts: Vec<Cut> = lists.iter().enumerate().flat_map(|(t, moves)| cuts_of(moves, t)).collect();
-    let order = merge_order(&cuts, lists.len(), choices, by_part, machine.home, same_spot);
-    join_cuts(order.iter().map(|i| &cuts[*i]), machine, same_spot)
+    // Cuts that go on from where the one before stopped (a peck drill's pecks down one hole) are
+    // ordered as one and stay as they were: a later one made first would go fast into material
+    // the earlier ones were to take.
+    let mut runs: Vec<(Cut, Vec<usize>)> = Vec::new();
+    for (i, cut) in cuts.iter().enumerate() {
+        let entry = cut.moves[0].p;
+        match runs.last_mut().filter(|(run, _)| {
+            let end = run.moves[run.moves.len() - 1].p;
+            run.toolpath == cut.toolpath && (end[0] - entry[0]).hypot(end[1] - entry[1]) < same_spot
+        }) {
+            Some((run, members)) => {
+                run.moves.extend_from_slice(&cut.moves[1..]);
+                members.push(i);
+            }
+            None => runs.push((cut.clone(), vec![i])),
+        }
+    }
+    let (whole, members): (Vec<Cut>, Vec<Vec<usize>>) = runs.into_iter().unzip();
+    let order = merge_order(&whole, lists.len(), choices, by_part, machine.home, same_spot);
+    join_cuts(order.iter().flat_map(|r| members[*r].iter().map(|i| &cuts[*i])), machine, same_spot)
 }
 
 /// A toolpath's moves from one of its cuts on (counted from 0), reached the way any cut is.

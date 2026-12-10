@@ -5163,6 +5163,10 @@ fn merged_peck_drilling_still_lifts_fast() {
         (OrderChoices::default(), true),
         (OrderChoices::default(), false),
         (OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false }, false),
+        (OrderChoices { selection: false, left_to_right: true, bottom_to_top: false, grid: false, shortest: false }, true),
+        (OrderChoices { selection: false, left_to_right: false, bottom_to_top: true, grid: false, shortest: false }, false),
+        (OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: true, shortest: false }, false),
+        (OrderChoices { selection: false, left_to_right: false, bottom_to_top: false, grid: false, shortest: true }, false),
     ];
     for (gap, to_start) in [(0.05, false), (0.05, true), (0.0, false)] {
         let mut o = op(OpKind::Drill, holes());
@@ -5179,6 +5183,14 @@ fn merged_peck_drilling_still_lifts_fast() {
                     (lists.iter().fold([0; 5], |sum, l| std::array::from_fn(|k| sum[k] + kinds_of(l)[k])), kinds_of(&merged));
                 for kind in [MoveKind::Cut, MoveKind::Plunge, MoveKind::Join] {
                     assert_eq!(after[kind as usize], before[kind as usize], "{said}: how many moves are a {kind:?}");
+                }
+                let limits = Limits { m: M, tool: &o.tool, deepest: 0.5, on_model: false };
+                let found = faults(&merged, &limits);
+                assert_eq!(found, Vec::<String>::new(), "{said}");
+                // Each hole is still drilled from the top down, a peck at a time.
+                for centre in [[2.0, 3.0], [7.0, 8.0]] {
+                    let depths: Vec<f64> = cuts(&merged).iter().filter(|p| p[..2] == centre).map(|p| p[2]).collect();
+                    assert_eq!(depths, [-0.125, -0.25, -0.375, -0.5], "{said}: the pecks at {centre:?}");
                 }
             }
         }
