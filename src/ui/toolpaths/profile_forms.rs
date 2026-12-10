@@ -2,7 +2,6 @@
 
 use crate::cam::toolpath::{self, Order, RampKind, Side, StartAt};
 use crate::i18n::tr;
-use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
 use crate::ui::toolpaths::allowance::allowance_box;

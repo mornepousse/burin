@@ -1,7 +1,6 @@
 //! The simulation panel: the player bar, carving controls, cut areas and notes.
 
 use crate::i18n::tr;
-use crate::ui::app::*;
 use crate::ui::icons::{self, Icon};
 use crate::ui::theme::{self, ACCENT, LINE, MUTED, TEXT};
 use crate::ui::*;

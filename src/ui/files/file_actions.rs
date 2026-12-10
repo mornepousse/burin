@@ -1,7 +1,6 @@
 //! Leaving, opening, saving, importing and exporting a drawing: the questions asked and the dialogs.
 
 use crate::geom::{self, Path};
-use crate::ui::app::*;
 use crate::ui::theme::TEXT;
 use crate::ui::*;
 
