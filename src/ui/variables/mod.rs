@@ -10,79 +10,21 @@
 
 use crate::formula::{self, Variable};
 use crate::i18n::tr;
-use crate::ui::app::{App, DrawForm, DrawKind};
+use crate::ui::app::App;
 use crate::ui::dialog;
 
-/// The extension for a file of document variables.
-const DOCVARS_EXTENSION: &str = "DocVars";
-/// The newest version of that file that is read.
-const DOCVARS_VERSION: u32 = 1;
+mod docvars_file;
+mod shape_formulas;
+#[cfg(test)]
+mod tests;
 
-/// The value that means "none", never kept as a variable.
-const NO_VALUE: f64 = 1.7976931348623157e308;
+pub(super) use docvars_file::read_docvars;
+use docvars_file::{docvars_text, DOCVARS_EXTENSION};
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
 pub(super) struct VariablesForm {
     rows: Vec<(String, f64)>,
-}
-
-/// The variables as a `.DocVars` file.
-fn docvars_text(rows: &[(String, f64)]) -> String {
-    let mut out = format!("[DocumentVariables]\nVersion={DOCVARS_VERSION}\n\n[Variables]\n");
-    for (name, value) in rows {
-        out.push_str(&format!("{}={value}\n", name.trim()));
-    }
-    out
-}
-
-/// Reads a `.DocVars` file into the rows: same name, new value; new names added at the
-/// end. Returns how many were left out for a name that can't be used.
-pub(super) fn read_docvars(text: &str, rows: &mut Vec<(String, f64)>) -> Result<usize, String> {
-    let mut section = String::new();
-    let mut version = None;
-    let mut found = Vec::new();
-    for line in text.lines() {
-        let line = line.trim().trim_start_matches('\u{feff}');
-        if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
-            continue;
-        }
-        if let Some(name) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            section = name.trim().to_string();
-            continue;
-        }
-        let Some((key, value)) = line.split_once('=') else {
-            return Err(tr("This isn't a file of document variables.").into());
-        };
-        let (key, value) = (key.trim(), value.trim());
-        match section.as_str() {
-            "DocumentVariables" if key == "Version" => version = value.parse::<u32>().ok(),
-            "Variables" => {
-                let v = value.parse::<f64>().map_err(|_| tf!("{} has no number: {}", key, value))?;
-                found.push((key.to_string(), v));
-            }
-            _ => {}
-        }
-    }
-    match version {
-        Some(v) if v <= DOCVARS_VERSION => {}
-        Some(_) => return Err(tr("This file of document variables is from a newer version.").into()),
-        None => return Err(tr("This isn't a file of document variables.").into()),
-    }
-    let mut skipped = 0;
-    for (name, value) in found {
-        // A name that can't be one, or the largest number (the
-        // mark for "no value"), is left out.
-        if !formula::valid_name(&name) || value == NO_VALUE {
-            skipped += 1;
-            continue;
-        }
-        match rows.iter_mut().find(|(n, _)| n.trim() == name) {
-            Some(row) => row.1 = value,
-            None => rows.push((name, value)),
-        }
-    }
-    Ok(skipped)
 }
 
 impl App {
@@ -275,134 +217,5 @@ impl App {
         } else if open && !cancel {
             self.variables_form = Some(form);
         }
-    }
-}
-
-impl crate::ui::app::Doc {
-    /// Fills the open form with the sums the shape it edits was typed with.
-    pub(super) fn formulas_into_form(&self, f: &mut crate::ui::app::DrawForm) {
-        let Some(sf) = f.editing.and_then(|id| self.shape_formulas.get(&id)) else { return };
-        f.formulas = sf.values.clone();
-        if sf.values.contains_key("x") || sf.values.contains_key("y") {
-            f.anchor = sf.anchor;
-            f.relative = false;
-        }
-    }
-
-    /// Works the shapes typed with sums out again with `context`: the shapes whose lines changed.
-    /// Nothing changes when a sum can't be worked out; it says which shape.
-    fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
-        let mut changed = Vec::new();
-        let mut updates: Vec<(u64, crate::ui::app::Prim)> = Vec::new();
-        for (id, sf) in &self.shape_formulas {
-            let Some(v) = self.vectors.iter().find(|v| v.id == *id) else { continue };
-            if let Some(prim) = self.prim_with(v, sf, context)? {
-                if prim != v.prim {
-                    updates.push((*id, prim));
-                }
-            }
-        }
-        for (id, prim) in updates {
-            if let Some(v) = self.vectors.iter_mut().find(|v| v.id == id) {
-                v.paths = prim.paths();
-                v.prim = prim;
-                changed.push(id);
-            }
-        }
-        // Shapes no longer there forget their sums.
-        let ids: Vec<u64> = self.vectors.iter().map(|v| v.id).collect();
-        self.shape_formulas.retain(|id, _| ids.contains(id));
-        Ok(changed)
-    }
-
-    /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
-    /// shape a form draws (any more).
-    pub(super) fn prim_with(
-        &self,
-        v: &crate::ui::app::Vector,
-        sf: &crate::ui::app::ShapeFormulas,
-        context: &formula::Context,
-    ) -> Result<Option<crate::ui::app::Prim>, String> {
-        let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
-        let mut f = DrawForm::new(kind, &self.job);
-        if !f.load_shape(v) {
-            return Ok(None);
-        }
-        let fail = |text: &str, e: formula::FormulaError| format!("{} ({}): {}", kind_label(kind), text, e.text());
-        for (key, text) in sf.values.iter().filter(|(k, _)| !matches!(k.as_str(), "x" | "y")) {
-            let value = formula::evaluate(text, context).map_err(|e| fail(text, e))?;
-            f.set_field(key, value);
-        }
-        // Its place: the chosen point of its box, counted from the job's zero.
-        if sf.values.contains_key("x") || sf.values.contains_key("y") {
-            let zero = self.job.origin();
-            let Some((lo, hi)) = f.prim().and_then(|p| crate::geom::bbox(&p.paths())) else { return Ok(None) };
-            let a = crate::ui::drawing::edit::anchor_point(lo, hi, sf.anchor);
-            let off = [a[0] - f.c[0], a[1] - f.c[1]];
-            let mut at = [a[0] - zero[0], a[1] - zero[1]];
-            for (axis, key) in ["x", "y"].iter().enumerate() {
-                if let Some(text) = sf.values.get(*key) {
-                    at[axis] = formula::evaluate(text, context).map_err(|e| fail(text, e))?;
-                }
-            }
-            f.c = [at[0] + zero[0] - off[0], at[1] + zero[1] - off[1]];
-        }
-        Ok(f.prim())
-    }
-}
-
-/// A shape's kind, as the forms name it.
-fn kind_label(kind: crate::ui::app::DrawKind) -> &'static str {
-    match kind {
-        DrawKind::Circle => tr("Circle"),
-        DrawKind::Ellipse => tr("Ellipse"),
-        DrawKind::Rect => tr("Rectangle"),
-        DrawKind::Polygon => tr("Polygon"),
-        DrawKind::Star => tr("Star"),
-        DrawKind::Polyline => tr("Lines"),
-        DrawKind::Arc => tr("Arc"),
-        DrawKind::Curve => tr("Curve"),
-        DrawKind::Spiral => tr("Spiral"),
-        DrawKind::Text => tr("Text"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_docvars_file_goes_out_and_back_in() {
-        let rows = vec![("thick".to_string(), 0.75), ("tab_len".to_string(), 0.1)];
-        let text = docvars_text(&rows);
-        assert_eq!(text, "[DocumentVariables]\nVersion=1\n\n[Variables]\nthick=0.75\ntab_len=0.1\n");
-        let mut mine = vec![("thick".to_string(), 1.0), ("width".to_string(), 3.0)];
-        assert_eq!(read_docvars(&text, &mut mine), Ok(0));
-        assert_eq!(
-            mine,
-            vec![("thick".to_string(), 0.75), ("width".to_string(), 3.0), ("tab_len".to_string(), 0.1)],
-            "same name takes the file's value"
-        );
-    }
-
-    #[test]
-    fn a_docvars_file_must_say_its_version() {
-        let mut rows = Vec::new();
-        assert!(read_docvars("[Variables]\na=1\n", &mut rows).is_err());
-        assert!(read_docvars("[DocumentVariables]\nVersion=2\n[Variables]\na=1\n", &mut rows).is_err());
-        assert!(read_docvars("[DocumentVariables]\nVersion=1\n[Variables]\na=x\n", &mut rows).is_err());
-        assert!(rows.is_empty(), "nothing taken from a file that's refused");
-        assert_eq!(read_docvars("\u{feff}[DocumentVariables]\r\nVersion=1\r\n[Variables]\r\na = 2.5\r\n", &mut rows), Ok(0));
-        assert_eq!(rows, vec![("a".to_string(), 2.5)]);
-        let odd = format!("[DocumentVariables]\nVersion=1\n[Variables]\n2nd=1\nb_1=2\nc={}\n", f64::MAX);
-        assert_eq!(read_docvars(&odd, &mut rows), Ok(2), "a bad name and the no-value mark are left out");
-        assert_eq!(rows, vec![("a".to_string(), 2.5), ("b_1".to_string(), 2.0)]);
-    }
-
-    #[test]
-    fn names_must_be_good_and_different() {
-        assert!(App::variables_problem(&[("depth".into(), 1.0), ("width2".into(), 2.0)]).is_none());
-        assert!(App::variables_problem(&[("2nd".into(), 1.0)]).is_some());
-        assert!(App::variables_problem(&[("a".into(), 1.0), ("a".into(), 2.0)]).is_some());
     }
 }
