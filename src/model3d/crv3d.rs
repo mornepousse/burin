@@ -995,190 +995,258 @@ type TextBlock = ([u8; 16], [u8; 16], Vec<Path>, usize);
 /// the first line's; the others go down `LINE_PITCH` times the font size apart. The whole block then goes through the 2 × 3 matrix written after the
 /// base line.
 fn text_blocks(d: &[u8]) -> Vec<TextBlock> {
-    let mut out = Vec::new();
     let starts = text_block_starts(d);
-    for (k, &t) in starts.iter().enumerate() {
-        let end = starts.get(k + 1).copied().unwrap_or(d.len());
-        let (Some(mark), Some(layer)) = (d.get(t + 12..t + 28), d.get(t + 28..t + 44)) else { continue };
-        // Both were taken 16 bytes long just above.
-        let (mark, layer): ([u8; 16], [u8; 16]) = (mark.try_into().unwrap(), layer.try_into().unwrap());
-        let region = &d[t..end];
-        let find = |name: &[u8]| region.windows(name.len()).position(|w| w == name).map(|p| p + t);
-        // Where each line starts: a line's version 1 and word count, then its first word's tag,
-        // version 1 and letter count, then the first letter's tag and version 4.
-        let tag_len = |at: usize, name: &[u8]| -> Option<usize> {
-            let t = u16_at(d, at)?;
-            if t == 0xFFFF {
-                (u16_at(d, at + 4)? as usize == name.len() && d.get(at + 6..at + 6 + name.len())? == name).then_some(6 + name.len())
-            } else {
-                (t & 0x8000 != 0).then_some(2)
-            }
-        };
-        let line_starts: Vec<usize> = (t..end.saturating_sub(40))
-            .filter(|&p| {
-                u32_at(d, p) == Some(1)
-                    && u32_at(d, p + 4).is_some_and(|n| (1..=1000).contains(&n))
-                    && tag_len(p + 8, b"txtWord").is_some_and(|w| {
-                        let q = p + 8 + w;
-                        u32_at(d, q) == Some(1)
-                            && u32_at(d, q + 4).is_some_and(|n| (1..=1000).contains(&n))
-                            && tag_len(q + 8, b"txtChar").is_some_and(|c| u32_at(d, q + 8 + c) == Some(4))
-                    })
-            })
-            .collect();
-        if line_starts.is_empty() {
-            continue;
+    starts.iter().enumerate().filter_map(|(k, &t)| text_block(d, t, starts.get(k + 1).copied().unwrap_or(d.len()))).collect()
+}
+
+/// The text block written from `t` up to `end`; none when its lines, its base line or its
+/// letters' outlines can't be found.
+fn text_block(d: &[u8], t: usize, end: usize) -> Option<TextBlock> {
+    let (mark, layer) = (d.get(t + 12..t + 28)?, d.get(t + 28..t + 44)?);
+    // Both were taken 16 bytes long just above.
+    let (mark, layer): ([u8; 16], [u8; 16]) = (mark.try_into().unwrap(), layer.try_into().unwrap());
+    let line_starts = text_line_starts(d, t, end);
+    if line_starts.is_empty() {
+        return None;
+    }
+    let (base_tag, base, m) = text_base_line(d, t, end)?;
+    if base.pts.len() < 2 {
+        return None;
+    }
+    let letters = text_letters(d, t, base_tag);
+    let mut layout = TextLayout::new(&base, &m, text_justify(d, t, end));
+    for (i, &(from, adv)) in letters.iter().enumerate() {
+        let in_line = line_starts.partition_point(|l| *l < from).saturating_sub(1);
+        if in_line != layout.line {
+            layout.new_line(in_line);
         }
-        // The base line: named the first time, afterwards by its class's number (`base_line_at`).
-        let matrix = |e: usize| -> Option<Vec<f64>> {
-            let m: Vec<f64> = (0..6).filter_map(|i| f64_at(d, e + 31 + 8 * i)).collect();
-            (m.len() == 6 && f64_at(d, e + 95) == Some(1.0)).then_some(m)
-        };
-        let named = find(b"txtBaseCurve").and_then(|b| {
-            let (base, e) = (b + 12..(b + 80).min(end)).find_map(|p| outline_at(d, p))?;
-            Some((b, base, matrix(e)?))
-        });
-        let Some((base_tag, base, m)) = named.or_else(|| {
-            (t + 44..end.saturating_sub(100)).find_map(|p| {
-                if !u16_at(d, p).is_some_and(|v| v & 0x8000 != 0 && v != 0xFFFF) {
-                    return None;
-                }
-                let (base, e) = (p + 2..(p + 70).min(end)).find_map(|q| outline_at(d, q))?;
-                (base.pts.len() >= 2).then_some(())?;
-                Some((p, base, matrix(e)?))
-            })
-        }) else {
-            continue;
-        };
-        if base.pts.len() < 2 {
-            continue;
+        let to = letters.get(i + 1).map_or(base_tag, |l| l.0);
+        let (outlines, last) = letter_outlines(d, from, to);
+        if !outlines.is_empty() {
+            layout.put(d, outlines, last);
         }
-        // The letters, in order.
-        let mut letters: Vec<(usize, f64)> = Vec::new();
-        let mut q = t;
-        while q + 12 < base_tag {
-            let header = u32_at(d, q) == Some(4)
-                && d[q + 8..q + 11] == [0xff, 0xfe, 0xff]
-                && u32_at(d, q + 4).is_some_and(|c| (1..0x11_0000).contains(&c));
-            let tagged = q >= 7 && (&d[q - 7..q] == b"txtChar" || u16_at(d, q - 2).is_some_and(|v| v & 0x8000 != 0));
-            let n = d[q + 11] as usize;
-            if header && tagged && n < 255 {
-                if let Some(adv) = f64_at(d, q + 12 + 2 * n).filter(|v| v.is_finite() && (0.0..1e4).contains(v)) {
-                    letters.push((q + 20 + 2 * n, adv));
-                    q += 20 + 2 * n;
-                    continue;
-                }
+        layout.s += adv;
+    }
+    layout.end_line();
+    (!layout.paths.is_empty()).then_some((mark, layer, layout.paths, t))
+}
+
+/// How long the archive's class tag at `at` is, when it brings in the class `name`: named in
+/// full (`0xFFFF`, a version, the name's length, the name) or by the class's number.
+fn class_tag_len(d: &[u8], at: usize, name: &[u8]) -> Option<usize> {
+    let t = u16_at(d, at)?;
+    if t == 0xFFFF {
+        (u16_at(d, at + 4)? as usize == name.len() && d.get(at + 6..at + 6 + name.len())? == name).then_some(6 + name.len())
+    } else {
+        (t & 0x8000 != 0).then_some(2)
+    }
+}
+
+/// Where each line of the block starts: a line's version 1 and word count, then its first word's
+/// tag, version 1 and letter count, then the first letter's tag and version 4.
+fn text_line_starts(d: &[u8], t: usize, end: usize) -> Vec<usize> {
+    (t..end.saturating_sub(40))
+        .filter(|&p| {
+            u32_at(d, p) == Some(1)
+                && u32_at(d, p + 4).is_some_and(|n| (1..=1000).contains(&n))
+                && class_tag_len(d, p + 8, b"txtWord").is_some_and(|w| {
+                    let q = p + 8 + w;
+                    u32_at(d, q) == Some(1)
+                        && u32_at(d, q + 4).is_some_and(|n| (1..=1000).contains(&n))
+                        && class_tag_len(d, q + 8, b"txtChar").is_some_and(|c| u32_at(d, q + 8 + c) == Some(4))
+                })
+        })
+        .collect()
+}
+
+/// The block's base line: where its tag is, the line, and the 2 × 3 matrix written after it. It
+/// is named the first time, afterwards brought in by its class's number.
+fn text_base_line(d: &[u8], t: usize, end: usize) -> Option<(usize, Path, Vec<f64>)> {
+    let region = &d[t..end];
+    let find = |name: &[u8]| region.windows(name.len()).position(|w| w == name).map(|p| p + t);
+    let matrix = |e: usize| -> Option<Vec<f64>> {
+        let m: Vec<f64> = (0..6).filter_map(|i| f64_at(d, e + 31 + 8 * i)).collect();
+        (m.len() == 6 && f64_at(d, e + 95) == Some(1.0)).then_some(m)
+    };
+    let named = find(b"txtBaseCurve").and_then(|b| {
+        let (base, e) = (b + 12..(b + 80).min(end)).find_map(|p| outline_at(d, p))?;
+        Some((b, base, matrix(e)?))
+    });
+    named.or_else(|| {
+        (t + 44..end.saturating_sub(100)).find_map(|p| {
+            if !u16_at(d, p).is_some_and(|v| v & 0x8000 != 0 && v != 0xFFFF) {
+                return None;
             }
-            q += 1;
+            let (base, e) = (p + 2..(p + 70).min(end)).find_map(|q| outline_at(d, q))?;
+            (base.pts.len() >= 2).then_some(())?;
+            Some((p, base, matrix(e)?))
+        })
+    })
+}
+
+/// The block's letters, in order: where each one's outlines start, and its advance.
+fn text_letters(d: &[u8], t: usize, base_tag: usize) -> Vec<(usize, f64)> {
+    let mut letters: Vec<(usize, f64)> = Vec::new();
+    let mut q = t;
+    while q + 12 < base_tag {
+        let header = u32_at(d, q) == Some(4)
+            && d[q + 8..q + 11] == [0xff, 0xfe, 0xff]
+            && u32_at(d, q + 4).is_some_and(|c| (1..0x11_0000).contains(&c));
+        let tagged = q >= 7 && (&d[q - 7..q] == b"txtChar" || u16_at(d, q - 2).is_some_and(|v| v & 0x8000 != 0));
+        let n = d[q + 11] as usize;
+        if header && tagged && n < 255 {
+            if let Some(adv) = f64_at(d, q + 12 + 2 * n).filter(|v| v.is_finite() && (0.0..1e4).contains(v)) {
+                letters.push((q + 20 + 2 * n, adv));
+                q += 20 + 2 * n;
+                continue;
+            }
         }
-        // Distance along the base line, and the way it runs there.
-        let along = |s: f64| -> (P, P) {
-            let mut left = s;
-            for w in base.pts.windows(2) {
-                let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
-                let len = dx.hypot(dy);
-                if len > crate::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
-                    let u = [dx / len, dy / len];
-                    return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
-                }
-                left -= len;
+        q += 1;
+    }
+    letters
+}
+
+/// How the block's lines sit along the base line (`_txtAL_text_justify`): 0 from its start
+/// (the person's test, exact), 2 in its middle (a word on one of the person's plates: 3.81 each
+/// side against 3.82 in its saved moves), 1 against its end (estimated).
+fn text_justify(d: &[u8], t: usize, end: usize) -> u32 {
+    let name: Vec<u8> = "_txtAL_text_justify".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+    d[t..end]
+        .windows(name.len())
+        .position(|w| w == name.as_slice())
+        .and_then(|p| {
+            let at = t + p + name.len();
+            (u32_at(d, at) == Some(1)).then(|| u32_at(d, at + 4)).flatten()
+        })
+        .unwrap_or(0)
+}
+
+/// A letter's outlines, written from `from` and before `to`, and where the last one ends.
+fn letter_outlines(d: &[u8], from: usize, to: usize) -> (Vec<Path>, usize) {
+    let mut outlines = Vec::new();
+    let mut p = from;
+    let mut last = from;
+    while p + 40 < to {
+        match outline_at(d, p) {
+            Some((path, e)) if e <= to => {
+                outlines.push(path);
+                p = e;
+                last = e;
             }
-            (base.pts[0], [1.0, 0.0])
-        };
-        let mut paths = Vec::new();
-        let mut s = 0.0;
-        // Lines go down from the base line, which is the first one's, 1.5 times the font size
-        // apart (estimated: on an 18-line text job of the person's that puts the last line on the box's
-        // bottom margin to within 0.05 of 320). Each line sits along the base line as the text is
-        // aligned (`_txtAL_text_justify`): 0
-        // from its start (the person's test, exact), 2 in its middle (a word on one of the
-        // person's plates: 3.81 each side against 3.82 in its saved moves), 1 against its end
-        // (estimated).
-        let justify = {
-            let name: Vec<u8> = "_txtAL_text_justify".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
-            region.windows(name.len()).position(|w| w == name.as_slice()).and_then(|p| {
-                let at = t + p + name.len();
-                (u32_at(d, at) == Some(1)).then(|| u32_at(d, at + 4)).flatten()
-            })
-        }
-        .unwrap_or(0);
-        let base_len: f64 = base.pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-        // The letters of the line being laid: where each middle stands, its outlines and how far
-        // down; and how far the line reaches.
-        let mut placed: Vec<(f64, Vec<Path>, f64)> = Vec::new();
-        let mut reach = 0.0f64;
-        let flush = |placed: &mut Vec<(f64, Vec<Path>, f64)>, reach: f64, paths: &mut Vec<Path>| {
-            let offset = match justify {
-                1 => base_len - reach,
-                2 => (base_len - reach) / 2.0,
-                _ => 0.0,
-            };
-            for (centre, outlines, drop) in placed.drain(..) {
-                let (at, u) = along(centre + offset);
-                for mut path in outlines {
-                    for pt in &mut path.pts {
-                        let py = pt[1] - drop;
-                        let (x, y) = (at[0] + u[0] * pt[0] - u[1] * py, at[1] + u[1] * pt[0] + u[0] * py);
-                        *pt = [m[0] * x + m[1] * y + m[2], m[3] * x + m[4] * y + m[5]];
-                    }
-                    paths.push(path);
-                }
-            }
-        };
-        let mut line = 0;
-        let mut drop = 0.0;
-        let mut size = 0.0;
-        let mut fresh_line = true;
-        for (i, &(from, adv)) in letters.iter().enumerate() {
-            let in_line = line_starts.partition_point(|l| *l < from).saturating_sub(1);
-            if in_line != line {
-                flush(&mut placed, reach, &mut paths);
-                reach = 0.0;
-                drop += (in_line - line) as f64 * LINE_PITCH * size;
-                line = in_line;
-                s = 0.0;
-                fresh_line = true;
-            }
-            let to = letters.get(i + 1).map_or(base_tag, |l| l.0);
-            let mut outlines = Vec::new();
-            let mut p = from;
-            let mut last = from;
-            while p + 40 < to {
-                match outline_at(d, p) {
-                    Some((path, e)) if e <= to => {
-                        outlines.push(path);
-                        p = e;
-                        last = e;
-                    }
-                    _ => p += 1,
-                }
-            }
-            if !outlines.is_empty() {
-                let e = last;
-                let (lo, hi) = crate::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
-                let ok = f64_at(d, e + 87) == Some(1.0);
-                if ok {
-                    size = f64_at(d, e + 55).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(size);
-                }
-                let width = if ok { f64_at(d, e + 79).unwrap_or(hi[0] - lo[0]) } else { hi[0] - lo[0] };
-                // The letter's middle stands past the pen; the line starts at the first
-                // letter's left edge.
-                let middle = if ok { f64_at(d, e + 39).filter(|v| v.is_finite()).unwrap_or(width / 2.0) } else { width / 2.0 };
-                if fresh_line {
-                    s -= middle - width / 2.0;
-                    fresh_line = false;
-                }
-                reach = reach.max(s + middle + width / 2.0);
-                placed.push((s + middle, outlines, drop));
-            }
-            s += adv;
-        }
-        flush(&mut placed, reach, &mut paths);
-        if !paths.is_empty() {
-            out.push((mark, layer, paths, t));
+            _ => p += 1,
         }
     }
-    out
+    (outlines, last)
+}
+
+/// A block's letters being laid along its base line, line under line. Lines go down from the
+/// base line, which is the first one's, `LINE_PITCH` times the font size apart (estimated: on an
+/// 18-line text job of the person's that puts the last line on the box's bottom margin to within
+/// 0.05 of 320).
+struct TextLayout<'a> {
+    base: &'a Path,
+    /// The 2 × 3 matrix the whole block goes through.
+    m: &'a [f64],
+    justify: u32,
+    base_len: f64,
+    /// The line being laid, how far down it is, and the font size last read.
+    line: usize,
+    drop: f64,
+    size: f64,
+    /// The pen along the line, and whether no letter of the line has been put yet.
+    s: f64,
+    fresh_line: bool,
+    /// The letters of the line being laid: where each middle stands, its outlines and how far
+    /// down; and how far the line reaches.
+    placed: Vec<(f64, Vec<Path>, f64)>,
+    reach: f64,
+    paths: Vec<Path>,
+}
+
+impl<'a> TextLayout<'a> {
+    fn new(base: &'a Path, m: &'a [f64], justify: u32) -> TextLayout<'a> {
+        let base_len: f64 = base.pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+        TextLayout {
+            base,
+            m,
+            justify,
+            base_len,
+            line: 0,
+            drop: 0.0,
+            size: 0.0,
+            s: 0.0,
+            fresh_line: true,
+            placed: Vec::new(),
+            reach: 0.0,
+            paths: Vec::new(),
+        }
+    }
+
+    /// The place at the distance `s` along the base line, and the way it runs there.
+    fn along(&self, s: f64) -> (P, P) {
+        let base = self.base;
+        let mut left = s;
+        for w in base.pts.windows(2) {
+            let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let len = dx.hypot(dy);
+            if len > crate::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
+                let u = [dx / len, dy / len];
+                return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
+            }
+            left -= len;
+        }
+        (base.pts[0], [1.0, 0.0])
+    }
+
+    /// The line being laid is done: its letters go where the block's alignment puts them.
+    fn end_line(&mut self) {
+        let offset = match self.justify {
+            1 => self.base_len - self.reach,
+            2 => (self.base_len - self.reach) / 2.0,
+            _ => 0.0,
+        };
+        let m = self.m;
+        for (centre, outlines, drop) in std::mem::take(&mut self.placed) {
+            let (at, u) = self.along(centre + offset);
+            for mut path in outlines {
+                for pt in &mut path.pts {
+                    let py = pt[1] - drop;
+                    let (x, y) = (at[0] + u[0] * pt[0] - u[1] * py, at[1] + u[1] * pt[0] + u[0] * py);
+                    *pt = [m[0] * x + m[1] * y + m[2], m[3] * x + m[4] * y + m[5]];
+                }
+                self.paths.push(path);
+            }
+        }
+        self.reach = 0.0;
+    }
+
+    /// The letters go on with the line numbered `in_line`, the pen back at its start.
+    fn new_line(&mut self, in_line: usize) {
+        self.end_line();
+        self.drop += (in_line - self.line) as f64 * LINE_PITCH * self.size;
+        self.line = in_line;
+        self.s = 0.0;
+        self.fresh_line = true;
+    }
+
+    /// A letter put at the pen: its outlines, the last of which ends at `e`, where the letter's
+    /// sizes are written.
+    fn put(&mut self, d: &[u8], outlines: Vec<Path>, e: usize) {
+        let (lo, hi) = crate::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
+        let ok = f64_at(d, e + 87) == Some(1.0);
+        if ok {
+            self.size = f64_at(d, e + 55).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(self.size);
+        }
+        let width = if ok { f64_at(d, e + 79).unwrap_or(hi[0] - lo[0]) } else { hi[0] - lo[0] };
+        // The letter's middle stands past the pen; the line starts at the first letter's left edge.
+        let middle = if ok { f64_at(d, e + 39).filter(|v| v.is_finite()).unwrap_or(width / 2.0) } else { width / 2.0 };
+        if self.fresh_line {
+            self.s -= middle - width / 2.0;
+            self.fresh_line = false;
+        }
+        self.reach = self.reach.max(self.s + middle + width / 2.0);
+        self.placed.push((self.s + middle, outlines, self.drop));
+    }
 }
 
 /// Where an outline's own data starts after its archive class tag at `at`: a class already met is
