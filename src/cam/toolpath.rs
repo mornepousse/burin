@@ -522,7 +522,7 @@ pub struct Op {
     #[serde(default)]
     pub rest_only: bool,
     /// Clear the pocket adaptively: the cutter never takes more than its stepover's width
-    /// (`adaptive_paths`). From other CAM programs.
+    /// (`adaptive_paths`).
     #[serde(default)]
     pub adaptive: bool,
     #[serde(default)]
@@ -553,7 +553,7 @@ pub struct Op {
     #[serde(default)]
     pub raster_second: bool,
     /// V-Carve with an end mill: clear the flat inside the first ring as well, a ring every stepover
-    /// until nothing is left, as F-Engrave's clean-up does. Off at first.
+    /// until nothing is left. Off at first.
     #[serde(default)]
     pub clear_flat: bool,
     /// Absolute stepover; 0 uses the tool's own.

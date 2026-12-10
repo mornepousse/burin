@@ -32,9 +32,9 @@ pub struct PostPath<'a> {
     pub slow: Option<&'a SlowMoves>,
 }
 
-/// Slowing down in tight corners, a practice of other CAM programs (feed optimisation in Fusion 360
-/// and HSM, for one): where the path turns sharply the cutter takes a wider bite, so the rate
-/// drops near the corner. Off unless asked for.
+/// Slowing down in tight corners: where the path turns sharply the cutter takes a wider bite, so
+/// the rate drops near the corner. Off unless asked for. This is the least turn, in degrees, that
+/// counts as a tight corner.
 pub const CORNER_TURN_DEGREES: f64 = 45.0;
 /// The share of the cutting rate near a tight corner, at first.
 pub const CORNER_RATE_SHARE: f64 = 0.5;
