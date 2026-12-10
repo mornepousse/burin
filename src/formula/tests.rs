@@ -98,3 +98,21 @@ fn data_and_placeholders_are_read() {
     assert!(names.is_empty());
     assert_eq!(lines.len(), 2);
 }
+
+#[test]
+fn a_name_can_ask_for_zeros_in_front() {
+    let of = |value: &'static str| move |n: &str| (n == "a").then(|| value.to_string());
+    let braces = |text: &str, value: &'static str| filled(text, "{", "}", &of(value));
+    assert_eq!(braces("A-{a:4}", "7"), "A-0007");
+    assert_eq!(braces("A-{ a : 04 }/{a}", "7"), "A-0007/7");
+    assert_eq!(braces("{a:4}", "12345"), "12345", "never cut short");
+    assert_eq!(braces("{a:4}", "-7"), "-0007");
+    assert_eq!(braces("{a:3}", "7.5"), "007.5");
+    assert_eq!(braces("{a:4}", "Anne"), "Anne", "not a number");
+    assert_eq!(braces("{a:4}", ""), "");
+    assert_eq!(braces("{b:4} {a:x} {a:0} {a:99} {a:}", "7"), "{b:4} {a:x} {a:0} {a:99} {a:}", "left as written");
+    // Data too, where a spreadsheet drops the zeros; a column whose name really ends so comes first.
+    assert_eq!(filled("##a:4##", DATA_MARK, DATA_MARK, &of("7")), "0007");
+    assert_eq!(filled("{a:4}", "{", "}", &|n| (n == "a:4").then(|| "x".to_string())), "x");
+    assert_eq!(placeholders("##no:4## ##no## ##a:b##", DATA_MARK, DATA_MARK), ["no", "a:b"]);
+}

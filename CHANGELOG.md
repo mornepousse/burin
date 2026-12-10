@@ -30,6 +30,10 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   calculation that never ends.
 - A shape too small to have a direction is cut from straight above, with no lead.
 
+**Texts filled in.**
+- Copy with variables: `A-{a:4}` writes the variable in four digits (A-0007), and `##column:4##` does
+  the same with a column of data.
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**
