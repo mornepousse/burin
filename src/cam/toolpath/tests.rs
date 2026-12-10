@@ -5144,6 +5144,47 @@ fn merged_toolpaths_are_safe_to_run() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// How many moves of each kind (cut, fast, plunge, lift, join) a toolpath has.
+fn kinds_of(moves: &[Move]) -> [usize; 5] {
+    let mut count = [0; 5];
+    for w in moves.windows(2) {
+        count[move_kind(w[0].p, &w[1]) as usize] += 1;
+    }
+    count
+}
+
+/// Merged into one, a peck drill still lifts fast between its pecks, whether it lifts by a gap,
+/// back to the start depth, or out of the hole: no move goes up at the cutting rate, and the
+/// cutting moves are the ones the toolpath had on its own.
+#[test]
+fn merged_peck_drilling_still_lifts_fast() {
+    let holes = || vec![Path::closed(circle([2.0, 3.0], 0.2)), Path::closed(circle([7.0, 8.0], 0.2))];
+    let ways = [
+        (OrderChoices::default(), true),
+        (OrderChoices::default(), false),
+        (OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false }, false),
+    ];
+    for (gap, to_start) in [(0.05, false), (0.05, true), (0.0, false)] {
+        let mut o = op(OpKind::Drill, holes());
+        (o.peck, o.retract_gap, o.retract_to_start, o.tool.pass_depth) = (true, gap, to_start, 0.125);
+        let alone = safe(&o);
+        let ring = safe(&op(OpKind::Profile, vec![Path::closed(rect([5.0, 5.0], 2.0, 2.0, 0.0))]));
+        for (choices, by_part) in ways {
+            let said = format!("gap {gap}, to the start {to_start}, {choices:?}, by part {by_part}");
+            for lists in [vec![alone.as_slice()], vec![ring.as_slice(), alone.as_slice()]] {
+                let merged = merged_moves(&lists, choices, by_part, M, false);
+                let slow_lift = merged.windows(2).find(|w| !w[1].rapid && w[1].p[2] > w[0].p[2] + 1e-9 && w[0].p[..2] == w[1].p[..2]);
+                assert!(slow_lift.is_none(), "{said}: lifts at the cutting rate, {slow_lift:?}");
+                let (before, after) =
+                    (lists.iter().fold([0; 5], |sum, l| std::array::from_fn(|k| sum[k] + kinds_of(l)[k])), kinds_of(&merged));
+                for kind in [MoveKind::Cut, MoveKind::Plunge, MoveKind::Join] {
+                    assert_eq!(after[kind as usize], before[kind as usize], "{said}: how many moves are a {kind:?}");
+                }
+            }
+        }
+    }
+}
+
 /// A ball nose stopped at a flat depth above its own radius touches the outline where the ball
 /// is that wide: 0.6 in for a 2 mm ball 0.2 deep, and cuts no deeper anywhere.
 #[test]

@@ -174,7 +174,10 @@ pub fn join_cuts<'a>(cuts: impl IntoIterator<Item = &'a Cut>, machine: Machine, 
         let apart = (at[0] - entry[0]).powi(2) + (at[1] - entry[1]).powi(2) + (at[2] - entry[2]).powi(2);
         if apart >= 0.00000001 {
             if at[2] < safe && (at[0] - entry[0]).hypot(at[1] - entry[1]) < same_spot {
-                out.push(Move { p: entry, rapid: false, join: false });
+                // Right where the last cut ended. Straight up is a lift, fast as it was before the
+                // cuts were taken apart (a peck drill's lift between two pecks); further down
+                // there may be material no cut has taken yet, so the tool cuts its way.
+                out.push(Move { p: entry, rapid: entry[2] > at[2], join: false });
             } else {
                 if at[2] < safe {
                     out.push(Move { p: [at[0], at[1], safe], rapid: true, join: false });
