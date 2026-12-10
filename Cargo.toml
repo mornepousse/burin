@@ -51,3 +51,10 @@ strip = false
 
 [profile.release.package."*"]
 debug = false
+
+# What is handed out (release/): a tenth to a sixth smaller and a little quicker, but four times as
+# long to build.
+[profile.dist]
+inherits = "release"
+lto = "fat"
+codegen-units = 1

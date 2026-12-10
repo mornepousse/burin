@@ -32,12 +32,12 @@ SOURCE=$TOOLS/source-web
 rm -rf "$SOURCE"
 mkdir -p "$SOURCE"
 cp -a Cargo.toml Cargo.lock build.rs src release assets "$SOURCE/"
-(cd "$SOURCE" && rustup run "$RUST" cargo build --release --locked --target wasm32-unknown-unknown)
+(cd "$SOURCE" && rustup run "$RUST" cargo build --profile dist --locked --target wasm32-unknown-unknown)
 
 OUT=dist-web
 rm -rf "$OUT"
 mkdir -p "$OUT"
-"$WASM_TOOLS/bin/wasm-bindgen" --target web --no-typescript --out-dir "$OUT" --out-name burin "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/burin.wasm"
+"$WASM_TOOLS/bin/wasm-bindgen" --target web --no-typescript --out-dir "$OUT" --out-name burin "$CARGO_TARGET_DIR/wasm32-unknown-unknown/dist/burin.wasm"
 # Smaller to download; the same program.
 wasm-opt -Os --strip-debug --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals -o "$OUT/burin_bg.wasm" "$OUT/burin_bg.wasm"
 # The build's mark, from the program itself: a new build is a new address for both halves.

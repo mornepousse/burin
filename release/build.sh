@@ -45,12 +45,12 @@ mkdir -p "$SOURCE"
 cp -a Cargo.toml Cargo.lock build.rs src release assets "$SOURCE/"
 (
     cd "$SOURCE"
-    rustup run "$RUST" cargo zigbuild --release --locked --target "x86_64-unknown-linux-gnu.$GLIBC"
-    rustup run "$RUST" cargo zigbuild --release --locked --target x86_64-pc-windows-gnu
+    rustup run "$RUST" cargo zigbuild --profile dist --locked --target "x86_64-unknown-linux-gnu.$GLIBC"
+    rustup run "$RUST" cargo zigbuild --profile dist --locked --target x86_64-pc-windows-gnu
 )
 
 # Stops here rather than hand out a program that says where it was built, or whose home that was.
-for PROGRAM in "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/burin.exe" "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/burin"; do
+for PROGRAM in "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin.exe" "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/dist/burin"; do
     if strings -a "$PROGRAM" | grep -F -e "$HOME" -e "$PWD" | head -n 3 | grep . ; then
         echo "Paths on this computer are still in $PROGRAM" >&2
         exit 1
@@ -64,7 +64,7 @@ mkdir -p dist
 rustup run "$RUST" cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu --filter-platform x86_64-pc-windows-gnu \
     | python3 -I release/third_party.py > dist/THIRD-PARTY.txt
 
-cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/release/burin.exe" "dist/Burin-$VERSION-windows-x86_64.exe"
+cp "$CARGO_TARGET_DIR/x86_64-pc-windows-gnu/dist/burin.exe" "dist/Burin-$VERSION-windows-x86_64.exe"
 
 # An AppImage is a small starter program with a compressed folder right after it.
 RUNTIME=$TOOLS/runtime/runtime-x86_64
@@ -77,7 +77,7 @@ echo "$RUNTIME_SHA256  $RUNTIME" | sha256sum -c --quiet
 APPDIR=$TOOLS/Burin.AppDir
 rm -rf "$APPDIR" "$TOOLS/burin.squashfs"
 mkdir -p "$APPDIR/usr/bin"
-cp "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/burin" "$APPDIR/usr/bin/burin"
+cp "$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/dist/burin" "$APPDIR/usr/bin/burin"
 cp release/burin.desktop release/burin.png dist/THIRD-PARTY.txt "$APPDIR/"
 cp release/burin.png "$APPDIR/.DirIcon"
 cat > "$APPDIR/AppRun" <<'RUN'
@@ -149,7 +149,7 @@ overrides:
       - libXrandr
       - curl
 contents:
-  - src: $CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/burin
+  - src: $CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/dist/burin
     dst: /usr/bin/burin
     file_info: { mode: 0755 }
   - src: $PKGROOT/applications/burin.desktop

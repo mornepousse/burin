@@ -37,14 +37,14 @@ jobs:
           BURIN_ISSUES_URL: https://github.com/${{ github.repository }}/issues/new
           MACOSX_DEPLOYMENT_TARGET: "11.0"
           CARGO_ENCODED_RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=/build/burin
-        run: cargo build --release --locked --target aarch64-apple-darwin
+        run: cargo build --profile dist --locked --target aarch64-apple-darwin
 
       - name: Burin.app
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           APP=dist/Burin.app
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-          cp target/aarch64-apple-darwin/release/burin "$APP/Contents/MacOS/burin"
+          cp target/aarch64-apple-darwin/dist/burin "$APP/Contents/MacOS/burin"
           # The icon, at every size macOS asks for.
           ICONSET=dist/burin.iconset
           mkdir -p "$ICONSET"
