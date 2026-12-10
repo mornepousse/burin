@@ -56,6 +56,37 @@ impl Envelope {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
         let mut out = crate::model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
+        let k = self.samples_per_cell(w, h);
+        let (ix0, ix1) = (((self.lo[0] / cell).floor().max(0.0)) as usize, (((self.hi[0] / cell).ceil() as usize) + 1).min(nx));
+        let (iy0, iy1) = (((self.lo[1] / cell).floor().max(0.0)) as usize, (((self.hi[1] / cell).ceil() as usize) + 1).min(ny));
+        let lattice = self.lattice();
+        for iy in iy0..iy1 {
+            for ix in ix0..ix1 {
+                let height = src.data[iy * nx + ix];
+                if height <= 0.0 {
+                    continue;
+                }
+                for sy in 0..k {
+                    let y = iy as f64 * cell - cell / 2.0 + (sy as f64 + 0.5) / k as f64 * cell;
+                    let v = (y - self.lo[1]) / h;
+                    for sx in 0..k {
+                        let x = ix as f64 * cell - cell / 2.0 + (sx as f64 + 0.5) / k as f64 * cell;
+                        let p = lattice_place(&lattice, (x - self.lo[0]) / w, v);
+                        let (qx, qy) = ((p[0] / cell).round(), (p[1] / cell).round());
+                        if qx >= 0.0 && qy >= 0.0 && (qx as usize) < nx && (qy as usize) < ny {
+                            let d = &mut out.data[qy as usize * nx + qx as usize];
+                            *d = d.max(height);
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// How many samples a cell takes each way, from how much the envelope stretches its box of
+    /// `w` by `h`.
+    fn samples_per_cell(&self, w: f64, h: f64) -> usize {
         // How much the envelope stretches the box, for how many samples a cell takes.
         let mut reach = [0.0f64; 2];
         for (i, j) in [(0, 1), (3, 2)] {
@@ -72,53 +103,36 @@ impl Envelope {
             }
             None => reach[0].max(reach[1]),
         };
-        let k = ((2.0 * stretch).ceil() as usize).clamp(2, 8);
-        let (ix0, ix1) = (((self.lo[0] / cell).floor().max(0.0)) as usize, (((self.hi[0] / cell).ceil() as usize) + 1).min(nx));
-        let (iy0, iy1) = (((self.lo[1] / cell).floor().max(0.0)) as usize, (((self.hi[1] / cell).ceil() as usize) + 1).min(ny));
+        ((2.0 * stretch).ceil() as usize).clamp(2, 8)
+    }
+
+    /// The envelope worked out at the points of the lattice, row by row.
+    fn lattice(&self) -> Vec<P> {
         // A component is bent through a lattice of 100 by 100 over its box:
         // the envelope is worked out at its points, and each place between them is blended.
         let n = LATTICE;
-        let lattice: Vec<P> = (0..=n)
+        (0..=n)
             .flat_map(|j| (0..=n).map(move |i| (i, j)))
             .map(|(i, j)| {
                 let (bottom, top) = self.edges(i as f64 / n as f64);
                 let v = j as f64 / n as f64;
                 [bottom[0] + (top[0] - bottom[0]) * v, bottom[1] + (top[1] - bottom[1]) * v]
             })
-            .collect();
-        let place = |u: f64, v: f64| -> P {
-            let (fu, fv) = (u.clamp(0.0, 1.0) * n as f64, v.clamp(0.0, 1.0) * n as f64);
-            let (i, j) = ((fu as usize).min(n - 1), (fv as usize).min(n - 1));
-            let (s, t) = (fu - i as f64, fv - j as f64);
-            let at = |i: usize, j: usize| lattice[j * (n + 1) + i];
-            let (a, b, c, d) = (at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
-            let lower = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
-            let upper = [d[0] + (c[0] - d[0]) * s, d[1] + (c[1] - d[1]) * s];
-            [lower[0] + (upper[0] - lower[0]) * t, lower[1] + (upper[1] - lower[1]) * t]
-        };
-        for iy in iy0..iy1 {
-            for ix in ix0..ix1 {
-                let height = src.data[iy * nx + ix];
-                if height <= 0.0 {
-                    continue;
-                }
-                for sy in 0..k {
-                    let y = iy as f64 * cell - cell / 2.0 + (sy as f64 + 0.5) / k as f64 * cell;
-                    let v = (y - self.lo[1]) / h;
-                    for sx in 0..k {
-                        let x = ix as f64 * cell - cell / 2.0 + (sx as f64 + 0.5) / k as f64 * cell;
-                        let p = place((x - self.lo[0]) / w, v);
-                        let (qx, qy) = ((p[0] / cell).round(), (p[1] / cell).round());
-                        if qx >= 0.0 && qy >= 0.0 && (qx as usize) < nx && (qy as usize) < ny {
-                            let d = &mut out.data[qy as usize * nx + qx as usize];
-                            *d = d.max(height);
-                        }
-                    }
-                }
-            }
-        }
-        out
+            .collect()
     }
+}
+
+/// Where the lattice puts the place `u`, `v` of the box (each from 0 to 1), blended between its points.
+fn lattice_place(lattice: &[P], u: f64, v: f64) -> P {
+    let n = LATTICE;
+    let (fu, fv) = (u.clamp(0.0, 1.0) * n as f64, v.clamp(0.0, 1.0) * n as f64);
+    let (i, j) = ((fu as usize).min(n - 1), (fv as usize).min(n - 1));
+    let (s, t) = (fu - i as f64, fv - j as f64);
+    let at = |i: usize, j: usize| lattice[j * (n + 1) + i];
+    let (a, b, c, d) = (at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+    let lower = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+    let upper = [d[0] + (c[0] - d[0]) * s, d[1] + (c[1] - d[1]) * s];
+    [lower[0] + (upper[0] - lower[0]) * t, lower[1] + (upper[1] - lower[1]) * t]
 }
 
 /// The point a fraction of the way along a polyline.

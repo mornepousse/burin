@@ -76,47 +76,11 @@ impl App {
         };
         let component = if objects.is_empty() { self.selected_comp.map(|i| (i, self.component_grid(i))) } else { None };
         let bounds = match &component {
-            Some((_, g)) => {
-                let mut b: Option<(P, P)> = None;
-                for iy in 0..g.ny {
-                    for ix in 0..g.nx {
-                        if g.data[iy * g.nx + ix] > 0.0 {
-                            let p = [ix as f64 * g.cell, iy as f64 * g.cell];
-                            b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
-                        }
-                    }
-                }
-                b
-            }
+            Some((_, g)) => raised_bounds(g),
             None => geom::bbox(self.doc.vectors.iter().filter(|v| objects.contains(&v.id)).flat_map(|v| v.paths.iter())),
         };
         let Some((lo, hi)) = bounds else { return false };
-        // Both curves were checked to be one open line each when the selection was sorted out.
-        let route =
-            |app: &App, id: u64| app.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
-        let curve_routes = match curves.as_slice() {
-            [c] => {
-                let bottom = route(self, *c);
-                let up = hi[1] - lo[1];
-                let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
-                Some((bottom, top))
-            }
-            [a, b] => {
-                let (mut first, mut second) = (route(self, *a), route(self, *b));
-                let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
-                if mean(&first) > mean(&second) {
-                    std::mem::swap(&mut first, &mut second);
-                }
-                // Both run the same way, left to right, whichever way they were drawn.
-                for r in [&mut first, &mut second] {
-                    if r[0][0] > r[r.len() - 1][0] {
-                        r.reverse();
-                    }
-                }
-                Some((first, second))
-            }
-            _ => None,
-        };
+        let curve_routes = self.envelope_curves(&curves, lo, hi);
         let step = (hi[0] - lo[0]).max(hi[1] - lo[1]).max(geom::NEAR) / 48.0;
         let orig: Vec<(u64, Vec<Path>)> = self
             .doc
@@ -139,6 +103,37 @@ impl App {
         self.selected = objects;
         self.status = crate::i18n::tr("Distortion applied.").into();
         true
+    }
+
+    /// The bottom and top lines of an envelope on curves: one curve chosen is the bottom, with the
+    /// top as far above it as the box from `lo` to `hi` is tall; of two, the lower is the bottom.
+    fn envelope_curves(&self, curves: &[u64], lo: P, hi: P) -> Option<(Vec<P>, Vec<P>)> {
+        // Both curves were checked to be one open line each when the selection was sorted out.
+        let route =
+            |app: &App, id: u64| app.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.first()).map_or_else(Vec::new, route_of);
+        match curves {
+            [c] => {
+                let bottom = route(self, *c);
+                let up = hi[1] - lo[1];
+                let top: Vec<P> = bottom.iter().map(|p| [p[0], p[1] + up]).collect();
+                Some((bottom, top))
+            }
+            [a, b] => {
+                let (mut first, mut second) = (route(self, *a), route(self, *b));
+                let mean = |r: &[P]| r.iter().map(|p| p[1]).sum::<f64>() / r.len() as f64;
+                if mean(&first) > mean(&second) {
+                    std::mem::swap(&mut first, &mut second);
+                }
+                // Both run the same way, left to right, whichever way they were drawn.
+                for r in [&mut first, &mut second] {
+                    if r[0][0] > r[r.len() - 1][0] {
+                        r.reverse();
+                    }
+                }
+                Some((first, second))
+            }
+            _ => None,
+        }
     }
 
     /// Reshapes the shapes from their originals and the envelope as it is now.
@@ -178,6 +173,20 @@ impl App {
     pub(crate) fn bake_envelope(&mut self) {
         self.envelope = None;
     }
+}
+
+/// The box around the raised cells of a component's heights.
+fn raised_bounds(g: &crate::model3d::relief::Grid) -> Option<(P, P)> {
+    let mut b: Option<(P, P)> = None;
+    for iy in 0..g.ny {
+        for ix in 0..g.nx {
+            if g.data[iy * g.nx + ix] > 0.0 {
+                let p = [ix as f64 * g.cell, iy as f64 * g.cell];
+                b = Some(b.map_or((p, p), |(l, h)| ([l[0].min(p[0]), l[1].min(p[1])], [h[0].max(p[0]), h[1].max(p[1])])));
+            }
+        }
+    }
+    b
 }
 
 fn route_of(path: &Path) -> Vec<P> {
