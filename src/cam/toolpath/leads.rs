@@ -14,7 +14,7 @@ pub(super) fn ramp_distance(op: &Op, from: f64, z: f64) -> f64 {
 }
 
 /// How steep a ramp by angle goes. An angle that makes no sense is taken as 45 degrees.
-pub(super) fn ramp_slope(op: &Op) -> f64 {
+fn ramp_slope(op: &Op) -> f64 {
     let angle = if (0.0..=MOST_RAMP_ANGLE).contains(&op.ramp_angle) { op.ramp_angle } else { FALLBACK_RAMP_ANGLE };
     angle.to_radians().tan()
 }

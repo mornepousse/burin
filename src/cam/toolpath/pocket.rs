@@ -6,14 +6,14 @@ use std::collections::BinaryHeap;
 
 /// How much short of the distance from the walls raster rows may go, in cells of the pocket's distance
 /// grid: half a cell (0.025 mm for a 3.175 mm tool), which matches saved jobs' rows and lifts.
-pub(super) const RASTER_TOLERANCE_CELLS: f64 = 0.5;
+const RASTER_TOLERANCE_CELLS: f64 = 0.5;
 
 /// How far past the corners of what's being cleared a pocket's rows reach.
-pub(super) const POCKET_ROW_REACH: f64 = 1.05;
+const POCKET_ROW_REACH: f64 = 1.05;
 
 /// How far, in stepovers, the next ring's start may be for the tool to go straight there
 /// whatever lies between (the distance under the stepover times 1.001).
-pub const RING_LINK_STEPS: f64 = 1.001;
+pub(super) const RING_LINK_STEPS: f64 = 1.001;
 
 /// An innermost pocket ring smaller than this share of the tool's diameter, across its widest, is
 /// left to the passes around it. Burin's choice: its distance grid made such specks where a
@@ -21,37 +21,37 @@ pub const RING_LINK_STEPS: f64 = 1.001;
 /// which keep a real small ring: a round pocket's last ring is a circle of a few tenths at its
 /// middle (the saved lock pockets: 0.21 mm). So only true specks, under 2% of the tool, are left
 /// (it was 25%: those circles went uncut).
-pub const TINY_RING_SHARE: f64 = 0.02;
+const TINY_RING_SHARE: f64 = 0.02;
 
 /// How far the way in may turn before a point counts as on the middle line.
-pub(super) const MIDDLE_TURN_DEGREES: f64 = 25.0;
+const MIDDLE_TURN_DEGREES: f64 = 25.0;
 
 /// How much of the way on, in stepovers, is left out at each end when looking for crossings
 /// (the stepover times 0.01).
-pub const RING_LINK_TRIM: f64 = 0.01;
+const RING_LINK_TRIM: f64 = 0.01;
 
 /// The radius of the helix an adaptive pocket comes down in: half the cutter's radius, less where
 /// the pocket is too tight round its deepest point. Burin's choice.
-pub const ADAPTIVE_HELIX_SHARE: f64 = 0.5;
+const ADAPTIVE_HELIX_SHARE: f64 = 0.5;
 
 /// How much of the stepover's width an adaptive step may bite, at most: the angle search stops at
 /// the first direction that would take more.
-pub const ADAPTIVE_STEP_SHARE: f64 = 0.5;
+const ADAPTIVE_STEP_SHARE: f64 = 0.5;
 
 /// How much of the toolpath's tolerance a cut of an adaptive pocket may come nearer a wall than
 /// asked. Burin's choice: the pass round the wall keeps about as close.
-pub const ADAPTIVE_WALL_SHARE: f64 = 0.5;
+pub(super) const ADAPTIVE_WALL_SHARE: f64 = 0.5;
 
 /// How far from a pass, in stepovers, a spot it missed may be for the pass to reach out to it on
 /// the way round. Burin's choice.
-pub const SPOT_DETOUR_STEPS: f64 = 2.0;
+const SPOT_DETOUR_STEPS: f64 = 2.0;
 
 /// A squared distance, in cells, greater than any grid holds: what a cell has before a marked cell is found for it.
 const FAR: f64 = 1e20;
 
 /// The outlines raster rows end on, with where each row end sits along them, for going from one
 /// row to the next along the edge.
-pub(super) struct Edge<'a> {
+struct Edge<'a> {
     loops: &'a [Vec<P>],
     /// Each loop's length, and its points' distance along it from its first point.
     lengths: Vec<(f64, Vec<f64>)>,
@@ -141,7 +141,7 @@ impl<'a> Edge<'a> {
 
 /// When a pocket's next ring may go on from the one before without lifting.
 #[derive(Clone, Copy, Debug)]
-pub(super) enum Link {
+enum Link {
     No,
     /// Only when its start is within 1.001 stepovers. Rings of one level aren't linked,
     /// but exact offsets don't split where a ring merely pinches, as Burin's grid can: a start that
@@ -870,7 +870,7 @@ pub(super) fn row_spans(row: (P, P, f64), sample: f64, inside: &dyn Fn(f64, f64)
 /// The stretches of a row inside `loops` (even-odd), from where it crosses their sides: exact
 /// to the offsets, clipped to the offset outline, where
 /// samples a grid cell apart would end a row up to a cell short.
-pub(super) fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
+fn row_spans_exact(row: (P, P, f64), loops: &[Vec<P>]) -> Vec<(P, P)> {
     let (start, dir, len) = row;
     let across = |q: P| (q[0] - start[0]) * -dir[1] + (q[1] - start[1]) * dir[0];
     let along = |q: P| (q[0] - start[0]) * dir[0] + (q[1] - start[1]) * dir[1];
@@ -1058,7 +1058,7 @@ pub(super) fn encloses_higher(field: &Field, ring: &[P], level: f64) -> bool {
 }
 
 /// Whether the straight way from `a` to `b` crosses one of these loops anywhere but at its ends.
-pub(super) fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
+fn crosses_rings(a: P, b: P, loops: &[&[P]], trim: f64) -> bool {
     let r = [b[0] - a[0], b[1] - a[1]];
     let len = r[0].hypot(r[1]);
     if len < crate::geom::SAME {
@@ -1128,7 +1128,7 @@ pub(super) fn wanted_order(op: &Op, choices: OrderChoices) -> OrderChoices {
     choices
 }
 
-pub(super) fn pocket_set(e: &mut Emit, op: &Op) {
+fn pocket_set(e: &mut Emit, op: &Op) {
     let radius = op.tool.dia / 2.0 + op.allowance;
     let step = step_of(op);
     let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, op.tool.dia / 64.0) else { return };
@@ -1313,7 +1313,7 @@ pub(super) fn adaptive_helix(field: &Field, shapes: &[Path], tool: f64, centre_a
 /// Comes down round a circle from `from` to `z`, over the ramp's length (once round when it has
 /// none, as a spiral ramp goes the whole way round), then goes once round at depth and back to
 /// the middle.
-pub(super) fn helix_down(e: &mut Emit, op: &Op, centre: P, r: f64, from: f64, z: f64) {
+fn helix_down(e: &mut Emit, op: &Op, centre: P, r: f64, from: f64, z: f64) {
     let round = std::f64::consts::TAU * r;
     let length = ramp_distance(op, from, z).min(round * 50.0).max(round);
     let turns = length / round;
@@ -1443,14 +1443,7 @@ pub(super) fn squared_distances(marked: &[bool], nx: usize, ny: usize) -> Vec<f6
 /// The same, after a larger tool has cleared all it could: `cleared` is its radius and how far
 /// from the walls its centre may go. Whatever lies within its radius of a place its centre reaches
 /// is taken as gone; what's left (corners and slots too narrow for it) is what this tool clears.
-pub(super) fn leftovers_after(
-    field: &Field,
-    tool: f64,
-    centre_at: f64,
-    allowance: f64,
-    moves: &[Move],
-    cleared: Option<(f64, f64)>,
-) -> Vec<P> {
+fn leftovers_after(field: &Field, tool: f64, centre_at: f64, allowance: f64, moves: &[Move], cleared: Option<(f64, f64)>) -> Vec<P> {
     let cell = field.cell.max(tool / 24.0);
     let (width, height) = ((field.nx - 1) as f64 * field.cell, (field.ny - 1) as f64 * field.cell);
     let (nx, ny) = ((width / cell) as usize + 1, (height / cell) as usize + 1);
@@ -1550,7 +1543,7 @@ pub(super) fn leftovers_after(
 /// Cuts each spot from the pass at this depth that comes nearest it, out and back on the way round,
 /// when it's within `reach` and the way keeps clear of the walls: corners a ring left are cleaned as
 /// the ring goes by, rather than by crossing the pocket to them afterwards. Returns the spots left for `cut_spots`.
-pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: &Field, centre_at: f64, reach: f64) -> Vec<P> {
+fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: &Field, centre_at: f64, reach: f64) -> Vec<P> {
     let clear = |a: P, b: P| {
         let steps = (((b[0] - a[0]).hypot(b[1] - a[1]) / field.cell).ceil() as usize).max(1);
         (0..=steps).all(|k| {
@@ -1648,7 +1641,7 @@ pub(super) fn tuck_spots(e: &mut Emit, spots: &[P], from: usize, z: f64, field: 
 }
 
 /// Cuts at the spots, staying down between those with a clear way from one to the next.
-pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre_at: f64) {
+fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre_at: f64) {
     if spots.is_empty() {
         return;
     }
@@ -1695,7 +1688,7 @@ pub(super) fn cut_spots(e: &mut Emit, spots: &[P], z: f64, field: &Field, centre
 
 /// A way from `from` to `to` through the cells of the pocket at least `min` from every wall, by the
 /// shortest chain of neighbouring cells, or None when there is none.
-pub(super) fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<P>> {
+fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<P>> {
     let (nx, ny) = (field.nx, field.ny);
     let cell_of = |p: P| {
         let ix = ((p[0] - field.x0) / field.cell).round().clamp(0.0, (nx - 1) as f64) as usize;
@@ -1757,7 +1750,7 @@ pub(super) fn safe_route(field: &Field, from: P, to: P, min: f64) -> Option<Vec<
 }
 
 /// The fewest corners of a chain that still keep each straight stretch where `clear` allows.
-pub(super) fn straighten(from: P, chain: &[P], clear: &dyn Fn(P, P) -> bool) -> Vec<P> {
+fn straighten(from: P, chain: &[P], clear: &dyn Fn(P, P) -> bool) -> Vec<P> {
     let mut out = Vec::new();
     let mut anchor = from;
     let mut i = 0;

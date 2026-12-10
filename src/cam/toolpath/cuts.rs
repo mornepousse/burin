@@ -3,7 +3,7 @@
 use super::*;
 
 /// The usual allowance: time spent cutting and lifting counts this many times over.
-pub const TIME_ALLOWANCE: f64 = 2.0;
+const TIME_ALLOWANCE: f64 = 2.0;
 /// The speed of fast moves it assumes unless told otherwise, in millimetres a minute (100 a second).
 pub const RAPID_RATE_MM: f64 = 6000.0;
 

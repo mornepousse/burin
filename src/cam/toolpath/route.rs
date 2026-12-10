@@ -306,7 +306,7 @@ pub(super) fn start_line_at(pts: &mut [P], place: u8) {
 /// Cuts along a loop at depth `z`, optionally ramping in and leaving tabs.
 /// How far along its path the tool stays up to leave a tab of the length asked for: its width takes
 /// half of itself out of the material at each end.
-pub(super) fn tab_reach(op: &Op) -> f64 {
+fn tab_reach(op: &Op) -> f64 {
     op.tab_length + op.tool.dia
 }
 

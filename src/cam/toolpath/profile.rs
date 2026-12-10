@@ -4,7 +4,7 @@ use super::*;
 
 /// What a profile's cut is doing, when a separate last pass splits it in two.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Stage {
+enum Stage {
     Whole,
     /// Stays at depth at the end if the finish follows without a lift.
     Rough {

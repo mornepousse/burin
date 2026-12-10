@@ -108,7 +108,7 @@ pub fn use_for(tool: &mut Tool, material: Material, machine: Option<&str>) -> bo
 }
 
 /// Between the three sizes in a straight line, held at the ends.
-pub fn chip_load(material: Material, dia_mm: f64) -> f64 {
+fn chip_load(material: Material, dia_mm: f64) -> f64 {
     let [a, b, c] = material.chip_loads();
     match dia_mm {
         d if d <= 3.0 => a * (d / 3.0).max(0.25),

@@ -459,7 +459,7 @@ pub fn carve_limit(op: &Op, thickness: f64) -> (f64, CarveStop) {
 /// How deep below the material's top a V-carve goes at its deepest: as deep as the widest place
 /// of its shapes asks of the bit, and no deeper than `carve_limit` lets it. Without shapes yet,
 /// the depth asked for, if any.
-pub fn carve_depth(op: &Op, thickness: f64) -> f64 {
+pub(super) fn carve_depth(op: &Op, thickness: f64) -> f64 {
     let (limit, _) = carve_limit(op, thickness);
     if !carved_by_profile(op) {
         return op.start_depth + limit;
@@ -597,11 +597,11 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
 /// last pass walks the middle line at its own depth: in a round hole, a plunge
 /// in the middle.
 /// How far round a closed ring is.
-pub(super) fn ring_length(r: &[P]) -> f64 {
+fn ring_length(r: &[P]) -> f64 {
     (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
 }
 
-pub(super) fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
+fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
     let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else { return };
     // The tool's profile: how far in from the outline its side touches at a depth
     // (for a V-bit, depth × tan(half the angle); for a ball nose, the
@@ -649,7 +649,7 @@ pub(super) fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
 /// middle-line edge it belongs to in the Voronoi diagram). The distance grows by as
 /// much as one moves inwards until the middle line is reached, where it stops growing. Points
 /// outside that band get `limit` or more when deeper in, `from` minus one when nearer the edge.
-pub(super) fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
+fn middle_reach(field: &Field, from: f64, limit: f64) -> Vec<f32> {
     let (nx, cell) = (field.nx, field.cell);
     let mut out = vec![0f32; field.d.len()];
     for (i, o) in out.iter_mut().enumerate() {

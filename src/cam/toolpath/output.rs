@@ -8,7 +8,7 @@ pub const SPIN_UP_SECONDS: f64 = 3.0;
 /// Slowing down in tight corners: where the path turns sharply the cutter takes a wider bite, so
 /// the rate drops near the corner. Off unless asked for. This is the least turn, in degrees, that
 /// counts as a tight corner.
-pub const CORNER_TURN_DEGREES: f64 = 45.0;
+const CORNER_TURN_DEGREES: f64 = 45.0;
 /// The share of the cutting rate near a tight corner, at first.
 pub const CORNER_RATE_SHARE: f64 = 0.5;
 
@@ -72,8 +72,8 @@ pub struct PostPath<'a> {
 /// The end points of the moves that cut slowly, and their share of the cutting rate.
 #[derive(Clone, Debug, Default)]
 pub struct SlowMoves {
-    pub share: f64,
-    pub ends: std::collections::HashSet<[u64; 3]>,
+    share: f64,
+    pub(super) ends: std::collections::HashSet<[u64; 3]>,
 }
 
 impl SlowMoves {
@@ -82,7 +82,7 @@ impl SlowMoves {
     }
 
     /// The cutting rate's share for a move ending here.
-    pub fn share_at(slow: Option<&SlowMoves>, p: [f64; 3]) -> f64 {
+    pub(super) fn share_at(slow: Option<&SlowMoves>, p: [f64; 3]) -> f64 {
         slow.filter(|s| s.ends.contains(&Self::key(p))).map_or(1.0, |s| s.share)
     }
 }
@@ -189,12 +189,12 @@ pub fn slow_corners(moves: &[Move], dia: f64, share: f64, reach: f64) -> (Vec<Mo
 /// are in, and one kept in inches can sit in a millimetre job (an old or hand-edited file): its
 /// rates written as they stand would be 25.4 times off. Every writer of machine files starts
 /// here, so no rate or size of a tool reaches a file in another unit than the moves beside it.
-pub fn tools_in_job_unit(paths: &[PostPath], job_metric: bool) -> Vec<Tool> {
+pub(crate) fn tools_in_job_unit(paths: &[PostPath], job_metric: bool) -> Vec<Tool> {
     paths.iter().map(|p| p.tool.in_units(job_metric)).collect()
 }
 
 /// The same paths, each with its tool from `tools`.
-pub fn with_tools<'a>(paths: &[PostPath<'a>], tools: &'a [Tool]) -> Vec<PostPath<'a>> {
+pub(crate) fn with_tools<'a>(paths: &[PostPath<'a>], tools: &'a [Tool]) -> Vec<PostPath<'a>> {
     paths.iter().zip(tools).map(|(p, tool)| PostPath { tool, ..*p }).collect()
 }
 
@@ -202,7 +202,7 @@ pub fn with_tools<'a>(paths: &[PostPath<'a>], tools: &'a [Tool]) -> Vec<PostPath
 /// a tool whose numbers are in that unit (`tools_in_job_unit`): the plunge rate when it goes up
 /// or down further than it goes across, otherwise the cutting rate, at its share near a tight
 /// corner. Every writer of machine files asks here.
-pub fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMoves>) -> f64 {
+pub(crate) fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMoves>) -> f64 {
     let flat = (to[0] - from[0]).hypot(to[1] - from[1]);
     if flat < (to[2] - from[2]).abs() {
         tool.plunge
@@ -213,7 +213,7 @@ pub fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMo
 
 /// The rate an arc is written with, in the job's unit, for a tool whose numbers are in that
 /// unit: the cutting rate, whichever way it goes.
-pub fn arc_rate(tool: &Tool) -> f64 {
+pub(crate) fn arc_rate(tool: &Tool) -> f64 {
     tool.feed
 }
 

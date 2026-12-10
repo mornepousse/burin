@@ -12,14 +12,14 @@ const SETTINGS_WITHOUT_EFFECT: [&str; 5] = ["DIRECT_OUTPUT", "ROTARY_WRAP_X", "R
 
 /// How one number is written.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NumberFormat {
+struct NumberFormat {
     /// Written every time, rather than only when it changed.
-    pub always: bool,
-    pub prefix: String,
-    pub digits: usize,
-    pub decimals: usize,
-    pub plus: bool,
-    pub scale: f64,
+    always: bool,
+    prefix: String,
+    digits: usize,
+    decimals: usize,
+    plus: bool,
+    scale: f64,
 }
 
 impl NumberFormat {
@@ -45,19 +45,19 @@ pub struct PostDef {
     pub extension: String,
     /// `None` when the file doesn't say: the job's own unit is used.
     pub metric: Option<bool>,
-    pub line_ending: String,
-    pub line_start: f64,
-    pub line_step: f64,
-    pub line_max: f64,
-    pub formats: HashMap<String, NumberFormat>,
+    line_ending: String,
+    line_start: f64,
+    line_step: f64,
+    line_max: f64,
+    formats: HashMap<String, NumberFormat>,
     pub blocks: HashMap<String, Vec<String>>,
     /// Things in the file this program doesn't act on, to show the user.
     pub notes: Vec<String>,
     /// Characters a text field must not contain, and what goes in their place.
-    pub substitute: Vec<(char, char)>,
+    substitute: Vec<(char, char)>,
     pub source: Option<PathBuf>,
     /// Comes down fast to just above the material. If not, the whole way down is at the plunge rate.
-    pub rapid_plunge: bool,
+    rapid_plunge: bool,
 }
 
 impl PostDef {

@@ -12,7 +12,7 @@ use model::*;
 pub use ops::*;
 use order::*;
 pub use output::*;
-pub use pocket::*;
+use pocket::*;
 use profile::*;
 use rings::*;
 pub use route::*;
@@ -1007,7 +1007,7 @@ impl Formulas {
         [&self.start_depth, &self.cut_depth, &self.allowance, &self.flat_depth, &self.texture_length, &self.texture_depth, &self.stepover]
     }
 
-    pub fn is_empty(&self) -> bool {
+    fn is_empty(&self) -> bool {
         self.texts().iter().all(|t| t.is_empty())
     }
 
@@ -1093,7 +1093,7 @@ pub fn default_tools() -> Vec<Tool> {
 }
 
 /// How many depth passes a cut takes.
-pub fn pass_count(start: f64, cut: f64, pass_depth: f64) -> usize {
+fn pass_count(start: f64, cut: f64, pass_depth: f64) -> usize {
     passes_for(cut - start, pass_depth, false).len()
 }
 
@@ -1280,7 +1280,7 @@ pub fn working_moves(moves: &[Move]) -> &[Move] {
 }
 
 /// The same, for a path whose exact arcs are known.
-pub fn working_steps(steps: &[Step]) -> &[Step] {
+pub(super) fn working_steps(steps: &[Step]) -> &[Step] {
     let home = match steps.first() {
         Some(Step::Straight(m)) if m.rapid => m.p,
         _ => return steps,

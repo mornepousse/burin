@@ -67,12 +67,12 @@ impl Default for PhotoSource {
 /// How dark a picture is, from 0 (white) to 1 (black), rows from the top.
 #[derive(Debug)]
 pub struct Shades {
-    pub w: usize,
-    pub h: usize,
-    pub dark: Vec<f32>,
+    pub(super) w: usize,
+    pub(super) h: usize,
+    pub(super) dark: Vec<f32>,
     /// For the 3D model: the way its surface faces, toward the right and the top (outlines are
     /// looked for there rather than in its shadows). Empty for a picture.
-    pub faces: Vec<Vec<f32>>,
+    pub(super) faces: Vec<Vec<f32>>,
 }
 
 impl Shades {
@@ -99,7 +99,7 @@ impl Shades {
 
     /// The darkness at (u, v), each from 0 to 1, from the picture's bottom left corner; smoothed
     /// between pixels.
-    pub fn at(&self, u: f64, v: f64) -> f64 {
+    pub(super) fn at(&self, u: f64, v: f64) -> f64 {
         let x = (u.clamp(0.0, 1.0) * self.w as f64 - 0.5).clamp(0.0, (self.w - 1) as f64);
         let y = ((1.0 - v.clamp(0.0, 1.0)) * self.h as f64 - 0.5).clamp(0.0, (self.h - 1) as f64);
         let (x0, y0) = (x.floor() as usize, y.floor() as usize);
@@ -113,7 +113,7 @@ impl Shades {
 }
 
 /// One groove's cutting run: points along a line with their depth below the top, deepest > 0.
-pub type Run = Vec<(P, f64)>;
+pub(super) type Run = Vec<(P, f64)>;
 
 /// `p` turned about `c`, anticlockwise.
 pub fn turned(p: P, c: P, degrees: f64) -> P {
@@ -131,7 +131,7 @@ pub fn hold(file: &str, bytes: &Arc<Vec<u8>>) {
 
 /// The picture's darkness, read once for each content of its file: changing the file and
 /// recalculating takes the new picture.
-pub fn shades(file: &str) -> Result<Arc<Shades>, String> {
+pub(super) fn shades(file: &str) -> Result<Arc<Shades>, String> {
     type Kept = Mutex<HashMap<(String, u64), Arc<Shades>>>;
     static READ: OnceLock<Kept> = OnceLock::new();
     let own = held().lock().ok().and_then(|h| h.get(file).cloned());
@@ -160,7 +160,14 @@ pub fn shades(file: &str) -> Result<Arc<Shades>, String> {
 ///
 /// `depth` is the deepest groove, `spacing` the distance between lines, `angle` their direction in
 /// degrees, `inside` says whether a point is within the chosen shapes (true everywhere when none).
-pub fn grooves(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f64, angle: f64, inside: &dyn Fn(P) -> bool) -> Vec<Vec<Run>> {
+pub(super) fn grooves(
+    src: &PhotoSource,
+    shades: &Shades,
+    depth: f64,
+    spacing: f64,
+    angle: f64,
+    inside: &dyn Fn(P) -> bool,
+) -> Vec<Vec<Run>> {
     let [w, h] = src.size;
     if w <= 0.0 || h <= 0.0 || depth <= 0.0 || spacing <= 0.0 {
         return Vec::new();

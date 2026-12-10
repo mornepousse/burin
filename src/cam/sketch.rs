@@ -11,7 +11,7 @@ const LARGEST: usize = 700;
 
 /// How dark the 3D model looks from above, lit from the top left: level parts are white, the sides
 /// away from the light dark. Its outlines are found from the way its surface faces.
-pub fn shades_of_model(grid: &Grid) -> Shades {
+pub(super) fn shades_of_model(grid: &Grid) -> Shades {
     let scale = (LARGEST as f64 / grid.nx.max(grid.ny) as f64).min(1.0);
     let (w, h) = (((grid.nx as f64 * scale) as usize).max(2), ((grid.ny as f64 * scale) as usize).max(2));
     let (dx, dy) = ((grid.nx - 1) as f64 * grid.cell / (w - 1) as f64, (grid.ny - 1) as f64 * grid.cell / (h - 1) as f64);
@@ -46,12 +46,12 @@ pub fn shades_of_model(grid: &Grid) -> Shades {
 }
 
 /// Where the 3D model sits as a picture to carve: the whole job.
-pub fn model_source(grid: &Grid) -> ([f64; 2], [f64; 2]) {
+pub(super) fn model_source(grid: &Grid) -> ([f64; 2], [f64; 2]) {
     ([0.0, 0.0], [(grid.nx - 1) as f64 * grid.cell, (grid.ny - 1) as f64 * grid.cell])
 }
 
 /// The strokes to carve, in order: the outlines, each from the end nearer the last, then the hatching.
-pub fn strokes(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f64, angle: f64, inside: &dyn Fn(P) -> bool) -> Vec<Run> {
+pub(super) fn strokes(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f64, angle: f64, inside: &dyn Fn(P) -> bool) -> Vec<Run> {
     let [w, h] = src.size;
     if w <= 0.0 || h <= 0.0 || depth <= 0.0 || spacing <= 0.0 {
         return Vec::new();
