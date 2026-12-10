@@ -3,6 +3,10 @@
 use crate::app::{App, Datum, LeftForm, Units, Vector, Xform, XformForm};
 use crate::edit::Block;
 use crate::geom::{self, Path, P};
+use crate::nest::{
+    box_fits_in, cell_centre, cells_free, fill_cells, hole_spot, search_step, seg_dist, sort_tallest_first, turned, Board, Corner,
+    INCH_PER_MM, MOST_FILL, NO_TURN, RESOLUTION_MM, SHAPE_CELLS,
+};
 
 /// The sheet nesting lays the parts out on.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -51,14 +55,6 @@ impl Company {
     }
 }
 
-/// Room for boxes on a sheet, seen from the corner nesting starts in: along the rows, then across
-/// them.
-struct Board {
-    run: f64,
-    depth: f64,
-    taken: Vec<(P, P)>,
-}
-
 /// The corner of the sheet nesting starts in, from the form's anchor: whether it is a right one,
 /// and whether a top one.
 fn start_corner(anchor: Datum) -> (bool, bool) {
@@ -67,78 +63,6 @@ fn start_corner(anchor: Datum) -> (bool, bool) {
         Datum::TopLeft => (false, true),
         Datum::TopRight => (true, true),
         _ => (false, false),
-    }
-}
-
-/// How a box on a sheet turns into one on its `Board`, and back.
-#[derive(Clone, Copy)]
-struct Corner {
-    w: f64,
-    h: f64,
-    border: f64,
-    right: bool,
-    top: bool,
-    along_x: bool,
-}
-
-impl Corner {
-    fn new(space: &Space, f: &XformForm, border: f64) -> Corner {
-        let (right, top) = start_corner(f.anchor);
-        Corner { w: space.w, h: space.h, border, right, top, along_x: f.along_x }
-    }
-
-    fn on_board(&self, lo: P, hi: P) -> (P, P) {
-        let x = if self.right { [self.w - hi[0], self.w - lo[0]] } else { [lo[0], hi[0]] };
-        let y = if self.top { [self.h - hi[1], self.h - lo[1]] } else { [lo[1], hi[1]] };
-        let (u, v) = if self.along_x { (x, y) } else { (y, x) };
-        ([u[0] - self.border, v[0] - self.border], [u[1] - self.border, v[1] - self.border])
-    }
-
-    /// The bottom left corner, on the sheet, of a box `size` wide and high at `at` on the board.
-    fn on_sheet(&self, at: P, size: P) -> P {
-        let (x, y) = if self.along_x { (at[0], at[1]) } else { (at[1], at[0]) };
-        let (x, y) = (x + self.border, y + self.border);
-        [if self.right { self.w - x - size[0] } else { x }, if self.top { self.h - y - size[1] } else { y }]
-    }
-
-    fn board(&self, taken: Vec<(P, P)>) -> Board {
-        let (w, h) = (self.w - 2.0 * self.border, self.h - 2.0 * self.border);
-        let (run, depth) = if self.along_x { (w, h) } else { (h, w) };
-        Board { run, depth, taken }
-    }
-
-    /// The first free place on the board for a box `size` wide and high, `clear` away from the
-    /// others: taken, and given as its bottom left corner on the sheet.
-    fn take(&self, board: &mut Board, size: P, clear: f64) -> Option<P> {
-        let (run, depth) = if self.along_x { (size[0], size[1]) } else { (size[1], size[0]) };
-        let at = board.spot(run, depth, clear)?;
-        board.taken.push((at, [at[0] + run, at[1] + depth]));
-        Some(self.on_sheet(at, size))
-    }
-}
-
-impl Board {
-    fn spot(&self, run: f64, depth: f64, clear: f64) -> Option<P> {
-        const HAIR: f64 = 1e-9;
-        // A box sits on the edge, or just past another one.
-        let mut rows: Vec<f64> = std::iter::once(0.0).chain(self.taken.iter().map(|t| t.1[1] + clear)).filter(|v| *v >= 0.0).collect();
-        rows.sort_by(f64::total_cmp);
-        rows.dedup();
-        for v in rows {
-            if v + depth > self.depth + HAIR {
-                break;
-            }
-            let beside: Vec<&(P, P)> =
-                self.taken.iter().filter(|(lo, hi)| lo[1] < v + depth + clear - HAIR && hi[1] + clear > v + HAIR).collect();
-            let mut u = 0.0;
-            while u + run <= self.run + HAIR {
-                match beside.iter().find(|(lo, hi)| lo[0] < u + run + clear - HAIR && hi[0] + clear > u + HAIR) {
-                    Some((_, hi)) => u = hi[0] + clear,
-                    None => return Some([u, v]),
-                }
-            }
-        }
-        None
     }
 }
 
@@ -197,54 +121,11 @@ struct ShapeGrid {
     from_top: bool,
 }
 
-/// How far a point is from a segment.
-fn seg_dist(p: P, a: P, b: P) -> f64 {
-    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-    let l = dx * dx + dy * dy;
-    let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
-    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
-}
-
-/// Whether the cells `a` to `b` (past the last) of row `y` are all free.
-fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
-    let mut i = a;
-    while i < b {
-        let (w, bit) = (i / 64, i % 64);
-        let n = (64 - bit).min(b - i);
-        let mask = if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
-        if rows[y][w] & mask != 0 {
-            return false;
-        }
-        i += n;
-    }
-    true
-}
-
-/// Takes the cells `a` to `b` (past the last) of row `y`.
-fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
-    for i in a..b {
-        rows[y][i / 64] |= 1 << (i % 64);
-    }
-}
-
 /// Takes the cells a way of lying needs, at a place.
 fn take_cells(sheets: &mut [Rows], ways: &[Way], (si, (w, ox, oy)): Place) {
     for (y, a, b) in &ways[w].runs {
         fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
     }
-}
-
-/// A point of a part turned about `centre` by the angle whose sine and cosine are `(s, k)`, after
-/// being mirrored across `centre` if `flip`.
-fn turned(p: P, centre: P, flip: bool, (s, k): (f64, f64)) -> P {
-    let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
-    let (dx, dy) = (x - centre[0], p[1] - centre[1]);
-    [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
-}
-
-/// The middle of cell (`ix`, `iy`) of a grid of cells `cell` wide that starts at `origin`.
-fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
-    [origin[0] + (ix as f64 + 0.5) * cell, origin[1] + (iy as f64 + 0.5) * cell]
 }
 
 impl ShapeGrid {
@@ -255,7 +136,7 @@ impl ShapeGrid {
             None => ([0.0, 0.0], [jw, jh]),
         };
         let span = (area_hi[0] - area_lo[0]).max(area_hi[1] - area_lo[1]);
-        let cell = (span / NEST_SHAPE_CELLS).max(1e-4);
+        let cell = (span / SHAPE_CELLS).max(1e-4);
         let (nx, ny) = (((area_hi[0] - area_lo[0]) / cell).ceil() as usize + 1, ((area_hi[1] - area_lo[1]) / cell).ceil() as usize + 1);
         let (from_right, from_top) = start_corner(job.f.anchor);
         ShapeGrid {
@@ -439,43 +320,6 @@ impl ShapeGrid {
     }
 }
 
-/// The step, between places tried in a box from `lo` to `hi`, at the nester's `resolution`:
-/// coarser only for a very big box.
-fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
-    let cells = ((hi[0] - lo[0]) / resolution) * ((hi[1] - lo[1]) / resolution);
-    resolution * (cells / 40_000.0).sqrt().max(1.0)
-}
-
-/// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
-/// from the boxes already `taken` in it, as the box's bottom left corner.
-fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
-    let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
-    let step = search_step(hl, hh, resolution);
-    let mut y = hl[1] + clear;
-    while y + gh + clear <= hh[1] + crate::geom::SAME {
-        let mut x = hl[0] + clear;
-        while x + gw + clear <= hh[0] + crate::geom::SAME {
-            let (lo, hi) = ([x, y], [x + gw, y + gh]);
-            let free =
-                taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
-            if free && box_fits_in(hole, lo, hi, clear) {
-                return Some([x, y]);
-            }
-            x += step;
-        }
-        y += step;
-    }
-    None
-}
-
-/// Puts the tallest parts first (the widest when the rows run up the sheet).
-fn sort_tallest_first(sized: &mut [Block], along_x: bool) {
-    sized.sort_by(|a, b| {
-        let height = |x: &Block| if along_x { x.hi[1] - x.lo[1] } else { x.hi[0] - x.lo[0] };
-        height(b).total_cmp(&height(a))
-    });
-}
-
 /// Where parts go on a sheet when nesting in rows: around what's there already, each at the
 /// first free place, or on a clear sheet in plain rows, ready to saw apart.
 struct Placer {
@@ -510,7 +354,7 @@ struct Laid {
 
 impl Placer {
     fn new(job: &NestJob) -> Placer {
-        let corner = Corner::new(job.space, job.f, job.border);
+        let corner = Corner::new(job.space.w, job.space.h, job.border, start_corner(job.f.anchor), job.f.along_x);
         let there: Vec<(P, P)> =
             job.space.there.iter().filter_map(|p| geom::bbox(std::slice::from_ref(p))).map(|(lo, hi)| corner.on_board(lo, hi)).collect();
         let (w, h) = (job.space.w - 2.0 * job.border, job.space.h - 2.0 * job.border);
@@ -586,9 +430,6 @@ pub(crate) struct NestParts {
     /// The outline to nest in, when one was chosen.
     pub sheet: Option<Vec<Path>>,
 }
-
-/// The most copies nesting fills the room left with.
-const MOST_FILL: usize = 1000;
 
 impl App {
     /// Makes the extra copies the chosen parts ask for (their nesting copies), so they're laid
@@ -844,8 +685,8 @@ impl App {
         let grid = ShapeGrid::new(job);
         let items = self.shape_items(parts, job.fill);
         let step = nest_value(f.nest_step);
-        let step = if f.nest_turn && step > 0.0 { step } else { NEST_NO_TURN };
-        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NEST_NO_TURN - crate::geom::SAME).collect();
+        let step = if f.nest_turn && step > 0.0 { step } else { NO_TURN };
+        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NO_TURN - crate::geom::SAME).collect();
         let flips: &[bool] = if f.nest_mirror { &[false, true] } else { &[false] };
         let mut sheets: Vec<Rows> = vec![grid.blank(job.outline)];
         // What's on the sheet already takes its room first.
@@ -885,9 +726,9 @@ impl App {
     /// The nester's resolution, in the job's units.
     fn nest_resolution(&self) -> f64 {
         if self.doc.job.units == Units::Mm {
-            NEST_RESOLUTION_MM
+            RESOLUTION_MM
         } else {
-            NEST_RESOLUTION_MM * INCH_PER_MM
+            RESOLUTION_MM * INCH_PER_MM
         }
     }
 
@@ -975,10 +816,9 @@ impl App {
         // Each part gets the form's step when turning is on and the step is above 0, otherwise a
         // full turn (360), which is no turning.
         let step = nest_value(f.nest_step);
-        let step = if step > 0.0 { step } else { NEST_NO_TURN };
+        let step = if step > 0.0 { step } else { NO_TURN };
         // Turns half a turn apart give the same box, so the first half turn is enough.
-        let turns: Vec<f64> =
-            (0..).map(|k| k as f64 * step).take_while(|a| *a < (NEST_NO_TURN / 2.0).max(step) - crate::geom::SAME).collect();
+        let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < (NO_TURN / 2.0).max(step) - crate::geom::SAME).collect();
         for Block { ids, lo, hi } in self.blocks(items, None) {
             // Open lines are never parts, so they aren't turned either.
             if !self.doc.vectors.iter().filter(|v| ids.contains(&v.id)).any(|v| v.paths.iter().any(|p| p.closed && p.pts.len() > 2)) {
@@ -1181,7 +1021,7 @@ impl App {
             }
         }
         sized = kept;
-        sort_tallest_first(&mut sized, f.along_x);
+        sort_tallest_first(&mut sized, f.along_x, |b| (b.lo, b.hi));
         // Guests named by their host's shapes, to follow it.
         for (_, h) in guests.iter_mut() {
             let host = &host_ids[*h];
@@ -1289,7 +1129,7 @@ impl App {
             self.nest_by_shape(parts, &job, &mut company);
             return;
         }
-        sort_tallest_first(&mut sized, f.along_x);
+        sort_tallest_first(&mut sized, f.along_x, |b| (b.lo, b.hi));
         let mut guests: Vec<(Vec<u64>, usize)> = Vec::new();
         if f.part_in_part {
             (sized, guests) = self.nest_guests(sized, &job, &company);
@@ -1324,32 +1164,6 @@ impl App {
     }
 }
 
-/// Whether a box, grown by `clear` all round, lies wholly inside a hole: its corners are in, none
-/// of the hole's corners is in it, and no side of the hole crosses it.
-fn box_fits_in(hole: &Path, lo: P, hi: P, clear: f64) -> bool {
-    // A hair inside, so a box exactly touching the hole's side still counts as in.
-    let e = 1e-7;
-    let (a, b) = ([lo[0] - clear + e, lo[1] - clear + e], [hi[0] + clear - e, hi[1] + clear - e]);
-    let corners = [a, [b[0], a[1]], b, [a[0], b[1]]];
-    if !corners.iter().all(|c| geom::inside_even_odd(std::iter::once(hole), *c)) {
-        return false;
-    }
-    if hole.pts.iter().any(|p| p[0] > a[0] && p[0] < b[0] && p[1] > a[1] && p[1] < b[1]) {
-        return false;
-    }
-    let cross = |p: P, q: P, r: P, s: P| {
-        let d = |a: P, b: P, c: P| (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        let (d1, d2, d3, d4) = (d(r, s, p), d(r, s, q), d(p, q, r), d(p, q, s));
-        (d1 > 0.0) != (d2 > 0.0) && (d3 > 0.0) != (d4 > 0.0)
-    };
-    let sides = [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[3]), (corners[3], corners[0])];
-    !hole.segments().any(|(p, q)| sides.iter().any(|(r, t)| cross(p, q, *r, *t)))
-}
-
-/// The nester's resolution at first, in millimetres, and its inches per millimetre.
-pub const NEST_RESOLUTION_MM: f64 = 0.5;
-pub const INCH_PER_MM: f64 = 0.03937007874;
-
 /// A nesting setting as the form reads it back: anything at or below 0 becomes 0.
 pub fn nest_value(v: f64) -> f64 {
     if v > 0.0 {
@@ -1362,9 +1176,3 @@ pub fn nest_value(v: f64) -> f64 {
 /// The turn step the nest form starts with, 45 degrees, with turning and part in part ticked,
 /// before the saved values are read.
 pub const NEST_FORM_STEP: f64 = 45.0;
-/// How many grid cells nesting by shape lays across the sheet's longer side (Burin's choice, so
-/// a nest takes a moment rather than minutes).
-pub const NEST_SHAPE_CELLS: f64 = 200.0;
-
-/// The step a part gets when it may not turn: a full turn.
-pub const NEST_NO_TURN: f64 = 360.0;
