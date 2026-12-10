@@ -31,45 +31,9 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     let before = style.clone();
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Font:"));
-        // A screen of the known states can ask for the list to be open.
-        if let Some(filter) = ui.ctx().data_mut(|d| d.remove_temp::<String>(egui::Id::unique(OPEN_FONT_LIST))) {
-            let button = ui.make_persistent_id(egui::IdSalt::new("text-font"));
-            egui::Popup::open_id(ui.ctx(), button.with("popup"));
-            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("text-font-filter"), filter));
-        }
+        open_font_list_if_asked(ui);
         egui::ComboBox::from_id_salt("text-font").width(150.0).selected_text(shown_name(&style.font)).show_ui(ui, |ui| {
-            let filter_id = egui::Id::unique("text-font-filter");
-            let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
-            ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));
-            ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
-            let wanted = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter.to_lowercase());
-            let was = style.font.clone();
-            let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(|f| wanted(f)).collect();
-            if !recent.is_empty() {
-                ui.label(egui::RichText::new(crate::i18n::tr("Recently used")).size(11.0).color(crate::ui::theme::MUTED()));
-                ui.push_id("recent-fonts", |ui| {
-                    for font in &recent {
-                        font_row(ui, &mut style.font, font);
-                    }
-                });
-                ui.separator();
-            }
-            font_row(ui, &mut style.font, "");
-            for (name, ..) in SINGLE_LINE {
-                if wanted(name) {
-                    font_row(ui, &mut style.font, name);
-                }
-            }
-            let installed = families();
-            if !installed.is_empty() {
-                ui.separator();
-            }
-            for family in installed.iter().filter(|f| wanted(&f.name)) {
-                font_row(ui, &mut style.font, &family.name);
-            }
-            if style.font != was {
-                note_recent_font(ui.ctx(), &style.font);
-            }
+            font_list(ui, style);
         });
     });
     ui.horizontal(|ui| {
@@ -83,6 +47,59 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
         ui.selectable_value(&mut style.align, TextAlign::Centre, crate::i18n::tr("Centre"));
         ui.selectable_value(&mut style.align, TextAlign::Right, crate::i18n::tr("Right"));
     });
+    text_spacing_row(ui, style);
+    font_notes(ui, style);
+    *style != before
+}
+
+/// Opens the list of fonts when a screen of the known states asked for it.
+fn open_font_list_if_asked(ui: &mut egui::Ui) {
+    // A screen of the known states can ask for the list to be open.
+    if let Some(filter) = ui.ctx().data_mut(|d| d.remove_temp::<String>(egui::Id::unique(OPEN_FONT_LIST))) {
+        let button = ui.make_persistent_id(egui::IdSalt::new("text-font"));
+        egui::Popup::open_id(ui.ctx(), button.with("popup"));
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("text-font-filter"), filter));
+    }
+}
+
+/// The list of fonts: a search box, those used lately, Burin's own, then the computer's.
+fn font_list(ui: &mut egui::Ui, style: &mut TextStyle) {
+    let filter_id = egui::Id::unique("text-font-filter");
+    let mut filter: String = ui.data_mut(|d| d.get_temp(filter_id)).unwrap_or_default();
+    ui.add(egui::TextEdit::singleline(&mut filter).hint_text(crate::i18n::tr("Search")).desired_width(160.0));
+    ui.data_mut(|d| d.insert_temp(filter_id, filter.clone()));
+    let wanted = |name: &str| filter.is_empty() || name.to_lowercase().contains(&filter.to_lowercase());
+    let was = style.font.clone();
+    let recent: Vec<String> = recent_fonts(ui.ctx()).into_iter().filter(|f| wanted(f)).collect();
+    if !recent.is_empty() {
+        ui.label(egui::RichText::new(crate::i18n::tr("Recently used")).size(11.0).color(crate::ui::theme::MUTED()));
+        ui.push_id("recent-fonts", |ui| {
+            for font in &recent {
+                font_row(ui, &mut style.font, font);
+            }
+        });
+        ui.separator();
+    }
+    font_row(ui, &mut style.font, "");
+    for (name, ..) in SINGLE_LINE {
+        if wanted(name) {
+            font_row(ui, &mut style.font, name);
+        }
+    }
+    let installed = families();
+    if !installed.is_empty() {
+        ui.separator();
+    }
+    for family in installed.iter().filter(|f| wanted(&f.name)) {
+        font_row(ui, &mut style.font, &family.name);
+    }
+    if style.font != was {
+        note_recent_font(ui.ctx(), &style.font);
+    }
+}
+
+/// How far apart the letters and the lines of a text are.
+fn text_spacing_row(ui: &mut egui::Ui, style: &mut TextStyle) {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Letters:"));
         let mut percent = style.spacing * 100.0;
@@ -98,6 +115,10 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
     })
     .response
     .on_hover_text(crate::i18n::tr("How far apart the letters are, as a share of their widths, and the lines, in capital heights."));
+}
+
+/// What to know about the chosen font: its letters are lines, or this computer doesn't have it.
+fn font_notes(ui: &mut egui::Ui, style: &TextStyle) {
     if is_single_line(&style.font) {
         ui.label(
             egui::RichText::new(crate::i18n::tr("Each letter is lines, not outlines: engrave along them, with the tool on the line."))
@@ -111,7 +132,6 @@ pub(super) fn style_picker(ui: &mut egui::Ui, style: &mut TextStyle) -> bool {
                 .color(crate::ui::theme::WARNING),
         );
     }
-    *style != before
 }
 
 /// `text` written in `font`, `px` pixels from the top of its tallest letter to the bottom of its lowest,
@@ -203,16 +223,26 @@ fn font_row(ui: &mut egui::Ui, chosen: &mut String, font: &str) {
     let left = rect.left() + 6.0;
     if let Some((_, upright, _)) = SINGLE_LINE.iter().find(|(name, ..)| *name == font) {
         // Lines, as the tool will follow them.
-        let glyphs = single_glyphs(upright);
-        let base = rect.center().y + PREVIEW_SIZE * 0.4;
-        for path in single_line(font, f64::from(PREVIEW_SIZE * 0.7), [0.0, 0.0], glyphs, false, &TextStyle::default(), &mut Vec::new()) {
-            let pts: Vec<egui::Pos2> =
-                path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).filter(|p| p.x < rect.right() - 4.0).collect();
-            ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.2, colour)));
-        }
+        paint_single_line_name(ui, rect, left, font, upright, colour);
         return;
     }
     let texture = if font.is_empty() { None } else { preview_texture(ui.ctx(), font) };
+    paint_font_name(ui, rect, left, font, colour, texture);
+}
+
+/// A single-line font's name drawn in its own lines, as the tool will follow them.
+fn paint_single_line_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, upright: &'static str, colour: egui::Color32) {
+    let glyphs = single_glyphs(upright);
+    let base = rect.center().y + PREVIEW_SIZE * 0.4;
+    for path in single_line(font, f64::from(PREVIEW_SIZE * 0.7), [0.0, 0.0], glyphs, false, &TextStyle::default(), &mut Vec::new()) {
+        let pts: Vec<egui::Pos2> =
+            path.pts.iter().map(|p| egui::pos2(left + p[0] as f32, base - p[1] as f32)).filter(|p| p.x < rect.right() - 4.0).collect();
+        ui.painter().add(egui::Shape::line(pts, egui::Stroke::new(1.2, colour)));
+    }
+}
+
+/// A font's name as its picture shows it, or in plain letters when it has none.
+fn paint_font_name(ui: &egui::Ui, rect: egui::Rect, left: f32, font: &str, colour: egui::Color32, texture: Preview) {
     match texture {
         Some((t, symbol)) => {
             let mut left = left;
