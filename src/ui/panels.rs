@@ -2945,7 +2945,11 @@ impl App {
                                 }
                             });
                         }
-                        OpKind::Rough3D => model_cards(ui, &mut op, unit),
+                        OpKind::Rough3D => {
+                            // As in finishing: each only where the larger ones before it couldn't reach.
+                            self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools rough first"), true);
+                            model_cards(ui, &mut op, unit);
+                        }
                         OpKind::Finish3D => {
                             // Larger tools first, the toolpath's own tool only where they couldn't reach.
                             self.clearance_card(ui, &mut op, crate::i18n::tr("Larger tools finish first"), true);

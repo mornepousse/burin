@@ -563,6 +563,43 @@ fn three_d_rest_finishing_works_only_where_the_larger_tool_couldnt_reach() {
     assert!((lowest + 0.2).abs() < 0.01, "{lowest}");
 }
 
+/// Roughing after a larger tool: a dish the larger one clears and a slot it doesn't fit in; the
+/// smaller one roughs the slot down its levels and leaves the dish, but for the corner round its foot.
+#[test]
+fn three_d_roughing_after_a_larger_tool_keeps_to_what_it_left() {
+    let mut model = Grid::new(10.0, 10.0, 40_000, 0.5);
+    for iy in 0..model.ny {
+        for ix in 0..model.nx {
+            let (x, y) = (ix as f64 * model.cell, iy as f64 * model.cell);
+            let dish = (x - 3.0).abs() < 2.0 && (y - 5.0).abs() < 2.0;
+            let slot = (x - 8.0).abs() < 0.3 && (y - 5.0).abs() < 2.0;
+            if dish || slot {
+                model.data[iy * model.nx + ix] = 0.1;
+            }
+        }
+    }
+    for (z_level, depth_first) in [(true, false), (true, true), (false, false)] {
+        let mut o = op(OpKind::Rough3D, vec![]);
+        (o.z_level, o.depth_first, o.boundary, o.allowance) = (z_level, depth_first, Boundary::Material, 0.0);
+        o.tool = tool("End Mill (0.25 inch)");
+        o.tool.pass_depth = 0.1;
+        let whole = cuts(&generate(&o, M, &J, Some(&model)).unwrap());
+        let mut big = o.tool.clone();
+        big.dia = 1.0;
+        o.clearance_tool = Some(big);
+        o.rest_only = true;
+        let rest = cuts(&generate(&o, M, &J, Some(&model)).unwrap());
+        let low = |p: &[f64; 3]| p[2] < -0.05;
+        let in_dish = |p: &&[f64; 3]| low(p) && (p[0] - 3.0).abs() < 1.2 && (p[1] - 5.0).abs() < 1.2;
+        assert!(whole.iter().filter(in_dish).count() > 20);
+        assert_eq!(rest.iter().filter(in_dish).count(), 0, "the dish is done: {z_level} {depth_first}");
+        let in_slot = |p: &&[f64; 3]| low(p) && (p[0] - 8.0).abs() < 0.4;
+        assert!(rest.iter().filter(in_slot).count() > 10, "the slot isn't: {z_level} {depth_first}");
+        let deepest = rest.iter().map(|p| p[2]).fold(0.0, f64::min);
+        assert!((deepest + 0.4).abs() < 0.01, "{deepest}");
+    }
+}
+
 /// Tabs spread evenly from the middle of a side would sit on the corners: they move to the
 /// sides, clear of the corners; on a circle there is no corner to avoid and they stay.
 #[test]

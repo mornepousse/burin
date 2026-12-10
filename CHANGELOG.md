@@ -41,6 +41,7 @@ material's form has common sheet sizes, and keeps yours.
 - Open lines in a profile are cut there and back, starting from the nearer end.
 - Mouldings find their profile again and show their strip, with square corners.
 - The simulation steps through each peck of a drilled hole.
+- 3D roughing with several tools: each smaller one roughs only what the larger ones couldn't reach.
 
 **Tools, machines and machine files.**
 - 21 more post processors, the last ones used first. The first machine file waits for a format to

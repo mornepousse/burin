@@ -3699,7 +3699,8 @@ impl App {
         // Larger tools clear the area first, each in a path of its own: the largest wherever it
         // reaches, each smaller one only where the one before it couldn't, and the toolpath's own
         // tool last, only where the smallest of them couldn't.
-        let chain = if matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Finish3D) { op.clearing_chain() } else { Vec::new() };
+        let chain =
+            if matches!(op.kind, OpKind::Pocket | OpKind::VCarve) || op.kind.uses_model() { op.clearing_chain() } else { Vec::new() };
         let clear_ops: Vec<toolpath::Op> = chain
             .iter()
             .enumerate()
@@ -3707,7 +3708,7 @@ impl App {
                 let mut first = (*op).clone();
                 first.clearance_tool = None;
                 first.more_clearance.clear();
-                first.name = if op.kind == OpKind::Finish3D {
+                first.name = if op.kind.uses_model() {
                     tf!("{} [Tool {}: {}]", op.name, k + 1, tool.name)
                 } else if chain.len() == 1 {
                     tf!("{} [Clear: {}]", op.name, tool.name)
@@ -3730,7 +3731,7 @@ impl App {
             })
             .collect();
         let mut main = (*op).clone();
-        if !clear_ops.is_empty() && matches!(op.kind, OpKind::Pocket | OpKind::Finish3D) {
+        if !clear_ops.is_empty() && (op.kind == OpKind::Pocket || op.kind.uses_model()) {
             main.rest_only = true;
         }
         let tasks: Vec<crate::recalc::Task> = clear_ops.into_iter().chain(std::iter::once(main)).enumerate().collect();

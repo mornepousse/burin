@@ -2866,29 +2866,17 @@ fn moulding(e: &mut Emit, op: &Op) {
 /// cells where the smaller tool's tip goes deeper than the larger one's by more than 1% of its
 /// diameter, grown by its radius so the passes run into what was finished already. Other CAM
 /// programs' rest machining works from the same comparison of the two tools.
-fn rest_cells(surface: &Grid, tip: &Grid, tool: &Tool, before: &Tool) -> Vec<bool> {
-    let theirs = tool_surface(surface, before.kind, before.dia, before.angle);
-    let tol = (tool.dia * 0.01).max(surface.cell * 0.05);
-    let mark: Vec<bool> = tip.data.iter().zip(&theirs.data).map(|(mine, theirs)| (*theirs - *mine) as f64 > tol).collect();
+///
+/// `floor`: how deep both of them go at most, for roughing at that level.
+fn rest_cells(theirs: &Grid, tip: &Grid, tool: &Tool, floor: f32) -> Vec<bool> {
+    let tol = (tool.dia * 0.01).max(tip.cell * 0.05);
+    let left = |mine: f32, theirs: f32| (theirs.max(floor) - mine.max(floor)) as f64 > tol;
+    let mark: Vec<bool> = tip.data.iter().zip(&theirs.data).map(|(mine, theirs)| left(*mine, *theirs)).collect();
     grow_marks(&mark, tip.nx, tip.ny, (tool.dia / 2.0 / tip.cell).ceil() as usize)
 }
 
 fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize) {
     let tip = tool_surface(surface, op.tool.kind, op.tool.dia, op.tool.angle);
-    // Finishing after larger tools: only what they couldn't reach.
-    let rest = (op.kind == OpKind::Finish3D && op.rest_only)
-        .then(|| op.last_clearance())
-        .flatten()
-        .map(|before| rest_cells(surface, &tip, &op.tool, &before));
-    let in_rest = |x: f64, y: f64| {
-        rest.as_ref().is_none_or(|m| {
-            let (ix, iy) = (
-                (x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize,
-                (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize,
-            );
-            m[iy * tip.nx + ix]
-        })
-    };
     let step = step_of(op).max(surface.cell);
     let allow = op.allowance;
     let along = surface.cell;
@@ -2911,6 +2899,24 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     } else {
         levels.push(None);
     }
+    // After larger tools: only what they couldn't reach, at each level.
+    let theirs = op.last_clearance().filter(|_| op.rest_only).map(|before| tool_surface(surface, before.kind, before.dia, before.angle));
+    let rests: Vec<Option<Vec<bool>>> = levels
+        .iter()
+        .map(|level| {
+            let floor = level.map_or(f32::MIN, |l| (l + top - allow) as f32);
+            theirs.as_ref().map(|theirs| rest_cells(theirs, &tip, &op.tool, floor))
+        })
+        .collect();
+    let in_rest = |li: usize, x: f64, y: f64| {
+        rests[li].as_ref().is_none_or(|m| {
+            let (ix, iy) = (
+                (x / tip.cell).round().clamp(0.0, (tip.nx - 1) as f64) as usize,
+                (y / tip.cell).round().clamp(0.0, (tip.ny - 1) as f64) as usize,
+            );
+            m[iy * tip.nx + ix]
+        })
+    };
     let boundary_ring = |e: &mut Emit| {
         for pts in field.contours(-offset) {
             let (x0, y0) = (pts[0][0], pts[0][1]);
@@ -2923,8 +2929,8 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
     };
     let angle = if op.raster_along_x { op.raster_angle } else { op.raster_angle + 90.0 };
     // Rest machining works in rows, which can stop and start where there is something left.
-    let offset_strategy = op.kind == OpKind::Finish3D && !op.raster && rest.is_none();
-    if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::First {
+    let offset_strategy = op.kind == OpKind::Finish3D && !op.raster && theirs.is_none();
+    if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::First && theirs.is_none() {
         boundary_ring(e);
     }
     let depth_first = op.kind == OpKind::Rough3D && op.z_level && op.depth_first && levels.len() > 1 && !offset_strategy;
@@ -2936,12 +2942,13 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         iy * tip.nx + ix
     };
     // One level's rows, in a region of the grid when one is given.
-    let rows_at = |e: &mut Emit, level: Option<f64>, above: f64, region: Option<&Vec<bool>>| {
+    let rows_at = |e: &mut Emit, li: usize, above: f64, region: Option<&Vec<bool>>| {
+        let level = levels[li];
         let mut forward = true;
         for row in scan_rows(lo, hi, angle, step) {
             let needed = |x: f64, y: f64| {
                 inside(x, y)
-                    && in_rest(x, y)
+                    && in_rest(li, x, y)
                     && (level.is_none() || at(x, y) < above - crate::geom::NEAR)
                     && region.is_none_or(|m| m[cell_of(x, y)])
             };
@@ -2977,7 +2984,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         let (nx, ny) = (tip.nx, tip.ny);
         let wanted = |c: usize| {
             let (x, y) = ((c % nx) as f64 * tip.cell, (c / nx) as f64 * tip.cell);
-            within.is_none_or(|m| m[c]) && inside(x, y) && in_rest(x, y) && at(x, y) < above - crate::geom::NEAR
+            within.is_none_or(|m| m[c]) && inside(x, y) && in_rest(li, x, y) && at(x, y) < above - crate::geom::NEAR
         };
         let mut seen = vec![false; nx * ny];
         let mut out = Vec::new();
@@ -3013,7 +3020,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         let k = (0..list.len()).min_by(|a, b| near(&list[*a]).total_cmp(&near(&list[*b])))?;
         Some(list.swap_remove(k))
     };
-    for (li, level) in levels.iter().enumerate() {
+    for li in 0..levels.len() {
         // Only the last level is None, so the one above any level is a height.
         let above = if li == 0 { top.max(0.0) } else { levels[li - 1].unwrap() };
         if offset_strategy {
@@ -3047,7 +3054,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
         if depth_first {
             break;
         }
-        rows_at(e, *level, above, None);
+        rows_at(e, li, above, None);
     }
     // Depth first: a region of the first level, then each separate part of it still to cut one
     // level down, the nearest first, each down to the bottom before the next, and so on.
@@ -3062,7 +3069,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
             }
             // Only the last level is None (the model's own surface), so the one above any level is a height.
             let above = if li == 0 { 0.0 } else { levels[li - 1].unwrap() };
-            rows_at(e, levels[li], above, Some(&member));
+            rows_at(e, li, above, Some(&member));
             let below = if li + 1 < levels.len() { regions(Some(&member), li + 1) } else { Vec::new() };
             for c in &next {
                 member[*c] = false;
@@ -3072,7 +3079,7 @@ fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job: &JobSize)
             }
         }
     }
-    if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::Last {
+    if op.kind == OpKind::Rough3D && op.profile_pass == ProfilePass::Last && theirs.is_none() {
         boundary_ring(e);
     }
 }
