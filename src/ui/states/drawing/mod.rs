@@ -254,6 +254,17 @@ pub(super) fn editpolygon(app: &mut App) {
     app.edit_selected_shape();
 }
 
+pub(super) fn edit_turned_text(app: &mut App) {
+    app.new_file();
+    app.confirm_job();
+    let text = Prim::Text { at: [2.0, 3.0], height: 1.5, text: "Burin".into(), style: Default::default() };
+    let id = app.doc.add_vector(text.paths(), text);
+    app.selected = vec![id];
+    app.map_selected(|p| [p[0] * 1.3, p[1]]);
+    app.turn_selected(30.0);
+    app.edit_selected_shape();
+}
+
 pub(super) fn trace(app: &mut App) {
     picture_to_trace(app);
 }

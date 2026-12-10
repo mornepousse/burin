@@ -2,8 +2,8 @@
 
 use super::handles::BoxHandle;
 use super::picking::box_touches;
-use crate::geom::{self, Path, P};
-use crate::ui::app::{App, Prim};
+use crate::geom::{self, P};
+use crate::ui::app::{App, Prim, Vector};
 use crate::ui::drawing::turnedbox::spun;
 use crate::ui::drawing::types::Drag;
 use egui::CursorIcon::{ResizeHorizontal, ResizeNeSw, ResizeNwSe, ResizeVertical};
@@ -85,6 +85,11 @@ impl App {
                 return true;
             }
         }
+        // On a text, it opens its form.
+        if let Some(id) = hit.filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && v.prim.is_text())) {
+            self.selected = vec![id];
+            return self.edit_selected_shape();
+        }
         false
     }
 
@@ -132,15 +137,15 @@ impl App {
         let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
             self.checkpoint();
-            let orig = self.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
+            let orig = self.chosen_vectors().cloned().collect();
             let (middle, angle) = self.turned_box().map_or((anchor, 0.0), |b| (b.middle(), b.angle));
             // The first four handles are the corners.
             self.view2d.drag = Drag::Scale { anchor, middle, start, corner: index < 4, out, angle, orig };
         } else if let (Some(centre), true) = (self.rotation_centre(), self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0)) {
             self.checkpoint();
             let moving = self.moving_ids();
-            let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).map(|v| (v.id, v.paths.clone())).collect();
-            self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), so_far: 0.0, orig };
+            let orig = self.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
+            self.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
         } else if !self.rotate_handles().is_empty() && self.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
             self.view2d.drag = Drag::RotateCentre;
         } else {
@@ -204,12 +209,11 @@ impl App {
                 let (sx, sy) = (ratio(now[0], start[0], anchor[0]), ratio(now[1], start[1], anchor[1]));
                 self.stretch_from(&orig, anchor, [sx, sy], angle);
             }
-            Drag::Rotate { centre, start, so_far, orig } => {
+            Drag::Rotate { centre, start, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 let now = self.to_world(p);
                 let degrees = geom::turned_degrees(centre, start, now, alt);
-                self.turn_from(&orig, centre, degrees, so_far);
-                self.view2d.drag = Drag::Rotate { centre, start, so_far: degrees, orig };
+                self.turn_from(&orig, centre, degrees);
                 self.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
@@ -278,36 +282,30 @@ impl App {
     }
 
     /// Puts the shapes back as they were, then turns them about `centre`.
-    pub(super) fn turn_from(&mut self, orig: &[(u64, Vec<Path>)], centre: P, degrees: f64, so_far: f64) {
+    pub(super) fn turn_from(&mut self, orig: &[Vector], centre: P, degrees: f64) {
         let (s, k) = degrees.to_radians().sin_cos();
-        for (id, paths) in orig {
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
-                v.paths = paths.clone();
-                for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
-                    let (x, y) = (q[0] - centre[0], q[1] - centre[1]);
-                    *q = [centre[0] + x * k - y * s, centre[1] + x * s + y * k];
-                }
-                v.turn = crate::ui::drawing::turnedbox::squared(v.turned() + degrees - so_far);
-                v.prim = Prim::Free;
-            }
-        }
+        self.place_from(orig, &|p| {
+            let (x, y) = (p[0] - centre[0], p[1] - centre[1]);
+            [centre[0] + x * k - y * s, centre[1] + x * s + y * k]
+        });
     }
 
     /// Stretches shapes from how they were, each way of a box turned by `angle`; `anchor` is as if
     /// the box stood straight.
-    pub(super) fn stretch_from(&mut self, orig: &[(u64, Vec<Path>)], anchor: P, by: [f64; 2], angle: f64) {
+    pub(super) fn stretch_from(&mut self, orig: &[Vector], anchor: P, by: [f64; 2], angle: f64) {
         let stretched = |p: P| {
             let q = spun(p, -angle);
             spun([anchor[0] + (q[0] - anchor[0]) * by[0], anchor[1] + (q[1] - anchor[1]) * by[1]], angle)
         };
-        for (id, paths) in orig {
-            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == *id) {
-                v.paths = paths.clone();
-                v.carry_turn(&stretched);
-                for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
-                    *q = stretched(*q);
-                }
-                v.prim = Prim::Free;
+        self.place_from(orig, &stretched);
+    }
+
+    /// Puts shapes back as they were, then turns or stretches them by `f`.
+    fn place_from(&mut self, orig: &[Vector], f: &impl Fn(P) -> P) {
+        for before in orig {
+            if let Some(v) = self.doc.vectors.iter_mut().find(|v| v.id == before.id) {
+                *v = before.clone();
+                v.place(f);
             }
         }
     }
@@ -316,12 +314,14 @@ impl App {
     pub(crate) fn text_gap_under(&self, p: Pos2) -> Option<(u64, crate::fonts::TextGap)> {
         let [only] = self.selected.as_slice() else { return None };
         let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
-        let Prim::Text { at, height, text, style } = &v.prim else { return None };
+        let (Prim::Text { at, height, text, style }, by) = v.drawn_as()? else { return None };
         if style.vertical {
             return None;
         }
         let reach = (TEXT_GAP_REACH / self.view2d.scale) as f64;
-        crate::fonts::gap_at(text, *height, *at, style, self.to_world(p), reach).map(|g| (v.id, g))
+        // Where that is in the text as it would be written straight.
+        let p = by.undone()?.about(at, self.to_world(p));
+        crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))
     }
 
     /// Text spacing clicks: letters or lines closer, apart with
@@ -329,7 +329,7 @@ impl App {
     /// `line`: every letter of the line the gap is in (Alt).
     fn move_text_gap(&mut self, id: u64, gap: crate::fonts::TextGap, apart: bool, coarse: bool, line: bool) {
         let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return };
-        let Prim::Text { at, height, text, mut style } = self.doc.vectors[i].prim.clone() else { return };
+        let Some((Prim::Text { at, height, text, mut style }, by)) = self.doc.vectors[i].drawn_as() else { return };
         let changed = match gap {
             crate::fonts::TextGap::Letter(index) if line => crate::fonts::adjust_line(&text, height, at, &mut style, index, apart, coarse),
             _ => crate::fonts::adjust_gap(&text, height, at, &mut style, gap, apart, coarse),
@@ -338,7 +338,7 @@ impl App {
             return;
         }
         self.checkpoint();
-        let prim = Prim::Text { at, height, text, style };
+        let prim = Prim::Text { at, height, text, style }.placed(by);
         self.doc.vectors[i].paths = prim.paths();
         self.doc.vectors[i].prim = prim;
         self.dirty = true;

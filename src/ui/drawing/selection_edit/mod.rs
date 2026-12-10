@@ -48,19 +48,10 @@ impl App {
         self.doc.vectors.retain(|v| !sel.contains(&v.id));
     }
 
+    /// Turns, mirrors, stretches or moves the chosen shapes: each stays what it was drawn as.
     pub(crate) fn map_selected(&mut self, f: impl Fn(P) -> P) {
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
-            v.carry_turn(&f);
-            // A curve keeps its anchors and handles, moved the same way.
-            if matches!(v.prim, Prim::Bezier { .. }) {
-                v.prim = v.prim.mapped(&f);
-                v.paths = v.prim.paths();
-                continue;
-            }
-            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                *p = f(*p);
-            }
-            v.prim = Prim::Free;
+            v.place(&f);
         }
     }
 
@@ -119,11 +110,7 @@ impl App {
 
     pub(crate) fn translate_ids(&mut self, ids: &[u64], dx: f64, dy: f64) {
         for v in self.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                p[0] += dx;
-                p[1] += dy;
-            }
-            v.prim.translate(dx, dy);
+            v.shift(dx, dy);
         }
     }
 
@@ -170,18 +157,18 @@ impl App {
         self.selected = vec![id];
     }
 
-    pub(super) fn close_selected(&mut self) {
+    pub(crate) fn close_selected(&mut self) {
         if self.selected.is_empty() {
             return;
         }
         self.checkpoint();
         for v in self.doc.vectors.iter_mut().filter(|v| self.selected.contains(&v.id)) {
-            for p in &mut v.paths {
-                if p.pts.len() >= 3 {
-                    p.closed = true;
-                }
+            // Only what was open changes.
+            let open: Vec<&mut Path> = v.paths.iter_mut().filter(|p| !p.closed && p.pts.len() >= 3).collect();
+            if !open.is_empty() {
+                open.into_iter().for_each(|p| p.closed = true);
+                v.prim = Prim::Free;
             }
-            v.prim = Prim::Free;
         }
     }
 

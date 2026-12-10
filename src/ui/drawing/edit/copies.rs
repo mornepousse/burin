@@ -4,7 +4,7 @@ use crate::geom::{self, lerp, Path, P};
 use crate::ui::app::*;
 
 impl App {
-    pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P, prim_kept: bool) -> Vec<u64> {
+    pub(super) fn copy_selection(&mut self, f: impl Fn(P) -> P) -> Vec<u64> {
         let items = self.selection_in_click_order();
         let mut made = Vec::new();
         let mut pairs = Vec::new();
@@ -12,15 +12,7 @@ impl App {
             let original = v.id;
             v.id = self.doc.new_id();
             pairs.push((original, v.id));
-            let before = v.paths.clone();
-            v.carry_turn(&f);
-            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                *p = f(*p);
-            }
-            if !prim_kept {
-                // A copy that's still the same kind of shape stays one.
-                v.prim = v.prim.following(&before, &v.paths);
-            }
+            v.place(&f);
             made.push(v.id);
             self.doc.vectors.push(v);
         }
@@ -42,7 +34,7 @@ impl App {
                 }
                 let dx = col as f64 * w + row as f64 * f.shift[0];
                 let dy = row as f64 * h + col as f64 * f.shift[1];
-                made.extend(self.copy_selection(move |p| [p[0] + dx, p[1] + dy], false));
+                made.extend(self.copy_selection(move |p| [p[0] + dx, p[1] + dy]));
             }
         }
         self.finish_copies(made, f.group);
@@ -59,18 +51,15 @@ impl App {
             // A positive angle goes clockwise.
             let (s, k) = (-step * i as f64).to_radians().sin_cos();
             let rotate = f.rotate_copies;
-            made.extend(self.copy_selection(
-                move |p| {
-                    if rotate {
-                        let (x, y) = (p[0] - c[0], p[1] - c[1]);
-                        [c[0] + x * k - y * s, c[1] + x * s + y * k]
-                    } else {
-                        let (x, y) = (middle[0] - c[0], middle[1] - c[1]);
-                        [p[0] + (c[0] + x * k - y * s - middle[0]), p[1] + (c[1] + x * s + y * k - middle[1])]
-                    }
-                },
-                false,
-            ));
+            made.extend(self.copy_selection(move |p| {
+                if rotate {
+                    let (x, y) = (p[0] - c[0], p[1] - c[1]);
+                    [c[0] + x * k - y * s, c[1] + x * s + y * k]
+                } else {
+                    let (x, y) = (middle[0] - c[0], middle[1] - c[1]);
+                    [p[0] + (c[0] + x * k - y * s - middle[0]), p[1] + (c[1] + x * s + y * k - middle[1])]
+                }
+            }));
         }
         self.finish_copies(made, f.group);
     }
@@ -154,16 +143,11 @@ impl App {
             copy.id = self.doc.new_id();
             pairs.push((v.id, copy.id));
             copy.layer = layer;
-            copy.prim = Prim::Free;
             let place = |p: P| {
                 let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
                 [at[0] + x * c - y * s, at[1] + x * s + y * c]
             };
-            copy.turn = crate::ui::drawing::turnedbox::squared(v.turned());
-            copy.carry_turn(&place);
-            for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                *p = place(*p);
-            }
+            copy.place(&place);
             now.push(copy.id);
             self.doc.vectors.push(copy);
         }

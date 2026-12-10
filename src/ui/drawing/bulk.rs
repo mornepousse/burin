@@ -1,6 +1,6 @@
 //! Finding shapes that are alike, and changing them all at once.
 
-use crate::geom::{self, as_circle, is_rectangle, Path};
+use crate::geom::{self, as_circle, is_rectangle, Path, P};
 use crate::ui::app::*;
 use crate::ui::drawing::edit::anchor_point;
 use crate::ui::drawing::types::Class;
@@ -23,7 +23,7 @@ pub(super) fn classify(v: &Vector) -> Option<Class> {
         }
     }
     let (lo, hi) = geom::bbox(&v.paths)?;
-    match v.prim {
+    match v.prim.kind() {
         Prim::Rect { .. } => Some(Class::Rectangle { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
         _ => Some(Class::Other { w: hi[0] - lo[0], h: hi[1] - lo[1] }),
     }
@@ -107,23 +107,14 @@ impl App {
             };
             // A rounded corner keeps its radius, unless all of the shape grows or shrinks alike.
             let round = if in_proportion && sx == sy { sx } else { 1.0 };
-            // Still drawn as the rectangle it began as: its rounded corners can stay round.
-            let drawn = v.prim.paths();
-            let true_rect = matches!(v.prim, Prim::Rect { .. }) && drawn.len() == 1 && v.paths.len() == 1 && drawn[0].pts == v.paths[0].pts;
-            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                *p = [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
-            }
-            v.prim = match v.prim {
-                Prim::Rect { c, w: pw, h: ph, corner } => Prim::Rect {
-                    c: [at[0] + (c[0] - at[0]) * sx, at[1] + (c[1] - at[1]) * sy],
-                    w: pw * sx,
-                    h: ph * sy,
-                    corner: corner * round,
-                },
-                _ => Prim::Free,
-            };
-            if true_rect {
-                v.paths = v.prim.paths();
+            let sized = |p: P| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy];
+            match v.prim {
+                // Still drawn as the rectangle it began as: its rounded corners can stay round.
+                Prim::Rect { c, w: pw, h: ph, corner } if v.drawn_as().is_some() => {
+                    v.prim = Prim::Rect { c: sized(c), w: pw * sx, h: ph * sy, corner: corner * round };
+                    v.paths = v.prim.paths();
+                }
+                _ => v.place(&sized),
             }
             changed += 1;
         }
@@ -208,7 +199,6 @@ impl App {
 mod tests {
     use super::*;
     use crate::cam::toolpath;
-    use crate::geom::P;
     use crate::geom::{circle, rect};
     use crate::ui::ui_tests::new_job as app;
 

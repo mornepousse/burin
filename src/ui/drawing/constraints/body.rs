@@ -23,9 +23,9 @@ pub(super) fn body_of(v: &Vector) -> Body {
         return Body::Arc;
     }
     let total: usize = v.paths.iter().map(|p| p.pts.len()).sum();
-    let plain = match v.prim {
+    let plain = match v.prim.kind() {
         Prim::Free | Prim::Polygon { .. } | Prim::Star { .. } => true,
-        Prim::Rect { corner, .. } => corner <= 0.0,
+        Prim::Rect { corner, .. } => *corner <= 0.0,
         _ => false,
     };
     if plain && total <= 160 {

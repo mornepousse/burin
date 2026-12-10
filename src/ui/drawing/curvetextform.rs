@@ -31,12 +31,12 @@ impl App {
             return;
         }
         let chosen: Vec<_> = self.selected.iter().filter_map(|id| self.doc.vectors.iter().find(|v| v.id == *id)).collect();
-        let text = chosen.iter().find_map(|v| match (&v.prim, &v.on_curve) {
-            (Prim::Text { at, text, height, style }, _) => Some((v.id, *at, text.clone(), *height, style.clone())),
+        let text = chosen.iter().find_map(|v| match (v.drawn_as(), &v.on_curve) {
+            (Some((Prim::Text { at, text, height, style }, _)), _) => Some((v.id, at, text, height, style)),
             (_, Some(t)) => Some((v.id, t.home, t.text.clone(), t.height, t.style.clone())),
             _ => None,
         });
-        let is_curve = |v: &&&Vector| !matches!(v.prim, Prim::Text { .. }) && v.on_curve.is_none();
+        let is_curve = |v: &&&Vector| !v.prim.is_text() && v.on_curve.is_none();
         let curve = chosen.iter().rev().find(is_curve).and_then(|v| Some((v.id, v.paths.first().cloned()?)));
         let (Some((id, home, text, height, style)), Some((curve, route))) = (text, curve) else {
             self.status = tr("Select a line of text and the curve to wrap it onto.").into();

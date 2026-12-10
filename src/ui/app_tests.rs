@@ -191,14 +191,16 @@ mod tests {
     }
 
     #[test]
-    fn moving_keeps_a_shape_editable_but_scaling_does_not() {
+    fn moving_and_stretching_keep_a_shape_editable() {
         let mut a = working();
         let id = add_circle(&mut a, [2.0, 3.0], 1.0);
         a.translate_selected(1.0, 1.0);
         let v = a.doc.vectors.iter().find(|v| v.id == id).unwrap();
         assert_eq!(v.prim, Prim::Circle { c: [3.0, 4.0], r: 1.0 });
         a.map_selected(|p| [p[0] * 2.0, p[1]]);
-        assert_eq!(a.doc.vectors[0].prim, Prim::Free);
+        assert!(matches!(a.doc.vectors[0].prim.kind(), Prim::Circle { .. }));
+        a.start_draw(DrawKind::Ellipse);
+        assert!(matches!(&a.left, LeftForm::Draw(f) if f.editing == Some(id) && (f.rx, f.ry) == (2.0, 1.0)));
     }
 
     #[test]
@@ -244,12 +246,12 @@ mod tests {
         a.group_selected();
         for p in &mut a.doc.vectors[0].paths {
             for q in &mut p.pts {
-                q[0] *= 2.0;
+                q[0] += 0.1 * q[1] * q[1];
             }
         }
         a.ungroup_selected();
         assert_eq!(a.doc.vectors.len(), 2);
-        assert!(a.doc.vectors.iter().all(|v| v.prim == Prim::Free), "a stretched circle isn't one");
+        assert!(a.doc.vectors.iter().all(|v| v.prim == Prim::Free), "a bent circle isn't one");
     }
 
     #[test]

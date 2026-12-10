@@ -103,10 +103,7 @@ impl App {
         let (w, h) = (self.doc.job.width, self.doc.job.height);
         for v in self.doc.vectors.iter_mut().filter(|v| v.face == 1) {
             v.each_mut(&mut |v| {
-                for q in v.paths.iter_mut().flat_map(|q| q.pts.iter_mut()) {
-                    *q = [w - q[0], h - q[1]];
-                }
-                v.prim = Prim::Free;
+                v.place(&|p| [w - p[0], h - p[1]]);
             });
         }
         self.doc.job.flip_around_y = !self.doc.job.flip_around_y;

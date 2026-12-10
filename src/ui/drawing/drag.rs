@@ -2,7 +2,7 @@
 
 use super::elem::Elem;
 use crate::geom::{Path, P};
-use crate::ui::doc::Prim;
+use crate::ui::doc::{Prim, Vector};
 use egui::{Pos2, Vec2};
 
 #[derive(Clone, Debug, Default)]
@@ -24,14 +24,12 @@ pub enum Drag {
         out: Vec2,
         /// How far the box it's a handle of is turned: the three places are as if it wasn't.
         angle: f64,
-        orig: Vec<(u64, Vec<Path>)>,
+        orig: Vec<Vector>,
     },
     Rotate {
         centre: P,
         start: P,
-        /// How far it has been turned yet, in degrees.
-        so_far: f64,
-        orig: Vec<(u64, Vec<Path>)>,
+        orig: Vec<Vector>,
     },
     RotateCentre,
     /// `start`: where the point was when the drag began, for values typed during it.

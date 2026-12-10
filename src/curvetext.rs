@@ -108,6 +108,15 @@ impl CurveText {
         paths
     }
 
+    /// Its letters as much bigger as a shape made `across` and `up` times as long; not when that
+    /// changes their proportions.
+    pub fn grow(&mut self, [across, up]: [f64; 2]) {
+        if (across - up).abs() <= 1e-6 * across.max(up) && up > geom::NIL {
+            self.height *= up;
+            self.above *= up;
+        }
+    }
+
     /// Puts it on the curve's other side, where it is along it.
     pub fn turn_back(&mut self) {
         self.back = !self.back;

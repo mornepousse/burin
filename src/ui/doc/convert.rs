@@ -1,6 +1,6 @@
 //! Changing a project's unit, converting every stored length.
 
-use super::{Doc, Prim, Units};
+use super::{Doc, Units};
 
 use crate::arcs::Step;
 
@@ -51,11 +51,10 @@ impl Doc {
         }
     }
 
-    /// The shapes, which become plain lines.
+    /// The shapes, each staying what it was drawn as.
     fn convert_shapes(&mut self, k: f64) {
         for v in &mut self.vectors {
-            scale_paths(&mut v.paths, k);
-            v.prim = Prim::Free;
+            v.place(&|p| [p[0] * k, p[1] * k]);
         }
     }
 

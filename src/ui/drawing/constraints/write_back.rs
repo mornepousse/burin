@@ -57,6 +57,7 @@ fn write_arcs(v: &mut Vector, x: &Vars) -> bool {
     let c = x.pts[x.index[&(id, CENTRE, 0)]];
     let r = x.radius[&id].0;
     let mut moved = false;
+    let before = v.paths.clone();
     for (pi, path) in v.paths.iter_mut().enumerate() {
         let n = path.pts.len();
         let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
@@ -73,7 +74,7 @@ fn write_arcs(v: &mut Vector, x: &Vars) -> bool {
         moved = true;
     }
     if moved {
-        v.prim = Prim::Free;
+        v.follow_points(&before);
     }
     moved
 }
@@ -93,11 +94,7 @@ fn write_whole_shape(v: &mut Vector, x: &Vars) -> bool {
     } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
         let (dx, dy) = (c[0] - (lo[0] + hi[0]) / 2.0, c[1] - (lo[1] + hi[1]) / 2.0);
         if dx.abs() + dy.abs() > UNMOVED {
-            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                p[0] += dx;
-                p[1] += dy;
-            }
-            v.prim.translate(dx, dy);
+            v.shift(dx, dy);
             return true;
         }
     }
@@ -109,6 +106,7 @@ fn write_whole_shape(v: &mut Vector, x: &Vars) -> bool {
 fn write_points(v: &mut Vector, x: &Vars, held: &std::collections::HashSet<Key>) -> bool {
     let id = v.id;
     let mut moved = false;
+    let before = v.paths.clone();
     for (pi, path) in v.paths.iter_mut().enumerate() {
         let old = path.pts.clone();
         let mut path_moved = false;
@@ -127,7 +125,7 @@ fn write_points(v: &mut Vector, x: &Vars, held: &std::collections::HashSet<Key>)
         }
     }
     if moved {
-        v.prim = Prim::Free;
+        v.follow_points(&before);
     }
     moved
 }

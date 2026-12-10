@@ -27,6 +27,7 @@ const NAMES: &[&str] = &[
     "sweep",
     "editcircle",
     "editpolygon",
+    "editturnedtext",
     "trace",
     "traced",
     "distort",

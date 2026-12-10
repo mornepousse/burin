@@ -37,8 +37,8 @@ impl App {
             self.doc.shape_formulas.insert(id, ShapeFormulas { values: sums, anchor: form.anchor });
         }
         self.selected = vec![id];
-        if let LeftForm::Draw(f) = &mut self.left {
-            f.editing = Some(id);
+        if let (LeftForm::Draw(f), Some(v)) = (&mut self.left, self.doc.vectors.iter().find(|v| v.id == id)) {
+            (f.editing, f.loaded) = (Some(id), Box::new(v.prim.clone()));
         }
         if existing.is_none() {
             return;

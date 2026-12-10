@@ -9,9 +9,7 @@ impl App {
     pub(in crate::ui::drawing) fn can_combine(&self, op: BoolOp) -> bool {
         match self.selected.as_slice() {
             [] => false,
-            [one] => {
-                op == BoolOp::Weld && self.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || matches!(v.prim, Prim::Text { .. })))
-            }
+            [one] => op == BoolOp::Weld && self.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),
             _ => true,
         }
     }

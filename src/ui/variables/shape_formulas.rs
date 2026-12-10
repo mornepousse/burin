@@ -2,7 +2,7 @@
 
 use crate::formula::{self};
 use crate::i18n::tr;
-use crate::ui::app::{DrawForm, DrawKind};
+use crate::ui::app::{DrawForm, DrawKind, Vector};
 
 impl crate::ui::app::Doc {
     /// Fills the open form with the sums the shape it edits was typed with.
@@ -19,26 +19,54 @@ impl crate::ui::app::Doc {
     /// Nothing changes when a sum can't be worked out; it says which shape.
     pub(super) fn refresh_shape_formulas(&mut self, context: &formula::Context) -> Result<Vec<u64>, String> {
         let mut changed = Vec::new();
-        let mut updates: Vec<(u64, crate::ui::app::Prim)> = Vec::new();
-        for (id, sf) in &self.shape_formulas {
-            let Some(v) = self.vectors.iter().find(|v| v.id == *id) else { continue };
-            if let Some(prim) = self.prim_with(v, sf, context)? {
-                if prim != v.prim {
-                    updates.push((*id, prim));
+        let mut there = std::collections::BTreeSet::new();
+        let mut vectors = std::mem::take(&mut self.vectors);
+        let mut problem = None;
+        for v in &mut vectors {
+            let mut sums = false;
+            v.each(&mut |m| {
+                there.insert(m.id);
+                sums |= self.shape_formulas.contains_key(&m.id);
+            });
+            if sums {
+                match self.work_out_sums(v, context) {
+                    Ok(true) => changed.push(v.id),
+                    Ok(false) => {}
+                    Err(why) => problem = Some(why),
                 }
             }
         }
-        for (id, prim) in updates {
-            if let Some(v) = self.vectors.iter_mut().find(|v| v.id == id) {
-                v.paths = prim.paths();
-                v.prim = prim;
-                changed.push(id);
-            }
+        self.vectors = vectors;
+        if let Some(why) = problem {
+            return Err(why);
         }
         // Shapes no longer there forget their sums.
-        let ids: Vec<u64> = self.vectors.iter().map(|v| v.id).collect();
-        self.shape_formulas.retain(|id, _| ids.contains(id));
+        self.shape_formulas.retain(|id, _| there.contains(id));
         Ok(changed)
+    }
+
+    /// Draws a shape again, and those in it when it's a group, with the sums they were typed with
+    /// worked out with `context`. Whether that changed anything.
+    pub(in crate::ui) fn work_out_sums(&self, v: &mut Vector, context: &formula::Context) -> Result<bool, String> {
+        v.settle_members();
+        let mut changed = false;
+        let mut problem = None;
+        v.each_mut(&mut |m: &mut Vector| {
+            let Some(sf) = self.shape_formulas.get(&m.id) else { return };
+            match self.prim_with(m, sf, context) {
+                Ok(Some(prim)) if prim != m.prim => {
+                    m.paths = prim.paths();
+                    m.prim = prim;
+                    changed = true;
+                }
+                Ok(_) => {}
+                Err(why) => problem = Some(why),
+            }
+        });
+        if changed {
+            v.refresh_group_paths();
+        }
+        problem.map_or(Ok(changed), Err)
     }
 
     /// What shape `v` becomes with its sums `sf` worked out with `context`; None when it isn't a
@@ -49,7 +77,7 @@ impl crate::ui::app::Doc {
         sf: &crate::ui::app::ShapeFormulas,
         context: &formula::Context,
     ) -> Result<Option<crate::ui::app::Prim>, String> {
-        let Some(kind) = DrawForm::kind_of(&v.prim) else { return Ok(None) };
+        let Some(kind) = DrawForm::kind_of(v) else { return Ok(None) };
         let mut f = DrawForm::new(kind, &self.job);
         if !f.load_shape(v) {
             return Ok(None);

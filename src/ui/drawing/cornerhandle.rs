@@ -1,7 +1,7 @@
 //! The round handles inside a rectangle's corners: dragging one rounds all four corners together.
 
 use crate::geom::P;
-use crate::ui::app::{App, LeftForm, Prim, Tool2, Units};
+use crate::ui::app::{App, LeftForm, Prim, Tool2, Units, Vector};
 use crate::ui::drawing::types::Drag;
 use crate::ui::theme;
 use egui::{Color32, Painter, Pos2, Stroke};
@@ -29,12 +29,7 @@ impl App {
             },
         };
         // Still drawn as the rectangle it began as: anything pulled out of shape isn't one any more.
-        let is_rect = self.doc.vectors.iter().any(|v| {
-            v.id == id
-                && matches!(v.prim, Prim::Rect { .. })
-                && v.paths.len() == 1
-                && v.prim.paths().iter().all(|p| p.pts == v.paths[0].pts)
-        });
+        let is_rect = self.doc.vectors.iter().any(|v| v.id == id && upright_rect(v).is_some());
         let ruled = self.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector_id() == id));
         (is_rect && !ruled).then_some(id)
     }
@@ -43,7 +38,7 @@ impl App {
     /// with X towards Y.
     pub(crate) fn corner_handles(&self) -> Vec<Pos2> {
         let Some(id) = self.rounding_rect() else { return Vec::new() };
-        let Some(Prim::Rect { c, w, h, corner }) = self.doc.vectors.iter().find(|v| v.id == id).map(|v| &v.prim) else {
+        let Some(Prim::Rect { c, w, h, corner }) = self.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) else {
             return Vec::new();
         };
         let (hw, hh) = (w.abs() / 2.0, h.abs() / 2.0);
@@ -64,8 +59,8 @@ impl App {
         }
         if let Some((p, corner)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some(id) = self.rounding_rect() {
-                if let Some(Prim::Rect { corner: radius, .. }) = self.doc.vectors.iter().find(|v| v.id == id).map(|v| &v.prim) {
-                    self.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius: *radius, changed: false };
+                if let Some(Prim::Rect { corner: radius, .. }) = self.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
+                    self.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius, changed: false };
                 }
             }
         }
@@ -92,7 +87,7 @@ impl App {
     /// changed it. `keep` first keeps the drawing for undo.
     fn round_rectangle(&mut self, id: u64, wanted: f64, keep: bool) -> bool {
         let Some(i) = self.doc.vectors.iter().position(|v| v.id == id) else { return false };
-        let Prim::Rect { c, w, h, corner: before } = self.doc.vectors[i].prim else { return false };
+        let Some(Prim::Rect { c, w, h, corner: before }) = upright_rect(&self.doc.vectors[i]) else { return false };
         let corner = wanted.clamp(0.0, w.abs().min(h.abs()) / 2.0);
         if (corner - before).abs() < crate::geom::SAME {
             return false;
@@ -124,4 +119,10 @@ impl App {
             painter.circle(at, 4.5, Color32::WHITE, Stroke::new(1.5, theme::ACCENT));
         }
     }
+}
+
+/// The rectangle a shape is, standing straight (or on its side), if it is one.
+fn upright_rect(v: &Vector) -> Option<Prim> {
+    // Asked at every frame, of shapes of any size: most say no at once.
+    matches!(v.prim.kind(), Prim::Rect { .. }).then(|| v.drawn_as())?.filter(|(_, by)| by.is_none()).map(|(drawn, _)| drawn)
 }

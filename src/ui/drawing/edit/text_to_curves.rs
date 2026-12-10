@@ -7,7 +7,7 @@ impl App {
     /// Convert Text to Curves: each selected text becomes plain shapes that can be edited point by
     /// point, one per letter (its outline with its holes), the letters of one text grouped.
     pub(crate) fn text_to_curves(&mut self) {
-        let texts: Vec<u64> = self.chosen_vectors().filter(|v| matches!(v.prim, Prim::Text { .. })).map(|v| v.id).collect();
+        let texts: Vec<u64> = self.chosen_vectors().filter(|v| v.prim.is_text()).map(|v| v.id).collect();
         if texts.is_empty() {
             self.status = crate::i18n::tr("Select a text to convert.").into();
             return;

@@ -24,7 +24,7 @@ impl App {
     pub(crate) fn selected_shape_tool(&self) -> Option<DrawKind> {
         let [only] = self.selected.as_slice() else { return None };
         let v = self.doc.vectors.iter().find(|v| v.id == *only)?;
-        let mut kinds = DrawForm::kind_of(&v.prim).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
+        let mut kinds = DrawForm::kind_of(v).into_iter().chain([DrawKind::Circle, DrawKind::Ellipse, DrawKind::Rect]);
         kinds.find(|k| DrawForm::new(*k, &self.doc.job).load_shape(v))
     }
 
@@ -102,7 +102,12 @@ impl App {
             self.line_form(ui, f);
             return;
         }
-        let editing = f.editing.is_some_and(|id| self.doc.vectors.iter().any(|v| v.id == id));
+        let edited = f.editing.and_then(|id| self.doc.vectors.iter().find(|v| v.id == id));
+        let editing = edited.is_some();
+        // Turned, moved or undone while its form is open: the form goes by what it is now.
+        if let Some(v) = edited.filter(|v| v.prim != *f.loaded) {
+            f.load_shape(v);
+        }
         draw_form_head(ui, f.kind, editing);
         let unit = self.doc.job.unit();
         shape_preview(ui, &f);
@@ -116,6 +121,9 @@ impl App {
                 icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
             }
             self.draw_form_size(ui, &mut f, unit);
+            if editing {
+                put_back_row(ui, &mut f);
+            }
         });
         let mut to_points = false;
         if editing && f.kind != DrawKind::Text {
@@ -220,7 +228,7 @@ impl App {
             self.doc
                 .vectors
                 .iter()
-                .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !matches!(v.prim, Prim::Text { .. }))
+                .filter(|v| self.selected.contains(&v.id) && Some(v.id) != f.editing && !v.prim.is_text())
                 .flat_map(|v| v.paths.iter()),
         );
         fit_text_row(ui, f, target);
@@ -359,6 +367,23 @@ fn arc_size_fields(ui: &mut Ui, f: &mut DrawForm, unit: &str) {
     labelled_formula(ui, crate::i18n::tr("Goes round"), 54.0, &mut f.sweep, slot(&mut f.formulas, "sweep"), 54.0, degrees);
 }
 
+/// Of a shape turned or stretched since it was drawn: that it is, and putting it back straight.
+fn put_back_row(ui: &mut Ui, f: &mut DrawForm) {
+    if f.by.is_none() {
+        return;
+    }
+    ui.add_space(4.0);
+    icon_caps(ui, Icon::Rotate, crate::i18n::tr("Turned or stretched"));
+    let text = crate::i18n::tr("It stays turned and stretched as it is when you change it here.");
+    ui.add(egui::Label::new(RichText::new(text).size(11.5).color(MUTED())).wrap());
+    if worded_button(ui, true, Icon::Undo, crate::i18n::tr("Put it back straight"))
+        .on_hover_text(crate::i18n::tr("Press Apply to keep it straight, as it was drawn at first."))
+        .clicked()
+    {
+        f.by = geom::Linear::NONE;
+    }
+}
+
 /// The button that fits the text into the chosen shape, and the share of it the text fills.
 fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)>) {
     ui.horizontal(|ui| {
@@ -380,6 +405,7 @@ fn fit_text_row(ui: &mut Ui, f: &mut DrawForm, target: Option<(geom::P, geom::P)
                 f.c = at;
                 f.text_height = height;
                 f.text_style.spacing = spacing;
+                f.by = geom::Linear::NONE;
             }
         }
     });

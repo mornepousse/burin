@@ -51,6 +51,7 @@ const SCREENS: &[Screen] = &[
     ("sweep", drawing::sweep),
     ("editcircle", drawing::editcircle),
     ("editpolygon", drawing::editpolygon),
+    ("editturnedtext", drawing::edit_turned_text),
     ("trace", drawing::trace),
     ("traced", drawing::traced),
     ("distort", drawing::distort),

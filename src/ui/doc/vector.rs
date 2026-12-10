@@ -2,15 +2,24 @@
 
 use super::{is_zero, Prim};
 
-use crate::geom::{self, BoolOp, Path};
+use crate::geom::{self, BoolOp, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
+
+/// How near the points of a shape must be to what it was drawn as for it still to be that, as a
+/// share of its size: what the rules leave when they move points one by one.
+const STILL_THAT_SHAPE: f64 = 1e-4;
+
+/// How near a group's lines must be to its members', moved or stretched, as a share of their size.
+const SAME_MEMBER: f64 = 1e-6;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(in crate::ui) struct Vector {
     pub id: u64,
     pub paths: Vec<Path>,
     pub layer: usize,
+    /// What it was drawn as.
+    #[serde(flatten, with = "super::prim::saved")]
     pub prim: Prim,
     /// Guides the drawing, but is never cut.
     #[serde(default)]
@@ -47,7 +56,7 @@ impl Vector {
     /// The outline of all it covers, as one: overlapping letters of a text, or shapes of a group,
     /// welded, each keeping its own insides.
     pub(in crate::ui) fn solid_outline(&self) -> Vec<Path> {
-        if matches!(self.prim, Prim::Text { .. }) {
+        if self.prim.is_text() {
             return geom::letters_welded(&self.paths);
         }
         let mut members = self.members.iter();
@@ -81,13 +90,91 @@ impl Vector {
             at += lines.len();
             let mut member = member.clone();
             if member.paths != lines {
-                member.prim = member.prim.following(&member.paths, lines);
+                member.prim = geom::map_between(&member.paths, lines, SAME_MEMBER).map_or(Prim::Free, |f| member.prim.carried(&f));
                 member.paths = lines.to_vec();
                 member.turn = crate::ui::drawing::turnedbox::squared(member.turn + since);
             }
             out.push(member);
         }
         Some(out)
+    }
+
+    /// A group's members brought up to where its lines are now, groups inside it too, so that they
+    /// can be changed (and `refresh_group_paths` gather them again).
+    pub(in crate::ui) fn settle_members(&mut self) {
+        if let Some(now) = self.members_now() {
+            self.members = now;
+        }
+        for m in &mut self.members {
+            m.settle_members();
+        }
+    }
+
+    /// Moves every point by `f`: a move, a turn, a mirror or a stretch. It stays the kind of shape
+    /// it was drawn as.
+    pub(in crate::ui) fn place(&mut self, f: &impl Fn(P) -> P) {
+        self.carry_turn(f);
+        self.prim = self.prim.carried(f);
+        for p in self.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+            *p = f(*p);
+        }
+        // Shapes whose numbers say it all are drawn from them, so that they match to the last digit.
+        if !matches!(self.prim, Prim::Free | Prim::Placed { .. }) {
+            let drawn = self.prim.paths();
+            if matches!(self.prim, Prim::Bezier { .. }) || geom::same_points(&drawn, &self.paths, self.slack(SAME_MEMBER)) {
+                self.paths = drawn;
+            }
+        }
+        if let (Some(on), Some(by)) = (&mut self.on_curve, Linear::of(f, [0.0, 0.0])) {
+            on.grow(by.stretch());
+        }
+    }
+
+    /// Moves it all by as much.
+    pub(in crate::ui) fn shift(&mut self, dx: f64, dy: f64) {
+        for p in self.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+            *p = [p[0] + dx, p[1] + dy];
+        }
+        self.prim.translate(dx, dy);
+    }
+
+    /// After its points were moved one by one from `before`: it's still what it was drawn as when
+    /// they moved together, as a shape resized or turned, and plain lines otherwise.
+    pub(in crate::ui) fn follow_points(&mut self, before: &[Path]) {
+        let together = geom::map_between(before, &self.paths, STILL_THAT_SHAPE)
+            .filter(|f| Linear::of(f, [0.0, 0.0]).is_some_and(Linear::keeps_corners));
+        self.prim = together.map_or(Prim::Free, |f| self.prim.carried(&f));
+    }
+
+    /// What a form would draw to make it (in its size on the sheet), and how that is turned or
+    /// stretched. None for plain lines, or once its lines are no longer what it was drawn as.
+    pub(in crate::ui) fn drawn_as(&self) -> Option<(Prim, Linear)> {
+        if matches!(self.prim, Prim::Free | Prim::Bezier { .. }) {
+            return None;
+        }
+        let slack = self.slack(STILL_THAT_SHAPE).max(geom::NEAR);
+        geom::same_points(&self.prim.paths(), &self.paths, slack).then(|| self.prim.simplified())
+    }
+
+    /// This share of its size.
+    fn slack(&self, share: f64) -> f64 {
+        geom::bbox(&self.paths).map_or(0.0, |(lo, hi)| (hi[0] - lo[0]).max(hi[1] - lo[1]) * share)
+    }
+
+    /// The words it is made from, on a curve or not.
+    pub(in crate::ui) fn words(&self) -> Option<&str> {
+        self.on_curve.as_ref().map(|on| on.text.as_str()).or_else(|| self.prim.words())
+    }
+
+    /// Makes it again from other words, where and how it stands.
+    pub(in crate::ui) fn set_words(&mut self, words: String) {
+        if let Some(on) = &mut self.on_curve {
+            on.text = words;
+            self.paths = on.paths();
+        } else if self.prim.words().is_some() {
+            self.prim = self.prim.with_words(words);
+            self.paths = self.prim.paths();
+        }
     }
 
     pub(super) fn holds(&self, id: u64) -> bool {

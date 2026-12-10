@@ -359,16 +359,16 @@ fn a_value_typed_while_dragging_makes_the_move_exact() {
     assert!((now[0] - before[0]).abs() < 1e-9 && (now[1] - before[1] - 2.5).abs() < 1e-9);
 
     // A turn: exactly the angle typed, from where it started. Keys like 9 don't turn it as well.
-    let orig = vec![(id, h.state().doc.vectors[0].paths.clone())];
-    let (lo, hi) = crate::geom::bbox(&orig[0].1).unwrap();
+    let orig = vec![h.state().doc.vectors[0].clone()];
+    let (lo, hi) = crate::geom::bbox(&orig[0].paths).unwrap();
     let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], so_far: 0.0, orig: orig.clone() };
+    h.state_mut().view2d.drag = Drag::Rotate { centre, start: [hi[0], centre[1]], orig: orig.clone() };
     h.input_mut().events.push(egui::Event::Text("90".into()));
     h.key_press(egui::Key::Num9);
     h.run();
     h.key_press(egui::Key::Enter);
     h.run();
-    let p0 = orig[0].1[0].pts[0];
+    let p0 = orig[0].paths[0].pts[0];
     let p1 = h.state().doc.vectors[0].paths[0].pts[0];
     let expect = [centre[0] - (p0[1] - centre[1]), centre[1] + (p0[0] - centre[0])];
     assert!((p1[0] - expect[0]).abs() < 1e-9 && (p1[1] - expect[1]).abs() < 1e-9, "{p1:?} {expect:?}");

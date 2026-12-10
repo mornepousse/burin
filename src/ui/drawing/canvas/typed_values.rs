@@ -34,8 +34,8 @@ impl App {
         };
         match self.view2d.drag.clone() {
             Drag::Move { last, start } => self.typed_move(last, start, &values),
-            Drag::Rotate { centre, so_far, orig, .. } => {
-                self.turn_from(&orig, centre, values[0], so_far);
+            Drag::Rotate { centre, orig, .. } => {
+                self.turn_from(&orig, centre, values[0]);
                 self.status = tf!("Turned {:.1} degrees", values[0]);
             }
             Drag::Node { id, path, index, start } => self.typed_point_move(id, path, index, start, &values),

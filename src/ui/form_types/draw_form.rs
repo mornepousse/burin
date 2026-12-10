@@ -1,7 +1,8 @@
 //! `DrawForm`: the form a shape is drawn or edited with, and the kinds of shape it draws.
 
 use super::*;
-use crate::geom::{self, P};
+use crate::geom;
+use crate::geom::{Linear, P};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -52,6 +53,10 @@ pub(in crate::ui) struct DrawForm {
     pub text_margin: crate::fonts::Margin,
     pub spread_letters: bool,
     pub editing: Option<u64>,
+    /// How the shape being changed is turned or stretched; a new one isn't.
+    pub by: Linear,
+    /// What the shape being changed was when its numbers came in the form.
+    pub loaded: Box<Prim>,
     pub points: Vec<P>,
     /// The Next Point fields of the line tool, relative to the last point where it applies.
     pub next: P,
@@ -93,6 +98,8 @@ impl DrawForm {
             text_margin: crate::fonts::Margin::None,
             spread_letters: false,
             editing: None,
+            by: Linear::NONE,
+            loaded: Box::new(Prim::Free),
             points: Vec::new(),
             next: [0.0, 0.0],
             delta: [0.0, 0.0],
@@ -120,7 +127,7 @@ impl DrawForm {
 
     pub(in crate::ui) fn prim(&self) -> Option<Prim> {
         let c = self.c;
-        Some(match self.kind {
+        let straight = match self.kind {
             DrawKind::Circle => Prim::Circle { c, r: self.r },
             DrawKind::Ellipse => Prim::Ellipse { c, rx: self.rx, ry: self.ry },
             DrawKind::Rect => Prim::Rect { c, w: self.w, h: self.h, corner: self.corner },
@@ -130,21 +137,20 @@ impl DrawForm {
             DrawKind::Arc => Prim::Arc { c, r: self.r, start: self.start, sweep: self.sweep },
             DrawKind::Text => Prim::Text { at: c, height: self.text_height, text: self.text.clone(), style: self.text_style.clone() },
             DrawKind::Polyline | DrawKind::Curve => return None,
-        })
+        };
+        Some(if self.editing.is_some() { straight.placed(self.by) } else { straight })
     }
 
     /// Fills the form from a shape as it is now, including one that no longer remembers what
     /// it was drawn as (imported, say) but still has the form. False when it is another kind.
     pub(in crate::ui) fn load_shape(&mut self, v: &Vector) -> bool {
-        // What it was drawn as only counts if it still looks like that.
-        let still_true = v.prim.paths().len() == v.paths.len()
-            && v.prim.paths().iter().zip(&v.paths).all(|(p, q)| {
-                p.closed == q.closed
-                    && p.pts.len() == q.pts.len()
-                    && p.pts.iter().zip(&q.pts).all(|(a, b)| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < geom::NEAR)
-            });
-        if still_true && self.load(v.id, &v.prim) {
-            return true;
+        self.by = Linear::NONE;
+        *self.loaded = v.prim.clone();
+        if let Some((drawn, by)) = v.drawn_as() {
+            if self.load(v.id, &drawn) {
+                self.by = by;
+                return true;
+            }
         }
         let [only] = v.paths.as_slice() else { return false };
         match self.kind {
@@ -205,8 +211,8 @@ impl DrawForm {
     }
 
     /// The kind of form that draws this shape.
-    pub(in crate::ui) fn kind_of(prim: &Prim) -> Option<DrawKind> {
-        Some(match prim {
+    pub(in crate::ui) fn kind_of(v: &Vector) -> Option<DrawKind> {
+        Some(match v.drawn_as()?.0 {
             Prim::Circle { .. } => DrawKind::Circle,
             Prim::Ellipse { .. } => DrawKind::Ellipse,
             Prim::Rect { .. } => DrawKind::Rect,

@@ -42,7 +42,7 @@ impl App {
     /// that kind ("Rectangle 1", "Circle 2", "Line 3").
     pub(crate) fn shape_label(&self, id: u64) -> String {
         let kind_of = |v: &Vector| -> &'static str {
-            match &v.prim {
+            match v.prim.kind() {
                 Prim::Circle { .. } => crate::i18n::tr("Circle"),
                 Prim::Ellipse { .. } => crate::i18n::tr("Ellipse"),
                 Prim::Rect { .. } => crate::i18n::tr("Rectangle"),

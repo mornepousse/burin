@@ -75,7 +75,7 @@ impl App {
             let start = self.snapped(self.to_world(p));
             self.view2d.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.left {
-                f.editing = None;
+                (f.editing, f.by) = (None, geom::Linear::NONE);
                 // Drawn by hand: its size and place come from the drag, not from sums.
                 f.formulas.clear();
             }
@@ -117,7 +117,7 @@ impl App {
             };
             if let LeftForm::Draw(f) = &mut self.left {
                 f.c = [world[0] - off[0], world[1] - off[1]];
-                f.editing = None;
+                (f.editing, f.by) = (None, geom::Linear::NONE);
                 // Placed by the click, not by a sum.
                 f.formulas.remove("x");
                 f.formulas.remove("y");

@@ -77,12 +77,7 @@ impl App {
             v.each_mut(&mut |v| {
                 v.id = self.doc.new_id();
                 v.face = face;
-                let before = v.paths.clone();
-                v.carry_turn(&|p| self.through(p));
-                for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *q = self.through(*q);
-                }
-                v.prim = v.prim.following(&before, &v.paths);
+                v.place(&|p| self.through(p));
                 (v.on_curve, v.dimension) = (None, None);
             });
             made.push(v.id);

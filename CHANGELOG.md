@@ -34,6 +34,14 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 - Copy with variables: `A-{a:4}` writes the variable in four digits (A-0007), and `##column:4##` does
   the same with a column of data.
 
+**Drawing.**
+- Texts, circles, rectangles and the other shapes stay what they are when they are resized,
+  stretched, turned or mirrored, alone or in a group, copied, saved, or put in the other unit:
+  their form still opens, and changing them there keeps them turned and stretched. They became
+  plain lines before; a shape already turned into lines stays lines.
+- A double click on a text opens its form.
+- A sum typed for a shape's size is kept when the shape is put in a group.
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**

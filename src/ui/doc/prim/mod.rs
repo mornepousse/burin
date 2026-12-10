@@ -1,8 +1,11 @@
 //! `Prim`: how a shape was made, so it can still be edited as that shape.
 
-use crate::geom::{self, Path, P};
+use crate::geom::{self, Linear, Path, P};
 
 use serde::{Deserialize, Serialize};
+
+mod placing;
+pub(super) mod saved;
 
 /// How a shape was made, so it can still be edited as that shape.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -58,45 +61,46 @@ pub(in crate::ui) enum Prim {
         anchors: Vec<crate::bezier::Anchor>,
         closed: bool,
     },
+    /// Another kind of shape, turned, mirrored or stretched about its anchor since it was drawn.
+    /// Saved in its own way (saved.rs), and made only by `Prim::placed`.
+    #[serde(skip)]
+    Placed {
+        made: Box<Prim>,
+        by: Linear,
+    },
 }
 
 impl Prim {
-    /// The same kind of shape, for lines these have become. Only if it really fits them: a shape
-    /// that was turned or stretched out of its kind is just lines now.
-    pub(in crate::ui) fn following(&self, old: &[Path], new: &[Path]) -> Prim {
-        let (Some((lo, hi)), Some((to_lo, to_hi))) = (geom::bbox(old), geom::bbox(new)) else { return Prim::Free };
-        let ratio = |a: f64, b: f64| if a.abs() > geom::NIL { b / a } else { 1.0 };
-        let (sx, sy) = (ratio(hi[0] - lo[0], to_hi[0] - to_lo[0]), ratio(hi[1] - lo[1], to_hi[1] - to_lo[1]));
-        let place = |p: &P| [to_lo[0] + (p[0] - lo[0]) * sx, to_lo[1] + (p[1] - lo[1]) * sy];
-        let fitted = match self {
-            Prim::Free => return Prim::Free,
-            Prim::Circle { c, r } => Prim::Circle { c: place(c), r: r * sx },
-            Prim::Ellipse { c, rx, ry } => Prim::Ellipse { c: place(c), rx: rx * sx, ry: ry * sy },
-            Prim::Rect { c, w, h, corner } => Prim::Rect { c: place(c), w: w * sx, h: h * sy, corner: corner * sx },
-            Prim::Polygon { c, r, sides } => Prim::Polygon { c: place(c), r: r * sx, sides: *sides },
-            Prim::Star { c, outer, inner, points } => Prim::Star { c: place(c), outer: outer * sx, inner: inner * sx, points: *points },
-            Prim::Spiral { c, r, turns } => Prim::Spiral { c: place(c), r: r * sx, turns: *turns },
-            Prim::Arc { c, r, start, sweep } => Prim::Arc { c: place(c), r: r * sx, start: *start, sweep: *sweep },
-            Prim::Text { at, height, text, style } => {
-                Prim::Text { at: place(at), height: height * sy, text: text.clone(), style: style.clone() }
-            }
-            Prim::Bezier { anchors, closed } => {
-                Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(&|p: P| place(&p))).collect(), closed: *closed }
-            }
-        };
-        let tolerance = (to_hi[0] - to_lo[0]).max(to_hi[1] - to_lo[1]).max(geom::NEAR) * 1e-6;
-        let made = fitted.paths();
-        let fits = made.len() == new.len()
-            && made.iter().zip(new).all(|(m, n)| {
-                m.closed == n.closed
-                    && m.pts.len() == n.pts.len()
-                    && m.pts.iter().zip(&n.pts).all(|(p, q)| (p[0] - q[0]).abs() <= tolerance && (p[1] - q[1]).abs() <= tolerance)
-            });
-        if fits {
-            fitted
-        } else {
-            Prim::Free
+    /// What it was drawn as, however it has been turned or stretched since.
+    pub(in crate::ui) fn kind(&self) -> &Prim {
+        match self {
+            Prim::Placed { made, .. } => made.kind(),
+            drawn => drawn,
         }
+    }
+
+    pub(in crate::ui) fn is_text(&self) -> bool {
+        matches!(self.kind(), Prim::Text { .. })
+    }
+
+    /// The words it is made from: what copies with variables and plates fill in.
+    pub(in crate::ui) fn words(&self) -> Option<&str> {
+        match self.kind() {
+            Prim::Text { text, .. } => Some(text),
+            _ => None,
+        }
+    }
+
+    /// The same shape made from other words; one made from none stays as it is.
+    #[must_use]
+    pub(in crate::ui) fn with_words(&self, words: String) -> Prim {
+        let mut now = self.clone();
+        match &mut now {
+            Prim::Placed { made, .. } => **made = made.with_words(words),
+            Prim::Text { text, .. } => *text = words,
+            _ => {}
+        }
+        now
     }
 
     pub(in crate::ui) fn paths(&self) -> Vec<Path> {
@@ -114,15 +118,14 @@ impl Prim {
                 let pts = crate::bezier::sample(anchors, *closed);
                 vec![if *closed { Path::closed(pts) } else { Path::open(pts) }]
             }
-        }
-    }
-
-    /// The same shape with every point moved by `f`: a curve's anchors and handles move with it
-    /// (exact for moves, turns, mirrors and stretches). Other shapes become plain lines.
-    pub(in crate::ui) fn mapped(&self, f: &impl Fn(P) -> P) -> Prim {
-        match self {
-            Prim::Bezier { anchors, closed } => Prim::Bezier { anchors: anchors.iter().map(|a| a.moved(f)).collect(), closed: *closed },
-            _ => Prim::Free,
+            Prim::Placed { made, by } => {
+                let at = made.anchor();
+                let mut paths = made.paths();
+                for p in paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                    *p = by.about(at, *p);
+                }
+                paths
+            }
         }
     }
 
@@ -148,6 +151,7 @@ impl Prim {
                     *a = a.moved(&|p: P| [p[0] + dx, p[1] + dy]);
                 }
             }
+            Prim::Placed { made, .. } => made.translate(dx, dy),
         }
     }
 }

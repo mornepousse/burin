@@ -96,9 +96,9 @@ pub(crate) fn shared_turn<'a>(shapes: impl Iterator<Item = &'a Vector>) -> f64 {
 }
 
 impl Vector {
-    /// How far it's turned. A shape still of its own kind (a rectangle, a text) stands straight.
+    /// How far it's turned. A shape still as its kind is drawn (a rectangle, a text) stands straight.
     pub(super) fn turned(&self) -> f64 {
-        if matches!(self.prim, Prim::Free | Prim::Bezier { .. }) {
+        if matches!(self.prim, Prim::Free | Prim::Bezier { .. } | Prim::Placed { .. }) {
             self.turn
         } else {
             0.0

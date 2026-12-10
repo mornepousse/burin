@@ -27,6 +27,13 @@ pub fn same_line(a: &Path, b: &Path, tol: f64) -> bool {
     true
 }
 
+/// Whether two drawings have the same lines, each point within `tolerance` of the other's.
+pub fn same_points(a: &[Path], b: &[Path], tolerance: f64) -> bool {
+    let near = |(p, q): (&P, &P)| (p[0] - q[0]).abs() <= tolerance && (p[1] - q[1]).abs() <= tolerance;
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(a, b)| a.closed == b.closed && a.pts.len() == b.pts.len() && a.pts.iter().zip(&b.pts).all(near))
+}
+
 /// The middle of a line's area, or of its box if it has none.
 fn centroid(path: &Path) -> Option<P> {
     let (lo, hi) = bbox(std::slice::from_ref(path))?;

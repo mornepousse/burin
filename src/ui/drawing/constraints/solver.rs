@@ -121,7 +121,7 @@ pub(super) fn square_rectangles(doc: &mut Doc, ids: &[u64]) {
         let is_rect = doc.vectors.iter().any(|v| {
             v.id == id
                 && matches!(v.paths.as_slice(), [only] if geom::is_rectangle(only))
-                && matches!(v.prim, Prim::Rect { .. } | Prim::Free)
+                && matches!(v.prim.kind(), Prim::Rect { .. } | Prim::Free)
         });
         if is_rect
             && !doc
@@ -166,10 +166,7 @@ fn jiggle(doc: &mut Doc, seed: f64) {
                 v.prim = Prim::Free;
             }
             _ => {
-                for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *q = [q[0] + dx, q[1] + dy];
-                }
-                v.prim.translate(dx, dy);
+                v.shift(dx, dy);
             }
         }
     }

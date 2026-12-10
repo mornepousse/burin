@@ -41,10 +41,7 @@ impl App {
                 v.prim = Prim::Free;
             }
             Elem::Centre { v: id } => {
-                for q in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *q = [q[0] + dx, q[1] + dy];
-                }
-                v.prim.translate(dx, dy);
+                v.shift(dx, dy);
                 pins.vectors.push(id);
             }
             Elem::Round { v: id } => {

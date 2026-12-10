@@ -138,7 +138,7 @@ impl App {
         if entry(ui, "Ungroup All Levels", apart, Some(keys.text(Action::UngroupAll))) {
             self.ungroup_with(true, true);
         }
-        let has_text = self.chosen_vectors().any(|v| matches!(v.prim, Prim::Text { .. }));
+        let has_text = self.chosen_vectors().any(|v| v.prim.is_text());
         if entry(
             ui,
             "Convert Text to Curves",
@@ -243,7 +243,7 @@ impl App {
             .doc
             .vectors
             .iter()
-            .filter(|v| self.can_be_selected(v) && !v.is_group() && !matches!(v.prim, Prim::Text { .. }))
+            .filter(|v| self.can_be_selected(v) && !v.is_group() && !v.prim.is_text())
             .filter(|v| v.paths.iter().any(is_open))
             .map(|v| v.id)
             .collect();
@@ -274,13 +274,8 @@ impl App {
     /// The first of each stays out, so deleting the selection leaves it.
     pub(super) fn select_duplicates(&mut self) {
         let tol = if self.doc.job.units == Units::Mm { 0.05 } else { 0.0019685 };
-        let shapes: Vec<&Vector> = self
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.doc.can_pick(v))
-            .filter(|v| !v.is_group() && !matches!(v.prim, Prim::Text { .. }))
-            .collect();
+        let shapes: Vec<&Vector> =
+            self.doc.vectors.iter().filter(|v| self.doc.can_pick(v)).filter(|v| !v.is_group() && !v.prim.is_text()).collect();
         let mut found = Vec::new();
         for (i, v) in shapes.iter().enumerate() {
             let same = shapes[..i].iter().any(|w| {

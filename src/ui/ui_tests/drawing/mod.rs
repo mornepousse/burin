@@ -15,6 +15,7 @@ mod lines_and_pencil;
 mod moving;
 mod nodes;
 mod pieces;
+mod placing;
 mod rules;
 mod selection;
 mod shape_forms;
