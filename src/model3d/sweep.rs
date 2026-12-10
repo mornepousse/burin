@@ -377,6 +377,21 @@ fn weave_crossings(rails: &[Path]) -> Vec<Vec<(f64, bool)>> {
     out
 }
 
+/// Where two segments cross, as shares along each.
+fn segments_cross(a: P, b: P, c: P, d: P) -> Option<(f64, f64)> {
+    let r = [b[0] - a[0], b[1] - a[1]];
+    let s = [d[0] - c[0], d[1] - c[1]];
+    let den = r[0] * s[1] - r[1] * s[0];
+    if den.abs() < crate::geom::NIL {
+        return None;
+    }
+    let q = [c[0] - a[0], c[1] - a[1]];
+    let t = (q[0] * s[1] - q[1] * s[0]) / den;
+    let u = (q[0] * r[1] - q[1] * r[0]) / den;
+    let within = |v: f64| v > crate::geom::ROUNDING && v < 1.0 - crate::geom::ROUNDING;
+    (within(t) && within(u)).then_some((t, u))
+}
+
 /// The heights of cross sections carried along each rail at their own size, centred on it. With
 /// sharp corners each straight piece of a rail reaches out to the lines halving its corners;
 /// otherwise the shape rounds the outside of a corner. With weaving, each rail is raised where it
@@ -554,21 +569,6 @@ fn profile_height(profile: &[(f64, f64)], u: f64) -> f64 {
         }
     }
     0.0
-}
-
-/// Where two segments cross, as shares along each.
-fn segments_cross(a: P, b: P, c: P, d: P) -> Option<(f64, f64)> {
-    let r = [b[0] - a[0], b[1] - a[1]];
-    let s = [d[0] - c[0], d[1] - c[1]];
-    let den = r[0] * s[1] - r[1] * s[0];
-    if den.abs() < crate::geom::NIL {
-        return None;
-    }
-    let q = [c[0] - a[0], c[1] - a[1]];
-    let t = (q[0] * s[1] - q[1] * s[0]) / den;
-    let u = (q[0] * r[1] - q[1] * r[0]) / den;
-    let within = |v: f64| v > crate::geom::ROUNDING && v < 1.0 - crate::geom::ROUNDING;
-    (within(t) && within(u)).then_some((t, u))
 }
 
 #[cfg(test)]

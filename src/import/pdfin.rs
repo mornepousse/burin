@@ -384,13 +384,6 @@ pub fn read(bytes: &[u8], per_inch: f64) -> Result<Drawing, String> {
     Err(crate::i18n::tr("This file is neither a PDF nor a PostScript drawing.").into())
 }
 
-fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    if from >= hay.len() || needle.is_empty() {
-        return None;
-    }
-    hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
-}
-
 fn read_pdf(bytes: &[u8], scale: f64, sag: f64) -> Result<Drawing, String> {
     let mut objects: HashMap<u32, Object> = HashMap::new();
     // Every "n g obj ... endobj" in the file; later copies (updates) replace earlier ones.
@@ -517,6 +510,85 @@ fn number_pair_before(bytes: &[u8], at: usize) -> Option<(u32, u32)> {
     Some((num, generation))
 }
 
+fn has_name(text: &[u8], key: &[u8], value: &[u8]) -> bool {
+    let mut i = 0;
+    while let Some(at) = find(text, key, i) {
+        i = at + key.len();
+        let rest = &text[i..];
+        let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
+        if rest.starts_with(value) && rest.get(value.len()).is_none_or(|c| !c.is_ascii_alphanumeric()) {
+            return true;
+        }
+    }
+    false
+}
+
+fn dict_number(text: &[u8], key: &[u8]) -> Option<f64> {
+    let rest = String::from_utf8_lossy(after_key(text, key)?).to_string();
+    rest.split(|c: char| c.is_whitespace() || c == '/' || c == '>').find(|t| !t.is_empty())?.parse().ok()
+}
+
+fn dict_array(text: &[u8], key: &[u8]) -> Option<Vec<f64>> {
+    let rest = after_key(text, key)?;
+    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
+    if !rest.starts_with(b"[") {
+        return None;
+    }
+    let end = rest.iter().position(|c| *c == b']')?;
+    let inner = String::from_utf8_lossy(&rest[1..end]).to_string();
+    Some(inner.split_whitespace().filter_map(|t| t.parse().ok()).collect())
+}
+
+/// One reference after a key, or every reference in the array after it.
+fn dict_refs(text: &[u8], key: &[u8]) -> Vec<u32> {
+    let Some(rest) = after_key(text, key) else { return Vec::new() };
+    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
+    if rest.starts_with(b"[") {
+        let end = rest.iter().position(|c| *c == b']').unwrap_or(rest.len());
+        refs_in(&rest[..end])
+    } else {
+        dict_ref(text, key).into_iter().collect()
+    }
+}
+
+/// A dictionary given after `key`, written in place (<< >>) or held by reference.
+fn resolve_dict(objects: &HashMap<u32, Object>, text: &[u8], key: &[u8]) -> Option<Vec<u8>> {
+    let rest = after_key(text, key)?;
+    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
+    if rest.starts_with(b"<<") {
+        // Up to the matching >>.
+        let mut depth = 0;
+        let mut k = 0;
+        while k + 1 < rest.len() {
+            if &rest[k..k + 2] == b"<<" {
+                depth += 1;
+                k += 2;
+                continue;
+            }
+            if &rest[k..k + 2] == b">>" {
+                depth -= 1;
+                k += 2;
+                if depth == 0 {
+                    return Some(rest[..k].to_vec());
+                }
+                continue;
+            }
+            k += 1;
+        }
+        Some(rest.to_vec())
+    } else {
+        let r = dict_ref(text, key)?;
+        objects.get(&r).map(|o| o.text.clone())
+    }
+}
+
+fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    if from >= hay.len() || needle.is_empty() {
+        return None;
+    }
+    hay[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+}
+
 /// A stream's bytes, its filters undone in order (a single name or an array): Flate, hexadecimal
 /// and ASCII85, as drawing exports write them. A stream with any other filter isn't read.
 fn stream_data(bytes: &[u8], o: &Object) -> Option<Vec<u8>> {
@@ -584,19 +656,6 @@ fn a85_decoded(data: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn has_name(text: &[u8], key: &[u8], value: &[u8]) -> bool {
-    let mut i = 0;
-    while let Some(at) = find(text, key, i) {
-        i = at + key.len();
-        let rest = &text[i..];
-        let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
-        if rest.starts_with(value) && rest.get(value.len()).is_none_or(|c| !c.is_ascii_alphanumeric()) {
-            return true;
-        }
-    }
-    false
-}
-
 /// What follows `key` in a dictionary's text, up to the next key or the end.
 fn after_key<'a>(text: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
     let mut i = 0;
@@ -612,22 +671,6 @@ fn after_key<'a>(text: &'a [u8], key: &[u8]) -> Option<&'a [u8]> {
     None
 }
 
-fn dict_number(text: &[u8], key: &[u8]) -> Option<f64> {
-    let rest = String::from_utf8_lossy(after_key(text, key)?).to_string();
-    rest.split(|c: char| c.is_whitespace() || c == '/' || c == '>').find(|t| !t.is_empty())?.parse().ok()
-}
-
-fn dict_array(text: &[u8], key: &[u8]) -> Option<Vec<f64>> {
-    let rest = after_key(text, key)?;
-    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
-    if !rest.starts_with(b"[") {
-        return None;
-    }
-    let end = rest.iter().position(|c| *c == b']')?;
-    let inner = String::from_utf8_lossy(&rest[1..end]).to_string();
-    Some(inner.split_whitespace().filter_map(|t| t.parse().ok()).collect())
-}
-
 /// The object a key refers to ("n 0 R").
 fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
     let rest = after_key(text, key)?;
@@ -638,54 +681,11 @@ fn dict_ref(text: &[u8], key: &[u8]) -> Option<u32> {
     (it.next()?.starts_with('R')).then_some(num)
 }
 
-/// One reference after a key, or every reference in the array after it.
-fn dict_refs(text: &[u8], key: &[u8]) -> Vec<u32> {
-    let Some(rest) = after_key(text, key) else { return Vec::new() };
-    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
-    if rest.starts_with(b"[") {
-        let end = rest.iter().position(|c| *c == b']').unwrap_or(rest.len());
-        refs_in(&rest[..end])
-    } else {
-        dict_ref(text, key).into_iter().collect()
-    }
-}
-
 /// Every "n g R" in some text.
 fn refs_in(text: &[u8]) -> Vec<u32> {
     let s = String::from_utf8_lossy(text).replace(['[', ']'], " ");
     let t: Vec<&str> = s.split_whitespace().collect();
     (0..t.len().saturating_sub(2)).filter(|&k| t[k + 2] == "R").filter_map(|k| t[k].parse().ok()).collect()
-}
-
-/// A dictionary given after `key`, written in place (<< >>) or held by reference.
-fn resolve_dict(objects: &HashMap<u32, Object>, text: &[u8], key: &[u8]) -> Option<Vec<u8>> {
-    let rest = after_key(text, key)?;
-    let rest = &rest[rest.iter().take_while(|c| c.is_ascii_whitespace()).count()..];
-    if rest.starts_with(b"<<") {
-        // Up to the matching >>.
-        let mut depth = 0;
-        let mut k = 0;
-        while k + 1 < rest.len() {
-            if &rest[k..k + 2] == b"<<" {
-                depth += 1;
-                k += 2;
-                continue;
-            }
-            if &rest[k..k + 2] == b">>" {
-                depth -= 1;
-                k += 2;
-                if depth == 0 {
-                    return Some(rest[..k].to_vec());
-                }
-                continue;
-            }
-            k += 1;
-        }
-        Some(rest.to_vec())
-    } else {
-        let r = dict_ref(text, key)?;
-        objects.get(&r).map(|o| o.text.clone())
-    }
 }
 
 /// Removes repeated shapes: a page often fills a path, then strokes the same path again.

@@ -731,6 +731,49 @@ pub fn read(bytes: &[u8]) -> Result<Project, String> {
     })
 }
 
+fn read_material(size: &[u8]) -> Result<Material, String> {
+    let number = |i: usize| f64_at(size, 6 + i * 8);
+    let (Some(a), Some(b), Some(c), Some(e), Some(f), Some(g)) = (number(0), number(1), number(2), number(3), number(4), number(5)) else {
+        return Err(crate::i18n::tr("The material size in this project can't be read.").into());
+    };
+    let datum = u32_at(size, 54).unwrap_or(0);
+    // After the corner come the Z zero, then from version 6 the sides and the flip
+    // (version, millimetres, zero on the surface, the box, X/Y zero, Z zero,
+    // job type, flip, then each side).
+    let version = u32_at(size, 0).unwrap_or(0);
+    let (job_type, side_flip) = if version >= 6 { (u32_at(size, 62).unwrap_or(0), u32_at(size, 66).unwrap_or(0)) } else { (0, 0) };
+    if !(e > a && f > b && g > c) {
+        return Err(crate::i18n::tr("The material size in this project can't be read.").into());
+    }
+    Ok(Material { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip })
+}
+
+/// The job's notes, among the document's settings.
+fn read_notes(document: &[u8]) -> String {
+    read_settings(document)
+        .into_iter()
+        .find_map(|(n, v)| match v {
+            Setting::Text(t) if n == "Notes" => Some(t),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// Only the layers that hold something; the file always has one for toolpath previews. Each
+/// shape's layer becomes its place among those kept.
+fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers {
+    let mut layers = Vec::new();
+    let mut map = vec![usize::MAX; found.len().max(1)];
+    for (layer, _) in shapes {
+        if map[*layer] == usize::MAX {
+            map[*layer] = layers.len();
+            layers.push(found.get(*layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
+        }
+        *layer = map[*layer];
+    }
+    UsedLayers { layers, map }
+}
+
 fn read_snap_grid(d: &[u8]) -> Option<SavedGrid> {
     let name = b"vcSnapGrid";
     let at = d.windows(name.len()).position(|w| w == name)? + name.len();
@@ -1748,18 +1791,6 @@ fn find_objects(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
     objects_with(d, &all)
 }
 
-/// Where a group head at `at` gives its count of shapes, and where they start.
-fn group_count_at(d: &[u8], at: usize) -> Option<(usize, usize)> {
-    let after_head = if u32_at(d, at) == Some(8) {
-        let marker = b"Vectric__Version";
-        let window = &d[at + 44..(at + 340).min(d.len())];
-        window.windows(marker.len()).position(|w| w == marker).map(|p| at + 44 + p + marker.len() + 8 + 36 + 4)
-    } else {
-        Some(at + 90 + 4)
-    };
-    after_head.and_then(|p| Some((u32_at(d, p)? as usize, p + 4))).filter(|(n, _)| (1..1_000_000).contains(n))
-}
-
 fn objects_with(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
     let mut out = Vec::new();
     let mut at = 0;
@@ -1777,6 +1808,18 @@ fn objects_with(d: &[u8], layers: &[[u8; 16]]) -> Vec<Object> {
         at += 44;
     }
     out
+}
+
+/// Where a group head at `at` gives its count of shapes, and where they start.
+fn group_count_at(d: &[u8], at: usize) -> Option<(usize, usize)> {
+    let after_head = if u32_at(d, at) == Some(8) {
+        let marker = b"Vectric__Version";
+        let window = &d[at + 44..(at + 340).min(d.len())];
+        window.windows(marker.len()).position(|w| w == marker).map(|p| at + 44 + p + marker.len() + 8 + 36 + 4)
+    } else {
+        Some(at + 90 + 4)
+    };
+    after_head.and_then(|p| Some((u32_at(d, p)? as usize, p + 4))).filter(|(n, _)| (1..1_000_000).contains(n))
 }
 
 /// The shapes under each group, however deep. The objects a group owns follow it in order.
@@ -1829,49 +1872,6 @@ fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>)
         k = next;
     }
     groups
-}
-
-fn read_material(size: &[u8]) -> Result<Material, String> {
-    let number = |i: usize| f64_at(size, 6 + i * 8);
-    let (Some(a), Some(b), Some(c), Some(e), Some(f), Some(g)) = (number(0), number(1), number(2), number(3), number(4), number(5)) else {
-        return Err(crate::i18n::tr("The material size in this project can't be read.").into());
-    };
-    let datum = u32_at(size, 54).unwrap_or(0);
-    // After the corner come the Z zero, then from version 6 the sides and the flip
-    // (version, millimetres, zero on the surface, the box, X/Y zero, Z zero,
-    // job type, flip, then each side).
-    let version = u32_at(size, 0).unwrap_or(0);
-    let (job_type, side_flip) = if version >= 6 { (u32_at(size, 62).unwrap_or(0), u32_at(size, 66).unwrap_or(0)) } else { (0, 0) };
-    if !(e > a && f > b && g > c) {
-        return Err(crate::i18n::tr("The material size in this project can't be read.").into());
-    }
-    Ok(Material { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip })
-}
-
-/// The job's notes, among the document's settings.
-fn read_notes(document: &[u8]) -> String {
-    read_settings(document)
-        .into_iter()
-        .find_map(|(n, v)| match v {
-            Setting::Text(t) if n == "Notes" => Some(t),
-            _ => None,
-        })
-        .unwrap_or_default()
-}
-
-/// Only the layers that hold something; the file always has one for toolpath previews. Each
-/// shape's layer becomes its place among those kept.
-fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers {
-    let mut layers = Vec::new();
-    let mut map = vec![usize::MAX; found.len().max(1)];
-    for (layer, _) in shapes {
-        if map[*layer] == usize::MAX {
-            map[*layer] = layers.len();
-            layers.push(found.get(*layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
-        }
-        *layer = map[*layer];
-    }
-    UsedLayers { layers, map }
 }
 
 /// Invented project files, built in memory. Always compiled: the program's interface tests and

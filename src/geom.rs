@@ -701,6 +701,40 @@ pub(crate) fn dxf_spline(fields: &[(i32, &str)]) -> Option<Path> {
     Some(Path { pts, closed })
 }
 
+/// Follows a spline along its knots, in steps fine enough for its number of control points.
+fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
+    let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
+    let (from, to) = (knots[degree], knots[control.len()]);
+    let count = (control.len() * 8).clamp(16, 1024);
+    let mut out = Vec::with_capacity(count + 1);
+    for s in 0..=count {
+        let t = from + (to - from) * s as f64 / count as f64;
+        let mut span = degree;
+        while span + 1 < control.len() && knots[span + 1] <= t {
+            span += 1;
+        }
+        // De Boor's method, carrying each point's weight along.
+        let mut d: Vec<[f64; 3]> = (0..=degree)
+            .map(|j| {
+                let i = span + j - degree;
+                let w = weight(i);
+                [control[i][0] * w, control[i][1] * w, w]
+            })
+            .collect();
+        for r in 1..=degree {
+            for j in (r..=degree).rev() {
+                let i = span + j - degree;
+                let under = knots[i + degree - r + 1] - knots[i];
+                let a = if under.abs() < NIL { 0.0 } else { (t - knots[i]) / under };
+                d[j] = std::array::from_fn(|k| (1.0 - a) * d[j - 1][k] + a * d[j][k]);
+            }
+        }
+        let [x, y, w] = d[degree];
+        out.push([x / w, y / w]);
+    }
+    out
+}
+
 pub fn dxf_read(text: &str) -> Vec<Path> {
     let lines: Vec<&str> = text.lines().map(str::trim).collect();
     let pairs: Vec<(i32, &str)> = lines.chunks_exact(2).filter_map(|c| c[0].parse::<i32>().ok().map(|code| (code, c[1]))).collect();
@@ -990,40 +1024,6 @@ fn nearest_candidates(segs: &[(P, P)], x0: f64, y0: f64, cell: f64, nx: usize, i
         // A hair more, so rounding can never leave the nearest out.
         let reach = nearest + 2.0 * half + ROUNDING * (1.0 + nearest);
         out.push((0..segs.len() as u32).filter(|k| far[*k as usize] <= reach).collect());
-    }
-    out
-}
-
-/// Follows a spline along its knots, in steps fine enough for its number of control points.
-fn spline_points(control: &[P], weights: &[f64], knots: &[f64], degree: usize) -> Vec<P> {
-    let weight = |i: usize| weights.get(i).copied().filter(|w| *w > 0.0).unwrap_or(1.0);
-    let (from, to) = (knots[degree], knots[control.len()]);
-    let count = (control.len() * 8).clamp(16, 1024);
-    let mut out = Vec::with_capacity(count + 1);
-    for s in 0..=count {
-        let t = from + (to - from) * s as f64 / count as f64;
-        let mut span = degree;
-        while span + 1 < control.len() && knots[span + 1] <= t {
-            span += 1;
-        }
-        // De Boor's method, carrying each point's weight along.
-        let mut d: Vec<[f64; 3]> = (0..=degree)
-            .map(|j| {
-                let i = span + j - degree;
-                let w = weight(i);
-                [control[i][0] * w, control[i][1] * w, w]
-            })
-            .collect();
-        for r in 1..=degree {
-            for j in (r..=degree).rev() {
-                let i = span + j - degree;
-                let under = knots[i + degree - r + 1] - knots[i];
-                let a = if under.abs() < NIL { 0.0 } else { (t - knots[i]) / under };
-                d[j] = std::array::from_fn(|k| (1.0 - a) * d[j - 1][k] + a * d[j][k]);
-            }
-        }
-        let [x, y, w] = d[degree];
-        out.push([x / w, y / w]);
     }
     out
 }

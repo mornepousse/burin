@@ -404,6 +404,27 @@ pub fn overlay(subject: &[Vec<P>], clip: &[Vec<P>], rule: OverlayRule) -> Shapes
         .collect()
 }
 
+fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
+    loops
+        .into_iter()
+        .map(|l| {
+            let mut out: Vec<P> = Vec::with_capacity(l.len());
+            for p in l {
+                let q = [(p[0] / SNAP).round() * SNAP, (p[1] / SNAP).round() * SNAP];
+                if out.last() != Some(&q) {
+                    out.push(q);
+                }
+            }
+            while out.len() > 1 && out.first() == out.last() {
+                out.pop();
+            }
+            // No slivers either: a line run out and back would make a wall of no thickness.
+            drop_spikes(out)
+        })
+        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP * SNAP * 10.0)
+        .collect()
+}
+
 /// The region the closed loops enclose (even-odd) shrunk by `inset`, exactly: straight lines stay
 /// straight, corners where two offsets meet stay sharp, and the region's inward corners become
 /// arcs. Each arc is drawn in pieces no longer than `arc_step` of its radius.
@@ -508,6 +529,107 @@ pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale:
         }
     }
     Some(Solid { flats, rings, walls })
+}
+
+/// The levels of a part: the top, then each depth something is cut to, deepest last.
+fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
+    let mut levels: Vec<f64> = vec![0.0];
+    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
+        levels.push(-r.depth);
+    }
+    levels.sort_by(|a, b| b.total_cmp(a));
+    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
+    levels
+}
+
+/// One slab per level: the part less everything cut deeper than its top; each inside the one below.
+fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64) -> Vec<Shapes> {
+    levels
+        .iter()
+        .map(|level| {
+            let deeper: Vec<Vec<P>> = union_all(
+                removals
+                    .iter()
+                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
+                    .map(|r| &r.region),
+            );
+            if deeper.is_empty() {
+                base.clone()
+            } else {
+                overlay(&loops_of(base), &deeper, OverlayRule::Difference)
+            }
+        })
+        .collect()
+}
+
+/// The faces: each slab's top less the slab above it, and the underside.
+fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
+    let mut faces: Vec<Face> = Vec::new();
+    for j in 0..slabs.len() {
+        let top = if j == 0 { slabs[0].clone() } else { overlay(&loops_of(&slabs[j]), &loops_of(&slabs[j - 1]), OverlayRule::Difference) };
+        if !top.is_empty() {
+            faces.push((levels[j], top, true));
+        }
+    }
+    faces.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
+    faces
+}
+
+/// Each face's points welded onto the slabs' outline points they stand for: a boolean operation
+/// can round a point one step of the grid the other way, which would leave an edge matching no
+/// wall.
+fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
+    let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
+    let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
+    for p in slabs.iter().flatten().flatten().flatten() {
+        slab_points.entry(weld_key(*p)).or_default().push(*p);
+    }
+    let weld = |p: P| -> P {
+        let (kx, ky) = weld_key(p);
+        let mut best: Option<(f64, P)> = None;
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for q in slab_points.get(&(kx + dx, ky + dy)).into_iter().flatten() {
+                    let d = (q[0] - p[0]).hypot(q[1] - p[1]);
+                    if d <= SNAP * 3.0 && best.is_none_or(|(b, _)| d < b) {
+                        best = Some((d, *q));
+                    }
+                }
+            }
+        }
+        best.map_or(p, |(_, q)| q)
+    };
+    let welded_loop = |l: Vec<P>| -> Vec<P> {
+        let mut out: Vec<P> = Vec::with_capacity(l.len());
+        for p in l.into_iter().map(weld) {
+            if out.last() != Some(&p) {
+                out.push(p);
+            }
+        }
+        while out.len() > 1 && out.first() == out.last() {
+            out.pop();
+        }
+        drop_spikes(out)
+    };
+    faces
+        .into_iter()
+        .map(|(z, shapes, up)| {
+            let shapes: Shapes = shapes
+                .into_iter()
+                .filter_map(|shape| {
+                    let loops: Vec<Vec<P>> = shape
+                        .into_iter()
+                        .map(welded_loop)
+                        // A loop narrower on average than a few grid steps is a sliver left
+                        // between two edges that are one, not a face.
+                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
+                        .collect();
+                    (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
+                })
+                .collect();
+            (z, shapes, up)
+        })
+        .collect()
 }
 
 /// The circle through three points, if they aren't in a line.
@@ -654,24 +776,53 @@ pub fn stl_bytes(solid: &Solid) -> Vec<u8> {
     out
 }
 
-fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
-    loops
-        .into_iter()
-        .map(|l| {
-            let mut out: Vec<P> = Vec::with_capacity(l.len());
-            for p in l {
-                let q = [(p[0] / SNAP).round() * SNAP, (p[1] / SNAP).round() * SNAP];
-                if out.last() != Some(&q) {
-                    out.push(q);
-                }
+/// One flat face cut into triangles that keep every edge of its loops: a constrained Delaunay
+/// triangulation of its points, of which the triangles inside are kept (reached from the left of
+/// a loop's edges without crossing one).
+fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
+    let mut cdt = ConstrainedDelaunayTriangulation::<Point2<f64>>::new();
+    let mut loops = Vec::new();
+    for l in &flat.loops {
+        let handles: Vec<_> = l.iter().filter_map(|p| cdt.insert(Point2::new(p[0], p[1])).ok()).collect();
+        loops.push(handles);
+    }
+    for h in &loops {
+        for k in 0..h.len() {
+            let (a, b) = (h[k], h[(k + 1) % h.len()]);
+            if a != b {
+                cdt.try_add_constraint(a, b);
             }
-            while out.len() > 1 && out.first() == out.last() {
-                out.pop();
+        }
+    }
+    // A triangle belongs to the face when its middle does: crossings of the face's loops along a
+    // line to its left, odd inside. The loops' edges are filed by rows for speed.
+    let edges: Vec<(P, P)> = flat.loops.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
+    let (lo, hi) = edges.iter().fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| (lo.min(a[1]).min(b[1]), hi.max(a[1]).max(b[1])));
+    let rows = ((edges.len() as f64).sqrt().ceil() as usize).max(1);
+    let height = ((hi - lo) / rows as f64).max(crate::geom::SAME);
+    let row = |y: f64| (((y - lo) / height).floor().max(0.0) as usize).min(rows - 1);
+    let mut filed: Vec<Vec<usize>> = vec![Vec::new(); rows];
+    for (i, (a, b)) in edges.iter().enumerate() {
+        for slot in &mut filed[row(a[1].min(b[1]))..=row(a[1].max(b[1]))] {
+            slot.push(i);
+        }
+    }
+    let inside = |p: P| {
+        let mut odd = false;
+        for &i in &filed[row(p[1])] {
+            let (a, b) = edges[i];
+            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+                odd = !odd;
             }
-            // No slivers either: a line run out and back would make a wall of no thickness.
-            drop_spikes(out)
+        }
+        odd
+    };
+    cdt.inner_faces()
+        .map(|f| {
+            let v = f.vertices().map(|v| [v.position().x, v.position().y]);
+            [v[0], v[1], v[2]]
         })
-        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP * SNAP * 10.0)
+        .filter(|t| inside([(t[0][0] + t[1][0] + t[2][0]) / 3.0, (t[0][1] + t[1][1] + t[2][1]) / 3.0]))
         .collect()
 }
 
@@ -710,110 +861,9 @@ fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
     out
 }
 
-/// The levels of a part: the top, then each depth something is cut to, deepest last.
-fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
-    let mut levels: Vec<f64> = vec![0.0];
-    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
-        levels.push(-r.depth);
-    }
-    levels.sort_by(|a, b| b.total_cmp(a));
-    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
-    levels
-}
-
-/// One slab per level: the part less everything cut deeper than its top; each inside the one below.
-fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64) -> Vec<Shapes> {
-    levels
-        .iter()
-        .map(|level| {
-            let deeper: Vec<Vec<P>> = union_all(
-                removals
-                    .iter()
-                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
-                    .map(|r| &r.region),
-            );
-            if deeper.is_empty() {
-                base.clone()
-            } else {
-                overlay(&loops_of(base), &deeper, OverlayRule::Difference)
-            }
-        })
-        .collect()
-}
-
-/// The faces: each slab's top less the slab above it, and the underside.
-fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
-    let mut faces: Vec<Face> = Vec::new();
-    for j in 0..slabs.len() {
-        let top = if j == 0 { slabs[0].clone() } else { overlay(&loops_of(&slabs[j]), &loops_of(&slabs[j - 1]), OverlayRule::Difference) };
-        if !top.is_empty() {
-            faces.push((levels[j], top, true));
-        }
-    }
-    faces.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
-    faces
-}
-
 /// A loop's perimeter.
 fn perimeter(l: &[P]) -> f64 {
     (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum()
-}
-
-/// Each face's points welded onto the slabs' outline points they stand for: a boolean operation
-/// can round a point one step of the grid the other way, which would leave an edge matching no
-/// wall.
-fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
-    let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
-    let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
-    for p in slabs.iter().flatten().flatten().flatten() {
-        slab_points.entry(weld_key(*p)).or_default().push(*p);
-    }
-    let weld = |p: P| -> P {
-        let (kx, ky) = weld_key(p);
-        let mut best: Option<(f64, P)> = None;
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for q in slab_points.get(&(kx + dx, ky + dy)).into_iter().flatten() {
-                    let d = (q[0] - p[0]).hypot(q[1] - p[1]);
-                    if d <= SNAP * 3.0 && best.is_none_or(|(b, _)| d < b) {
-                        best = Some((d, *q));
-                    }
-                }
-            }
-        }
-        best.map_or(p, |(_, q)| q)
-    };
-    let welded_loop = |l: Vec<P>| -> Vec<P> {
-        let mut out: Vec<P> = Vec::with_capacity(l.len());
-        for p in l.into_iter().map(weld) {
-            if out.last() != Some(&p) {
-                out.push(p);
-            }
-        }
-        while out.len() > 1 && out.first() == out.last() {
-            out.pop();
-        }
-        drop_spikes(out)
-    };
-    faces
-        .into_iter()
-        .map(|(z, shapes, up)| {
-            let shapes: Shapes = shapes
-                .into_iter()
-                .filter_map(|shape| {
-                    let loops: Vec<Vec<P>> = shape
-                        .into_iter()
-                        .map(welded_loop)
-                        // A loop narrower on average than a few grid steps is a sliver left
-                        // between two edges that are one, not a face.
-                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
-                        .collect();
-                    (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
-                })
-                .collect();
-            (z, shapes, up)
-        })
-        .collect()
 }
 
 /// The place of a point on the grid coordinates are kept on.
@@ -973,56 +1023,6 @@ fn step_file(name: &str, w: Writer) -> String {
         "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Burin carved piece'),'2;1');\nFILE_NAME('{name}.step','',(''),(''),'Burin','Burin','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN {{ 1 0 10303 214 1 1 1 1 }}'));\nENDSEC;\nDATA;\n{}\nENDSEC;\nEND-ISO-10303-21;\n",
         w.lines.join("\n")
     )
-}
-
-/// One flat face cut into triangles that keep every edge of its loops: a constrained Delaunay
-/// triangulation of its points, of which the triangles inside are kept (reached from the left of
-/// a loop's edges without crossing one).
-fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
-    let mut cdt = ConstrainedDelaunayTriangulation::<Point2<f64>>::new();
-    let mut loops = Vec::new();
-    for l in &flat.loops {
-        let handles: Vec<_> = l.iter().filter_map(|p| cdt.insert(Point2::new(p[0], p[1])).ok()).collect();
-        loops.push(handles);
-    }
-    for h in &loops {
-        for k in 0..h.len() {
-            let (a, b) = (h[k], h[(k + 1) % h.len()]);
-            if a != b {
-                cdt.try_add_constraint(a, b);
-            }
-        }
-    }
-    // A triangle belongs to the face when its middle does: crossings of the face's loops along a
-    // line to its left, odd inside. The loops' edges are filed by rows for speed.
-    let edges: Vec<(P, P)> = flat.loops.iter().flat_map(|l| (0..l.len()).map(move |k| (l[k], l[(k + 1) % l.len()]))).collect();
-    let (lo, hi) = edges.iter().fold((f64::MAX, f64::MIN), |(lo, hi), (a, b)| (lo.min(a[1]).min(b[1]), hi.max(a[1]).max(b[1])));
-    let rows = ((edges.len() as f64).sqrt().ceil() as usize).max(1);
-    let height = ((hi - lo) / rows as f64).max(crate::geom::SAME);
-    let row = |y: f64| (((y - lo) / height).floor().max(0.0) as usize).min(rows - 1);
-    let mut filed: Vec<Vec<usize>> = vec![Vec::new(); rows];
-    for (i, (a, b)) in edges.iter().enumerate() {
-        for slot in &mut filed[row(a[1].min(b[1]))..=row(a[1].max(b[1]))] {
-            slot.push(i);
-        }
-    }
-    let inside = |p: P| {
-        let mut odd = false;
-        for &i in &filed[row(p[1])] {
-            let (a, b) = edges[i];
-            if (a[1] > p[1]) != (b[1] > p[1]) && p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
-                odd = !odd;
-            }
-        }
-        odd
-    };
-    cdt.inner_faces()
-        .map(|f| {
-            let v = f.vertices().map(|v| [v.position().x, v.position().y]);
-            [v[0], v[1], v[2]]
-        })
-        .filter(|t| inside([(t[0][0] + t[1][0] + t[2][0]) / 3.0, (t[0][1] + t[1][1] + t[2][1]) / 3.0]))
-        .collect()
 }
 
 #[cfg(test)]

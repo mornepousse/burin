@@ -142,6 +142,28 @@ pub fn pdf_bytes(paths: &[Path], width: f64, height: f64, points_per_unit: f64) 
     out.into_bytes()
 }
 
+/// The drawing operators both EPS and PDF use, in points from the job's bottom left corner.
+fn line_art(paths: &[Path], points_per_unit: f64, moveto: &str, lineto: &str, close: &str, stroke: &str) -> String {
+    let mut s = String::new();
+    for path in paths {
+        for (i, p) in path.pts.iter().enumerate() {
+            s.push_str(&format!(
+                "{} {} {}\n",
+                num(p[0] * points_per_unit),
+                num(p[1] * points_per_unit),
+                if i == 0 { moveto } else { lineto }
+            ));
+        }
+        if path.closed {
+            s.push_str(close);
+            s.push('\n');
+        }
+        s.push_str(stroke);
+        s.push('\n');
+    }
+    s
+}
+
 /// A model's surface as a closed binary STL, with no more than about `most` squares of it.
 pub fn stl_bytes(model: &crate::model3d::relief::Grid, most: usize) -> Vec<u8> {
     let stride = (((model.nx * model.ny) as f64 / most.max(1) as f64).sqrt().ceil() as usize).max(1);
@@ -237,28 +259,6 @@ pub fn grey_picture(model: &crate::model3d::relief::Grid) -> image::ImageBuffer<
 fn num(v: f64) -> String {
     let text = format!("{v:.5}");
     text.trim_end_matches('0').trim_end_matches('.').to_string()
-}
-
-/// The drawing operators both EPS and PDF use, in points from the job's bottom left corner.
-fn line_art(paths: &[Path], points_per_unit: f64, moveto: &str, lineto: &str, close: &str, stroke: &str) -> String {
-    let mut s = String::new();
-    for path in paths {
-        for (i, p) in path.pts.iter().enumerate() {
-            s.push_str(&format!(
-                "{} {} {}\n",
-                num(p[0] * points_per_unit),
-                num(p[1] * points_per_unit),
-                if i == 0 { moveto } else { lineto }
-            ));
-        }
-        if path.closed {
-            s.push_str(close);
-            s.push('\n');
-        }
-        s.push_str(stroke);
-        s.push('\n');
-    }
-    s
 }
 
 /// The shapes' box in points for the EPS and AI exports: whole points outwards

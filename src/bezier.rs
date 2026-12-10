@@ -184,6 +184,26 @@ pub fn refresh_smart(anchors: &mut [Anchor], closed: bool) {
     }
 }
 
+/// The anchors before and after anchor `k`, if any.
+fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
+    let n = anchors.len();
+    let prev = if k > 0 {
+        Some(anchors[k - 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[n - 1].at)
+    } else {
+        None
+    };
+    let next = if k + 1 < n {
+        Some(anchors[k + 1].at)
+    } else if closed && n > 1 {
+        Some(anchors[0].at)
+    } else {
+        None
+    };
+    (prev, next)
+}
+
 /// The point of the curve nearest `p`: (piece, how far along it 0..1, the point, the distance).
 pub fn nearest(anchors: &[Anchor], closed: bool, p: P) -> Option<(usize, f64, P, f64)> {
     let n = anchors.len();
@@ -525,81 +545,6 @@ pub fn fit(points: &[P], closed: bool, tol: f64, corner_degrees: f64) -> Vec<Anc
     anchors
 }
 
-fn add(a: P, b: P) -> P {
-    [a[0] + b[0], a[1] + b[1]]
-}
-fn sub(a: P, b: P) -> P {
-    [a[0] - b[0], a[1] - b[1]]
-}
-fn mul(a: P, k: f64) -> P {
-    [a[0] * k, a[1] * k]
-}
-fn dot(a: P, b: P) -> f64 {
-    a[0] * b[0] + a[1] * b[1]
-}
-fn len(a: P) -> f64 {
-    a[0].hypot(a[1])
-}
-fn unit(a: P) -> P {
-    let l = len(a);
-    if l > crate::geom::NIL {
-        mul(a, 1.0 / l)
-    } else {
-        [0.0, 0.0]
-    }
-}
-
-/// The anchors before and after anchor `k`, if any.
-fn neighbours(anchors: &[Anchor], closed: bool, k: usize) -> (Option<P>, Option<P>) {
-    let n = anchors.len();
-    let prev = if k > 0 {
-        Some(anchors[k - 1].at)
-    } else if closed && n > 1 {
-        Some(anchors[n - 1].at)
-    } else {
-        None
-    };
-    let next = if k + 1 < n {
-        Some(anchors[k + 1].at)
-    } else if closed && n > 1 {
-        Some(anchors[0].at)
-    } else {
-        None
-    };
-    (prev, next)
-}
-
-/// Sets the handles (and, for the middle, the places) of two ends about to be joined: `a` ends a
-/// line, `b` starts the next. `before` and `after` are what the lines head from and to beyond them.
-fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how: Joint) {
-    (a.smart, b.smart) = (false, false);
-    (a.smooth, b.smooth) = (false, false);
-    match how {
-        Joint::Straight => (a.on, b.back) = (a.at, b.at),
-        Joint::Curved => {
-            // Out of each line the way it was going.
-            let reach = len(sub(b.at, a.at)) * 0.4;
-            let way = |end: P, handle: P, from: Option<P>| {
-                let own = sub(end, handle);
-                if len(own) > crate::geom::SAME {
-                    unit(own)
-                } else {
-                    from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
-                }
-            };
-            a.smooth = a.back != a.at;
-            b.smooth = b.on != b.at;
-            a.on = add(a.at, mul(way(a.at, a.back, before), reach));
-            b.back = add(b.at, mul(way(b.at, b.on, after), reach));
-        }
-        Joint::Middle => {
-            let mid = mul(add(a.at, b.at), 0.5);
-            drag(a, 0, mid, false);
-            drag(b, 0, mid, false);
-        }
-    }
-}
-
 /// Pieces of curve for one run between corners.
 fn fit_run(d: &[P], tol: f64, out: &mut Vec<[P; 4]>) {
     let run = crate::geom::polyline_length(d);
@@ -650,6 +595,105 @@ fn end_direction(pts: impl Iterator<Item = P>, span: f64) -> P {
     unit(sub(nearest, first))
 }
 
+fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usize) {
+    let n = d.len();
+    if n == 2 || depth > 24 {
+        let dist = len(sub(d[n - 1], d[0])) / 3.0;
+        out.push([d[0], add(d[0], mul(t1, dist)), add(d[n - 1], mul(t2, dist)), d[n - 1]]);
+        return;
+    }
+    let mut u = chord_params(d);
+    let mut bez = generate(d, &u, t1, t2);
+    let (mut e, mut split) = worst(d, &bez, &u);
+    if e < err {
+        out.push(bez);
+        return;
+    }
+    if e < err * 16.0 {
+        for _ in 0..6 {
+            u = d.iter().zip(&u).map(|(p, &t)| newton(&bez, *p, t)).collect();
+            bez = generate(d, &u, t1, t2);
+            (e, split) = worst(d, &bez, &u);
+            if e < err {
+                out.push(bez);
+                return;
+            }
+        }
+    }
+    let split = split.clamp(1, n - 2);
+    let centre = unit(sub(d[split - 1], d[split + 1]));
+    let centre = if len(centre) < 0.5 { unit(sub(d[split - 1], d[split])) } else { centre };
+    fit_cubic(&d[..=split], t1, centre, err, out, depth + 1);
+    fit_cubic(&d[split..], mul(centre, -1.0), t2, err, out, depth + 1);
+}
+
+fn worst(d: &[P], bez: &[P; 4], u: &[f64]) -> (f64, usize) {
+    let mut most = (0.0, d.len() / 2);
+    for (i, (p, &t)) in d.iter().zip(u).enumerate() {
+        let q = at(bez[0], bez[1], bez[2], bez[3], t);
+        let e = dot(sub(q, *p), sub(q, *p));
+        if e >= most.0 {
+            most = (e, i);
+        }
+    }
+    most
+}
+
+fn add(a: P, b: P) -> P {
+    [a[0] + b[0], a[1] + b[1]]
+}
+fn sub(a: P, b: P) -> P {
+    [a[0] - b[0], a[1] - b[1]]
+}
+fn mul(a: P, k: f64) -> P {
+    [a[0] * k, a[1] * k]
+}
+fn dot(a: P, b: P) -> f64 {
+    a[0] * b[0] + a[1] * b[1]
+}
+fn len(a: P) -> f64 {
+    a[0].hypot(a[1])
+}
+fn unit(a: P) -> P {
+    let l = len(a);
+    if l > crate::geom::NIL {
+        mul(a, 1.0 / l)
+    } else {
+        [0.0, 0.0]
+    }
+}
+
+/// Sets the handles (and, for the middle, the places) of two ends about to be joined: `a` ends a
+/// line, `b` starts the next. `before` and `after` are what the lines head from and to beyond them.
+fn meet(a: &mut Anchor, b: &mut Anchor, before: Option<P>, after: Option<P>, how: Joint) {
+    (a.smart, b.smart) = (false, false);
+    (a.smooth, b.smooth) = (false, false);
+    match how {
+        Joint::Straight => (a.on, b.back) = (a.at, b.at),
+        Joint::Curved => {
+            // Out of each line the way it was going.
+            let reach = len(sub(b.at, a.at)) * 0.4;
+            let way = |end: P, handle: P, from: Option<P>| {
+                let own = sub(end, handle);
+                if len(own) > crate::geom::SAME {
+                    unit(own)
+                } else {
+                    from.map_or([0.0, 0.0], |f| unit(sub(end, f)))
+                }
+            };
+            a.smooth = a.back != a.at;
+            b.smooth = b.on != b.at;
+            a.on = add(a.at, mul(way(a.at, a.back, before), reach));
+            b.back = add(b.at, mul(way(b.at, b.on, after), reach));
+        }
+        Joint::Middle => {
+            let mid = mul(add(a.at, b.at), 0.5);
+            drag(a, 0, mid, false);
+            drag(b, 0, mid, false);
+        }
+    }
+}
+
 fn chord_params(d: &[P]) -> Vec<f64> {
     let mut u = vec![0.0];
     for w in d.windows(2) {
@@ -685,18 +729,6 @@ fn generate(d: &[P], u: &[f64], t1: P, t2: P) -> [P; 4] {
     [first, add(first, mul(t1, al)), add(last, mul(t2, ar)), last]
 }
 
-fn worst(d: &[P], bez: &[P; 4], u: &[f64]) -> (f64, usize) {
-    let mut most = (0.0, d.len() / 2);
-    for (i, (p, &t)) in d.iter().zip(u).enumerate() {
-        let q = at(bez[0], bez[1], bez[2], bez[3], t);
-        let e = dot(sub(q, *p), sub(q, *p));
-        if e >= most.0 {
-            most = (e, i);
-        }
-    }
-    most
-}
-
 fn newton(bez: &[P; 4], p: P, t: f64) -> f64 {
     let q = at(bez[0], bez[1], bez[2], bez[3], t);
     let s = 1.0 - t;
@@ -709,38 +741,6 @@ fn newton(bez: &[P; 4], p: P, t: f64) -> f64 {
     } else {
         (t - num / den).clamp(0.0, 1.0)
     }
-}
-
-fn fit_cubic(d: &[P], t1: P, t2: P, err: f64, out: &mut Vec<[P; 4]>, depth: usize) {
-    let n = d.len();
-    if n == 2 || depth > 24 {
-        let dist = len(sub(d[n - 1], d[0])) / 3.0;
-        out.push([d[0], add(d[0], mul(t1, dist)), add(d[n - 1], mul(t2, dist)), d[n - 1]]);
-        return;
-    }
-    let mut u = chord_params(d);
-    let mut bez = generate(d, &u, t1, t2);
-    let (mut e, mut split) = worst(d, &bez, &u);
-    if e < err {
-        out.push(bez);
-        return;
-    }
-    if e < err * 16.0 {
-        for _ in 0..6 {
-            u = d.iter().zip(&u).map(|(p, &t)| newton(&bez, *p, t)).collect();
-            bez = generate(d, &u, t1, t2);
-            (e, split) = worst(d, &bez, &u);
-            if e < err {
-                out.push(bez);
-                return;
-            }
-        }
-    }
-    let split = split.clamp(1, n - 2);
-    let centre = unit(sub(d[split - 1], d[split + 1]));
-    let centre = if len(centre) < 0.5 { unit(sub(d[split - 1], d[split])) } else { centre };
-    fit_cubic(&d[..=split], t1, centre, err, out, depth + 1);
-    fit_cubic(&d[split..], mul(centre, -1.0), t2, err, out, depth + 1);
 }
 
 #[cfg(test)]

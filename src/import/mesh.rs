@@ -110,6 +110,14 @@ pub fn pieces(tris: &[Triangle]) -> Vec<Vec<usize>> {
     out.into_iter().map(|(_, g)| g).collect()
 }
 
+fn root(parent: &mut [usize], mut k: usize) -> usize {
+    while parent[k] != k {
+        parent[k] = parent[parent[k]];
+        k = parent[k];
+    }
+    k
+}
+
 /// The triangles of an OBJ file; a face with more corners is cut into triangles from its first.
 pub fn parse_obj(text: &str) -> Vec<Triangle> {
     let mut points: Vec<[f32; 3]> = Vec::new();
@@ -140,14 +148,6 @@ pub fn parse_obj(text: &str) -> Vec<Triangle> {
         }
     }
     out
-}
-
-fn root(parent: &mut [usize], mut k: usize) -> usize {
-    while parent[k] != k {
-        parent[k] = parent[parent[k]];
-        k = parent[k];
-    }
-    k
 }
 
 #[cfg(test)]

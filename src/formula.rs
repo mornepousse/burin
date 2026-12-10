@@ -288,6 +288,18 @@ pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
     (names, lines.collect())
 }
 
+/// The column separator a piece of data uses: tab, then semicolon, else comma.
+fn separator(data: &str) -> char {
+    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    if first.contains('\t') {
+        '\t'
+    } else if first.contains(';') {
+        ';'
+    } else {
+        ','
+    }
+}
+
 /// The names a text holds between `open` and `close` marks, in order, each once.
 pub fn placeholders(text: &str, open: &str, close: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -330,18 +342,6 @@ fn factorial(n: f64) -> Result<f64, FormulaError> {
         return Err(FormulaError::Expression);
     }
     Ok((1..=n.trunc() as u32).fold(1.0, |p, k| p * f64::from(k)))
-}
-
-/// The column separator a piece of data uses: tab, then semicolon, else comma.
-fn separator(data: &str) -> char {
-    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    if first.contains('\t') {
-        '\t'
-    } else if first.contains(';') {
-        ';'
-    } else {
-        ','
-    }
 }
 
 #[cfg(test)]

@@ -606,6 +606,15 @@ fn read_drill(name: &str, text: &str, per_mm: f64) -> Board {
     board
 }
 
+/// The size a layer is named after, in the job's unit.
+fn size_name(diameter_mm: f64, per_mm: f64) -> String {
+    if (per_mm - 1.0).abs() < crate::geom::SAME {
+        format!("Ø{:.2} mm", diameter_mm)
+    } else {
+        format!("Ø{:.4} in", diameter_mm / 25.4)
+    }
+}
+
 /// A Gerber file: copper (and the like) as the outlines of what stays, an outline file as lines.
 fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
     let stem = stem_of(name);
@@ -621,6 +630,31 @@ fn read_gerber(name: &str, text: &str, per_mm: f64) -> Board {
         }
     }
     state.finish(&stem)
+}
+
+/// A board file's commands in order, each with whether it sat between '%' signs (an extended
+/// command). The others end with '*'.
+fn gerber_blocks(text: &str) -> Vec<(bool, String)> {
+    let mut blocks: Vec<(bool, String)> = Vec::new();
+    let mut extended = false;
+    let mut current = String::new();
+    for ch in text.chars() {
+        match ch {
+            '%' => {
+                if extended && !current.trim().is_empty() {
+                    blocks.push((true, std::mem::take(&mut current)));
+                }
+                current.clear();
+                extended = !extended;
+            }
+            '*' if !extended => {
+                blocks.push((false, std::mem::take(&mut current)));
+            }
+            '\r' | '\n' => {}
+            c => current.push(c),
+        }
+    }
+    blocks
 }
 
 /// A whole number written with or without its point: `digits` whole digits and `decimals` after,
@@ -769,15 +803,6 @@ fn ending(name: &str) -> String {
     name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default()
 }
 
-/// The size a layer is named after, in the job's unit.
-fn size_name(diameter_mm: f64, per_mm: f64) -> String {
-    if (per_mm - 1.0).abs() < crate::geom::SAME {
-        format!("Ø{:.2} mm", diameter_mm)
-    } else {
-        format!("Ø{:.4} in", diameter_mm / 25.4)
-    }
-}
-
 /// A tiny calculator for aperture macros: numbers, $n, + - x /, brackets.
 fn macro_value(text: &str, vars: &HashMap<usize, f64>) -> f64 {
     let clean: String = text.chars().filter(|c| !c.is_whitespace()).collect();
@@ -873,31 +898,6 @@ fn macro_shape(body: &[String], params: &[f64], scale: f64, tol: f64) -> Vec<Vec
         acc = combine(&acc, &loops, if dark { OverlayRule::Union } else { OverlayRule::Difference });
     }
     acc
-}
-
-/// A board file's commands in order, each with whether it sat between '%' signs (an extended
-/// command). The others end with '*'.
-fn gerber_blocks(text: &str) -> Vec<(bool, String)> {
-    let mut blocks: Vec<(bool, String)> = Vec::new();
-    let mut extended = false;
-    let mut current = String::new();
-    for ch in text.chars() {
-        match ch {
-            '%' => {
-                if extended && !current.trim().is_empty() {
-                    blocks.push((true, std::mem::take(&mut current)));
-                }
-                current.clear();
-                extended = !extended;
-            }
-            '*' if !extended => {
-                blocks.push((false, std::mem::take(&mut current)));
-            }
-            '\r' | '\n' => {}
-            c => current.push(c),
-        }
-    }
-    blocks
 }
 
 /// The letters of a command and their numbers, in order.

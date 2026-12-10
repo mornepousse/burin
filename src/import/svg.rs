@@ -417,47 +417,6 @@ pub fn read(text: &str, per_inch: f64) -> Result<SvgDrawing, String> {
     Ok(out)
 }
 
-fn numbers(text: &str) -> Vec<f64> {
-    let mut scan = Scan::new(text);
-    let mut out = Vec::new();
-    while scan.more_numbers() {
-        match scan.number() {
-            Some(v) => out.push(v),
-            None => break,
-        }
-    }
-    out
-}
-
-fn transform_of(text: &str) -> Matrix {
-    let mut m = Matrix::IDENTITY;
-    let mut rest = text;
-    while let Some(open) = rest.find('(') {
-        let Some(close) = rest[open..].find(')') else { break };
-        let name = rest[..open].trim_matches(|c: char| c.is_whitespace() || c == ',');
-        let v = numbers(&rest[open + 1..open + close]);
-        let get = |i: usize, or: f64| v.get(i).copied().unwrap_or(or);
-        let step = match name {
-            "matrix" if v.len() == 6 => Matrix([v[0], v[1], v[2], v[3], v[4], v[5]]),
-            "translate" => Matrix([1.0, 0.0, 0.0, 1.0, get(0, 0.0), get(1, 0.0)]),
-            "scale" => Matrix([get(0, 1.0), 0.0, 0.0, get(1, get(0, 1.0)), 0.0, 0.0]),
-            "rotate" => {
-                let (s, c) = get(0, 0.0).to_radians().sin_cos();
-                let (cx, cy) = (get(1, 0.0), get(2, 0.0));
-                Matrix([1.0, 0.0, 0.0, 1.0, cx, cy])
-                    .then_inner(Matrix([c, s, -s, c, 0.0, 0.0]))
-                    .then_inner(Matrix([1.0, 0.0, 0.0, 1.0, -cx, -cy]))
-            }
-            "skewX" => Matrix([1.0, 0.0, get(0, 0.0).to_radians().tan(), 1.0, 0.0, 0.0]),
-            "skewY" => Matrix([1.0, get(0, 0.0).to_radians().tan(), 0.0, 1.0, 0.0, 0.0]),
-            _ => Matrix::IDENTITY,
-        };
-        m = m.then_inner(step);
-        rest = &rest[open + close + 1..];
-    }
-    m
-}
-
 /// A length with its unit, in inches. Percentages have no size of their own.
 fn inches(text: &str) -> Option<f64> {
     let text = text.trim();
@@ -473,43 +432,6 @@ fn inches(text: &str) -> Option<f64> {
         _ => return None,
     };
     Some(value / per_inch)
-}
-
-/// A plain number from an attribute; `10px` counts as 10.
-fn attr(node: roxmltree::Node, name: &str) -> f64 {
-    node.attribute(name).and_then(|t| numbers(t).first().copied()).unwrap_or(0.0)
-}
-
-fn hidden(node: roxmltree::Node) -> bool {
-    let plain = |t: &str| t.replace(' ', "");
-    node.attribute("display") == Some("none") || node.attribute("style").is_some_and(|s| plain(s).contains("display:none"))
-}
-
-fn has_mask(node: roxmltree::Node) -> bool {
-    node.attribute("clip-path").is_some() || node.attribute("style").is_some_and(|s| s.contains("clip-path"))
-}
-
-/// A picture: what's inside the file, or the name of the file it's in.
-fn picture(node: roxmltree::Node, m: &Matrix) -> Option<SvgPicture> {
-    let link = node.attributes().find(|a| a.name() == "href")?.value().trim();
-    let source = match link.strip_prefix("data:") {
-        Some(data) => {
-            let (kind, text) = data.split_once(',')?;
-            Source::Inside(crate::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
-        }
-        // Nothing is fetched from the web.
-        None if link.contains("://") => return None,
-        None => Source::File(link.to_string()),
-    };
-    let (x, y, w, h) = (attr(node, "x"), attr(node, "y"), attr(node, "width"), attr(node, "height"));
-    if w <= 0.0 || h <= 0.0 {
-        return None;
-    }
-    let (o, right, down) = (m.apply([x, y]), m.apply([x + w, y]), m.apply([x, y + h]));
-    let way = |p: P| [p[0] - o[0], p[1] - o[1]];
-    let (right, down) = (way(right), way(down));
-    let size = [right[0].hypot(right[1]), down[0].hypot(down[1])];
-    Some(SvgPicture { source, middle: m.apply([x + w / 2.0, y + h / 2.0]), size, angle: right[1].atan2(right[0]).to_degrees() })
 }
 
 fn visit(node: roxmltree::Node, m: Matrix, tolerance: f64, inside_mask: bool, out: &mut SvgDrawing) {
@@ -574,6 +496,84 @@ fn visit(node: roxmltree::Node, m: Matrix, tolerance: f64, inside_mask: bool, ou
             out.objects.push(shape.done);
         }
     }
+}
+
+fn hidden(node: roxmltree::Node) -> bool {
+    let plain = |t: &str| t.replace(' ', "");
+    node.attribute("display") == Some("none") || node.attribute("style").is_some_and(|s| plain(s).contains("display:none"))
+}
+
+fn has_mask(node: roxmltree::Node) -> bool {
+    node.attribute("clip-path").is_some() || node.attribute("style").is_some_and(|s| s.contains("clip-path"))
+}
+
+/// A picture: what's inside the file, or the name of the file it's in.
+fn picture(node: roxmltree::Node, m: &Matrix) -> Option<SvgPicture> {
+    let link = node.attributes().find(|a| a.name() == "href")?.value().trim();
+    let source = match link.strip_prefix("data:") {
+        Some(data) => {
+            let (kind, text) = data.split_once(',')?;
+            Source::Inside(crate::base64::decode(text).filter(|_| kind.ends_with("base64"))?)
+        }
+        // Nothing is fetched from the web.
+        None if link.contains("://") => return None,
+        None => Source::File(link.to_string()),
+    };
+    let (x, y, w, h) = (attr(node, "x"), attr(node, "y"), attr(node, "width"), attr(node, "height"));
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let (o, right, down) = (m.apply([x, y]), m.apply([x + w, y]), m.apply([x, y + h]));
+    let way = |p: P| [p[0] - o[0], p[1] - o[1]];
+    let (right, down) = (way(right), way(down));
+    let size = [right[0].hypot(right[1]), down[0].hypot(down[1])];
+    Some(SvgPicture { source, middle: m.apply([x + w / 2.0, y + h / 2.0]), size, angle: right[1].atan2(right[0]).to_degrees() })
+}
+
+fn numbers(text: &str) -> Vec<f64> {
+    let mut scan = Scan::new(text);
+    let mut out = Vec::new();
+    while scan.more_numbers() {
+        match scan.number() {
+            Some(v) => out.push(v),
+            None => break,
+        }
+    }
+    out
+}
+
+fn transform_of(text: &str) -> Matrix {
+    let mut m = Matrix::IDENTITY;
+    let mut rest = text;
+    while let Some(open) = rest.find('(') {
+        let Some(close) = rest[open..].find(')') else { break };
+        let name = rest[..open].trim_matches(|c: char| c.is_whitespace() || c == ',');
+        let v = numbers(&rest[open + 1..open + close]);
+        let get = |i: usize, or: f64| v.get(i).copied().unwrap_or(or);
+        let step = match name {
+            "matrix" if v.len() == 6 => Matrix([v[0], v[1], v[2], v[3], v[4], v[5]]),
+            "translate" => Matrix([1.0, 0.0, 0.0, 1.0, get(0, 0.0), get(1, 0.0)]),
+            "scale" => Matrix([get(0, 1.0), 0.0, 0.0, get(1, get(0, 1.0)), 0.0, 0.0]),
+            "rotate" => {
+                let (s, c) = get(0, 0.0).to_radians().sin_cos();
+                let (cx, cy) = (get(1, 0.0), get(2, 0.0));
+                Matrix([1.0, 0.0, 0.0, 1.0, cx, cy])
+                    .then_inner(Matrix([c, s, -s, c, 0.0, 0.0]))
+                    .then_inner(Matrix([1.0, 0.0, 0.0, 1.0, -cx, -cy]))
+            }
+            "skewX" => Matrix([1.0, 0.0, get(0, 0.0).to_radians().tan(), 1.0, 0.0, 0.0]),
+            "skewY" => Matrix([1.0, get(0, 0.0).to_radians().tan(), 0.0, 1.0, 0.0, 0.0]),
+            _ => Matrix::IDENTITY,
+        };
+        m = m.then_inner(step);
+        rest = &rest[open + close + 1..];
+    }
+    m
+}
+
+/// A plain number from an attribute; `10px` counts as 10.
+fn attr(node: roxmltree::Node, name: &str) -> f64 {
+    node.attribute(name).and_then(|t| numbers(t).first().copied()).unwrap_or(0.0)
 }
 
 #[cfg(test)]
