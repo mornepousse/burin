@@ -1,27 +1,15 @@
 //! The screens of the 3D model: its components, textures and the carved preview.
 
-use super::samples::{self, demo_picture, invented_picture, tab_demo};
+use super::samples::{self, demo_picture, invented_picture};
 use crate::ui::*;
 use crate::{cam, export, formula, geom, model3d};
 use app::{LeftForm, Prim, RightMode};
 
-/// The board a photo V-carve screen shows its carving on.
-#[derive(PartialEq)]
-enum PhotoBoard {
-    Plain,
-    Painted,
-    Plies,
-    Backlit,
-}
+mod carved;
+mod photo;
 
-/// How one photo V-carve screen differs from the others.
-struct PhotoScreen {
-    /// Engraved as a sketch, shallow and at 45 degrees.
-    sketch: bool,
-    board: PhotoBoard,
-    /// Carved in the 3D preview, rather than its form open.
-    carved: bool,
-}
+pub(super) use carved::{carved, drawmoves, open_carved_job, sample3d, shadows, sharp3d, sharp3dfar, tabs, tabs_before, toodeep};
+pub(super) use photo::{engraving, engraving3d, lithophane3d, painted3d, photo, photo3d, plies3d};
 
 pub(super) fn smooth(app: &mut App) {
     app.load_sample();
@@ -283,100 +271,6 @@ pub(super) fn thread(app: &mut App) {
     app.start_op(cam::toolpath::OpKind::Thread);
 }
 
-pub(super) fn photo(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: false });
-}
-
-pub(super) fn photo3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plain, carved: true });
-}
-
-pub(super) fn painted3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Painted, carved: true });
-}
-
-pub(super) fn plies3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Plies, carved: true });
-}
-
-pub(super) fn lithophane3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: false, board: PhotoBoard::Backlit, carved: true });
-}
-
-pub(super) fn engraving(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: false });
-}
-
-pub(super) fn engraving3d(app: &mut App) {
-    photo_carving(app, PhotoScreen { sketch: true, board: PhotoBoard::Plain, carved: true });
-}
-
-/// A photo V-carve of an invented picture (a shaded ball on a fading ground), calculated,
-/// with its form open or carved in the preview.
-fn photo_carving(app: &mut App, screen: PhotoScreen) {
-    app.new_file();
-    app.confirm_job();
-    if screen.board == PhotoBoard::Backlit {
-        // A lithophane's thin board: the carving goes most of the way through.
-        app.doc.job.thickness = if app.doc.job.unit() == "mm" { 3.0 } else { 0.12 };
-    }
-    let file = std::env::temp_dir().join("burin-photo-sample.png");
-    let _ = invented_picture().save(&file);
-    if app.import_bitmap(&file).is_ok() {
-        // A third of the job's width, in its middle.
-        let (w, h) = (app.doc.job.width / 3.0, app.doc.job.width / 3.0 * 0.75);
-        app.doc.bitmaps[0].width = w;
-        app.doc.bitmaps[0].at = [(app.doc.job.width - w) / 2.0, (app.doc.job.height - h) / 2.0];
-        app.start_op(cam::toolpath::OpKind::Photo);
-        photo_settings(app, &screen);
-        app.calculate_op();
-        photo_board(app, &screen);
-        if screen.carved {
-            app.right_open = true;
-            app.right = RightMode::Preview;
-            app.view3d = true;
-            app.preview(vec![0]);
-            app.finish_preview();
-            app.doc.toolpaths[0].visible = false;
-            app.doc.bitmaps[0].visible = false;
-        } else {
-            app.selected_tp = Some(0);
-            app.edit_toolpath();
-        }
-    }
-}
-
-/// What the open photo form is set to for this screen, before it is calculated.
-fn photo_settings(app: &mut App, screen: &PhotoScreen) {
-    if screen.sketch {
-        if let RightMode::Op { op, .. } = &mut app.right {
-            if let Some(photo) = op.photo.as_mut() {
-                photo.sketch = true;
-            }
-            op.cut_depth = 0.03;
-            op.raster_angle = 45.0;
-        }
-    }
-    if screen.board == PhotoBoard::Backlit {
-        // Light parts thin, so they glow.
-        if let RightMode::Op { op, .. } = &mut app.right {
-            if let Some(photo) = op.photo.as_mut() {
-                photo.light_deep = true;
-            }
-        }
-    }
-}
-
-/// The same carving on a painted board, or on plies.
-fn photo_board(app: &mut App, screen: &PhotoScreen) {
-    match screen.board {
-        PhotoBoard::Plain => {}
-        PhotoBoard::Painted => app.doc.job.layers = model3d::layers::BoardLayers::painted(app.doc.job.thickness),
-        PhotoBoard::Plies => app.doc.job.layers = model3d::layers::BoardLayers::laminated(app.doc.job.thickness / 2.0),
-        PhotoBoard::Backlit => app.doc.job.layers = model3d::layers::BoardLayers::backlit(app.doc.job.thickness),
-    }
-}
-
 /// A moulding with its profile picked first and its rail last: the profile is found anyway,
 /// and the strip the rail carves shows on the drawing.
 pub(super) fn moulding(app: &mut App) {
@@ -391,76 +285,11 @@ pub(super) fn moulding(app: &mut App) {
     app.start_op(cam::toolpath::OpKind::Moulding);
 }
 
-pub(super) fn sharp3d(app: &mut App) {
-    three_cuts_carved(app);
-    app.cam.zoom = 3.0;
-}
-
-pub(super) fn sharp3dfar(app: &mut App) {
-    three_cuts_carved(app);
-}
-
-pub(super) fn toodeep(app: &mut App) {
-    three_cuts(app);
-    app.view3d = false;
-    app.right = RightMode::List;
-    app.recalculate_all();
-}
-
-/// The three cuts carved in the preview, the toolpaths hidden.
-fn three_cuts_carved(app: &mut App) {
-    three_cuts(app);
-    app.right = RightMode::Preview;
-    app.view3d = true;
-    app.preview(vec![0, 1, 2]);
-    app.message = None;
-    app.finish_preview();
-    for t in &mut app.doc.toolpaths {
-        t.visible = false;
-    }
-}
-
-/// A pocket in a square, a circle cut deeper than the board, and a shallow pocket in a star, in millimetres.
-fn three_cuts(app: &mut App) {
-    app.metric_by_default = true;
-    app.new_file();
-    app.confirm_job();
-    let square = app.doc.add_vector(vec![geom::Path::closed(geom::rect([180.0, 210.0], 240.0, 180.0, 0.0))], Prim::Free);
-    let round = app.doc.add_vector(vec![geom::Path::closed(geom::circle([440.0, 240.0], 90.0))], Prim::Free);
-    let star = app
-        .doc
-        .add_vector(vec![geom::Path::closed(vec![[100.0, 40.0], [330.0, 60.0], [400.0, 30.0], [520.0, 110.0], [250.0, 95.0]])], Prim::Free);
-    app.right_open = true;
-    let pass = |app: &mut App, ids: Vec<u64>, kind, depth: f64, setup: &dyn Fn(&mut cam::toolpath::Op)| {
-        app.selected = ids;
-        app.start_op(kind);
-        if let RightMode::Op { op, .. } = &mut app.right {
-            op.cut_depth = depth;
-            op.tool.pass_depth = 100.0;
-            setup(op);
-        }
-        app.calculate_op();
-    };
-    pass(app, vec![square], cam::toolpath::OpKind::Pocket, 6.0, &|_| {});
-    pass(app, vec![round], cam::toolpath::OpKind::Profile, 18.8, &|op| op.side = cam::toolpath::Side::Inside);
-    pass(app, vec![star], cam::toolpath::OpKind::Pocket, 2.0, &|_| {});
-    app.selected.clear();
-}
-
 pub(super) fn model(app: &mut App) {
     app.load_sample();
     app.right_open = true;
     app.right = RightMode::List;
     app.view3d = true;
-}
-
-pub(super) fn drawmoves(app: &mut App) {
-    app.load_sample();
-    app.view3d = true;
-    app.right = RightMode::Preview;
-    app.shown.block = true;
-    app.shown.origin = true;
-    app.shown.solid_previews = true;
 }
 
 pub(super) fn wavetexture(app: &mut App) {
@@ -591,80 +420,5 @@ pub(super) fn texturesum(app: &mut App) {
     if let RightMode::Op { op, .. } = &mut app.right {
         op.formulas.texture_length = "{grain}*2".into();
         let _ = op.formulas.clone().apply(op, &context);
-    }
-}
-
-pub(super) fn shadows(app: &mut App) {
-    app.load_sample();
-    app.right_open = true;
-    app.right = RightMode::Preview;
-    app.view3d = true;
-    app.preview(vec![0, 1, 2]);
-    app.finish_preview();
-    for t in &mut app.doc.toolpaths {
-        t.visible = false;
-    }
-    app.shown.shadows = true;
-}
-
-/// A 6 mm tab with a 6 mm tool, and the same tool stopping only 6 mm apart as it used to.
-pub(super) fn tabs(app: &mut App) {
-    tab_demo(app, 6.0);
-}
-
-pub(super) fn tabs_before(app: &mut App) {
-    tab_demo(app, 0.001);
-}
-
-pub(super) fn carved(app: &mut App) {
-    app.load_sample();
-    app.right_open = true;
-    app.right = RightMode::Preview;
-    app.view3d = true;
-    app.preview(vec![0, 1, 2]);
-    app.finish_preview();
-    for t in &mut app.doc.toolpaths {
-        t.visible = false;
-    }
-}
-
-/// The sample project carved in the preview, for the website's picture of the 3D preview.
-pub(super) fn sample3d(app: &mut App) {
-    open_carved_job(app, "sample3d");
-}
-
-/// A real job carved in the preview, for looking at it closely (`file:<path>`), or the sample project for the website's picture of the
-/// 3D preview (`sample3d`).
-pub(super) fn open_carved_job(app: &mut App, state: &str) {
-    // BURIN_CAM is zoom,yaw,tilt,pan x,pan y.
-    if let Some(path) = state.strip_prefix("file:") {
-        if let Err(why) = app.open_path(path.into()) {
-            eprintln!("{why}");
-        }
-    } else {
-        app.load_sample();
-        app.set_persona(app::Persona::Machining);
-    }
-    app.right_open = true;
-    app.right = RightMode::Preview;
-    app.view3d = true;
-    let all: Vec<usize> = (0..app.doc.toolpaths.len()).collect();
-    let started = crate::platform::Instant::now();
-    app.preview(all);
-    app.message = None;
-    // BURIN_CARVE_SHARE stops the carving part way, the tool where it got to.
-    // BURIN_CARVE_FRAMES leaves it uncarved: the pictures carve it a step at a time.
-    match std::env::var("BURIN_CARVE_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
-        Some(share) => app.carve_share(share),
-        None if std::env::var("BURIN_CARVE_FRAMES").is_ok() => app.carve_share(0.0),
-        None => app.finish_preview(),
-    }
-    eprintln!("carved in {:?}, {} cells", started.elapsed(), app.carve.sim.as_ref().map_or(0, |s| s.grid.data.len()));
-    for t in &mut app.doc.toolpaths {
-        t.visible = false;
-    }
-    let cam: Vec<f32> = std::env::var("BURIN_CAM").unwrap_or_default().split(',').filter_map(|v| v.trim().parse().ok()).collect();
-    if let [zoom, yaw, tilt, x, y] = cam[..] {
-        app.cam = model::view3d::Camera { yaw: yaw.to_radians(), tilt: tilt.to_radians(), zoom, pan: egui::vec2(x, y), flat: false };
     }
 }
