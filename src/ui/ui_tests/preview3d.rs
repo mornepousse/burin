@@ -790,6 +790,22 @@ fn sculpting_raises_the_model_under_the_brush() {
     assert!(h.state().sculpt.is_none());
 }
 
+/// The whole model sculpted at once: one component over the others, which are hidden.
+#[test]
+fn the_whole_model_is_sculpted() {
+    let mut h = two_components();
+    h.state_mut().sculpt_whole_model();
+    h.run();
+    let a = h.state();
+    assert_eq!(a.sculpt.as_ref().map(|s| s.comp), Some(2));
+    assert_eq!(a.doc.components.iter().map(|c| c.visible).collect::<Vec<_>>(), [false, false, true]);
+    assert!((a.model.as_ref().unwrap().sample(7.0, 5.0) - 0.3).abs() < 1e-3);
+    // The brush takes a component's shape.
+    click(&mut h, "Brush presets");
+    click(&mut h, "Build up gently");
+    assert_eq!(h.state().sculpt.as_ref().unwrap().tool, crate::sculpt::SculptTool::Deposit);
+}
+
 /// Emboss Component: the chosen component's heights become the shape of its slopes, at 10% of
 /// its height at first, in one undo step.
 #[test]

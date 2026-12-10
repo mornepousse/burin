@@ -1074,6 +1074,9 @@ impl App {
         if ui.push_id(crate::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
             self.open_sculpt();
         }
+        if entry(ui, "Sculpt the Whole Model", has_model, None) {
+            self.sculpt_whole_model();
+        }
         if ui.push_id(crate::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
             self.model_tools.smooth = Some(crate::modeltools::SmoothForm::default());
         }

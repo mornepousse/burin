@@ -51,6 +51,8 @@ others, and clipped to a shape. Drag components in their list (Ctrl copies), and
 Shapes have new sections across (smooth, hollow, or a line of yours), can stop at a height, rise to the outlines
 inside them, fade or tilt to one side, and are pulled by handles in the 3D view. A model can be sliced in boards of
 different thicknesses, and what lies under a height in a component replaced.
+Sculpting has ready-made brushes and your own, brushes in the shape of a component, pictures shown over the model to
+follow, and can work on the whole model at once.
 
 **3D view.** Draw and change shapes right in the 3D view, seen on the material. A cube turns the view to a side or a
 corner, perspective can be left out, and an eye button lists what is shown.

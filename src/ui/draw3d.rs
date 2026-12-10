@@ -83,7 +83,12 @@ impl App {
 
     /// The drawing, over the picture of the 3D view.
     pub(crate) fn paint_drawing_in_3d(&mut self, ui: &mut Ui, painter: &Painter, rect: Rect, proj: Projection) {
-        if !self.shown.drawing3d {
+        // While sculpting, the pictures may lie over the model, to follow them.
+        let overlay = self.sculpt.as_ref().is_some_and(|s| s.overlay > 0.0);
+        if !self.shown.drawing3d || overlay {
+            if overlay {
+                self.through_lens(proj, rect, |a| a.paint_bitmaps(ui, painter));
+            }
             return;
         }
         self.through_lens(proj, rect, |a| {

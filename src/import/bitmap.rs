@@ -633,7 +633,8 @@ impl App {
 
     /// Draws the pictures under everything else on the sheet.
     pub fn paint_bitmaps(&mut self, ui: &Ui, painter: &egui::Painter) {
-        if !self.shown.pictures {
+        let overlay = self.sculpt.as_ref().map(|s| s.overlay).filter(|o| *o > 0.0 && self.view2d.lens.is_some());
+        if !self.shown.pictures && overlay.is_none() {
             return;
         }
         for i in 0..self.doc.bitmaps.len() {
@@ -652,7 +653,7 @@ impl App {
             let height = b.width * img.h as f64 / img.w as f64;
             let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
             if let Some(tex) = self.pictures.textures.get(&b.file) {
-                let tint = Color32::WHITE.gamma_multiply(1.0 - b.fade);
+                let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
                 if self.view2d.lens.is_some() {
                     let mut sheet = egui::Mesh::with_texture(tex.id());
                     // In squares, for the perspective.
