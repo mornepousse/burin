@@ -8,74 +8,90 @@ use egui::Ui;
 impl App {
     pub(super) fn model_menu(&mut self, ui: &mut Ui) {
         let has_model = !self.doc.components.is_empty();
-        ui.menu_button(tr("Create Component"), |ui| {
-            if entry(ui, "Create Shape from Selection...", true, None) {
-                self.open_shape_form(None);
-            }
-            if ui.push_id(crate::ui::model::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
-                self.open_two_rail_sweep();
-            }
-            if ui.push_id(crate::ui::model::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
-                self.open_extrude();
-            }
-            if ui.push_id(crate::ui::model::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
-                self.open_turn_spin();
-            }
-            if ui
-                .push_id(crate::ui::model::modeltools::TEXTURE_AREA_COMMAND, |ui| {
-                    entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
-                })
-                .inner
-            {
-                self.open_texture_area();
-            }
-            if ui.push_id(crate::ui::model::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
-                self.add_zero_plane();
-            }
-        });
-        ui.menu_button(tr("Create Component from..."), |ui| {
-            if ui
-                .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None))
-                .inner
-            {
-                self.bake_component();
-            }
-            let has_model = !self.doc.components.is_empty();
-            if ui
-                .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
-                    entry(ui, "Create Component from Visible Model", has_model, None)
-                })
-                .inner
-            {
-                self.component_from_visible_model();
-            }
-            if ui
-                .push_id(crate::ui::model::modeltools::DRAFT_COMMAND, |ui| {
-                    entry(ui, "Create Component with Draft from Visible Model", has_model, None)
-                })
-                .inner
-            {
-                self.open_draft_model();
-            }
-            if ui
-                .push_id(crate::ui::model::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None))
-                .inner
-            {
-                self.open_offset_model();
-            }
-            if ui.push_id(crate::ui::model::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
-                self.open_slice_model();
-            }
-            if ui
-                .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
-                    entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
-                })
-                .inner
-            {
-                self.component_from_preview();
-            }
-        });
+        ui.menu_button(tr("Create Component"), |ui| self.create_component_menu(ui));
+        ui.menu_button(tr("Create Component from..."), |ui| self.component_from_menu(ui));
         ui.separator();
+        self.model_file_items(ui, has_model);
+        ui.separator();
+        self.sculpt_items(ui, has_model);
+        let comp = self.selected_comp.is_some();
+        self.selected_component_items(ui, has_model, comp);
+        ui.separator();
+        self.model_height_items(ui, has_model, comp);
+        ui.separator();
+        self.model_last_items(ui, has_model);
+    }
+
+    /// The Create Component sub menu: a component made from the drawing.
+    fn create_component_menu(&mut self, ui: &mut Ui) {
+        if entry(ui, "Create Shape from Selection...", true, None) {
+            self.open_shape_form(None);
+        }
+        if ui.push_id(crate::ui::model::sweepwin::TWO_RAIL_SWEEP_COMMAND, |ui| entry(ui, "Two Rail Sweep", true, None)).inner {
+            self.open_two_rail_sweep();
+        }
+        if ui.push_id(crate::ui::model::sweepwin::EXTRUDE_COMMAND, |ui| entry(ui, "Extrude and Weave", true, None)).inner {
+            self.open_extrude();
+        }
+        if ui.push_id(crate::ui::model::modeltools::TURN_SPIN_COMMAND, |ui| entry(ui, "Turn and Spin", true, None)).inner {
+            self.open_turn_spin();
+        }
+        if ui
+            .push_id(crate::ui::model::modeltools::TEXTURE_AREA_COMMAND, |ui| {
+                entry(ui, "Create Textured Area Component", self.selected_comp.is_some(), None)
+            })
+            .inner
+        {
+            self.open_texture_area();
+        }
+        if ui.push_id(crate::ui::model::modeltools::ZERO_PLANE_COMMAND, |ui| entry(ui, "Add Zero Plane", true, None)).inner {
+            self.add_zero_plane();
+        }
+    }
+
+    /// The Create Component from... sub menu: a component made from the model there is.
+    fn component_from_menu(&mut self, ui: &mut Ui) {
+        if ui
+            .push_id(crate::ui::model::modeltools::BAKE_COMMAND, |ui| entry(ui, "Bake Components", self.selected_comp.is_some(), None))
+            .inner
+        {
+            self.bake_component();
+        }
+        let has_model = !self.doc.components.is_empty();
+        if ui
+            .push_id(crate::ui::model::modeltools::VISIBLE_MODEL_COMMAND, |ui| {
+                entry(ui, "Create Component from Visible Model", has_model, None)
+            })
+            .inner
+        {
+            self.component_from_visible_model();
+        }
+        if ui
+            .push_id(crate::ui::model::modeltools::DRAFT_COMMAND, |ui| {
+                entry(ui, "Create Component with Draft from Visible Model", has_model, None)
+            })
+            .inner
+        {
+            self.open_draft_model();
+        }
+        if ui.push_id(crate::ui::model::modeltools::OFFSET_MODEL_COMMAND, |ui| entry(ui, "Create an Offset Model", has_model, None)).inner {
+            self.open_offset_model();
+        }
+        if ui.push_id(crate::ui::model::modeltools::SLICE_COMMAND, |ui| entry(ui, "Slice Model", has_model, None)).inner {
+            self.open_slice_model();
+        }
+        if ui
+            .push_id(crate::ui::model::modeltools::PREVIEW_COMPONENT_COMMAND, |ui| {
+                entry(ui, "Create Component from Toolpath Preview", self.carve.sim.is_some(), None)
+            })
+            .inner
+        {
+            self.component_from_preview();
+        }
+    }
+
+    /// The model read from files and written to them.
+    fn model_file_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "3D Relief from Picture...", true, None) {
             self.dialog_relief_picture();
         }
@@ -91,7 +107,10 @@ impl App {
         if ui.push_id(crate::ui::model::modeltools::EXPORT_CLIP3D_COMMAND, |ui| entry(ui, "Export as 3D Clipart", has_model, None)).inner {
             self.export_3d_clipart();
         }
-        ui.separator();
+    }
+
+    /// Sculpting and smoothing.
+    fn sculpt_items(&mut self, ui: &mut Ui, has_model: bool) {
         if ui.push_id(crate::ui::model::sculpt::SCULPT_COMMAND, |ui| entry(ui, "Sculpt Visible Model", has_model, None)).inner {
             self.open_sculpt();
         }
@@ -101,7 +120,10 @@ impl App {
         if ui.push_id(crate::ui::model::modeltools::SMOOTH_COMMAND, |ui| entry(ui, "Smooth Selected Components", has_model, None)).inner {
             self.model_tools.smooth = Some(crate::ui::model::modeltools::SmoothForm::default());
         }
-        let comp = self.selected_comp.is_some();
+    }
+
+    /// What is done to the selected component: reset, split, replace below, a boundary around it.
+    fn selected_component_items(&mut self, ui: &mut Ui, has_model: bool, comp: bool) {
         if ui.push_id(crate::ui::model::modeltools::RESET_INSIDE_COMMAND, |ui| entry(ui, "Reset Inside Selected Vectors", comp, None)).inner
         {
             self.reset_component(true);
@@ -126,7 +148,10 @@ impl App {
         {
             self.boundary_around_component();
         }
-        ui.separator();
+    }
+
+    /// Emboss, the model's height, and distort.
+    fn model_height_items(&mut self, ui: &mut Ui, has_model: bool, comp: bool) {
         if ui
             .push_id(crate::ui::model::modeltools::EMBOSS_COMMAND, |ui| entry(ui, "Emboss Component", self.selected_comp.is_some(), None))
             .inner
@@ -142,7 +167,10 @@ impl App {
         {
             self.start_xform(crate::ui::app::Xform::Distort);
         }
-        ui.separator();
+    }
+
+    /// The selected component's properties, and deleting every shape.
+    fn model_last_items(&mut self, ui: &mut Ui, has_model: bool) {
         if entry(ui, "Selected Component Properties", self.selected_comp.is_some(), None) {
             self.open_shape_form(self.selected_comp);
         }
