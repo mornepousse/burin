@@ -59,6 +59,17 @@ struct Board {
     taken: Vec<(P, P)>,
 }
 
+/// The corner of the sheet nesting starts in, from the form's anchor: whether it is a right one,
+/// and whether a top one.
+fn start_corner(anchor: Datum) -> (bool, bool) {
+    match anchor {
+        Datum::BottomRight => (true, false),
+        Datum::TopLeft => (false, true),
+        Datum::TopRight => (true, true),
+        _ => (false, false),
+    }
+}
+
 /// How a box on a sheet turns into one on its `Board`, and back.
 #[derive(Clone, Copy)]
 struct Corner {
@@ -72,12 +83,7 @@ struct Corner {
 
 impl Corner {
     fn new(space: &Space, f: &XformForm, border: f64) -> Corner {
-        let (right, top) = match f.anchor {
-            Datum::BottomRight => (true, false),
-            Datum::TopLeft => (false, true),
-            Datum::TopRight => (true, true),
-            _ => (false, false),
-        };
+        let (right, top) = start_corner(f.anchor);
         Corner { w: space.w, h: space.h, border, right, top, along_x: f.along_x }
     }
 
@@ -133,6 +139,303 @@ impl Board {
             }
         }
         None
+    }
+}
+
+/// What a nesting run is told besides the parts: the form, the sheet, the outline to nest in when
+/// one was chosen, what fills the room left, and the two gaps.
+struct NestJob<'a> {
+    f: &'a XformForm,
+    space: &'a Space,
+    outline: Option<&'a Path>,
+    fill: &'a [u64],
+    border: f64,
+    clear: f64,
+}
+
+/// Whether a part is one that fills the room left, the ones in `fill`.
+fn fills_room(fill: &[u64], ids: &[u64]) -> bool {
+    ids.iter().any(|id| fill.contains(id))
+}
+
+/// The cells of a grid, a row of them being 64-bit words with a bit a cell, set where the cell is
+/// not free.
+type Rows = Vec<Vec<u64>>;
+
+/// A place on the grid of a sheet: the sheet, then the way the part lies, then its cell.
+type Place = (usize, (usize, usize, usize));
+
+/// One way a part may lie: how it is turned and whether it is mirrored, and the cells its
+/// material touches as runs (row, first cell, past the last) from its own corner `origin`.
+struct Way {
+    turn: f64,
+    flip: bool,
+    origin: P,
+    pw: usize,
+    ph: usize,
+    runs: Vec<(usize, usize, usize)>,
+}
+
+/// The grid nesting by shape draws on: cells over the sheet, or over the box of the outline
+/// chosen, about 200 across.
+struct ShapeGrid {
+    /// Where the grid starts, on the sheet.
+    lo: P,
+    cell: f64,
+    nx: usize,
+    ny: usize,
+    words: usize,
+    /// How far from a cell's middle its corner is.
+    reach: f64,
+    /// Half the tool's gap, which each part is grown by.
+    pad: f64,
+    /// The sheet's width and height, and its border.
+    sheet: P,
+    border: f64,
+    along_x: bool,
+    from_right: bool,
+    from_top: bool,
+}
+
+/// How far a point is from a segment.
+fn seg_dist(p: P, a: P, b: P) -> f64 {
+    let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+    let l = dx * dx + dy * dy;
+    let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
+    (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
+}
+
+/// Whether the cells `a` to `b` (past the last) of row `y` are all free.
+fn cells_free(rows: &[Vec<u64>], y: usize, a: usize, b: usize) -> bool {
+    let mut i = a;
+    while i < b {
+        let (w, bit) = (i / 64, i % 64);
+        let n = (64 - bit).min(b - i);
+        let mask = if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
+        if rows[y][w] & mask != 0 {
+            return false;
+        }
+        i += n;
+    }
+    true
+}
+
+/// Takes the cells `a` to `b` (past the last) of row `y`.
+fn fill_cells(rows: &mut [Vec<u64>], y: usize, a: usize, b: usize) {
+    for i in a..b {
+        rows[y][i / 64] |= 1 << (i % 64);
+    }
+}
+
+/// Takes the cells a way of lying needs, at a place.
+fn take_cells(sheets: &mut [Rows], ways: &[Way], (si, (w, ox, oy)): Place) {
+    for (y, a, b) in &ways[w].runs {
+        fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
+    }
+}
+
+/// A point of a part turned about `centre` by the angle whose sine and cosine are `(s, k)`, after
+/// being mirrored across `centre` if `flip`.
+fn turned(p: P, centre: P, flip: bool, (s, k): (f64, f64)) -> P {
+    let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
+    let (dx, dy) = (x - centre[0], p[1] - centre[1]);
+    [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
+}
+
+/// The middle of cell (`ix`, `iy`) of a grid of cells `cell` wide that starts at `origin`.
+fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
+    [origin[0] + (ix as f64 + 0.5) * cell, origin[1] + (iy as f64 + 0.5) * cell]
+}
+
+impl ShapeGrid {
+    fn new(job: &NestJob) -> ShapeGrid {
+        let (jw, jh) = (job.space.w, job.space.h);
+        let (area_lo, area_hi) = match job.outline.and_then(|o| geom::bbox(std::slice::from_ref(o))) {
+            Some(b) => b,
+            None => ([0.0, 0.0], [jw, jh]),
+        };
+        let span = (area_hi[0] - area_lo[0]).max(area_hi[1] - area_lo[1]);
+        let cell = (span / NEST_SHAPE_CELLS).max(1e-4);
+        let (nx, ny) = (((area_hi[0] - area_lo[0]) / cell).ceil() as usize + 1, ((area_hi[1] - area_lo[1]) / cell).ceil() as usize + 1);
+        let (from_right, from_top) = start_corner(job.f.anchor);
+        ShapeGrid {
+            lo: area_lo,
+            cell,
+            nx,
+            ny,
+            words: nx.div_ceil(64),
+            reach: cell * std::f64::consts::FRAC_1_SQRT_2,
+            pad: job.clear / 2.0,
+            sheet: [jw, jh],
+            border: job.border,
+            along_x: job.f.along_x,
+            from_right,
+            from_top,
+        }
+    }
+
+    fn centre(&self, ix: usize, iy: usize) -> P {
+        cell_centre(self.lo, self.cell, ix, iy)
+    }
+
+    /// A sheet's cells with those that can't be used taken: outside the sheet's border, or
+    /// outside the outline.
+    fn blank(&self, outline: Option<&Path>) -> Rows {
+        let (jw, jh, border, reach) = (self.sheet[0], self.sheet[1], self.border, self.reach);
+        let mut rows = vec![vec![0u64; self.words]; self.ny];
+        for (iy, row) in rows.iter_mut().enumerate() {
+            for ix in 0..self.nx {
+                let c = self.centre(ix, iy);
+                let bad = match outline {
+                    Some(o) => {
+                        !geom::inside_even_odd(std::iter::once(o), c)
+                            || o.segments().any(|(a, b)| seg_dist(c, a, b) <= (border - self.pad).max(0.0) + reach)
+                    }
+                    None => c[0] < border + reach || c[1] < border + reach || c[0] > jw - border - reach || c[1] > jh - border - reach,
+                };
+                if bad {
+                    row[ix / 64] |= 1 << (ix % 64);
+                }
+            }
+        }
+        rows
+    }
+
+    /// Takes the room of what's on the sheet already, `clear` away from it.
+    fn claim_existing(&self, rows: &mut [Vec<u64>], there: &[Path], clear: f64) {
+        for iy in 0..self.ny {
+            for ix in 0..self.nx {
+                let c = self.centre(ix, iy);
+                let taken = geom::inside_even_odd(there.iter(), c)
+                    || there.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= clear - self.pad + self.reach));
+                if taken {
+                    fill_cells(rows, iy, ix, ix + 1);
+                }
+            }
+        }
+    }
+
+    /// Each way a part may lie, from every turn and mirroring given: the cells it takes as runs
+    /// per row. With part in part its holes stay free; without, only its biggest outline counts.
+    fn ways(&self, paths: &[Path], centre: P, turns: &[f64], flips: &[bool], part_in_part: bool) -> Vec<Way> {
+        let (cell, pad) = (self.cell, self.pad);
+        let mut ways = Vec::new();
+        for &turn in turns {
+            for &flip in flips {
+                let sc = turn.to_radians().sin_cos();
+                let shape: Vec<Path> =
+                    paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| turned(*q, centre, flip, sc)).collect(), ..p.clone() }).collect();
+                let Some((sl, sh)) = geom::bbox(&shape) else { continue };
+                let origin = [sl[0] - pad - cell, sl[1] - pad - cell];
+                let (pw, ph) =
+                    (((sh[0] - sl[0] + 2.0 * pad) / cell).ceil() as usize + 3, ((sh[1] - sl[1] + 2.0 * pad) / cell).ceil() as usize + 3);
+                let outer: Vec<&Path> = if part_in_part {
+                    shape.iter().collect()
+                } else {
+                    let size = |p: &Path| geom::bbox(std::slice::from_ref(p)).map_or(0.0, |(l, h)| (h[0] - l[0]) * (h[1] - l[1]));
+                    let big = shape.iter().map(size).fold(0.0, f64::max);
+                    shape.iter().filter(|p| size(p) >= big).collect()
+                };
+                let runs = self.runs(&shape, &outer, origin, pw, ph);
+                ways.push(Way { turn, flip, origin, pw, ph, runs });
+            }
+        }
+        ways
+    }
+
+    /// The cells a shape takes in a patch `pw` by `ph` cells that starts at `origin`, as runs:
+    /// (row, first cell, past the last).
+    fn runs(&self, shape: &[Path], outer: &[&Path], origin: P, pw: usize, ph: usize) -> Vec<(usize, usize, usize)> {
+        let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+        for py in 0..ph {
+            let mut start = None;
+            for px in 0..=pw {
+                let on = px < pw && {
+                    let c = cell_centre(origin, self.cell, px, py);
+                    geom::inside_even_odd(outer.iter().copied(), c)
+                        || shape.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= self.pad + self.reach))
+                };
+                match (on, start) {
+                    (true, None) => start = Some(px),
+                    (false, Some(a)) => {
+                        runs.push((py, a, px));
+                        start = None;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        runs
+    }
+
+    /// The first place for a part on a sheet, over every way it may lie: the way, then the cell.
+    fn find(&self, rows: &[Vec<u64>], ways: &[Way]) -> Option<(usize, usize, usize)> {
+        let mut best: Option<(usize, usize, usize, usize)> = None;
+        for (w, Way { pw, ph, runs, .. }) in ways.iter().enumerate() {
+            if *pw > self.nx || *ph > self.ny {
+                continue;
+            }
+            let (mx, my) = (self.nx - pw, self.ny - ph);
+            let (outer_n, inner_n) = if self.along_x { (my, mx) } else { (mx, my) };
+            'scan: for o in 0..=outer_n {
+                if best.is_some_and(|b| b.0 < o) {
+                    break;
+                }
+                for i in 0..=inner_n {
+                    let (ox, oy) = if self.along_x { (i, o) } else { (o, i) };
+                    let ox = if self.from_right { mx - ox } else { ox };
+                    let oy = if self.from_top { my - oy } else { oy };
+                    if runs.iter().all(|(y, a, b)| cells_free(rows, oy + y, ox + a, ox + b)) {
+                        if best.is_none_or(|b| (o, i) < (b.0, b.1)) {
+                            best = Some((o, i, w, ox * 100_000 + oy));
+                        }
+                        break 'scan;
+                    }
+                }
+            }
+        }
+        best.map(|(_, _, w, packed)| (w, packed / 100_000, packed % 100_000))
+    }
+
+    /// The first sheet with room for the part, or a fresh one made for it when `may_add` says a
+    /// new sheet may be started.
+    fn first_spot(&self, sheets: &mut Vec<Rows>, ways: &[Way], may_add: bool) -> Option<Place> {
+        let mut spot = None;
+        for (si, rows) in sheets.iter().enumerate() {
+            if let Some(found) = self.find(rows, ways) {
+                spot = Some((si, found));
+                break;
+            }
+        }
+        if spot.is_none() && may_add {
+            let fresh = self.blank(None);
+            if let Some(found) = self.find(&fresh, ways) {
+                sheets.push(fresh);
+                spot = Some((sheets.len() - 1, found));
+            }
+        }
+        spot
+    }
+
+    /// Takes the room of the first place, and, if the part fills the room left, of as many places
+    /// again for its copies as there are (up to `MOST_FILL` copies in all, counted in `copied`).
+    fn take_places(&self, sheets: &mut [Rows], ways: &[Way], first: Place, fills: bool, copied: &mut usize) -> Vec<Place> {
+        let mut places = vec![first];
+        take_cells(sheets, ways, first);
+        if fills {
+            let mut k = 0;
+            while k < sheets.len() && *copied < MOST_FILL {
+                match self.find(&sheets[k], ways) {
+                    Some(found) => {
+                        take_cells(sheets, ways, (k, found));
+                        places.push((k, found));
+                        *copied += 1;
+                    }
+                    None => k += 1,
+                }
+            }
+        }
+        places
     }
 }
 
@@ -339,82 +642,9 @@ impl App {
         self.dirty = true;
     }
 
-    /// Nests by true shape. The sheet (or the chosen outline) and each part are drawn on a grid of
-    /// cells, about 200 across the sheet; a part's cells are those its material touches, grown by
-    /// half the tool's gap, so two parts never come closer than the gap. Biggest parts first, each
-    /// in every allowed turn (and mirrored, if asked) goes to the first free place from the chosen
-    /// corner, in rows along the chosen direction; the turn that lands earliest wins. With part in
-    /// part, holes stay free for smaller parts; without, a part is filled in. A part with no room
-    /// left starts a new sheet (or, in an outline, stays where it was).
-    #[allow(clippy::too_many_arguments)] // Everything it needs to know, each thing once.
-    fn nest_by_shape(
-        &mut self,
-        parts: Vec<Vec<u64>>,
-        fill: &[u64],
-        f: &XformForm,
-        space: &Space,
-        outline: Option<&Path>,
-        border: f64,
-        clear: f64,
-        company: &mut Company,
-    ) {
-        let (jw, jh) = (space.w, space.h);
-        let (area_lo, area_hi) = match outline.and_then(|o| geom::bbox(std::slice::from_ref(o))) {
-            Some(b) => b,
-            None => ([0.0, 0.0], [jw, jh]),
-        };
-        let span = (area_hi[0] - area_lo[0]).max(area_hi[1] - area_lo[1]);
-        let cell = (span / NEST_SHAPE_CELLS).max(1e-4);
-        let (nx, ny) = (((area_hi[0] - area_lo[0]) / cell).ceil() as usize + 1, ((area_hi[1] - area_lo[1]) / cell).ceil() as usize + 1);
-        let words = nx.div_ceil(64);
-        let reach = cell * std::f64::consts::FRAC_1_SQRT_2;
-        let pad = clear / 2.0;
-        let seg_dist = |p: P, a: P, b: P| {
-            let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
-            let l = dx * dx + dy * dy;
-            let t = if l > 0.0 { (((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l).clamp(0.0, 1.0) } else { 0.0 };
-            (p[0] - a[0] - t * dx).hypot(p[1] - a[1] - t * dy)
-        };
-        // Cells that can't be used: outside the sheet's border, or outside the outline.
-        let blank = |outline: Option<&Path>| -> Vec<Vec<u64>> {
-            let mut rows = vec![vec![0u64; words]; ny];
-            for (iy, row) in rows.iter_mut().enumerate() {
-                for ix in 0..nx {
-                    let c = [area_lo[0] + (ix as f64 + 0.5) * cell, area_lo[1] + (iy as f64 + 0.5) * cell];
-                    let bad = match outline {
-                        Some(o) => {
-                            !geom::inside_even_odd(std::iter::once(o), c)
-                                || o.segments().any(|(a, b)| seg_dist(c, a, b) <= (border - pad).max(0.0) + reach)
-                        }
-                        None => c[0] < border + reach || c[1] < border + reach || c[0] > jw - border - reach || c[1] > jh - border - reach,
-                    };
-                    if bad {
-                        row[ix / 64] |= 1 << (ix % 64);
-                    }
-                }
-            }
-            rows
-        };
-        let free = |rows: &[Vec<u64>], y: usize, a: usize, b: usize| -> bool {
-            let mut i = a;
-            while i < b {
-                let (w, bit) = (i / 64, i % 64);
-                let n = (64 - bit).min(b - i);
-                let mask = if n == 64 { u64::MAX } else { ((1u64 << n) - 1) << bit };
-                if rows[y][w] & mask != 0 {
-                    return false;
-                }
-                i += n;
-            }
-            true
-        };
-        let fill_cells = |rows: &mut [Vec<u64>], y: usize, a: usize, b: usize| {
-            for i in a..b {
-                rows[y][i / 64] |= 1 << (i % 64);
-            }
-        };
-        // Each part: its closed outlines, area for the order.
-        let is_fill = |ids: &[u64]| ids.iter().any(|id| fill.contains(id));
+    /// Each part's closed outlines with its area, the parts that fill the room left last and the
+    /// biggest first. A part with nothing closed is left out.
+    fn shape_items(&self, parts: Vec<Vec<u64>>, fill: &[u64]) -> Vec<(Vec<u64>, Vec<Path>, f64)> {
         let mut items: Vec<(Vec<u64>, Vec<Path>, f64)> = parts
             .into_iter()
             .map(|ids| {
@@ -431,30 +661,59 @@ impl App {
             .filter(|(_, paths, _)| !paths.is_empty())
             .collect();
         // What fills the room left comes last.
-        items.sort_by(|a, b| is_fill(&a.0).cmp(&is_fill(&b.0)).then(b.2.total_cmp(&a.2)));
+        items.sort_by(|a, b| fills_room(fill, &a.0).cmp(&fills_room(fill, &b.0)).then(b.2.total_cmp(&a.2)));
+        items
+    }
+
+    /// Puts a part down at each of its places, the first for itself and the others for copies of
+    /// it, turned and mirrored as its way of lying says. Says where each went: its shapes and its
+    /// sheet.
+    fn put_by_shape(
+        &mut self,
+        ids: &[u64],
+        places: Vec<Place>,
+        ways: &[Way],
+        centre: P,
+        grid: &ShapeGrid,
+        company: &mut Company,
+    ) -> Vec<(Vec<u64>, usize)> {
+        let mut landed = Vec::new();
+        // The copies first, while the part is still as it was.
+        for (k, (si, (w, ox, oy))) in places.into_iter().enumerate().rev() {
+            let ids = if k > 0 { self.copy_part(ids, company) } else { ids.to_vec() };
+            let Way { turn, flip, origin, .. } = &ways[w];
+            // Turn and mirror the part as chosen, then move it into place.
+            let sc = turn.to_radians().sin_cos();
+            let flip = *flip;
+            if flip || *turn != 0.0 {
+                self.turn_part(&ids, company, |p| turned(p, centre, flip, sc));
+            }
+            let to = [grid.lo[0] + ox as f64 * grid.cell, grid.lo[1] + oy as f64 * grid.cell];
+            self.shift_part(&ids, company, to[0] - origin[0], to[1] - origin[1]);
+            landed.push((ids, si));
+        }
+        landed
+    }
+
+    /// Nests by true shape. The sheet (or the chosen outline) and each part are drawn on a grid of
+    /// cells, about 200 across the sheet; a part's cells are those its material touches, grown by
+    /// half the tool's gap, so two parts never come closer than the gap. Biggest parts first, each
+    /// in every allowed turn (and mirrored, if asked) goes to the first free place from the chosen
+    /// corner, in rows along the chosen direction; the turn that lands earliest wins. With part in
+    /// part, holes stay free for smaller parts; without, a part is filled in. A part with no room
+    /// left starts a new sheet (or, in an outline, stays where it was).
+    fn nest_by_shape(&mut self, parts: Vec<Vec<u64>>, job: &NestJob, company: &mut Company) {
+        let f = job.f;
+        let grid = ShapeGrid::new(job);
+        let items = self.shape_items(parts, job.fill);
         let step = nest_value(f.nest_step);
         let step = if f.nest_turn && step > 0.0 { step } else { NEST_NO_TURN };
         let turns: Vec<f64> = (0..).map(|k| k as f64 * step).take_while(|a| *a < NEST_NO_TURN - crate::geom::SAME).collect();
         let flips: &[bool] = if f.nest_mirror { &[false, true] } else { &[false] };
-        let (from_right, from_top) = match f.anchor {
-            Datum::BottomRight => (true, false),
-            Datum::TopLeft => (false, true),
-            Datum::TopRight => (true, true),
-            _ => (false, false),
-        };
-        let mut sheets: Vec<Vec<Vec<u64>>> = vec![blank(outline)];
+        let mut sheets: Vec<Rows> = vec![grid.blank(job.outline)];
         // What's on the sheet already takes its room first.
-        if !space.there.is_empty() {
-            for iy in 0..ny {
-                for ix in 0..nx {
-                    let c = [area_lo[0] + (ix as f64 + 0.5) * cell, area_lo[1] + (iy as f64 + 0.5) * cell];
-                    let taken = geom::inside_even_odd(space.there.iter(), c)
-                        || space.there.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= clear - pad + reach));
-                    if taken {
-                        fill_cells(&mut sheets[0], iy, ix, ix + 1);
-                    }
-                }
-            }
+        if !job.space.there.is_empty() {
+            grid.claim_existing(&mut sheets[0], &job.space.there, job.clear);
         }
         let mut landed: Vec<(Vec<u64>, usize)> = Vec::new();
         let (mut placed, mut left, mut copied) = (0, 0, 0);
@@ -462,143 +721,20 @@ impl App {
             // A part with no points takes no room.
             let Some((lo, hi)) = geom::bbox(&paths) else { continue };
             let centre = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-            // Each way the part may lie: its cells as runs per row, and the transform.
-            let mut ways = Vec::new();
             let (turns, flips): (&[f64], &[bool]) = if self.may_turn(&ids, company) { (&turns, flips) } else { (&[0.0], &[false]) };
-            for &turn in turns {
-                for &flip in flips {
-                    let (s, k) = turn.to_radians().sin_cos();
-                    let map = move |p: P| {
-                        let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
-                        let (dx, dy) = (x - centre[0], p[1] - centre[1]);
-                        [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
-                    };
-                    let shape: Vec<Path> =
-                        paths.iter().map(|p| Path { pts: p.pts.iter().map(|q| map(*q)).collect(), ..p.clone() }).collect();
-                    let Some((sl, sh)) = geom::bbox(&shape) else { continue };
-                    let origin = [sl[0] - pad - cell, sl[1] - pad - cell];
-                    let (pw, ph) = (
-                        ((sh[0] - sl[0] + 2.0 * pad) / cell).ceil() as usize + 3,
-                        ((sh[1] - sl[1] + 2.0 * pad) / cell).ceil() as usize + 3,
-                    );
-                    let outer: Vec<&Path> = if f.part_in_part {
-                        shape.iter().collect()
-                    } else {
-                        let size = |p: &Path| geom::bbox(std::slice::from_ref(p)).map_or(0.0, |(l, h)| (h[0] - l[0]) * (h[1] - l[1]));
-                        let big = shape.iter().map(size).fold(0.0, f64::max);
-                        shape.iter().filter(|p| size(p) >= big).collect()
-                    };
-                    let mut runs: Vec<(usize, usize, usize)> = Vec::new();
-                    for py in 0..ph {
-                        let mut start = None;
-                        for px in 0..=pw {
-                            let on = px < pw && {
-                                let c = [origin[0] + (px as f64 + 0.5) * cell, origin[1] + (py as f64 + 0.5) * cell];
-                                geom::inside_even_odd(outer.iter().copied(), c)
-                                    || shape.iter().any(|p| p.segments().any(|(a, b)| seg_dist(c, a, b) <= pad + reach))
-                            };
-                            match (on, start) {
-                                (true, None) => start = Some(px),
-                                (false, Some(a)) => {
-                                    runs.push((py, a, px));
-                                    start = None;
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
-                    ways.push((turn, flip, origin, pw, ph, runs));
-                }
-            }
-            // The first place for this part on a sheet, over every way it may lie.
-            let find = |rows: &[Vec<u64>]| -> Option<(usize, usize, usize)> {
-                let mut best: Option<(usize, usize, usize, usize)> = None;
-                for (w, (_, _, _, pw, ph, runs)) in ways.iter().enumerate() {
-                    if *pw > nx || *ph > ny {
-                        continue;
-                    }
-                    let (mx, my) = (nx - pw, ny - ph);
-                    let (outer_n, inner_n) = if f.along_x { (my, mx) } else { (mx, my) };
-                    'scan: for o in 0..=outer_n {
-                        if best.is_some_and(|b| b.0 < o) {
-                            break;
-                        }
-                        for i in 0..=inner_n {
-                            let (ox, oy) = if f.along_x { (i, o) } else { (o, i) };
-                            let ox = if from_right { mx - ox } else { ox };
-                            let oy = if from_top { my - oy } else { oy };
-                            if runs.iter().all(|(y, a, b)| free(rows, oy + y, ox + a, ox + b)) {
-                                if best.is_none_or(|b| (o, i) < (b.0, b.1)) {
-                                    best = Some((o, i, w, ox * 100_000 + oy));
-                                }
-                                break 'scan;
-                            }
-                        }
-                    }
-                }
-                best.map(|(_, _, w, packed)| (w, packed / 100_000, packed % 100_000))
-            };
-            let mut spot = None;
-            for (si, rows) in sheets.iter().enumerate() {
-                if let Some(found) = find(rows) {
-                    spot = Some((si, found));
-                    break;
-                }
-            }
-            if spot.is_none() && outline.is_none() {
-                let fresh = blank(None);
-                if let Some(found) = find(&fresh) {
-                    sheets.push(fresh);
-                    spot = Some((sheets.len() - 1, found));
-                }
-            }
-            let Some((si, (w, ox, oy))) = spot else {
+            let ways = grid.ways(&paths, centre, turns, flips, f.part_in_part);
+            // The first place for it on a sheet; none and it's left out.
+            let Some(first) = grid.first_spot(&mut sheets, &ways, job.outline.is_none()) else {
                 left += 1;
                 continue;
             };
             // Each place it takes: the first for itself, the others for its copies if it fills the room left.
-            let mut places = vec![(si, (w, ox, oy))];
-            let take = |sheets: &mut Vec<Vec<Vec<u64>>>, (si, (w, ox, oy)): (usize, (usize, usize, usize))| {
-                let runs: &Vec<(usize, usize, usize)> = &ways[w].5;
-                for (y, a, b) in runs {
-                    fill_cells(&mut sheets[si], oy + y, ox + a, ox + b);
-                }
-            };
-            take(&mut sheets, places[0]);
-            if is_fill(&ids) {
-                let mut k = 0;
-                while k < sheets.len() && copied < MOST_FILL {
-                    match find(&sheets[k]) {
-                        Some(found) => {
-                            take(&mut sheets, (k, found));
-                            places.push((k, found));
-                            copied += 1;
-                        }
-                        None => k += 1,
-                    }
-                }
-            }
-            // The copies first, while the part is still as it was.
-            for (k, (si, (w, ox, oy))) in places.into_iter().enumerate().rev() {
-                let ids = if k > 0 { self.copy_part(&ids, company) } else { ids.clone() };
-                let (turn, flip, origin, ..) = &ways[w];
-                // Turn and mirror the part as chosen, then move it into place.
-                let (s, k) = turn.to_radians().sin_cos();
-                let flip = *flip;
-                if flip || *turn != 0.0 {
-                    self.turn_part(&ids, company, |p| {
-                        let x = if flip { centre[0] - (p[0] - centre[0]) } else { p[0] };
-                        let (dx, dy) = (x - centre[0], p[1] - centre[1]);
-                        [centre[0] + dx * k - dy * s, centre[1] + dx * s + dy * k]
-                    });
-                }
-                let to = [area_lo[0] + ox as f64 * cell, area_lo[1] + oy as f64 * cell];
-                self.shift_part(&ids, company, to[0] - origin[0], to[1] - origin[1]);
-                landed.push((ids, si));
-                placed += 1;
-            }
+            let places = grid.take_places(&mut sheets, &ways, first, fills_room(job.fill, &ids), &mut copied);
+            let put = self.put_by_shape(&ids, places, &ways, centre, &grid, company);
+            placed += put.len();
+            landed.extend(put);
         }
-        self.put_on_sheets(&landed, space, company);
+        self.put_on_sheets(&landed, job.space, company);
         let used = sheets.len();
         self.status = if left > 0 {
             tf!("Nested {placed} parts by shape; {left} didn't fit.")
@@ -879,7 +1015,8 @@ impl App {
         }
         if f.by_shape {
             let parts: Vec<Vec<u64>> = sized.into_iter().map(|b| b.ids).collect();
-            self.nest_by_shape(parts, &fill, f, &space, boundary.as_ref().map(|b| &b.1), border, clear, &mut company);
+            let job = NestJob { f, space: &space, outline: boundary.as_ref().map(|b| &b.1), fill: &fill, border, clear };
+            self.nest_by_shape(parts, &job, &mut company);
             return;
         }
         sized.sort_by(|a, b| {
