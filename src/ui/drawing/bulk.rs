@@ -155,7 +155,7 @@ impl App {
                 let mut op = tp.op.clone();
                 // Tabs put on the shapes go where the shapes went, at the same place along them,
                 // as a tab is kept as a piece of its shape and how far along it.
-                op.tab_spots = toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
+                op.tab_spots = crate::cam::toolpath::carry_tabs(&tp.op.paths, &paths, &tp.op.tab_spots);
                 op.paths = paths;
                 tasks.push((i, op));
             }
