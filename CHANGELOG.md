@@ -1,0 +1,300 @@
+# Changes
+
+What changed for the people who use Burin, newest first. Every version is on the
+[releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
+cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
+
+## Unreleased
+
+**Drawing.**
+- Round a rectangle's corners by dragging the handles inside them.
+- Editing points: drag a stretch of line whole (Alt bends it, Shift keeps it straight), join two
+  ends in three ways, and go straight to a shape's points from its form.
+- Lines: type the next point's length and angle at the pointer, or pull a point into a bend.
+- Polygons can be sized by the length of a side. Shift+E opens the selected shape's tool again.
+- The Offset tool draws its outlines exactly, with round or sharp corners.
+- Changing several shapes at once can keep each one's proportions.
+- Welding a text makes its letters one and keeps their insides.
+- Text: Alt spaces a whole line, and the last fonts chosen head the list.
+
+**Toolpaths.**
+- Photo V-carve: a picture carved as grooves, deeper where it is darker, or as a pencil drawing,
+  from a picture or from the 3D model.
+- Recalculating works out several toolpaths at once; pockets of many small shapes are about ten
+  times quicker.
+- V-carve clearing tools can ramp in, and so can the rows of a raster pocket.
+- Open lines in a profile are cut there and back, starting from the nearer end.
+- Mouldings find their profile again and show their strip, with square corners.
+- The simulation steps through each peck of a drilled hole.
+
+**Tools, machines and machine files.**
+- 21 more post processors, the last ones used first. The first machine file waits for a format to
+  be chosen.
+- "Find my machine": common machines to start from.
+- A tool keeps its own rates for each material and for each CNC machine, and can be named from a
+  pattern. Ctrl+drag copies a tool. The tool list opens with no job, and filters by material.
+
+**3D preview.** Painted and layered boards, backlit lithophanes and lit boards.
+
+**Sturdier.** Damaged files of every kind no longer close Burin. A project from a newer Burin is
+refused with the reason. Undo in a big drawing takes far less memory, and a big drawing with
+everything chosen is drawn about five times quicker. Burin says so when it can't keep a setting.
+
+## 0.15.1 (2026-12-09)
+
+**Copy with variables fixed.** A `##name##` text inside a group (a frame and its text grouped) is filled again from each line of data, and shapes drawn with sums inside groups follow each copy. With data, the greyed rows box shows the rows the lines take, and the window says one copy is made per line of data.
+
+**Clearer grid copies.** Copies in a grid and Copy with variables name each X and Y: the space between two copies (or the step from one to the next) across and up, then, apart, the optional stagger of each row and each column.
+
+**Toolpaths.** A toolpath moves to the other face of a two-sided job from its right-click menu. Loading a toolpath template in a job of several sheets asks whether it goes on every sheet, each with that sheet's shapes and named after it.
+
+## 0.15.0 (2026-12-09)
+
+**CNC machines.** A new tab in Machining keeps your machines: each with its post processor, travel, fast moves, fastest cut, acceleration, spindle range and whether it changes tools by itself, exported and imported as JSON. Machine files choose either a post processor or a machine. The machine in use checks the job against what it can do (material and clearance past its travel, feeds and spindle speeds past its own, tool changes by hand), in its tab, in the toolpath forms and before cutting, and the machining time follows its speeds and acceleration, slowing down for each turn.
+
+**Post processors for 18 controllers out of the box**, written from each controller's documentation: LinuxCNC, Mach4, UCCNC, FluidNC, Masso G3, Centroid Acorn, Carbide Motion, Onefinity/Buildbotics, DDCS, Weihong NcStudio, Syntec, Fanuc/Haas style, ShopBot (OpenSBP), Marlin and Smoothieware. Any of them can be saved as a copy to adapt. Post processor files can use `[UNIT_CODE]` and `[G64]`.
+
+**More machining.**
+- Pockets, V-carves and 3D finishing take several tools, largest first: each smaller one works only where the one before couldn't reach.
+- Thread milling, inside a hole or round a post, right- or left-hand.
+- V-carve inlays: the pocket and the plug, turned over in a frame on a sheet of its own, at once.
+- No-go zones: fast moves go round clamps and fixtures, in the file, the time and the 3D view; cutting inside one is pointed out.
+- One machine file for each tool; a toolpath moves to another sheet from its right-click menu.
+- Pockets stay down from one depth to the next when the way is clear; tabs spread evenly keep off corners and curves.
+- A circular lead can be set by its angle; chamfers go round climbing or conventional; 3D roughing can go depth first.
+
+**Fixes.** One rule for "same tool" everywhere; the machining time uses the tool's rates in the job's units; the checks before cutting look at the same toolpaths as the file; opening the sample can no longer redo into the project before; an occasional crash on the first frame is gone.
+
+## 0.14.8 (2026-12-08)
+
+**Fillets put back or changed.** Create Fillets remembers each corner it rounds (saved with the job, and found again after the shape is moved): clicking that corner again with the same kind and radius puts it back as it was; with another kind or radius it is rounded that way instead. The pointer over it shows the corner that would come back.
+
+**Quicker typing.** A number box reached with Tab (or a click) has its whole number chosen, so typing replaces it, as in the material and origin window. The selection card counts X and Y from the job's zero, as the rulers do.
+
+**Copy with variables.**
+- It takes the settings of Copies in a grid: rows and columns (the shapes copied in the grid's first place), right or left, up or down, a gap or an offset, the shift of each row or column, and grouping.
+- Dimensions typed with a variable follow it in each copy (a circle whose diameter is `{d}` grows as `d` steps), the rules between the copied shapes going with each copy.
+- In texts, a column of data is written `##name##` and a variable `{a}`.
+- The window warns when nothing would change from copy to copy.
+
+## 0.14.7 (2026-12-08)
+
+**Copy with variables** (Edit menu, and the Repeat icons of the Draw panel). The selected shapes are copied in rows, each copy worked out with its own values: every number variable steps by its own amount at each copy (a = a + 10), so shapes drawn with variables change from copy to copy, and a text holding `{name}` takes that variable's value or the column of that name in a line of data (typed, or a CSV file; a checkbox says whether its first line holds the column names; without names, the columns go in order). With data, there is one copy per line.
+
+**Dimensions and rules.**
+- A dimension shows its number, then the variable or sum it was typed with: "6 (len*2)".
+- In the dimension's box, Escape or a click on the drawing cancels (a dimension just made goes away again).
+- A variable typed there that doesn't exist yet is made, with the value that keeps the drawing as it is.
+- The angle rule is in the rules menu.
+- When a rule ties shapes together, the last one picked stays put and the others move to it.
+
+**Rotation centre.** Each shape (or set of shapes) keeps its own rotation centre, which follows it when it moves: setting or resetting it on a copy no longer loses it on the shape it was copied from. "Keep the rotation centre" is a button on the selection's card.
+
+**Sheets.** With several sheets, the toolpath list has a line for each, named after it; a click shows that sheet.
+
+**Snapping.** A moved shape catches a little further, and the status bar says which of its points caught on what.
+
+## 0.14.6 (2026-12-08)
+
+**Snapping by the centre.** A moved shape now catches by its own points: its centre, its corners and the middles of its sides, wherever it was grabbed. A shape grabbed by its edge can be put with its centre exactly on another shape's centre, or lined up with it.
+
+**Rotation centre on the selection card.** The selected shape's card shows where the rotation centre is (X and Y can be typed), can keep it where it was put for the next clicks and other shapes, and puts it back in the middle with a button.
+
+**Sketch.** The constraint rules are in one menu, each with its picture and name, beside the button that shows or hides the constraints on the drawing. A dimension typed with a variable shows it before its value ("len*2 = 6").
+
+**Drawing.** A right click on the sheet leaves a shape's form, as Escape does.
+
+## 0.14.5 (2026-12-08)
+
+**Optimised toolpath groups, a new approach.** An optimised group is cut tool by tool and, with each tool, part by part: the cuts that overlap make a part, cut in the list's order (a pocket pass by pass, then its outline), then the nearest part. The route between parts goes from the real end of one to the real start of the next, nearest first, then shortened by turning round or moving stretches. A group now holds toolpaths with the same tool only: grouping, moving a toolpath in or renaming a group is refused when the tools differ, and a group that already mixes tools says so.
+
+**Allowances spelled out.** The profile, pocket and 3D roughing forms call it an allowance and, when there is one, say how much stays on the wall (or goes past the line) and how much bigger or smaller the part, hole or pocket comes out, with a picture: the material in wood, the line drawn dashed, the cut in orange, the tool in blue, and a key. The toolpath list shows each toolpath's allowance beside its name, and the job sheet gives it.
+
+## 0.14.4 (2026-12-08)
+
+**Sheets side by side.** Each sheet has its own material, origin, shapes and toolpaths. The sheet worked on shows as usual and the others lie beside it, greyed with their shapes and toolpaths; a click on one works on it. Tabs under the view and a chip beside the material's size show, add, rename, duplicate or delete sheets. The save panel writes every sheet's machine file at once, each with its own origin.
+
+**Toolpaths.**
+- **Copy in a grid**: the visible toolpaths repeated in rows and columns, by a step or a gap, shown on the sheet first.
+- **Groups**: group the visible toolpaths, or one toolpath at a time; fold, show, hide, rename, ungroup or delete a group; drag toolpaths in the list, into and out of groups.
+- **Optimised groups**: in the machine file, each kind of cut of the group (same cutter and rates) goes together, each part's passes kept in order, the nearest part next. The carve preview, the machining time and the job sheet follow that order.
+
+**Guides** catch on the corners, middles and centres of shapes while dragged, can turn at an angle, and have a window (double click or right click) with their position, angle, lock and delete.
+
+**Variables.** Shapes and dimensions typed with document variables (`{name}` or a sum) keep them: changing a variable redraws them and marks their toolpaths for recalculating. A click on a dimension opens its value. An icon in the Draw panel opens the variables, and the view's toolbar shows or hides the drawing constraints.
+
+**Fixed.** After an undo, Redo could bring back the old material over what was being typed in the material form.
+
+## 0.14.3 (2026-11-30)
+
+**Pencil.** Draw by hand, holding the button down: the line is smoothed when you let go (from accurate to smooth, as you set it), sharp turns stay corners, its ends catch on points and lines, it closes when you end near where you began (or hold Alt), and starting on the end of a selected open line carries it on.
+
+**Anchor points with handles.** Lines drawn with the pencil and the curve tool are now curves of anchor points, each with two handles. With the point tool:
+- drag a point (its handles follow) or a handle (a smooth point turns its other handle too; Alt breaks it into a corner);
+- pick several points with Shift and move them together;
+- set the kind of each point from the panel: **sharp**, **smooth**, or **smart** (its handles set themselves from the points beside it and follow them when they move). A double click switches between smooth and sharp.
+
+**Also.** The pencil and point panels have a Close button. T-bone corners go along the side you click nearer to, so either side of a corner can be chosen. A size of nothing or less typed for the material is refused (it used to freeze the view).
+
+## 0.14.2 (2026-11-27)
+
+**New drawing tools.**
+- **Create Vector Texture**: wavy lines across the material or the selected shapes (angle, largest gap, variation, amplitude, wave length, noise, own layer), shown live while you change the settings.
+- **Curve Fit Vectors**: circular arcs, smooth curves or straight lines within a tolerance, sharp corners kept, replace the shapes or make new ones, with the result shown first.
+- **Plates from Data**: one design laid out in rows and columns within margins, as many as fit (more sheets when needed); each plate's texts filled from a line of data, typed or imported (comma, tab, semicolon or space), or from a counter (001, 002...).
+- **Convert Text to Curves** (Edit menu and right-click): each letter becomes an editable shape with its holes.
+
+**Fillets.** Dog-bone and T-bone now follow the outline (a circle through the corner; a half circle on the side) instead of adding a separate circle, and a new plasma / drag knife loop goes round outside the corner. A fillet works between two curves too, and the click catches the real corner.
+
+**Trim and join.** Trim and fillet show what a click will take, with a reticle caught on the line or corner. Trim cuts only at lines you can see (not on hidden layers or other sheets), counts a line that only touches another, and a sweep takes only the lines it really crosses. Join Vectors pairs the closest ends over the whole drawing and closes shapes whose ends meet.
+
+**Offset** says it is working it out before it runs, as it can take a few seconds in the browser.
+
+## 0.14.1 (2026-11-26)
+
+**Sturdier.** Burin now has test monkeys: one opens thousands of damaged files of every kind it reads, the other clicks, types and drags in the window at random. What they found is fixed:
+- a broken SVG path (numbers after a Z) no longer makes Burin hang;
+- a Gerber file with a stray character in its format line no longer closes Burin;
+- a damaged file's shapes with impossible coordinates are left out, and Burin says how many;
+- a shape with no width no longer breaks the 3D view;
+- a size typed far too big (past ten kilometres) is refused, the job stays within 50 m across and 2 m thick, and counts (sides, copies, points) stop at 1000, instead of leaving Burin working for hours.
+
+**Clearer wording.** Options Burin adds of its own are marked "Burin's own extra".
+
+## 0.14.0 (2026-11-26)
+
+**Circuit boards.** File > Import reads Excellon drill files (each hole a circle of its drill's size, one layer per size, slots too) and Gerber files: copper comes in as the outlines of what stays (tracks, pads, filled areas and clear areas put together), the board's edge as closed lines. Coordinates are kept, so a board's files line up with each other.
+
+**More drawings in.** PDF, Illustrator (.ai) and EPS drawings import as shapes; DXF blocks come in where they are placed, with ellipses and the drawing's own layers.
+
+**Measure in two clicks.** Distances between two points, a shape's straight and curved pieces, and a section of the 3D model, in a panel of their own, with the point it catches shown before you click.
+
+**Drawing that keeps up with you.**
+- Enter applies the forms.
+- A click places a shape of the size you set, held by any of nine points, from the job's zero or from the selection; shapes keep your last choices, and drags go by whole millimetres.
+- Lines catch 0, 45 and 90 degrees, and a typed angle is kept.
+- Every number box takes sums such as 8*3.
+- Grid copies go either way.
+- Ctrl+C and Ctrl+V work with other programs (copies go out as SVG), and a right-click menu opens on the drawing.
+- A paste lands exactly where it was copied from, to be moved by a known distance.
+- The menus show each entry's key.
+
+**Problem reports in one click.** Help > Report a Problem... sends what the form shows straight to the author, nothing else, after you press Send. A draft on the project's page and Copy the Text stay as other ways.
+
+**Clearer French.** Calques, surépaisseur, pas latéral, matériau, and plainer labels throughout.
+
+**Windows start.** A way of drawing that crashed while opening is remembered and avoided from then on, across versions.
+
+## 0.13.1 (2026-11-25)
+
+**Every text of a project is shown.** In a project with several texts, only the first one used to show: the file names a kind of object in full only the first time and refers to it by a number after that, and Burin only knew the full name. Now every text is read (its letters come from the file, so a font missing on this computer doesn't matter), and each dimension's number shows with its dimension.
+
+**Layers as the project has them.** A text's settings were sometimes taken for layers: shapes then landed on layers with no name and odd colours. Only the project's own layers are read now.
+
+**Readable around the sheet.** Lines that run off the sheet onto the dark background are lightened just enough to be read (black becomes light grey, dark blue a lighter blue); on the sheet every line keeps its layer's colour.
+
+**Zoom out further on big sheets.** The furthest out now follows the sheet's size, so a sheet of two metres or more, and what lies around it, can be seen whole.
+
+## 0.13.0 (2026-11-14)
+
+**Open the parts in SolidCraft, as a design you can change.** In the Simulation panel, under "Export pieces", the new **Open in SolidCraft...** button turns the parts your toolpaths cut out into a SolidCraft design and opens it there:
+- a `thickness` parameter, and one parameter for each depth something is cut to;
+- each part is a component: its outline sketched in lines, true arcs and circles, then extruded to the thickness, with its through holes in the same sketch;
+- its pockets, drillings and grooves are sketched and cut down from the top to their own depth.
+
+Change a parameter in SolidCraft and the parts rebuild. Burin finds SolidCraft on its own (its menu entry, its command line, or its AppImage where people keep them). Without it, Burin saves the design as a SolidCraft script you can replay later. Tried on 22 real jobs: every part builds closed, at the same volume as the STEP export (within 0.01 %).
+
+**With Nix:** the repository is a flake (`nix run github:mornepousse/burin`).
+
+## 0.12.2 (2026-11-13)
+
+**Pick the shapes to cut without leaving the toolpath.** At the top of every toolpath's form, a line shows how many shapes are picked, with a button for their look-alikes (same kind, same size) and the list of groups of shapes alike: click a group to pick it, Shift or Ctrl + click to add it or take it away. In the Machining workspace, where the drawing tab is out of sight, this is now at hand.
+
+**The web version shows what it is doing.** Calculating toolpaths puts its progress bar on screen first, then works one toolpath after another; opening a file shows "Opening…" first. The page no longer seems frozen. (A single very long toolpath still holds the page while it is worked out, with the bar shown.)
+
+**Toolpaths with fewer wasted moves.**
+- Round pockets end with their small last ring in the middle.
+- Arcs, long curves and circular leads are followed within 0.005 mm (gentle sides of large radius were off by up to 0.13 mm).
+- Raster rows end exactly on the outline they are clipped to.
+- A V-Carve's clearing toolpath opened from a project keeps off the letters by the width of the flat's edge, as saved.
+
+## 0.12.1 (2026-11-12)
+
+**Know when a new version is out.** The start page asks once whether Burin should look for a new version each time it starts (you can change it later in Preferences). Only if you say yes does it ask the project's GitHub page for the number of the latest release; when a newer one is out, a button under the version number opens its page. Nothing about you or your work is sent.
+
+Everything else is as in 0.12.0: pockets and contours from exact offsets, tabs placed by hand, STEP assemblies, text read from projects, flat-bottom V-Carve with fewer moves.
+
+## 0.12.0 (2026-11-12)
+
+**Pockets and contours from exact offsets.** Rings are now true offsets of your shapes: a ring starts on a line's end, corners the next ring misses are reached with small ears, and a narrow lobe is cut along its middle.
+
+**Tabs by hand.** In the tabs section, "Place by hand": click on a shape to add a tab or take one off, drag a tab to slide it along. Tabs stay with their shapes: they follow them when the shapes move or change, and tabs saved in a project open where they were.
+
+**Ramps** start the next pass where the ramp ended and follow the loop (zig-zag along its pieces, spiral with no extra lap).
+
+**STEP export** as true solids, with real circles and cylinders, and all the parts together as one STEP assembly, ready to put together in a CAD program.
+
+**Opening projects.**
+- Tools set in inches are read in millimetres.
+- Text is read as its letters, on one or several lines, aligned left, centred or right. The spacing between lines and the right alignment are estimated.
+- Shapes kept in groups are found, and the lead into a small round hole goes straight to its middle.
+
+**V-Carve with a flat bottom.**
+- Without a clearing tool: the flat is ringed without lifting, and the trips up into the corners are cut together with the outer ring.
+- With a clearing tool: no trips into the corners, and narrow waists between two holes of a letter are carved.
+
+## 0.11.0 (2026-11-10)
+
+**Burin's own panels and forms, with pictures.** Every panel and form now has Burin's own layout. A small picture explains each choice: draw, move and size, offset, copy, nest, the 3D shapes, the toolpaths, the tool list, the material and its zero, dimensions and rules, and the preferences (look picked from two drawn previews, shortcut groups with icons, keys drawn as key caps, a search box). The interface letter is rounder and a little heavier (Noto Sans Medium).
+
+**Toolpaths checked against jobs really cut.**
+- **V-Carve with an end mill and a clearing tool:** the end mill now also cuts a ring one stepover further in, where the bigger clearing tool can't reach.
+- **Leads into small holes:** a lead is cut back by tenths of its length, where it would cross the loop. It is left out when its middle is already across.
+- **New option, off at first:** "Clear the whole flat with this end mill" in V-Carve. The end mill empties the whole flat bottom, a ring every stepover.
+- **Pockets:** a ring goes on from the one inside it to a near corner it can reach without crossing, so there are fewer lifts.
+
+## 0.10.0 (2026-11-10)
+
+**A new logo, and the interface in its colours.** The engraved orange block replaces the old icon. Orange marks what is active or chosen. The panels take the logo's slate (dark look) or cream (light look). The tool families keep their own colours: shapes orange, sketching and 3D gold, moving blue, editing teal, repeating violet, machine files green.
+
+**Toolpaths checked against jobs really cut.**
+- **Leads into small holes:** a lead that would reach into the part is shortened, or left out when even a short one doesn't fit. Before, a 2.5 mm lead in a 5.2 mm hole cut 0.5 mm into the far wall. Leads now also come in square to the loop's true direction.
+- **Profiles:** a loop that starts at a corner starts where the corner's arc begins. Of 120 saved profiles, those differing by more than 0.3 mm went from 15 to 7.
+- **Ring pockets:** the passes start on the side where the shape starts and run out from the middle in a line. 12 of 39 saved pockets now come out the same (3 before).
+
+## 0.9.9 (2026-11-10)
+
+**Machining fixes.**
+- **V-Carve with an end mill:** a flat cutter now follows each shape once, its radius inside, at the flat depth. Before, it swept the whole shape with rings a few hundredths of a millimetre apart (on a plate of engraved text: 1,410 lifts and 151 m of cutting, now 12 traces and 1.7 m).
+- **Drilling:** the tool now comes down fast to the plunge gap above the material before each hole, instead of drilling slowly from the safe height.
+- **Pockets:** new "Second raster at 90°" option, which cuts the rows again across the first. Tiny specks of rings in the middle of a stroke are left to the passes around them, which saves lifts.
+
+**Lighter 3D in the browser.** The web version starts its preview on Light quality, carves on half the points, keeps the finished picture under 1.5 million pixels and works in shorter slices, so the page stays responsive while the view turns.
+
+## 0.9.8 (2026-11-09)
+
+**A look of its own.** The left panel's sections are a strip of icons along the window's edge, Machining keeps its toolpaths on the left too, and each family of tools has its colour. A light "workshop" look can be chosen in the preferences, beside the dark one.
+
+**Finding your way:** Ctrl+K finds any command by name; a card gives the selection's position, size and layer, typed in directly; the start screen shows drawings of your recent projects and models to start from (name plaque, coaster, small box), their toolpaths ready.
+
+**Machine files:** a corner tolerance for LinuxCNC (G64 P) in Save Toolpaths, remembered with the other choices when you save; About gives the version and how the view is drawn.
+
+**Fixes:** another project opened in the same window is shown whole; the browser version opens files in Firefox and Safari, and no longer mixes an old and a new half after an update.
+
+## 0.9.7 (2026-11-09)
+
+**Browser version: opening files works again in Firefox and Safari.** These browsers only open a file picker straight from a click; Burin now shows a small box with a Choose button there. Chrome, Edge and other Chromium browsers open the picker directly, as before.
+
+**The version shows** on the start screen and in Help > About, which also gives the licence and the website.
+
+**Save Toolpaths** remembers "slow down in tight corners" and the LinuxCNC corner tolerance, kept when you save, as for "one file".
+
+## 0.9.6 (2026-11-09)
+
+**Machine files follow their toolpaths again.** When writing curves as arcs (G2/G3), a long straight wall between short corner pieces could become one wide, almost flat arc, up to 1.4 mm off the cut: material left on one side, the outline crossed on the other. It was found on a real pocket cut on a CNC. Fixed.
+
+**A new safety check before saving**: each machine file is read back as the machine would read it and compared with its toolpath. If they're more than 0.2 mm apart, it's flagged as a danger and the save stops until you decide.
+
+**Pockets**: the rings are cut branch by branch and go on to the ring around them without lifting. The corners the rings miss are cleaned as each ring goes by, instead of long crossings of the pocket at the end.
+
+**LinuxCNC**: a new option in Save Toolpaths writes a corner tolerance (`G64 P`, 0.03 mm at first) for the generic G-code outputs.
