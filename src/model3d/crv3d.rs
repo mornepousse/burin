@@ -1612,188 +1612,256 @@ fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>)
     groups
 }
 
-pub fn read(bytes: &[u8]) -> Result<Project, String> {
-    let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
-    let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;
-    let d = file
-        .stream("VectorData", "2dDataV2")
-        .ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
-    let number = |i: usize| f64_at(&size, 6 + i * 8);
+/// The material as the `MaterialSize` stream gives it: its box, where the origin is, its sides.
+struct Material {
+    min: [f64; 3],
+    max: [f64; 3],
+    datum: u32,
+    job_type: u32,
+    side_flip: u32,
+}
+
+fn read_material(size: &[u8]) -> Result<Material, String> {
+    let number = |i: usize| f64_at(size, 6 + i * 8);
     let (Some(a), Some(b), Some(c), Some(e), Some(f), Some(g)) = (number(0), number(1), number(2), number(3), number(4), number(5)) else {
         return Err(crate::i18n::tr("The material size in this project can't be read.").into());
     };
-    let datum = u32_at(&size, 54).unwrap_or(0);
+    let datum = u32_at(size, 54).unwrap_or(0);
     // After the corner come the Z zero, then from version 6 the sides and the flip
     // (version, millimetres, zero on the surface, the box, X/Y zero, Z zero,
     // job type, flip, then each side).
-    let version = u32_at(&size, 0).unwrap_or(0);
-    let (job_type, side_flip) = if version >= 6 { (u32_at(&size, 62).unwrap_or(0), u32_at(&size, 66).unwrap_or(0)) } else { (0, 0) };
+    let version = u32_at(size, 0).unwrap_or(0);
+    let (job_type, side_flip) = if version >= 6 { (u32_at(size, 62).unwrap_or(0), u32_at(size, 66).unwrap_or(0)) } else { (0, 0) };
     if !(e > a && f > b && g > c) {
         return Err(crate::i18n::tr("The material size in this project can't be read.").into());
     }
-    // The document's own data: its notes and guide lines. Older files may not have it.
-    let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
-    let (guides_shown, guides) = read_guides(&document);
-    let snap_grid = read_snap_grid(&document);
-    let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
-    let notes = read_settings(&document)
+    Ok(Material { min: [a, b, c], max: [e, f, g], datum, job_type, side_flip })
+}
+
+/// The job's notes, among the document's settings.
+fn read_notes(document: &[u8]) -> String {
+    read_settings(document)
         .into_iter()
         .find_map(|(n, v)| match v {
             Setting::Text(t) if n == "Notes" => Some(t),
             _ => None,
         })
-        .unwrap_or_default();
-    let found = read_layers(&d);
-    let mut shapes: Vec<(usize, Path)> = Vec::new();
-    let mut marks: Vec<[u8; 16]> = Vec::new();
-    let mut tabs: Vec<Vec<P>> = Vec::new();
-    // Toolpath previews keep their own outlines in the same stream. Newer files mark each real
-    // shape with a version string just before it; older ones have no previews to confuse it with.
-    let marker = b"Vectric__Version";
-    let marked = d.windows(marker.len()).any(|w| w == marker);
-    let layer_for = |at: usize| -> usize {
-        let window = &d[at.saturating_sub(220)..at];
-        found
-            .iter()
-            .position(|(_, mark, _)| window_has(window, mark))
-            .or_else(|| found.iter().rposition(|(place, _, _)| *place < at))
-            .unwrap_or(0)
-    };
-    let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
-    let objects = find_objects(&d, &layer_marks);
-    let mut i = 0;
-    while i + 8 < d.len() {
-        let starts = d[i..i + 4] == [2, 0, 0, 0];
-        if !starts {
-            i += 1;
-            continue;
-        }
-        if marked {
-            // ...the marker, a number, 36 characters of identifier, then this.
-            let good = i >= 44 + marker.len() && &d[i - 44 - marker.len()..i - 44] == marker;
-            if !good {
-                i += 1;
-                continue;
-            }
-        }
-        let Some(body) = contour_body(&d, i + 4) else {
-            i += 1;
-            continue;
-        };
-        match outline_spans_at(&d, body) {
-            Some((path, end, spans)) => {
-                tabs.push(tabs_after(&d, end, &path.pts, &spans, path.closed));
-                let layer = layer_for(i);
-                // A shape's own mark comes just before the mark of its layer.
-                let window = &d[i.saturating_sub(220)..i];
-                let by_layer = found
-                    .get(layer)
-                    .and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m))
-                    .and_then(|p| p.checked_sub(16))
-                    .and_then(|p| window.get(p..p + 16))
-                    .and_then(|m| m.try_into().ok())
-                    .unwrap_or([0; 16]);
-                // The object this outline belongs to says so more surely, whatever its kind.
-                let holder = objects
-                    .partition_point(|o| o.at < i)
-                    .checked_sub(1)
-                    .map(|k| &objects[k])
-                    .filter(|o| i - o.at < 220 && o.children.is_none());
-                let mark = holder.map_or(by_layer, |o| o.mark);
-                shapes.push((layer, path));
-                marks.push(mark);
-                i = end;
-            }
-            None => i += 1,
-        }
-    }
-    // Text, kept as text blocks: each letter's outlines are placed along the block's base line.
-    let mut texts = Vec::new();
-    for (mark, layer_mark, paths, at) in text_blocks(&d) {
-        // A text with no layer of its own is a dimension's number (or its own words),
-        // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
-        // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
-        // One held by nothing found is left out.
-        let holder =
-            || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
-        let Some(layer) = found
-            .iter()
-            .position(|(_, m, _)| *m == layer_mark)
-            .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
-        else {
-            continue;
-        };
-        texts.push(mark);
-        for path in paths {
-            shapes.push((layer, path));
-            marks.push(mark);
-            tabs.push(Vec::new());
-        }
-    }
-    // Only the layers that hold something; the file always has one for toolpath previews.
+        .unwrap_or_default()
+}
+
+/// A layer as the drawing has it: where it is written, its mark, its name and colour.
+type FoundLayer = (usize, [u8; 16], LayerInfo);
+
+/// The shapes read so far, each with its layer, and its mark and tabs at the same place in theirs.
+#[derive(Default)]
+struct Drawn {
+    shapes: Vec<(usize, Path)>,
+    marks: Vec<[u8; 16]>,
+    tabs: Vec<Vec<P>>,
+}
+
+/// The layers that hold something, in the order they were first used, and where each of the
+/// drawing's layers went among them (`usize::MAX` for one left behind).
+struct UsedLayers {
+    layers: Vec<LayerInfo>,
+    map: Vec<usize>,
+}
+
+/// Only the layers that hold something; the file always has one for toolpath previews. Each
+/// shape's layer becomes its place among those kept.
+fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers {
     let mut layers = Vec::new();
     let mut map = vec![usize::MAX; found.len().max(1)];
-    for (layer, _) in &mut shapes {
+    for (layer, _) in shapes {
         if map[*layer] == usize::MAX {
             map[*layer] = layers.len();
             layers.push(found.get(*layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
         }
         *layer = map[*layer];
     }
+    UsedLayers { layers, map }
+}
+
+/// The drawing's stream, with the layers and the objects found in it.
+struct Sheet<'a> {
+    d: &'a [u8],
+    found: &'a [FoundLayer],
+    objects: &'a [Object],
+}
+
+impl Sheet<'_> {
+    /// The layer of what is written at `at`: the one whose mark comes just before, else the last
+    /// layer written before it.
+    fn layer_for(&self, at: usize) -> usize {
+        let window = &self.d[at.saturating_sub(220)..at];
+        self.found
+            .iter()
+            .position(|(_, mark, _)| window_has(window, mark))
+            .or_else(|| self.found.iter().rposition(|(place, _, _)| *place < at))
+            .unwrap_or(0)
+    }
+
+    /// The mark of the shape whose outline is at `i`, on the layer numbered `layer`.
+    fn outline_mark(&self, layer: usize, i: usize) -> [u8; 16] {
+        // A shape's own mark comes just before the mark of its layer.
+        let window = &self.d[i.saturating_sub(220)..i];
+        let by_layer = self
+            .found
+            .get(layer)
+            .and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m))
+            .and_then(|p| p.checked_sub(16))
+            .and_then(|p| window.get(p..p + 16))
+            .and_then(|m| m.try_into().ok())
+            .unwrap_or([0; 16]);
+        // The object this outline belongs to says so more surely, whatever its kind.
+        let holder = self
+            .objects
+            .partition_point(|o| o.at < i)
+            .checked_sub(1)
+            .map(|k| &self.objects[k])
+            .filter(|o| i - o.at < 220 && o.children.is_none());
+        holder.map_or(by_layer, |o| o.mark)
+    }
+
+    /// Every outline drawn on the sheet, with its layer, its mark and its tabs.
+    fn outlines(&self) -> Drawn {
+        let d = self.d;
+        let mut drawn = Drawn::default();
+        // Toolpath previews keep their own outlines in the same stream. Newer files mark each real
+        // shape with a version string just before it; older ones have no previews to confuse it with.
+        let marker = b"Vectric__Version";
+        let marked = d.windows(marker.len()).any(|w| w == marker);
+        let mut i = 0;
+        while i + 8 < d.len() {
+            let starts = d[i..i + 4] == [2, 0, 0, 0];
+            // ...the marker, a number, 36 characters of identifier, then this.
+            let good = starts && (!marked || (i >= 44 + marker.len() && &d[i - 44 - marker.len()..i - 44] == marker));
+            let outline = if good { contour_body(d, i + 4).and_then(|body| outline_spans_at(d, body)) } else { None };
+            let Some((path, end, spans)) = outline else {
+                i += 1;
+                continue;
+            };
+            drawn.tabs.push(tabs_after(d, end, &path.pts, &spans, path.closed));
+            let layer = self.layer_for(i);
+            let mark = self.outline_mark(layer, i);
+            drawn.shapes.push((layer, path));
+            drawn.marks.push(mark);
+            i = end;
+        }
+        drawn
+    }
+
+    /// Text, kept as text blocks: each letter's outlines are placed along the block's base line.
+    /// Gives the marks of the blocks taken.
+    fn texts(&self, drawn: &mut Drawn) -> Vec<[u8; 16]> {
+        let (found, objects) = (self.found, self.objects);
+        let mut texts = Vec::new();
+        for (mark, layer_mark, paths, at) in text_blocks(self.d) {
+            // A text with no layer of its own is a dimension's number (or its own words),
+            // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
+            // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
+            // One held by nothing found is left out.
+            let holder =
+                || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
+            let Some(layer) = found
+                .iter()
+                .position(|(_, m, _)| *m == layer_mark)
+                .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
+            else {
+                continue;
+            };
+            texts.push(mark);
+            for path in paths {
+                drawn.shapes.push((layer, path));
+                drawn.marks.push(mark);
+                drawn.tabs.push(Vec::new());
+            }
+        }
+        texts
+    }
+
+    /// Some shapes (holes made by some tools) have no version string before them: their mark
+    /// comes twice, with six bytes between, then the outline; others have the mark once, six
+    /// bytes, then the outline's class tag directly. Taken only when a toolpath or a group names
+    /// them (`wanted`), so the toolpath previews kept in the same stream stay out.
+    fn named_shapes(&self, wanted: std::collections::BTreeSet<[u8; 16]>, drawn: &mut Drawn, used: &mut UsedLayers) {
+        let (d, found) = (self.d, self.found);
+        for mark in wanted {
+            let mut from = 0;
+            while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
+                from = p + 16;
+                let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(d, p + 38)).flatten();
+                let Some(body) = doubled.or_else(|| contour_body(d, p + 22)) else { continue };
+                if let Some((path, _)) = outline_at(d, body) {
+                    let layer = self
+                        .objects
+                        .iter()
+                        .find(|o| o.mark == mark)
+                        .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
+                        .unwrap_or_else(|| self.layer_for(p));
+                    if used.map.get(layer).is_none_or(|l| *l == usize::MAX) {
+                        if let Some(slot) = used.map.get_mut(layer) {
+                            *slot = used.layers.len();
+                            used.layers.push(
+                                found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()),
+                            );
+                        }
+                    }
+                    drawn.shapes.push((used.map.get(layer).copied().filter(|l| *l != usize::MAX).unwrap_or(0), path));
+                    drawn.marks.push(mark);
+                    drawn.tabs.push(Vec::new());
+                    break;
+                }
+            }
+        }
+    }
+}
+
+pub fn read(bytes: &[u8]) -> Result<Project, String> {
+    let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
+    let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;
+    let d = file
+        .stream("VectorData", "2dDataV2")
+        .ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
+    let material = read_material(&size)?;
+    // The document's own data: its notes and guide lines. Older files may not have it.
+    let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
+    let (guides_shown, guides) = read_guides(&document);
+    let snap_grid = read_snap_grid(&document);
+    let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
+    let notes = read_notes(&document);
+    let found = read_layers(&d);
+    let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
+    let objects = find_objects(&d, &layer_marks);
+    let sheet = Sheet { d: &d, found: &found, objects: &objects };
+    let mut drawn = sheet.outlines();
+    let texts = sheet.texts(&mut drawn);
+    let mut used = used_layers(&found, &mut drawn.shapes);
     let mut toolpaths = file.stream("Toolpaths", "ToolpathData").map_or_else(Vec::new, |t| read_toolpaths(&t));
     // A toolpath can name a whole group: it means the shapes in it.
     let groups = group_members(&objects);
     for t in &mut toolpaths {
         t.sources = t.sources.iter().flat_map(|s| groups.get(s).cloned().unwrap_or_else(|| vec![*s])).collect();
     }
-    // Some shapes (holes made by some tools) have no version string before them:
-    // their mark comes twice, with six bytes between, then the outline; others have the mark once, six
-    // bytes, then the outline's class tag directly. Taken only when a toolpath or a group names them, so
-    // the toolpath previews kept in the same stream stay out.
     let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
         .iter()
         .flat_map(|t| t.sources.iter().copied())
         .chain(groups.values().flatten().copied())
-        .filter(|m| *m != [0; 16] && !marks.contains(m))
+        .filter(|m| *m != [0; 16] && !drawn.marks.contains(m))
         .collect();
-    for mark in wanted {
-        let mut from = 0;
-        while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
-            from = p + 16;
-            let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(&d, p + 38)).flatten();
-            let Some(body) = doubled.or_else(|| contour_body(&d, p + 22)) else { continue };
-            if let Some((path, _)) = outline_at(&d, body) {
-                let layer = objects
-                    .iter()
-                    .find(|o| o.mark == mark)
-                    .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
-                    .unwrap_or_else(|| layer_for(p));
-                if map.get(layer).is_none_or(|l| *l == usize::MAX) {
-                    if let Some(slot) = map.get_mut(layer) {
-                        *slot = layers.len();
-                        layers
-                            .push(found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()));
-                    }
-                }
-                shapes.push((map.get(layer).copied().filter(|l| *l != usize::MAX).unwrap_or(0), path));
-                marks.push(mark);
-                tabs.push(Vec::new());
-                break;
-            }
-        }
-    }
-    let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| map[p]).filter(|l| *l != usize::MAX);
+    sheet.named_shapes(wanted, &mut drawn, &mut used);
+    let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| used.map[p]).filter(|l| *l != usize::MAX);
     let tree = group_tree(&objects, &layer_of);
     Ok(Project {
-        min: [a, b, c],
-        max: [e, f, g],
-        datum,
-        job_type,
-        side_flip,
-        layers,
-        shapes,
-        marks,
-        tabs,
+        min: material.min,
+        max: material.max,
+        datum: material.datum,
+        job_type: material.job_type,
+        side_flip: material.side_flip,
+        layers: used.layers,
+        shapes: drawn.shapes,
+        marks: drawn.marks,
+        tabs: drawn.tabs,
         texts,
         groups: tree,
         toolpaths,
