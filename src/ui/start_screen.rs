@@ -61,109 +61,133 @@ impl App {
                 Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
             let mut body = ui.new_child(egui::UiBuilder::new().max_rect(column));
             let ui = &mut body;
-            let (logo, _) = ui.allocate_exact_size(vec2(width, 92.0), Sense::hover());
-            // The logo on a cream ground in the light look, on slate in the dark one.
-            if self.start_logo.as_ref().is_some_and(|(light, _)| *light != theme::light()) {
-                self.start_logo = None;
-            }
-            let (_, picture) = self.start_logo.get_or_insert_with(|| {
-                // Made small here, as its fine lines would shimmer if the screen did it.
-                let full = if theme::light() {
-                    image::load_from_memory(include_bytes!("../../release/burin-light.png"))
-                        .expect("the light logo is part of the program")
-                        .into_rgba8()
-                } else {
-                    let icon = crate::icon();
-                    image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).expect("the icon has its full size")
-                };
-                let small = image::imageops::resize(&full, 184, 184, image::imageops::FilterType::Lanczos3);
-                let colours = egui::ColorImage::from_rgba_unmultiplied([184, 184], small.as_raw());
-                (theme::light(), ui.ctx().load_texture("burin-logo", colours, egui::TextureOptions::LINEAR))
-            });
-            let picture = picture.id();
-            let p = ui.painter();
-            let name = p.layout_no_wrap("Burin".to_string(), FontId::proportional(64.0), TEXT());
-            let left = logo.center().x - (92.0 + 18.0 + name.size().x) / 2.0;
-            let square = Rect::from_min_size(pos2(left, logo.top()), vec2(92.0, 92.0));
-            p.image(picture, square, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-            p.galley(pos2(square.right() + 18.0, logo.center().y - name.size().y / 2.0), name, TEXT());
-            let (line, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
-            ui.painter().text(
-                line.center(),
-                Align2::CENTER_CENTER,
-                crate::i18n::tr("Design it, then carve it"),
-                FontId::proportional(14.0),
-                theme::MUTED(),
-            );
-            ui.vertical_centered(|ui| {
-                ui.label(RichText::new(tf!("Version {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(theme::MUTED()));
-            });
+            self.start_heading(ui, width);
             self.update_notice(ui, width);
             ui.add_space(22.0);
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 12.0;
-                let tile = (width - 12.0) / 2.0;
-                if start_tile(ui, Icon::New, crate::i18n::tr("Start a new project"), tile) {
-                    self.leave_for(Leave::New);
-                }
-                if start_tile(ui, Icon::Folder, crate::i18n::tr("Open a project"), tile) {
-                    self.leave_for(Leave::Open);
-                }
-            });
+            self.start_tiles(ui, width);
             ui.add_space(24.0);
             ui.spacing_mut().item_spacing.y = 8.0;
-            if !recent.is_empty() {
-                bold_sized(ui, crate::i18n::tr("Recently opened files"), 12.5, theme::MUTED());
-                // Each as a card with a small drawing of it, three to a row.
-                let card_w = (width - 2.0 * 10.0) / 3.0;
-                for row in recent.chunks(3) {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 10.0;
-                        for path in row {
-                            if self.recent_card(ui, path, card_w) {
-                                if let Err(e) = self.open_path(path.clone()) {
-                                    self.message = Some(e);
-                                }
-                            }
-                        }
-                    });
-                }
-                ui.add_space(10.0);
-            }
+            self.recent_cards(ui, &recent, width);
             if let Some(template) = self.template_cards(ui, width) {
                 self.start_from(template);
             }
-            // The sample, or one of the models to start from, drawn and with their toolpaths, two to a line.
-            bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
-            let half = (width - 8.0) / 2.0;
-            let mut choice: Option<Option<crate::ui::starters::Starter>> = None;
-            let models: Vec<(Option<crate::ui::starters::Starter>, Icon, &str)> =
-                std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
-                    .chain(
-                        crate::ui::starters::Starter::ALL
-                            .into_iter()
-                            .zip([Icon::Text, Icon::Circle, Icon::Nest])
-                            .map(|(s, i)| (Some(s), i, s.name())),
-                    )
-                    .collect();
-            for pair in models.chunks(2) {
+            self.starter_links(ui, width);
+        });
+    }
+
+    /// The logo beside the name, the line under them and the version.
+    fn start_heading(&mut self, ui: &mut Ui, width: f32) {
+        let (logo, _) = ui.allocate_exact_size(vec2(width, 92.0), Sense::hover());
+        let picture = self.start_logo_texture(ui.ctx());
+        let p = ui.painter();
+        let name = p.layout_no_wrap("Burin".to_string(), FontId::proportional(64.0), TEXT());
+        let left = logo.center().x - (92.0 + 18.0 + name.size().x) / 2.0;
+        let square = Rect::from_min_size(pos2(left, logo.top()), vec2(92.0, 92.0));
+        p.image(picture, square, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        p.galley(pos2(square.right() + 18.0, logo.center().y - name.size().y / 2.0), name, TEXT());
+        let (line, _) = ui.allocate_exact_size(vec2(width, 22.0), Sense::hover());
+        ui.painter().text(
+            line.center(),
+            Align2::CENTER_CENTER,
+            crate::i18n::tr("Design it, then carve it"),
+            FontId::proportional(14.0),
+            theme::MUTED(),
+        );
+        ui.vertical_centered(|ui| {
+            ui.label(RichText::new(tf!("Version {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(theme::MUTED()));
+        });
+    }
+
+    /// The logo as a small picture, made again when the look changes.
+    fn start_logo_texture(&mut self, ctx: &egui::Context) -> egui::TextureId {
+        // The logo on a cream ground in the light look, on slate in the dark one.
+        if self.start_logo.as_ref().is_some_and(|(light, _)| *light != theme::light()) {
+            self.start_logo = None;
+        }
+        let (_, picture) = self.start_logo.get_or_insert_with(|| {
+            // Made small here, as its fine lines would shimmer if the screen did it.
+            let full = if theme::light() {
+                image::load_from_memory(include_bytes!("../../release/burin-light.png"))
+                    .expect("the light logo is part of the program")
+                    .into_rgba8()
+            } else {
+                let icon = crate::icon();
+                image::RgbaImage::from_raw(icon.width, icon.height, icon.rgba).expect("the icon has its full size")
+            };
+            let small = image::imageops::resize(&full, 184, 184, image::imageops::FilterType::Lanczos3);
+            let colours = egui::ColorImage::from_rgba_unmultiplied([184, 184], small.as_raw());
+            (theme::light(), ctx.load_texture("burin-logo", colours, egui::TextureOptions::LINEAR))
+        });
+        picture.id()
+    }
+
+    /// The two large tiles: a new project, or one to open.
+    fn start_tiles(&mut self, ui: &mut Ui, width: f32) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            let tile = (width - 12.0) / 2.0;
+            if start_tile(ui, Icon::New, crate::i18n::tr("Start a new project"), tile) {
+                self.leave_for(Leave::New);
+            }
+            if start_tile(ui, Icon::Folder, crate::i18n::tr("Open a project"), tile) {
+                self.leave_for(Leave::Open);
+            }
+        });
+    }
+
+    /// The projects opened lately, each as a card to open it again.
+    fn recent_cards(&mut self, ui: &mut Ui, recent: &[std::path::PathBuf], width: f32) {
+        if !recent.is_empty() {
+            bold_sized(ui, crate::i18n::tr("Recently opened files"), 12.5, theme::MUTED());
+            // Each as a card with a small drawing of it, three to a row.
+            let card_w = (width - 2.0 * 10.0) / 3.0;
+            for row in recent.chunks(3) {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 8.0;
-                    for (which, icon, name) in pair {
-                        ui.allocate_ui(vec2(half, 22.0), |ui| {
-                            if self.start_link(ui, *icon, name) {
-                                choice = Some(*which);
+                    ui.spacing_mut().item_spacing.x = 10.0;
+                    for path in row {
+                        if self.recent_card(ui, path, card_w) {
+                            if let Err(e) = self.open_path(path.clone()) {
+                                self.message = Some(e);
                             }
-                        });
+                        }
                     }
                 });
             }
-            match choice {
-                Some(None) => self.load_sample(),
-                Some(Some(which)) => self.load_starter(which),
-                None => {}
-            }
-        });
+            ui.add_space(10.0);
+        }
+    }
+
+    /// The sample, or one of the models to start from, drawn and with their toolpaths, two to a line.
+    fn starter_links(&mut self, ui: &mut Ui, width: f32) {
+        bold_sized(ui, crate::i18n::tr("Start from a model"), 12.5, theme::MUTED());
+        let half = (width - 8.0) / 2.0;
+        let mut choice: Option<Option<crate::ui::starters::Starter>> = None;
+        let models: Vec<(Option<crate::ui::starters::Starter>, Icon, &str)> =
+            std::iter::once((None, Icon::Sample, crate::i18n::tr("Open the sample project")))
+                .chain(
+                    crate::ui::starters::Starter::ALL
+                        .into_iter()
+                        .zip([Icon::Text, Icon::Circle, Icon::Nest])
+                        .map(|(s, i)| (Some(s), i, s.name())),
+                )
+                .collect();
+        for pair in models.chunks(2) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 8.0;
+                for (which, icon, name) in pair {
+                    ui.allocate_ui(vec2(half, 22.0), |ui| {
+                        if self.start_link(ui, *icon, name) {
+                            choice = Some(*which);
+                        }
+                    });
+                }
+            });
+        }
+        match choice {
+            Some(None) => self.load_sample(),
+            Some(Some(which)) => self.load_starter(which),
+            None => {}
+        }
     }
 
     /// A recent project on the start screen: its drawing on a small sheet, and its name.
