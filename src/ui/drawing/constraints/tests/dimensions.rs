@@ -1,0 +1,81 @@
+//! Dimensions: the right measure for what was clicked, and values changed later.
+
+use super::*;
+
+#[test]
+fn distance_and_diameter_values_can_be_changed_later() {
+    let mut a = app();
+    let d1 = disc(&mut a, [2.0, 5.0], 0.5);
+    let d2 = disc(&mut a, [6.0, 5.0], 0.5);
+    assert!(a.add_constraint(Kind::Distance, vec![Elem::Centre { v: d1 }, Elem::Centre { v: d2 }]));
+    assert!((a.doc.constraints[0].value - 4.0).abs() < 1e-3);
+    a.doc.constraints[0].value = 6.0;
+    a.maintain_constraints();
+    let (c1, c2) = (circle_of(&a, d1).0, circle_of(&a, d2).0);
+    assert!(((c1[0] - c2[0]).hypot(c1[1] - c2[1]) - 6.0).abs() < 1e-3);
+    assert!(a.add_constraint(Kind::Diameter, vec![Elem::Round { v: d1 }]));
+    let n = a.doc.constraints.len() - 1;
+    a.doc.constraints[n].value = 2.0;
+    a.maintain_constraints();
+    assert!((circle_of(&a, d1).1 - 1.0).abs() < 1e-3);
+}
+
+#[test]
+fn smart_dimension_picks_the_right_measure() {
+    let mut a = app();
+    let l = line(&mut a, [1.0, 1.0], [4.0, 5.0]);
+    let m = line(&mut a, [6.0, 1.0], [9.0, 1.0]);
+    let d = disc(&mut a, [5.0, 8.0], 1.0);
+    let e = disc(&mut a, [8.0, 8.0], 0.5);
+    // Line alone: its length.
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    assert_eq!(a.doc.constraints.last().unwrap().kind, Kind::Distance);
+    assert!((a.doc.constraints.last().unwrap().value - 5.0).abs() < 1e-6);
+    assert!(a.dim.edit.is_some(), "the value box opens straight away");
+    // Across only.
+    assert!(a.make_dimension(&[seg(l)], DimMode::Horizontal));
+    assert!((a.doc.constraints.last().unwrap().value - 3.0).abs() < 1e-6);
+    // Circle alone: its diameter.
+    assert!(a.make_dimension(&[Elem::Round { v: d }], DimMode::Smart));
+    assert_eq!(a.doc.constraints.last().unwrap().kind, Kind::Diameter);
+    // Two lines: the angle between them.
+    assert!(a.make_dimension(&[seg(l), seg(m)], DimMode::Smart));
+    assert_eq!(a.doc.constraints.last().unwrap().kind, Kind::Angle);
+    // Two circles: centre to centre.
+    assert!(a.make_dimension(&[Elem::Round { v: d }, Elem::Round { v: e }], DimMode::Smart));
+    assert!((a.doc.constraints.last().unwrap().value - 3.0).abs() < 1e-6);
+    // A point and a line: the square gap between them.
+    assert!(a.make_dimension(&[Elem::Round { v: e }, seg(m)], DimMode::Smart));
+    assert_eq!(a.doc.constraints.last().unwrap().kind, Kind::LineDistance);
+    assert!((a.doc.constraints.last().unwrap().value - 7.0).abs() < 1e-6);
+}
+
+#[test]
+fn typing_a_dimension_changes_the_drawing() {
+    let mut a = app();
+    let l = line(&mut a, [1.0, 2.0], [4.0, 2.0]);
+    assert!(a.make_dimension(&[seg(l)], DimMode::Smart));
+    assert!(a.set_dimension(0, 6.0));
+    a.maintain_constraints();
+    let p = pts(&a, l);
+    assert!(((p[1][0] - p[0][0]).hypot(p[1][1] - p[0][1]) - 6.0).abs() < 1e-3);
+    assert!(!a.set_dimension(0, -1.0), "negative sizes are refused");
+    assert!(!a.set_dimension(0, 0.0));
+}
+
+#[test]
+fn across_and_gap_dimensions_hold_after_a_change() {
+    let mut a = app();
+    let (d1, d2) = (disc(&mut a, [2.0, 3.0], 0.2), disc(&mut a, [7.0, 5.0], 0.2));
+    assert!(a.make_dimension(&[Elem::Centre { v: d1 }, Elem::Centre { v: d2 }], DimMode::Vertical));
+    assert!(a.set_dimension(0, 4.0));
+    a.maintain_constraints();
+    assert!(((circle_of(&a, d1).0[1] - circle_of(&a, d2).0[1]).abs() - 4.0).abs() < 1e-3);
+    let l = line(&mut a, [0.0, 0.0], [10.0, 0.0]);
+    assert!(a.make_dimension(&[Elem::Centre { v: d1 }, seg(l)], DimMode::Smart));
+    let i = a.doc.constraints.len() - 1;
+    assert!(a.set_dimension(i, 2.5));
+    a.maintain_constraints();
+    let p = pts(&a, l);
+    assert!((geom_line_gap(p[0], p[1], circle_of(&a, d1).0) - 2.5).abs() < 1e-3);
+}
