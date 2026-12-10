@@ -1786,6 +1786,7 @@ impl App {
                 ui.add(TextEdit::singleline(&mut f.text).desired_width(110.0).hint_text(crate::i18n::tr("the length")));
             });
             note(ui, crate::i18n::tr("Dimensions go on a layer named Dimensions."));
+            note(ui, crate::i18n::tr("A dimension chosen on the sheet shows handles: drag its ends, its line or its text."));
         });
     }
 

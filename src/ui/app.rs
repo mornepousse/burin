@@ -347,6 +347,9 @@ pub struct Vector {
     /// The sheet it is on, counted from 0 ("Sheet 1").
     #[serde(default, skip_serializing_if = "is_zero")]
     pub sheet: u8,
+    /// When this is a dimension drawn on the sheet: what its lines don't say by themselves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dimension: Option<Box<crate::dimhandle::Mark>>,
 }
 
 fn is_zero(v: &u8) -> bool {
@@ -864,6 +867,7 @@ impl Doc {
             prim,
             construction: self.new_construction,
             members: Vec::new(),
+            dimension: None,
             piece: None,
             face: self.active_face,
             sheet: self.active_sheet,
@@ -3200,6 +3204,7 @@ impl App {
             prim: Prim::Free,
             construction,
             members,
+            dimension: None,
             piece,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,
@@ -3314,6 +3319,7 @@ impl App {
                     prim: Prim::Free,
                     construction: group.construction,
                     members: Vec::new(),
+                    dimension: None,
                     piece: None,
                     face: group.face,
                     sheet: group.sheet,
@@ -4786,7 +4792,18 @@ fn saved_group(doc: &mut Doc, by_mark: &std::collections::HashMap<[u8; 16], u64>
     }
     let layer = group.layer.unwrap_or(members[0].layer);
     let paths = members.iter().flat_map(|m| m.paths.iter().cloned()).collect();
-    Some(Vector { id: doc.new_id(), paths, layer, prim: Prim::Free, construction: false, members, piece: None, face: 0, sheet: 0 })
+    Some(Vector {
+        id: doc.new_id(),
+        paths,
+        layer,
+        prim: Prim::Free,
+        construction: false,
+        members,
+        piece: None,
+        face: 0,
+        sheet: 0,
+        dimension: None,
+    })
 }
 
 /// Sets a toolpath up the way the file says, so that working it out again gives the same cut.

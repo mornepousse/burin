@@ -449,6 +449,7 @@ impl App {
                     prim: Prim::Circle { c, r },
                     construction: false,
                     members: Vec::new(),
+                    dimension: None,
                     piece: None,
                     face: self.doc.active_face,
                     sheet: self.doc.active_sheet,
@@ -1010,46 +1011,23 @@ impl App {
 
     /// Draws a measured dimension with its arrows and text as shapes on a "Dimensions" layer.
     pub fn add_dimension(&mut self, a: P, b: P, kind: DimKind, f: &XformForm) {
-        let (p, q, value) = match kind {
-            DimKind::Length => (a, b, (b[0] - a[0]).hypot(b[1] - a[1])),
-            DimKind::Horizontal => (a, [b[0], a[1]], (b[0] - a[0]).abs()),
-            DimKind::Vertical => (a, [a[0], b[1]], (b[1] - a[1]).abs()),
+        let d = [b[0] - a[0], b[1] - a[1]];
+        let len = match kind {
+            DimKind::Length => d[0].hypot(d[1]),
+            DimKind::Horizontal => d[0].abs(),
+            DimKind::Vertical => d[1].abs(),
         };
-        let len = (q[0] - p[0]).hypot(q[1] - p[1]);
         if len < 1e-6 {
             return;
         }
-        let dir = [(q[0] - p[0]) / len, (q[1] - p[1]) / len];
-        let normal = [-dir[1], dir[0]];
-        let off = f.distance;
-        let (p1, q1) = ([p[0] + normal[0] * off, p[1] + normal[1] * off], [q[0] + normal[0] * off, q[1] + normal[1] * off]);
-        let head = f.size * 0.6;
-        let arrow = |at: P, d: P| {
-            vec![
-                [at[0] + d[0] * head + normal[0] * head * 0.35, at[1] + d[1] * head + normal[1] * head * 0.35],
-                at,
-                [at[0] + d[0] * head - normal[0] * head * 0.35, at[1] + d[1] * head - normal[1] * head * 0.35],
-            ]
+        let dir = match kind {
+            DimKind::Length => [d[0] / len, d[1] / len],
+            DimKind::Horizontal => [d[0].signum(), 0.0],
+            DimKind::Vertical => [0.0, d[1].signum()],
         };
-        let mut paths = vec![
-            Path::open(vec![p, p1]),
-            Path::open(vec![q, q1]),
-            Path::open(vec![p1, q1]),
-            Path::open(arrow(p1, dir)),
-            Path::open(arrow(q1, [-dir[0], -dir[1]])),
-        ];
-        let label = if f.text.is_empty() { format!("{value:.*}", f.decimals) } else { f.text.clone() };
-        let mid = [(p1[0] + q1[0]) / 2.0 + normal[0] * f.size * 0.4, (p1[1] + q1[1]) / 2.0 + normal[1] * f.size * 0.4];
-        let glyphs = geom::text_paths(&label, f.size, [0.0, 0.0]);
-        let width = geom::bbox(&glyphs).map_or(0.0, |(_, hi)| hi[0]);
-        let (c, s) = if dir[0] < -1e-9 { (-dir[0], -dir[1]) } else { (dir[0], dir[1]) };
-        for mut g in glyphs {
-            for t in &mut g.pts {
-                let (x, y) = (t[0] - width / 2.0, t[1]);
-                *t = [mid[0] + x * c - y * s, mid[1] + x * s + y * c];
-            }
-            paths.push(g);
-        }
+        let span = crate::dimhandle::Span { a, b, dir, off: f.distance, size: f.size };
+        let mark = crate::dimhandle::Mark { along: kind == DimKind::Length, decimals: f.decimals, text: f.text.clone(), place: [0.0; 2] };
+        let paths = span.paths(&mark);
         self.checkpoint();
         let layer = match self.doc.layers.iter().position(|l| l.name == "Dimensions") {
             Some(i) => i,
@@ -1066,6 +1044,7 @@ impl App {
             prim: Prim::Free,
             construction: false,
             members: Vec::new(),
+            dimension: Some(Box::new(mark)),
             piece: None,
             face: self.doc.active_face,
             sheet: self.doc.active_sheet,

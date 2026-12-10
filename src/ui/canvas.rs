@@ -65,6 +65,8 @@ pub enum Drag {
         radius: f64,
         changed: bool,
     },
+    /// A handle of a dimension.
+    Dimension(Box<crate::dimhandle::Pull>),
     Measure {
         start: P,
     },
@@ -753,6 +755,9 @@ impl App {
                 self.open_guide(i);
                 return;
             }
+        }
+        if self.drag_dimension(response, pointer, press) {
+            return;
         }
         // An existing guide can be picked up, unless a tool or a shape comes first.
         if let Some(p) = press {
@@ -1689,6 +1694,7 @@ impl App {
 
         // Handles of the current tool.
         self.paint_corner_handles(&painter);
+        self.paint_dimension_handles(&painter);
         let draw_open = matches!(self.left, LeftForm::Draw(_));
         if !draw_open && self.tool == Tool2::Select {
             for (h, _) in self.handle_rects() {

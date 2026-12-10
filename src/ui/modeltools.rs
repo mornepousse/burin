@@ -1544,6 +1544,7 @@ impl App {
                         prim: crate::app::Prim::Free,
                         construction: false,
                         members: Vec::new(),
+                        dimension: None,
                         piece: None,
                         face: self.doc.active_face,
                         sheet: self.doc.active_sheet,

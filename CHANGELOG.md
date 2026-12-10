@@ -8,6 +8,7 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 **Drawing.**
 - Round a rectangle's corners by dragging the handles inside them.
+- A dimension drawn on the sheet can be changed by dragging its ends, its line or its text.
 - Editing points: drag a stretch of line whole (Alt bends it, Shift keeps it straight), join two
   ends in three ways, and go straight to a shape's points from its form.
 - Lines: type the next point's length and angle at the pointer, or pull a point into a bend.

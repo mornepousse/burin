@@ -3416,3 +3416,37 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
     click(&mut h, "Weld shapes");
     assert_eq!(h.state().doc.vectors[0].paths.len(), after.len());
 }
+
+#[test]
+fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
+    use crate::dimhandle::Grip;
+    let (mut h, _) = job_with_shape(Prim::Rect { c: [5.0, 4.0], w: 6.0, h: 4.0, corner: 0.0 });
+    let f = crate::app::XformForm::new(crate::app::Xform::Dimension, &h.state().doc.job);
+    h.state_mut().add_dimension([2.0, 6.0], [8.0, 6.0], crate::edit::DimKind::Length, &f);
+    h.run();
+    let grip = |h: &Harness<'static, App>, g: Grip| h.state().dimension_handles().into_iter().find(|(k, _)| *k == g).unwrap().1;
+    let line = |h: &Harness<'static, App>| h.state().doc.vectors[1].paths[2].pts.clone();
+    let scale = h.state().view2d.scale;
+    // Its line, further out.
+    let before = line(&h);
+    let at = grip(&h, Grip::Line);
+    drag(&mut h, at, at + vec2(0.0, -scale));
+    let after = line(&h);
+    assert!((after[0][1] - before[0][1] - 1.0).abs() < 0.1, "{before:?} {after:?}");
+    // An end, caught on the rectangle's top left corner from its right one.
+    let (at, to) = (grip(&h, Grip::To), h.state().to_screen([5.0, 6.0]));
+    drag(&mut h, at, to);
+    let pts = line(&h);
+    assert!((pts[1][0] - 5.0).abs() < 0.05, "{pts:?}");
+    // Its text alone.
+    let (kept, at) = (line(&h), grip(&h, Grip::Text));
+    drag(&mut h, at, at + vec2(scale, 0.0));
+    assert_eq!(line(&h), kept);
+    let moved = grip(&h, Grip::Text).x - at.x;
+    assert!((moved - scale).abs() < 4.0, "{moved}");
+    // Each drag its own undo step.
+    for _ in 0..3 {
+        click(&mut h, "Undo");
+    }
+    assert_eq!(line(&h), before);
+}

@@ -92,6 +92,8 @@ mod curvefit;
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "ui/desktop.rs"]
 mod desktop;
+#[path = "ui/dimhandle.rs"]
+mod dimhandle;
 #[path = "ui/distort.rs"]
 mod distort;
 #[path = "ui/edit.rs"]

@@ -268,6 +268,7 @@ fn french_wordings_stay_inside_their_panels() {
         "grid3d",
         "grouped",
         "handles",
+        "dimension-handles",
         "job",
         "layers",
         "leads",

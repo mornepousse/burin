@@ -234,6 +234,7 @@ impl App {
             Drag::Move { .. } => self.moving_ids(),
             Drag::Scale { .. } | Drag::Rotate { .. } | Drag::RotateCentre => self.selected.clone(),
             Drag::Node { id, .. } => vec![*id],
+            Drag::Dimension(pull) => vec![pull.id],
             Drag::Sketch { elem, .. } => vec![elem.vector_id()],
             _ => Vec::new(),
         }

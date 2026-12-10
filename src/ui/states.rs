@@ -1309,6 +1309,18 @@ pub(crate) fn open_state(app: &mut App, state: &str) {
             app.selected = vec![id];
             app.handles_on = Some(vec![id]);
         }
+        "dimension-handles" => {
+            app.new_file();
+            app.left = LeftForm::None;
+            app.screen = app::Screen::Work;
+            app.doc.add_vector(
+                vec![geom::Path::closed(geom::rect([4.0, 5.0], 4.0, 3.0, 0.0))],
+                Prim::Rect { c: [4.0, 5.0], w: 4.0, h: 3.0, corner: 0.0 },
+            );
+            let mut f = app::XformForm::new(app::Xform::Dimension, &app.doc.job);
+            (f.size, f.distance) = (0.35, 0.8);
+            app.add_dimension([2.0, 6.5], [6.0, 6.5], edit::DimKind::Length, &f);
+        }
         "material-changed" => {
             app.load_sample();
             app.view3d = false;
