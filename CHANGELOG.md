@@ -4,6 +4,31 @@ What changed for the people who use Burin, newest first. Every version is on the
 [releases page](https://github.com/mornepousse/burin/releases). Only a few real jobs have been
 cut with Burin so far: check every file in a simulator, then run it in the air, before you cut.
 
+## Unreleased
+
+**Safer machine files.** Check again the files made by an earlier version if they use any of these.
+- A V-carve never goes through the material: where the shapes are wide it is cut flat at the
+  bottom of the material, and looking over the toolpaths says so. It also says when a carving
+  goes deeper than the point of the bit is tall.
+- An adaptive pocket no longer cuts a little into the corners of islands and of its own outline,
+  and its helix down into a slot hardly wider than the tool no longer cuts into the wall.
+- Burin's own G-code goes to the home position before it changes tools, and waits three seconds
+  after each spindle start before it moves. Post processor files and the PlanetCNC file keep
+  their own tool changes.
+- No toolpath is made while the clearance height is in the material or the home position is
+  below the clearance height: Burin gives the reason instead.
+- A tool kept in inches in a millimetre job, or the other way round, has its rates written in
+  the job's unit. They were written 25.4 times too slow or too fast.
+- Curves are as fine in an inch job as in a millimetre one: round leads, the bowed sides and
+  ellipses of a DXF drawing, the curves of a PDF. They were 25 times coarser.
+- Merged toolpaths: the drill lifts fast between the pecks of a hole again, and the pecks of one
+  hole stay in order whatever order the cuts are put in.
+- Switching a job between millimetres and inches also converts thread pitch and depth, tabs put
+  by hand, and where a carved picture sits.
+- A stepover, pass depth or thread pitch of next to nothing is refused at once, instead of a
+  calculation that never ends.
+- A shape too small to have a direction is cut from straight above, with no lead.
+
 ## 0.16.0 (2026-12-10)
 
 **Drawing.**
