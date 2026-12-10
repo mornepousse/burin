@@ -196,7 +196,7 @@ fn xform_offset(ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
                 crate::i18n::tr("A new outline inside the shape, this far in.")
             },
         );
-        labelled(ui, crate::i18n::tr("Distance"), 0.0, &mut f.distance, 56.0, unit);
+        labelled(ui, crate::i18n::tr("Distance"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM_WIDE, unit);
         crate::ui::icon_caps(ui, Icon::Fillet, crate::i18n::tr("Corners"));
         if let Some(k) = pictured_pills(
             ui,
@@ -260,13 +260,13 @@ impl App {
         let some = !self.selected.is_empty();
         let many = self.selected.len() >= 2;
         self.shapes_section(ui);
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         self.transform_section(ui, some);
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         self.edit_shapes_section(ui, some, many);
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         self.offset_section(ui, some);
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         self.sketch_section(ui, some);
     }
 
@@ -635,13 +635,13 @@ impl App {
             });
             self.shape_tools(ui);
         }
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         self.transform_section(ui, some);
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             self.edit_rows(ui, some, many);
         }
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         if self.section_open(ui, crate::i18n::tr("Repeat")) {
             icon_row(ui, |ui| self.array_buttons(ui, some));
         }
@@ -776,7 +776,7 @@ impl App {
                 self.clipart.folder = i + 1;
             }
         }
-        ui.add_space(4.0);
+        ui.add_space(theme::GAP_GROUP);
         ui.horizontal(|ui| {
             if ui.add_enabled(self.clipart.folder > 0, egui::Button::new(crate::i18n::tr("Remove Folder"))).clicked() {
                 self.clipart.folders.remove(self.clipart.folder - 1);
@@ -836,7 +836,7 @@ impl App {
     fn local_files(&mut self, ui: &mut Ui) {
         bold(ui, crate::i18n::tr("Files on this computer"));
         note(ui, crate::i18n::tr("Bring in a drawing from a DXF file. It lands in the middle of the job."));
-        ui.add_space(4.0);
+        ui.add_space(theme::GAP_GROUP);
         if wide(ui, crate::i18n::tr("Import a File ..."), 130.0).clicked() {
             self.dialog_import();
         }
@@ -961,7 +961,7 @@ impl App {
                 f.step = [f.delta[1].atan2(f.delta[0]).to_degrees(), f.delta[0].hypot(f.delta[1])];
             }
             add_typed = typing && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            ui.add_space(4.0);
+            ui.add_space(theme::GAP_GROUP);
             ui.horizontal(|ui| {
                 if crate::ui::worded_button(ui, true, Icon::Lines, crate::i18n::tr("Add")).clicked() || add_typed {
                     f.points.push(f.next);
@@ -1206,7 +1206,7 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Measure, crate::i18n::tr("Line spacing"));
-            labelled(ui, crate::i18n::tr("Largest gap"), 0.0, &mut f.spacing, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Largest gap"), theme::LABEL_AUTO, &mut f.spacing, theme::FIELD_FORM, unit);
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Variation"));
                 ui.add(egui::Slider::new(&mut f.wave_variation, 0.0..=0.9).show_value(false));
@@ -1215,8 +1215,8 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::TpTexture, crate::i18n::tr("Waves"));
-            labelled(ui, crate::i18n::tr("Amplitude"), 0.0, &mut f.wave_amplitude, 54.0, unit);
-            labelled(ui, crate::i18n::tr("Length"), 0.0, &mut f.wave_length, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Amplitude"), theme::LABEL_AUTO, &mut f.wave_amplitude, theme::FIELD_FORM, unit);
+            labelled(ui, crate::i18n::tr("Length"), theme::LABEL_AUTO, &mut f.wave_length, theme::FIELD_FORM, unit);
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Noise"));
                 ui.add(egui::Slider::new(&mut f.wave_noise, 0.0..=1.0).show_value(false));
@@ -1275,8 +1275,8 @@ impl App {
             // An absolute position counts from the job's origin; a relative one is only a distance.
             let zero = if f.absolute { self.doc.job.origin() } else { [0.0, 0.0] };
             ui.horizontal(|ui| {
-                labelled_from(ui, "X", 12.0, &mut f.dx, zero[0], 60.0, "");
-                labelled_from(ui, "Y", 12.0, &mut f.dy, zero[1], 60.0, unit);
+                labelled_from(ui, "X", theme::LABEL_AXIS, &mut f.dx, zero[0], theme::FIELD_FORM_WIDER, "");
+                labelled_from(ui, "Y", theme::LABEL_AXIS, &mut f.dy, zero[1], theme::FIELD_FORM_WIDER, unit);
             });
         });
     }
@@ -1314,23 +1314,23 @@ impl App {
             icon_caps(ui, Icon::Measure, crate::i18n::tr("Size"));
             let mut w = size[0] * f.sx / 100.0;
             ui.horizontal(|ui| {
-                if labelled(ui, crate::i18n::tr("Width"), 44.0, &mut w, 56.0, unit) && size[0] > 0.0 {
+                if labelled(ui, crate::i18n::tr("Width"), theme::LABEL_SIZE_FORM, &mut w, theme::FIELD_FORM_WIDE, unit) && size[0] > 0.0 {
                     f.sx = w / size[0] * 100.0;
                 }
-                labelled(ui, "", 2.0, &mut f.sx, 44.0, "%");
+                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sx, theme::FIELD_PERCENT, "%");
             });
             if f.keep_ratio {
                 f.sy = f.sx;
             }
             let mut h = size[1] * f.sy / 100.0;
             ui.horizontal(|ui| {
-                if labelled(ui, crate::i18n::tr("Height"), 44.0, &mut h, 56.0, unit) && size[1] > 0.0 {
+                if labelled(ui, crate::i18n::tr("Height"), theme::LABEL_SIZE_FORM, &mut h, theme::FIELD_FORM_WIDE, unit) && size[1] > 0.0 {
                     f.sy = h / size[1] * 100.0;
                     if f.keep_ratio {
                         f.sx = f.sy;
                     }
                 }
-                labelled(ui, "", 2.0, &mut f.sy, 44.0, "%");
+                labelled(ui, "", theme::LABEL_INDENT_2, &mut f.sy, theme::FIELD_PERCENT, "%");
             });
             ui.checkbox(&mut f.keep_ratio, crate::i18n::tr("Keep the proportions"));
             ui.checkbox(&mut f.each, crate::i18n::tr("Each shape on its own"));
@@ -1353,8 +1353,8 @@ impl App {
                 }
                 ui.vertical(|ui| {
                     let zero = self.doc.job.origin();
-                    labelled_from(ui, "X", 12.0, &mut f.pivot[0], zero[0], 62.0, "");
-                    labelled_from(ui, "Y", 12.0, &mut f.pivot[1], zero[1], 62.0, "");
+                    labelled_from(ui, "X", theme::LABEL_AXIS, &mut f.pivot[0], zero[0], theme::FIELD_PIVOT, "");
+                    labelled_from(ui, "Y", theme::LABEL_AXIS, &mut f.pivot[1], zero[1], theme::FIELD_PIVOT, "");
                 });
             });
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("By"));
@@ -1539,8 +1539,8 @@ impl App {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::CircularCopy, crate::i18n::tr("Round the point at"));
             ui.horizontal(|ui| {
-                labelled(ui, "X", 12.0, &mut f.dx, 54.0, "");
-                labelled(ui, "Y", 12.0, &mut f.dy, 54.0, unit);
+                labelled(ui, "X", theme::LABEL_AXIS, &mut f.dx, theme::FIELD_FORM, "");
+                labelled(ui, "Y", theme::LABEL_AXIS, &mut f.dy, theme::FIELD_FORM, unit);
             });
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Number of items"));
@@ -1592,7 +1592,7 @@ impl App {
                 f.copy_circles = k == 1;
             }
             if f.copy_circles {
-                labelled(ui, crate::i18n::tr("Diameter"), 0.0, &mut f.size, 54.0, unit);
+                labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_AUTO, &mut f.size, theme::FIELD_FORM, unit);
             } else {
                 explain(ui, Pic::AlongObjects, crate::i18n::tr("Select the object to copy, then one vector to copy it along."));
             }
@@ -1610,7 +1610,7 @@ impl App {
                     count_box(ui, &mut f.count, 44.0);
                 });
             } else {
-                labelled(ui, crate::i18n::tr("Distance between copies"), 0.0, &mut f.distance, 54.0, unit);
+                labelled(ui, crate::i18n::tr("Distance between copies"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM, unit);
                 ui.checkbox(&mut f.even, crate::i18n::tr("Force even spacing"));
             }
             ui.checkbox(&mut f.align, crate::i18n::tr("Turn them to follow the line"));
@@ -1627,7 +1627,7 @@ impl App {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(ui, Pic::JoinEnds, crate::i18n::tr("Ends closer than the gap below are joined into one line or a closed shape."));
-            labelled(ui, crate::i18n::tr("Gap"), 0.0, &mut f.distance, 60.0, unit);
+            labelled(ui, crate::i18n::tr("Gap"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM_WIDER, unit);
             icon_caps(ui, Icon::Select, crate::i18n::tr("Shapes"));
             egui::Grid::new("join_counts").num_columns(3).show(ui, |ui| {
                 ui.label("");
@@ -1687,7 +1687,7 @@ impl App {
                     ),
                 },
             );
-            labelled(ui, crate::i18n::tr("Radius or tool"), 0.0, &mut f.distance, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Radius or tool"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_FORM, unit);
         });
     }
 
@@ -1773,13 +1773,13 @@ impl App {
             );
             icon_caps(ui, Icon::Text, crate::i18n::tr("Text"));
             ui.horizontal(|ui| {
-                labelled(ui, crate::i18n::tr("Height"), 0.0, &mut f.size, 50.0, unit);
+                labelled(ui, crate::i18n::tr("Height"), theme::LABEL_AUTO, &mut f.size, theme::FIELD_TOOLPATH, unit);
             });
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Decimal places"));
                 count_box(ui, &mut f.decimals, 44.0);
             });
-            labelled(ui, crate::i18n::tr("Away from the shape"), 0.0, &mut f.distance, 50.0, unit);
+            labelled(ui, crate::i18n::tr("Away from the shape"), theme::LABEL_AUTO, &mut f.distance, theme::FIELD_TOOLPATH, unit);
             ui.horizontal(|ui| {
                 ui.label(crate::i18n::tr("Own words"));
                 ui.add(TextEdit::singleline(&mut f.text).desired_width(110.0).hint_text(crate::i18n::tr("the length")));
@@ -1822,9 +1822,9 @@ impl App {
             use crate::ui::{icon_caps, pictured_pills, Pic};
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Tools, crate::i18n::tr("Gaps around the parts"));
-            labelled(ui, crate::i18n::tr("Tool Dia. (D)"), 74.0, &mut f.tool_dia, 54.0, unit);
-            labelled(ui, crate::i18n::tr("Clearance"), 74.0, &mut f.clearance, 54.0, unit);
-            labelled(ui, crate::i18n::tr("Border Gap"), 74.0, &mut f.border, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Tool Dia. (D)"), theme::LABEL_NEST_ROWS, &mut f.tool_dia, theme::FIELD_FORM, unit);
+            labelled(ui, crate::i18n::tr("Clearance"), theme::LABEL_NEST_ROWS, &mut f.clearance, theme::FIELD_FORM, unit);
+            labelled(ui, crate::i18n::tr("Border Gap"), theme::LABEL_NEST_ROWS, &mut f.border, theme::FIELD_FORM, unit);
             icon_caps(ui, Icon::JobSetup, crate::i18n::tr("On the sheet"));
             ui.add_enabled_ui(!f.into_boundary, |ui| self.nest_where(ui, f));
             ui.horizontal(|ui| {
@@ -1947,7 +1947,7 @@ impl App {
                 define the bottom and top of the initial distortion envelope.",
             );
             ui.label(wording);
-            ui.add_space(4.0);
+            ui.add_space(theme::GAP_GROUP);
             let kinds = [EnvelopeKind::BoundingBox, EnvelopeKind::OneCurve, EnvelopeKind::TwoCurves];
             let at = kinds.iter().position(|k| *k == f.envelope_kind).unwrap_or(0);
             if let Some(k) = crate::ui::pictured_pills(
@@ -1961,7 +1961,7 @@ impl App {
             ) {
                 f.envelope_kind = kinds[k];
             }
-            ui.add_space(4.0);
+            ui.add_space(theme::GAP_GROUP);
             let check = self.envelope_check(f.envelope_kind);
             match &check {
                 Ok(()) => {
@@ -2041,7 +2041,7 @@ impl App {
                 }
             });
             ui.separator();
-            labelled(ui, crate::i18n::tr("Alike within"), 66.0, &mut f.tolerance, 54.0, unit);
+            labelled(ui, crate::i18n::tr("Alike within"), theme::LABEL_TOOL_ROWS, &mut f.tolerance, theme::FIELD_FORM, unit);
             f.tolerance = f.tolerance.max(0.0);
             ui.checkbox(&mut f.layer_only, crate::i18n::tr("Only the active layer"));
         });
@@ -2059,17 +2059,17 @@ impl App {
                     ui.checkbox(&mut f.set_d, "");
                     let (r, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
                     crate::ui::draw_pic(ui.painter(), r, crate::ui::Pic::Diameter, theme::ACCENT);
-                    labelled(ui, crate::i18n::tr("Diameter"), 52.0, &mut f.bulk_d, 60.0, unit);
+                    labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_BULK_FORM, &mut f.bulk_d, theme::FIELD_FORM_WIDER, unit);
                 });
             }
             if others > 0 {
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut f.set_w, "");
-                    labelled(ui, crate::i18n::tr("Width"), 52.0, &mut f.bulk_w, 60.0, unit);
+                    labelled(ui, crate::i18n::tr("Width"), theme::LABEL_BULK_FORM, &mut f.bulk_w, theme::FIELD_FORM_WIDER, unit);
                 });
                 ui.horizontal(|ui| {
                     ui.checkbox(&mut f.set_h, "");
-                    labelled(ui, crate::i18n::tr("Height"), 52.0, &mut f.bulk_h, 60.0, unit);
+                    labelled(ui, crate::i18n::tr("Height"), theme::LABEL_BULK_FORM, &mut f.bulk_h, theme::FIELD_FORM_WIDER, unit);
                 });
             }
             if others > 0 && f.set_w != f.set_h {
@@ -2082,7 +2082,7 @@ impl App {
                 anchor_grid(ui, &mut f.anchor, crate::i18n::tr("Keep in place"));
             });
             note(ui, crate::i18n::tr("Each shape changes around its own point, so holes stay where they are."));
-            ui.add_space(4.0);
+            ui.add_space(theme::GAP_GROUP);
             if crate::ui::worded_button(ui, true, Icon::Scale, crate::i18n::tr("Apply to All Selected")).clicked() {
                 let d = (circles > 0 && f.set_d).then_some(f.bulk_d);
                 let w = (others > 0 && f.set_w).then_some(f.bulk_w);
@@ -2131,7 +2131,7 @@ impl App {
                         if resp.on_hover_text(crate::i18n::tr("Where the machine's X0 Y0 is. Click to change it.")).clicked() {
                             self.right = RightMode::Material(Box::new(self.doc.clone()));
                         }
-                        ui.add_space(6.0);
+                        ui.add_space(theme::GAP_SECTION);
                         ui.vertical(|ui| {
                             bold(ui, crate::i18n::tr("Material"));
                             let size = format!(
@@ -2162,7 +2162,7 @@ impl App {
                     toolpath::trim(home[2])
                 ),
             );
-            ui.add_space(6.0);
+            ui.add_space(theme::GAP_SECTION);
             if self.section_open(ui, crate::i18n::tr("New Toolpath")) {
                 icon_row(ui, |ui| {
                     for (icon, tip, kind) in [
@@ -2274,8 +2274,22 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Board"));
-                    labelled(ui, crate::i18n::tr("Thickness"), 0.0, &mut self.doc.job.thickness, 60.0, unit);
-                    if labelled(ui, crate::i18n::tr("Sacrificial board"), 0.0, &mut self.doc.job.spoil_board, 60.0, unit) {
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Thickness"),
+                        theme::LABEL_AUTO,
+                        &mut self.doc.job.thickness,
+                        theme::FIELD_FORM_WIDER,
+                        unit,
+                    );
+                    if labelled(
+                        ui,
+                        crate::i18n::tr("Sacrificial board"),
+                        theme::LABEL_AUTO,
+                        &mut self.doc.job.spoil_board,
+                        theme::FIELD_FORM_WIDER,
+                        unit,
+                    ) {
                         self.doc.job.spoil_board = self.doc.job.spoil_board.max(0.0);
                     }
                     note(ui, crate::i18n::tr("Cutting into it brings no warning; going past it does."));
@@ -2288,8 +2302,8 @@ impl App {
                         ui.vertical(|ui| {
                             ui.checkbox(&mut self.doc.job.use_offset, crate::i18n::tr("Move the origin by"));
                             ui.add_enabled_ui(self.doc.job.use_offset, |ui| {
-                                labelled(ui, "X", 12.0, &mut self.doc.job.offset[0], 54.0, "");
-                                labelled(ui, "Y", 12.0, &mut self.doc.job.offset[1], 54.0, "");
+                                labelled(ui, "X", theme::LABEL_AXIS, &mut self.doc.job.offset[0], theme::FIELD_FORM, "");
+                                labelled(ui, "Y", theme::LABEL_AXIS, &mut self.doc.job.offset[1], theme::FIELD_FORM, "");
                             });
                         });
                     });
@@ -2323,8 +2337,17 @@ impl App {
                         }
                     }
                     match &mut self.doc.machine.gap_below {
-                        None => changed |= labelled(ui, crate::i18n::tr("Gap"), 0.0, &mut self.doc.machine.gap_above, 54.0, unit),
-                        Some(g) => changed |= labelled(ui, crate::i18n::tr("Gap"), 0.0, g, 54.0, unit),
+                        None => {
+                            changed |= labelled(
+                                ui,
+                                crate::i18n::tr("Gap"),
+                                theme::LABEL_AUTO,
+                                &mut self.doc.machine.gap_above,
+                                theme::FIELD_FORM,
+                                unit,
+                            )
+                        }
+                        Some(g) => changed |= labelled(ui, crate::i18n::tr("Gap"), theme::LABEL_AUTO, g, theme::FIELD_FORM, unit),
                     }
                     let high = self.model.as_ref().map_or(0.0, |m| m.max() as f64);
                     note(ui, &tf!("Model Thickness  {high:.3} {unit}"));
@@ -2335,15 +2358,36 @@ impl App {
                 card(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 4.0;
                     crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("Fast moves"));
-                    labelled(ui, crate::i18n::tr("Travel at"), 70.0, &mut self.doc.machine.safe_z, 54.0, unit);
-                    labelled(ui, crate::i18n::tr("Slow from"), 70.0, &mut self.doc.machine.plunge_gap, 54.0, unit);
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Travel at"),
+                        theme::LABEL_MACHINE_ROWS,
+                        &mut self.doc.machine.safe_z,
+                        theme::FIELD_FORM,
+                        unit,
+                    );
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Slow from"),
+                        theme::LABEL_MACHINE_ROWS,
+                        &mut self.doc.machine.plunge_gap,
+                        theme::FIELD_FORM,
+                        unit,
+                    );
                     note(ui, crate::i18n::tr("Heights above the board, drawn as dashed lines above."));
                     crate::ui::icon_caps(ui, Icon::Pin, crate::i18n::tr("Start and end at"));
                     ui.horizontal(|ui| {
-                        labelled(ui, "X", 12.0, &mut self.doc.machine.home[0], 54.0, "");
-                        labelled(ui, "Y", 12.0, &mut self.doc.machine.home[1], 54.0, "");
+                        labelled(ui, "X", theme::LABEL_AXIS, &mut self.doc.machine.home[0], theme::FIELD_FORM, "");
+                        labelled(ui, "Y", theme::LABEL_AXIS, &mut self.doc.machine.home[1], theme::FIELD_FORM, "");
                     });
-                    labelled(ui, crate::i18n::tr("Height"), 70.0, &mut self.doc.machine.home[2], 54.0, unit);
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Height"),
+                        theme::LABEL_MACHINE_ROWS,
+                        &mut self.doc.machine.home[2],
+                        theme::FIELD_FORM,
+                        unit,
+                    );
                 });
                 ui.horizontal(|ui| {
                     if primary(ui, "OK", 74.0).clicked() {
@@ -2779,7 +2823,7 @@ impl App {
 
     /// The buttons that write the files, and Close.
     fn save_buttons(&mut self, ui: &mut Ui, has_rows: bool) {
-        ui.add_space(6.0);
+        ui.add_space(theme::GAP_SECTION);
         // Nothing is written for a machine nobody chose.
         let for_a_machine = self.machine_in_use().is_some() || !self.posts.never_chosen;
         let can = has_rows && for_a_machine;
@@ -3254,10 +3298,10 @@ impl App {
                     labelled_formula(
                         ui,
                         crate::i18n::tr("Start depth"),
-                        106.0,
+                        theme::LABEL_DEPTH_ROWS,
                         &mut op.start_depth,
                         &mut op.formulas.start_depth,
-                        50.0,
+                        theme::FIELD_TOOLPATH,
                         unit,
                     );
                     let mut flat = op.flat_depth > 0.0;
@@ -3269,7 +3313,7 @@ impl App {
                                 op.clearance_tool = None;
                             }
                         }
-                        ui.add_space(4.0);
+                        ui.add_space(theme::GAP_GROUP);
                         ui.add_enabled_ui(flat, |ui| {
                             if flat {
                                 crate::ui::number_formula(ui, &mut op.flat_depth, &mut op.formulas.flat_depth, 50.0);
@@ -3288,13 +3332,21 @@ impl App {
                     labelled_formula(
                         ui,
                         crate::i18n::tr("Start depth"),
-                        106.0,
+                        theme::LABEL_DEPTH_ROWS,
                         &mut op.start_depth,
                         &mut op.formulas.start_depth,
-                        50.0,
+                        theme::FIELD_TOOLPATH,
                         unit,
                     );
-                    labelled_formula(ui, crate::i18n::tr("Prism Depth"), 106.0, &mut op.cut_depth, &mut op.formulas.cut_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Prism Depth"),
+                        theme::LABEL_DEPTH_ROWS,
+                        &mut op.cut_depth,
+                        &mut op.formulas.cut_depth,
+                        theme::FIELD_TOOLPATH,
+                        unit,
+                    );
                     ui.vertical_centered(|ui| {
                         if wide(ui, crate::i18n::tr("Set Depth for Full Prism"), 170.0).clicked() {
                             let half = (op.tool.angle.to_radians() / 2.0).tan().max(1e-3);
@@ -3313,10 +3365,10 @@ impl App {
                     labelled_formula(
                         ui,
                         crate::i18n::tr("Start Depth"),
-                        76.0,
+                        theme::LABEL_TEXTURE_ROWS,
                         &mut op.start_depth,
                         &mut op.formulas.start_depth,
-                        56.0,
+                        theme::FIELD_FORM_WIDE,
                         unit,
                     );
                 });
@@ -3328,13 +3380,21 @@ impl App {
                     labelled_formula(
                         ui,
                         crate::i18n::tr("Start depth"),
-                        106.0,
+                        theme::LABEL_DEPTH_ROWS,
                         &mut op.start_depth,
                         &mut op.formulas.start_depth,
-                        50.0,
+                        theme::FIELD_TOOLPATH,
                         unit,
                     );
-                    labelled_formula(ui, crate::i18n::tr("Flute depth"), 106.0, &mut op.cut_depth, &mut op.formulas.cut_depth, 50.0, unit);
+                    labelled_formula(
+                        ui,
+                        crate::i18n::tr("Flute depth"),
+                        theme::LABEL_DEPTH_ROWS,
+                        &mut op.cut_depth,
+                        &mut op.formulas.cut_depth,
+                        theme::FIELD_TOOLPATH,
+                        unit,
+                    );
                 });
             }
             OpKind::Chamfer => {
@@ -3344,13 +3404,20 @@ impl App {
                     labelled_formula(
                         ui,
                         crate::i18n::tr("Start depth"),
-                        106.0,
+                        theme::LABEL_DEPTH_ROWS,
                         &mut op.start_depth,
                         &mut op.formulas.start_depth,
-                        50.0,
+                        theme::FIELD_TOOLPATH,
                         unit,
                     );
-                    labelled(ui, crate::i18n::tr("Chamfer width"), 106.0, &mut op.chamfer_width, 50.0, unit);
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Chamfer width"),
+                        theme::LABEL_DEPTH_ROWS,
+                        &mut op.chamfer_width,
+                        theme::FIELD_TOOLPATH,
+                        unit,
+                    );
                     note(ui, &tf!("Cut depth: {} {unit}", toolpath::trim(toolpath::chamfer_depth(op))));
                     note(ui, crate::i18n::tr("The tip of the V-bit follows the line."));
                 });
@@ -3393,21 +3460,43 @@ impl App {
             }
             if self.tp_list.edit_passes {
                 ui.separator();
-                labelled(ui, crate::i18n::tr("Pass depth"), 66.0, &mut op.tool.pass_depth, 50.0, unit);
-                labelled(ui, crate::i18n::tr("Diameter"), 66.0, &mut op.tool.dia, 50.0, unit);
+                labelled(ui, crate::i18n::tr("Pass depth"), theme::LABEL_TOOL_ROWS, &mut op.tool.pass_depth, theme::FIELD_TOOLPATH, unit);
+                labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_TOOL_ROWS, &mut op.tool.dia, theme::FIELD_TOOLPATH, unit);
                 if matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
-                    labelled(ui, crate::i18n::tr("Angle"), 66.0, &mut op.tool.angle, 50.0, crate::i18n::tr("degrees"));
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Angle"),
+                        theme::LABEL_TOOL_ROWS,
+                        &mut op.tool.angle,
+                        theme::FIELD_TOOLPATH,
+                        crate::i18n::tr("degrees"),
+                    );
                 }
                 let mut percent = op.tool.stepover * 100.0;
-                if labelled(ui, crate::i18n::tr("Stepover"), 66.0, &mut percent, 50.0, "%") {
+                if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_ROWS, &mut percent, theme::FIELD_TOOLPATH, "%") {
                     op.tool.stepover = (percent / 100.0).clamp(0.01, 1.0);
                 }
-                rate_fields(ui, &mut op.tool, unit, 66.0, 50.0);
-                labelled(ui, crate::i18n::tr("Spindle"), 66.0, &mut op.tool.rpm, 50.0, crate::i18n::tr("rpm"));
+                rate_fields(ui, &mut op.tool, unit, theme::LABEL_TOOL_ROWS, theme::FIELD_TOOLPATH);
+                labelled(
+                    ui,
+                    crate::i18n::tr("Spindle"),
+                    theme::LABEL_TOOL_ROWS,
+                    &mut op.tool.rpm,
+                    theme::FIELD_TOOLPATH,
+                    crate::i18n::tr("rpm"),
+                );
             }
             if op.kind == OpKind::Engrave {
                 ui.separator();
-                labelled_formula(ui, crate::i18n::tr("Depth / Pressure"), 94.0, &mut op.cut_depth, &mut op.formulas.cut_depth, 50.0, unit);
+                labelled_formula(
+                    ui,
+                    crate::i18n::tr("Depth / Pressure"),
+                    theme::LABEL_DEPTH_PRESSURE,
+                    &mut op.cut_depth,
+                    &mut op.formulas.cut_depth,
+                    theme::FIELD_TOOLPATH,
+                    unit,
+                );
             }
         });
     }
@@ -3555,7 +3644,14 @@ impl App {
                     op.profile_pass = [ProfilePass::First, ProfilePass::Last, ProfilePass::None][k];
                 }
                 if op.profile_pass != ProfilePass::None {
-                    labelled(ui, crate::i18n::tr("Rows stop short by"), 0.0, &mut op.raster_allowance, 46.0, unit);
+                    labelled(
+                        ui,
+                        crate::i18n::tr("Rows stop short by"),
+                        theme::LABEL_AUTO,
+                        &mut op.raster_allowance,
+                        theme::FIELD_OPTION,
+                        unit,
+                    );
                 }
             }
             crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
@@ -3566,7 +3662,7 @@ impl App {
             );
             ui.checkbox(&mut op.fewer_lifts, crate::i18n::tr("Stay down from one depth to the next")).on_hover_text(tooltip);
             if op.ramp {
-                labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
+                labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
             }
         });
     }
@@ -3598,7 +3694,7 @@ impl App {
                 // Every clearing tool, largest to smallest, comes down this way.
                 ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
                 if op.ramp {
-                    labelled(ui, crate::i18n::tr("over"), 0.0, &mut op.ramp_distance, 46.0, unit);
+                    labelled(ui, crate::i18n::tr("over"), theme::LABEL_AUTO, &mut op.ramp_distance, theme::FIELD_OPTION, unit);
                 }
             });
         }
@@ -4027,7 +4123,7 @@ fn tool_head(ui: &mut Ui, t: &mut Tool, unit: &str) {
         .id_salt("tool-name-pattern")
         .default_open(!t.name_format.is_empty())
         .show(ui, |ui| {
-            ui.add(TextEdit::singleline(&mut t.name_format).desired_width(340.0).hint_text("{kind} {dia} {unit} {maker}"));
+            ui.add(TextEdit::singleline(&mut t.name_format).desired_width(theme::TOOL_TEXT_W).hint_text("{kind} {dia} {unit} {maker}"));
             ui.label(
                 RichText::new(crate::i18n::tr("Fields: {kind} {dia} {unit} {angle} {number} {flute_length}, and the tool's own below."))
                     .size(11.0)
@@ -4036,7 +4132,7 @@ fn tool_head(ui: &mut Ui, t: &mut Tool, unit: &str) {
             ui.add(
                 TextEdit::multiline(&mut t.name_values)
                     .desired_rows(2)
-                    .desired_width(340.0)
+                    .desired_width(theme::TOOL_TEXT_W)
                     .hint_text(crate::i18n::tr("maker = ...\ncoating = ..."))
                     .font(egui::TextStyle::Monospace),
             );
@@ -4058,7 +4154,7 @@ fn tool_kind_and_notes(ui: &mut Ui, t: &mut Tool) {
     if let Some(k) = crate::ui::pictured_pills(ui, &options, at) {
         t.kind = kinds[k];
     }
-    ui.add(TextEdit::multiline(&mut t.notes).desired_rows(2).desired_width(340.0).hint_text(crate::i18n::tr("Notes")));
+    ui.add(TextEdit::multiline(&mut t.notes).desired_rows(2).desired_width(theme::TOOL_TEXT_W).hint_text(crate::i18n::tr("Notes")));
     // Web addresses in the notes (where the tool was bought, its data sheet) open in the browser.
     for link in web_links(&t.notes) {
         ui.hyperlink_to(RichText::new(&link).size(11.5), &link);
@@ -4067,10 +4163,10 @@ fn tool_kind_and_notes(ui: &mut Ui, t: &mut Tool) {
 
 /// Its diameter, unit and angle.
 fn tool_size(ui: &mut Ui, t: &mut Tool) {
-    ui.add_space(4.0);
+    ui.add_space(theme::GAP_GROUP);
     crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Its size"));
     ui.horizontal(|ui| {
-        labelled(ui, crate::i18n::tr("Diameter"), 86.0, &mut t.dia, 64.0, "");
+        labelled(ui, crate::i18n::tr("Diameter"), theme::LABEL_TOOL_FORM, &mut t.dia, theme::FIELD_TOOL_FORM, "");
         let before = t.metric;
         egui::ComboBox::from_id_salt("tool_unit")
             .selected_text(if t.metric { "mm" } else { crate::i18n::tr("inches") })
@@ -4086,20 +4182,27 @@ fn tool_size(ui: &mut Ui, t: &mut Tool) {
         }
     });
     if matches!(t.kind, ToolKind::VBit | ToolKind::Engraving) {
-        labelled(ui, crate::i18n::tr("Included Angle"), 86.0, &mut t.angle, 64.0, crate::i18n::tr("degrees"));
+        labelled(
+            ui,
+            crate::i18n::tr("Included Angle"),
+            theme::LABEL_TOOL_FORM,
+            &mut t.angle,
+            theme::FIELD_TOOL_FORM,
+            crate::i18n::tr("degrees"),
+        );
     }
 }
 
 /// How it cuts and how fast: depths, stepover, spindle speed and feed rates.
 fn tool_cuts(ui: &mut Ui, t: &mut Tool, unit: &str) {
-    ui.add_space(4.0);
+    ui.add_space(theme::GAP_GROUP);
     crate::ui::icon_caps(ui, Icon::TpProfile, crate::i18n::tr("How it cuts"));
-    labelled(ui, crate::i18n::tr("Pass Depth"), 86.0, &mut t.pass_depth, 64.0, unit);
-    labelled(ui, crate::i18n::tr("Flute Length"), 86.0, &mut t.flute_length, 64.0, unit);
+    labelled(ui, crate::i18n::tr("Pass Depth"), theme::LABEL_TOOL_FORM, &mut t.pass_depth, theme::FIELD_TOOL_FORM, unit);
+    labelled(ui, crate::i18n::tr("Flute Length"), theme::LABEL_TOOL_FORM, &mut t.flute_length, theme::FIELD_TOOL_FORM, unit);
     ui.label(egui::RichText::new(crate::i18n::tr("How deep it can cut. 0 if not known.")).size(11.5).color(crate::theme::MUTED()));
     ui.horizontal(|ui| {
         let mut across = t.dia * t.stepover;
-        if labelled(ui, crate::i18n::tr("Stepover"), 86.0, &mut across, 64.0, unit) && t.dia > 0.0 {
+        if labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_TOOL_FORM, &mut across, theme::FIELD_TOOL_FORM, unit) && t.dia > 0.0 {
             t.stepover = (across / t.dia).clamp(0.005, 1.0);
         }
         let mut percent = t.stepover * 100.0;
@@ -4108,10 +4211,10 @@ fn tool_cuts(ui: &mut Ui, t: &mut Tool, unit: &str) {
         }
         ui.label("%");
     });
-    ui.add_space(4.0);
+    ui.add_space(theme::GAP_GROUP);
     crate::ui::icon_caps(ui, Icon::Clock, crate::i18n::tr("How fast"));
-    labelled(ui, crate::i18n::tr("Spindle Speed"), 86.0, &mut t.rpm, 64.0, crate::i18n::tr("rpm"));
-    rate_fields(ui, t, unit, 86.0, 64.0);
+    labelled(ui, crate::i18n::tr("Spindle Speed"), theme::LABEL_TOOL_FORM, &mut t.rpm, theme::FIELD_TOOL_FORM, crate::i18n::tr("rpm"));
+    rate_fields(ui, t, unit, theme::LABEL_TOOL_FORM, theme::FIELD_TOOL_FORM);
 }
 
 /// The material being cut: starting points, and the tool's own rates for it, kept and brought back.
@@ -4188,7 +4291,7 @@ fn tool_material(ui: &mut Ui, t: &mut Tool, chosen: &mut usize, machine: Option<
 
 /// The tool's number.
 fn tool_number(ui: &mut Ui, t: &mut Tool) {
-    ui.add_space(4.0);
+    ui.add_space(theme::GAP_GROUP);
     ui.horizontal(|ui| {
         bold(ui, crate::i18n::tr("Tool Number"));
         let mut n = t.number as usize;
@@ -4279,7 +4382,7 @@ fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
             ) {
                 op.retract_to_start = k == 0;
             }
-            labelled(ui, crate::i18n::tr("plus a gap of"), 0.0, &mut op.retract_gap, 46.0, unit);
+            labelled(ui, crate::i18n::tr("plus a gap of"), theme::LABEL_AUTO, &mut op.retract_gap, theme::FIELD_OPTION, unit);
             note(ui, &tf!("Each peck goes {} {unit} deeper: the tool's pass depth.", toolpath::trim(op.tool.pass_depth)));
         }
         let mut on = op.dwell > 0.0;
@@ -4287,7 +4390,7 @@ fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
             op.dwell = if on { 0.5 } else { 0.0 };
         }
         if on {
-            labelled(ui, crate::i18n::tr("for"), 0.0, &mut op.dwell, 46.0, crate::i18n::tr("seconds"));
+            labelled(ui, crate::i18n::tr("for"), theme::LABEL_AUTO, &mut op.dwell, theme::FIELD_OPTION, crate::i18n::tr("seconds"));
         }
     });
 }
@@ -4304,7 +4407,7 @@ fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
             op.fill = k == 1;
         }
         if op.fill {
-            labelled(ui, crate::i18n::tr("Stepover"), 0.0, &mut op.stepover, 46.0, unit);
+            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_AUTO, &mut op.stepover, theme::FIELD_OPTION, unit);
             if let Some(k) = crate::ui::pictured_pills(
                 ui,
                 &[(Some(crate::ui::Pic::ClearOffset), crate::i18n::tr("Offset")), (Some(crate::ui::Pic::Hatch), crate::i18n::tr("Hatch"))],
@@ -4373,11 +4476,11 @@ pub(crate) fn grid_spacing_fields(ui: &mut Ui, use_offset: bool, dx: &mut f64, d
             .size(12.0)
             .color(theme::MUTED()),
     );
-    labelled(ui, crate::i18n::tr("Across (X)"), 150.0, dx, 54.0, unit);
-    labelled(ui, crate::i18n::tr("Up (Y)"), 150.0, dy, 54.0, unit);
+    labelled(ui, crate::i18n::tr("Across (X)"), theme::LABEL_COPY_SHIFT, dx, theme::FIELD_FORM, unit);
+    labelled(ui, crate::i18n::tr("Up (Y)"), theme::LABEL_COPY_SHIFT, dy, theme::FIELD_FORM, unit);
     ui.label(RichText::new(crate::i18n::tr("Staggered, if wanted")).size(12.0).color(theme::MUTED()));
-    labelled(ui, crate::i18n::tr("Each row, across (X)"), 150.0, &mut shift[0], 54.0, unit);
-    labelled(ui, crate::i18n::tr("Each column, up (Y)"), 150.0, &mut shift[1], 54.0, unit);
+    labelled(ui, crate::i18n::tr("Each row, across (X)"), theme::LABEL_COPY_SHIFT, &mut shift[0], theme::FIELD_FORM, unit);
+    labelled(ui, crate::i18n::tr("Each column, up (Y)"), theme::LABEL_COPY_SHIFT, &mut shift[1], theme::FIELD_FORM, unit);
 }
 
 impl App {
@@ -4540,7 +4643,14 @@ impl App {
             ) {
                 op.raster_angle = angles[k];
             }
-            labelled(ui, crate::i18n::tr("Angle"), 90.0, &mut op.raster_angle, 60.0, crate::i18n::tr("degrees"));
+            labelled(
+                ui,
+                crate::i18n::tr("Angle"),
+                theme::LABEL_ANGLE_ROWS,
+                &mut op.raster_angle,
+                theme::FIELD_FORM_WIDER,
+                crate::i18n::tr("degrees"),
+            );
             let sketch = op.photo.as_ref().is_some_and(|p| p.sketch);
             let spacing = if sketch { crate::sketch::spacing_for } else { crate::photo::spacing_for };
             let auto = spacing(op.cut_depth - op.start_depth, op.tool.angle);
@@ -4549,7 +4659,7 @@ impl App {
                 op.stepover = if own { auto } else { 0.0 };
             }
             if own {
-                labelled(ui, crate::i18n::tr("Spacing"), 90.0, &mut op.stepover, 60.0, unit);
+                labelled(ui, crate::i18n::tr("Spacing"), theme::LABEL_ANGLE_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDER, unit);
             } else if sketch {
                 ui.label(RichText::new(tf!("A hatching line every {} {unit}.", toolpath::trim(auto))).size(11.5).color(theme::MUTED()));
             } else {
@@ -4574,9 +4684,9 @@ fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
         ) {
             op.thread_inside = k == 0;
         }
-        labelled(ui, crate::i18n::tr("Pitch"), 90.0, &mut op.thread_pitch, 60.0, unit);
+        labelled(ui, crate::i18n::tr("Pitch"), theme::LABEL_ANGLE_ROWS, &mut op.thread_pitch, theme::FIELD_FORM_WIDER, unit);
         let mut depth = crate::toolpath::thread_depth(op);
-        if labelled(ui, crate::i18n::tr("Thread depth"), 90.0, &mut depth, 60.0, unit) {
+        if labelled(ui, crate::i18n::tr("Thread depth"), theme::LABEL_ANGLE_ROWS, &mut depth, theme::FIELD_FORM_WIDER, unit) {
             op.thread_depth = depth.max(0.0);
         }
         ui.horizontal(|ui| {
@@ -4598,21 +4708,52 @@ fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         bold(ui, crate::i18n::tr("Texture"));
-        labelled_formula(ui, crate::i18n::tr("Max. Cut"), 76.0, &mut op.tex_cut[1], &mut op.formulas.texture_depth, 56.0, unit);
-        labelled(ui, crate::i18n::tr("Min. Cut"), 76.0, &mut op.tex_cut[0], 56.0, unit);
-        labelled_formula(ui, crate::i18n::tr("Max. Length"), 76.0, &mut op.tex_length[1], &mut op.formulas.texture_length, 56.0, unit);
-        labelled(ui, crate::i18n::tr("Min. Length"), 76.0, &mut op.tex_length[0], 56.0, unit);
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Max. Cut"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.tex_cut[1],
+            &mut op.formulas.texture_depth,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(ui, crate::i18n::tr("Min. Cut"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_cut[0], theme::FIELD_FORM_WIDE, unit);
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Max. Length"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.tex_length[1],
+            &mut op.formulas.texture_length,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(ui, crate::i18n::tr("Min. Length"), theme::LABEL_TEXTURE_ROWS, &mut op.tex_length[0], theme::FIELD_FORM_WIDE, unit);
         ui.horizontal(|ui| {
             ui.label(crate::i18n::tr("Max Overlap"));
             ui.add(egui::Slider::new(&mut op.tex_variation, 0.0..=0.9).show_value(false));
             ui.label(format!("{:.0} %", op.tex_variation * 100.0));
         });
-        labelled_formula(ui, crate::i18n::tr("Stepover"), 76.0, &mut op.stepover, &mut op.formulas.stepover, 56.0, unit);
-        labelled(ui, crate::i18n::tr("Angle"), 76.0, &mut op.raster_angle, 56.0, crate::i18n::tr("degrees"));
+        labelled_formula(
+            ui,
+            crate::i18n::tr("Stepover"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.stepover,
+            &mut op.formulas.stepover,
+            theme::FIELD_FORM_WIDE,
+            unit,
+        );
+        labelled(
+            ui,
+            crate::i18n::tr("Angle"),
+            theme::LABEL_TEXTURE_ROWS,
+            &mut op.raster_angle,
+            theme::FIELD_FORM_WIDE,
+            crate::i18n::tr("degrees"),
+        );
     });
     card(ui, |ui| {
         bold(ui, crate::i18n::tr("Boundary Vector Offset"));
-        labelled(ui, "", 4.0, &mut op.boundary_offset, 56.0, unit);
+        labelled(ui, "", theme::LABEL_INDENT_4, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
         note(ui, crate::i18n::tr("With no selection, the texture covers the whole job."));
     });
 }
@@ -4638,8 +4779,8 @@ fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
     card(ui, |ui| {
         crate::ui::icon_caps(ui, Icon::Measure, crate::i18n::tr("Toolpath"));
-        labelled(ui, crate::i18n::tr("Gap Above Toolpath"), 110.0, &mut op.gap, 50.0, unit);
-        labelled(ui, crate::i18n::tr("Stepover"), 110.0, &mut op.stepover, 50.0, unit);
+        labelled(ui, crate::i18n::tr("Gap Above Toolpath"), theme::LABEL_GAP_ROWS, &mut op.gap, theme::FIELD_TOOLPATH, unit);
+        labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_GAP_ROWS, &mut op.stepover, theme::FIELD_TOOLPATH, unit);
     });
 }
 
@@ -4650,7 +4791,7 @@ fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
         ui.radio_value(&mut op.boundary, Boundary::Model, crate::i18n::tr("Model Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Material, crate::i18n::tr("Material Boundary"));
         ui.radio_value(&mut op.boundary, Boundary::Selected, crate::i18n::tr("Selected Vector(s)"));
-        labelled(ui, crate::i18n::tr("Boundary"), 60.0, &mut op.boundary_offset, 56.0, unit);
+        labelled(ui, crate::i18n::tr("Boundary"), theme::LABEL_BOUNDARY, &mut op.boundary_offset, theme::FIELD_FORM_WIDE, unit);
     });
     if op.kind == OpKind::Rough3D {
         card(ui, |ui| {
@@ -4696,9 +4837,16 @@ fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
                 ui.radio_value(&mut op.climb, false, crate::i18n::tr("Conventional"));
             });
             ui.add_enabled_ui(op.raster, |ui| {
-                labelled(ui, crate::i18n::tr("Raster"), 54.0, &mut op.raster_angle, 56.0, crate::i18n::tr("degrees"));
+                labelled(
+                    ui,
+                    crate::i18n::tr("Raster"),
+                    theme::LABEL_RASTER_ROWS,
+                    &mut op.raster_angle,
+                    theme::FIELD_FORM_WIDE,
+                    crate::i18n::tr("degrees"),
+                );
             });
-            labelled(ui, crate::i18n::tr("Stepover"), 54.0, &mut op.stepover, 56.0, unit);
+            labelled(ui, crate::i18n::tr("Stepover"), theme::LABEL_RASTER_ROWS, &mut op.stepover, theme::FIELD_FORM_WIDE, unit);
         });
     }
 }
@@ -4747,8 +4895,8 @@ impl App {
             ui.spacing_mut().item_spacing.y = 3.0;
             note(ui, crate::i18n::tr("The machine's X0 Y0, measured from the job's bottom left corner."));
             let mut at = self.doc.job.origin();
-            let changed = labelled(ui, crate::i18n::tr("Zero X"), 66.0, &mut at[0], 60.0, unit)
-                | labelled(ui, crate::i18n::tr("Zero Y"), 66.0, &mut at[1], 60.0, unit);
+            let changed = labelled(ui, crate::i18n::tr("Zero X"), theme::LABEL_TOOL_ROWS, &mut at[0], theme::FIELD_FORM_WIDER, unit)
+                | labelled(ui, crate::i18n::tr("Zero Y"), theme::LABEL_TOOL_ROWS, &mut at[1], theme::FIELD_FORM_WIDER, unit);
             if changed {
                 self.checkpoint();
                 self.doc.job.set_origin(at);

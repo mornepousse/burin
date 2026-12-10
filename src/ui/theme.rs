@@ -354,3 +354,68 @@ pub fn setup_style(ctx: &egui::Context) {
         w.open.corner_radius = round;
     });
 }
+
+// Widths of the number boxes in the forms, and of the room kept for the label before each. They
+// are many on purpose: each form was laid out by eye, and a few differ by a pixel or two. A label
+// wider than its room takes what it needs (see `labelled`), so these are minimums.
+
+/// No room kept: the label is as wide as its text.
+pub const LABEL_AUTO: f32 = 0.0;
+/// A box with no label, nudged right by 2 pixels (the percent box beside a size).
+pub const LABEL_INDENT_2: f32 = 2.0;
+/// A box with no label, nudged right by 4 pixels (the offset from a boundary).
+pub const LABEL_INDENT_4: f32 = 4.0;
+/// The room for a lone "X" or "Y" before its box.
+pub const LABEL_AXIS: f32 = 12.0;
+/// "Width" and "Height" in the Size form.
+pub const LABEL_SIZE_FORM: f32 = 44.0;
+/// "Diameter", "Width" and "Height" in the form that modifies several shapes.
+pub const LABEL_BULK_FORM: f32 = 52.0;
+/// "Raster" and "Stepover" of a toolpath's raster form.
+pub const LABEL_RASTER_ROWS: f32 = 54.0;
+/// "Boundary" of a toolpath's form.
+pub const LABEL_BOUNDARY: f32 = 60.0;
+/// The tool's rows in a toolpath form, "Alike within", and "Zero X" and "Zero Y".
+pub const LABEL_TOOL_ROWS: f32 = 66.0;
+/// The machine's heights: "Travel at", "Slow from", "Height".
+pub const LABEL_MACHINE_ROWS: f32 = 70.0;
+/// The nesting form's sizes: "Tool Dia. (D)", "Clearance", "Border Gap".
+pub const LABEL_NEST_ROWS: f32 = 74.0;
+/// The texture form's cuts and lengths: "Max. Cut", "Min. Length"...
+pub const LABEL_TEXTURE_ROWS: f32 = 76.0;
+/// The tool's own form, in the tool list.
+pub const LABEL_TOOL_FORM: f32 = 86.0;
+/// "Angle", "Spacing", "Pitch" and "Thread depth" of the toolpath forms.
+pub const LABEL_ANGLE_ROWS: f32 = 90.0;
+/// "Depth / Pressure" of a toolpath's depth card.
+pub const LABEL_DEPTH_PRESSURE: f32 = 94.0;
+
+pub const LABEL_DEPTH_ROWS: f32 = 106.0;
+/// "Gap Above Toolpath" and "Stepover" of a toolpath's form.
+pub const LABEL_GAP_ROWS: f32 = 110.0;
+/// The two shifts of a grid of copies, whose labels are long.
+pub const LABEL_COPY_SHIFT: f32 = 150.0;
+
+/// The percent box beside a size.
+pub const FIELD_PERCENT: f32 = 44.0;
+/// The small boxes of a toolpath's options: ramps, dwell, retract gap, stepover.
+pub const FIELD_OPTION: f32 = 46.0;
+/// The number boxes of a toolpath's cards: depths, the tool's rows.
+pub const FIELD_TOOLPATH: f32 = 50.0;
+/// The usual number box of the left panel's forms.
+pub const FIELD_FORM: f32 = 54.0;
+/// The same, a little wider: the offset distance, sizes, textures, boundary.
+pub const FIELD_FORM_WIDE: f32 = 56.0;
+/// The same, wider still: the move, the gap, the bulk form, the job's thickness.
+pub const FIELD_FORM_WIDER: f32 = 60.0;
+/// The turning point of a rotation or a size.
+pub const FIELD_PIVOT: f32 = 62.0;
+/// The number boxes of the tool's own form.
+pub const FIELD_TOOL_FORM: f32 = 64.0;
+
+/// Between two groups of fields inside a card.
+pub const GAP_GROUP: f32 = 4.0;
+/// Between two sections of a tab.
+pub const GAP_SECTION: f32 = 6.0;
+/// The text boxes of the tool's own form (the form is 350 wide).
+pub const TOOL_TEXT_W: f32 = 340.0;
