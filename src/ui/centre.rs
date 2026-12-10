@@ -312,50 +312,65 @@ impl App {
             self.tool_list(&ctx);
         }
         if self.time_open {
-            let mut open = true;
-            egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(&ctx, |ui| {
-                let mut total = 0.0;
-                let rapid = self.usual_rapid();
-                for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
-                    let s = self.toolpath_seconds(t, rapid);
-                    total += s;
-                    ui.label(format!("{}: {}", t.op.name, duration(s)));
-                }
-                ui.separator();
-                bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
-                // Optimised groups go in the file in a shorter order: the time that order takes.
-                let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
-                if let Some(list) = self.optimized_for_output(&chosen) {
-                    let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
-                    bold(ui, &tf!("In the optimised order: {}", duration(optimised)));
-                    if total - optimised >= 1.0 {
-                        ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
-                    }
-                }
-                match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
-                    Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
-                    None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
-                };
-            });
-            self.time_open = open;
+            self.machining_time_window(&ctx);
         }
         if self.about_open {
-            let mut open = true;
-            egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(&ctx, |ui| {
-                // The version, then how the 3D view is drawn.
-                let drawing = crate::ui::startup::drawing_name(&crate::ui::startup::graphics_line(), crate::platform::WEB);
-                ui.label(RichText::new(tf!("Burin {} ({})", env!("CARGO_PKG_VERSION"), drawing)).strong().size(16.0));
-                ui.label(crate::i18n::tr("Design, model and cut for CNC carving."));
-                ui.label(RichText::new(crate::i18n::tr("Free software under the GNU GPL, version 3 or later.")).color(theme::MUTED()));
-                ui.hyperlink_to("burin.cc", "https://burin.cc");
-                ui.add_space(4.0);
-                ui.label(crate::i18n::tr("Check every machine file in a simulator or above the material before cutting."));
-            });
-            self.about_open = open;
+            self.about_window(&ctx);
         }
+        self.message_window(&ctx);
+    }
+
+    /// How long the visible toolpaths take, one by one and together.
+    fn machining_time_window(&mut self, ctx: &egui::Context) {
+        let mut open = true;
+        egui::Window::new(crate::i18n::tr("Machining Time")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            let mut total = 0.0;
+            let rapid = self.usual_rapid();
+            for t in self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)) {
+                let s = self.toolpath_seconds(t, rapid);
+                total += s;
+                ui.label(format!("{}: {}", t.op.name, duration(s)));
+            }
+            ui.separator();
+            bold(ui, &tf!("Visible toolpaths: {}", duration(total)));
+            // Optimised groups go in the file in a shorter order: the time that order takes.
+            let chosen: Vec<&Toolpath> = self.doc.toolpaths.iter().filter(|t| t.visible && self.doc.toolpath_on_side(t)).collect();
+            if let Some(list) = self.optimized_for_output(&chosen) {
+                let optimised: f64 = list.iter().map(|t| self.toolpath_seconds(t, rapid)).sum();
+                bold(ui, &tf!("In the optimised order: {}", duration(optimised)));
+                if total - optimised >= 1.0 {
+                    ui.label(RichText::new(tf!("{} saved by the optimised groups.", duration(total - optimised))).color(theme::ACCENT));
+                }
+            }
+            match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
+                Some(m) => ui.label(RichText::new(tf!("An estimate for {}: its fast moves, fastest cut and acceleration, slowing down for each turn.", m.name)).size(11.5)),
+                None => ui.label(RichText::new(crate::i18n::tr("An estimate: cutting and lifting count double, and fast moves go at 100 mm/s. For your machine's own speeds and acceleration, choose it in CNC machines.")).size(11.5)),
+            };
+        });
+        self.time_open = open;
+    }
+
+    /// The version, how the 3D view is drawn, the licence and where Burin lives.
+    fn about_window(&mut self, ctx: &egui::Context) {
+        let mut open = true;
+        egui::Window::new(crate::i18n::tr("About Burin")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+            // The version, then how the 3D view is drawn.
+            let drawing = crate::ui::startup::drawing_name(&crate::ui::startup::graphics_line(), crate::platform::WEB);
+            ui.label(RichText::new(tf!("Burin {} ({})", env!("CARGO_PKG_VERSION"), drawing)).strong().size(16.0));
+            ui.label(crate::i18n::tr("Design, model and cut for CNC carving."));
+            ui.label(RichText::new(crate::i18n::tr("Free software under the GNU GPL, version 3 or later.")).color(theme::MUTED()));
+            ui.hyperlink_to("burin.cc", "https://burin.cc");
+            ui.add_space(4.0);
+            ui.label(crate::i18n::tr("Check every machine file in a simulator or above the material before cutting."));
+        });
+        self.about_open = open;
+    }
+
+    /// The message to read and close with OK, in the middle of the window.
+    fn message_window(&mut self, ctx: &egui::Context) {
         if let Some(text) = self.message.clone() {
             egui::Window::new("Burin").collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(
-                &ctx,
+                ctx,
                 |ui| {
                     ui.label(text);
                     ui.vertical_centered(|ui| {
