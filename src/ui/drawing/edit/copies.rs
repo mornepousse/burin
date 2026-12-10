@@ -100,13 +100,7 @@ impl App {
         if f.reverse {
             route.reverse();
         }
-        let total = geom::polyline_length(&route);
-        let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(geom::NEAR)).floor() as usize).max(1) };
-        let spacing = if f.by_number || f.even {
-            total / if rail.closed { count as f64 } else { (count.max(2) - 1) as f64 }
-        } else {
-            f.distance.max(geom::NEAR)
-        };
+        let (count, spacing) = copies_along(f, geom::polyline_length(&route), rail.closed);
         self.checkpoint();
         let layer = if f.new_layer {
             self.doc.layers.push(Layer::named("Copies"));
@@ -120,52 +114,74 @@ impl App {
         for i in 0..count {
             let (at, dir) = along(&route, spacing * i as f64);
             if f.copy_circles {
-                let id = self.doc.new_id();
-                let (c, r) = (at, f.size / 2.0);
-                self.doc.vectors.push(Vector {
-                    id,
-                    paths: vec![Path::closed(geom::circle(c, r))],
-                    layer,
-                    prim: Prim::Circle { c, r },
-                    construction: false,
-                    members: Vec::new(),
-                    dimension: None,
-                    on_curve: None,
-                    turn: 0.0,
-                    piece: None,
-                    face: self.doc.active_face,
-                    sheet: self.doc.active_sheet,
-                });
-                made.push(id);
+                made.push(self.add_circle_at(at, f.size / 2.0, layer));
                 continue;
             }
             let (c, s) = if f.align { (dir[0], dir[1]) } else { (1.0, 0.0) };
-            let mut now = Vec::new();
-            let mut pairs = Vec::new();
-            for v in &others {
-                let mut copy = v.clone();
-                copy.id = self.doc.new_id();
-                pairs.push((v.id, copy.id));
-                copy.layer = layer;
-                copy.prim = Prim::Free;
-                let place = |p: P| {
-                    let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
-                    [at[0] + x * c - y * s, at[1] + x * s + y * c]
-                };
-                copy.turn = crate::ui::drawing::turnedbox::squared(v.turned());
-                copy.carry_turn(&place);
-                for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                    *p = place(*p);
-                }
-                made.push(copy.id);
-                now.push(copy.id);
-                self.doc.vectors.push(copy);
-            }
-            self.doc.sort_out_copied_pieces(&now);
-            self.doc.join_copies_to_toolpaths(&pairs);
+            made.extend(self.copy_shapes_to(&others, origin, at, (c, s), layer));
         }
         self.selected = made;
     }
+
+    /// A new circle on `layer`, on the side and sheet being worked on. Gives its number.
+    fn add_circle_at(&mut self, c: P, r: f64, layer: usize) -> u64 {
+        let id = self.doc.new_id();
+        self.doc.vectors.push(Vector {
+            id,
+            paths: vec![Path::closed(geom::circle(c, r))],
+            layer,
+            prim: Prim::Circle { c, r },
+            construction: false,
+            members: Vec::new(),
+            dimension: None,
+            on_curve: None,
+            turn: 0.0,
+            piece: None,
+            face: self.doc.active_face,
+            sheet: self.doc.active_sheet,
+        });
+        id
+    }
+
+    /// Copies `others` onto `layer` with their middle, `origin`, put at `at` and turned by the
+    /// cosine and sine in `turn`. Gives the copies' numbers.
+    fn copy_shapes_to(&mut self, others: &[Vector], origin: P, at: P, turn: (f64, f64), layer: usize) -> Vec<u64> {
+        let (c, s) = turn;
+        let mut now = Vec::new();
+        let mut pairs = Vec::new();
+        for v in others {
+            let mut copy = v.clone();
+            copy.id = self.doc.new_id();
+            pairs.push((v.id, copy.id));
+            copy.layer = layer;
+            copy.prim = Prim::Free;
+            let place = |p: P| {
+                let (x, y) = (p[0] - origin[0], p[1] - origin[1]);
+                [at[0] + x * c - y * s, at[1] + x * s + y * c]
+            };
+            copy.turn = crate::ui::drawing::turnedbox::squared(v.turned());
+            copy.carry_turn(&place);
+            for p in copy.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                *p = place(*p);
+            }
+            now.push(copy.id);
+            self.doc.vectors.push(copy);
+        }
+        self.doc.sort_out_copied_pieces(&now);
+        self.doc.join_copies_to_toolpaths(&pairs);
+        now
+    }
+}
+
+/// How many copies go along a line `total` long, and how far apart.
+fn copies_along(f: &XformForm, total: f64, closed: bool) -> (usize, f64) {
+    let count = if f.by_number { f.count.max(1) } else { ((total / f.distance.max(geom::NEAR)).floor() as usize).max(1) };
+    let spacing = if f.by_number || f.even {
+        total / if closed { count as f64 } else { (count.max(2) - 1) as f64 }
+    } else {
+        f.distance.max(geom::NEAR)
+    };
+    (count, spacing)
 }
 
 /// The point and direction `s` along a polyline.
