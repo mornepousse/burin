@@ -54,6 +54,45 @@ impl App {
         }
         let px = 1.0 / self.view2d.scale as f64;
         let (reach, tight) = (reach_px * px, reach_px * 0.625 * px);
+        let (guide, slant) = self.guides_near(w, tight);
+        if !self.view2d.snap_shapes {
+            return guides_alone(w, guide, slant);
+        }
+        let skips = self.snap_skips();
+        let long_enough = 16.0 * px;
+        let keys = self.snap_keys(&skips, long_enough);
+        let gap = |p: P| (p[0] - w[0]).hypot(p[1] - w[1]);
+        if let Some(hit) = nearest_key(&keys, w, &[SnapKind::Point, SnapKind::Center], reach) {
+            return Some(hit);
+        }
+        // Sides close to the pointer, for crossings and for catching on the shape itself.
+        let near = self.sides_near(&skips, w, reach);
+        if let Some(at) = nearest_crossing(&near, w, reach) {
+            return Some(SnapHit { at, kind: SnapKind::Crossing, along: [None, None] });
+        }
+        if let Some(hit) = nearest_key(&keys, w, &[SnapKind::Middle], reach) {
+            return Some(hit);
+        }
+        if let [Some(x), Some(y)] = guide {
+            return Some(SnapHit { at: [x, y], kind: SnapKind::Guide, along: [None, None] });
+        }
+        if let Some(on) = near
+            .iter()
+            .filter(|s| geom::dist2_seg(w, s.0, s.1) < tight * tight)
+            .map(|s| nearest_on(w, s.0, s.1))
+            .min_by(|a, b| gap(*a).total_cmp(&gap(*b)))
+        {
+            return Some(SnapHit { at: on, kind: SnapKind::Edge, along: [None, None] });
+        }
+        if let (Some(at), [None, None]) = (slant, guide) {
+            return Some(SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
+        }
+        lined_up(&keys, w, tight, guide)
+    }
+
+    /// The guides the pointer at `w` is within `tight` of: the straight ones' places, across and
+    /// up, and the nearest point on a guide turned at an angle.
+    fn guides_near(&self, w: P, tight: f64) -> ([Option<f64>; 2], Option<P>) {
         let mut guide: [Option<f64>; 2] = [None, None];
         // A guide turned at an angle catches on the nearest point along it.
         let mut slant: Option<P> = None;
@@ -74,19 +113,16 @@ impl App {
                 }
             }
         }
-        if !self.view2d.snap_shapes {
-            if guide == [None, None] {
-                return slant.map(|at| SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
-            }
-            return (guide[0].is_some() || guide[1].is_some()).then(|| SnapHit {
-                at: [guide[0].unwrap_or(w[0]), guide[1].unwrap_or(w[1])],
-                kind: SnapKind::Guide,
-                along: [None, None],
-            });
-        }
-        let skips = self.snap_skips();
-        let shapes = || self.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.doc.shows(v));
-        let long_enough = 16.0 * px;
+        (guide, slant)
+    }
+
+    /// The shapes that can catch the pointer: those shown, without the ones in `skips`.
+    fn shapes_to_catch<'a>(&'a self, skips: &'a [u64]) -> impl Iterator<Item = &'a Vector> + 'a {
+        self.doc.vectors.iter().filter(|v| !skips.contains(&v.id) && self.doc.shows(v))
+    }
+
+    /// The points worth catching: the sheet's own, and those of the shapes.
+    fn snap_keys(&self, skips: &[u64], long_enough: f64) -> Vec<(P, SnapKind)> {
         // The sheet itself has points worth catching.
         let (jw, jh) = (self.doc.job.width, self.doc.job.height);
         let mut keys: Vec<(P, SnapKind)> = vec![([jw / 2.0, jh / 2.0], SnapKind::Center)];
@@ -96,22 +132,16 @@ impl App {
         for p in [[jw / 2.0, 0.0], [jw, jh / 2.0], [jw / 2.0, jh], [0.0, jh / 2.0]] {
             keys.push((p, SnapKind::Middle));
         }
-        for v in shapes() {
+        for v in self.shapes_to_catch(skips) {
             keys.extend(shape_points(v, long_enough));
         }
-        let gap = |p: P| (p[0] - w[0]).hypot(p[1] - w[1]);
-        let best_of = |kinds: &[SnapKind], within: f64| {
-            keys.iter()
-                .filter(|(p, k)| kinds.contains(k) && gap(*p) < within)
-                .min_by(|a, b| gap(a.0).total_cmp(&gap(b.0)))
-                .map(|(p, k)| SnapHit { at: *p, kind: *k, along: [None, None] })
-        };
-        if let Some(hit) = best_of(&[SnapKind::Point, SnapKind::Center], reach) {
-            return Some(hit);
-        }
-        // Sides close to the pointer, for crossings and for catching on the shape itself.
+        keys
+    }
+
+    /// The sides of shapes within `reach` of the pointer, each with its shape.
+    fn sides_near(&self, skips: &[u64], w: P, reach: f64) -> Vec<(P, P, u64)> {
         let mut near: Vec<(P, P, u64)> = Vec::new();
-        for v in shapes() {
+        for v in self.shapes_to_catch(skips) {
             for (a, b) in v.paths.iter().flat_map(|p| p.segments()) {
                 if geom::dist2_seg(w, a, b) < reach * reach {
                     near.push((a, b, v.id));
@@ -121,57 +151,7 @@ impl App {
                 }
             }
         }
-        let mut cross: Option<P> = None;
-        for (i, a) in near.iter().enumerate() {
-            for b in &near[i + 1..] {
-                if a.2 != b.2 {
-                    if let Some(c) = crossing((a.0, a.1), (b.0, b.1)) {
-                        if gap(c) < reach && cross.is_none_or(|old| gap(c) < gap(old)) {
-                            cross = Some(c);
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(at) = cross {
-            return Some(SnapHit { at, kind: SnapKind::Crossing, along: [None, None] });
-        }
-        if let Some(hit) = best_of(&[SnapKind::Middle], reach) {
-            return Some(hit);
-        }
-        if let [Some(x), Some(y)] = guide {
-            return Some(SnapHit { at: [x, y], kind: SnapKind::Guide, along: [None, None] });
-        }
-        if let Some(on) = near
-            .iter()
-            .filter(|s| geom::dist2_seg(w, s.0, s.1) < tight * tight)
-            .map(|s| nearest_on(w, s.0, s.1))
-            .min_by(|a, b| gap(*a).total_cmp(&gap(*b)))
-        {
-            return Some(SnapHit { at: on, kind: SnapKind::Edge, along: [None, None] });
-        }
-        if let (Some(at), [None, None]) = (slant, guide) {
-            return Some(SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
-        }
-        // Lining up with points elsewhere: the extensions that aren't drawn.
-        let mut along: [Option<P>; 2] = [None, None];
-        for axis in 0..2 {
-            if guide[axis].is_some() {
-                continue;
-            }
-            along[axis] = keys
-                .iter()
-                .filter(|(p, k)| matches!(k, SnapKind::Point | SnapKind::Center) && (p[axis] - w[axis]).abs() < tight)
-                .min_by(|a, b| (a.0[axis] - w[axis]).abs().total_cmp(&(b.0[axis] - w[axis]).abs()))
-                .map(|(p, _)| *p);
-        }
-        let aligned = along[0].is_some() || along[1].is_some();
-        if aligned || guide[0].is_some() || guide[1].is_some() {
-            let at = [guide[0].or(along[0].map(|p| p[0])).unwrap_or(w[0]), guide[1].or(along[1].map(|p| p[1])).unwrap_or(w[1])];
-            let kind = if guide[0].is_some() || guide[1].is_some() { SnapKind::Guide } else { SnapKind::Aligned };
-            return Some(SnapHit { at, kind, along });
-        }
-        None
+        near
     }
 
     /// Where the pointer ends up: on what it catches, otherwise on the grid if that is on.
@@ -223,4 +203,67 @@ impl App {
         let along = dx * c + dy * s;
         (([last[0] + c * along, last[1] + s * along]), Some(held.rem_euclid(360.0)))
     }
+}
+
+/// What the pointer catches on when shapes don't catch: the guides alone.
+fn guides_alone(w: P, guide: [Option<f64>; 2], slant: Option<P>) -> Option<SnapHit> {
+    if guide == [None, None] {
+        return slant.map(|at| SnapHit { at, kind: SnapKind::Guide, along: [None, None] });
+    }
+    (guide[0].is_some() || guide[1].is_some()).then(|| SnapHit {
+        at: [guide[0].unwrap_or(w[0]), guide[1].unwrap_or(w[1])],
+        kind: SnapKind::Guide,
+        along: [None, None],
+    })
+}
+
+/// The nearest of the points of these kinds within reach of the pointer.
+fn nearest_key(keys: &[(P, SnapKind)], w: P, kinds: &[SnapKind], within: f64) -> Option<SnapHit> {
+    let gap = |p: P| (p[0] - w[0]).hypot(p[1] - w[1]);
+    keys.iter().filter(|(p, k)| kinds.contains(k) && gap(*p) < within).min_by(|a, b| gap(a.0).total_cmp(&gap(b.0))).map(|(p, k)| SnapHit {
+        at: *p,
+        kind: *k,
+        along: [None, None],
+    })
+}
+
+/// Where two sides of different shapes cross, nearest the pointer and within its reach.
+fn nearest_crossing(near: &[(P, P, u64)], w: P, reach: f64) -> Option<P> {
+    let gap = |p: P| (p[0] - w[0]).hypot(p[1] - w[1]);
+    let mut cross: Option<P> = None;
+    for (i, a) in near.iter().enumerate() {
+        for b in &near[i + 1..] {
+            if a.2 != b.2 {
+                if let Some(c) = crossing((a.0, a.1), (b.0, b.1)) {
+                    if gap(c) < reach && cross.is_none_or(|old| gap(c) < gap(old)) {
+                        cross = Some(c);
+                    }
+                }
+            }
+        }
+    }
+    cross
+}
+
+/// The pointer held on a guide, or lined up with points elsewhere, on each axis.
+fn lined_up(keys: &[(P, SnapKind)], w: P, tight: f64, guide: [Option<f64>; 2]) -> Option<SnapHit> {
+    // Lining up with points elsewhere: the extensions that aren't drawn.
+    let mut along: [Option<P>; 2] = [None, None];
+    for axis in 0..2 {
+        if guide[axis].is_some() {
+            continue;
+        }
+        along[axis] = keys
+            .iter()
+            .filter(|(p, k)| matches!(k, SnapKind::Point | SnapKind::Center) && (p[axis] - w[axis]).abs() < tight)
+            .min_by(|a, b| (a.0[axis] - w[axis]).abs().total_cmp(&(b.0[axis] - w[axis]).abs()))
+            .map(|(p, _)| *p);
+    }
+    let aligned = along[0].is_some() || along[1].is_some();
+    if aligned || guide[0].is_some() || guide[1].is_some() {
+        let at = [guide[0].or(along[0].map(|p| p[0])).unwrap_or(w[0]), guide[1].or(along[1].map(|p| p[1])).unwrap_or(w[1])];
+        let kind = if guide[0].is_some() || guide[1].is_some() { SnapKind::Guide } else { SnapKind::Aligned };
+        return Some(SnapHit { at, kind, along });
+    }
+    None
 }
