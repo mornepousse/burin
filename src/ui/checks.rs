@@ -71,6 +71,20 @@ pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> 
     if deepest > job.deepest_allowed() + margin {
         say(Level::Check, tf!("It goes {} {unit} past the bottom of what's under it.", toolpath::trim(deepest - job.deepest_allowed())));
     }
+    // A carving held back by its bit or by the material: its wide parts are cut flat there.
+    if let Some(depth) = toolpath::carve_held(&tp.op, moves, job.thickness) {
+        say(
+            Level::Check,
+            tf!("The carving was limited to {} {unit} deep because the material is not thick enough: its wide parts are cut flat at that depth.", toolpath::trim(depth)),
+        );
+    }
+    // A carving deeper than the cone of its bit: sound in passes, worth knowing.
+    if let Some((depth, cone)) = toolpath::carve_below_point(&tp.op, moves) {
+        say(
+            Level::Check,
+            tf!("The carving goes {} {unit} deep, deeper than the point of the bit is tall ({} {unit}): below that the straight part of the bit cuts.", toolpath::trim(depth), toolpath::trim(cone)),
+        );
+    }
     if matches!(tool.kind, ToolKind::EndMill | ToolKind::BallNose)
         && tool.dia > 0.0
         && tool.pass_depth > tool.dia * DEEPEST_PASS_IN_DIAMETERS + tol
@@ -572,6 +586,43 @@ mod tests {
         assert!(!texts(&just).iter().any(|(_, t)| t.contains("past the bottom")));
         let far = toolpath(&[([10.0, 10.0, -20.0], false), ([20.0, 10.0, -20.0], false)]);
         assert!(texts(&far).iter().any(|(_, t)| t.contains("past the bottom")));
+    }
+
+    /// A square 30 wide carved with a 60 degree V-bit 12 wide, whose cone is 10.39 high: left to
+    /// its width the carving goes 15 / tan 30 = 25.98 deep.
+    fn carving(thickness: f64, flat_depth: f64) -> (Toolpath, Job) {
+        let mut tp = toolpath(&[]);
+        let tool = toolpath::default_tools().into_iter().find(|t| t.metric && t.kind == ToolKind::VBit && t.dia == 12.0).unwrap();
+        let shapes = vec![crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 30.0, 30.0, 0.0))];
+        tp.op = toolpath::blank_op(OpKind::VCarve, "Carving".into(), tool, 0.0, shapes);
+        tp.op.flat_depth = flat_depth;
+        let size = toolpath::JobSize { width: 100.0, height: 100.0, thickness };
+        tp.moves = std::sync::Arc::new(toolpath::generate(&tp.op, machine(), &size, None).unwrap());
+        (tp, Job { thickness, ..job() })
+    }
+
+    #[test]
+    fn a_carving_held_by_its_material_or_deeper_than_its_bit_s_point_is_told() {
+        let said = |thickness: f64, flat_depth: f64| -> Vec<String> {
+            let (tp, job) = carving(thickness, flat_depth);
+            let about = |f: &Finding| f.level == Level::Check && (f.text.contains("limited") || f.text.contains("point of the bit"));
+            check_toolpath(&tp, &job, &machine()).into_iter().filter(about).map(|f| f.text).collect()
+        };
+        // Held at the bottom of 18 mm, which is below the 10.39 of the cone: both are said.
+        let both = said(18.0, 0.0);
+        assert!(both.len() == 2 && both[0].contains("limited to 18.0 mm") && both[0].contains("not thick enough"), "{both:?}");
+        assert!(both[1].contains("goes 18.0 mm deep") && both[1].contains("(10.3923 mm)") && both[1].contains("straight part"), "{both:?}");
+        // In thin material the point is never passed.
+        let by_material = said(6.0, 0.0);
+        assert!(by_material.len() == 1 && by_material[0].contains("limited to 6.0 mm"), "{by_material:?}");
+        // In material thick enough, only the bit's point is told of.
+        let below_point = said(40.0, 0.0);
+        assert!(below_point.len() == 1 && below_point[0].contains("point of the bit"), "{below_point:?}");
+        // A flat depth the person asked for is theirs: nothing to tell.
+        assert!(said(18.0, 3.0).is_empty());
+        // Nor does such a carving ever go through the material.
+        let (tp, job) = carving(6.0, 0.0);
+        assert!(!check_toolpath(&tp, &job, &machine()).iter().any(|f| f.text.contains("past the bottom")));
     }
 
     #[test]

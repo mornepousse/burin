@@ -731,11 +731,18 @@ pub fn deepest_move(moves: &[Move]) -> f64 {
     moves.iter().filter(|m| !m.rapid).map(|m| -m.p[2]).fold(0.0, f64::max)
 }
 
-/// How far below the material's top this toolpath goes; 0 when that depends on a 3D model.
+/// How far below the material's top this toolpath goes; 0 when that depends on a 3D model. A
+/// V-carve: as deep as its shapes are wide, held by the flat depth; `deepest_cut_in` also holds
+/// it to the material, as the toolpath is.
 pub fn deepest_cut(op: &Op) -> f64 {
+    deepest_cut_in(op, f64::INFINITY)
+}
+
+/// The same, in material this thick.
+pub fn deepest_cut_in(op: &Op, thickness: f64) -> f64 {
     match op.kind {
         OpKind::Rough3D | OpKind::Finish3D | OpKind::Moulding => 0.0,
-        OpKind::VCarve => op.start_depth + op.flat_depth,
+        OpKind::VCarve => carve_depth(op, thickness),
         OpKind::Chamfer => op.start_depth + chamfer_depth(op),
         OpKind::Texture => op.start_depth + op.tex_cut[1],
         _ => op.cut_depth.max(op.passes.iter().copied().fold(0.0, f64::max)),
@@ -983,7 +990,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         OpKind::Engrave => engrave(&mut e, op),
         OpKind::Pocket => pocket(&mut e, op),
         OpKind::Drill => drill(&mut e, op),
-        OpKind::VCarve | OpKind::Prism => vcarve(&mut e, op),
+        OpKind::VCarve | OpKind::Prism => vcarve(&mut e, op, job),
         OpKind::Texture => texture(&mut e, op, job),
         OpKind::Moulding => moulding(&mut e, op),
         OpKind::Flute => flute(&mut e, op),

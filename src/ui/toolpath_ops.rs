@@ -163,6 +163,8 @@ impl App {
         // tool last, only where the smallest of them couldn't.
         let chain =
             if matches!(op.kind, OpKind::Pocket | OpKind::VCarve) || op.kind.uses_model() { op.clearing_chain() } else { Vec::new() };
+        // The clearing tool goes as deep as the carving does: the flat depth, held to the material.
+        let (flat, _) = toolpath::carve_limit(&op, self.doc.job.thickness);
         let clear_ops: Vec<toolpath::Op> = chain
             .iter()
             .enumerate()
@@ -181,8 +183,8 @@ impl App {
                     let half = (op.tool.angle.to_radians() / 2.0).tan();
                     first.kind = OpKind::Pocket;
                     first.start_depth = op.start_depth;
-                    first.cut_depth = op.start_depth + op.flat_depth;
-                    first.allowance = op.flat_depth * half;
+                    first.cut_depth = op.start_depth + flat;
+                    first.allowance = flat * half;
                 }
                 if k > 0 {
                     first.rest_only = true;

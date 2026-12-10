@@ -835,18 +835,24 @@ fn a_toolpath_deeper_than_its_settings_say_warns_from_its_moves() {
 }
 
 #[test]
-fn a_new_toolpath_that_only_turns_out_too_deep_warns_once_calculated() {
-    // A V-carve goes as deep as the shape is wide: nothing to ask about beforehand.
+fn a_v_carve_wider_than_the_material_is_deep_stays_within_it_and_warns_of_nothing() {
+    // A V-carve goes as deep as the shape is wide, and no deeper than the bottom of the material:
+    // 2 wide with this bit would go through it.
     let mut h = job_with_square([5.0, 5.0]);
     let thick = h.state().doc.job.thickness;
     h.state_mut().start_op(crate::toolpath::OpKind::VCarve);
     let RightMode::Op { op, .. } = &h.state().right else { panic!() };
-    assert!(crate::toolpath::deepest_cut(op) <= thick, "its settings see no danger");
+    assert!(crate::toolpath::deepest_cut_in(op, thick) <= thick, "its settings see no danger");
     h.state_mut().confirm_depth_then_calculate();
     assert!(h.state().tp_list.through_warning.is_none());
-    let deep = crate::toolpath::deepest_move(&h.state().doc.toolpaths[0].moves);
-    assert!(deep > thick, "2 wide with this bit goes deeper than {thick}: {deep}");
-    assert!(h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
+    let tp = &h.state().doc.toolpaths[0];
+    let deep = crate::toolpath::deepest_move(&tp.moves);
+    assert!((deep - thick).abs() < 1e-9, "down to the bottom of the material, {thick}, and no further: {deep}");
+    assert!(crate::toolpath::deepest_cut_in(&tp.op, thick) <= thick + 1e-9);
+    assert!(!h.state().message.as_deref().unwrap_or("").contains("cut through"), "{:?}", h.state().message);
+    // Looked over, it says the material held it back.
+    let found = crate::checks::check_toolpath(tp, &h.state().doc.job, &h.state().doc.machine_on_job());
+    assert!(found.iter().any(|f| f.text.contains("not thick enough")), "{found:?}");
 }
 
 #[test]

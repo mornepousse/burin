@@ -92,7 +92,7 @@ impl App {
     /// Asks before calculating a cut deeper than the material.
     pub fn confirm_depth_then_calculate(&mut self) {
         let RightMode::Op { op, .. } = &self.right else { return };
-        let deepest = toolpath::deepest_cut(op);
+        let deepest = toolpath::deepest_cut_in(op, self.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
         let has_shapes = op.selector.is_some() || !self.selected.is_empty() || !op.paths.is_empty() || op.kind.uses_model();
         if has_shapes && deepest > self.doc.job.deepest_allowed() + crate::geom::SAME {
@@ -133,12 +133,12 @@ impl App {
 
     /// The toolpaths that would go through the material as it is now.
     pub fn too_deep_toolpaths(&self, queue: &[usize]) -> Vec<(String, f64)> {
-        let allowed = self.doc.job.deepest_allowed();
+        let (allowed, thickness) = (self.doc.job.deepest_allowed(), self.doc.job.thickness);
         queue
             .iter()
             .filter_map(|i| self.doc.toolpaths.get(*i))
             // What its settings say, or what its moves really do where the depth comes from the shape.
-            .map(|t| (t.op.name.clone(), toolpath::deepest_cut(&t.op).max(toolpath::deepest_move(&t.moves))))
+            .map(|t| (t.op.name.clone(), toolpath::deepest_cut_in(&t.op, thickness).max(toolpath::deepest_move(&t.moves))))
             .filter(|(_, d)| *d > allowed + crate::geom::SAME)
             .collect()
     }
