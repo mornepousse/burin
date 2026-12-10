@@ -1,0 +1,139 @@
+//! Starting afresh: a new project, the state the window goes back to, and the sample project.
+
+use crate::cam::toolpath::{self, OpKind};
+use crate::geom::{self, Path};
+use crate::model3d::relief::{Combine, Profile};
+use crate::ui::app::*;
+use std::sync::Arc;
+
+impl App {
+    pub(crate) fn new_file(&mut self) {
+        self.doc = Doc::default();
+        // This computer's own tool list, when one is kept.
+        if let Some((tools, groups)) = saved_tools() {
+            (self.doc.tools, self.doc.tool_groups) = (tools, groups);
+        }
+        if self.metric_by_default {
+            self.doc.set_units(Units::Mm);
+            (self.doc.job.width, self.doc.job.height, self.doc.job.thickness) = (600.0, 400.0, 18.0);
+        }
+        // The material of the last new job.
+        if let Some(saved) = saved_new_job() {
+            if saved.units != self.doc.job.units {
+                self.doc.set_units(saved.units);
+            }
+            saved.apply(&mut self.doc.job);
+        }
+        self.reset_state();
+        self.screen = Screen::Work;
+        self.left = LeftForm::Job { backup: None, first: true };
+        self.status = crate::i18n::tr("Ready").into();
+    }
+
+    pub(crate) fn reset_state(&mut self) {
+        self.handles_on = None;
+        self.adjust_piece = false;
+        self.stale.ask = false;
+        self.stale.all = false;
+        self.recalc = None;
+        self.surface.job = None;
+        self.undo.clear();
+        self.redo.clear();
+        self.selected.clear();
+        self.selected_tp = None;
+        self.selected_comp = None;
+        self.carve.sim = None;
+        self.carve.undo = None;
+        self.carve.anim = Anim::default();
+        self.model = None;
+        self.model_dirty = true;
+        self.view3d = false;
+        self.right = RightMode::List;
+        self.left_tab = LeftTab::Drawing;
+        self.left = LeftForm::None;
+        self.tool = Tool2::Select;
+        // Fitted again even when the window hasn't changed size: another job opened in it.
+        self.view2d.auto_fit = true;
+        self.view2d.rect = egui::Rect::NOTHING;
+        self.path = None;
+        self.dirty = false;
+        self.measure.line = None;
+        self.envelope = None;
+        self.pictures.trace_preview = Arc::new(Vec::new());
+        self.pictures.active = 0;
+        self.bump_surface();
+    }
+
+    /// The 3D view's choices that are kept between sessions.
+    pub(crate) fn view_prefs(&self) -> crate::ui::model::viewprefs::ViewPrefs {
+        crate::ui::model::viewprefs::ViewPrefs {
+            draw_origin: self.shown.origin,
+            draw_block: self.shown.block,
+            shaded_background: self.shown.shaded_background,
+            flat: self.shown.flat,
+            drawing3d: self.shown.drawing3d,
+            live_help: self.shown.live_help,
+        }
+    }
+
+    pub(crate) fn bump_surface(&mut self) {
+        self.surface.rev += 1;
+    }
+
+    /// A small finished project: a plaque with raised shapes, ready to preview.
+    pub(crate) fn load_sample(&mut self) {
+        self.doc = Doc::default();
+        self.reset_state();
+        self.screen = Screen::Work;
+        let border = self.doc.add_vector(
+            vec![Path::closed(geom::rect([5.0, 5.0], 9.0, 9.0, 0.6))],
+            Prim::Rect { c: [5.0, 5.0], w: 9.0, h: 9.0, corner: 0.6 },
+        );
+        let disc = self.doc.add_vector(vec![Path::closed(geom::circle([5.0, 6.0], 2.2))], Prim::Circle { c: [5.0, 6.0], r: 2.2 });
+        let text = Prim::Text { at: [2.2, 1.6], height: 1.1, text: "Burin".into(), style: Default::default() };
+        let word = self.doc.add_vector(text.paths(), text);
+        let flat =
+            ShapeForm { profile: Profile::Flat, height: 0.1, base: 0.0, combine: Combine::Add, shaping: Default::default(), editing: None };
+        self.selected = vec![border];
+        self.add_component(flat);
+        self.selected = vec![disc];
+        self.add_component(ShapeForm {
+            profile: Profile::Round,
+            height: 0.28,
+            base: 0.0,
+            combine: Combine::Add,
+            shaping: Default::default(),
+            editing: None,
+        });
+        self.refresh_model();
+        self.start_op(OpKind::Finish3D);
+        if let RightMode::Op { op, .. } = &mut self.right {
+            op.boundary = toolpath::Boundary::Material;
+            op.raster = true;
+        }
+        self.calculate_op();
+        self.selected = vec![word];
+        self.start_op(OpKind::VCarve);
+        if let RightMode::Op { op, .. } = &mut self.right {
+            op.project = true;
+        }
+        self.calculate_op();
+        self.selected = vec![border];
+        self.start_op(OpKind::Profile);
+        if let RightMode::Op { op, .. } = &mut self.right {
+            op.tabs = true;
+        }
+        self.calculate_op();
+        self.selected.clear();
+        self.selected_tp = Some(0);
+        // A new start: nothing of the project before can be undone or redone into it.
+        self.undo.clear();
+        self.redo.clear();
+        self.dirty = false;
+        if self.metric_by_default {
+            self.doc.set_units(Units::Mm);
+            self.refresh_model();
+            self.bump_surface();
+        }
+    }
+}
