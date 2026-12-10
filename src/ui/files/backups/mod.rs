@@ -9,17 +9,19 @@ use crate::ui::dialog;
 use egui::RichText;
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
+mod tests;
+mod versions;
+
+pub(crate) use versions::keep_before_saving;
+pub(crate) use versions::list;
+
 /// The end of a project file's name, without the dot.
 const PROJECT_EXTENSION: &str = "burin";
-/// Within this many seconds, every version stays; then one an hour for a day, one a day for 30 days,
-/// one a week.
-const RECENT_SECONDS: u64 = 3600;
+
 /// A day, in seconds.
 const DAY_SECONDS: u64 = 86400;
-/// Thirty days, in seconds.
-const MONTH_SECONDS: u64 = 30 * DAY_SECONDS;
-/// A week, in seconds.
-const WEEK_SECONDS: u64 = 7 * DAY_SECONDS;
+
 /// The most the versions of one project may take together, to start with, in megabytes.
 const DEFAULT_MOST_MB: u64 = 200;
 
@@ -64,92 +66,6 @@ fn save_settings(s: Settings) {
 fn folder_for(project: &Path) -> PathBuf {
     let stem = project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string());
     project.with_file_name(format!("{stem}-backups"))
-}
-
-fn name_at(stem: &str, time: u64) -> String {
-    let stamp = crate::ui::crash::stamp(time);
-    let (date, clock) = stamp.split_once(' ').unwrap_or((&stamp, ""));
-    format!("{stem} {date} {}.{PROJECT_EXTENSION}", clock.replace(':', ""))
-}
-
-/// The versions of a project, the newest first.
-pub(crate) fn list(project: &Path) -> Vec<Version> {
-    let stem = stem_of(project);
-    let Ok(entries) = std::fs::read_dir(folder_for(project)) else { return Vec::new() };
-    let mut out: Vec<Version> = entries
-        .flatten()
-        .filter_map(|e| {
-            let path = e.path();
-            let name = path.file_stem()?.to_string_lossy().to_string();
-            if path.extension()? != PROJECT_EXTENSION || !name.starts_with(&stem) {
-                return None;
-            }
-            Some(Version { time: time_in_name(&name)?, size: e.metadata().ok()?.len(), file: path })
-        })
-        .collect();
-    out.sort_by(|a, b| b.time.cmp(&a.time).then(b.file.cmp(&a.file)));
-    out
-}
-
-/// Which versions to let go, newest first in `versions`: in each span of time only the newest of
-/// each slot stays, then the oldest go until they fit in `most_bytes`. The newest always stays.
-fn to_remove(versions: &[Version], now: u64, most_bytes: u64) -> Vec<usize> {
-    let mut seen: Vec<(u8, u64)> = Vec::new();
-    let mut keep: Vec<usize> = Vec::new();
-    for (i, v) in versions.iter().enumerate() {
-        let age = now.saturating_sub(v.time);
-        let slot = if age < RECENT_SECONDS {
-            (0, i as u64)
-        } else if age < DAY_SECONDS {
-            (1, v.time / 3600)
-        } else if age < MONTH_SECONDS {
-            (2, v.time / DAY_SECONDS)
-        } else {
-            (3, v.time / WEEK_SECONDS)
-        };
-        if i == 0 || !seen.contains(&slot) {
-            seen.push(slot);
-            keep.push(i);
-        }
-    }
-    let mut total: u64 = keep.iter().map(|i| versions[*i].size).sum();
-    while total > most_bytes && keep.len() > 1 {
-        // More than one is kept, checked by the loop.
-        let oldest = keep.pop().unwrap();
-        total -= versions[oldest].size;
-    }
-    (0..versions.len()).filter(|i| !keep.contains(i)).collect()
-}
-
-/// Keeps the file as it is now, before `new` is saved over it. Nothing is kept for a file that isn't
-/// there yet, that isn't changing, or that's the same as the last version kept.
-pub(crate) fn keep_before_saving(project: &Path, new: &[u8], now: u64, settings: Settings) -> Result<Option<PathBuf>, String> {
-    if !settings.on || project.extension().is_none_or(|e| e != PROJECT_EXTENSION) || !project.exists() {
-        return Ok(None);
-    }
-    let bytes = crate::platform::read(project).map_err(|e| e.to_string())?;
-    if bytes == new {
-        return Ok(None);
-    }
-    let versions = list(project);
-    if versions.first().and_then(|v| crate::platform::read(&v.file).ok()).is_some_and(|last| last == bytes) {
-        return Ok(None);
-    }
-    let folder = folder_for(project);
-    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
-    let mut time = now;
-    // Saved twice within a second: the second goes a second on, so neither is lost.
-    while folder.join(name_at(&stem_of(project), time)).exists() {
-        time += 1;
-    }
-    let file = folder.join(name_at(&stem_of(project), time));
-    let beside = file.with_extension("saving");
-    crate::platform::write(&beside, &bytes).and_then(|()| std::fs::rename(&beside, &file)).map_err(|e| e.to_string())?;
-    let versions = list(project);
-    for i in to_remove(&versions, now, settings.most_mb * 1024 * 1024) {
-        let _ = std::fs::remove_file(&versions[i].file);
-    }
-    Ok(Some(file))
 }
 
 /// "5 minutes ago" and the like.
@@ -258,97 +174,5 @@ impl App {
                 self.backups_open = false;
             }
         }
-    }
-}
-
-fn stem_of(project: &Path) -> String {
-    project.file_stem().map_or_else(|| "project".to_string(), |s| s.to_string_lossy().to_string())
-}
-
-/// `2026-11-07 090512` back to seconds, from the end of a version's name.
-fn time_in_name(name: &str) -> Option<u64> {
-    let tail = name.get(name.len().checked_sub(17)?..)?;
-    let (date, clock) = tail.split_once(' ')?;
-    let mut d = date.split('-').map(|p| p.parse::<i64>());
-    let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
-    if clock.len() != 6 || !(1..=12).contains(&m) || !(1..=31).contains(&day) {
-        return None;
-    }
-    let (h, min, s) = (clock[0..2].parse::<u64>().ok()?, clock[2..4].parse::<u64>().ok()?, clock[4..6].parse::<u64>().ok()?);
-    // Days from a date, the other way round from `crash::stamp`.
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let year_of_era = y - era * 400;
-    let day_of_year = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    let days = era * 146097 + day_of_era - 719468;
-    Some(u64::try_from(days).ok()? * DAY_SECONDS + h * 3600 + min * 60 + s)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn v(time: u64, size: u64) -> Version {
-        Version { file: PathBuf::from(format!("{time}")), time, size }
-    }
-
-    #[test]
-    fn names_carry_their_time_both_ways() {
-        for t in [0, 951782400, 1794041400, 1794041459] {
-            let name = name_at("my wheel 2", t);
-            assert_eq!(time_in_name(name.trim_end_matches(".burin")), Some(t), "{name}");
-        }
-        assert_eq!(name_at("wheel", 1794041400), "wheel 2026-11-07 085000.burin");
-        assert_eq!(time_in_name("wheel"), None);
-        assert_eq!(time_in_name("wheel 2026-13-07 085000"), None);
-    }
-
-    #[test]
-    fn older_versions_thin_out_by_age() {
-        let now = 100 * DAY_SECONDS;
-        // Every minute for the last 2 hours, newest first.
-        let versions: Vec<Version> = (0..120).map(|m| v(now - m * 60, 1)).collect();
-        let gone = to_remove(&versions, now, u64::MAX);
-        let kept: Vec<u64> = (0..versions.len()).filter(|i| !gone.contains(i)).map(|i| (now - versions[i].time) / 60).collect();
-        assert_eq!(kept[0], 0, "the newest stays");
-        assert_eq!(kept.iter().filter(|m| **m < 60).count(), 60, "all of the last hour: {kept:?}");
-        assert!(kept.iter().filter(|m| **m >= 60).count() <= 2, "one an hour after that: {kept:?}");
-
-        // A version a day for 90 days: daily for a month, then weekly.
-        let versions: Vec<Version> = (0..90).map(|d| v(now - d * DAY_SECONDS, 1)).collect();
-        let gone = to_remove(&versions, now, u64::MAX);
-        let kept = versions.len() - gone.len();
-        assert!((30 + 8..=30 + 10).contains(&kept), "{kept}");
-    }
-
-    #[test]
-    fn the_size_limit_drops_the_oldest_but_never_the_newest() {
-        let now = 10 * DAY_SECONDS;
-        let versions: Vec<Version> = (0..5).map(|d| v(now - d * DAY_SECONDS, 100)).collect();
-        assert_eq!(to_remove(&versions, now, 250), [2, 3, 4]);
-        assert_eq!(to_remove(&versions, now, 1), [1, 2, 3, 4]);
-    }
-
-    #[test]
-    fn a_version_is_kept_before_each_save_but_not_twice() {
-        let dir = std::env::temp_dir().join(format!("burin-backups-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        let project = dir.join("my wheel.burin");
-        let on = Settings::default();
-        assert_eq!(keep_before_saving(&project, b"new", 1000, on).unwrap(), None, "nothing there yet");
-        crate::platform::write(&project, "one").unwrap();
-        let first = keep_before_saving(&project, b"new", 2000, on).unwrap().unwrap();
-        assert_eq!(crate::platform::read_to_string(&first).unwrap(), "one");
-        assert!(first.starts_with(dir.join("my wheel-backups")));
-        assert_eq!(keep_before_saving(&project, b"new", 2001, on).unwrap(), None, "the same again isn't kept");
-        assert_eq!(keep_before_saving(&project, b"one", 2002, on).unwrap(), None, "not changing, nothing kept");
-        crate::platform::write(&project, "two").unwrap();
-        keep_before_saving(&project, b"new", 2000, on).unwrap().unwrap();
-        assert_eq!(list(&project).len(), 2, "same second, both kept");
-        assert_eq!(keep_before_saving(&project, b"new", 3000, Settings { on: false, ..on }).unwrap(), None);
-        assert_eq!(keep_before_saving(&dir.join("other.nc"), b"new", 3000, on).unwrap(), None);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }
