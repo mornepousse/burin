@@ -107,6 +107,27 @@ fn a_merged_toolpath_warns_of_rates_and_stays_as_it_is() {
     assert!(h.state().tp_tools.merge_choices.grid);
 }
 
+/// Toolpaths worked out before the clearance height was set in the material keep their old moves:
+/// merging or copying them would cross the board at that height, so both say why they won't.
+#[test]
+fn merging_and_copying_refuse_a_clearance_height_in_the_material() {
+    let mut h = job_with_square([1.0, 1.0]);
+    two_parts_in_two_toolpaths(&mut h);
+    h.state_mut().doc.machine = h.state().doc.machine.with_safe_z(0.0);
+    h.state_mut().open_merge_form();
+    h.run();
+    click(&mut h, "Merge");
+    let said = h.state().tp_tools.merge.as_ref().and_then(|f| f.problem.clone()).unwrap_or_default();
+    assert!(said.contains("clearance height"), "{said}");
+    h.state_mut().tp_tools.merge = None;
+    h.state_mut().open_array_form();
+    h.run();
+    click(&mut h, "Calculate");
+    let said = h.state().tp_tools.array.as_ref().and_then(|f| f.problem.clone()).unwrap_or_default();
+    assert!(said.contains("clearance height"), "{said}");
+    assert_eq!(h.state().doc.toolpaths.len(), 2);
+}
+
 /// The person's picture: the visible toolpaths copied in rows and columns, by a step from copy to
 /// copy or by the gap between them, each toolpath's copies together or each copy finished in turn.
 #[test]

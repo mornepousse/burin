@@ -16,7 +16,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
   after each spindle start before it moves. Post processor files and the PlanetCNC file keep
   their own tool changes.
 - No toolpath is made while the clearance height is in the material or the home position is
-  below the clearance height: Burin gives the reason instead.
+  below the clearance height: Burin gives the reason instead. Merging toolpaths, copying them in
+  a grid and saving every sheet's file refuse such heights too.
 - A tool kept in inches in a millimetre job, or the other way round, has its rates written in
   the job's unit. They were written 25.4 times too slow or too fast.
 - Curves are as fine in an inch job as in a millimetre one: round leads, the bowed sides and

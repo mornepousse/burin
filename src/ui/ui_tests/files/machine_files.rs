@@ -409,6 +409,11 @@ fn sheets_at_the_top_and_a_file_for_each() {
     // Working them out leaves the sheet shown as it was.
     assert_eq!(h.state().doc.active_sheet, 0);
     assert_eq!(h.state().doc.job.datum, h.state().doc.sheet_job(0).datum);
+    // A clearance height in the material: no sheet's file is made, and each says why.
+    h.state_mut().doc.machine = h.state().doc.machine.with_safe_z(0.0);
+    assert!(h.state_mut().sheet_files("job", &mut problems).is_empty());
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    assert!(problems.iter().all(|p| p.contains("clearance height")), "{problems:?}");
 }
 
 /// Saving in batches, as the person asked: the visible toolpaths, a file for each run with the

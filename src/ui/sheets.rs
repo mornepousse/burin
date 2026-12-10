@@ -342,6 +342,10 @@ impl App {
                 problems.push(format!("{name}: {problem}"));
                 continue;
             }
+            if let Some(fault) = self.doc.machine.height_faults().first() {
+                problems.push(format!("{name}: {}", fault.text()));
+                continue;
+            }
             if let Some(text) = self.gcode_text_named(None, &format!("{stem} - {name}")) {
                 out.push((name, text));
             }

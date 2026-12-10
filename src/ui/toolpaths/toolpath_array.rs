@@ -109,6 +109,9 @@ impl App {
         if sources.is_empty() {
             return Err(tr("No visible toolpaths!").into());
         }
+        if let Some(fault) = self.doc.machine.height_faults().first() {
+            return Err(fault.text().into());
+        }
         let empty: Vec<&str> = sources
             .iter()
             .map(|i| &self.doc.toolpaths[*i])

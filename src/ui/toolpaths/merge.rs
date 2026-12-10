@@ -57,6 +57,9 @@ impl App {
         if chosen.len() < 2 {
             return Err(tr("Two visible toolpaths at least are needed to merge.").into());
         }
+        if let Some(fault) = self.doc.machine.height_faults().first() {
+            return Err(fault.text().into());
+        }
         let first = self.doc.toolpaths[chosen[0]].clone();
         let tool = &first.op.tool;
         let same = |t: &toolpath::Tool| t.same_cutter(tool);
