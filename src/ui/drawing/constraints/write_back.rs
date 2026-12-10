@@ -8,12 +8,32 @@ use crate::geom::{self, Path, P};
 use crate::ui::app::*;
 use crate::ui::drawing::types::Elem;
 
+/// A point, centre or radius that moved less than this, in job units, is left as it was.
+const UNMOVED: f64 = 1e-9;
+
 /// Writes the solved points back; returns whether any shape actually changed.
 pub(super) fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool {
     let mut changed = false;
-    let eps = 1e-9;
     let arc_ids: Vec<u64> = x.arc_ends.iter().map(|e| e.0).collect();
-    // The points rules hold on to; the rest of a curve follows them.
+    let held = points_held(doc, rules);
+    for v in &mut doc.vectors {
+        let id = v.id;
+        let moved = if arc_ids.contains(&id) {
+            write_arcs(v, x)
+        } else if x.index.contains_key(&(id, CENTRE, 0)) {
+            write_whole_shape(v, x)
+        } else {
+            write_points(v, x, &held)
+        };
+        if moved {
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// The points rules hold on to; the rest of a curve follows them.
+fn points_held(doc: &Doc, rules: &[Constraint]) -> std::collections::HashSet<Key> {
     let mut held: std::collections::HashSet<Key> = std::collections::HashSet::new();
     for e in rules.iter().flat_map(|c| c.items.iter()) {
         match *e {
@@ -28,77 +48,88 @@ pub(super) fn write_back(doc: &mut Doc, x: &Vars, rules: &[Constraint]) -> bool 
             _ => {}
         }
     }
-    for v in &mut doc.vectors {
-        let id = v.id;
-        if arc_ids.contains(&id) {
-            let c = x.pts[x.index[&(id, CENTRE, 0)]];
-            let r = x.radius[&id].0;
-            let mut moved = false;
-            for (pi, path) in v.paths.iter_mut().enumerate() {
-                let n = path.pts.len();
-                let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
-                if (path.pts[0][0] - a[0]).abs()
-                    + (path.pts[0][1] - a[1]).abs()
-                    + (path.pts[n - 1][0] - b[0]).abs()
-                    + (path.pts[n - 1][1] - b[1]).abs()
-                    <= eps
-                    && arc_fit_path(path).is_some_and(|(oc, or)| (oc[0] - c[0]).abs() + (oc[1] - c[1]).abs() + (or - r).abs() <= eps)
-                {
-                    continue;
-                }
-                path.pts = arc_points(&path.pts, c, r, a, b);
-                moved = true;
+    held
+}
+
+/// Arcs of one circle: each is redrawn on the solved circle between its solved ends. True when any moved.
+fn write_arcs(v: &mut Vector, x: &Vars) -> bool {
+    let id = v.id;
+    let c = x.pts[x.index[&(id, CENTRE, 0)]];
+    let r = x.radius[&id].0;
+    let mut moved = false;
+    for (pi, path) in v.paths.iter_mut().enumerate() {
+        let n = path.pts.len();
+        let (a, b) = (x.pts[x.index[&(id, pi, 0)]], x.pts[x.index[&(id, pi, n - 1)]]);
+        if (path.pts[0][0] - a[0]).abs()
+            + (path.pts[0][1] - a[1]).abs()
+            + (path.pts[n - 1][0] - b[0]).abs()
+            + (path.pts[n - 1][1] - b[1]).abs()
+            <= UNMOVED
+            && arc_fit_path(path).is_some_and(|(oc, or)| (oc[0] - c[0]).abs() + (oc[1] - c[1]).abs() + (or - r).abs() <= UNMOVED)
+        {
+            continue;
+        }
+        path.pts = arc_points(&path.pts, c, r, a, b);
+        moved = true;
+    }
+    if moved {
+        v.prim = Prim::Free;
+    }
+    moved
+}
+
+/// A circle is drawn again at its solved centre and radius; a shape that moves whole is shifted
+/// to its solved centre. True when it changed.
+fn write_whole_shape(v: &mut Vector, x: &Vars) -> bool {
+    let id = v.id;
+    let c = x.pts[x.index[&(id, CENTRE, 0)]];
+    if let Some((r, _)) = x.radius.get(&id) {
+        let (old_c, old_r) = as_circle(&v.paths[0]).unwrap_or((c, *r));
+        if (old_c[0] - c[0]).abs() + (old_c[1] - c[1]).abs() + (old_r - r).abs() > UNMOVED {
+            v.paths = vec![Path::closed(geom::circle(c, *r))];
+            v.prim = Prim::Circle { c, r: *r };
+            return true;
+        }
+    } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
+        let (dx, dy) = (c[0] - (lo[0] + hi[0]) / 2.0, c[1] - (lo[1] + hi[1]) / 2.0);
+        if dx.abs() + dy.abs() > UNMOVED {
+            for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
+                p[0] += dx;
+                p[1] += dy;
             }
-            if moved {
-                v.prim = Prim::Free;
-                changed = true;
-            }
-        } else if x.index.contains_key(&(id, CENTRE, 0)) {
-            let c = x.pts[x.index[&(id, CENTRE, 0)]];
-            if let Some((r, _)) = x.radius.get(&id) {
-                let (old_c, old_r) = as_circle(&v.paths[0]).unwrap_or((c, *r));
-                if (old_c[0] - c[0]).abs() + (old_c[1] - c[1]).abs() + (old_r - r).abs() > eps {
-                    v.paths = vec![Path::closed(geom::circle(c, *r))];
-                    v.prim = Prim::Circle { c, r: *r };
-                    changed = true;
-                }
-            } else if let Some((lo, hi)) = geom::bbox(&v.paths) {
-                let (dx, dy) = (c[0] - (lo[0] + hi[0]) / 2.0, c[1] - (lo[1] + hi[1]) / 2.0);
-                if dx.abs() + dy.abs() > eps {
-                    for p in v.paths.iter_mut().flat_map(|p| p.pts.iter_mut()) {
-                        p[0] += dx;
-                        p[1] += dy;
-                    }
-                    v.prim.translate(dx, dy);
-                    changed = true;
-                }
-            }
-        } else {
-            let mut moved = false;
-            for (pi, path) in v.paths.iter_mut().enumerate() {
-                let old = path.pts.clone();
-                let mut path_moved = false;
-                for (ni, p) in path.pts.iter_mut().enumerate() {
-                    if let Some(i) = x.index.get(&(id, pi, ni)) {
-                        if (p[0] - x.pts[*i][0]).abs() + (p[1] - x.pts[*i][1]).abs() > eps {
-                            *p = x.pts[*i];
-                            path_moved = true;
-                        }
-                    }
-                }
-                if path_moved {
-                    let held_here: Vec<bool> = (0..old.len()).map(|n| held.contains(&(id, pi, n))).collect();
-                    carry_curves(&old, &mut path.pts, path.closed, &held_here);
-                    moved = true;
-                }
-            }
-            if moved {
-                v.prim = Prim::Free;
-                changed = true;
-            }
+            v.prim.translate(dx, dy);
+            return true;
         }
     }
-    changed
+    false
+}
+
+/// A shape whose points move one by one: each takes its solved place, and the curved stretches
+/// between follow. True when any moved.
+fn write_points(v: &mut Vector, x: &Vars, held: &std::collections::HashSet<Key>) -> bool {
+    let id = v.id;
+    let mut moved = false;
+    for (pi, path) in v.paths.iter_mut().enumerate() {
+        let old = path.pts.clone();
+        let mut path_moved = false;
+        for (ni, p) in path.pts.iter_mut().enumerate() {
+            if let Some(i) = x.index.get(&(id, pi, ni)) {
+                if (p[0] - x.pts[*i][0]).abs() + (p[1] - x.pts[*i][1]).abs() > UNMOVED {
+                    *p = x.pts[*i];
+                    path_moved = true;
+                }
+            }
+        }
+        if path_moved {
+            let held_here: Vec<bool> = (0..old.len()).map(|n| held.contains(&(id, pi, n))).collect();
+            carry_curves(&old, &mut path.pts, path.closed, &held_here);
+            moved = true;
+        }
+    }
+    if moved {
+        v.prim = Prim::Free;
+    }
+    moved
 }
 
 /// An arc redrawn on circle `(c, r)` from `a` to `b`, turning the same way and with as many points.
