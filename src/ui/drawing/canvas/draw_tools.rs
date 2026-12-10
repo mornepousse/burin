@@ -1,7 +1,7 @@
 //! The pointer while a Draw form is open: a point per click for lines and curves, a click or a drag for the other shapes.
 
 use super::pointer::PointerNow;
-use crate::geom::{self};
+use crate::geom::{self, P};
 use crate::ui::app::{App, DrawKind, LeftForm};
 use crate::ui::drawing::types::Drag;
 use egui::Pos2;
@@ -68,27 +68,7 @@ impl App {
             return;
         }
         if response.clicked() {
-            // A click places a new shape of the form's size there, held by the form's chosen point
-            // (its middle unless another is chosen): holes on a square's corners take one click each.
-            if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.left) {
-                let world = self.snapped(self.to_world(p));
-                let off = if f.kind == DrawKind::Text {
-                    [0.0, 0.0]
-                } else {
-                    f.prim().and_then(|q| geom::bbox(&q.paths())).map_or([0.0, 0.0], |(lo, hi)| {
-                        let a = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
-                        [a[0] - f.c[0], a[1] - f.c[1]]
-                    })
-                };
-                if let LeftForm::Draw(f) = &mut self.left {
-                    f.c = [world[0] - off[0], world[1] - off[1]];
-                    f.editing = None;
-                    // Placed by the click, not by a sum.
-                    f.formulas.remove("x");
-                    f.formulas.remove("y");
-                }
-                self.apply_draw();
-            }
+            self.place_drawn_shape(pointer);
             return;
         }
         if let Some(p) = press {
@@ -103,53 +83,7 @@ impl App {
         if let (Drag::Draw { start }, Some(p)) = (&self.view2d.drag, pointer) {
             let start = *start;
             let now = self.snapped(self.to_world(p));
-            // Sizes dragged go by whole millimetres (sixteenths of an inch), so no 4.973 comes of a
-            // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
-            let step = if self.view2d.snap_held_off {
-                0.0
-            } else if self.doc.job.units == crate::ui::app::Units::Mm {
-                1.0
-            } else {
-                0.0625
-            };
-            let whole = |v: f64| if step > 0.0 { ((v / step).round() * step).max(step) } else { v };
-            let use_dia = matches!(&self.left, LeftForm::Draw(f) if f.use_dia);
-            if let LeftForm::Draw(f) = &mut self.left {
-                let radius = (now[0] - start[0]).hypot(now[1] - start[1]);
-                // A circle's size goes by whole diameters when it is given as a diameter.
-                let radius = if use_dia && f.kind == DrawKind::Circle { whole(radius * 2.0) / 2.0 } else { whole(radius) };
-                let now = [
-                    start[0] + whole((now[0] - start[0]).abs()) * (now[0] - start[0]).signum(),
-                    start[1] + whole((now[1] - start[1]).abs()) * (now[1] - start[1]).signum(),
-                ];
-                match f.kind {
-                    DrawKind::Rect => {
-                        f.c = [(start[0] + now[0]) / 2.0, (start[1] + now[1]) / 2.0];
-                        f.w = (now[0] - start[0]).abs();
-                        f.h = (now[1] - start[1]).abs();
-                    }
-                    DrawKind::Ellipse => {
-                        f.c = start;
-                        f.rx = (now[0] - start[0]).abs();
-                        f.ry = (now[1] - start[1]).abs();
-                    }
-                    DrawKind::Star => {
-                        f.c = start;
-                        f.r = radius;
-                        f.inner = radius * 0.45;
-                    }
-                    DrawKind::Arc => {
-                        f.c = start;
-                        f.r = radius;
-                        f.start = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
-                    }
-                    DrawKind::Text => {}
-                    _ => {
-                        f.c = start;
-                        f.r = radius;
-                    }
-                }
-            }
+            self.size_form_by_drag(start, now);
             if response.drag_stopped() {
                 self.view2d.drag = Drag::None;
                 let valid = match &self.left {
@@ -163,6 +97,81 @@ impl App {
                 };
                 if valid {
                     self.apply_draw();
+                }
+            }
+        }
+    }
+
+    /// A click places a new shape of the form's size there, held by the form's chosen point
+    /// (its middle unless another is chosen): holes on a square's corners take one click each.
+    fn place_drawn_shape(&mut self, pointer: Option<Pos2>) {
+        if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.left) {
+            let world = self.snapped(self.to_world(p));
+            let off = if f.kind == DrawKind::Text {
+                [0.0, 0.0]
+            } else {
+                f.prim().and_then(|q| geom::bbox(&q.paths())).map_or([0.0, 0.0], |(lo, hi)| {
+                    let a = crate::ui::drawing::edit::anchor_point(lo, hi, f.anchor);
+                    [a[0] - f.c[0], a[1] - f.c[1]]
+                })
+            };
+            if let LeftForm::Draw(f) = &mut self.left {
+                f.c = [world[0] - off[0], world[1] - off[1]];
+                f.editing = None;
+                // Placed by the click, not by a sum.
+                f.formulas.remove("x");
+                f.formulas.remove("y");
+            }
+            self.apply_draw();
+        }
+    }
+
+    /// The form's shape takes the size dragged, from `start` to `now`.
+    fn size_form_by_drag(&mut self, start: P, now: P) {
+        // Sizes dragged go by whole millimetres (sixteenths of an inch), so no 4.973 comes of a
+        // drag; Alt, which lets the pointer go free of snapping, lets the size go free too.
+        let step = if self.view2d.snap_held_off {
+            0.0
+        } else if self.doc.job.units == crate::ui::app::Units::Mm {
+            1.0
+        } else {
+            0.0625
+        };
+        let whole = |v: f64| if step > 0.0 { ((v / step).round() * step).max(step) } else { v };
+        let use_dia = matches!(&self.left, LeftForm::Draw(f) if f.use_dia);
+        if let LeftForm::Draw(f) = &mut self.left {
+            let radius = (now[0] - start[0]).hypot(now[1] - start[1]);
+            // A circle's size goes by whole diameters when it is given as a diameter.
+            let radius = if use_dia && f.kind == DrawKind::Circle { whole(radius * 2.0) / 2.0 } else { whole(radius) };
+            let now = [
+                start[0] + whole((now[0] - start[0]).abs()) * (now[0] - start[0]).signum(),
+                start[1] + whole((now[1] - start[1]).abs()) * (now[1] - start[1]).signum(),
+            ];
+            match f.kind {
+                DrawKind::Rect => {
+                    f.c = [(start[0] + now[0]) / 2.0, (start[1] + now[1]) / 2.0];
+                    f.w = (now[0] - start[0]).abs();
+                    f.h = (now[1] - start[1]).abs();
+                }
+                DrawKind::Ellipse => {
+                    f.c = start;
+                    f.rx = (now[0] - start[0]).abs();
+                    f.ry = (now[1] - start[1]).abs();
+                }
+                DrawKind::Star => {
+                    f.c = start;
+                    f.r = radius;
+                    f.inner = radius * 0.45;
+                }
+                DrawKind::Arc => {
+                    f.c = start;
+                    f.r = radius;
+                    f.start = (now[1] - start[1]).atan2(now[0] - start[0]).to_degrees();
+                }
+                DrawKind::Text => {}
+                _ => {
+                    f.c = start;
+                    f.r = radius;
                 }
             }
         }
