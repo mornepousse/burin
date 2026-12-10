@@ -58,7 +58,7 @@ pub struct App {
     pub line_tool: crate::ui::drawing::linetool::LineTool,
     pub selected: Vec<u64>,
     pub clipboard: Vec<Vector>,
-    /// Text for the computer's clipboard, put there at the end of the frame (`ui.rs`): the copied
+    /// Text for the computer's clipboard, put there at the end of the frame (`ui/mod.rs`): the copied
     /// shapes as an SVG drawing. Without text there, the window library drops Ctrl+V altogether.
     pub clipboard_out: Option<String>,
     /// What Burin last put on the computer's clipboard, to tell its own copy from another program's.
