@@ -11,44 +11,7 @@ impl App {
         let alt = ui.input(|i| i.modifiers.alt);
         let sculpting = self.sculpt.as_ref().is_some_and(|s| s.tool != crate::ui::model::sculpt::SculptTool::Twiddle) && !alt;
         if sculpting {
-            let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
-            if response.dragged_by(egui::PointerButton::Primary)
-                || response.drag_started_by(egui::PointerButton::Primary)
-                || response.clicked()
-            {
-                if let Some(p) = response.interact_pointer_pos() {
-                    let first = response.drag_started_by(egui::PointerButton::Primary) || response.clicked();
-                    let erase = ui.input(|i| i.modifiers.shift);
-                    self.sculpt_at(proj.unproject(p), first, erase);
-                }
-            }
-            // The brush, a red ring on the material's top under the pointer.
-            if let (Some(p), Some(s)) = (response.hover_pos(), self.sculpt.as_ref()) {
-                let c = proj.unproject(p);
-                let r = s.diameter / 2.0;
-                let ring: Vec<Pos2> = (0..=48)
-                    .map(|k| {
-                        let a = k as f64 / 48.0 * std::f64::consts::TAU;
-                        proj.project((c[0] + r * a.cos()) as f32, (c[1] + r * a.sin()) as f32, 0.0)
-                    })
-                    .collect();
-                ui.painter().add(Shape::line(ring, Stroke::new(1.5, crate::ui::theme::ERROR)));
-            }
-            // The wheel changes the brush's size, finer with Ctrl; with Shift, its strength.
-            if response.hovered() {
-                let (scroll, ctrl, shift) =
-                    ui.input(|i| (i.smooth_scroll_delta.y + i.smooth_scroll_delta.x, i.modifiers.command, i.modifiers.shift));
-                if scroll != 0.0 {
-                    if let Some(s) = self.sculpt.as_mut() {
-                        if shift {
-                            s.strength = (s.strength * (1.0 + scroll as f64 * 0.002)).clamp(0.01, 1.0);
-                        } else {
-                            let k = if ctrl { 0.0005 } else { 0.002 };
-                            s.diameter = (s.diameter * (1.0 + scroll as f64 * k)).max(1e-3);
-                        }
-                    }
-                }
-            }
+            self.sculpt_with_pointer(ui, response, rect);
         } else if self.drag_plane(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
             // The drag is the cutting plane's.
         } else if self.drag_shape_handles(ui, response, &Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height)) {
@@ -68,6 +31,47 @@ impl App {
             let scroll = ui.input(|i| i.smooth_scroll_delta.y);
             if scroll != 0.0 {
                 self.cam.zoom = (self.cam.zoom * (scroll * 0.002).exp()).clamp(0.2, 20.0);
+            }
+        }
+    }
+
+    /// While sculpting: the left button sculpts, a ring shows the brush, and the wheel changes its
+    /// size or its strength.
+    fn sculpt_with_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
+        let proj = Projection::new(self.cam, rect, self.doc.job.width, self.doc.job.height);
+        if response.dragged_by(egui::PointerButton::Primary) || response.drag_started_by(egui::PointerButton::Primary) || response.clicked()
+        {
+            if let Some(p) = response.interact_pointer_pos() {
+                let first = response.drag_started_by(egui::PointerButton::Primary) || response.clicked();
+                let erase = ui.input(|i| i.modifiers.shift);
+                self.sculpt_at(proj.unproject(p), first, erase);
+            }
+        }
+        // The brush, a red ring on the material's top under the pointer.
+        if let (Some(p), Some(s)) = (response.hover_pos(), self.sculpt.as_ref()) {
+            let c = proj.unproject(p);
+            let r = s.diameter / 2.0;
+            let ring: Vec<Pos2> = (0..=48)
+                .map(|k| {
+                    let a = k as f64 / 48.0 * std::f64::consts::TAU;
+                    proj.project((c[0] + r * a.cos()) as f32, (c[1] + r * a.sin()) as f32, 0.0)
+                })
+                .collect();
+            ui.painter().add(Shape::line(ring, Stroke::new(1.5, crate::ui::theme::ERROR)));
+        }
+        // The wheel changes the brush's size, finer with Ctrl; with Shift, its strength.
+        if response.hovered() {
+            let (scroll, ctrl, shift) =
+                ui.input(|i| (i.smooth_scroll_delta.y + i.smooth_scroll_delta.x, i.modifiers.command, i.modifiers.shift));
+            if scroll != 0.0 {
+                if let Some(s) = self.sculpt.as_mut() {
+                    if shift {
+                        s.strength = (s.strength * (1.0 + scroll as f64 * 0.002)).clamp(0.01, 1.0);
+                    } else {
+                        let k = if ctrl { 0.0005 } else { 0.002 };
+                        s.diameter = (s.diameter * (1.0 + scroll as f64 * k)).max(1e-3);
+                    }
+                }
             }
         }
     }

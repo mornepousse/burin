@@ -109,68 +109,67 @@ impl App {
             // With the Multi-Sided View on, the other side's toolpaths show too, where they really
             // cut: turned over the way the job flips, coming up from under the block.
             let both = self.carve.multi_sided && self.doc.job.two_sided;
-            let (w, h, t, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.thickness, self.doc.job.flip_around_y);
             for tp in self.doc.toolpaths.iter().filter(|t| t.visible && (both || self.doc.toolpath_on_side(t))) {
                 let turned = both && !self.doc.toolpath_on_side(tp);
-                let place = |p: [f64; 3]| -> [f64; 3] {
-                    if !turned {
-                        p
-                    } else if around_y {
-                        [w - p[0], p[1], -t - p[2]]
-                    } else {
-                        [p[0], h - p[1], -t - p[2]]
-                    }
-                };
-                let mut line: Vec<Pos2> = Vec::new();
-                let mut fast = crate::cam::toolpath::MoveKind::Cut;
-                let mut last: Option<Pos2> = None;
-                let mut last_at: Option<[f64; 3]> = None;
-                let shown = [true, self.shown.rapids, self.shown.plunges, self.shown.retracts, self.shown.joins];
-                let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
-                    if points.len() >= 2 && shown[kind as usize] {
-                        let colour = match kind {
-                            crate::cam::toolpath::MoveKind::Cut => crate::ui::theme::CUT,
-                            crate::cam::toolpath::MoveKind::Rapid => crate::ui::theme::RAPID,
-                            crate::cam::toolpath::MoveKind::Plunge => crate::ui::theme::PLUNGE,
-                            crate::cam::toolpath::MoveKind::Retract => crate::ui::theme::RETRACT,
-                            crate::cam::toolpath::MoveKind::Join => crate::ui::theme::JOIN,
-                        };
-                        painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, colour)));
-                    } else {
-                        points.clear();
-                    }
-                };
-                let round = self.moves_round_zones(&tp.moves, tp.op.tool.dia);
-                for m in crate::cam::toolpath::working_moves(&round) {
-                    let at = place(m.p);
-                    let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
-                    let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
-                    last_at = Some(m.p);
-                    let Some(p) = last else {
-                        last = Some(q);
-                        continue;
-                    };
-                    // What can't be seen isn't drawn: moves too small to show, and those off the screen.
-                    if kind == fast && (q - p).length() < crate::ui::drawing::canvas::MOST_UNSEEN_PIXELS {
-                        continue;
-                    }
-                    last = Some(q);
-                    if kind != fast {
-                        flush(&mut line, fast);
-                        fast = kind;
-                    }
-                    if crate::ui::drawing::canvas::off_to_one_side(p, q, view) {
-                        flush(&mut line, fast);
-                        continue;
-                    }
-                    if line.is_empty() {
-                        line.push(p);
-                    }
-                    line.push(q);
-                }
-                flush(&mut line, fast);
+                self.paint_toolpath_3d(painter, proj, view, tp, turned);
             }
         }
+    }
+
+    /// One toolpath's moves, each kind in its colour; `turned` when it belongs to the other side
+    /// and is shown where it really cuts. What falls outside `view` isn't drawn.
+    fn paint_toolpath_3d(&self, painter: &egui::Painter, proj: &Projection, view: Rect, tp: &crate::ui::app::Toolpath, turned: bool) {
+        let (w, h, t, around_y) = (self.doc.job.width, self.doc.job.height, self.doc.job.thickness, self.doc.job.flip_around_y);
+        let place = |p: [f64; 3]| -> [f64; 3] {
+            if !turned {
+                p
+            } else if around_y {
+                [w - p[0], p[1], -t - p[2]]
+            } else {
+                [p[0], h - p[1], -t - p[2]]
+            }
+        };
+        let mut line: Vec<Pos2> = Vec::new();
+        let mut fast = crate::cam::toolpath::MoveKind::Cut;
+        let mut last: Option<Pos2> = None;
+        let mut last_at: Option<[f64; 3]> = None;
+        let shown = [true, self.shown.rapids, self.shown.plunges, self.shown.retracts, self.shown.joins];
+        let flush = |points: &mut Vec<Pos2>, kind: crate::cam::toolpath::MoveKind| {
+            if points.len() >= 2 && shown[kind as usize] {
+                painter.add(Shape::line(std::mem::take(points), Stroke::new(1.0, move_colour(kind))));
+            } else {
+                points.clear();
+            }
+        };
+        let round = self.moves_round_zones(&tp.moves, tp.op.tool.dia);
+        for m in crate::cam::toolpath::working_moves(&round) {
+            let at = place(m.p);
+            let q = proj.project(at[0] as f32, at[1] as f32, at[2] as f32);
+            let kind = last_at.map_or(crate::cam::toolpath::MoveKind::Cut, |from| crate::cam::toolpath::move_kind(from, m));
+            last_at = Some(m.p);
+            let Some(p) = last else {
+                last = Some(q);
+                continue;
+            };
+            // What can't be seen isn't drawn: moves too small to show, and those off the screen.
+            if kind == fast && (q - p).length() < crate::ui::drawing::canvas::MOST_UNSEEN_PIXELS {
+                continue;
+            }
+            last = Some(q);
+            if kind != fast {
+                flush(&mut line, fast);
+                fast = kind;
+            }
+            if crate::ui::drawing::canvas::off_to_one_side(p, q, view) {
+                flush(&mut line, fast);
+                continue;
+            }
+            if line.is_empty() {
+                line.push(p);
+            }
+            line.push(q);
+        }
+        flush(&mut line, fast);
     }
 
     /// The tool where the animation has it.
@@ -187,5 +186,16 @@ impl App {
                 }
             }
         }
+    }
+}
+
+/// The colour each kind of move is drawn in.
+fn move_colour(kind: crate::cam::toolpath::MoveKind) -> egui::Color32 {
+    match kind {
+        crate::cam::toolpath::MoveKind::Cut => crate::ui::theme::CUT,
+        crate::cam::toolpath::MoveKind::Rapid => crate::ui::theme::RAPID,
+        crate::cam::toolpath::MoveKind::Plunge => crate::ui::theme::PLUNGE,
+        crate::cam::toolpath::MoveKind::Retract => crate::ui::theme::RETRACT,
+        crate::cam::toolpath::MoveKind::Join => crate::ui::theme::JOIN,
     }
 }

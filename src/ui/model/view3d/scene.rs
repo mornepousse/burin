@@ -57,6 +57,29 @@ impl Scene<'_> {
     pub(super) fn trace(&self, at: Pos2) -> Option<Hit> {
         let b = self.baked;
         let (o, d) = self.proj.ray(at);
+        let (t0, t1, entry) = self.through_block(o, d)?;
+        let point = |t: f32| [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+        let first = point(t0);
+        if entry != 2 && self.is_solid(first) {
+            let mut n = [0.0; 3];
+            n[entry] = -d[entry].signum();
+            return Some(Hit { p: first, side: Some(n) });
+        }
+        if self.is_solid(first)
+            || (entry == 2
+                && first[2] <= self.surface_height(first[0], first[1]) + 1e-6
+                && !b.is_air(self.surface_height(first[0], first[1])))
+        {
+            return Some(Hit { p: first, side: None });
+        }
+        self.first_solid(point, d, t0, t1)
+    }
+
+    /// Where a line of sight, from `o` along `d`, is inside the block of material: from how far to
+    /// how far along it, and across which axis it comes in (2 is from above or below). None when it
+    /// misses the block.
+    fn through_block(&self, o: [f32; 3], d: [f32; 3]) -> Option<(f32, f32, usize)> {
+        let b = self.baked;
         let (mut t0, mut t1) = (0f32, f32::MAX);
         let mut entry = 2;
         for (axis, lo, hi) in [(0, 0.0, b.w), (1, 0.0, b.h), (2, b.floor, b.z_max)] {
@@ -77,24 +100,19 @@ impl Scene<'_> {
                 return None;
             }
         }
-        let point = |t: f32| [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
-        let solid_at = |p: [f32; 3]| {
-            let h = self.surface_height(p[0], p[1]);
-            p[2] <= h && !b.is_air(h)
-        };
-        let first = point(t0);
-        if entry != 2 && solid_at(first) {
-            let mut n = [0.0; 3];
-            n[entry] = -d[entry].signum();
-            return Some(Hit { p: first, side: Some(n) });
-        }
-        if solid_at(first)
-            || (entry == 2
-                && first[2] <= self.surface_height(first[0], first[1]) + 1e-6
-                && !b.is_air(self.surface_height(first[0], first[1])))
-        {
-            return Some(Hit { p: first, side: None });
-        }
+        Some((t0, t1, entry))
+    }
+
+    /// Whether a point is in the material: at or under the surface, where there is any.
+    fn is_solid(&self, p: [f32; 3]) -> bool {
+        let h = self.surface_height(p[0], p[1]);
+        p[2] <= h && !self.baked.is_air(h)
+    }
+
+    /// Walks along a line of sight, whose points are `point(t)` and whose direction is `d`, from
+    /// `t0` to `t1` until it is in the material, then closes in on where it went in.
+    fn first_solid(&self, point: impl Fn(f32) -> [f32; 3], d: [f32; 3], t0: f32, t1: f32) -> Option<Hit> {
+        let b = self.baked;
         // Steps of under a cell across, and never skipping the whole depth when looking straight down.
         let across = d[0].hypot(d[1]).max(1e-9);
         let range = (b.z_max - b.floor).max(b.cell);
@@ -103,11 +121,11 @@ impl Scene<'_> {
         let mut t = t0;
         while t < t1 {
             t = (t + step).min(t1);
-            if solid_at(point(t)) {
+            if self.is_solid(point(t)) {
                 let (mut lo, mut hi) = (before, t);
                 for _ in 0..9 {
                     let mid = (lo + hi) / 2.0;
-                    if solid_at(point(mid)) {
+                    if self.is_solid(point(mid)) {
                         hi = mid;
                     } else {
                         lo = mid;

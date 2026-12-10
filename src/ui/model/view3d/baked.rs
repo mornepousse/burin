@@ -67,21 +67,7 @@ impl Baked {
         let floor = -thick;
         let z: Vec<f32> = g.data.iter().map(|v| (v - top).max(floor)).collect();
         let cuts = carved.and_then(crate::model3d::relief::CutIndex::build);
-        let walls = match (&cuts, carved) {
-            (Some(c), Some(s)) => {
-                // Worked out only where a picture stays quick; the grid does for the rest.
-                let share = |kind: u8| s.walls.iter().filter(|w| **w == kind).count() as f32 / s.walls.len().max(1) as f32;
-                let (walls_work, shapes_work) =
-                    (share(crate::model3d::relief::WALL) * c.crowding, share(crate::model3d::relief::SHAPED) * c.crowding);
-                let walls = walls_work <= MOST_WALL_WORK && c.crowding <= MOST_CROWDING;
-                let shapes = walls && walls_work + shapes_work <= MOST_SHAPE_WORK;
-                s.walls
-                    .iter()
-                    .map(|w| (walls && *w == crate::model3d::relief::WALL) || (shapes && *w == crate::model3d::relief::SHAPED))
-                    .collect()
-            }
-            _ => Vec::new(),
-        };
+        let walls = cells_of_true_shape(cuts.as_ref(), carved);
         let z_max = z.iter().copied().fold(f32::MIN, f32::max);
         let z_min = z.iter().copied().fold(f32::MAX, f32::min);
         // Soft light doesn't need every cell: on a fine surface it comes from a smaller copy.
@@ -94,36 +80,7 @@ impl Baked {
             let near = box_blur(&small, sx, sy, NEAR_RING);
             let far = box_blur(&small, sx, sy, FAR_RING);
             let light = shadow_light.unwrap_or(KEY_LIGHT);
-            let flat_xy = light[0].hypot(light[1]);
-            let (sun_x, sun_y, rise) = (light[0] / flat_xy, light[1] / flat_xy, light[2] / flat_xy);
-            let z_ref = &small;
-            // Follow the light from each spot; anything higher than its beam casts a shadow.
-            let mut shadows = vec![0f32; small.len()];
-            par_rows(&mut shadows, sx, |y, row| {
-                if shadow_light.is_none() {
-                    return;
-                }
-                let at = |ix: i64, iy: i64| z_ref[iy.clamp(0, sy as i64 - 1) as usize * sx + ix.clamp(0, sx as i64 - 1) as usize];
-                for (x, out) in row.iter_mut().enumerate() {
-                    let here = z_ref[y * sx + x];
-                    if here >= z_max - 1e-6 {
-                        continue;
-                    }
-                    let mut shadow = 0f32;
-                    for s in SHADOW_REACH {
-                        let climb = rise * s * shade_cell;
-                        if here + climb > z_max {
-                            break;
-                        }
-                        let block = at(x as i64 + (sun_x * s).round() as i64, y as i64 + (sun_y * s).round() as i64);
-                        let over = block - (here + climb);
-                        if over > 0.0 {
-                            shadow = shadow.max(over / (0.2 * s * shade_cell + shade_cell));
-                        }
-                    }
-                    *out = shadow.min(1.0);
-                }
-            });
+            let shadows = cast_shadows(&small, (sx, sy), z_max, shade_cell, light, shadow_light.is_some());
             let shadows = box_blur(&shadows, sx, sy, 2);
             shade = (0..small.len()).map(|i| [near[i], far[i], shadows[i]]).collect();
         }
@@ -246,4 +203,60 @@ impl Baked {
     pub(super) fn is_air(&self, height: f32) -> bool {
         height <= self.floor + (-self.floor * 1e-3).max(1e-5)
     }
+}
+
+/// Which cells have their true shape worked out from the moves that cut them: upright walls, and
+/// the shapes tools leave. Worked out only where a picture stays quick; the grid does for the rest.
+fn cells_of_true_shape(cuts: Option<&crate::model3d::relief::CutIndex>, carved: Option<&crate::model3d::relief::Sim>) -> Vec<bool> {
+    match (cuts, carved) {
+        (Some(c), Some(s)) => {
+            let share = |kind: u8| s.walls.iter().filter(|w| **w == kind).count() as f32 / s.walls.len().max(1) as f32;
+            let (walls_work, shapes_work) =
+                (share(crate::model3d::relief::WALL) * c.crowding, share(crate::model3d::relief::SHAPED) * c.crowding);
+            let walls = walls_work <= MOST_WALL_WORK && c.crowding <= MOST_CROWDING;
+            let shapes = walls && walls_work + shapes_work <= MOST_SHAPE_WORK;
+            s.walls
+                .iter()
+                .map(|w| (walls && *w == crate::model3d::relief::WALL) || (shapes && *w == crate::model3d::relief::SHAPED))
+                .collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// How much each cell of the small copy of the surface (`size` cells across and down) lies in a
+/// cast shadow, from 0 to 1: follows the light from each spot, and anything higher than its beam
+/// casts a shadow. All 0 when shadows are off (`casts` false).
+fn cast_shadows(small: &[f32], size: (usize, usize), z_max: f32, shade_cell: f32, light: [f32; 3], casts: bool) -> Vec<f32> {
+    let (sx, sy) = size;
+    let flat_xy = light[0].hypot(light[1]);
+    let (sun_x, sun_y, rise) = (light[0] / flat_xy, light[1] / flat_xy, light[2] / flat_xy);
+    let z_ref = small;
+    let mut shadows = vec![0f32; small.len()];
+    par_rows(&mut shadows, sx, |y, row| {
+        if !casts {
+            return;
+        }
+        let at = |ix: i64, iy: i64| z_ref[iy.clamp(0, sy as i64 - 1) as usize * sx + ix.clamp(0, sx as i64 - 1) as usize];
+        for (x, out) in row.iter_mut().enumerate() {
+            let here = z_ref[y * sx + x];
+            if here >= z_max - 1e-6 {
+                continue;
+            }
+            let mut shadow = 0f32;
+            for s in SHADOW_REACH {
+                let climb = rise * s * shade_cell;
+                if here + climb > z_max {
+                    break;
+                }
+                let block = at(x as i64 + (sun_x * s).round() as i64, y as i64 + (sun_y * s).round() as i64);
+                let over = block - (here + climb);
+                if over > 0.0 {
+                    shadow = shadow.max(over / (0.2 * s * shade_cell + shade_cell));
+                }
+            }
+            *out = shadow.min(1.0);
+        }
+    });
+    shadows
 }
