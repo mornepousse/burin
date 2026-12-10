@@ -15,11 +15,7 @@ impl App {
         let job = &self.doc.job;
         let inches = job.units == Units::Inches;
         let unit = if inches { "\"" } else { " mm" };
-        let length = |v: f64| format!("{}{unit}", (v * 10000.0).round() / 10000.0);
-        let machine = self.doc.machine_on_job();
         let rapid = self.usual_rapid();
-        let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
-        let calculated = |t: &Toolpath| !t.moves.is_empty();
 
         let mut out = format!(
             "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>{JOB_SHEET_STYLE}</style></head><body>\n",
@@ -34,6 +30,27 @@ impl App {
                 escaped(self.doc.notes.trim())
             ));
         }
+        self.sheet_layout(&mut out);
+
+        self.sheet_material(&mut out, unit);
+
+        let list = &self.doc.toolpaths;
+        self.sheet_summary(&mut out, rapid);
+
+        for t in list {
+            self.sheet_toolpath(&mut out, t, unit, rapid);
+        }
+        let estimate = match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
+            Some(m) => tf!("Estimates for {}: its fast moves, fastest cut and acceleration.", m.name),
+            None => tr("Estimates: cutting and lifting count double, and fast moves go at 100 mm/s.").to_string(),
+        };
+        out.push_str(&format!("<p class=\"note\">{}</p>\n</body></html>\n", escaped(&estimate)));
+        out
+    }
+
+    /// The drawing as a small picture.
+    fn sheet_layout(&self, out: &mut String) {
+        let job = &self.doc.job;
         out.push_str(&format!("<section><h2>{}</h2>\n", escaped(tr("Job layout"))));
         out.push_str(&format!("<svg viewBox=\"0 0 {} {}\" xmlns=\"http://www.w3.org/2000/svg\"><g transform=\"translate(0 {}) scale(1 -1)\" fill=\"none\" stroke=\"#1b1d21\">\n", job.width, job.height, job.height));
         for v in self.doc.vectors.iter().filter(|v| !v.construction && self.doc.shows(v)) {
@@ -44,26 +61,36 @@ impl App {
             }
         }
         out.push_str("</g></svg></section>\n");
+    }
 
+    /// How to set the material up: its size, the zero, the heights and the machine.
+    fn sheet_material(&self, out: &mut String, unit: &str) {
+        let job = &self.doc.job;
+        let length = |v: f64| length_said(v, unit);
+        let machine = self.doc.machine_on_job();
         out.push_str(&format!("<section><h2>{}</h2><table>\n", escaped(tr("Material setup"))));
-        row(&mut out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width), length(job.height), length(job.thickness)));
-        row(&mut out, tr("Z zero"), tr(if job.z_on_bed { "Bottom of the material" } else { "Top of the material" }));
-        row(&mut out, tr("XY origin"), job.datum.label());
+        row(out, tr("Material block"), &format!("X {}  Y {}  Z {}", length(job.width), length(job.height), length(job.thickness)));
+        row(out, tr("Z zero"), tr(if job.z_on_bed { "Bottom of the material" } else { "Top of the material" }));
+        row(out, tr("XY origin"), job.datum.label());
         row(
-            &mut out,
+            out,
             tr("Home position"),
             &format!("X {}  Y {}  Z {}", length(machine.home()[0]), length(machine.home()[1]), length(machine.home()[2])),
         );
-        row(&mut out, tr("Clearance height"), &length(machine.safe_z()));
-        row(&mut out, tr("Plunge height"), &length(machine.plunge_gap()));
+        row(out, tr("Clearance height"), &length(machine.safe_z()));
+        row(out, tr("Plunge height"), &length(machine.plunge_gap()));
         // The CNC machine in use, or the post processor chosen straight away.
         match self.machine_in_use() {
-            Some(m) => row(&mut out, tr("CNC machine"), &format!("{} ({})", m.name, self.post_name(self.posts.index))),
-            None => row(&mut out, tr("Post processor"), &self.post_name(self.posts.index)),
+            Some(m) => row(out, tr("CNC machine"), &format!("{} ({})", m.name, self.post_name(self.posts.index))),
+            None => row(out, tr("Post processor"), &self.post_name(self.posts.index)),
         }
         out.push_str("</table></section>\n");
+    }
 
+    /// The toolpaths in a table, with each one's tool and time, and the total.
+    fn sheet_summary(&self, out: &mut String, rapid: f64) {
         let list = &self.doc.toolpaths;
+        let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
         let total: f64 = list.iter().filter(|t| calculated(t)).map(seconds).sum();
         out.push_str(&format!(
             "<section><h2>{}</h2><table class=\"list\">\n<tr><th>{}</th><th>{}</th><th>{}</th></tr>\n",
@@ -84,48 +111,42 @@ impl App {
             out.push_str(&format!("<tr><th>{}</th><td></td><td>{}</td></tr>\n", escaped(tr("In the optimised order")), duration(time)));
         }
         out.push_str("</table></section>\n");
+    }
 
-        for t in list {
-            let (op, tool) = (&t.op, &t.op.tool);
-            let rate = if tool.metric { "mm/min".to_string() } else { format!("{}/min", tr("inch")) };
-            out.push_str(&format!("<section><h2>{}</h2>\n<table>\n", escaped(&op.name)));
-            row(
-                &mut out,
-                tr("Toolpath type"),
-                &if op.merged { format!("{} ({})", op.kind.title(), tr("Merged")) } else { op.kind.title().to_string() },
-            );
-            let time = if calculated(t) { duration(seconds(t)) } else { tr("Not calculated").to_string() };
-            row(&mut out, tr("Time estimate"), &time);
-            row(&mut out, tr("Cut depth"), &length(op.cut_depth));
-            row(&mut out, tr("Tool"), &tool.name);
-            row(&mut out, tr("Tool type"), tool.kind.name());
-            row(&mut out, tr("Tool number"), &tool.number.to_string());
-            row(&mut out, tr("Feed rate"), &format!("{} {rate}", tool.feed));
-            row(&mut out, tr("Plunge rate"), &format!("{} {rate}", tool.plunge));
-            row(&mut out, tr("Spindle speed"), &format!("{}", tool.rpm));
-            row(&mut out, tr("Pass depth"), &length(tool.pass_depth));
-            row(&mut out, tr("Stepover"), &length(op.stepover));
-            if let Some(on) = allowance_on(op) {
-                let unit = self.doc.job.unit();
-                let says = crate::ui::allowance_says(op.allowance, on, unit);
-                let value = if op.allowance.abs() > crate::geom::NIL {
-                    format!("{} ({})", allowance_short(op.allowance, unit), says)
-                } else {
-                    says
-                };
-                row(&mut out, tr("Allowance"), &value);
-            }
-            if !op.notes.trim().is_empty() {
-                row(&mut out, tr("Notes"), op.notes.trim());
-            }
-            out.push_str("</table></section>\n");
+    /// One toolpath: its tool, its rates and what it leaves.
+    fn sheet_toolpath(&self, out: &mut String, t: &Toolpath, unit: &str, rapid: f64) {
+        let length = |v: f64| length_said(v, unit);
+        let seconds = |t: &Toolpath| self.toolpath_seconds(t, rapid);
+        let (op, tool) = (&t.op, &t.op.tool);
+        let rate = if tool.metric { "mm/min".to_string() } else { format!("{}/min", tr("inch")) };
+        out.push_str(&format!("<section><h2>{}</h2>\n<table>\n", escaped(&op.name)));
+        row(
+            out,
+            tr("Toolpath type"),
+            &if op.merged { format!("{} ({})", op.kind.title(), tr("Merged")) } else { op.kind.title().to_string() },
+        );
+        let time = if calculated(t) { duration(seconds(t)) } else { tr("Not calculated").to_string() };
+        row(out, tr("Time estimate"), &time);
+        row(out, tr("Cut depth"), &length(op.cut_depth));
+        row(out, tr("Tool"), &tool.name);
+        row(out, tr("Tool type"), tool.kind.name());
+        row(out, tr("Tool number"), &tool.number.to_string());
+        row(out, tr("Feed rate"), &format!("{} {rate}", tool.feed));
+        row(out, tr("Plunge rate"), &format!("{} {rate}", tool.plunge));
+        row(out, tr("Spindle speed"), &format!("{}", tool.rpm));
+        row(out, tr("Pass depth"), &length(tool.pass_depth));
+        row(out, tr("Stepover"), &length(op.stepover));
+        if let Some(on) = allowance_on(op) {
+            let unit = self.doc.job.unit();
+            let says = crate::ui::allowance_says(op.allowance, on, unit);
+            let value =
+                if op.allowance.abs() > crate::geom::NIL { format!("{} ({})", allowance_short(op.allowance, unit), says) } else { says };
+            row(out, tr("Allowance"), &value);
         }
-        let estimate = match self.machine_in_use().filter(|_| self.machine_rates().is_some()) {
-            Some(m) => tf!("Estimates for {}: its fast moves, fastest cut and acceleration.", m.name),
-            None => tr("Estimates: cutting and lifting count double, and fast moves go at 100 mm/s.").to_string(),
-        };
-        out.push_str(&format!("<p class=\"note\">{}</p>\n</body></html>\n", escaped(&estimate)));
-        out
+        if !op.notes.trim().is_empty() {
+            row(out, tr("Notes"), op.notes.trim());
+        }
+        out.push_str("</table></section>\n");
     }
 
     /// Asks where to put the page. With Ctrl held on the menu, it opens straight away.
@@ -161,4 +182,14 @@ fn escaped(text: &str) -> String {
 
 fn row(out: &mut String, label: &str, value: &str) {
     out.push_str(&format!("<tr><th>{}</th><td>{}</td></tr>\n", escaped(label), escaped(value)));
+}
+
+/// A length with its unit, to four decimals at most.
+fn length_said(v: f64, unit: &str) -> String {
+    format!("{}{unit}", (v * 10000.0).round() / 10000.0)
+}
+
+/// Whether a toolpath has moves to speak of.
+fn calculated(t: &Toolpath) -> bool {
+    !t.moves.is_empty()
 }
