@@ -3,6 +3,7 @@
 //! for a new one.
 
 use crate::app::*;
+use crate::dialog;
 use crate::i18n::tr;
 use crate::snap::Guide;
 use egui::{Align2, RichText};
@@ -75,14 +76,8 @@ impl App {
         let zero = self.doc.job.origin();
         let mut open = true;
         let (mut close, mut delete) = (false, false);
-        egui::Window::new(tr("Guide"))
-            .id(egui::Id::unique("guide-properties"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
+        dialog::tool_window_at(tr("Guide"), "guide-properties", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
             .default_width(260.0)
-            .pivot(Align2::RIGHT_TOP)
-            .default_pos(self.beside_card(ctx))
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 let kind = if !g.is_straight() {

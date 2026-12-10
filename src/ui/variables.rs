@@ -9,9 +9,9 @@
 //! each variable by name: one the document already has takes the file's value, the others are added.
 
 use crate::app::App;
+use crate::dialog;
 use crate::formula::{self, Variable};
 use crate::i18n::tr;
-use egui::Align2;
 
 /// What the window is editing: a copy, put back when it's applied.
 #[derive(Clone, Debug, Default)]
@@ -180,8 +180,13 @@ impl App {
         let Some(mut form) = self.variables_form.take() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new(tr("Document Variables")).id(egui::Id::unique("document-variables")).open(&mut open).collapsible(false).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(egui::RichText::new(tr("Type {name} in any number box to use a value. Sums can also use W, H and T for the job's width, height and thickness.")).color(crate::theme::MUTED()));
+        dialog::tool_window(ctx, tr("Document Variables"), "document-variables", &mut open).show(ctx, |ui| {
+            ui.label(
+                egui::RichText::new(tr(
+                    "Type {name} in any number box to use a value. Sums can also use W, H and T for the job's width, height and thickness.",
+                ))
+                .color(crate::theme::MUTED()),
+            );
             ui.add_space(6.0);
             let mut remove = None;
             egui::Grid::new("variables-grid").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
@@ -191,7 +196,11 @@ impl App {
                 for (i, (name, value)) in form.rows.iter_mut().enumerate() {
                     ui.push_id(i, |ui| ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(name)));
                     ui.push_id(("value", i), |ui| crate::ui::number(ui, value, 80.0));
-                    if ui.push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::icons::Icon::Delete, tr("Delete"), true, false)).inner.clicked() {
+                    if ui
+                        .push_id(("remove", i), |ui| crate::ui::icon_button(ui, crate::icons::Icon::Delete, tr("Delete"), true, false))
+                        .inner
+                        .clicked()
+                    {
                         remove = Some(i);
                     }
                     ui.end_row();
@@ -209,17 +218,31 @@ impl App {
                     form.rows.push((format!("v{n}"), 0.0));
                 }
                 if ui.button(tr("Import Variables ...")).clicked() {
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file() {
-                        match crate::platform::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| read_docvars(&t, &mut form.rows)) {
+                    if let Some(path) =
+                        crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).pick_file()
+                    {
+                        match crate::platform::read_to_string(&path)
+                            .map_err(|e| e.to_string())
+                            .and_then(|t| read_docvars(&t, &mut form.rows))
+                        {
                             Ok(0) => {}
-                            Ok(skipped) => self.message = Some(tf!("{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.", skipped)),
+                            Ok(skipped) => {
+                                self.message = Some(tf!(
+                                "{} variables in the file were left out: a name must start with a letter, then use letters, digits or _.",
+                                skipped
+                            ))
+                            }
                             Err(why) => self.message = Some(tf!("Could not read {}: {}", path.display(), why)),
                         }
                     }
                 }
                 if ui.add_enabled(!form.rows.is_empty(), egui::Button::new(tr("Export Variables ..."))).clicked() {
                     let name = format!("{}.{DOCVARS_EXTENSION}", tr("Variables"));
-                    if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION]).set_file_name(name).save_file() {
+                    if let Some(path) = crate::platform::FileDialog::new()
+                        .add_filter(tr("Document Variables"), &[DOCVARS_EXTENSION])
+                        .set_file_name(name)
+                        .save_file()
+                    {
                         if let Err(e) = crate::platform::write(&path, docvars_text(&form.rows)) {
                             self.message = Some(tf!("Could not write {}: {e}", path.display()));
                         }

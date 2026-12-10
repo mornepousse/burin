@@ -6,6 +6,7 @@
 //! the first copy (where they were) isn't cut twice.
 
 use crate::app::*;
+use crate::dialog;
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::theme;
@@ -235,14 +236,8 @@ impl App {
         let mut close = false;
         let unit = self.doc.job.unit();
         let sources = self.array_sources();
-        egui::Window::new(tr("Copy Toolpaths in a Grid"))
-            .id(egui::Id::unique("toolpath-array"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
+        dialog::tool_window_at(tr("Copy Toolpaths in a Grid"), "toolpath-array", &mut open, Align2::RIGHT_TOP, self.beside_card(ctx))
             .default_width(340.0)
-            .pivot(Align2::RIGHT_TOP)
-            .default_pos(self.beside_card(ctx))
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing.y = 5.0;
                 crate::ui::icon_caps(ui, crate::icons::Icon::TpProfile, tr("Toolpaths copied (those showing)"));

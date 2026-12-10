@@ -6,6 +6,7 @@
 //! variable. With data, there is one copy per line.
 
 use crate::app::*;
+use crate::dialog;
 use crate::formula::{filled, placeholders, read_data, Variable, DATA_MARK};
 use crate::i18n::tr;
 use egui::{Align2, RichText};
@@ -254,7 +255,7 @@ impl App {
         let view = self.view_rect;
         let _ = view;
         let at = self.beside_card(ctx);
-        egui::Window::new(tr("Copy with Variables")).id(egui::Id::unique("var-copy")).open(&mut open).collapsible(false).resizable(false).default_width(360.0).pivot(Align2::RIGHT_TOP).default_pos(at).show(ctx, |ui| {
+        dialog::tool_window_at(tr("Copy with Variables"), "var-copy", &mut open, Align2::RIGHT_TOP, at).default_width(360.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("The selected shapes are copied in rows; each copy is worked out with its own values.")).size(12.0).color(crate::theme::MUTED()));
             // The grid, with the very settings of Copies in a grid.

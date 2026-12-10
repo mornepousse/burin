@@ -3,6 +3,7 @@
 //! the place of the model to cut at.
 
 use crate::app::App;
+use crate::dialog;
 use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::relief::{Component, Grid, HeightMap};
@@ -237,65 +238,65 @@ impl App {
         let unit = self.doc.job.unit();
         let mut open = true;
         let (mut keep, mut cancel) = (false, false);
-        egui::Window::new(tr("Replace Below"))
-            .id(egui::Id::unique("replace below"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_pos(pos2(ctx.content_rect().right() - 320.0, 90.0))
-            .show(ctx, |ui| {
-                ui.set_max_width(280.0);
-                icon_caps(ui, Icon::ZeroPlane, tr("Below this height"));
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().slider_width = 130.0;
-                    ui.add(egui::Slider::new(&mut plane, 0.0..=top).show_value(false));
-                    crate::ui::number(ui, &mut plane, 60.0);
-                    ui.label(unit);
-                });
-                ui.label(
-                    egui::RichText::new(tr("Drag the plane in the 3D view, or double-click the height to cut at."))
-                        .size(11.0)
-                        .color(theme::MUTED()),
-                );
-                icon_caps(ui, Icon::Layer, tr("Put in its place"));
-                let mut options =
-                    vec![(Some(Pic::Icon(Icon::Trash)), tr("Nothing")), (Some(Pic::Icon(Icon::ZeroPlane)), tr("A flat level"))];
-                if !others.is_empty() {
-                    options.push((Some(Pic::Icon(Icon::Dome)), tr("Another component")));
-                }
-                let at = match with {
-                    Under::Nothing => 0,
-                    Under::Level => 1,
-                    Under::Component(_) => 2,
-                };
-                match pictured_pills(ui, &options, at) {
-                    Some(0) => with = Under::Nothing,
-                    Some(1) => with = Under::Level,
-                    Some(_) if at != 2 => with = Under::Component(others[0].0),
-                    _ => {}
-                }
-                if let Under::Component(i) = &mut with {
-                    let name = others.iter().find(|o| o.0 == *i).map_or("", |o| o.1.as_str());
-                    egui::ComboBox::from_id_salt("under").width(200.0).selected_text(name).show_ui(ui, |ui| {
-                        for (k, name) in &others {
-                            ui.selectable_value(i, *k, name);
-                        }
-                    });
-                }
-                explain(
-                    ui,
-                    options[at.min(options.len() - 1)].0.unwrap_or(Pic::Icon(Icon::Dome)),
-                    match with {
-                        Under::Nothing => tr("What's lower than the plane goes: the background of a scan, for one."),
-                        Under::Level => tr("What's lower than the plane is raised to it, as a flat ground."),
-                        Under::Component(_) => tr("The other component shows wherever this one is lower than the plane."),
-                    },
-                );
-                ui.horizontal(|ui| {
-                    keep = ui.button(tr("OK")).clicked();
-                    cancel = ui.button(tr("Cancel")).clicked();
-                });
+        dialog::tool_window_at(
+            tr("Replace Below"),
+            "replace below",
+            &mut open,
+            egui::Align2::LEFT_TOP,
+            pos2(ctx.content_rect().right() - 320.0, 90.0),
+        )
+        .show(ctx, |ui| {
+            ui.set_max_width(280.0);
+            icon_caps(ui, Icon::ZeroPlane, tr("Below this height"));
+            ui.horizontal(|ui| {
+                ui.spacing_mut().slider_width = 130.0;
+                ui.add(egui::Slider::new(&mut plane, 0.0..=top).show_value(false));
+                crate::ui::number(ui, &mut plane, 60.0);
+                ui.label(unit);
             });
+            ui.label(
+                egui::RichText::new(tr("Drag the plane in the 3D view, or double-click the height to cut at."))
+                    .size(11.0)
+                    .color(theme::MUTED()),
+            );
+            icon_caps(ui, Icon::Layer, tr("Put in its place"));
+            let mut options = vec![(Some(Pic::Icon(Icon::Trash)), tr("Nothing")), (Some(Pic::Icon(Icon::ZeroPlane)), tr("A flat level"))];
+            if !others.is_empty() {
+                options.push((Some(Pic::Icon(Icon::Dome)), tr("Another component")));
+            }
+            let at = match with {
+                Under::Nothing => 0,
+                Under::Level => 1,
+                Under::Component(_) => 2,
+            };
+            match pictured_pills(ui, &options, at) {
+                Some(0) => with = Under::Nothing,
+                Some(1) => with = Under::Level,
+                Some(_) if at != 2 => with = Under::Component(others[0].0),
+                _ => {}
+            }
+            if let Under::Component(i) = &mut with {
+                let name = others.iter().find(|o| o.0 == *i).map_or("", |o| o.1.as_str());
+                egui::ComboBox::from_id_salt("under").width(200.0).selected_text(name).show_ui(ui, |ui| {
+                    for (k, name) in &others {
+                        ui.selectable_value(i, *k, name);
+                    }
+                });
+            }
+            explain(
+                ui,
+                options[at.min(options.len() - 1)].0.unwrap_or(Pic::Icon(Icon::Dome)),
+                match with {
+                    Under::Nothing => tr("What's lower than the plane goes: the background of a scan, for one."),
+                    Under::Level => tr("What's lower than the plane is raised to it, as a flat ground."),
+                    Under::Component(_) => tr("The other component shows wherever this one is lower than the plane."),
+                },
+            );
+            ui.horizontal(|ui| {
+                keep = ui.button(tr("OK")).clicked();
+                cancel = ui.button(tr("Cancel")).clicked();
+            });
+        });
         if keep || cancel || !open {
             self.end_replace_below(keep);
             return;

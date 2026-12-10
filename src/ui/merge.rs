@@ -1,10 +1,11 @@
 //! Merging the visible toolpaths into one.
 
 use crate::app::*;
+use crate::dialog;
 use crate::i18n::tr;
 use crate::theme;
 use crate::toolpath::{self, OrderChoices};
-use egui::{Align2, RichText};
+use egui::RichText;
 use std::sync::Arc;
 
 /// How the cuts are put in order. Kept from one merge to the next.
@@ -126,59 +127,51 @@ impl App {
         let mut open = true;
         let mut merge = false;
         let rates = self.merge_rates_differ();
-        egui::Window::new(tr("Merge Visible Toolpaths"))
-            .id(egui::Id::unique("merge-toolpaths"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_width(380.0)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(tr("Name"));
-                    ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(280.0));
-                });
-                ui.add_space(6.0);
-                ui.label(RichText::new(tr("Cutting order")).strong());
-                let c = &mut self.tp_tools.merge_choices;
-                ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
-                ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
-                ui.checkbox(&mut c.grid, tr("Grid"));
-                ui.checkbox(&mut c.shortest, tr("Shortest Path"));
-                let none = !(c.left_to_right || c.bottom_to_top || c.grid || c.shortest);
-                ui.add_space(6.0);
-                ui.checkbox(&mut c.by_part, tr("Keep each part's cuts together"));
-                if none {
-                    let says = if c.by_part {
-                        "With no order ticked, parts follow the order of the toolpaths."
-                    } else {
-                        "With no order ticked, the order with the least travel is used."
-                    };
-                    ui.label(RichText::new(tr(says)).color(theme::MUTED()));
-                }
-                if !c.by_part {
-                    ui.label(
-                        RichText::new(tr("Warning: cuts can change order, within a toolpath and between toolpaths.")).color(theme::WARNING),
-                    );
-                }
-                if let Some(first) = &rates {
-                    ui.label(
-                        RichText::new(tf!(
-                            "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {}",
-                            first
-                        ))
-                        .color(theme::WARNING),
-                    );
-                }
-                if let Some(problem) = &form.problem {
-                    ui.label(RichText::new(problem).color(theme::ERROR));
-                }
-                ui.add_space(6.0);
-                if ui.button(tr("Merge")).clicked() {
-                    merge = true;
-                }
+        dialog::tool_window(ctx, tr("Merge Visible Toolpaths"), "merge-toolpaths", &mut open).default_width(380.0).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(tr("Name"));
+                ui.add(egui::TextEdit::singleline(&mut form.name).desired_width(280.0));
             });
+            ui.add_space(6.0);
+            ui.label(RichText::new(tr("Cutting order")).strong());
+            let c = &mut self.tp_tools.merge_choices;
+            ui.checkbox(&mut c.left_to_right, tr("Left to Right"));
+            ui.checkbox(&mut c.bottom_to_top, tr("Bottom to Top"));
+            ui.checkbox(&mut c.grid, tr("Grid"));
+            ui.checkbox(&mut c.shortest, tr("Shortest Path"));
+            let none = !(c.left_to_right || c.bottom_to_top || c.grid || c.shortest);
+            ui.add_space(6.0);
+            ui.checkbox(&mut c.by_part, tr("Keep each part's cuts together"));
+            if none {
+                let says = if c.by_part {
+                    "With no order ticked, parts follow the order of the toolpaths."
+                } else {
+                    "With no order ticked, the order with the least travel is used."
+                };
+                ui.label(RichText::new(tr(says)).color(theme::MUTED()));
+            }
+            if !c.by_part {
+                ui.label(
+                    RichText::new(tr("Warning: cuts can change order, within a toolpath and between toolpaths.")).color(theme::WARNING),
+                );
+            }
+            if let Some(first) = &rates {
+                ui.label(
+                    RichText::new(tf!(
+                        "These toolpaths have different feed rates or spindle speeds. The merged toolpath uses those of the first: {}",
+                        first
+                    ))
+                    .color(theme::WARNING),
+                );
+            }
+            if let Some(problem) = &form.problem {
+                ui.label(RichText::new(problem).color(theme::ERROR));
+            }
+            ui.add_space(6.0);
+            if ui.button(tr("Merge")).clicked() {
+                merge = true;
+            }
+        });
         if merge {
             match self.merge_visible(&form.name.clone()) {
                 Ok(()) => return,

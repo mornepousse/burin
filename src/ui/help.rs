@@ -2,8 +2,8 @@
 //! offline and in the chosen language.
 
 use crate::app::App;
+use crate::dialog;
 use crate::i18n::{language, tr, Lang};
-use egui::Align2;
 
 /// The Help Contents command.
 pub const HELP_CONTENTS_COMMAND: u32 = 57670;
@@ -135,14 +135,9 @@ impl App {
             return;
         }
         let mut open = true;
-        egui::Window::new(tr("Help Contents"))
-            .id(egui::Id::unique("help-contents"))
-            .open(&mut open)
-            .collapsible(false)
-            .default_size([660.0, 380.0])
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
+        dialog::tool_window(ctx, tr("Help Contents"), "help-contents", &mut open).resizable(true).default_size([660.0, 380.0]).show(
+            ctx,
+            |ui| {
                 ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
                         ui.set_width(200.0);
@@ -162,7 +157,8 @@ impl App {
                         });
                     });
                 });
-            });
+            },
+        );
         self.help_open = open;
     }
 }

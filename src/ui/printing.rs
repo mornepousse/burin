@@ -6,9 +6,9 @@
 //! them: at its real size over as many pages as it takes, or shrunk to one page.
 
 use crate::app::App;
+use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
-use egui::Align2;
 
 /// The Print Setup command.
 pub const PRINT_SETUP_COMMAND: u32 = 57606;
@@ -198,62 +198,55 @@ impl App {
         let mut open = true;
         let (_, points) = if self.doc.job.units == crate::app::Units::Mm { ("mm", 72.0 / 25.4) } else { ("in", 72.0) };
         let job = [self.doc.job.width * points, self.doc.job.height * points];
-        egui::Window::new(tr("Print Setup"))
-            .id(egui::Id::unique("print-setup"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .pivot(Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                let setup = &mut self.print_setup;
-                egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
-                    ui.label(tr("Paper"));
-                    egui::ComboBox::from_id_salt("print-paper").selected_text(setup.paper.name()).show_ui(ui, |ui| {
-                        for paper in Paper::ALL {
-                            ui.selectable_value(&mut setup.paper, paper, paper.name());
-                        }
-                    });
-                    ui.end_row();
-                    let paper = setup.paper != Paper::JobSize;
-                    ui.label(tr("Orientation"));
-                    ui.add_enabled_ui(paper, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.radio_value(&mut setup.landscape, false, tr("Portrait"));
-                            ui.radio_value(&mut setup.landscape, true, tr("Landscape"));
-                        });
-                    });
-                    ui.end_row();
-                    ui.label(tr("Scale"));
-                    ui.add_enabled_ui(paper, |ui| {
-                        ui.vertical(|ui| {
-                            ui.radio_value(&mut setup.fit, false, tr("Real size, over several pages"));
-                            ui.radio_value(&mut setup.fit, true, tr("Shrink to one page"));
-                        });
-                    });
-                    ui.end_row();
+        dialog::tool_window(ctx, tr("Print Setup"), "print-setup", &mut open).show(ctx, |ui| {
+            let setup = &mut self.print_setup;
+            egui::Grid::new("print-setup-grid").num_columns(2).spacing([12.0, 8.0]).show(ui, |ui| {
+                ui.label(tr("Paper"));
+                egui::ComboBox::from_id_salt("print-paper").selected_text(setup.paper.name()).show_ui(ui, |ui| {
+                    for paper in Paper::ALL {
+                        ui.selectable_value(&mut setup.paper, paper, paper.name());
+                    }
                 });
-                ui.add_space(6.0);
-                let layout = setup.layout(job);
-                let note = if setup.paper == Paper::JobSize {
-                    tr("One page the size of the job, at its real size.").to_string()
-                } else if setup.fit {
-                    tf!("One page, at {}% of the real size.", (layout.scale * 1000.0).round() / 10.0)
-                } else {
-                    tf!(
-                        "{} pages, {} across and {} up. Each is marked with where it goes.",
-                        layout.across * layout.up,
-                        layout.across,
-                        layout.up
-                    )
-                };
-                ui.label(egui::RichText::new(note).color(crate::theme::MUTED()));
-                ui.add_space(4.0);
-                if ui.button(tr("Print...")).clicked() {
-                    self.print_setup_open = false;
-                    self.print_drawing(ctx);
-                }
+                ui.end_row();
+                let paper = setup.paper != Paper::JobSize;
+                ui.label(tr("Orientation"));
+                ui.add_enabled_ui(paper, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.radio_value(&mut setup.landscape, false, tr("Portrait"));
+                        ui.radio_value(&mut setup.landscape, true, tr("Landscape"));
+                    });
+                });
+                ui.end_row();
+                ui.label(tr("Scale"));
+                ui.add_enabled_ui(paper, |ui| {
+                    ui.vertical(|ui| {
+                        ui.radio_value(&mut setup.fit, false, tr("Real size, over several pages"));
+                        ui.radio_value(&mut setup.fit, true, tr("Shrink to one page"));
+                    });
+                });
+                ui.end_row();
             });
+            ui.add_space(6.0);
+            let layout = setup.layout(job);
+            let note = if setup.paper == Paper::JobSize {
+                tr("One page the size of the job, at its real size.").to_string()
+            } else if setup.fit {
+                tf!("One page, at {}% of the real size.", (layout.scale * 1000.0).round() / 10.0)
+            } else {
+                tf!(
+                    "{} pages, {} across and {} up. Each is marked with where it goes.",
+                    layout.across * layout.up,
+                    layout.across,
+                    layout.up
+                )
+            };
+            ui.label(egui::RichText::new(note).color(crate::theme::MUTED()));
+            ui.add_space(4.0);
+            if ui.button(tr("Print...")).clicked() {
+                self.print_setup_open = false;
+                self.print_drawing(ctx);
+            }
+        });
         if !open {
             self.print_setup_open = false;
         }

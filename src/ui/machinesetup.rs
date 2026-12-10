@@ -2,6 +2,7 @@
 //! what drives it when it isn't there, checks its size, and it becomes the machine in use.
 
 use crate::app::*;
+use crate::dialog;
 use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::machinelist::{MachineModel, MODELS};
@@ -50,25 +51,17 @@ impl App {
     pub(crate) fn machine_setup_window(&mut self, ctx: &egui::Context) {
         let Some(mut f) = self.machines.setup.take() else { return };
         let (mut open, mut add) = (true, false);
-        egui::Window::new(tr("Set up your machine"))
-            .id(egui::Id::unique("machine-setup"))
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_width(430.0)
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
-            .show(ctx, |ui| {
-                ui.spacing_mut().item_spacing.y = 6.0;
-                match &mut f.machine {
-                    None => f.machine = self.machine_choice(ui, &mut f.typed),
-                    Some(m) => {
-                        if self.machine_check(ui, m, &mut add) {
-                            f.machine = None;
-                        }
+        dialog::tool_window(ctx, tr("Set up your machine"), "machine-setup", &mut open).default_width(430.0).show(ctx, |ui| {
+            ui.spacing_mut().item_spacing.y = 6.0;
+            match &mut f.machine {
+                None => f.machine = self.machine_choice(ui, &mut f.typed),
+                Some(m) => {
+                    if self.machine_check(ui, m, &mut add) {
+                        f.machine = None;
                     }
                 }
-            });
+            }
+        });
         if add {
             if let Some(m) = f.machine {
                 self.add_machine(m);

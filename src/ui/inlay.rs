@@ -4,6 +4,7 @@
 //! own: cut from another board, turned over and glued into the pocket.
 
 use crate::app::*;
+use crate::dialog;
 use crate::geom::{Path, P};
 use crate::i18n::tr;
 use crate::relief::ToolKind;
@@ -132,7 +133,7 @@ impl App {
         let unit = self.doc.job.unit();
         let mut open = true;
         let mut make = false;
-        egui::Window::new(tr("V-Carve Inlay")).id(egui::Id::unique("vcarve-inlay")).open(&mut open).collapsible(false).resizable(false).default_width(310.0).pivot(egui::Align2::RIGHT_TOP).default_pos(self.beside_card(ctx)).show(ctx, |ui| {
+        dialog::tool_window_at(tr("V-Carve Inlay"), "vcarve-inlay", &mut open, egui::Align2::RIGHT_TOP, self.beside_card(ctx)).default_width(310.0).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 5.0;
             ui.label(RichText::new(tr("Both halves of an inlay from the selected closed shapes: the pocket, and the plug turned over to cut from another board and glue in.")).size(12.0).color(crate::theme::MUTED()));
             let vbits: Vec<(usize, String)> = self.doc.tools.iter().enumerate().filter(|(_, t)| t.kind == ToolKind::VBit).map(|(i, t)| (i, t.label())).collect();
