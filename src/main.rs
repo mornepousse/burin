@@ -117,6 +117,8 @@ mod filletmarks;
 mod folders;
 #[path = "ui/fontpick.rs"]
 mod fontpick;
+#[path = "ui/form_types.rs"]
+mod form_types;
 #[path = "ui/gcodeimport.rs"]
 mod gcodeimport;
 #[path = "ui/guides.rs"]
