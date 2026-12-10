@@ -1,5 +1,7 @@
 //! Text with names to fill in, and data in columns to fill them from.
 
+use super::table::Separator;
+
 /// The marks around a column of data in a text: `##name##`.
 pub const DATA_MARK: &str = "##";
 /// The most digits a name can ask for (`{a:4}` asks for four).
@@ -10,25 +12,9 @@ const MOST_DIGITS: usize = 20;
 
 /// The data's column names (or none) and its lines, each split in columns.
 pub fn read_data(data: &str, titles: bool) -> (Vec<String>, Vec<Vec<String>>) {
-    let sep = separator(data);
-    let mut lines = data
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.split(sep).map(|c| c.trim().trim_matches('"').to_string()).collect::<Vec<_>>());
+    let mut lines = Separator::of(data).lines(data).into_iter();
     let names = if titles { lines.next().unwrap_or_default() } else { Vec::new() };
     (names, lines.collect())
-}
-
-/// The column separator a piece of data uses: tab, then semicolon, else comma.
-fn separator(data: &str) -> char {
-    let first = data.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
-    if first.contains('\t') {
-        '\t'
-    } else if first.contains(';') {
-        ';'
-    } else {
-        ','
-    }
 }
 
 /// The names a text holds between `open` and `close` marks, in order, each once, without the

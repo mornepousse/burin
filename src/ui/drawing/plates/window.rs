@@ -1,8 +1,8 @@
 //! The plates window: the sizes, and the data that fills the plates.
 
 use super::plates_form::{Fill, PlatesForm};
-use super::separator::Separator;
 use super::{counted, layout};
+use crate::formula::{first_line, text_of_file, Separator};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use egui::{Align2, RichText};
@@ -154,10 +154,11 @@ impl App {
                 if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
                     match crate::platform::read(&path) {
                         Ok(bytes) => {
-                            f.data = String::from_utf8_lossy(&bytes).to_string();
-                            if f.data.lines().next().is_some_and(|l| l.contains('\t')) {
+                            f.data = text_of_file(&bytes);
+                            let first = first_line(&f.data);
+                            if Separator::Tab.is_in(first) {
                                 f.separator = Separator::Tab;
-                            } else if f.data.lines().next().is_some_and(|l| l.contains(';') && !l.contains(',')) {
+                            } else if Separator::Semicolon.is_in(first) && !Separator::Comma.is_in(first) {
                                 f.separator = Separator::Semicolon;
                             }
                         }

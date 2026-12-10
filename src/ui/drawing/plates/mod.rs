@@ -8,13 +8,11 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 
 mod plates_form;
-mod separator;
 #[cfg(test)]
 mod tests;
 mod window;
 
 pub(crate) use plates_form::{Fill, PlatesForm};
-pub(crate) use separator::Separator;
 
 impl App {
     pub(crate) fn open_plates(&mut self) {

@@ -22,11 +22,13 @@ pub use context::{context, set_context, Context, Variable};
 pub use data::{filled, placeholders, read_data, DATA_MARK};
 pub use formula_error::FormulaError;
 use parser::Parser;
+pub use table::{first_line, text_of_file, Separator};
 
 mod context;
 mod data;
 mod formula_error;
 mod parser;
+mod table;
 
 /// What the letter `p` stands for in a sum: pi, rounded to seven places.
 const PI_TEXT: &str = "3.1415927";

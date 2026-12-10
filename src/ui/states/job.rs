@@ -106,7 +106,7 @@ pub(super) fn plates(app: &mut App) {
     app.open_plates();
     if let Some(f) = &mut app.plates {
         f.data = "Name;Room\nAnna;12\nBob;7\n".into();
-        f.separator = drawing::plates::Separator::Semicolon;
+        f.separator = crate::formula::Separator::Semicolon;
         f.titles = true;
     }
 }

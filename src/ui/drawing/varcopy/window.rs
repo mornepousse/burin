@@ -1,7 +1,7 @@
 //! The Copy with Variables window, section by section.
 
 use super::VarCopyForm;
-use crate::formula::{read_data, DATA_MARK};
+use crate::formula::{read_data, text_of_file, DATA_MARK};
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::dialog;
@@ -176,7 +176,7 @@ fn var_copy_data_fields(ui: &mut egui::Ui, f: &mut VarCopyForm, data_names: &[St
     if ui.button(tr("Import a CSV file...")).clicked() {
         if let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Data"), &["csv", "txt", "tsv"]).pick_file() {
             match crate::platform::read(&path) {
-                Ok(bytes) => f.data = String::from_utf8_lossy(&bytes).to_string(),
+                Ok(bytes) => f.data = text_of_file(&bytes),
                 Err(e) => f.problem = Some(tf!("Could not read {}: {e}", path.display())),
             }
         }

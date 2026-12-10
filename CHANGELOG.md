@@ -51,6 +51,8 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 **Texts filled in.**
 - Copy with variables: `A-{a:4}` writes the variable in four digits (A-0007), and `##column:4##` does
   the same with a column of data.
+- Data for copies with variables and for plates is read as spreadsheets write it: a value in quotes
+  can hold commas or several lines, and accents come out right whichever program saved the file.
 
 **Drawing.**
 - Texts, circles, rectangles and the other shapes stay what they are when they are resized,

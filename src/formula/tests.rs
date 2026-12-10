@@ -116,3 +116,26 @@ fn a_name_can_ask_for_zeros_in_front() {
     assert_eq!(filled("{a:4}", "{", "}", &|n| (n == "a:4").then(|| "x".to_string())), "x");
     assert_eq!(placeholders("##no:4## ##no## ##a:b##", DATA_MARK, DATA_MARK), ["no", "a:b"]);
 }
+
+#[test]
+fn a_table_is_read_as_spreadsheets_write_it() {
+    let lines = |text: &str| Separator::of(text).lines(text);
+    assert_eq!(lines("\"Durand, Paul\",12\n"), [["Durand, Paul", "12"]]);
+    assert_eq!(lines("\"a;b\",c"), [["a;b", "c"]], "a separator in quotes doesn't make the columns");
+    assert_eq!(lines("\"un \"\"beau\"\" jour\";2"), [["un \"beau\" jour", "2"]]);
+    assert_eq!(lines("\"one\r\ntwo\"\tx\r\n\r\ny\tz\r\n"), [["one\ntwo", "x"], ["y", "z"]]);
+    assert_eq!(lines(" \" a \" , b ,,\n , "), [vec![" a ", "b", "", ""], vec!["", ""]]);
+    assert_eq!(lines("5\" pipe,2\n\"3,4\n\"6,7"), [["5\" pipe", "2"], ["\"3", "4"], ["\"6", "7"]], "quotes that don't pair up");
+    assert_eq!(lines("\u{FEFF}a,b"), [["a", "b"]]);
+    assert_eq!(Separator::Space.lines("  one \"two three\"  four \n\nx"), [vec!["one", "two three", "four"], vec!["x"]]);
+    assert!(lines("").is_empty() && lines("\n \n").is_empty());
+}
+
+#[test]
+fn a_file_of_data_is_read_whatever_wrote_it() {
+    assert_eq!(text_of_file("é€,x".as_bytes()), "é€,x");
+    assert_eq!(text_of_file("\u{FEFF}é€,x".as_bytes()), "é€,x");
+    assert_eq!(text_of_file(b"\xE9\x80,\x9Cuf"), "é€,œuf");
+    let utf16: Vec<u8> = "\u{FEFF}é€\tx".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    assert_eq!(text_of_file(&utf16), "é€\tx");
+}

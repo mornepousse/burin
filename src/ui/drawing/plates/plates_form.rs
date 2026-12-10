@@ -1,6 +1,6 @@
 //! The values of the open plates form.
 
-use super::separator::Separator;
+use crate::formula::Separator;
 use crate::ui::app::*;
 
 /// What one of the design's texts becomes on each plate.
@@ -56,7 +56,7 @@ impl PlatesForm {
 
     /// The lines of data, and the column names (the first line's, or 1, 2, 3...).
     pub(super) fn rows(&self) -> (Vec<String>, Vec<Vec<String>>) {
-        let mut lines: Vec<Vec<String>> = self.data.lines().filter(|l| !l.trim().is_empty()).map(|l| self.separator.split(l)).collect();
+        let mut lines: Vec<Vec<String>> = self.separator.lines(&self.data);
         let width = lines.iter().map(Vec::len).max().unwrap_or(0);
         let names = if self.titles && !lines.is_empty() {
             let mut first = lines.remove(0);
