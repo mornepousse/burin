@@ -11,6 +11,17 @@ use crate::ui::theme;
 use egui::RichText;
 use std::sync::{Arc, Mutex};
 
+mod crash_windows;
+mod sending;
+#[cfg(test)]
+mod tests;
+
+// Only the tests name this one.
+pub(super) use sending::mail_link;
+#[cfg(test)]
+pub(super) use sending::relay_answer;
+use sending::{draft_address, post_report, relay_message};
+
 /// The page for new reports, written in at build time from where the code is kept. A copy built by
 /// hand has none, and offers to copy the text instead.
 pub(super) const ISSUES_PAGE: Option<&str> = option_env!("BURIN_ISSUES_URL");
@@ -35,6 +46,7 @@ const LONGEST_MAIL_LINK: usize = 1900;
 
 /// Past this an address gets refused, so the text goes by the clipboard instead.
 const LONGEST_ADDRESS: usize = 6000;
+
 /// The longest report sent, in bytes: past this the text is cut short and says so.
 const LONGEST_TEXT: usize = 24000;
 
@@ -137,74 +149,6 @@ impl Default for ReportState {
             last_draft: None,
             want_picture: None,
         }
-    }
-}
-
-/// What a report sent by the relay holds, as JSON: what kind, its title and text, which version.
-fn relay_message(kind: &str, title: &str, text: &str) -> String {
-    let language = if crate::i18n::language() == crate::i18n::Lang::French { "fr" } else { "en" };
-    serde_json::json!({ "kind": kind, "title": title, "text": text, "version": env!("CARGO_PKG_VERSION"), "language": language })
-        .to_string()
-}
-
-/// How a relay's answer reads: sent, or why not, in words for the person.
-pub(super) fn relay_answer(code: u16, reached: bool) -> Result<(), String> {
-    match (reached, code) {
-        (true, 200..=299) => Ok(()),
-        (true, 429) => {
-            Err(tr("Several reports were already sent from here in the last hour. Try again later, or send it another way below.")
-                .to_string())
-        }
-        (true, 413) => Err(tr("The text is too long to send. Shorten it, or copy it and send it another way.").to_string()),
-        (true, _) => Err(tf!("The report service answered with an error ({}). Try again later, or send it another way below.", code)),
-        (false, _) => {
-            Err(tr("Burin couldn't reach the report service: are you connected to the internet? Try again, or send it another way below.")
-                .to_string())
-        }
-    }
-}
-
-/// Posts a report to the relay and says how it went (curl, as for the update check).
-fn post_report(url: &str, message: &str) -> Result<(), String> {
-    let options = ["-sS", "--max-time", "20", "-w", "\n%{http_code}", "-H", "Content-Type: application/json", "--data-binary", "@-", url];
-    let Some((_, answer)) = crate::platform::curl(&options, message.as_bytes()) else { return relay_answer(0, false) };
-    // The answer's body, then the status code on the last line.
-    let code: u16 = answer.lines().last().and_then(|l| l.trim().parse().ok()).unwrap_or(0);
-    relay_answer(code, code != 0)
-}
-
-/// Web address text, with everything that could end a value made safe.
-fn url_encoded(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for b in text.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
-}
-
-/// The address of a draft, and whether the text was too long to go in it.
-fn draft_address(page: &str, title: &str, body: &str) -> (String, bool) {
-    let base = format!("{page}?title={}", url_encoded(title));
-    let whole = format!("{base}&body={}", url_encoded(body));
-    if whole.len() <= LONGEST_ADDRESS {
-        (whole, false)
-    } else {
-        (format!("{base}&body={}", url_encoded(tr("Paste the text from Burin here: it has been copied."))), true)
-    }
-}
-
-/// A link that opens a message to `to` in the mail program, and whether the text was too long to
-/// go in it (then the message asks for it to be pasted).
-pub(super) fn mail_link(to: &str, subject: &str, body: &str) -> (String, bool) {
-    let base = format!("mailto:{}?subject={}", url_encoded(to).replace("%40", "@"), url_encoded(subject));
-    let whole = format!("{base}&body={}", url_encoded(body));
-    if whole.len() <= LONGEST_MAIL_LINK {
-        (whole, false)
-    } else {
-        (format!("{base}&body={}", url_encoded(tr("Paste the text from Burin here: it has been copied."))), true)
     }
 }
 
@@ -362,195 +306,5 @@ impl App {
         if open {
             self.report.form = Some(form);
         }
-    }
-
-    /// The list of crash reports, and the one chosen.
-    pub(super) fn crash_window(&mut self, ctx: &egui::Context) {
-        if !self.crashes.open {
-            return;
-        }
-        let dir = self.data_dir.as_ref().map(|d| d.join("crashes"));
-        let mut reports = dir.as_ref().map_or(Vec::new(), |d| crash::list_in(d));
-        crash::mark_seen(&mut reports);
-        let mut open = true;
-        let mut report_it = None;
-        let mut remove = None;
-        let mut remove_all = false;
-        dialog::tool_window(ctx, tr("Crash Reports"), "crash-reports", &mut open)
-            .resizable(true)
-            .default_width(640.0)
-            .default_height(420.0)
-            .show(ctx, |ui| {
-                if reports.is_empty() {
-                    ui.label(RichText::new(tr("No crash reports.")).color(theme::MUTED()));
-                    return;
-                }
-                ui.label(
-                    RichText::new(tr("These stay on this computer. Nothing is sent unless you choose to report one."))
-                        .size(12.0)
-                        .color(theme::MUTED()),
-                );
-                ui.add_space(4.0);
-                egui::ScrollArea::vertical().id_salt("crash-list").max_height(130.0).show(ui, |ui| {
-                    for (i, r) in reports.iter().enumerate() {
-                        let times = if r.count > 1 { format!(" (x{})", r.count) } else { String::new() };
-                        let line = format!("{}{times}  {}", r.last_seen, r.headline());
-                        if ui.selectable_label(self.crashes.chosen == i, line).clicked() {
-                            self.crashes.chosen = i;
-                        }
-                    }
-                });
-                let chosen = self.crashes.chosen.min(reports.len() - 1);
-                ui.separator();
-                let text = reports[chosen].text();
-                egui::ScrollArea::vertical().id_salt("crash-text").max_height(220.0).show(ui, |ui| {
-                    let mut shown = text.as_str();
-                    ui.add(egui::TextEdit::multiline(&mut shown).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace));
-                });
-                ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(tr("Report This...")).clicked() {
-                        report_it = Some(reports[chosen].clone());
-                    }
-                    if ui.button(tr("Copy the Text")).clicked() {
-                        ui.ctx().copy_text(text.clone());
-                    }
-                    if ui.button(tr("Delete")).clicked() {
-                        remove = Some(reports[chosen].file.clone());
-                    }
-                    if ui.button(tr("Delete All")).clicked() {
-                        remove_all = true;
-                    }
-                });
-            });
-        if let Some(file) = remove {
-            let _ = std::fs::remove_file(file);
-        }
-        if remove_all {
-            for r in &reports {
-                let _ = std::fs::remove_file(&r.file);
-            }
-        }
-        self.crashes.open = open;
-        if let Some(report) = report_it {
-            self.crashes.open = false;
-            self.open_feedback(ctx, Some(report));
-        }
-    }
-
-    /// Said once at the start, after a crash: what was kept, and what can be got back.
-    pub(super) fn after_crash_window(&mut self, ctx: &egui::Context) {
-        if !self.crashes.checked {
-            self.crashes.checked = true;
-            if let Some(data) = self.data_dir.clone() {
-                self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.unsaved.found = crate::ui::files::recovery::find(&data);
-            }
-        }
-        if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
-            return;
-        }
-        let mut open = true;
-        let (mut see, mut restore, mut forget) = (false, false, false);
-        dialog::tool_window(ctx, tr("Last Time"), "after-crash", &mut open).default_width(420.0).show(ctx, |ui| {
-            if self.crashes.unseen > 0 {
-                ui.label(tr("Burin didn't close normally last time. A report is on this computer, and nothing has been sent."));
-                ui.add_space(4.0);
-                if ui.button(tr("See the Report...")).clicked() {
-                    see = true;
-                }
-                ui.add_space(8.0);
-            }
-            if let Some(found) = &self.unsaved.found {
-                ui.label(tf!("Work that wasn't saved was kept automatically at {} (universal time).", found.saved_at));
-                ui.add_space(4.0);
-                ui.horizontal(|ui| {
-                    if ui.button(tr("Get It Back")).clicked() {
-                        restore = true;
-                    }
-                    if ui.button(tr("Delete It")).clicked() {
-                        forget = true;
-                    }
-                });
-            }
-        });
-        if see {
-            self.crashes.open = true;
-            self.crashes.unseen = 0;
-        }
-        if restore {
-            if let Some(found) = self.unsaved.found.take() {
-                if let Err(why) = self.restore_recovery(&found) {
-                    self.message = Some(why);
-                }
-            }
-        }
-        if forget {
-            if let (Some(data), Some(_)) = (self.data_dir.clone(), self.unsaved.found.take()) {
-                crate::ui::files::recovery::remove(&data);
-            }
-        }
-        if !open {
-            // Closed unanswered: the copy stays for next time, and the report in its list.
-            self.crashes.unseen = 0;
-            self.unsaved.left = self.unsaved.found.take().is_some();
-            if let Some(data) = &self.data_dir {
-                crash::mark_seen(&mut crash::list_in(&data.join("crashes")));
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_address_cannot_be_made_to_say_more_than_it_should() {
-        let (address, long) = draft_address("https://example.org/issues/new", "Cut &labels=secret #? é", "body\n&assignees=someone");
-        assert!(!long);
-        assert!(address.starts_with("https://example.org/issues/new?title=Cut%20%26labels%3Dsecret%20%23%3F%20%C3%A9&body="), "{address}");
-        assert!(!address.contains("&labels") && !address.contains("&assignees"));
-        let (short, long) = draft_address("https://example.org/issues/new", "t", &"é".repeat(5000));
-        assert!(long && short.len() < LONGEST_ADDRESS);
-    }
-
-    #[test]
-    fn the_text_is_kept_to_a_size_on_a_character_boundary() {
-        let form = FeedbackForm {
-            kind: Kind::Idea,
-            title: " Hello ".into(),
-            text: "é".repeat(LONGEST_TEXT),
-            with_details: false,
-            crash: None,
-            picture: Default::default(),
-            said: None,
-            sending: None,
-            sent: false,
-        };
-        assert_eq!(form.title_of_draft(), "[Idea] Hello");
-        let body = form.body("");
-        assert!(body.len() < LONGEST_TEXT + 40 && body.ends_with("(cut short)\n"));
-    }
-
-    #[test]
-    fn details_are_only_there_when_asked_for() {
-        let mut form = FeedbackForm {
-            kind: Kind::Problem,
-            title: "x".into(),
-            text: "It broke".into(),
-            with_details: true,
-            crash: None,
-            picture: Default::default(),
-            said: None,
-            sending: None,
-            sent: false,
-        };
-        assert!(form.body("the details").contains("the details"));
-        form.with_details = false;
-        assert!(!form.body("the details").contains("the details"));
-        form.crash = Some(Report { message: "boom".into(), ..Default::default() });
-        assert_eq!(form.title_of_draft(), "[Crash] x");
-        assert!(form.body("the details").contains("boom"));
     }
 }
