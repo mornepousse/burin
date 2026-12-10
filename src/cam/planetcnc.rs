@@ -122,7 +122,7 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                     written.axis[1] = Some(mm(y));
                     // Only an arc that also goes down says so; the flat ones stay as in their files.
                     let height = written.axis(2, (end[2] + job.z_shift) * k);
-                    let feed = written.feed(tool_feed(tool, k));
+                    let feed = written.feed(crate::toolpath::arc_rate(tool) * k);
                     let _ = write!(
                         s,
                         "{} X{} Y{}{height} I{} J{}{feed}{LINE}",
@@ -144,11 +144,7 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
                 }
             } else {
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
-                let rate = if flat < (m.p[2] - prev[2]).abs() {
-                    tool.plunge
-                } else {
-                    tool.feed * crate::toolpath::SlowMoves::share_at(path.slow, m.p)
-                } * k;
+                let rate = crate::toolpath::move_rate(tool, prev, m.p, path.slow) * k;
                 if !words.is_empty() {
                     // Going straight down always states its speed, as every plunge in their files does.
                     if flat < crate::geom::SAME {
@@ -166,10 +162,6 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
     }
     let _ = write!(s, "M5{LINE}G49{LINE}G53 G00 Z#<_tc_safeheight>{LINE}M2{LINE}");
     s
-}
-
-fn tool_feed(tool: &Tool, k: f64) -> f64 {
-    tool.feed * k
 }
 
 /// The bytes to save: one byte per accented letter, as in the file this format comes from.

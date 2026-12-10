@@ -711,7 +711,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
                 let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
                 w.arc = Some(ArcFields { centre: *centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
                 w.at = *end;
-                w.rate = tool.feed;
+                w.rate = crate::toolpath::arc_rate(tool);
                 w.note_rate();
                 let kind = if *counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
                 let names: [&str; 2] = match (*counter_clockwise, w.wrote != kind) {
@@ -745,7 +745,7 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
             }
             continue;
         }
-        w.rate = if flat < rise.abs() { tool.plunge } else { tool.feed * crate::toolpath::SlowMoves::share_at(path.slow, m.p) };
+        w.rate = crate::toolpath::move_rate(tool, before, m.p, path.slow);
         w.note_rate();
         if flat < crate::geom::SAME && rise < 0.0 {
             w.plunge();

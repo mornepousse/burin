@@ -185,6 +185,23 @@ fn in_comment(name: &str) -> String {
         .collect()
 }
 
+/// The rate a straight cutting move from `from` to `to` is written with, in the job's unit: the
+/// plunge rate when it goes up or down further than it goes across, otherwise the cutting rate,
+/// at its share near a tight corner. Every writer of machine files asks here.
+pub fn move_rate(tool: &Tool, from: [f64; 3], to: [f64; 3], slow: Option<&SlowMoves>) -> f64 {
+    let flat = (to[0] - from[0]).hypot(to[1] - from[1]);
+    if flat < (to[2] - from[2]).abs() {
+        tool.plunge
+    } else {
+        tool.feed * SlowMoves::share_at(slow, to)
+    }
+}
+
+/// The rate an arc is written with, in the job's unit: the cutting rate, whichever way it goes.
+pub fn arc_rate(tool: &Tool) -> f64 {
+    tool.feed
+}
+
 /// Plain G-code for a list of cutting paths.
 pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
     let mut s = String::new();
@@ -218,7 +235,7 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
                 Step::Arc { end, centre, counter_clockwise } => {
                     let (x, y, z) = ((end[0] - post.origin[0]) * k, (end[1] - post.origin[1]) * k, (end[2] + post.z_shift) * k);
                     let (ci, cj) = ((centre[0] - prev[0]) * k, (centre[1] - prev[1]) * k);
-                    let wanted = tool.feed * k;
+                    let wanted = arc_rate(tool) * k;
                     let _ = write!(s, "{} X{x:.4} Y{y:.4} Z{z:.4} I{ci:.4} J{cj:.4}", if *counter_clockwise { "G3" } else { "G2" });
                     if (wanted - feed).abs() > crate::geom::SAME {
                         let _ = write!(s, " F{wanted:.1}");
@@ -242,8 +259,7 @@ pub fn gcode(paths: &[PostPath], post: &PostSettings) -> String {
                     s.push_str("G1 ");
                 }
                 let flat = (m.p[0] - prev[0]).hypot(m.p[1] - prev[1]);
-                let wanted =
-                    if flat < (m.p[2] - prev[2]).abs() { tool.plunge } else { tool.feed * SlowMoves::share_at(path.slow, m.p) } * k;
+                let wanted = move_rate(tool, prev, m.p, path.slow) * k;
                 let _ = write!(s, "X{x:.4} Y{y:.4} Z{z:.4}");
                 if (wanted - feed).abs() > crate::geom::SAME {
                     let _ = write!(s, " F{wanted:.1}");
