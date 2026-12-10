@@ -742,6 +742,28 @@ pub fn in_holes(parts: &[BoxPart], holes: &[Vec<Path>], set: &Settings) -> Hosti
     Hosting { order, guests }
 }
 
+/// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
+/// from the boxes already `taken` in it, as the box's bottom left corner.
+fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
+    let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
+    let step = search_step(hl, hh, resolution);
+    let mut y = hl[1] + clear;
+    while y + gh + clear <= hh[1] + geom::SAME {
+        let mut x = hl[0] + clear;
+        while x + gw + clear <= hh[0] + geom::SAME {
+            let (lo, hi) = ([x, y], [x + gw, y + gh]);
+            let free =
+                taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
+            if free && box_fits_in(hole, lo, hi, clear) {
+                return Some([x, y]);
+            }
+            x += step;
+        }
+        y += step;
+    }
+    None
+}
+
 /// Fills an outline instead of the sheet: biggest parts first, each at the first place from the
 /// chosen corner where its box, kept the border gap from the outline and the gap between parts
 /// from those already in, fits wholly inside. Places are tried the settings' resolution apart,
@@ -839,28 +861,6 @@ fn cell_centre(origin: P, cell: f64, ix: usize, iy: usize) -> P {
 fn search_step(lo: P, hi: P, resolution: f64) -> f64 {
     let cells = ((hi[0] - lo[0]) / resolution) * ((hi[1] - lo[1]) / resolution);
     resolution * (cells / 40_000.0).sqrt().max(1.0)
-}
-
-/// The first place in a hole for a box `gw` wide and `gh` high, `clear` from the hole's side and
-/// from the boxes already `taken` in it, as the box's bottom left corner.
-fn hole_spot(hole: &Path, taken: &[(P, P)], (gw, gh): (f64, f64), clear: f64, resolution: f64) -> Option<P> {
-    let (hl, hh) = geom::bbox(std::slice::from_ref(hole))?;
-    let step = search_step(hl, hh, resolution);
-    let mut y = hl[1] + clear;
-    while y + gh + clear <= hh[1] + geom::SAME {
-        let mut x = hl[0] + clear;
-        while x + gw + clear <= hh[0] + geom::SAME {
-            let (lo, hi) = ([x, y], [x + gw, y + gh]);
-            let free =
-                taken.iter().all(|(a, b)| hi[0] + clear <= a[0] || lo[0] >= b[0] + clear || hi[1] + clear <= a[1] || lo[1] >= b[1] + clear);
-            if free && box_fits_in(hole, lo, hi, clear) {
-                return Some([x, y]);
-            }
-            x += step;
-        }
-        y += step;
-    }
-    None
 }
 
 /// Whether a box, grown by `clear` all round, lies wholly inside a hole: its corners are in, none

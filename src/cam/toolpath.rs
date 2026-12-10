@@ -1463,14 +1463,6 @@ fn segments_meet(a: P, b: P, c: P, d: P) -> bool {
     (side(a, b, c) > 0.0) != (side(a, b, d) > 0.0) && (side(c, d, a) > 0.0) != (side(c, d, b) > 0.0)
 }
 
-fn curves_within(a: &Path, b: &Path, limit: f64) -> bool {
-    let spans = |p: &Path| -> Vec<(P, P)> { (0..p.pts.len()).map(|i| (p.pts[i], p.pts[(i + 1) % p.pts.len()])).collect() };
-    let (sa, sb) = (spans(a), spans(b));
-    a.pts.iter().any(|q| distance_to_path(*q, b) < limit)
-        || b.pts.iter().any(|q| distance_to_path(*q, a) < limit)
-        || sa.iter().any(|s| sb.iter().any(|r| segments_meet(s.0, s.1, r.0, r.1)))
-}
-
 /// Sorts closed shapes into sets that can be worked out on their own, each on a grid fitting just
 /// that set, so a small hole on a big sheet isn't lost between the grid's points. Shapes go together
 /// when their lines come within `reach`; with `nested`, also when one lies inside the other.
@@ -1507,6 +1499,14 @@ fn regions(paths: &[Path], reach: f64, nested: bool) -> Vec<Vec<usize>> {
         }
     }
     groups.into_iter().map(|g| g.1).collect()
+}
+
+fn curves_within(a: &Path, b: &Path, limit: f64) -> bool {
+    let spans = |p: &Path| -> Vec<(P, P)> { (0..p.pts.len()).map(|i| (p.pts[i], p.pts[(i + 1) % p.pts.len()])).collect() };
+    let (sa, sb) = (spans(a), spans(b));
+    a.pts.iter().any(|q| distance_to_path(*q, b) < limit)
+        || b.pts.iter().any(|q| distance_to_path(*q, a) < limit)
+        || sa.iter().any(|s| sb.iter().any(|r| segments_meet(s.0, s.1, r.0, r.1)))
 }
 
 /// The member that names the set `k` is in, when `set[i]` is another member of `i`'s set, or `i`

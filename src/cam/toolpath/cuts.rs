@@ -240,45 +240,6 @@ pub fn estimate_moving(
     time
 }
 
-/// A cut seen from above, for ordering: once round if it comes back to where it began.
-fn seen_from_above(cut: &Cut, same_spot: f64) -> (Vec<P>, bool) {
-    let mut pts: Vec<P> = Vec::with_capacity(cut.moves.len());
-    for m in &cut.moves[1..] {
-        let p = [m.p[0], m.p[1]];
-        if pts.last().is_none_or(|l| (l[0] - p[0]).hypot(l[1] - p[1]) >= same_spot) {
-            pts.push(p);
-        }
-    }
-    if pts.is_empty() {
-        pts.push([cut.moves[0].p[0], cut.moves[0].p[1]]);
-    }
-    let start = pts[0];
-    match (3..pts.len()).find(|k| (pts[*k][0] - start[0]).hypot(pts[*k][1] - start[1]) < same_spot) {
-        Some(k) => {
-            pts.truncate(k);
-            (pts, true)
-        }
-        None => (pts, false),
-    }
-}
-
-/// Whether a part comes before another when no order was asked for: at the first toolpath they both
-/// have cuts in, the earlier cut goes first; with none in common, the part in the earlier toolpath.
-fn part_before(a: &[i64], b: &[i64]) -> bool {
-    if let Some(k) = (0..a.len()).find(|k| a[*k] >= 0 && b[*k] >= 0) {
-        return a[k] < b[k];
-    }
-    for k in 0..a.len() {
-        if a[k] < 0 && b[k] >= 0 {
-            return false;
-        }
-        if b[k] < 0 && a[k] >= 0 {
-            return true;
-        }
-    }
-    false
-}
-
 /// The order to make the cuts of several toolpaths in. With `by_part`, what lies inside a closed cut
 /// stays with it, and within a part the toolpaths keep their order.
 fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: bool, from: [f64; 3], same_spot: f64) -> Vec<usize> {
@@ -328,4 +289,43 @@ fn merge_order(cuts: &[Cut], toolpaths: usize, choices: OrderChoices, by_part: b
         parts = sorted.into_iter().map(|(_, part)| part).collect();
     }
     parts.into_iter().flatten().collect()
+}
+
+/// A cut seen from above, for ordering: once round if it comes back to where it began.
+fn seen_from_above(cut: &Cut, same_spot: f64) -> (Vec<P>, bool) {
+    let mut pts: Vec<P> = Vec::with_capacity(cut.moves.len());
+    for m in &cut.moves[1..] {
+        let p = [m.p[0], m.p[1]];
+        if pts.last().is_none_or(|l| (l[0] - p[0]).hypot(l[1] - p[1]) >= same_spot) {
+            pts.push(p);
+        }
+    }
+    if pts.is_empty() {
+        pts.push([cut.moves[0].p[0], cut.moves[0].p[1]]);
+    }
+    let start = pts[0];
+    match (3..pts.len()).find(|k| (pts[*k][0] - start[0]).hypot(pts[*k][1] - start[1]) < same_spot) {
+        Some(k) => {
+            pts.truncate(k);
+            (pts, true)
+        }
+        None => (pts, false),
+    }
+}
+
+/// Whether a part comes before another when no order was asked for: at the first toolpath they both
+/// have cuts in, the earlier cut goes first; with none in common, the part in the earlier toolpath.
+fn part_before(a: &[i64], b: &[i64]) -> bool {
+    if let Some(k) = (0..a.len()).find(|k| a[*k] >= 0 && b[*k] >= 0) {
+        return a[k] < b[k];
+    }
+    for k in 0..a.len() {
+        if a[k] < 0 && b[k] >= 0 {
+            return false;
+        }
+        if b[k] < 0 && a[k] >= 0 {
+            return true;
+        }
+    }
+    false
 }

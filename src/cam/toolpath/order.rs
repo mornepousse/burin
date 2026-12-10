@@ -72,6 +72,45 @@ pub(super) fn shortest_way(items: Vec<(Vec<P>, bool)>, from: P) -> Vec<(Vec<P>, 
     order.into_iter().filter_map(|i| slots[i].take()).collect()
 }
 
+/// The order for `shortest_way`, given where each shape starts and ends.
+fn shortest_order(ends: &[(P, P)], from: P) -> Vec<usize> {
+    let gap = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
+    let mut left: Vec<usize> = (0..ends.len()).collect();
+    let mut out: Vec<usize> = Vec::with_capacity(ends.len());
+    let mut at = from;
+    while !left.is_empty() {
+        let i = (0..left.len()).min_by(|a, b| gap(ends[left[*a]].0, at).total_cmp(&gap(ends[left[*b]].0, at))).unwrap_or(0);
+        let item = left.swap_remove(i);
+        at = ends[item].1;
+        out.push(item);
+    }
+    // Turning a stretch round is only as simple as this if each shape ends where it starts.
+    let same_ends = ends.iter().all(|e| e.0 == e.1);
+    if !same_ends || out.len() < 3 || out.len() > MOST_SHAPES_TO_UNCROSS {
+        return out;
+    }
+    let spot = |list: &[usize], k: usize| ends[list[k]].0;
+    for _ in 0..12 {
+        let mut better = false;
+        for i in 0..out.len() - 1 {
+            let before = if i == 0 { from } else { spot(&out, i - 1) };
+            for j in i + 1..out.len() {
+                let (first, last) = (spot(&out, i), spot(&out, j));
+                let now = gap(before, first) + if j + 1 < out.len() { gap(last, spot(&out, j + 1)) } else { 0.0 };
+                let then = gap(before, last) + if j + 1 < out.len() { gap(first, spot(&out, j + 1)) } else { 0.0 };
+                if then < now - crate::geom::SAME {
+                    out[i..=j].reverse();
+                    better = true;
+                }
+            }
+        }
+        if !better {
+            break;
+        }
+    }
+    out
+}
+
 /// The Shortest Path way: a closed loop through the tool's position and every spot, shortened as far
 /// as it will go, then started from the tool.
 pub(super) fn shortest_tour(spots: &[P], from: P) -> Vec<usize> {
@@ -150,6 +189,61 @@ pub(super) fn shortest_tour(spots: &[P], from: P) -> Vec<usize> {
     (1..m).map(|k| order[(start + k) % m] - 1).collect()
 }
 
+/// Undoes crossings in a loop for as long as that shortens it, and says by how much it did.
+fn uncross(
+    order: &mut [usize],
+    place: &mut [usize],
+    near: &[Vec<usize>],
+    gap: &dyn Fn(usize, usize) -> f64,
+    mut waiting: Vec<usize>,
+) -> f64 {
+    let m = order.len();
+    let mut saved = 0.0;
+    while let Some(a) = waiting.pop() {
+        'tries: for ahead in [true, false] {
+            let step = |at: usize| if ahead { (at + 1) % m } else { (at + m - 1) % m };
+            let b = order[step(place[a])];
+            let ab = gap(a, b);
+            for c in near[a].iter().copied() {
+                let ac = gap(a, c);
+                if ac >= ab {
+                    break;
+                }
+                let d = order[step(place[c])];
+                if c == b || d == a {
+                    continue;
+                }
+                let better = ab + gap(c, d) - ac - gap(b, d);
+                if better > crate::geom::SAME {
+                    if ahead {
+                        turn_round(order, place, place[b], place[c]);
+                    } else {
+                        turn_round(order, place, place[a], place[d]);
+                    }
+                    saved += better;
+                    waiting.extend([a, b, c, d]);
+                    break 'tries;
+                }
+            }
+        }
+    }
+    saved
+}
+
+/// Turns the stretch between two places in a loop round, or the rest of the loop if that's shorter.
+fn turn_round(order: &mut [usize], place: &mut [usize], from: usize, to: usize) {
+    let m = order.len();
+    let inside = (to + m - from) % m + 1;
+    let (mut a, mut b, swaps) = if inside * 2 <= m { (from, to, inside / 2) } else { ((to + 1) % m, (from + m - 1) % m, (m - inside) / 2) };
+    for _ in 0..swaps {
+        order.swap(a, b);
+        place[order[a]] = a;
+        place[order[b]] = b;
+        a = (a + 1) % m;
+        b = (b + m - 1) % m;
+    }
+}
+
 pub(super) fn placed(item: &(Vec<P>, bool)) -> Placed {
     let (mut lo, mut hi) = ([f64::MAX; 2], [f64::MIN; 2]);
     for p in &item.0 {
@@ -173,6 +267,14 @@ pub(super) fn cell_counts(items: &[Placed], level: &[usize], width: f64, height:
     }
     let count = |whole: f64, one: f64| ((whole / (CELL_SIZE * one) + 0.5) as usize).clamp(1, MOST_CELLS);
     (count(width, w), count(height, h))
+}
+
+fn typical_size(mut sizes: Vec<f64>) -> f64 {
+    sizes.sort_by(f64::total_cmp);
+    let n = sizes.len();
+    let (from, to) = (((n as f64 * SIZE_TRIM) as usize), n - (n as f64 * SIZE_TRIM) as usize);
+    let kept = &sizes[from..to.max(from + 1).min(n)];
+    kept.iter().sum::<f64>() / kept.len().max(1) as f64
 }
 
 pub(super) fn swept(items: &[Placed], level: &[usize], sweep: Sweep, from: P) -> Vec<usize> {
@@ -346,6 +448,26 @@ pub(super) fn sequence_order(all: &[(Vec<P>, bool)], choices: OrderChoices, from
     out
 }
 
+// Each level is ordered from one fixed point, not from wherever the tool will have got to: from
+// the start of the shape around the level above, or from the tool's position at the top.
+fn walk_level(
+    level: &[usize],
+    items: &[Placed],
+    held: &[Vec<usize>],
+    choices: OrderChoices,
+    from: P,
+    owner: Option<usize>,
+    out: &mut Vec<usize>,
+) {
+    let next_from = owner.map_or(from, |o| items[o].start);
+    for i in order_level(items, level, choices, from) {
+        if !held[i].is_empty() {
+            walk_level(&held[i], items, held, choices, next_from, Some(i), out);
+        }
+        out.push(i);
+    }
+}
+
 pub(super) fn best_order(items: Vec<(Vec<P>, bool)>, choices: OrderChoices, from: [f64; 3]) -> Vec<(Vec<P>, bool)> {
     if items.is_empty() {
         return items;
@@ -364,127 +486,5 @@ pub(super) fn sort_paths(mut items: Vec<(Vec<P>, bool)>, order: Order, from: [f6
             items
         }
         Order::Nearest => shortest_way(items, [from[0], from[1]]),
-    }
-}
-
-/// The order for `shortest_way`, given where each shape starts and ends.
-fn shortest_order(ends: &[(P, P)], from: P) -> Vec<usize> {
-    let gap = |a: P, b: P| (a[0] - b[0]).hypot(a[1] - b[1]);
-    let mut left: Vec<usize> = (0..ends.len()).collect();
-    let mut out: Vec<usize> = Vec::with_capacity(ends.len());
-    let mut at = from;
-    while !left.is_empty() {
-        let i = (0..left.len()).min_by(|a, b| gap(ends[left[*a]].0, at).total_cmp(&gap(ends[left[*b]].0, at))).unwrap_or(0);
-        let item = left.swap_remove(i);
-        at = ends[item].1;
-        out.push(item);
-    }
-    // Turning a stretch round is only as simple as this if each shape ends where it starts.
-    let same_ends = ends.iter().all(|e| e.0 == e.1);
-    if !same_ends || out.len() < 3 || out.len() > MOST_SHAPES_TO_UNCROSS {
-        return out;
-    }
-    let spot = |list: &[usize], k: usize| ends[list[k]].0;
-    for _ in 0..12 {
-        let mut better = false;
-        for i in 0..out.len() - 1 {
-            let before = if i == 0 { from } else { spot(&out, i - 1) };
-            for j in i + 1..out.len() {
-                let (first, last) = (spot(&out, i), spot(&out, j));
-                let now = gap(before, first) + if j + 1 < out.len() { gap(last, spot(&out, j + 1)) } else { 0.0 };
-                let then = gap(before, last) + if j + 1 < out.len() { gap(first, spot(&out, j + 1)) } else { 0.0 };
-                if then < now - crate::geom::SAME {
-                    out[i..=j].reverse();
-                    better = true;
-                }
-            }
-        }
-        if !better {
-            break;
-        }
-    }
-    out
-}
-
-/// Turns the stretch between two places in a loop round, or the rest of the loop if that's shorter.
-fn turn_round(order: &mut [usize], place: &mut [usize], from: usize, to: usize) {
-    let m = order.len();
-    let inside = (to + m - from) % m + 1;
-    let (mut a, mut b, swaps) = if inside * 2 <= m { (from, to, inside / 2) } else { ((to + 1) % m, (from + m - 1) % m, (m - inside) / 2) };
-    for _ in 0..swaps {
-        order.swap(a, b);
-        place[order[a]] = a;
-        place[order[b]] = b;
-        a = (a + 1) % m;
-        b = (b + m - 1) % m;
-    }
-}
-
-/// Undoes crossings in a loop for as long as that shortens it, and says by how much it did.
-fn uncross(
-    order: &mut [usize],
-    place: &mut [usize],
-    near: &[Vec<usize>],
-    gap: &dyn Fn(usize, usize) -> f64,
-    mut waiting: Vec<usize>,
-) -> f64 {
-    let m = order.len();
-    let mut saved = 0.0;
-    while let Some(a) = waiting.pop() {
-        'tries: for ahead in [true, false] {
-            let step = |at: usize| if ahead { (at + 1) % m } else { (at + m - 1) % m };
-            let b = order[step(place[a])];
-            let ab = gap(a, b);
-            for c in near[a].iter().copied() {
-                let ac = gap(a, c);
-                if ac >= ab {
-                    break;
-                }
-                let d = order[step(place[c])];
-                if c == b || d == a {
-                    continue;
-                }
-                let better = ab + gap(c, d) - ac - gap(b, d);
-                if better > crate::geom::SAME {
-                    if ahead {
-                        turn_round(order, place, place[b], place[c]);
-                    } else {
-                        turn_round(order, place, place[a], place[d]);
-                    }
-                    saved += better;
-                    waiting.extend([a, b, c, d]);
-                    break 'tries;
-                }
-            }
-        }
-    }
-    saved
-}
-
-fn typical_size(mut sizes: Vec<f64>) -> f64 {
-    sizes.sort_by(f64::total_cmp);
-    let n = sizes.len();
-    let (from, to) = (((n as f64 * SIZE_TRIM) as usize), n - (n as f64 * SIZE_TRIM) as usize);
-    let kept = &sizes[from..to.max(from + 1).min(n)];
-    kept.iter().sum::<f64>() / kept.len().max(1) as f64
-}
-
-// Each level is ordered from one fixed point, not from wherever the tool will have got to: from
-// the start of the shape around the level above, or from the tool's position at the top.
-fn walk_level(
-    level: &[usize],
-    items: &[Placed],
-    held: &[Vec<usize>],
-    choices: OrderChoices,
-    from: P,
-    owner: Option<usize>,
-    out: &mut Vec<usize>,
-) {
-    let next_from = owner.map_or(from, |o| items[o].start);
-    for i in order_level(items, level, choices, from) {
-        if !held[i].is_empty() {
-            walk_level(&held[i], items, held, choices, next_from, Some(i), out);
-        }
-        out.push(i);
     }
 }

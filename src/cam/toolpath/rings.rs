@@ -78,6 +78,73 @@ pub(super) fn area_contours(field: &Field, level: f64, tolerance: f64, exact: Op
         .collect()
 }
 
+/// A closed loop with points put in along its pieces, no further apart than `step`.
+fn densify_loop(l: &[P], step: f64) -> Vec<P> {
+    let n = l.len();
+    let mut out = Vec::new();
+    for k in 0..n {
+        let (a, b) = (l[k], l[(k + 1) % n]);
+        let m = (((b[0] - a[0]).hypot(b[1] - a[1]) / step).ceil() as usize).max(1);
+        for i in 0..m {
+            let t = i as f64 / m as f64;
+            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+        }
+    }
+    out
+}
+
+/// A closed loop with its pieces shorter than `shortest` taken out, as a contour is
+/// tidied: each such piece's ends are merged, again and again while any goes and at least three
+/// points are left.
+fn without_short_pieces(mut l: Vec<P>, shortest: f64) -> Vec<P> {
+    loop {
+        let n = l.len();
+        if n <= 3 {
+            return l;
+        }
+        let Some(k) = (0..n).find(|&k| (l[(k + 1) % n][0] - l[k][0]).hypot(l[(k + 1) % n][1] - l[k][1]) < shortest) else { return l };
+        l.remove((k + 1) % n);
+    }
+}
+
+/// A closed loop with the stretches where it goes out and comes straight back taken out: a point
+/// where the way turns right round (within `tol`) goes, again and again, all the way round.
+fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
+    let back = |a: P, p: P, b: P| {
+        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
+        let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
+        if lu < crate::geom::NIL || lv < crate::geom::NIL {
+            return true;
+        }
+        (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
+    };
+    let pass = |pts: Vec<P>| -> Vec<P> {
+        let mut out: Vec<P> = Vec::with_capacity(pts.len());
+        for p in pts {
+            while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
+                out.pop();
+            }
+            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geom::NIL) {
+                out.push(p);
+            }
+        }
+        out
+    };
+    // Twice, the second time from halfway round, so a run across the loop's start goes too.
+    let mut once = pass(l);
+    let half = once.len() / 2;
+    once.rotate_left(half);
+    let mut out = pass(once);
+    // The joint where it closes.
+    while out.len() >= 3 && back(out[out.len() - 1], out[0], out[1]) {
+        out.remove(0);
+    }
+    while out.len() >= 3 && back(out[out.len() - 2], out[out.len() - 1], out[0]) {
+        out.pop();
+    }
+    out
+}
+
 /// A closed loop without the points that lie on the straight line through their neighbours
 /// (within a millionth of a millimetre), its first point kept.
 pub(super) fn without_straight_points(pts: Vec<P>) -> Vec<P> {
@@ -413,73 +480,6 @@ pub(super) fn sharp_offset(path: &Path, d: f64) -> Vec<P> {
             let k = d / cos_half / len;
             out.push([p[0] + mx * k, p[1] + my * k]);
         }
-    }
-    out
-}
-
-/// A closed loop with points put in along its pieces, no further apart than `step`.
-fn densify_loop(l: &[P], step: f64) -> Vec<P> {
-    let n = l.len();
-    let mut out = Vec::new();
-    for k in 0..n {
-        let (a, b) = (l[k], l[(k + 1) % n]);
-        let m = (((b[0] - a[0]).hypot(b[1] - a[1]) / step).ceil() as usize).max(1);
-        for i in 0..m {
-            let t = i as f64 / m as f64;
-            out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-        }
-    }
-    out
-}
-
-/// A closed loop with its pieces shorter than `shortest` taken out, as a contour is
-/// tidied: each such piece's ends are merged, again and again while any goes and at least three
-/// points are left.
-fn without_short_pieces(mut l: Vec<P>, shortest: f64) -> Vec<P> {
-    loop {
-        let n = l.len();
-        if n <= 3 {
-            return l;
-        }
-        let Some(k) = (0..n).find(|&k| (l[(k + 1) % n][0] - l[k][0]).hypot(l[(k + 1) % n][1] - l[k][1]) < shortest) else { return l };
-        l.remove((k + 1) % n);
-    }
-}
-
-/// A closed loop with the stretches where it goes out and comes straight back taken out: a point
-/// where the way turns right round (within `tol`) goes, again and again, all the way round.
-fn without_back_tracks(l: Vec<P>, tol: f64) -> Vec<P> {
-    let back = |a: P, p: P, b: P| {
-        let (u, v) = ([p[0] - a[0], p[1] - a[1]], [b[0] - p[0], b[1] - p[1]]);
-        let (lu, lv) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
-        if lu < crate::geom::NIL || lv < crate::geom::NIL {
-            return true;
-        }
-        (u[0] * v[1] - u[1] * v[0]).abs() <= tol * lu.max(lv) && u[0] * v[0] + u[1] * v[1] < 0.0
-    };
-    let pass = |pts: Vec<P>| -> Vec<P> {
-        let mut out: Vec<P> = Vec::with_capacity(pts.len());
-        for p in pts {
-            while out.len() >= 2 && back(out[out.len() - 2], out[out.len() - 1], p) {
-                out.pop();
-            }
-            if out.last().is_none_or(|q| (q[0] - p[0]).hypot(q[1] - p[1]) > crate::geom::NIL) {
-                out.push(p);
-            }
-        }
-        out
-    };
-    // Twice, the second time from halfway round, so a run across the loop's start goes too.
-    let mut once = pass(l);
-    let half = once.len() / 2;
-    once.rotate_left(half);
-    let mut out = pass(once);
-    // The joint where it closes.
-    while out.len() >= 3 && back(out[out.len() - 1], out[0], out[1]) {
-        out.remove(0);
-    }
-    while out.len() >= 3 && back(out[out.len() - 2], out[out.len() - 1], out[0]) {
-        out.pop();
     }
     out
 }

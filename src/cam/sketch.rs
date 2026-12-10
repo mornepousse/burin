@@ -67,15 +67,6 @@ pub(super) fn strokes(src: &PhotoSource, shades: &Shades, depth: f64, spacing: f
     out.into_iter().map(|r| thinned(r, spacing * 0.05, depth * 0.02)).collect()
 }
 
-/// The distance between hatching lines when none is given: a groove, then as much wood.
-pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
-    crate::cam::photo::spacing_for(depth, tool_angle) * 1.4
-}
-
-fn length(run: &Run) -> f64 {
-    crate::geom::length_through(run.iter().map(|p| p.0))
-}
-
 /// Shades small enough to look for strokes in quickly.
 fn reduced(s: &Shades) -> Shades {
     let scale = (LARGEST_SIDE_PIXELS as f64 / s.w.max(s.h) as f64).min(1.0);
@@ -95,6 +86,51 @@ fn reduced(s: &Shades) -> Shades {
             .collect()
     };
     Shades { w, h, dark: pick(&s.dark), faces: s.faces.iter().map(|f| pick(f)).collect() }
+}
+
+/// The parts of strokes within the chosen shapes.
+fn kept_inside(runs: Vec<Run>, inside: &dyn Fn(P) -> bool) -> Vec<Run> {
+    let mut out = Vec::new();
+    for run in runs {
+        for part in run.split(|(p, _)| !inside(*p)) {
+            if part.len() > 1 {
+                out.push(part.to_vec());
+            }
+        }
+    }
+    out
+}
+
+/// The strokes ordered so that each starts near where the last ended, turned round when that's nearer.
+fn in_order(mut runs: Vec<Run>) -> Vec<Run> {
+    let mut out = Vec::with_capacity(runs.len());
+    let mut at = [0.0, 0.0];
+    let far = |p: P, at: P| (p[0] - at[0]).hypot(p[1] - at[1]);
+    while !runs.is_empty() {
+        let mut best = (0, false, f64::MAX);
+        for (k, r) in runs.iter().enumerate() {
+            let (start, end) = (far(r[0].0, at), far(r[r.len() - 1].0, at));
+            if start.min(end) < best.2 {
+                best = (k, end < start, start.min(end));
+            }
+        }
+        let mut run = runs.swap_remove(best.0);
+        if best.1 {
+            run.reverse();
+        }
+        at = run[run.len() - 1].0;
+        out.push(run);
+    }
+    out
+}
+
+/// The distance between hatching lines when none is given: a groove, then as much wood.
+pub fn spacing_for(depth: f64, tool_angle: f64) -> f64 {
+    crate::cam::photo::spacing_for(depth, tool_angle) * 1.4
+}
+
+fn length(run: &Run) -> f64 {
+    crate::geom::length_through(run.iter().map(|p| p.0))
 }
 
 /// A picture made soft: each value becomes the mean of those around it, the nearer the weightier.
@@ -226,6 +262,19 @@ fn outlines(src: &PhotoSource, s: &Shades, depth: f64, spacing: f64) -> Vec<Run>
     out
 }
 
+/// The steps from pixel to pixel taken out of a line.
+fn smoothed(mut points: Run) -> Run {
+    for _ in 0..4 {
+        let old = points.clone();
+        for i in 1..old.len().saturating_sub(1) {
+            let mean = |a: f64, b: f64, c: f64| (a + 2.0 * b + c) / 4.0;
+            let (a, b, c) = (old[i - 1], old[i], old[i + 1]);
+            points[i] = ([mean(a.0[0], b.0[0], c.0[0]), mean(a.0[1], b.0[1], c.0[1])], mean(a.1, b.1, c.1));
+        }
+    }
+    points
+}
+
 /// Lines of neighbouring pixels, each pixel in one line.
 fn chains(on: &[bool], w: usize, h: usize) -> Vec<Vec<usize>> {
     let mut left = on.to_vec();
@@ -264,19 +313,6 @@ fn chains(on: &[bool], w: usize, h: usize) -> Vec<Vec<usize>> {
         out.push(line.into());
     }
     out
-}
-
-/// The steps from pixel to pixel taken out of a line.
-fn smoothed(mut points: Run) -> Run {
-    for _ in 0..4 {
-        let old = points.clone();
-        for i in 1..old.len().saturating_sub(1) {
-            let mean = |a: f64, b: f64, c: f64| (a + 2.0 * b + c) / 4.0;
-            let (a, b, c) = (old[i - 1], old[i], old[i + 1]);
-            points[i] = ([mean(a.0[0], b.0[0], c.0[0]), mean(a.0[1], b.0[1], c.0[1])], mean(a.1, b.1, c.1));
-        }
-    }
-    points
 }
 
 /// A stroke that comes up to nearly nothing over `over` at each end, as a pencil's does.
@@ -320,42 +356,6 @@ fn thinned(run: Run, near: f64, deep: f64) -> Run {
     }
     kept.push(run[run.len() - 1]);
     kept
-}
-
-/// The parts of strokes within the chosen shapes.
-fn kept_inside(runs: Vec<Run>, inside: &dyn Fn(P) -> bool) -> Vec<Run> {
-    let mut out = Vec::new();
-    for run in runs {
-        for part in run.split(|(p, _)| !inside(*p)) {
-            if part.len() > 1 {
-                out.push(part.to_vec());
-            }
-        }
-    }
-    out
-}
-
-/// The strokes ordered so that each starts near where the last ended, turned round when that's nearer.
-fn in_order(mut runs: Vec<Run>) -> Vec<Run> {
-    let mut out = Vec::with_capacity(runs.len());
-    let mut at = [0.0, 0.0];
-    let far = |p: P, at: P| (p[0] - at[0]).hypot(p[1] - at[1]);
-    while !runs.is_empty() {
-        let mut best = (0, false, f64::MAX);
-        for (k, r) in runs.iter().enumerate() {
-            let (start, end) = (far(r[0].0, at), far(r[r.len() - 1].0, at));
-            if start.min(end) < best.2 {
-                best = (k, end < start, start.min(end));
-            }
-        }
-        let mut run = runs.swap_remove(best.0);
-        if best.1 {
-            run.reverse();
-        }
-        at = run[run.len() - 1].0;
-        out.push(run);
-    }
-    out
 }
 
 /// Hatching lines at `angle` over everything darker than `darker_than`, a little uneven as a hand

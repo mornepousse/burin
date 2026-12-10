@@ -248,6 +248,12 @@ pub(super) fn thread(e: &mut Emit, op: &Op) -> Result<(), String> {
     Ok(())
 }
 
+/// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
+fn round_of(p: &Path) -> Option<(P, f64)> {
+    let (lo, hi) = bbox(std::slice::from_ref(p))?;
+    Some(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], ((hi[0] - lo[0]) + (hi[1] - lo[1])) / 4.0))
+}
+
 /// Photo V-carve: the picture as parallel grooves, deeper and wider where it is darker
 /// (crate::cam::photo). Chosen shapes, when there are any, keep the carving inside them.
 pub(super) fn photo(e: &mut Emit, op: &Op, model: Option<&Grid>) -> Result<(), String> {
@@ -433,12 +439,6 @@ pub(super) fn moulding(e: &mut Emit, op: &Op) {
             e.retract();
         }
     }
-}
-
-/// A shape's middle and its radius: a circle's own, or the mean of its box's half sides.
-fn round_of(p: &Path) -> Option<(P, f64)> {
-    let (lo, hi) = bbox(std::slice::from_ref(p))?;
-    Some(([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0], ((hi[0] - lo[0]) + (hi[1] - lo[1])) / 4.0))
 }
 
 /// A route moved `shift` to its left, each corner mitred so both sides keep their distance (a

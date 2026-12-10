@@ -108,17 +108,6 @@ pub fn use_for(tool: &mut Tool, material: Material, machine: Option<&str>) -> bo
     true
 }
 
-/// Between the three sizes in a straight line, held at the ends.
-fn chip_load(material: Material, dia_mm: f64) -> f64 {
-    let [a, b, c] = material.chip_loads();
-    match dia_mm {
-        d if d <= 3.0 => a * (d / 3.0).max(0.25),
-        d if d <= 6.0 => a + (b - a) * (d - 3.0) / 3.0,
-        d if d <= 12.0 => b + (c - b) * (d - 6.0) / 6.0,
-        _ => c,
-    }
-}
-
 /// What a tool's rates would be: same spindle speed (18000 if none), feed from the chip load, plunge
 /// a third of that, pass depth from the material. In the tool's own unit.
 pub fn suggest(tool: &Tool, material: Material, flutes: u32) -> Tool {
@@ -135,6 +124,17 @@ pub fn suggest(tool: &Tool, material: Material, flutes: u32) -> Tool {
     t.plunge = t.feed / 3.0;
     t.pass_depth = (dia_mm * material.pass_in_diameters()).max(0.1) / k;
     t
+}
+
+/// Between the three sizes in a straight line, held at the ends.
+fn chip_load(material: Material, dia_mm: f64) -> f64 {
+    let [a, b, c] = material.chip_loads();
+    match dia_mm {
+        d if d <= 3.0 => a * (d / 3.0).max(0.25),
+        d if d <= 6.0 => a + (b - a) * (d - 3.0) / 3.0,
+        d if d <= 12.0 => b + (c - b) * (d - 6.0) / 6.0,
+        _ => c,
+    }
 }
 
 #[cfg(test)]

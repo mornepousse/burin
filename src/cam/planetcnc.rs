@@ -152,6 +152,14 @@ pub fn gcode(paths: &[PostPath], job: &PlanetJob) -> String {
     s
 }
 
+/// The number a tool goes by: its own, or its place in the list when it has none.
+fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
+    if tool.number > 0 {
+        return tool.number;
+    }
+    tools.iter().position(|t| *t == tool).map_or(1, |i| i as u32 + 1)
+}
+
 /// The bytes to save: one byte per accented letter, as in the file this format comes from.
 pub fn file_bytes(text: &str) -> Vec<u8> {
     text.chars().map(|c| if (c as u32) < 256 { c as u32 as u8 } else { b'?' }).collect()
@@ -165,14 +173,6 @@ fn mm(v: f64) -> String {
     } else {
         text
     }
-}
-
-/// The number a tool goes by: its own, or its place in the list when it has none.
-fn tool_number(tools: &[&Tool], tool: &Tool) -> u32 {
-    if tool.number > 0 {
-        return tool.number;
-    }
-    tools.iter().position(|t| *t == tool).map_or(1, |i| i as u32 + 1)
 }
 
 #[cfg(test)]

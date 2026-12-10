@@ -89,38 +89,6 @@ pub fn read(text: &str) -> Read {
     Read { moves, metric, skipped }
 }
 
-/// The words of a line, comments left out: `(...)` and everything after `;`.
-fn words(line: &str) -> Vec<(char, f64)> {
-    let mut clean = String::new();
-    let mut depth = 0;
-    for c in line.chars() {
-        match c {
-            '(' => depth += 1,
-            ')' if depth > 0 => depth -= 1,
-            ';' if depth == 0 => break,
-            c if depth == 0 => clean.push(c),
-            _ => {}
-        }
-    }
-    let mut out = Vec::new();
-    let chars: Vec<char> = clean.chars().filter(|c| !c.is_whitespace()).collect();
-    let mut i = 0;
-    while i < chars.len() {
-        let letter = chars[i].to_ascii_uppercase();
-        i += 1;
-        let start = i;
-        while i < chars.len() && (chars[i].is_ascii_digit() || matches!(chars[i], '.' | '-' | '+')) {
-            i += 1;
-        }
-        if letter.is_ascii_alphabetic() {
-            if let Ok(v) = chars[start..i].iter().collect::<String>().parse::<f64>() {
-                out.push((letter, v));
-            }
-        }
-    }
-    out
-}
-
 /// The centre of an arc given by its radius: a negative radius takes the long way round.
 fn centre_from_radius(from: [f64; 3], to: [f64; 3], r: f64, clockwise: bool) -> Option<[f64; 2]> {
     let (dx, dy) = (to[0] - from[0], to[1] - from[1]);
@@ -167,6 +135,38 @@ fn arc_points(from: [f64; 3], to: [f64; 3], c: [f64; 2], clockwise: bool, tolera
             }
         })
         .collect()
+}
+
+/// The words of a line, comments left out: `(...)` and everything after `;`.
+fn words(line: &str) -> Vec<(char, f64)> {
+    let mut clean = String::new();
+    let mut depth = 0;
+    for c in line.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth > 0 => depth -= 1,
+            ';' if depth == 0 => break,
+            c if depth == 0 => clean.push(c),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    let chars: Vec<char> = clean.chars().filter(|c| !c.is_whitespace()).collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let letter = chars[i].to_ascii_uppercase();
+        i += 1;
+        let start = i;
+        while i < chars.len() && (chars[i].is_ascii_digit() || matches!(chars[i], '.' | '-' | '+')) {
+            i += 1;
+        }
+        if letter.is_ascii_alphabetic() {
+            if let Ok(v) = chars[start..i].iter().collect::<String>().parse::<f64>() {
+                out.push((letter, v));
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

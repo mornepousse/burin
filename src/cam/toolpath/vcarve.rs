@@ -588,19 +588,6 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
     }
 }
 
-/// A V-carve by the tool's own profile (a V-bit, or a ball nose): the full depth is the middle's distance from the outline over the
-/// tangent of half the angle (a 3.8 mm hole, 60 degree bit: 6.58 mm), and no deeper than
-/// `carve_limit` lets it: the flat depth, a ball's radius, the material. Where that is
-/// deeper than the pass depth, every whole pass depth above it is cleared first: a ring where the
-/// V touches the outline at that depth (depth × tan(half angle) in), then rings a clearing step
-/// further in each while any are left, cut from the inside out in one go. The
-/// last pass walks the middle line at its own depth: in a round hole, a plunge
-/// in the middle.
-/// How far round a closed ring is.
-fn ring_length(r: &[P]) -> f64 {
-    (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
-}
-
 fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
     let Some(field) = Field::build_to(&op.paths, op.tool.dia, 900, finest_cell(op)) else { return };
     // The tool's profile: how far in from the outline its side touches at a depth
@@ -642,6 +629,19 @@ fn profile_carve(e: &mut Emit, op: &Op, thickness: f64) {
     let mut walks = carve.middle_walks(full, capped);
     carve.cut_rings(e, RingPasses { depths, passes, capped, clearing, usual }, &mut walks);
     carve.cut_walks(e, walks);
+}
+
+/// A V-carve by the tool's own profile (a V-bit, or a ball nose): the full depth is the middle's distance from the outline over the
+/// tangent of half the angle (a 3.8 mm hole, 60 degree bit: 6.58 mm), and no deeper than
+/// `carve_limit` lets it: the flat depth, a ball's radius, the material. Where that is
+/// deeper than the pass depth, every whole pass depth above it is cleared first: a ring where the
+/// V touches the outline at that depth (depth × tan(half angle) in), then rings a clearing step
+/// further in each while any are left, cut from the inside out in one go. The
+/// last pass walks the middle line at its own depth: in a round hole, a plunge
+/// in the middle.
+/// How far round a closed ring is.
+fn ring_length(r: &[P]) -> f64 {
+    (0..r.len()).map(|k| (r[(k + 1) % r.len()][0] - r[k][0]).hypot(r[(k + 1) % r.len()][1] - r[k][1])).sum()
 }
 
 /// For each grid point between `from` and `limit` from the outline: how far from the outline the

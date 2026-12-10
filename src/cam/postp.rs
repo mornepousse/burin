@@ -560,6 +560,71 @@ pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64
     w.out
 }
 
+fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
+    let moves: &[Move] = path.moves;
+    let tool = path.tool;
+    let steps: Vec<Step> = match (arcs, path.steps) {
+        (Some(_), Some(exact)) => exact.to_vec(),
+        (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
+        _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
+    };
+    for (i, step) in steps.iter().enumerate() {
+        let before = w.at;
+        let m = match step {
+            Step::Straight(m) => m,
+            Step::Arc { end, centre, counter_clockwise } => {
+                let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
+                w.arc = Some(ArcFields { centre: *centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
+                w.at = *end;
+                w.rate = crate::cam::toolpath::arc_rate(tool);
+                w.note_rate();
+                let kind = if *counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
+                let names: [&str; 2] = match (*counter_clockwise, w.wrote != kind) {
+                    (false, true) => ["FIRST_CW_ARC_MOVE", "CW_ARC_MOVE"],
+                    (false, false) => ["CW_ARC_MOVE", "FIRST_CW_ARC_MOVE"],
+                    (true, true) => ["FIRST_CCW_ARC_MOVE", "CCW_ARC_MOVE"],
+                    (true, false) => ["CCW_ARC_MOVE", "FIRST_CCW_ARC_MOVE"],
+                };
+                w.write_block(&names);
+                w.arc = None;
+                w.wrote = kind;
+                continue;
+            }
+        };
+        let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
+        let rise = m.p[2] - before[2];
+        // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
+        if flat < crate::geom::SAME && rise.abs() < crate::geom::SAME && i > 0 {
+            continue;
+        }
+        w.at = m.p;
+        if m.rapid {
+            if flat < crate::geom::SAME && rise < 0.0 && !w.def.rapid_plunge {
+                w.rate = tool.plunge;
+                w.note_rate();
+                w.plunge();
+            } else if flat < crate::geom::SAME && rise > 0.0 {
+                w.retract(tool);
+            } else {
+                w.rapid(tool);
+            }
+            continue;
+        }
+        w.rate = crate::cam::toolpath::move_rate(tool, before, m.p, path.slow);
+        w.note_rate();
+        if flat < crate::geom::SAME && rise < 0.0 {
+            w.plunge();
+        } else if flat < crate::geom::SAME && rise > 0.0 {
+            w.retract(tool);
+        } else {
+            w.feed();
+        }
+        if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
+            w.write_block(&["DWELL_MOVE"]);
+        }
+    }
+}
+
 /// Today's date and time, in universal time.
 pub fn now_strings() -> (String, String) {
     let secs = crate::platform::SystemTime::now().duration_since(crate::platform::UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
@@ -716,71 +781,6 @@ fn is_known_field(token: &str) -> bool {
             | "UNIT_CODE"
             | "G64"
     )
-}
-
-fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
-    let moves: &[Move] = path.moves;
-    let tool = path.tool;
-    let steps: Vec<Step> = match (arcs, path.steps) {
-        (Some(_), Some(exact)) => exact.to_vec(),
-        (Some(tol), None) => crate::arcs::fit_arcs(moves, tol),
-        _ => moves.iter().map(|m| Step::Straight(*m)).collect(),
-    };
-    for (i, step) in steps.iter().enumerate() {
-        let before = w.at;
-        let m = match step {
-            Step::Straight(m) => m,
-            Step::Arc { end, centre, counter_clockwise } => {
-                let radius = (before[0] - centre[0]).hypot(before[1] - centre[1]);
-                w.arc = Some(ArcFields { centre: *centre, from_start: [centre[0] - before[0], centre[1] - before[1]], radius });
-                w.at = *end;
-                w.rate = crate::cam::toolpath::arc_rate(tool);
-                w.note_rate();
-                let kind = if *counter_clockwise { Wrote::CounterClockwise } else { Wrote::Clockwise };
-                let names: [&str; 2] = match (*counter_clockwise, w.wrote != kind) {
-                    (false, true) => ["FIRST_CW_ARC_MOVE", "CW_ARC_MOVE"],
-                    (false, false) => ["CW_ARC_MOVE", "FIRST_CW_ARC_MOVE"],
-                    (true, true) => ["FIRST_CCW_ARC_MOVE", "CCW_ARC_MOVE"],
-                    (true, false) => ["CCW_ARC_MOVE", "FIRST_CCW_ARC_MOVE"],
-                };
-                w.write_block(&names);
-                w.arc = None;
-                w.wrote = kind;
-                continue;
-            }
-        };
-        let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
-        let rise = m.p[2] - before[2];
-        // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
-        if flat < crate::geom::SAME && rise.abs() < crate::geom::SAME && i > 0 {
-            continue;
-        }
-        w.at = m.p;
-        if m.rapid {
-            if flat < crate::geom::SAME && rise < 0.0 && !w.def.rapid_plunge {
-                w.rate = tool.plunge;
-                w.note_rate();
-                w.plunge();
-            } else if flat < crate::geom::SAME && rise > 0.0 {
-                w.retract(tool);
-            } else {
-                w.rapid(tool);
-            }
-            continue;
-        }
-        w.rate = crate::cam::toolpath::move_rate(tool, before, m.p, path.slow);
-        w.note_rate();
-        if flat < crate::geom::SAME && rise < 0.0 {
-            w.plunge();
-        } else if flat < crate::geom::SAME && rise > 0.0 {
-            w.retract(tool);
-        } else {
-            w.feed();
-        }
-        if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
-            w.write_block(&["DWELL_MOVE"]);
-        }
-    }
 }
 
 #[cfg(test)]
