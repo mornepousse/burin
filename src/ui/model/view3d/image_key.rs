@@ -1,0 +1,53 @@
+//! What a picture of the 3D view was made for: when any of it changes, a new one is due.
+
+use super::camera::Camera;
+use crate::ui::app::{App, Machined, Quality3d};
+use egui::Rect;
+
+/// What the finished picture depends on.
+#[derive(Clone, PartialEq)]
+pub(super) struct ImageKey {
+    pub(super) rev: u64,
+    pub(super) cam: Camera,
+    pub(super) rect: Rect,
+    pub(super) pixels_per_point: f32,
+    pub(super) size: [f64; 3],
+    pub(super) material: Option<usize>,
+    pub(super) picture: crate::ui::model::boardpicture::BoardKey,
+    pub(super) solid: [u8; 3],
+    pub(super) layers: crate::model3d::layers::BoardLayers,
+    pub(super) machined: Machined,
+    pub(super) fill: [u8; 3],
+    pub(super) colours: Vec<[u8; 3]>,
+    pub(super) fine: bool,
+    pub(super) quality: Quality3d,
+    pub(super) shadows: bool,
+    pub(super) light_follows: bool,
+    pub(super) plane: bool,
+}
+
+impl App {
+    /// What the picture must show now.
+    pub(super) fn image_key(&self, rect: Rect, pixels_per_point: f32, fine: bool) -> ImageKey {
+        let job = &self.doc.job;
+        ImageKey {
+            rev: self.surface.rev,
+            cam: self.cam,
+            rect,
+            pixels_per_point,
+            size: [job.width, job.height, job.thickness],
+            material: self.shown_material(),
+            picture: self.board_picture(self.shown_material()).map(|p| p.key()),
+            solid: job.solid,
+            layers: job.layers.clone(),
+            machined: self.carve.machined,
+            fill: self.carve.fill,
+            colours: self.doc.toolpaths.iter().map(|t| t.color).collect(),
+            fine,
+            quality: self.surface.quality,
+            shadows: self.shown.shadows,
+            light_follows: self.shown.light_follows_viewer,
+            plane: self.shown.modeling_plane,
+        }
+    }
+}
