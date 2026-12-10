@@ -186,6 +186,8 @@ mod pieces;
 mod plates;
 #[path = "ui/printing.rs"]
 mod printing;
+#[path = "ui/project_io.rs"]
+mod project_io;
 #[path = "ui/projtemplates.rs"]
 mod projtemplates;
 #[path = "ui/recalc.rs"]
