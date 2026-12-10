@@ -4,6 +4,13 @@ use crate::geom::{dist2_seg, Path};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
+/// Job units, single precision: a length, a distance or a change of place below this is none, so nothing is divided by it.
+const NIL32: f32 = 1e-6;
+/// Job units squared, single precision: a move whose length squared is no more than this goes straight down.
+const NIL32_SQUARED: f32 = 1e-10;
+/// Job units, single precision: how near the underside of the material a height counts as cut through.
+const THROUGH: f32 = 1e-4;
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Profile {
     Round,
@@ -127,7 +134,7 @@ impl Grid {
         let side = |v: f64| if v.is_finite() && v > 0.0 { v } else { 0.0 };
         let (width, height) = (side(width), side(height));
         let most = max_points.max(4) as f64;
-        let cell = (width * height / most).sqrt().max(width.max(height) / (most / 2.0)).max(1e-6);
+        let cell = (width * height / most).sqrt().max(width.max(height) / (most / 2.0)).max(crate::geom::NEAR);
         let nx = ((width / cell).ceil() as usize + 1).max(2);
         let ny = ((height / cell).ceil() as usize + 1).max(2);
         Grid { nx, ny, cell, data: vec![fill; nx * ny] }
@@ -305,7 +312,7 @@ fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid
         let to_edge = inside_distance(&raster_mask(outer, nx, ny, grid.cell), nx, ny, grid.cell);
         let beyond: Vec<bool> = raster_mask(inner, nx, ny, grid.cell).iter().map(|m| !m).collect();
         let to_top = inside_distance(&beyond, nx, ny, grid.cell);
-        to_edge.iter().zip(&to_top).map(|(e, t)| e / (e + t).max(1e-6)).collect()
+        to_edge.iter().zip(&to_top).map(|(e, t)| e / (e + t).max(NIL32)).collect()
     });
     let paths = inner.as_ref().map_or(&c.paths, |(outer, _)| outer);
     let mask = raster_mask(paths, grid.nx, grid.ny, grid.cell);
@@ -314,7 +321,7 @@ fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid
     let middle = soften(&middle, grid.nx, grid.ny);
     // Near the outline the true distance is known, so the edge falls between cells where it should.
     let edge = edge_distance(paths, grid.nx, grid.ny, grid.cell, grid.cell * 3.0);
-    let widest = middle.iter().copied().fold(0.0f32, f32::max).max(1e-6);
+    let widest = middle.iter().copied().fold(0.0f32, f32::max).max(NIL32);
     for (i, h) in grid.data.iter_mut().enumerate() {
         let signed = match (edge[i] < f32::MAX, mask[i]) {
             (true, true) => edge[i],
@@ -595,7 +602,7 @@ impl CutIndex {
                 // Only the part of the move that comes near this row.
                 let (low, high) = (row as f32 * step - reach, (row + 1) as f32 * step + reach);
                 let dy = m.b[1] - m.a[1];
-                let (t0, t1) = if dy.abs() < 1e-6 {
+                let (t0, t1) = if dy.abs() < NIL32 {
                     (0.0, 1.0)
                 } else {
                     let (p, q) = ((low - m.a[1]) / dy, (high - m.a[1]) / dy);
@@ -642,13 +649,13 @@ impl CutIndex {
         let (dx, dy) = (m.b[0] - m.a[0], m.b[1] - m.a[1]);
         let length2 = dx * dx + dy * dy;
         let (px, py) = (x - m.a[0], y - m.a[1]);
-        let along = if length2 > 1e-10 { (px * dx + py * dy) / length2 } else { 0.0 };
+        let along = if length2 > NIL32_SQUARED { (px * dx + py * dy) / length2 } else { 0.0 };
         let t = along.clamp(0.0, 1.0);
         let closest = [m.a[0] + dx * t, m.a[1] + dy * t];
         let distance = (x - closest[0]).hypot(y - closest[1]);
         let height = |t: f32| m.a[2] + (m.b[2] - m.a[2]) * t;
         let radius = tool.radius;
-        let z = if length2 <= 1e-10 {
+        let z = if length2 <= NIL32_SQUARED {
             // Straight down: it got as low as its lower end.
             m.a[2].min(m.b[2]) + if tool.flat { 0.0 } else { tool.lift(distance) }
         } else if tool.flat && m.a[2] != m.b[2] && distance <= radius {
@@ -683,7 +690,7 @@ impl CutIndex {
         for m in self.nearby(x, y) {
             let tool = &self.tools[m.tool as usize];
             let r = self.reach(m, x, y);
-            if r.z >= z || r.distance < 1e-6 {
+            if r.z >= z || r.distance < NIL32 {
                 continue;
             }
             let gap = (r.distance - tool.radius).abs();
@@ -797,7 +804,7 @@ impl Sim {
     }
 
     pub fn is_through(&self, ix: usize, iy: usize) -> bool {
-        self.grid.data[iy * self.grid.nx + ix] <= -self.thickness + 1e-4
+        self.grid.data[iy * self.grid.nx + ix] <= -self.thickness + THROUGH
     }
 
     /// Removes the loose piece at `(x, y)`; refuses when nothing has been cut free.
@@ -820,7 +827,7 @@ impl Sim {
             piece.push(i);
             let (cx, cy) = (i % nx, i / nx);
             let mut visit = |j: usize, seen: &mut Vec<bool>| {
-                if !seen[j] && self.grid.data[j] > -self.thickness + 1e-4 {
+                if !seen[j] && self.grid.data[j] > -self.thickness + THROUGH {
                     seen[j] = true;
                     stack.push(j);
                 }
@@ -838,7 +845,7 @@ impl Sim {
                 visit(i + nx, &mut seen);
             }
         }
-        let solid = self.grid.data.iter().filter(|v| **v > -self.thickness + 1e-4).count();
+        let solid = self.grid.data.iter().filter(|v| **v > -self.thickness + THROUGH).count();
         if piece.len() == solid {
             return false;
         }
@@ -851,7 +858,7 @@ impl Sim {
             for y in cy.saturating_sub(WALL_CELLS)..=(cy + WALL_CELLS).min(ny - 1) {
                 for x in cx.saturating_sub(WALL_CELLS)..=(cx + WALL_CELLS).min(nx - 1) {
                     let j = y * nx + x;
-                    if self.grid.data[j] <= -self.thickness + 1e-4 {
+                    if self.grid.data[j] <= -self.thickness + THROUGH {
                         self.walls[j] = LEVEL;
                     }
                 }
