@@ -33,6 +33,16 @@ impl Default for EmbossForm {
 /// (0, 0, 1)), then that averaged three times over 7 by 7 cells. `None` where there's nothing, and
 /// along the grid's edge, where the slope can't be taken.
 pub fn emboss_grids(h: &Grid) -> [Vec<Option<f32>>; 4] {
+    let g0 = upright_shares(h);
+    let g1 = box_averaged(&g0, &g0, h.nx, h.ny);
+    let g2 = box_averaged(&g1, &g0, h.nx, h.ny);
+    let g3 = box_averaged(&g2, &g0, h.nx, h.ny);
+    [g0, g1, g2, g3]
+}
+
+/// How upright the surface is at each place holding something: the up part of its normal.
+/// `None` where there's nothing, and along the grid's edge, where the slope can't be taken.
+fn upright_shares(h: &Grid) -> Vec<Option<f32>> {
     let (nx, ny, cell) = (h.nx, h.ny, h.cell);
     let held = |ix: usize, iy: usize| h.data[iy * nx + ix] != 0.0;
     let mut g0 = vec![None; nx * ny];
@@ -62,35 +72,34 @@ pub fn emboss_grids(h: &Grid) -> [Vec<Option<f32>>; 4] {
             }
         }
     }
-    let smooth = |g: &[Option<f32>]| -> Vec<Option<f32>> {
-        let reach = (EMBOSS_BOX / 2) as isize;
-        let mut out = vec![None; nx * ny];
-        for iy in 0..ny {
-            for ix in 0..nx {
-                if g0[iy * nx + ix].is_none() {
-                    continue;
-                }
-                let (mut sum, mut n) = (0.0f32, 0.0f32);
-                for dy in -reach..=reach {
-                    for dx in -reach..=reach {
-                        let (jx, jy) = (ix as isize + dx, iy as isize + dy);
-                        if jx < 0 || jy < 0 || jx >= nx as isize || jy >= ny as isize {
-                            continue;
-                        }
-                        // Inside the grid, a place with nothing counts as 0.
-                        sum += g[jy as usize * nx + jx as usize].unwrap_or(0.0);
-                        n += 1.0;
-                    }
-                }
-                out[iy * nx + ix] = Some(sum / n);
+    g0
+}
+
+/// The grid `g` averaged over 7 by 7 cells, at the places where `held` has something.
+fn box_averaged(g: &[Option<f32>], held: &[Option<f32>], nx: usize, ny: usize) -> Vec<Option<f32>> {
+    let reach = (EMBOSS_BOX / 2) as isize;
+    let mut out = vec![None; nx * ny];
+    for iy in 0..ny {
+        for ix in 0..nx {
+            if held[iy * nx + ix].is_none() {
+                continue;
             }
+            let (mut sum, mut n) = (0.0f32, 0.0f32);
+            for dy in -reach..=reach {
+                for dx in -reach..=reach {
+                    let (jx, jy) = (ix as isize + dx, iy as isize + dy);
+                    if jx < 0 || jy < 0 || jx >= nx as isize || jy >= ny as isize {
+                        continue;
+                    }
+                    // Inside the grid, a place with nothing counts as 0.
+                    sum += g[jy as usize * nx + jx as usize].unwrap_or(0.0);
+                    n += 1.0;
+                }
+            }
+            out[iy * nx + ix] = Some(sum / n);
         }
-        out
-    };
-    let g1 = smooth(&g0);
-    let g2 = smooth(&g1);
-    let g3 = smooth(&g2);
-    [g0, g1, g2, g3]
+    }
+    out
 }
 
 /// The embossed heights: the two grids either side of the smoothness, mixed,
