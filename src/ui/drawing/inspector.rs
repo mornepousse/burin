@@ -73,19 +73,7 @@ impl App {
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
         let layers: Vec<String> = self.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = self.shared_layer();
-        // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
-        let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let centre = self.rotation_centre().unwrap_or(middle);
-        let mut card = CardValues {
-            place: [lo[0] - zero[0], lo[1] - zero[1]],
-            size: [long, tall],
-            size_before: [long, tall],
-            keep_ratio: self.inspector_keep_ratio,
-            pivot: [centre[0] - zero[0], centre[1] - zero[1]],
-            moved_centre: (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME,
-            keep_centre: self.keep_rotate_centre,
-            layer: shared_layer,
-        };
+        let mut card = self.card_values((lo, hi), zero, [long, tall], shared_layer);
         let mut typed = CardChanges::default();
         let count = self.selected.len();
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
@@ -117,6 +105,29 @@ impl App {
         }
         if let Some(l) = card.layer.filter(|l| Some(*l) != shared_layer) {
             self.selection_to_layer(l);
+        }
+    }
+
+    /// What the card shows of a selection in the box `lo` to `hi`, its own sides `size` long.
+    fn card_values(
+        &self,
+        (lo, hi): ([f64; 2], [f64; 2]),
+        zero: [f64; 2],
+        [long, tall]: [f64; 2],
+        shared_layer: Option<usize>,
+    ) -> CardValues {
+        // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
+        let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+        let centre = self.rotation_centre().unwrap_or(middle);
+        CardValues {
+            place: [lo[0] - zero[0], lo[1] - zero[1]],
+            size: [long, tall],
+            size_before: [long, tall],
+            keep_ratio: self.inspector_keep_ratio,
+            pivot: [centre[0] - zero[0], centre[1] - zero[1]],
+            moved_centre: (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME,
+            keep_centre: self.keep_rotate_centre,
+            layer: shared_layer,
         }
     }
 
