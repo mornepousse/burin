@@ -33,3 +33,22 @@ impl Default for VectorFilter {
         }
     }
 }
+
+impl VectorFilter {
+    /// Puts its lengths in the other unit, as `Op::change_units` does.
+    pub(super) fn change_units(&mut self, k: f64) {
+        let VectorFilter {
+            diameter,
+            tolerance,
+            open: _,
+            closed: _,
+            only_circles: _,
+            circle_match: _,
+            visible_layers: _,
+            layers: _,
+            associate: _,
+        } = self;
+        *diameter *= k;
+        *tolerance *= k;
+    }
+}

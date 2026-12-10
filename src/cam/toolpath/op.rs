@@ -363,35 +363,10 @@ impl Op {
         *clearance_tool = clearance_tool.as_ref().map(|t| t.in_units(metric));
         *more_clearance = more_clearance.iter().map(|t| t.in_units(metric)).collect();
         if let Some(f) = selector {
-            let VectorFilter {
-                diameter,
-                tolerance,
-                open: _,
-                closed: _,
-                only_circles: _,
-                circle_match: _,
-                visible_layers: _,
-                layers: _,
-                associate: _,
-            } = f;
-            *diameter *= k;
-            *tolerance *= k;
+            f.change_units(k);
         }
         if let Some(p) = photo {
-            let crate::cam::photo::PhotoSource {
-                at,
-                size,
-                file: _,
-                angle: _,
-                light_deep: _,
-                contrast: _,
-                from_model: _,
-                sketch: _,
-                detail: _,
-                hatching: _,
-            } = p;
-            *at = [at[0] * k, at[1] * k];
-            *size = [size[0] * k, size[1] * k];
+            photo_change_units(p, k);
         }
     }
 
@@ -606,4 +581,22 @@ pub(super) fn sane(v: &serde_json::Value) -> bool {
         serde_json::Value::Object(fields) => fields.values().all(sane),
         _ => true,
     }
+}
+
+/// Puts the lengths of a picture to carve in the other unit, as `Op::change_units` does.
+fn photo_change_units(p: &mut crate::cam::photo::PhotoSource, k: f64) {
+    let crate::cam::photo::PhotoSource {
+        at,
+        size,
+        file: _,
+        angle: _,
+        light_deep: _,
+        contrast: _,
+        from_model: _,
+        sketch: _,
+        detail: _,
+        hatching: _,
+    } = p;
+    *at = [at[0] * k, at[1] * k];
+    *size = [size[0] * k, size[1] * k];
 }

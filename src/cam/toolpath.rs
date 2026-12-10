@@ -86,61 +86,9 @@ pub fn trim(v: f64) -> String {
 
 /// Builds the moves of a cutting path; returns an explanation when it can't be made.
 pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) -> Result<Vec<Move>, String> {
-    if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
-        return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
-    }
-    if let Some(fault) = machine.height_faults().first() {
-        return Err(fault.text().into());
-    }
-    if op.tool.dia <= 0.0 {
-        return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());
-    }
-    if op.tool.feed <= 0.0 || op.tool.plunge <= 0.0 {
-        return Err(crate::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
-    }
-    if op.tool.rpm < 0.0 {
-        return Err(crate::i18n::tr("The tool's spindle speed can't be below zero.").into());
-    }
-    if op.kind == OpKind::Pocket && (step_of(op) <= 0.0 || step_of(op) > op.tool.dia) {
-        return Err(crate::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
-    }
-    if op.kind == OpKind::Profile && op.tabs && op.tab_length <= 0.0 {
-        return Err(crate::i18n::tr("The tabs need a length of more than zero.").into());
-    }
-    if op.kind.uses_model() {
-        if model.is_none() {
-            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
-        }
-    } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
-        return Err(crate::i18n::tr("Select the shapes to cut in the 2D view first.").into());
-    }
-    let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
-    if needs_closed && !op.paths.iter().any(|p| p.closed) {
-        return Err(crate::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
-    }
-    if op.kind == OpKind::Moulding && op.paths.len() < 2 {
-        return Err(crate::i18n::tr("Select the drive rail first, then the profile shape last.").into());
-    }
-    if op.tool.dia <= 0.0 {
-        return Err(crate::i18n::tr("The tool needs a diameter above zero.").into());
-    }
-    if op.kind == OpKind::Chamfer {
-        if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
-            return Err(crate::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
-        }
-        if op.chamfer_width <= 0.0 {
-            return Err(crate::i18n::tr("The chamfer needs a width above zero.").into());
-        }
-        if op.chamfer_width > op.tool.dia / 2.0 {
-            return Err(tf!("This V-bit can cut a chamfer {} wide at most.", trim(op.tool.dia / 2.0)));
-        }
-    }
-    if op.kind == OpKind::Flute && op.cut_depth <= op.start_depth {
-        return Err(crate::i18n::tr("The flute depth must be deeper than the start depth.").into());
-    }
-    if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
-        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
-    }
+    refuse_bad_numbers(op, &machine)?;
+    refuse_bad_selection(op, model)?;
+    refuse_bad_kind_settings(op)?;
     let top = model.map_or(0.0, |g| machine.model_top(job.thickness(), g.max() as f64));
     let project = if op.project && !op.kind.uses_model() { model } else { None };
     let same_spot = if op.tool.metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
@@ -172,6 +120,76 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
         return Err(tf!("No path fits: the {} is too wide for these shapes.", op.tool.label().to_lowercase()));
     }
     Ok(e.moves)
+}
+
+/// Says why not when the toolpath's numbers, its heights, its tool's or its stepover and tabs can't be cut with.
+fn refuse_bad_numbers(op: &Op, machine: &Machine) -> Result<(), String> {
+    if !op.paths.iter().all(|p| crate::geom::sane(&p.pts)) || !op.sane_settings() {
+        return Err(crate::i18n::tr("This toolpath has impossible numbers: the file may be damaged.").into());
+    }
+    if let Some(fault) = machine.height_faults().first() {
+        return Err(fault.text().into());
+    }
+    if op.tool.dia <= 0.0 {
+        return Err(crate::i18n::tr("The tool's diameter must be more than zero.").into());
+    }
+    if op.tool.feed <= 0.0 || op.tool.plunge <= 0.0 {
+        return Err(crate::i18n::tr("The tool's feed and plunge rates must be more than zero.").into());
+    }
+    if op.tool.rpm < 0.0 {
+        return Err(crate::i18n::tr("The tool's spindle speed can't be below zero.").into());
+    }
+    if op.kind == OpKind::Pocket && (step_of(op) <= 0.0 || step_of(op) > op.tool.dia) {
+        return Err(crate::i18n::tr("The stepover must be more than zero and no more than the tool's diameter.").into());
+    }
+    if op.kind == OpKind::Profile && op.tabs && op.tab_length <= 0.0 {
+        return Err(crate::i18n::tr("The tabs need a length of more than zero.").into());
+    }
+    Ok(())
+}
+
+/// Says why not when the toolpath has no model or no shapes of the kind it cuts.
+fn refuse_bad_selection(op: &Op, model: Option<&Grid>) -> Result<(), String> {
+    if op.kind.uses_model() {
+        if model.is_none() {
+            return Err(crate::i18n::tr("Create a 3D shape on the Modeling tab first.").into());
+        }
+    } else if op.paths.is_empty() && !matches!(op.kind, OpKind::Texture | OpKind::Photo) {
+        return Err(crate::i18n::tr("Select the shapes to cut in the 2D view first.").into());
+    }
+    let needs_closed = matches!(op.kind, OpKind::Pocket | OpKind::VCarve | OpKind::Prism);
+    if needs_closed && !op.paths.iter().any(|p| p.closed) {
+        return Err(crate::i18n::tr("This cut needs closed shapes. The selection only has open lines.").into());
+    }
+    if op.kind == OpKind::Moulding && op.paths.len() < 2 {
+        return Err(crate::i18n::tr("Select the drive rail first, then the profile shape last.").into());
+    }
+    Ok(())
+}
+
+/// Says why not when the settings of its own kind of cut make no sense: a chamfer's, a flute's, a drilling's.
+fn refuse_bad_kind_settings(op: &Op) -> Result<(), String> {
+    if op.tool.dia <= 0.0 {
+        return Err(crate::i18n::tr("The tool needs a diameter above zero.").into());
+    }
+    if op.kind == OpKind::Chamfer {
+        if !matches!(op.tool.kind, ToolKind::VBit | ToolKind::Engraving) {
+            return Err(crate::i18n::tr("A chamfer is cut with a V-bit. Select one for this toolpath.").into());
+        }
+        if op.chamfer_width <= 0.0 {
+            return Err(crate::i18n::tr("The chamfer needs a width above zero.").into());
+        }
+        if op.chamfer_width > op.tool.dia / 2.0 {
+            return Err(tf!("This V-bit can cut a chamfer {} wide at most.", trim(op.tool.dia / 2.0)));
+        }
+    }
+    if op.kind == OpKind::Flute && op.cut_depth <= op.start_depth {
+        return Err(crate::i18n::tr("The flute depth must be deeper than the start depth.").into());
+    }
+    if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
+        return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
+    }
+    Ok(())
 }
 
 fn toolpath_tolerance(op: &Op) -> f64 {
