@@ -1,17 +1,17 @@
 //! Entities placed in the drawing: on their layer, and through the INSERTs of the blocks they are in.
 
-use super::entity::{entity_paths, Block, Entity};
+use super::entity::{entity_paths, Drawn, Entity};
+use super::sections::{key, Sections};
 use super::Shape;
 use crate::geom::{Path, P};
-use std::collections::HashMap;
+use crate::import::{LeftOut, LeftOuts};
 
 /// How deep blocks within blocks are followed.
 const DEEPEST_BLOCK: usize = 8;
 /// The most copies an INSERT's rows and columns make.
 const MOST_COPIES: usize = 10_000;
-
-/// The placing that moves nothing: what the drawing itself is read with.
-pub(super) const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+/// The most entities drawn, the copies of blocks counted: past it a file is damaged or made to hang programs.
+const MOST_DRAWN: usize = 1_000_000;
 
 /// [a b c d e f]: x' = a x + c y + e, y' = b x + d y + f.
 type Affine = [f64; 6];
@@ -32,46 +32,107 @@ fn then(inner: &Affine, outer: &Affine) -> Affine {
     ]
 }
 
-/// An entity's lines placed through `m`, on its own layer (one on layer 0 within a block takes the
-/// INSERT's, as the DXF format says), blocks followed.
-pub(super) fn place(
-    e: &Entity,
-    blocks: &HashMap<String, Block>,
-    m: &Affine,
-    outer_layer: &str,
-    depth: usize,
+/// Roughly how much it enlarges.
+fn enlarging(m: &Affine) -> f64 {
+    (m[0] * m[3] - m[1] * m[2]).abs().sqrt().max(crate::geom::SAME)
+}
+
+/// Draws a file's entities into the job, counting what it leaves out.
+pub(super) struct Placer<'a> {
+    sections: &'a Sections<'a>,
+    /// How far a curve's steps may stray from it, in the job's unit.
     sag: f64,
-    out: &mut Vec<Shape>,
-) {
-    let own = e.text(8).unwrap_or("0");
-    let layer = if own == "0" || own.is_empty() { outer_layer } else { own };
-    if e.kind == "INSERT" {
-        if depth >= DEEPEST_BLOCK {
+    shapes: Vec<Shape>,
+    left_out: LeftOuts,
+    drawn: usize,
+}
+
+impl<'a> Placer<'a> {
+    pub(super) fn new(sections: &'a Sections<'a>, sag: f64) -> Placer<'a> {
+        Placer { sections, sag, shapes: Vec::new(), left_out: LeftOuts::default(), drawn: 0 }
+    }
+
+    pub(super) fn finish(self) -> (Vec<Shape>, LeftOuts) {
+        (self.shapes, self.left_out)
+    }
+
+    /// Every entity of the drawing, `scale` times bigger than its numbers. What is drawn on the
+    /// printed page is left out, unless there is nothing else.
+    pub(super) fn place_all(&mut self, scale: f64) {
+        let on_page = |e: &Entity| e.num(67, 0.0) == 1.0;
+        let top = &self.sections.top;
+        let some_off_page = top.iter().any(|e| !on_page(e));
+        for e in top {
+            if some_off_page && on_page(e) {
+                if e.kind != "VIEWPORT" {
+                    self.left_out.add(LeftOut::Paper);
+                }
+            } else {
+                self.place(e, &[scale, 0.0, 0.0, scale, 0.0, 0.0], "0", 0);
+            }
+        }
+    }
+
+    /// An entity's lines placed through `m`, on its own layer (one on layer 0 within a block takes
+    /// the INSERT's, as the DXF format says), blocks followed.
+    fn place(&mut self, e: &Entity, m: &Affine, outer_layer: &str, depth: usize) {
+        if self.drawn >= MOST_DRAWN {
+            self.left_out.add(LeftOut::TooMany);
             return;
         }
-        let Some(block) = e.text(2).and_then(|n| blocks.get(n)) else { return };
+        self.drawn += 1;
+        let own = e.text(8).unwrap_or("0");
+        let layer = if own == "0" || own.is_empty() { outer_layer } else { own };
+        let frozen = self.sections.frozen.contains(&key(layer));
+        // Invisible itself (60); an INSERT on a layer only turned off still shows its block's other layers.
+        if frozen || e.num(60, 0.0) == 1.0 || (e.kind != "INSERT" && self.sections.off.contains(&key(layer))) {
+            if !matches!(entity_paths(e, 1.0), Drawn::Nothing) {
+                self.left_out.add(LeftOut::Hidden);
+            }
+            return;
+        }
+        if e.kind == "INSERT" {
+            self.insert(e, m, layer, depth);
+            return;
+        }
+        match entity_paths(e, self.sag / enlarging(m)) {
+            Drawn::Lines(paths) => self.shapes.extend(paths.into_iter().map(|path| {
+                let pts: Vec<P> = path.pts.iter().map(|p| apply(m, *p)).collect();
+                Shape { layer: layer.to_string(), path: Path { pts, closed: path.closed } }
+            })),
+            Drawn::LeftOut(kind) => self.left_out.add(kind),
+            Drawn::Nothing => {}
+        }
+    }
+
+    /// A block drawn where an INSERT puts it, in rows and columns.
+    fn insert(&mut self, e: &Entity, m: &Affine, layer: &str, depth: usize) {
+        let sections = self.sections;
+        let Some(block) = e.text(2).and_then(|n| sections.blocks.get(&key(n))) else {
+            self.left_out.add(LeftOut::Missing);
+            return;
+        };
+        if depth >= DEEPEST_BLOCK {
+            self.left_out.add(LeftOut::TooMany);
+            return;
+        }
         let at = [e.num(10, 0.0), e.num(20, 0.0)];
         let (sx, sy) = (e.num(41, 1.0), e.num(42, 1.0));
-        let turn = e.num(50, 0.0).to_radians();
+        let (sin, cos) = e.num(50, 0.0).to_radians().sin_cos();
         let (cols, rows) = (e.num(70, 1.0).max(1.0) as usize, e.num(71, 1.0).max(1.0) as usize);
         let (col_step, row_step) = (e.num(44, 0.0), e.num(45, 0.0));
-        let (cos, sin) = (turn.cos(), turn.sin());
+        let mirror: Affine = [if e.seen_from_below() { -1.0 } else { 1.0 }, 0.0, 0.0, 1.0, 0.0, 0.0];
         for r in 0..rows.min(MOST_COPIES) {
             for c in 0..cols.min(MOST_COPIES / rows.max(1)) {
                 // Moved to the block's base, scaled, then the copy's place in the rows, turned, then moved.
                 let (dx, dy) = (c as f64 * col_step, r as f64 * row_step);
                 let local: Affine = [sx, 0.0, 0.0, sy, -block.base[0] * sx + dx, -block.base[1] * sy + dy];
                 let turned: Affine = [cos, sin, -sin, cos, at[0], at[1]];
-                let here = then(&then(&local, &turned), m);
+                let here = then(&then(&then(&local, &turned), &mirror), m);
                 for inner in &block.entities {
-                    place(inner, blocks, &here, layer, depth + 1, sag, out);
+                    self.place(inner, &here, layer, depth + 1);
                 }
             }
         }
-        return;
-    }
-    for path in entity_paths(e, sag) {
-        let pts: Vec<P> = path.pts.iter().map(|p| apply(m, *p)).collect();
-        out.push(Shape { layer: layer.to_string(), path: Path { pts, closed: path.closed } });
     }
 }

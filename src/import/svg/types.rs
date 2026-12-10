@@ -1,16 +1,19 @@
 //! What an SVG file gives: its outlines and its pictures.
 
 use crate::geom::{Path, P};
+use crate::import::{LeftOuts, SizeDoubt};
 
 /// What was found in a file: one list of outlines per drawn object.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct SvgDrawing {
     pub objects: Vec<Vec<Path>>,
-    /// Text, pictures and other things that have no outline to read.
-    pub skipped: usize,
+    /// Text, hidden shapes and other things that don't come in.
+    pub left_out: LeftOuts,
     pub pictures: Vec<SvgPicture>,
     /// Objects the file shows only part of, through a mask.
     pub masked: usize,
+    /// When the file doesn't say its real size.
+    pub size_doubt: Option<SizeDoubt>,
 }
 
 /// Where a picture's pixels are.

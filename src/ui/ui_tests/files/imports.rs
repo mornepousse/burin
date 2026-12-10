@@ -23,7 +23,7 @@ fn an_svg_file_comes_in_selected_and_at_its_real_size() {
     assert_eq!(h.state().undo.len(), steps + 1);
     let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 1.0).abs() < 1e-6 && (lo[1] - 0.5).abs() < 1e-6, "{lo:?} {hi:?}");
-    assert!(h.state().status.contains("1 objects were left out"), "{}", h.state().status);
+    assert!(h.state().status.contains("Left out: texts (1)"), "{}", h.state().status);
     let bad = dir.join("empty.svg");
     std::fs::write(&bad, r#"<svg width="2in" height="2in" viewBox="0 0 2 2"/>"#).unwrap();
     assert!(h.state_mut().import_drawing(&bad).unwrap_err().contains("no lines"));
@@ -284,4 +284,34 @@ fn copies_with_variables_step_and_fill_from_data() {
     // Without column names, the columns go to the {name}s in order.
     let (names, lines) = crate::formula::read_data("Martin;Anne", false);
     assert!(names.is_empty() && lines[0][0] == "Martin");
+}
+
+/// A drawing in inches brought into a job in millimetres comes in at its real size, and the
+/// window that says so lets its numbers be counted another way.
+#[test]
+fn the_size_of_a_drawing_can_be_put_right_after_the_import() {
+    let dir = scratch_folder("import-size");
+    let file = dir.join("plate.dxf");
+    let header = "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n";
+    let body = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n1\n20\n1\n11\n3\n21\n2\n0\nTEXT\n8\n0\n1\nhi\n0\nENDSEC\n0\nEOF\n";
+    std::fs::write(&file, format!("{header}{body}")).unwrap();
+    let mut h = job_with_square([3.0, 3.0]);
+    h.state_mut().doc.set_units(crate::ui::app::Units::Mm);
+    h.state_mut().import_files(&[file]);
+    h.run();
+    let wide = |h: &egui_kittest::Harness<App>| {
+        let (lo, hi) = crate::geom::bbox(&h.state().doc.vectors.last().unwrap().paths).unwrap();
+        hi[0] - lo[0]
+    };
+    assert!((wide(&h) - 50.8).abs() < 1e-9);
+    assert!(h.get_all_by_label("About the import").count() >= 1);
+    assert!(h.get_all_by_label_contains("Left out: texts (1)").count() >= 1);
+    click(&mut h, "millimetres");
+    assert!((wide(&h) - 2.0).abs() < 1e-9);
+    click(&mut h, "inches");
+    assert!((wide(&h) - 50.8).abs() < 1e-9);
+    click(&mut h, "OK");
+    h.run();
+    assert_eq!(h.query_all_by_label("About the import").count(), 0);
+    let _ = std::fs::remove_dir_all(&dir);
 }

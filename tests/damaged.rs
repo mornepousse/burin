@@ -12,9 +12,9 @@ fn damaged_dxf_files() {
     let block = "0\nBLOCK\n8\n0\n2\nPLATE\n10\n0\n20\n0\n0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n10\n0\n20\n0\n42\n0.5\n10\n10\n20\n0\n10\n10\n20\n5\n10\n0\n20\n5\n0\nENDBLK\n";
     let entities = "0\nINSERT\n8\nCUT\n2\nPLATE\n10\n100\n20\n50\n70\n3\n71\n2\n44\n20\n45\n20\n0\nINSERT\n8\nENGRAVE\n2\nPLATE\n10\n0\n20\n0\n41\n2\n42\n2\n50\n90\n0\nELLIPSE\n8\nA\n10\n50\n20\n50\n11\n10\n21\n0\n40\n0.5\n41\n0\n42\n6.28\n0\nCIRCLE\n8\nB\n10\n30\n20\n0\n40\n5\n230\n-1\n0\nARC\n8\nB\n10\n0\n20\n0\n40\n3\n50\n10\n51\n200\n0\nSPLINE\n8\nS\n70\n8\n71\n3\n72\n8\n73\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n0\n20\n0\n10\n1\n20\n2\n10\n3\n20\n2\n10\n4\n20\n0\n0\nPOLYLINE\n8\nP\n70\n1\n0\nVERTEX\n10\n0\n20\n0\n42\n1\n0\nVERTEX\n10\n5\n20\n5\n0\nSEQEND\n0\nLINE\n8\nL\n10\n0\n20\n0\n11\n9\n21\n9\n0\nTEXT\n8\nT\n10\n0\n20\n0\n40\n2\n1\nhello\n";
     let dxf = format!("0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n{block}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n{entities}0\nENDSEC\n0\nEOF\n");
-    assert!(burin::import::dxfin::read(&dxf, burin::geom::ARC_SAG_MM).len() >= 6, "whole, it reads");
+    assert!(burin::import::dxfin::read(dxf.as_bytes(), true).unwrap().shapes.len() >= 6, "whole, it reads");
     survives("DXF", dxf.as_bytes(), true, |b| {
-        burin::import::dxfin::read(&as_text(b), burin::geom::ARC_SAG_MM);
+        let _ = burin::import::dxfin::read(b, true);
     });
 }
 
@@ -51,7 +51,7 @@ fn damaged_svg_files() {
 <polygon points="0,0 10,0 10,10"/><polyline points="1 1 2 2 3 1"/><line x1="0" y1="0" x2="9" y2="9"/></svg>"##;
     assert!(burin::import::svg::read(svg, 25.4).unwrap().objects.len() >= 6, "whole, it reads");
     survives("SVG", svg.as_bytes(), true, |b| {
-        let _ = burin::import::svg::read(&as_text(b), 25.4);
+        let _ = burin::import::svg::read_file(b, 25.4);
     });
 }
 

@@ -1,7 +1,8 @@
 //! Tests of the SVG reader.
 
 use super::*;
-use crate::geom::{bbox, signed_area, Path};
+use crate::geom::{bbox, signed_area, Path, P};
+use crate::import::LeftOut;
 
 fn box_of(paths: &[Path]) -> (P, P) {
     bbox(paths).unwrap()
@@ -161,7 +162,7 @@ fn hidden_things_and_definitions_are_left_out_and_text_is_counted() {
             <circle r="5"/></svg>"#;
     let d = read(s, 96.0).unwrap();
     assert_eq!(d.objects.len(), 1);
-    assert_eq!(d.skipped, 1);
+    assert_eq!(d.left_out.of(LeftOut::Text), 1);
 }
 
 #[test]
@@ -173,7 +174,7 @@ fn what_a_mask_hides_is_counted_because_it_comes_in_whole() {
     let d = read(s, 96.0).unwrap();
     assert_eq!(d.objects.len(), 3);
     assert_eq!(d.masked, 2);
-    assert_eq!(d.skipped, 1);
+    assert_eq!(d.left_out.of(LeftOut::Text), 1);
 }
 
 #[test]
@@ -195,7 +196,7 @@ fn pictures_are_found_with_their_place_and_turn() {
             <image width="10" height="10" href="folder/photo.png" transform="rotate(90)"/>
             <image width="10" height="10" href="https://example.com/a.png"/></svg>"#;
     let d = read(text, 1.0).unwrap();
-    assert_eq!((d.pictures.len(), d.skipped), (2, 1), "nothing from the web");
+    assert_eq!((d.pictures.len(), d.left_out.of(LeftOut::Picture)), (2, 1), "nothing from the web");
     let p = &d.pictures[0];
     assert_eq!(p.source, Source::Inside(b"foo".to_vec()));
     near(p.middle[0], 0.3);
@@ -213,4 +214,144 @@ fn bad_files_are_explained_and_a_broken_path_keeps_what_it_read() {
     assert!(read("<html></html>", 1.0).unwrap_err().contains("not an SVG"));
     let s = r#"<svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 0 L5 5 L oops"/></svg>"#;
     assert_eq!(read(s, 96.0).unwrap().objects[0][0].pts.len(), 2);
+}
+
+/// The box of everything a drawing holds, in millimetres.
+fn read_box(svg: &str) -> (P, P) {
+    let d = read(svg, 25.4).unwrap();
+    bbox(d.objects.iter().flatten()).unwrap()
+}
+
+#[test]
+fn a_page_that_gives_only_its_height_comes_in_at_its_size() {
+    let (lo, hi) = read_box(r#"<svg height="50mm" viewBox="0 0 200 100"><rect width="200" height="100"/></svg>"#);
+    near(hi[0] - lo[0], 100.0);
+    near(hi[1] - lo[1], 50.0);
+}
+
+#[test]
+fn a_page_of_another_shape_than_its_box_fits_or_stretches_as_it_says() {
+    let svg = |how: &str| format!(r#"<svg width="100mm" height="100mm" viewBox="0 0 20 10" {how}><rect width="20" height="10"/></svg>"#);
+    // Kept in shape, in the middle of the page.
+    assert_eq!(read_box(&svg("")).0.map(f64::round), [0.0, 25.0]);
+    near(read_box(&svg(r#"preserveAspectRatio="xMidYMax meet""#)).0[1], 0.0);
+    let (lo, hi) = read_box(&svg(r#"preserveAspectRatio="none""#));
+    near(hi[1] - lo[1], 100.0);
+    let (lo, hi) = read_box(&svg(r#"preserveAspectRatio="xMinYMin slice""#));
+    near(hi[0] - lo[0], 200.0);
+}
+
+#[test]
+fn each_program_has_its_own_dots_to_the_inch() {
+    let wide = |svg: &str| {
+        let d = read(svg, 1.0).unwrap();
+        assert!(d.size_doubt.is_some(), "the size is a guess");
+        let (lo, hi) = bbox(d.objects.iter().flatten()).unwrap();
+        hi[0] - lo[0]
+    };
+    let body = r#"width="72px" height="90px" viewBox="0 0 72 90"><rect width="72" height="90"/></svg>"#;
+    near(wide(&format!("<svg {body}")), 0.75);
+    near(wide(&format!("<!-- Generator: Adobe Illustrator 24.0, SVG Export Plug-In --><svg {body}")), 1.0);
+    let ink =
+        |version: &str| format!(r#"<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" inkscape:version="{version}" {body}"#);
+    near(wide(&ink("0.91 r13725")), 0.8);
+    near(wide(&ink("0.92.4")), 0.75);
+    near(wide(&ink("1.2")), 0.75);
+    let real = read(r#"<svg width="10mm" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>"#, 1.0).unwrap();
+    assert_eq!(real.size_doubt, None);
+}
+
+#[test]
+fn shapes_may_give_their_sizes_with_units_and_percentages() {
+    let (lo, hi) = read_box(r#"<svg width="100mm" height="100mm"><rect x="1cm" y="10%" width="20mm" height="50%"/></svg>"#);
+    near(lo[0], 10.0);
+    near(hi[0], 30.0);
+    near(hi[1], 90.0);
+    near(lo[1], 40.0);
+}
+
+#[test]
+fn drawings_within_the_drawing_have_a_place_and_a_scale_of_their_own() {
+    let (lo, hi) = read_box(
+        r#"<svg width="100mm" height="100mm" viewBox="0 0 100 100"><svg x="10" y="20" width="40" height="40" viewBox="0 0 4 4"><rect width="4" height="4"/></svg></svg>"#,
+    );
+    near(lo[0], 10.0);
+    near(hi[0], 50.0);
+    near(hi[1], 80.0);
+    near(lo[1], 40.0);
+}
+
+#[test]
+fn copies_of_shapes_come_in_where_they_are_put() {
+    let d = read(
+        r##"<svg width="100mm" height="100mm" viewBox="0 0 100 100" xmlns:xlink="http://www.w3.org/1999/xlink">
+            <defs><g id="a"><rect width="10" height="10"/></g></defs>
+            <symbol id="s" viewBox="0 0 2 2"><circle cx="1" cy="1" r="1"/></symbol>
+            <use xlink:href="#a" x="20" y="30"/><use href="#a" transform="translate(50 0) scale(2)"/>
+            <use href="#s" x="60" y="60" width="20" height="20"/>
+            <use href="#gone"/></svg>"##,
+        25.4,
+    )
+    .unwrap();
+    assert_eq!((d.objects.len(), d.left_out.of(LeftOut::Missing)), (3, 1));
+    let corner = |k: usize| box_of(&d.objects[k]);
+    near(corner(0).0[0], 20.0);
+    near(corner(0).1[1], 70.0);
+    near(corner(1).1[0], 70.0);
+    near(corner(2).0[0], 60.0);
+    near(corner(2).1[0], 80.0);
+}
+
+#[test]
+fn copies_of_copies_without_end_are_refused_not_followed() {
+    let mut svg = String::from(r#"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><g id="k0"><path d="M0 0h1"/></g>"#);
+    for k in 1..30 {
+        svg += &format!(r##"<g id="k{k}"><use href="#k{}"/><use href="#k{}"/><use href="#k{k}"/></g>"##, k - 1, k - 1);
+    }
+    let d = read(&(svg + "</svg>"), 1.0).unwrap();
+    assert!(d.left_out.of(LeftOut::TooMany) > 0);
+}
+
+#[test]
+fn style_sheets_say_what_is_hidden() {
+    let d = read(
+        r#"<svg width="9" height="9"><style>/* a */ .off, #b { display : none } g.ghost{visibility:hidden} path{stroke:red}</style>
+            <rect class="cut off" width="1" height="1"/><rect id="b" width="1" height="1"/><rect class="off" style="display:inline" width="1" height="1"/>
+            <g class="ghost"><circle r="1"/><circle r="1" visibility="visible"/></g></svg>"#,
+        1.0,
+    )
+    .unwrap();
+    assert_eq!((d.objects.len(), d.left_out.of(LeftOut::Hidden)), (2, 3));
+}
+
+#[test]
+fn of_several_versions_of_a_drawing_one_is_drawn() {
+    let d = read(
+        r#"<svg width="9" height="9"><switch><foreignObject requiredExtensions="x"/><g systemLanguage="fr"><circle r="1"/></g><g><circle r="1"/></g></switch></svg>"#,
+        1.0,
+    )
+    .unwrap();
+    assert_eq!(d.objects.len(), 1);
+}
+
+#[test]
+fn a_packed_drawing_and_one_in_wide_letters_are_read() {
+    let svg = r#"<svg width="9" height="9"><circle r="1"/></svg>"#;
+    let mut packed = vec![0x1F, 0x8B, 8, 8, 0, 0, 0, 0, 0, 0];
+    packed.extend(b"a.svg\0");
+    packed.extend(miniz_oxide::deflate::compress_to_vec(svg.as_bytes(), 6));
+    packed.extend([0; 8]);
+    assert_eq!(read_file(&packed, 1.0).unwrap().objects.len(), 1);
+    assert!(read_file(&packed[..30], 1.0).is_err());
+    let wide: Vec<u8> = [0xFF, 0xFE].into_iter().chain(svg.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+    assert_eq!(read_file(&wide, 1.0).unwrap().objects.len(), 1);
+}
+
+#[test]
+fn a_wide_curve_is_followed_as_closely_as_a_small_one() {
+    let d =
+        read(r#"<svg width="2000mm" height="2000mm" viewBox="0 0 2000 2000"><circle cx="1000" cy="1000" r="900"/></svg>"#, 25.4).unwrap();
+    let pts = &d.objects[0][0].pts;
+    let off = pts.windows(2).map(|w| 900.0 - ((w[0][0] + w[1][0]) / 2.0 - 1000.0).hypot((w[0][1] + w[1][1]) / 2.0 - 1000.0));
+    assert!(off.fold(0.0, f64::max) < 0.02);
 }

@@ -2,7 +2,9 @@
 //! case of trouble (earlier versions, work not yet saved).
 
 pub(super) mod backups;
+mod drawing_import;
 mod file_actions;
+pub(super) mod import_notice;
 pub(super) mod importing;
 pub(super) mod printing;
 pub(super) mod project_io;

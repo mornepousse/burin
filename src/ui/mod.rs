@@ -170,6 +170,7 @@ impl App {
         self.checks_window(ctx);
         self.resume_window(ctx);
         self.curve_fit_window(ctx);
+        self.import_notice_window(ctx);
         self.plates_window(ctx);
         self.machine_setup_window(ctx);
         self.feedback_window(ctx);

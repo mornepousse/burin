@@ -54,7 +54,7 @@ impl App {
                     entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("dxf"))).collect();
                 files.sort();
                 for f in files {
-                    let paths = crate::platform::read(&f).map(|b| geom::dxf_read(&String::from_utf8_lossy(&b))).unwrap_or_default();
+                    let paths = drawn_in(&f);
                     if !paths.is_empty() {
                         self.clipart.files.push((f.file_stem().unwrap_or_default().to_string_lossy().to_string(), paths));
                     }
@@ -215,4 +215,11 @@ impl App {
             self.dialog_import();
         }
     }
+}
+
+/// The lines of a DXF file of the clipart folder; none when it can't be read.
+fn drawn_in(file: &std::path::Path) -> Vec<geom::Path> {
+    let Ok(bytes) = crate::platform::read(file) else { return Vec::new() };
+    // Its size is chosen when it is put on the job.
+    crate::import::dxfin::read(&bytes, true).map_or_else(|_| Vec::new(), |d| d.shapes.into_iter().map(|s| s.path).collect())
 }

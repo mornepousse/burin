@@ -1,6 +1,9 @@
 //! One entity of a DXF drawing: its code/value pairs, and the lines it draws.
 
-use crate::geom::{arc, circle, dxf_spline, unbow, Path, P};
+use super::polyline::{is_mesh, polyline_path};
+use super::round;
+use crate::geom::{dxf_spline, Path, P};
+use crate::import::LeftOut;
 
 /// One entity: its kind and its code/value pairs (a POLYLINE with its VERTEX pairs after it).
 pub(super) struct Entity<'a> {
@@ -14,6 +17,10 @@ impl Entity<'_> {
     }
     pub(super) fn num(&self, code: i32, default: f64) -> f64 {
         self.text(code).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+    }
+    /// Whether it is drawn on the underside of the page (extrusion 0, 0, -1).
+    pub(super) fn seen_from_below(&self) -> bool {
+        self.num(230, 1.0) < 0.0
     }
 }
 
@@ -46,23 +53,57 @@ pub(super) fn entity_at<'a>(pairs: &[(i32, &'a str)], i: usize) -> (Entity<'a>, 
     (Entity { kind, fields }, j)
 }
 
-/// An entity's own lines, where it is drawn (before any block's placing).
-pub(super) fn entity_paths(e: &Entity, sag: f64) -> Vec<Path> {
+/// What an entity of the drawing gives.
+pub(super) enum Drawn {
+    Lines(Vec<Path>),
+    LeftOut(LeftOut),
+    /// Something that never shows as a line: the window of a printed page, the end of a list.
+    Nothing,
+}
+
+/// An entity's own lines, where it is drawn (before any block's placing), its curves within `sag`.
+pub(super) fn entity_paths(e: &Entity, sag: f64) -> Drawn {
     // Drawn seen from below (extrusion 0, 0, -1): its x is mirrored.
-    let below = e.num(230, 1.0) < 0.0;
-    let num = |c: i32| e.num(c, 0.0);
+    let below = e.seen_from_below();
+    let point = |x: i32| [e.num(x, 0.0), e.num(x + 10, 0.0)];
+    let one = |path: Path| Drawn::Lines(vec![path]);
+    let found = |path: Option<Path>| path.map_or(Drawn::LeftOut(LeftOut::Other), one);
     match e.kind {
-        "LINE" => vec![Path::open(vec![[num(10), num(20)], [num(11), num(21)]])],
-        "CIRCLE" => vec![Path::closed(flipped(circle([num(10), num(20)], num(40)), below))],
+        "LINE" => one(Path::open(vec![point(10), point(11)])),
+        "CIRCLE" => one(Path::closed(flipped(round::circle(point(10), e.num(40, 0.0), sag), below))),
         "ARC" => {
-            let sweep = (num(51) - num(50)).rem_euclid(360.0);
-            vec![Path::open(flipped(arc([num(10), num(20)], num(40), num(50), if sweep == 0.0 { 360.0 } else { sweep }), below))]
+            let sweep = (e.num(51, 0.0) - e.num(50, 0.0)).rem_euclid(360.0);
+            let sweep = if sweep == 0.0 { 360.0 } else { sweep };
+            one(Path::open(flipped(round::arc(point(10), e.num(40, 0.0), e.num(50, 0.0), sweep, sag), below)))
         }
-        "ELLIPSE" => vec![ellipse_path(e, sag)],
-        "LWPOLYLINE" | "POLYLINE" => polyline_path(e, sag, below).into_iter().collect(),
-        "SPLINE" => dxf_spline(&e.fields).into_iter().collect(),
-        _ => Vec::new(),
+        "ELLIPSE" => one(ellipse_path(e, sag)),
+        "POLYLINE" if is_mesh(e) => Drawn::LeftOut(LeftOut::Solid),
+        "LWPOLYLINE" | "POLYLINE" => found(polyline_path(e, sag).map(|path| Path { pts: flipped(path.pts, below), closed: path.closed })),
+        "SPLINE" => found(dxf_spline(&e.fields)),
+        // Four corners, the last two the other way round; or three, the last given twice.
+        "SOLID" | "TRACE" => {
+            let mut corners = vec![point(10), point(11), point(13), point(12)];
+            corners.dedup();
+            one(Path::closed(flipped(corners, below)))
+        }
+        kind => not_drawn(kind),
     }
+}
+
+/// What an entity that has no lines counts as.
+fn not_drawn(kind: &str) -> Drawn {
+    Drawn::LeftOut(match kind {
+        "SEQEND" | "VIEWPORT" | "ATTDEF" | "ENDBLK" => return Drawn::Nothing,
+        "TEXT" | "MTEXT" | "ATTRIB" | "RTEXT" | "ARCALIGNEDTEXT" | "ACAD_TABLE" => LeftOut::Text,
+        "HATCH" | "MPOLYGON" => LeftOut::Hatch,
+        "DIMENSION" | "ARC_DIMENSION" | "LARGE_RADIAL_DIMENSION" | "LEADER" | "MULTILEADER" | "MLEADER" | "TOLERANCE" => LeftOut::Dimension,
+        "IMAGE" | "WIPEOUT" | "OLEFRAME" | "OLE2FRAME" | "PDFUNDERLAY" | "DGNUNDERLAY" | "DWFUNDERLAY" => LeftOut::Picture,
+        "POINT" => LeftOut::Point,
+        "3DFACE" | "3DSOLID" | "BODY" | "REGION" | "MESH" | "SURFACE" | "EXTRUDEDSURFACE" | "LOFTEDSURFACE" | "REVOLVEDSURFACE" => {
+            LeftOut::Solid
+        }
+        _ => LeftOut::Other,
+    })
 }
 
 /// The points mirrored in x when the entity is drawn seen from below.
@@ -74,72 +115,11 @@ fn flipped(pts: Vec<P>, below: bool) -> Vec<P> {
     }
 }
 
-/// An ellipse, or the part of one between two angles, in steps within `sag` of it.
+/// An ellipse, or the part of one between two angles. Its centre and long axis are where they
+/// are drawn, even seen from below: only the way round changes then.
 fn ellipse_path(e: &Entity, sag: f64) -> Path {
-    let num = |c: i32| e.num(c, 0.0);
-    let c = [num(10), num(20)];
-    let major = [num(11), num(21)];
-    let ratio = e.num(40, 1.0);
+    let major = [e.num(11, 0.0), e.num(21, 0.0)];
+    let ratio = e.num(40, 1.0) * if e.seen_from_below() { -1.0 } else { 1.0 };
     let minor = [-major[1] * ratio, major[0] * ratio];
-    let (t0, mut t1) = (e.num(41, 0.0), e.num(42, std::f64::consts::TAU));
-    if t1 <= t0 {
-        t1 += std::f64::consts::TAU;
-    }
-    let whole = (t1 - t0 - std::f64::consts::TAU).abs() < crate::geom::SAME;
-    let size = major[0].hypot(major[1]).max(crate::geom::SAME);
-    // Steps no longer than a 200th of a turn, nor straying more than the arcs do.
-    let steps = (((t1 - t0) / std::f64::consts::TAU * 200.0).ceil() as usize)
-        .max(((t1 - t0) * (size / (8.0 * sag)).sqrt()).ceil() as usize)
-        .clamp(8, 4000);
-    let count = if whole { steps } else { steps + 1 };
-    let pts: Vec<P> = (0..count)
-        .map(|k| {
-            let t = t0 + (t1 - t0) * k as f64 / steps as f64;
-            [c[0] + t.cos() * major[0] + t.sin() * minor[0], c[1] + t.cos() * major[1] + t.sin() * minor[1]]
-        })
-        .collect();
-    if whole {
-        Path::closed(pts)
-    } else {
-        Path::open(pts)
-    }
-}
-
-/// A polyline with its bowed sides drawn in steps within `sag` of them; none with fewer than two points.
-fn polyline_path(e: &Entity, sag: f64, below: bool) -> Option<Path> {
-    let mut poly: Vec<P> = Vec::new();
-    let mut bulges: Vec<f64> = Vec::new();
-    let mut pending_x = None;
-    let mut flags = 0i64;
-    let mut seen_flags = false;
-    for &(c, v) in &e.fields {
-        match c {
-            70 if !seen_flags => {
-                flags = v.trim().parse().unwrap_or(0);
-                seen_flags = true;
-            }
-            10 => pending_x = v.trim().parse::<f64>().ok(),
-            20 => {
-                if let (Some(x), Ok(y)) = (pending_x.take(), v.trim().parse::<f64>()) {
-                    poly.push([x, y]);
-                    bulges.resize(poly.len(), 0.0);
-                }
-            }
-            42 if !poly.is_empty() => {
-                let last = poly.len() - 1;
-                bulges[last] = v.trim().parse().unwrap_or(0.0);
-            }
-            _ => {}
-        }
-    }
-    if e.kind == "POLYLINE" && poly.len() > 1 {
-        // The POLYLINE header's own 10/20 is a dummy origin, not a vertex.
-        poly.remove(0);
-        bulges.remove(0);
-    }
-    if poly.len() < 2 {
-        return None;
-    }
-    let closed = flags & 1 == 1;
-    Some(Path { pts: flipped(unbow(&poly, &bulges, closed, sag), below), closed })
+    round::ellipse([e.num(10, 0.0), e.num(20, 0.0)], major, minor, e.num(41, 0.0), e.num(42, std::f64::consts::TAU), sag)
 }

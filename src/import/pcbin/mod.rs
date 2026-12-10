@@ -35,11 +35,15 @@ pub fn is_board_file(name: &str) -> bool {
     DRILL_ENDINGS.contains(&e.as_str()) || GERBER_ENDINGS.contains(&e.as_str())
 }
 
+/// Whether a file begins as a drill file does, whatever it is called.
+pub fn is_drill_text(text: &str) -> bool {
+    text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with(';')).is_some_and(|l| l.starts_with("M48"))
+}
+
 /// Reads a drill or Gerber file, telling them apart by what is in it. `per_mm` is the job's unit
 /// in millimetres' worth (1 for millimetres, 1/25.4 for inches).
 pub fn read(name: &str, text: &str, per_mm: f64) -> Board {
-    let starts_as_drill = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with(';')).is_some_and(|l| l.starts_with("M48"));
-    if starts_as_drill || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
+    if is_drill_text(text) || (DRILL_ENDINGS.contains(&ending(name).as_str()) && !text.contains("%FS")) {
         read_drill(name, text, per_mm)
     } else {
         read_gerber(name, text, per_mm)

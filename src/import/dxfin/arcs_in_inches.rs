@@ -14,16 +14,17 @@ fn a_drawing_in_inches_is_followed_as_closely_as_one_in_millimetres() {
             n(300.0)
         )
     };
-    let counts = |shapes: Vec<Shape>| shapes.iter().map(|s| s.path.pts.len()).collect::<Vec<_>>();
-    let mm = counts(read(&drawing(1.0), crate::geom::arc_sag(true)));
-    let inch = counts(read(&drawing(1.0 / 25.4), crate::geom::arc_sag(false)));
+    let counts =
+        |drawing: &str, metric: bool| read(drawing.as_bytes(), metric).unwrap().shapes.iter().map(|s| s.path.pts.len()).collect::<Vec<_>>();
+    let mm = counts(&drawing(1.0), true);
+    let inch = counts(&drawing(1.0 / 25.4), false);
     assert_eq!(mm.len(), 2);
     assert_eq!(inch, mm);
     // With the millimetre number taken as inches the steps were far fewer.
-    let coarse = counts(read(&drawing(1.0 / 25.4), crate::geom::ARC_SAG_MM));
+    let coarse = counts(&drawing(1.0 / 25.4), true);
     assert!(coarse[0] * 3 < mm[0] && coarse[1] * 2 < mm[1], "{coarse:?} {mm:?}");
     // The bowed side stays within 0.005 mm of its arc, in inches.
-    let side = &read(&drawing(1.0 / 25.4), crate::geom::arc_sag(false))[0].path.pts;
+    let side = &read(drawing(1.0 / 25.4).as_bytes(), false).unwrap().shapes[0].path.pts;
     let (chord, bulge) = (500.0 / 25.4, 0.2f64);
     let radius = chord * (1.0 + bulge * bulge) / (4.0 * bulge);
     let centre = [chord / 2.0, radius - bulge * chord / 2.0];

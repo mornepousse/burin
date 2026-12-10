@@ -6,6 +6,16 @@ cut with Burin so far: check every file in a simulator, then run it in the air, 
 
 ## Unreleased
 
+**Drawings from other programs.**
+- A DXF comes in at its real size: the unit its file gives (inches, centimetres, metres...) is read
+  and converted. When a DXF or an SVG doesn't say its size, a window says how it was taken and
+  lets it be counted another way.
+- SVG: the 72 dots an inch of Adobe Illustrator and the 90 of older Inkscape are recognised, and
+  copies, frames within the drawing, style sheets, sizes in mm or %, and packed files (.svgz) are read.
+- DXF: binary files, the old polylines of every program, mirrored blocks and ellipses come in
+  right, wide circles stay round, and hidden layers and the printed page's frame stay out.
+- What is left out of a file (texts, hatchings, dimensions, hidden shapes...) is said, with how many.
+
 **Safer machine files.** Check again the files made by an earlier version if they use any of these.
 - A V-carve never goes through the material: where the shapes are wide it is cut flat at the
   bottom of the material, and looking over the toolpaths says so. It also says when a carving

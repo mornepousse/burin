@@ -4,6 +4,9 @@ use super::matrix::Matrix;
 use super::scan::Scan;
 use crate::geom::{Path, P};
 
+/// The most steps of one curve: enough for one metres long.
+const MOST_STEPS: usize = 1000;
+
 /// Where the path commands have brought the pen: where it is, where the outline in hand began,
 /// and the control point of the last curve, for the smooth curve commands.
 struct Pen {
@@ -28,7 +31,7 @@ impl Outlines {
     }
 
     fn steps(&self, length: f64) -> usize {
-        ((length * self.m.size() / self.tolerance).sqrt().ceil() as usize).clamp(4, 96)
+        ((length * self.m.size() / self.tolerance).sqrt().ceil() as usize).clamp(4, MOST_STEPS)
     }
 
     pub(super) fn finish(&mut self, closed: bool) {

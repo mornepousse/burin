@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 /// The pictures Burin reads, by the ends of their names.
 pub(crate) const PICTURES: [&str; 5] = ["png", "jpg", "jpeg", "bmp", "webp"];
 /// The drawings, circuit boards apart.
-const DRAWINGS: [&str; 5] = ["svg", "dxf", "pdf", "ai", "eps"];
+const DRAWINGS: [&str; 6] = ["svg", "svgz", "dxf", "pdf", "ai", "eps"];
 /// The 3D models.
 pub(crate) const MODELS: [&str; 2] = ["stl", "obj"];
 /// Fonts, and those packed for web pages.
@@ -46,6 +46,7 @@ impl App {
 
     /// Brings files into the job, one after the other. What's wrong with any of them is said.
     pub(crate) fn import_files(&mut self, files: &[PathBuf]) {
+        self.import_notice.clear();
         let mut wrong: Vec<String> = Vec::new();
         for path in files {
             if let Err(why) = self.import_file(path) {
@@ -77,7 +78,12 @@ impl App {
             self.import_font(path)
         } else if TOOLPATHS.contains(&end) {
             let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-            self.import_toolpath(&name(), &String::from_utf8_lossy(&bytes))
+            let text = String::from_utf8_lossy(&bytes);
+            // Some board programs give their drill files these endings.
+            if crate::import::pcbin::is_drill_text(&text) {
+                return self.import_drawing(path);
+            }
+            self.import_toolpath(&name(), &text)
         } else {
             Err(tf!("Burin can't import {}.", name()))
         }
