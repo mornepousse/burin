@@ -10,7 +10,27 @@ use crate::geom::{dist2_seg, signed_area, P};
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
+use i_overlay::mesh::float::outline::offset::OutlineOffset;
+use i_overlay::mesh::float::stroke::offset::StrokeOffset;
+use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
+use spade::{ConstrainedDelaunayTriangulation, Point2, Triangulation};
 use std::collections::HashMap;
+
+/// Coordinates are kept on a grid this fine (in the job's unit), so that the same edge met by two
+/// boolean operations comes out at the very same points.
+const SNAP: f64 = 1e-4;
+
+/// The fewest edges in a row taken for an arc: the drawing's arcs have at least four
+/// (`geom::arc`), a corner cut by two lines has two.
+const ARC_LEAST_EDGES: usize = 4;
+/// The longest edge of an arc against its radius, about 20 degrees: the drawing's arcs step by
+/// 3 degrees or less.
+const ARC_LONGEST_EDGE: f64 = 0.35;
+/// The widest circle taken for an arc, in millimetres: beyond, a slightly wavy line.
+const ARC_WIDEST: f64 = 10_000.0;
+
+/// The sharpest point a shape grown with sharp corners keeps, in degrees.
+const POINTIEST: f64 = 15.0;
 
 /// A flat face: its height, its loops (outline then holes, seen from above) and which way it faces.
 pub struct Flat {
@@ -39,314 +59,14 @@ pub struct Solid {
 /// Shapes: each an outline turning anticlockwise, then its holes turning clockwise.
 pub type Shapes = Vec<Vec<Vec<P>>>;
 
-/// Coordinates are kept on a grid this fine (in the job's unit), so that the same edge met by two
-/// boolean operations comes out at the very same points.
-const SNAP: f64 = 1e-4;
-
-fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
-    loops
-        .into_iter()
-        .map(|l| {
-            let mut out: Vec<P> = Vec::with_capacity(l.len());
-            for p in l {
-                let q = [(p[0] / SNAP).round() * SNAP, (p[1] / SNAP).round() * SNAP];
-                if out.last() != Some(&q) {
-                    out.push(q);
-                }
-            }
-            while out.len() > 1 && out.first() == out.last() {
-                out.pop();
-            }
-            // No slivers either: a line run out and back would make a wall of no thickness.
-            drop_spikes(out)
-        })
-        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP * SNAP * 10.0)
-        .collect()
-}
-
-/// `subject` combined with `clip` by `rule`, outlines anticlockwise and holes clockwise.
-pub fn overlay(subject: &[Vec<P>], clip: &[Vec<P>], rule: OverlayRule) -> Shapes {
-    let shapes: Shapes = snap_loops(subject.to_vec()).overlay(&snap_loops(clip.to_vec()), rule, FillRule::EvenOdd);
-    shapes
-        .into_iter()
-        .map(|shape| {
-            snap_loops(shape)
-                .into_iter()
-                .enumerate()
-                .map(|(k, c)| if (signed_area(&c) > 0.0) == (k == 0) { c } else { c.into_iter().rev().collect() })
-                .collect::<Vec<_>>()
-        })
-        .filter(|s: &Vec<Vec<P>>| !s.is_empty() && signed_area(&s[0]) > 0.0)
-        .collect()
-}
-
-/// The region the closed loops enclose (even-odd) shrunk by `inset`, exactly: straight lines stay
-/// straight, corners where two offsets meet stay sharp, and the region's inward corners become
-/// arcs. Each arc is drawn in pieces no longer than `arc_step` of its radius.
-pub fn shrunk(loops: &[Vec<P>], inset: f64, arc_step: f64) -> Vec<Vec<P>> {
-    use i_overlay::mesh::float::outline::offset::OutlineOffset;
-    use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
-    let region = overlay(loops, &[], OverlayRule::Subject);
-    if region.is_empty() {
-        return Vec::new();
-    }
-    let style = OutlineStyle::new(-inset).line_join(LineJoin::Round(arc_step));
-    let out: Shapes = region.outline(&style);
-    out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
-}
-
-/// The region the closed loops enclose (even-odd) grown by `by` all round (shrunk below 0),
-/// exactly. Corners left open by that come out `sharp`, or rounded keeping `by` from the old
-/// corner, in steps straying no more than `sag` from the round.
-pub fn grown(loops: &[Vec<P>], by: f64, sharp: bool, sag: f64) -> Vec<Vec<P>> {
-    use i_overlay::mesh::float::outline::offset::OutlineOffset;
-    use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
-    let region = overlay(loops, &[], OverlayRule::Subject);
-    if region.is_empty() || by == 0.0 {
-        return loops_of(&region);
-    }
-    // Points sharper than this many degrees would run out endlessly: those are cut off square.
-    const POINTIEST: f64 = 15.0;
-    let join = if sharp {
-        LineJoin::Miter(POINTIEST.to_radians())
-    } else {
-        LineJoin::Round((2.0 * (1.0 - sag / by.abs()).clamp(0.5, 1.0).acos()).clamp(0.01, 0.4))
-    };
-    let out: Shapes = region.outline(&OutlineStyle::new(by).line_join(join));
-    out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
-}
-
-pub fn loops_of(shapes: &Shapes) -> Vec<Vec<P>> {
-    shapes.iter().flatten().cloned().collect()
-}
-
-/// The band a tool of `width` cuts along a line, round at its ends and corners.
-pub fn band(path: &[P], closed: bool, width: f64) -> Vec<Vec<P>> {
-    use i_overlay::mesh::float::stroke::offset::StrokeOffset;
-    use i_overlay::mesh::float::style::{LineCap, LineJoin, StrokeStyle};
-    let style = StrokeStyle::new(width).line_join(LineJoin::Round(0.1)).start_cap(LineCap::Round(0.1)).end_cap(LineCap::Round(0.1));
-    let shapes: Shapes = path.to_vec().stroke(style, closed);
-    loops_of(&overlay(&shapes.into_iter().flatten().collect::<Vec<_>>(), &[], OverlayRule::Subject))
-}
-
-/// The union of several regions, each read even-odd on its own: overlapping regions stay
-/// removed where they overlap (put together as loops, even-odd would cancel the overlap).
-pub fn union_all<'a>(regions: impl IntoIterator<Item = &'a Vec<Vec<P>>>) -> Vec<Vec<P>> {
-    let mut acc: Vec<Vec<P>> = Vec::new();
-    for r in regions {
-        let own = loops_of(&overlay(r, &[], OverlayRule::Subject));
-        acc = if acc.is_empty() { own } else { loops_of(&overlay(&acc, &own, OverlayRule::Union)) };
-    }
-    acc
-}
-
-/// A loop with its slivers taken out: where it comes back to a point it has already passed, the
-/// part in between is a loop of its own, dropped when it is only a sliver (narrower on average
-/// than a few grid steps), kept in place otherwise.
-fn drop_spikes(l: Vec<P>) -> Vec<P> {
-    // Twice, the second time starting halfway round, so a sliver across the loop's start goes too.
-    let once = drop_spikes_from_start(l);
-    let half = once.len() / 2;
-    let mut turned = once;
-    turned.rotate_left(half);
-    let mut out = drop_spikes_from_start(turned);
-    while out.len() > 1 && out.first() == out.last() {
-        out.pop();
-    }
-    out
-}
-
-fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
-    let thin = |part: &[P]| {
-        let perimeter: f64 =
-            (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
-        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(crate::geom::NIL) <= SNAP * 10.0
-    };
-    let mut out: Vec<P> = Vec::with_capacity(l.len());
-    for p in l {
-        if let Some(i) = out.iter().rposition(|q| *q == p) {
-            if thin(&out[i..]) {
-                out.truncate(i + 1);
-                continue;
-            }
-        }
-        out.push(p);
-    }
-    out
-}
-
 /// Material taken away down to `depth` from the top.
 pub struct Removal {
     pub region: Vec<Vec<P>>,
     pub depth: f64,
 }
 
-/// One part as a solid, the way a CAD program models it: its outline extruded to the board's
-/// `thickness`, less each removal cut straight down to its depth (through when as deep as the
-/// board). Flat floors and straight walls, every line from the drawing. Lengths times `scale`.
-pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale: f64) -> Option<Solid> {
-    let part = loops_of(outline);
-    let bottom = -thickness;
-    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - crate::geom::NEAR).map(|r| &r.region));
-    let base =
-        if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
-    if base.is_empty() {
-        return None;
-    }
-    let levels = cut_levels(removals, thickness);
-    let slabs = slabs_at(&base, removals, &levels, thickness);
-    let faces = welded_faces(slab_faces(&slabs, &levels, bottom), &slabs);
-    let corners = Corners::of(&faces, &slabs);
-    let s = |p: [f64; 3]| [p[0] * scale, p[1] * scale, p[2] * scale];
-    let mut walls: Vec<Vec<[f64; 3]>> = Vec::new();
-    let mut rings: Vec<Ring> = Vec::new();
-    for (j, slab) in slabs.iter().enumerate() {
-        let (top, low) = (levels[j], levels.get(j + 1).copied().unwrap_or(bottom));
-        for ring in slab.iter().flatten().map(|r| corners.refine(r)).filter(|r| r.len() >= 3) {
-            rings.push(Ring { pts: ring.iter().map(|p| [p[0] * scale, p[1] * scale]).collect(), low: low * scale, top: top * scale });
-            for k in 0..ring.len() {
-                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
-                walls.push(vec![s([a[0], a[1], low]), s([b[0], b[1], low]), s([b[0], b[1], top]), s([a[0], a[1], top])]);
-            }
-        }
-    }
-    let mut flats: Vec<Flat> = Vec::new();
-    for (z, shapes, up) in &faces {
-        for shape in shapes {
-            let loops: Vec<Vec<P>> = shape
-                .iter()
-                .map(|r| corners.refine(r))
-                .filter(|r| r.len() >= 3)
-                .map(|full| {
-                    let full: Vec<P> = full.into_iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
-                    if *up {
-                        full
-                    } else {
-                        full.into_iter().rev().collect()
-                    }
-                })
-                .collect();
-            if !loops.is_empty() {
-                flats.push(Flat { z: z * scale, loops, up: *up });
-            }
-        }
-    }
-    Some(Solid { flats, rings, walls })
-}
-
-/// The levels of a part: the top, then each depth something is cut to, deepest last.
-fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
-    let mut levels: Vec<f64> = vec![0.0];
-    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
-        levels.push(-r.depth);
-    }
-    levels.sort_by(|a, b| b.total_cmp(a));
-    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
-    levels
-}
-
-/// One slab per level: the part less everything cut deeper than its top; each inside the one below.
-fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64) -> Vec<Shapes> {
-    levels
-        .iter()
-        .map(|level| {
-            let deeper: Vec<Vec<P>> = union_all(
-                removals
-                    .iter()
-                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
-                    .map(|r| &r.region),
-            );
-            if deeper.is_empty() {
-                base.clone()
-            } else {
-                overlay(&loops_of(base), &deeper, OverlayRule::Difference)
-            }
-        })
-        .collect()
-}
-
 /// A flat face before it is cut into loops: its height, its shapes, and whether it faces up.
 type Face = (f64, Shapes, bool);
-
-/// The faces: each slab's top less the slab above it, and the underside.
-fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
-    let mut faces: Vec<Face> = Vec::new();
-    for j in 0..slabs.len() {
-        let top = if j == 0 { slabs[0].clone() } else { overlay(&loops_of(&slabs[j]), &loops_of(&slabs[j - 1]), OverlayRule::Difference) };
-        if !top.is_empty() {
-            faces.push((levels[j], top, true));
-        }
-    }
-    faces.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
-    faces
-}
-
-/// A loop's perimeter.
-fn perimeter(l: &[P]) -> f64 {
-    (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum()
-}
-
-/// Each face's points welded onto the slabs' outline points they stand for: a boolean operation
-/// can round a point one step of the grid the other way, which would leave an edge matching no
-/// wall.
-fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
-    let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
-    let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
-    for p in slabs.iter().flatten().flatten().flatten() {
-        slab_points.entry(weld_key(*p)).or_default().push(*p);
-    }
-    let weld = |p: P| -> P {
-        let (kx, ky) = weld_key(p);
-        let mut best: Option<(f64, P)> = None;
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for q in slab_points.get(&(kx + dx, ky + dy)).into_iter().flatten() {
-                    let d = (q[0] - p[0]).hypot(q[1] - p[1]);
-                    if d <= SNAP * 3.0 && best.is_none_or(|(b, _)| d < b) {
-                        best = Some((d, *q));
-                    }
-                }
-            }
-        }
-        best.map_or(p, |(_, q)| q)
-    };
-    let welded_loop = |l: Vec<P>| -> Vec<P> {
-        let mut out: Vec<P> = Vec::with_capacity(l.len());
-        for p in l.into_iter().map(weld) {
-            if out.last() != Some(&p) {
-                out.push(p);
-            }
-        }
-        while out.len() > 1 && out.first() == out.last() {
-            out.pop();
-        }
-        drop_spikes(out)
-    };
-    faces
-        .into_iter()
-        .map(|(z, shapes, up)| {
-            let shapes: Shapes = shapes
-                .into_iter()
-                .filter_map(|shape| {
-                    let loops: Vec<Vec<P>> = shape
-                        .into_iter()
-                        .map(welded_loop)
-                        // A loop narrower on average than a few grid steps is a sliver left
-                        // between two edges that are one, not a face.
-                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
-                        .collect();
-                    (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
-                })
-                .collect();
-            (z, shapes, up)
-        })
-        .collect()
-}
-
-/// The place of a point on the grid coordinates are kept on.
-fn snap_key(p: P) -> (i64, i64) {
-    ((p[0] / SNAP).round() as i64, (p[1] / SNAP).round() as i64)
-}
 
 /// Every corner of every face and slab, sorted into square cells, to put the same points on
 /// every edge through them.
@@ -440,114 +160,10 @@ impl PartialEq for Circle {
     }
 }
 
-/// The circle through three points, if they aren't in a line.
-pub fn circle_through(a: P, b: P, c: P) -> Option<Circle> {
-    let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
-    let d = 2.0 * (bx * cy - by * cx);
-    if d.abs() < 1e-15 {
-        return None;
-    }
-    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
-    let x = (cy * b2 - by * c2) / d;
-    let y = (bx * c2 - cx * b2) / d;
-    Some(Circle { c: [a[0] + x, a[1] + y], r: x.hypot(y) })
-}
-
-/// The fewest edges in a row taken for an arc: the drawing's arcs have at least four
-/// (`geom::arc`), a corner cut by two lines has two.
-const ARC_LEAST_EDGES: usize = 4;
-/// The longest edge of an arc against its radius, about 20 degrees: the drawing's arcs step by
-/// 3 degrees or less.
-const ARC_LONGEST_EDGE: f64 = 0.35;
-/// The widest circle taken for an arc, in millimetres: beyond, a slightly wavy line.
-const ARC_WIDEST: f64 = 10_000.0;
-
-/// For each edge of a closed outline (from point k to k + 1), the circle it runs along: runs of
-/// at least four short edges turning one way, every point on one circle within `tol`.
-pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
-    let n = pts.len();
-    let mut out = vec![None; n];
-    if n <= ARC_LEAST_EDGES {
-        return out;
-    }
-    let at = |i: usize| pts[i % n];
-    let on = |c: &Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= tol;
-    // The turn at point i + 1.
-    let turn = |i: usize| {
-        let (a, b, c) = (at(i), at(i + 1), at(i + 2));
-        (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
-    };
-    let short = |c: &Circle, i: usize| (at(i + 1)[0] - at(i)[0]).hypot(at(i + 1)[1] - at(i)[1]) <= c.r * ARC_LONGEST_EDGE;
-    let sane = |c: &Circle| c.r > tol * 10.0 && c.r < ARC_WIDEST;
-    let one_way = |from: usize, edges: usize| {
-        let sign = turn(from).signum();
-        (0..edges - 1).all(|k| turn(from + k).signum() == sign && turn(from + k) != 0.0)
-    };
-    // The whole outline on one circle: a round hole.
-    if let Some(c) = circle_through(at(0), at(n / 3), at(2 * n / 3)) {
-        if sane(&c) && (0..n).all(|k| on(&c, at(k)) && short(&c, k)) && one_way(0, n) {
-            return vec![Some(c); n];
-        }
-    }
-    // Points `from` to `from + edges` on one circle, curving more than the tolerance.
-    let fits = |from: usize, edges: usize| -> Option<Circle> {
-        let c = circle_through(at(from), at(from + edges / 2), at(from + edges))?;
-        let chord = (at(from + edges)[0] - at(from)[0]).hypot(at(from + edges)[1] - at(from)[1]).min(2.0 * c.r);
-        let sagitta = c.r - (c.r * c.r - chord * chord / 4.0).max(0.0).sqrt();
-        (sane(&c)
-            && sagitta > tol * 2.0
-            && (0..=edges).all(|k| on(&c, at(from + k)))
-            && (0..edges).all(|k| short(&c, from + k))
-            && one_way(from, edges))
-        .then_some(c)
-    };
-    // From a place no arc runs through, each arc as long as it goes.
-    let start = (0..n).find(|i| fits(*i, ARC_LEAST_EDGES).is_none()).unwrap_or(0);
-    let mut i = 0;
-    while i + ARC_LEAST_EDGES <= n {
-        let Some(c) = fits(start + i, ARC_LEAST_EDGES) else {
-            i += 1;
-            continue;
-        };
-        let sign = turn(start + i).signum();
-        let mut edges = ARC_LEAST_EDGES;
-        while i + edges < n
-            && on(&c, at(start + i + edges + 1))
-            && short(&c, start + i + edges)
-            && turn(start + i + edges - 1).signum() == sign
-        {
-            edges += 1;
-        }
-        let c = fits(start + i, edges).unwrap_or(c);
-        for k in 0..edges {
-            out[(start + i + k) % n] = Some(c);
-        }
-        i += edges;
-    }
-    out
-}
-
 type K2 = (i64, i64);
 type K3 = [i64; 3];
 /// An edge between two vertices, on a face, with the vertex beyond it when there is one.
 type EdgeKey = (K3, K3, usize, Option<K3>);
-
-fn k2(p: P) -> K2 {
-    ((p[0] * 1e6).round() as i64, (p[1] * 1e6).round() as i64)
-}
-fn kz(z: f64) -> i64 {
-    (z * 1e6).round() as i64
-}
-fn k3(p: [f64; 3]) -> K3 {
-    p.map(|v| (v * 1e6).round() as i64)
-}
-fn edge_key(a: K2, b: K2) -> (K2, K2) {
-    if a < b {
-        (a, b)
-    } else {
-        (b, a)
-    }
-}
 
 /// Which circle each edge of the part runs along, and where edges end: an arc of the drawing is
 /// one edge from where it meets something else to where it does again (a full circle in two
@@ -558,38 +174,6 @@ struct Arcs {
     ends: std::collections::HashSet<(i64, K2)>,
     /// Arc ends put exactly on their circle.
     moved: HashMap<K2, P>,
-}
-
-/// The walls with those standing one on the other merged into one, where no face meets them in
-/// between: a hole through a part with a pocket is one wall from top to bottom, as drawn.
-fn stacked(solid: &Solid) -> Vec<Ring> {
-    let at_faces: std::collections::HashSet<(i64, K2)> =
-        solid.flats.iter().flat_map(|f| f.loops.iter().flatten().map(move |p| (kz(f.z), k2(*p)))).collect();
-    let mut rings: Vec<Option<Ring>> = solid.rings.iter().cloned().map(Some).collect();
-    let sign = |r: &Ring| {
-        let mut keys: Vec<K2> = r.pts.iter().map(|p| k2(*p)).collect();
-        keys.sort();
-        keys
-    };
-    let mut by_foot: HashMap<(i64, Vec<K2>), usize> = HashMap::new();
-    for (i, r) in rings.iter().enumerate() {
-        // Every ring is still there (Some) until the merging below takes them.
-        by_foot.insert((kz(r.as_ref().unwrap().low), sign(r.as_ref().unwrap())), i);
-    }
-    let mut order: Vec<usize> = (0..rings.len()).collect();
-    // Still all there before the merging.
-    order.sort_by(|a, b| rings[*a].as_ref().unwrap().low.total_cmp(&rings[*b].as_ref().unwrap().low));
-    for i in order {
-        let Some(mut r) = rings[i].take() else { continue };
-        let key = sign(&r);
-        while !r.pts.iter().any(|p| at_faces.contains(&(kz(r.top), k2(*p)))) {
-            let Some(&j) = by_foot.get(&(kz(r.top), key.clone())) else { break };
-            let Some(above) = rings[j].take() else { break };
-            r.top = above.top;
-        }
-        rings[i] = Some(r);
-    }
-    rings.into_iter().flatten().collect()
 }
 
 impl Arcs {
@@ -796,6 +380,496 @@ impl Writer {
     }
 }
 
+/// The entities every STEP file here shares: millimetres, the geometric context, and the
+/// application, product and definition contexts.
+struct StepContexts {
+    geometry: usize,
+    product: usize,
+    definition: usize,
+}
+
+/// `subject` combined with `clip` by `rule`, outlines anticlockwise and holes clockwise.
+pub fn overlay(subject: &[Vec<P>], clip: &[Vec<P>], rule: OverlayRule) -> Shapes {
+    let shapes: Shapes = snap_loops(subject.to_vec()).overlay(&snap_loops(clip.to_vec()), rule, FillRule::EvenOdd);
+    shapes
+        .into_iter()
+        .map(|shape| {
+            snap_loops(shape)
+                .into_iter()
+                .enumerate()
+                .map(|(k, c)| if (signed_area(&c) > 0.0) == (k == 0) { c } else { c.into_iter().rev().collect() })
+                .collect::<Vec<_>>()
+        })
+        .filter(|s: &Vec<Vec<P>>| !s.is_empty() && signed_area(&s[0]) > 0.0)
+        .collect()
+}
+
+/// The region the closed loops enclose (even-odd) shrunk by `inset`, exactly: straight lines stay
+/// straight, corners where two offsets meet stay sharp, and the region's inward corners become
+/// arcs. Each arc is drawn in pieces no longer than `arc_step` of its radius.
+pub fn shrunk(loops: &[Vec<P>], inset: f64, arc_step: f64) -> Vec<Vec<P>> {
+    let region = overlay(loops, &[], OverlayRule::Subject);
+    if region.is_empty() {
+        return Vec::new();
+    }
+    let style = OutlineStyle::new(-inset).line_join(LineJoin::Round(arc_step));
+    let out: Shapes = region.outline(&style);
+    out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
+}
+
+/// The region the closed loops enclose (even-odd) grown by `by` all round (shrunk below 0),
+/// exactly. Corners left open by that come out `sharp`, or rounded keeping `by` from the old
+/// corner, in steps straying no more than `sag` from the round.
+pub fn grown(loops: &[Vec<P>], by: f64, sharp: bool, sag: f64) -> Vec<Vec<P>> {
+    let region = overlay(loops, &[], OverlayRule::Subject);
+    if region.is_empty() || by == 0.0 {
+        return loops_of(&region);
+    }
+    // Points sharper than this many degrees would run out endlessly: those are cut off square.
+    let join = if sharp {
+        LineJoin::Miter(POINTIEST.to_radians())
+    } else {
+        LineJoin::Round((2.0 * (1.0 - sag / by.abs()).clamp(0.5, 1.0).acos()).clamp(0.01, 0.4))
+    };
+    let out: Shapes = region.outline(&OutlineStyle::new(by).line_join(join));
+    out.into_iter().flatten().filter(|l| l.len() >= 3).collect()
+}
+
+pub fn loops_of(shapes: &Shapes) -> Vec<Vec<P>> {
+    shapes.iter().flatten().cloned().collect()
+}
+
+/// The band a tool of `width` cuts along a line, round at its ends and corners.
+pub fn band(path: &[P], closed: bool, width: f64) -> Vec<Vec<P>> {
+    let style = StrokeStyle::new(width).line_join(LineJoin::Round(0.1)).start_cap(LineCap::Round(0.1)).end_cap(LineCap::Round(0.1));
+    let shapes: Shapes = path.to_vec().stroke(style, closed);
+    loops_of(&overlay(&shapes.into_iter().flatten().collect::<Vec<_>>(), &[], OverlayRule::Subject))
+}
+
+/// The union of several regions, each read even-odd on its own: overlapping regions stay
+/// removed where they overlap (put together as loops, even-odd would cancel the overlap).
+pub fn union_all<'a>(regions: impl IntoIterator<Item = &'a Vec<Vec<P>>>) -> Vec<Vec<P>> {
+    let mut acc: Vec<Vec<P>> = Vec::new();
+    for r in regions {
+        let own = loops_of(&overlay(r, &[], OverlayRule::Subject));
+        acc = if acc.is_empty() { own } else { loops_of(&overlay(&acc, &own, OverlayRule::Union)) };
+    }
+    acc
+}
+
+/// One part as a solid, the way a CAD program models it: its outline extruded to the board's
+/// `thickness`, less each removal cut straight down to its depth (through when as deep as the
+/// board). Flat floors and straight walls, every line from the drawing. Lengths times `scale`.
+pub fn part_solid(outline: &Shapes, removals: &[Removal], thickness: f64, scale: f64) -> Option<Solid> {
+    let part = loops_of(outline);
+    let bottom = -thickness;
+    let through: Vec<Vec<P>> = union_all(removals.iter().filter(|r| r.depth >= thickness - crate::geom::NEAR).map(|r| &r.region));
+    let base =
+        if through.is_empty() { overlay(&part, &[], OverlayRule::Subject) } else { overlay(&part, &through, OverlayRule::Difference) };
+    if base.is_empty() {
+        return None;
+    }
+    let levels = cut_levels(removals, thickness);
+    let slabs = slabs_at(&base, removals, &levels, thickness);
+    let faces = welded_faces(slab_faces(&slabs, &levels, bottom), &slabs);
+    let corners = Corners::of(&faces, &slabs);
+    let s = |p: [f64; 3]| [p[0] * scale, p[1] * scale, p[2] * scale];
+    let mut walls: Vec<Vec<[f64; 3]>> = Vec::new();
+    let mut rings: Vec<Ring> = Vec::new();
+    for (j, slab) in slabs.iter().enumerate() {
+        let (top, low) = (levels[j], levels.get(j + 1).copied().unwrap_or(bottom));
+        for ring in slab.iter().flatten().map(|r| corners.refine(r)).filter(|r| r.len() >= 3) {
+            rings.push(Ring { pts: ring.iter().map(|p| [p[0] * scale, p[1] * scale]).collect(), low: low * scale, top: top * scale });
+            for k in 0..ring.len() {
+                let (a, b) = (ring[k], ring[(k + 1) % ring.len()]);
+                walls.push(vec![s([a[0], a[1], low]), s([b[0], b[1], low]), s([b[0], b[1], top]), s([a[0], a[1], top])]);
+            }
+        }
+    }
+    let mut flats: Vec<Flat> = Vec::new();
+    for (z, shapes, up) in &faces {
+        for shape in shapes {
+            let loops: Vec<Vec<P>> = shape
+                .iter()
+                .map(|r| corners.refine(r))
+                .filter(|r| r.len() >= 3)
+                .map(|full| {
+                    let full: Vec<P> = full.into_iter().map(|p| [p[0] * scale, p[1] * scale]).collect();
+                    if *up {
+                        full
+                    } else {
+                        full.into_iter().rev().collect()
+                    }
+                })
+                .collect();
+            if !loops.is_empty() {
+                flats.push(Flat { z: z * scale, loops, up: *up });
+            }
+        }
+    }
+    Some(Solid { flats, rings, walls })
+}
+
+/// The circle through three points, if they aren't in a line.
+pub fn circle_through(a: P, b: P, c: P) -> Option<Circle> {
+    let (bx, by, cx, cy) = (b[0] - a[0], b[1] - a[1], c[0] - a[0], c[1] - a[1]);
+    let d = 2.0 * (bx * cy - by * cx);
+    if d.abs() < 1e-15 {
+        return None;
+    }
+    let (b2, c2) = (bx * bx + by * by, cx * cx + cy * cy);
+    let x = (cy * b2 - by * c2) / d;
+    let y = (bx * c2 - cx * b2) / d;
+    Some(Circle { c: [a[0] + x, a[1] + y], r: x.hypot(y) })
+}
+
+/// For each edge of a closed outline (from point k to k + 1), the circle it runs along: runs of
+/// at least four short edges turning one way, every point on one circle within `tol`.
+pub fn ring_arcs(pts: &[P], tol: f64) -> Vec<Option<Circle>> {
+    let n = pts.len();
+    let mut out = vec![None; n];
+    if n <= ARC_LEAST_EDGES {
+        return out;
+    }
+    let at = |i: usize| pts[i % n];
+    let on = |c: &Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= tol;
+    // The turn at point i + 1.
+    let turn = |i: usize| {
+        let (a, b, c) = (at(i), at(i + 1), at(i + 2));
+        (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    };
+    let short = |c: &Circle, i: usize| (at(i + 1)[0] - at(i)[0]).hypot(at(i + 1)[1] - at(i)[1]) <= c.r * ARC_LONGEST_EDGE;
+    let sane = |c: &Circle| c.r > tol * 10.0 && c.r < ARC_WIDEST;
+    let one_way = |from: usize, edges: usize| {
+        let sign = turn(from).signum();
+        (0..edges - 1).all(|k| turn(from + k).signum() == sign && turn(from + k) != 0.0)
+    };
+    // The whole outline on one circle: a round hole.
+    if let Some(c) = circle_through(at(0), at(n / 3), at(2 * n / 3)) {
+        if sane(&c) && (0..n).all(|k| on(&c, at(k)) && short(&c, k)) && one_way(0, n) {
+            return vec![Some(c); n];
+        }
+    }
+    // Points `from` to `from + edges` on one circle, curving more than the tolerance.
+    let fits = |from: usize, edges: usize| -> Option<Circle> {
+        let c = circle_through(at(from), at(from + edges / 2), at(from + edges))?;
+        let chord = (at(from + edges)[0] - at(from)[0]).hypot(at(from + edges)[1] - at(from)[1]).min(2.0 * c.r);
+        let sagitta = c.r - (c.r * c.r - chord * chord / 4.0).max(0.0).sqrt();
+        (sane(&c)
+            && sagitta > tol * 2.0
+            && (0..=edges).all(|k| on(&c, at(from + k)))
+            && (0..edges).all(|k| short(&c, from + k))
+            && one_way(from, edges))
+        .then_some(c)
+    };
+    // From a place no arc runs through, each arc as long as it goes.
+    let start = (0..n).find(|i| fits(*i, ARC_LEAST_EDGES).is_none()).unwrap_or(0);
+    let mut i = 0;
+    while i + ARC_LEAST_EDGES <= n {
+        let Some(c) = fits(start + i, ARC_LEAST_EDGES) else {
+            i += 1;
+            continue;
+        };
+        let sign = turn(start + i).signum();
+        let mut edges = ARC_LEAST_EDGES;
+        while i + edges < n
+            && on(&c, at(start + i + edges + 1))
+            && short(&c, start + i + edges)
+            && turn(start + i + edges - 1).signum() == sign
+        {
+            edges += 1;
+        }
+        let c = fits(start + i, edges).unwrap_or(c);
+        for k in 0..edges {
+            out[(start + i + k) % n] = Some(c);
+        }
+        i += edges;
+    }
+    out
+}
+
+/// The solid as a STEP file (AP214) named `name`: flat faces and walls, the drawing's arcs as
+/// arcs and the walls along them as cylinders, as a CAD program models them.
+pub fn step_text(solid: &Solid, name: &str) -> String {
+    let name = step_name(name);
+    let mut w = Writer { lines: Vec::new(), vertices: HashMap::new(), edges: HashMap::new() };
+    let brep = brep_into(&mut w, solid, &name);
+    let c = contexts_into(&mut w);
+    product_into(&mut w, &c, &name, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
+    step_file(&name, w)
+}
+
+/// Every part in one STEP assembly named `name`: each part a product of its own placed in the
+/// assembly where it lies on the sheet (`NEXT_ASSEMBLY_USAGE_OCCURRENCE`, with an identity
+/// placement), so a CAD program opens them all at once as separate components to put together.
+pub fn step_assembly(parts: &[(String, Solid)], name: &str) -> String {
+    let name = step_name(name);
+    let mut w = Writer { lines: Vec::new(), vertices: HashMap::new(), edges: HashMap::new() };
+    let c = contexts_into(&mut w);
+    let (whole, whole_rep, whole_axis) = product_into(&mut w, &c, &name, "SHAPE_REPRESENTATION", &[]);
+    for (k, (part, solid)) in parts.iter().enumerate() {
+        let part = step_name(part);
+        let brep = brep_into(&mut w, solid, &part);
+        let (definition, rep, axis) = product_into(&mut w, &c, &part, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
+        let usage = w.add(format!("NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','{part}','',#{whole},#{definition},$)", k + 1));
+        let usage_shape = w.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
+        let moved = w.add(format!("ITEM_DEFINED_TRANSFORMATION('','',#{axis},#{whole_axis})"));
+        let relation = w.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{rep},#{whole_rep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{moved})SHAPE_REPRESENTATION_RELATIONSHIP())"));
+        w.add(format!("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{usage_shape})"));
+    }
+    step_file(&name, w)
+}
+
+/// The solid's faces cut into triangles, as a binary STL.
+pub fn stl_bytes(solid: &Solid) -> Vec<u8> {
+    let mut triangles: Vec<[[f64; 3]; 3]> = Vec::new();
+    for flat in &solid.flats {
+        for [a, b, c] in flat_triangles(flat) {
+            let lift = |p: P| [p[0], p[1], flat.z];
+            let anticlockwise = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.0;
+            triangles.push(if anticlockwise == flat.up { [lift(a), lift(b), lift(c)] } else { [lift(a), lift(c), lift(b)] });
+        }
+    }
+    // The walls are flat four-sided pieces, their corners turning as seen from outside.
+    for wall in &solid.walls {
+        for k in 1..wall.len() - 1 {
+            triangles.push([wall[0], wall[k], wall[k + 1]]);
+        }
+    }
+    let mut out = Vec::with_capacity(84 + triangles.len() * 50);
+    let mut header = [0u8; 80];
+    let words = b"Burin carved piece, millimetres";
+    header[..words.len()].copy_from_slice(words);
+    out.extend_from_slice(&header);
+    out.extend_from_slice(&(triangles.len() as u32).to_le_bytes());
+    for [a, b, c] in triangles {
+        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
+        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-30);
+        for v in n.map(|x| x / len).iter().chain(&a).chain(&b).chain(&c) {
+            out.extend_from_slice(&(*v as f32).to_le_bytes());
+        }
+        out.extend_from_slice(&[0u8; 2]);
+    }
+    out
+}
+
+fn snap_loops(loops: Vec<Vec<P>>) -> Vec<Vec<P>> {
+    loops
+        .into_iter()
+        .map(|l| {
+            let mut out: Vec<P> = Vec::with_capacity(l.len());
+            for p in l {
+                let q = [(p[0] / SNAP).round() * SNAP, (p[1] / SNAP).round() * SNAP];
+                if out.last() != Some(&q) {
+                    out.push(q);
+                }
+            }
+            while out.len() > 1 && out.first() == out.last() {
+                out.pop();
+            }
+            // No slivers either: a line run out and back would make a wall of no thickness.
+            drop_spikes(out)
+        })
+        .filter(|l| l.len() >= 3 && signed_area(l).abs() > SNAP * SNAP * 10.0)
+        .collect()
+}
+
+/// A loop with its slivers taken out: where it comes back to a point it has already passed, the
+/// part in between is a loop of its own, dropped when it is only a sliver (narrower on average
+/// than a few grid steps), kept in place otherwise.
+fn drop_spikes(l: Vec<P>) -> Vec<P> {
+    // Twice, the second time starting halfway round, so a sliver across the loop's start goes too.
+    let once = drop_spikes_from_start(l);
+    let half = once.len() / 2;
+    let mut turned = once;
+    turned.rotate_left(half);
+    let mut out = drop_spikes_from_start(turned);
+    while out.len() > 1 && out.first() == out.last() {
+        out.pop();
+    }
+    out
+}
+
+fn drop_spikes_from_start(l: Vec<P>) -> Vec<P> {
+    let thin = |part: &[P]| {
+        let perimeter: f64 =
+            (0..part.len()).map(|k| (part[(k + 1) % part.len()][0] - part[k][0]).hypot(part[(k + 1) % part.len()][1] - part[k][1])).sum();
+        part.len() < 3 || 2.0 * signed_area(part).abs() / perimeter.max(crate::geom::NIL) <= SNAP * 10.0
+    };
+    let mut out: Vec<P> = Vec::with_capacity(l.len());
+    for p in l {
+        if let Some(i) = out.iter().rposition(|q| *q == p) {
+            if thin(&out[i..]) {
+                out.truncate(i + 1);
+                continue;
+            }
+        }
+        out.push(p);
+    }
+    out
+}
+
+/// The levels of a part: the top, then each depth something is cut to, deepest last.
+fn cut_levels(removals: &[Removal], thickness: f64) -> Vec<f64> {
+    let mut levels: Vec<f64> = vec![0.0];
+    for r in removals.iter().filter(|r| r.depth > crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR) {
+        levels.push(-r.depth);
+    }
+    levels.sort_by(|a, b| b.total_cmp(a));
+    levels.dedup_by(|a, b| (*b - *a).abs() < crate::geom::NEAR);
+    levels
+}
+
+/// One slab per level: the part less everything cut deeper than its top; each inside the one below.
+fn slabs_at(base: &Shapes, removals: &[Removal], levels: &[f64], thickness: f64) -> Vec<Shapes> {
+    levels
+        .iter()
+        .map(|level| {
+            let deeper: Vec<Vec<P>> = union_all(
+                removals
+                    .iter()
+                    .filter(|r| r.depth > -level + crate::geom::NEAR && r.depth < thickness - crate::geom::NEAR)
+                    .map(|r| &r.region),
+            );
+            if deeper.is_empty() {
+                base.clone()
+            } else {
+                overlay(&loops_of(base), &deeper, OverlayRule::Difference)
+            }
+        })
+        .collect()
+}
+
+/// The faces: each slab's top less the slab above it, and the underside.
+fn slab_faces(slabs: &[Shapes], levels: &[f64], bottom: f64) -> Vec<Face> {
+    let mut faces: Vec<Face> = Vec::new();
+    for j in 0..slabs.len() {
+        let top = if j == 0 { slabs[0].clone() } else { overlay(&loops_of(&slabs[j]), &loops_of(&slabs[j - 1]), OverlayRule::Difference) };
+        if !top.is_empty() {
+            faces.push((levels[j], top, true));
+        }
+    }
+    faces.push((bottom, slabs.last().cloned().unwrap_or_default(), false));
+    faces
+}
+
+/// A loop's perimeter.
+fn perimeter(l: &[P]) -> f64 {
+    (0..l.len()).map(|k| (l[(k + 1) % l.len()][0] - l[k][0]).hypot(l[(k + 1) % l.len()][1] - l[k][1])).sum()
+}
+
+/// Each face's points welded onto the slabs' outline points they stand for: a boolean operation
+/// can round a point one step of the grid the other way, which would leave an edge matching no
+/// wall.
+fn welded_faces(faces: Vec<Face>, slabs: &[Shapes]) -> Vec<Face> {
+    let weld_key = |p: P| ((p[0] / (SNAP * 4.0)).floor() as i64, (p[1] / (SNAP * 4.0)).floor() as i64);
+    let mut slab_points: HashMap<(i64, i64), Vec<P>> = HashMap::new();
+    for p in slabs.iter().flatten().flatten().flatten() {
+        slab_points.entry(weld_key(*p)).or_default().push(*p);
+    }
+    let weld = |p: P| -> P {
+        let (kx, ky) = weld_key(p);
+        let mut best: Option<(f64, P)> = None;
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for q in slab_points.get(&(kx + dx, ky + dy)).into_iter().flatten() {
+                    let d = (q[0] - p[0]).hypot(q[1] - p[1]);
+                    if d <= SNAP * 3.0 && best.is_none_or(|(b, _)| d < b) {
+                        best = Some((d, *q));
+                    }
+                }
+            }
+        }
+        best.map_or(p, |(_, q)| q)
+    };
+    let welded_loop = |l: Vec<P>| -> Vec<P> {
+        let mut out: Vec<P> = Vec::with_capacity(l.len());
+        for p in l.into_iter().map(weld) {
+            if out.last() != Some(&p) {
+                out.push(p);
+            }
+        }
+        while out.len() > 1 && out.first() == out.last() {
+            out.pop();
+        }
+        drop_spikes(out)
+    };
+    faces
+        .into_iter()
+        .map(|(z, shapes, up)| {
+            let shapes: Shapes = shapes
+                .into_iter()
+                .filter_map(|shape| {
+                    let loops: Vec<Vec<P>> = shape
+                        .into_iter()
+                        .map(welded_loop)
+                        // A loop narrower on average than a few grid steps is a sliver left
+                        // between two edges that are one, not a face.
+                        .filter(|l| l.len() >= 3 && 2.0 * signed_area(l).abs() / perimeter(l).max(crate::geom::NIL) > SNAP * 10.0)
+                        .collect();
+                    (!loops.is_empty() && signed_area(&loops[0]) > 0.0).then_some(loops)
+                })
+                .collect();
+            (z, shapes, up)
+        })
+        .collect()
+}
+
+/// The place of a point on the grid coordinates are kept on.
+fn snap_key(p: P) -> (i64, i64) {
+    ((p[0] / SNAP).round() as i64, (p[1] / SNAP).round() as i64)
+}
+
+fn k2(p: P) -> K2 {
+    ((p[0] * 1e6).round() as i64, (p[1] * 1e6).round() as i64)
+}
+fn kz(z: f64) -> i64 {
+    (z * 1e6).round() as i64
+}
+fn k3(p: [f64; 3]) -> K3 {
+    p.map(|v| (v * 1e6).round() as i64)
+}
+fn edge_key(a: K2, b: K2) -> (K2, K2) {
+    if a < b {
+        (a, b)
+    } else {
+        (b, a)
+    }
+}
+
+/// The walls with those standing one on the other merged into one, where no face meets them in
+/// between: a hole through a part with a pocket is one wall from top to bottom, as drawn.
+fn stacked(solid: &Solid) -> Vec<Ring> {
+    let at_faces: std::collections::HashSet<(i64, K2)> =
+        solid.flats.iter().flat_map(|f| f.loops.iter().flatten().map(move |p| (kz(f.z), k2(*p)))).collect();
+    let mut rings: Vec<Option<Ring>> = solid.rings.iter().cloned().map(Some).collect();
+    let sign = |r: &Ring| {
+        let mut keys: Vec<K2> = r.pts.iter().map(|p| k2(*p)).collect();
+        keys.sort();
+        keys
+    };
+    let mut by_foot: HashMap<(i64, Vec<K2>), usize> = HashMap::new();
+    for (i, r) in rings.iter().enumerate() {
+        // Every ring is still there (Some) until the merging below takes them.
+        by_foot.insert((kz(r.as_ref().unwrap().low), sign(r.as_ref().unwrap())), i);
+    }
+    let mut order: Vec<usize> = (0..rings.len()).collect();
+    // Still all there before the merging.
+    order.sort_by(|a, b| rings[*a].as_ref().unwrap().low.total_cmp(&rings[*b].as_ref().unwrap().low));
+    for i in order {
+        let Some(mut r) = rings[i].take() else { continue };
+        let key = sign(&r);
+        while !r.pts.iter().any(|p| at_faces.contains(&(kz(r.top), k2(*p)))) {
+            let Some(&j) = by_foot.get(&(kz(r.top), key.clone())) else { break };
+            let Some(above) = rings[j].take() else { break };
+            r.top = above.top;
+        }
+        rings[i] = Some(r);
+    }
+    rings.into_iter().flatten().collect()
+}
+
 /// A STEP name: no quote, backslash or letter outside ASCII.
 fn step_name(name: &str) -> String {
     name.chars().map(|c| if c == '\'' || c == '\\' || !c.is_ascii() { '_' } else { c }).collect()
@@ -866,14 +940,6 @@ fn brep_into(w: &mut Writer, solid: &Solid, name: &str) -> usize {
     w.add(format!("MANIFOLD_SOLID_BREP('{name}',#{shell})"))
 }
 
-/// The entities every STEP file here shares: millimetres, the geometric context, and the
-/// application, product and definition contexts.
-struct StepContexts {
-    geometry: usize,
-    product: usize,
-    definition: usize,
-}
-
 fn contexts_into(w: &mut Writer) -> StepContexts {
     let mm = w.add("(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))".into());
     let rad = w.add("(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))".into());
@@ -909,43 +975,10 @@ fn step_file(name: &str, w: Writer) -> String {
     )
 }
 
-/// The solid as a STEP file (AP214) named `name`: flat faces and walls, the drawing's arcs as
-/// arcs and the walls along them as cylinders, as a CAD program models them.
-pub fn step_text(solid: &Solid, name: &str) -> String {
-    let name = step_name(name);
-    let mut w = Writer { lines: Vec::new(), vertices: HashMap::new(), edges: HashMap::new() };
-    let brep = brep_into(&mut w, solid, &name);
-    let c = contexts_into(&mut w);
-    product_into(&mut w, &c, &name, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
-    step_file(&name, w)
-}
-
-/// Every part in one STEP assembly named `name`: each part a product of its own placed in the
-/// assembly where it lies on the sheet (`NEXT_ASSEMBLY_USAGE_OCCURRENCE`, with an identity
-/// placement), so a CAD program opens them all at once as separate components to put together.
-pub fn step_assembly(parts: &[(String, Solid)], name: &str) -> String {
-    let name = step_name(name);
-    let mut w = Writer { lines: Vec::new(), vertices: HashMap::new(), edges: HashMap::new() };
-    let c = contexts_into(&mut w);
-    let (whole, whole_rep, whole_axis) = product_into(&mut w, &c, &name, "SHAPE_REPRESENTATION", &[]);
-    for (k, (part, solid)) in parts.iter().enumerate() {
-        let part = step_name(part);
-        let brep = brep_into(&mut w, solid, &part);
-        let (definition, rep, axis) = product_into(&mut w, &c, &part, "ADVANCED_BREP_SHAPE_REPRESENTATION", &[brep]);
-        let usage = w.add(format!("NEXT_ASSEMBLY_USAGE_OCCURRENCE('{}','{part}','',#{whole},#{definition},$)", k + 1));
-        let usage_shape = w.add(format!("PRODUCT_DEFINITION_SHAPE('','',#{usage})"));
-        let moved = w.add(format!("ITEM_DEFINED_TRANSFORMATION('','',#{axis},#{whole_axis})"));
-        let relation = w.add(format!("(REPRESENTATION_RELATIONSHIP('','',#{rep},#{whole_rep})REPRESENTATION_RELATIONSHIP_WITH_TRANSFORMATION(#{moved})SHAPE_REPRESENTATION_RELATIONSHIP())"));
-        w.add(format!("CONTEXT_DEPENDENT_SHAPE_REPRESENTATION(#{relation},#{usage_shape})"));
-    }
-    step_file(&name, w)
-}
-
 /// One flat face cut into triangles that keep every edge of its loops: a constrained Delaunay
 /// triangulation of its points, of which the triangles inside are kept (reached from the left of
 /// a loop's edges without crossing one).
 fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
-    use spade::{ConstrainedDelaunayTriangulation, Point2, Triangulation};
     let mut cdt = ConstrainedDelaunayTriangulation::<Point2<f64>>::new();
     let mut loops = Vec::new();
     for l in &flat.loops {
@@ -990,40 +1023,6 @@ fn flat_triangles(flat: &Flat) -> Vec<[P; 3]> {
         })
         .filter(|t| inside([(t[0][0] + t[1][0] + t[2][0]) / 3.0, (t[0][1] + t[1][1] + t[2][1]) / 3.0]))
         .collect()
-}
-
-/// The solid's faces cut into triangles, as a binary STL.
-pub fn stl_bytes(solid: &Solid) -> Vec<u8> {
-    let mut triangles: Vec<[[f64; 3]; 3]> = Vec::new();
-    for flat in &solid.flats {
-        for [a, b, c] in flat_triangles(flat) {
-            let lift = |p: P| [p[0], p[1], flat.z];
-            let anticlockwise = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0.0;
-            triangles.push(if anticlockwise == flat.up { [lift(a), lift(b), lift(c)] } else { [lift(a), lift(c), lift(b)] });
-        }
-    }
-    // The walls are flat four-sided pieces, their corners turning as seen from outside.
-    for wall in &solid.walls {
-        for k in 1..wall.len() - 1 {
-            triangles.push([wall[0], wall[k], wall[k + 1]]);
-        }
-    }
-    let mut out = Vec::with_capacity(84 + triangles.len() * 50);
-    let mut header = [0u8; 80];
-    let words = b"Burin carved piece, millimetres";
-    header[..words.len()].copy_from_slice(words);
-    out.extend_from_slice(&header);
-    out.extend_from_slice(&(triangles.len() as u32).to_le_bytes());
-    for [a, b, c] in triangles {
-        let (u, v) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-30);
-        for v in n.map(|x| x / len).iter().chain(&a).chain(&b).chain(&c) {
-            out.extend_from_slice(&(*v as f32).to_le_bytes());
-        }
-        out.extend_from_slice(&[0u8; 2]);
-    }
-    out
 }
 
 #[cfg(test)]

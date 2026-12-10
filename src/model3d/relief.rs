@@ -11,6 +11,22 @@ const NIL32_SQUARED: f32 = 1e-10;
 /// Job units, single precision: how near the underside of the material a height counts as cut through.
 const THROUGH: f32 = 1e-4;
 
+/// What a cell of the carved surface is, for the picture: a level the grid describes as it is,
+pub const LEVEL: u8 = 0;
+/// the slope standing in for an upright wall,
+pub const WALL: u8 = 1;
+/// or the curved or pointed shape of a tool, which the grid can only approach.
+pub const SHAPED: u8 = 2;
+
+/// More moves than this would take too much memory to sort: the grid alone has to do.
+const MOST_INDEXED_MOVES: usize = 6_000_000;
+
+/// How far, in cells, the slope standing for a wall can reach.
+const WALL_CELLS: usize = 3;
+
+/// What an inside cell's squared distance to the outside starts at, in cells squared: farther than any grid reaches.
+const FAR: f64 = 1e18;
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Profile {
     Round,
@@ -157,210 +173,6 @@ impl Grid {
     }
 }
 
-/// Distance from each inside cell to the nearest outside cell, in job units.
-fn inside_distance(mask: &[bool], nx: usize, ny: usize, cell: f64) -> Vec<f32> {
-    const FAR: f64 = 1e18;
-    let mut d2: Vec<f64> = mask.iter().map(|m| if *m { FAR } else { 0.0 }).collect();
-    let mut column = vec![0.0; ny];
-    let mut out = vec![0.0; ny.max(nx)];
-    for x in 0..nx {
-        for y in 0..ny {
-            column[y] = d2[y * nx + x];
-        }
-        parabola_pass(&column, &mut out);
-        for y in 0..ny {
-            d2[y * nx + x] = out[y];
-        }
-    }
-    let mut row = vec![0.0; nx];
-    for y in 0..ny {
-        row.copy_from_slice(&d2[y * nx..(y + 1) * nx]);
-        parabola_pass(&row, &mut out);
-        d2[y * nx..(y + 1) * nx].copy_from_slice(&out[..nx]);
-    }
-    d2.iter().map(|v| (v.sqrt() * cell) as f32).collect()
-}
-
-/// One pass of the lower-envelope-of-parabolas distance transform.
-fn parabola_pass(f: &[f64], out: &mut [f64]) {
-    let n = f.len();
-    let mut v = vec![0usize; n];
-    let mut z = vec![0f64; n + 1];
-    let mut k = 0;
-    z[0] = f64::MIN;
-    z[1] = f64::MAX;
-    for q in 1..n {
-        loop {
-            let p = v[k];
-            let s = ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64));
-            if s <= z[k] && k > 0 {
-                k -= 1;
-                continue;
-            }
-            if s <= z[k] {
-                v[0] = q;
-                z[1] = f64::MAX;
-            } else {
-                k += 1;
-                v[k] = q;
-                z[k] = s;
-                z[k + 1] = f64::MAX;
-            }
-            break;
-        }
-    }
-    let mut k = 0;
-    for (q, o) in out.iter_mut().enumerate().take(n) {
-        while z[k + 1] < q as f64 {
-            k += 1;
-        }
-        let p = v[k] as f64;
-        *o = (q as f64 - p).powi(2) + f[v[k]];
-    }
-}
-
-/// Which cells of a grid lie inside the shape, using exact row crossings.
-pub fn raster_mask(paths: &[Path], nx: usize, ny: usize, cell: f64) -> Vec<bool> {
-    let mut mask = vec![false; nx * ny];
-    let segs: Vec<_> = paths.iter().filter(|p| p.closed).flat_map(|p| p.segments()).collect();
-    for iy in 0..ny {
-        let y = iy as f64 * cell;
-        let mut xs: Vec<f64> =
-            segs.iter().filter(|(a, b)| (a[1] > y) != (b[1] > y)).map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).collect();
-        xs.sort_by(f64::total_cmp);
-        for pair in xs.chunks_exact(2) {
-            let from = (pair[0] / cell).ceil().max(0.0) as usize;
-            let to = (pair[1] / cell).floor().min(nx as f64 - 1.0);
-            if to < 0.0 {
-                continue;
-            }
-            for ix in from..=to as usize {
-                mask[iy * nx + ix] = true;
-            }
-        }
-    }
-    mask
-}
-
-/// The exact distance to the outline for cells within `reach` of it; `f32::MAX` for the others.
-fn edge_distance(paths: &[Path], nx: usize, ny: usize, cell: f64, reach: f64) -> Vec<f32> {
-    let mut out = vec![f32::MAX; nx * ny];
-    for (a, b) in paths.iter().filter(|p| p.closed).flat_map(|p| p.segments()) {
-        let span = |p: f64, q: f64, n: usize| {
-            let from = ((p.min(q) - reach) / cell).floor().max(0.0) as usize;
-            let to = (((p.max(q) + reach) / cell).ceil().max(0.0) as usize).min(n.saturating_sub(1));
-            (from, to)
-        };
-        let (x0, x1) = span(a[0], b[0], nx);
-        let (y0, y1) = span(a[1], b[1], ny);
-        for iy in y0..=y1 {
-            for ix in x0..=x1 {
-                let d2 = dist2_seg([ix as f64 * cell, iy as f64 * cell], a, b);
-                if d2 <= reach * reach {
-                    let slot = &mut out[iy * nx + ix];
-                    *slot = slot.min(d2.sqrt() as f32);
-                }
-            }
-        }
-    }
-    out
-}
-
-/// Evens out the grid-sized ripples of a distance worked out cell by cell.
-fn soften(values: &[f32], nx: usize, ny: usize) -> Vec<f32> {
-    let mut out = values.to_vec();
-    for y in 1..ny.saturating_sub(1) {
-        for x in 1..nx.saturating_sub(1) {
-            let mut sum = 0.0;
-            for row in [y - 1, y, y + 1] {
-                sum += values[row * nx + x - 1] + values[row * nx + x] + values[row * nx + x + 1];
-            }
-            out[y * nx + x] = sum / 9.0;
-        }
-    }
-    out
-}
-
-/// The height the component adds at each cell (0 outside its shape).
-pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
-    let mut grid = upright_height(c, width, height, points);
-    if let Some(s) = &c.shaping {
-        s.lean(c, &mut grid);
-    }
-    grid
-}
-
-/// The same before it's faded or tilted.
-fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
-    let mut grid = Grid::new(width, height, points, 0.0);
-    if let Some(map) = &c.surface {
-        for iy in 0..grid.ny {
-            for ix in 0..grid.nx {
-                if let Some(v) = map.value(ix as f64 * grid.cell, iy as f64 * grid.cell) {
-                    grid.data[iy * grid.nx + ix] = c.base as f32 + c.height as f32 * v;
-                }
-            }
-        }
-        return grid;
-    }
-    let cell = grid.cell as f32;
-    let (nx, ny) = (grid.nx, grid.ny);
-    let shaping = c.shaping.as_deref();
-    // With outlines inside as its tops, how far up to them each place is.
-    let inner =
-        shaping.filter(|s| s.to_inner).map(|_| crate::model3d::shaping::outer_and_inner(&c.paths)).filter(|(_, inner)| !inner.is_empty());
-    let up: Option<Vec<f32>> = inner.as_ref().map(|(outer, inner)| {
-        let to_edge = inside_distance(&raster_mask(outer, nx, ny, grid.cell), nx, ny, grid.cell);
-        let beyond: Vec<bool> = raster_mask(inner, nx, ny, grid.cell).iter().map(|m| !m).collect();
-        let to_top = inside_distance(&beyond, nx, ny, grid.cell);
-        to_edge.iter().zip(&to_top).map(|(e, t)| e / (e + t).max(NIL32)).collect()
-    });
-    let paths = inner.as_ref().map_or(&c.paths, |(outer, _)| outer);
-    let mask = raster_mask(paths, grid.nx, grid.ny, grid.cell);
-    let raw = inside_distance(&mask, grid.nx, grid.ny, grid.cell);
-    let middle: Vec<f32> = raw.iter().map(|d| (d - cell * 0.5).max(0.0)).collect();
-    let middle = soften(&middle, grid.nx, grid.ny);
-    // Near the outline the true distance is known, so the edge falls between cells where it should.
-    let edge = edge_distance(paths, grid.nx, grid.ny, grid.cell, grid.cell * 3.0);
-    let widest = middle.iter().copied().fold(0.0f32, f32::max).max(NIL32);
-    for (i, h) in grid.data.iter_mut().enumerate() {
-        let signed = match (edge[i] < f32::MAX, mask[i]) {
-            (true, true) => edge[i],
-            (true, false) => -edge[i],
-            (false, true) => middle[i],
-            (false, false) => continue,
-        };
-        // A sloped rim two cells wide, centred on the outline, instead of a jump from cell to cell.
-        let cover = ((signed + cell) / (2.0 * cell)).clamp(0.0, 1.0);
-        if cover <= 0.0 {
-            continue;
-        }
-        let t = up.as_ref().map_or(signed / widest, |up| up[i]).clamp(0.0, 1.0);
-        let shape = match (shaping.and_then(|s| s.curve.as_ref()), c.profile) {
-            (Some(curve), _) => curve.share(t),
-            (None, Profile::Round) => (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt(),
-            (None, Profile::Angular) => t,
-            (None, Profile::Flat) => 1.0,
-        };
-        let mut over = c.height as f32 * shape;
-        if let Some(most) = shaping.and_then(|s| s.limit) {
-            over = over.min(most as f32);
-        }
-        *h = (c.base as f32 + over) * cover;
-    }
-    grid
-}
-
-/// Combines visible components, in order, into one height grid.
-///
-/// A place holds something once a component has covered it. Subtracting where something is
-/// goes on below zero, while cells left empty (9999999) stay empty when
-/// subtracted from; where nothing is yet it stops at 0. That is what the zero plane is for: it
-/// covers the whole job at 0, so dishes cut into it go below.
-pub fn compose(components: &[Component], width: f64, height: f64, points: usize) -> Option<Grid> {
-    Combined::of(components.iter(), width, height, points).map(|c| c.grid)
-}
-
 /// Heights put together, and which cells hold something.
 pub struct Combined {
     pub grid: Grid,
@@ -406,72 +218,6 @@ pub enum ToolKind {
     Drill,
     Engraving,
 }
-
-/// How far above the tool's tip its cutting surface is, `r` from its centre.
-pub fn tool_lift(kind: ToolKind, dia: f64, angle: f64, r: f64) -> f64 {
-    let radius = dia / 2.0;
-    match kind {
-        ToolKind::EndMill | ToolKind::Drill => 0.0,
-        ToolKind::BallNose => radius - (radius * radius - r * r).max(0.0).sqrt(),
-        ToolKind::VBit | ToolKind::Engraving => r / (angle.to_radians() / 2.0).tan().max(1e-3),
-    }
-}
-
-/// Cells around the tool centre as (dx, dy, lift).
-pub fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32, i32, f32)> {
-    let radius = dia / 2.0;
-    let reach = (radius / cell).ceil() as i32;
-    let mut out = Vec::new();
-    for dy in -reach..=reach {
-        for dx in -reach..=reach {
-            let r = ((dx * dx + dy * dy) as f64).sqrt() * cell;
-            if r <= radius {
-                out.push((dx, dy, tool_lift(kind, dia, angle, r) as f32));
-            }
-        }
-    }
-    if out.is_empty() {
-        out.push((0, 0, 0.0));
-    }
-    out
-}
-
-/// The lowest height the tool tip may reach over each cell without gouging `surface`.
-pub fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
-    let kernel = tool_kernel(kind, dia, angle, surface.cell);
-    let mut out = surface.clone();
-    let (nx, ny) = (surface.nx, surface.ny);
-    let threads = crate::platform::threads(false);
-    let rows_per = ny.div_ceil(threads).max(1);
-    crate::platform::scope(|s| {
-        for (ci, chunk) in out.data.chunks_mut(nx * rows_per).enumerate() {
-            let kernel = &kernel;
-            s.spawn(move || {
-                for (r, row) in chunk.chunks_mut(nx).enumerate() {
-                    let y = (ci * rows_per + r) as i32;
-                    for (x, v) in row.iter_mut().enumerate() {
-                        let mut top = f32::MIN;
-                        for (dx, dy, lift) in kernel {
-                            let (px, py) = (x as i32 + dx, y + dy);
-                            if px >= 0 && py >= 0 && (px as usize) < nx && (py as usize) < ny {
-                                top = top.max(surface.data[py as usize * nx + px as usize] - lift);
-                            }
-                        }
-                        *v = top;
-                    }
-                }
-            });
-        }
-    });
-    out
-}
-
-/// What a cell of the carved surface is, for the picture: a level the grid describes as it is,
-pub const LEVEL: u8 = 0;
-/// the slope standing in for an upright wall,
-pub const WALL: u8 = 1;
-/// or the curved or pointed shape of a tool, which the grid can only approach.
-pub const SHAPED: u8 = 2;
 
 /// The shape a tool leaves, worked out from where it really is rather than the nearest cell.
 #[derive(Clone, Debug)]
@@ -572,17 +318,6 @@ pub struct CutIndex {
     lists: Vec<u32>,
     /// How many moves a look-up goes through, on average.
     pub crowding: f32,
-}
-
-/// More moves than this would take too much memory to sort: the grid alone has to do.
-const MOST_INDEXED_MOVES: usize = 6_000_000;
-
-/// Where a tool reaches at one point.
-struct Reach {
-    /// The height it leaves there, once it is within its radius.
-    z: f32,
-    distance: f32,
-    closest: [f32; 2],
 }
 
 impl CutIndex {
@@ -703,8 +438,13 @@ impl CutIndex {
     }
 }
 
-/// How far, in cells, the slope standing for a wall can reach.
-const WALL_CELLS: usize = 3;
+/// Where a tool reaches at one point.
+struct Reach {
+    /// The height it leaves there, once it is within its radius.
+    z: f32,
+    distance: f32,
+    closest: [f32; 2],
+}
 
 /// The material surface while carving: 0 at the top, negative where cut.
 #[derive(Clone, Debug)]
@@ -867,6 +607,268 @@ impl Sim {
         }
         true
     }
+}
+
+/// Which cells of a grid lie inside the shape, using exact row crossings.
+pub fn raster_mask(paths: &[Path], nx: usize, ny: usize, cell: f64) -> Vec<bool> {
+    let mut mask = vec![false; nx * ny];
+    let segs: Vec<_> = paths.iter().filter(|p| p.closed).flat_map(|p| p.segments()).collect();
+    for iy in 0..ny {
+        let y = iy as f64 * cell;
+        let mut xs: Vec<f64> =
+            segs.iter().filter(|(a, b)| (a[1] > y) != (b[1] > y)).map(|(a, b)| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).collect();
+        xs.sort_by(f64::total_cmp);
+        for pair in xs.chunks_exact(2) {
+            let from = (pair[0] / cell).ceil().max(0.0) as usize;
+            let to = (pair[1] / cell).floor().min(nx as f64 - 1.0);
+            if to < 0.0 {
+                continue;
+            }
+            for ix in from..=to as usize {
+                mask[iy * nx + ix] = true;
+            }
+        }
+    }
+    mask
+}
+
+/// The height the component adds at each cell (0 outside its shape).
+pub fn component_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
+    let mut grid = upright_height(c, width, height, points);
+    if let Some(s) = &c.shaping {
+        s.lean(c, &mut grid);
+    }
+    grid
+}
+
+/// Combines visible components, in order, into one height grid.
+///
+/// A place holds something once a component has covered it. Subtracting where something is
+/// goes on below zero, while cells left empty (9999999) stay empty when
+/// subtracted from; where nothing is yet it stops at 0. That is what the zero plane is for: it
+/// covers the whole job at 0, so dishes cut into it go below.
+pub fn compose(components: &[Component], width: f64, height: f64, points: usize) -> Option<Grid> {
+    Combined::of(components.iter(), width, height, points).map(|c| c.grid)
+}
+
+/// How far above the tool's tip its cutting surface is, `r` from its centre.
+pub fn tool_lift(kind: ToolKind, dia: f64, angle: f64, r: f64) -> f64 {
+    let radius = dia / 2.0;
+    match kind {
+        ToolKind::EndMill | ToolKind::Drill => 0.0,
+        ToolKind::BallNose => radius - (radius * radius - r * r).max(0.0).sqrt(),
+        ToolKind::VBit | ToolKind::Engraving => r / (angle.to_radians() / 2.0).tan().max(1e-3),
+    }
+}
+
+/// Cells around the tool centre as (dx, dy, lift).
+pub fn tool_kernel(kind: ToolKind, dia: f64, angle: f64, cell: f64) -> Vec<(i32, i32, f32)> {
+    let radius = dia / 2.0;
+    let reach = (radius / cell).ceil() as i32;
+    let mut out = Vec::new();
+    for dy in -reach..=reach {
+        for dx in -reach..=reach {
+            let r = ((dx * dx + dy * dy) as f64).sqrt() * cell;
+            if r <= radius {
+                out.push((dx, dy, tool_lift(kind, dia, angle, r) as f32));
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push((0, 0, 0.0));
+    }
+    out
+}
+
+/// The lowest height the tool tip may reach over each cell without gouging `surface`.
+pub fn tool_surface(surface: &Grid, kind: ToolKind, dia: f64, angle: f64) -> Grid {
+    let kernel = tool_kernel(kind, dia, angle, surface.cell);
+    let mut out = surface.clone();
+    let (nx, ny) = (surface.nx, surface.ny);
+    let threads = crate::platform::threads(false);
+    let rows_per = ny.div_ceil(threads).max(1);
+    crate::platform::scope(|s| {
+        for (ci, chunk) in out.data.chunks_mut(nx * rows_per).enumerate() {
+            let kernel = &kernel;
+            s.spawn(move || {
+                for (r, row) in chunk.chunks_mut(nx).enumerate() {
+                    let y = (ci * rows_per + r) as i32;
+                    for (x, v) in row.iter_mut().enumerate() {
+                        let mut top = f32::MIN;
+                        for (dx, dy, lift) in kernel {
+                            let (px, py) = (x as i32 + dx, y + dy);
+                            if px >= 0 && py >= 0 && (px as usize) < nx && (py as usize) < ny {
+                                top = top.max(surface.data[py as usize * nx + px as usize] - lift);
+                            }
+                        }
+                        *v = top;
+                    }
+                }
+            });
+        }
+    });
+    out
+}
+
+/// Distance from each inside cell to the nearest outside cell, in job units.
+fn inside_distance(mask: &[bool], nx: usize, ny: usize, cell: f64) -> Vec<f32> {
+    let mut d2: Vec<f64> = mask.iter().map(|m| if *m { FAR } else { 0.0 }).collect();
+    let mut column = vec![0.0; ny];
+    let mut out = vec![0.0; ny.max(nx)];
+    for x in 0..nx {
+        for y in 0..ny {
+            column[y] = d2[y * nx + x];
+        }
+        parabola_pass(&column, &mut out);
+        for y in 0..ny {
+            d2[y * nx + x] = out[y];
+        }
+    }
+    let mut row = vec![0.0; nx];
+    for y in 0..ny {
+        row.copy_from_slice(&d2[y * nx..(y + 1) * nx]);
+        parabola_pass(&row, &mut out);
+        d2[y * nx..(y + 1) * nx].copy_from_slice(&out[..nx]);
+    }
+    d2.iter().map(|v| (v.sqrt() * cell) as f32).collect()
+}
+
+/// One pass of the lower-envelope-of-parabolas distance transform.
+fn parabola_pass(f: &[f64], out: &mut [f64]) {
+    let n = f.len();
+    let mut v = vec![0usize; n];
+    let mut z = vec![0f64; n + 1];
+    let mut k = 0;
+    z[0] = f64::MIN;
+    z[1] = f64::MAX;
+    for q in 1..n {
+        loop {
+            let p = v[k];
+            let s = ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64));
+            if s <= z[k] && k > 0 {
+                k -= 1;
+                continue;
+            }
+            if s <= z[k] {
+                v[0] = q;
+                z[1] = f64::MAX;
+            } else {
+                k += 1;
+                v[k] = q;
+                z[k] = s;
+                z[k + 1] = f64::MAX;
+            }
+            break;
+        }
+    }
+    let mut k = 0;
+    for (q, o) in out.iter_mut().enumerate().take(n) {
+        while z[k + 1] < q as f64 {
+            k += 1;
+        }
+        let p = v[k] as f64;
+        *o = (q as f64 - p).powi(2) + f[v[k]];
+    }
+}
+
+/// The exact distance to the outline for cells within `reach` of it; `f32::MAX` for the others.
+fn edge_distance(paths: &[Path], nx: usize, ny: usize, cell: f64, reach: f64) -> Vec<f32> {
+    let mut out = vec![f32::MAX; nx * ny];
+    for (a, b) in paths.iter().filter(|p| p.closed).flat_map(|p| p.segments()) {
+        let span = |p: f64, q: f64, n: usize| {
+            let from = ((p.min(q) - reach) / cell).floor().max(0.0) as usize;
+            let to = (((p.max(q) + reach) / cell).ceil().max(0.0) as usize).min(n.saturating_sub(1));
+            (from, to)
+        };
+        let (x0, x1) = span(a[0], b[0], nx);
+        let (y0, y1) = span(a[1], b[1], ny);
+        for iy in y0..=y1 {
+            for ix in x0..=x1 {
+                let d2 = dist2_seg([ix as f64 * cell, iy as f64 * cell], a, b);
+                if d2 <= reach * reach {
+                    let slot = &mut out[iy * nx + ix];
+                    *slot = slot.min(d2.sqrt() as f32);
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Evens out the grid-sized ripples of a distance worked out cell by cell.
+fn soften(values: &[f32], nx: usize, ny: usize) -> Vec<f32> {
+    let mut out = values.to_vec();
+    for y in 1..ny.saturating_sub(1) {
+        for x in 1..nx.saturating_sub(1) {
+            let mut sum = 0.0;
+            for row in [y - 1, y, y + 1] {
+                sum += values[row * nx + x - 1] + values[row * nx + x] + values[row * nx + x + 1];
+            }
+            out[y * nx + x] = sum / 9.0;
+        }
+    }
+    out
+}
+
+/// The same before it's faded or tilted.
+fn upright_height(c: &Component, width: f64, height: f64, points: usize) -> Grid {
+    let mut grid = Grid::new(width, height, points, 0.0);
+    if let Some(map) = &c.surface {
+        for iy in 0..grid.ny {
+            for ix in 0..grid.nx {
+                if let Some(v) = map.value(ix as f64 * grid.cell, iy as f64 * grid.cell) {
+                    grid.data[iy * grid.nx + ix] = c.base as f32 + c.height as f32 * v;
+                }
+            }
+        }
+        return grid;
+    }
+    let cell = grid.cell as f32;
+    let (nx, ny) = (grid.nx, grid.ny);
+    let shaping = c.shaping.as_deref();
+    // With outlines inside as its tops, how far up to them each place is.
+    let inner =
+        shaping.filter(|s| s.to_inner).map(|_| crate::model3d::shaping::outer_and_inner(&c.paths)).filter(|(_, inner)| !inner.is_empty());
+    let up: Option<Vec<f32>> = inner.as_ref().map(|(outer, inner)| {
+        let to_edge = inside_distance(&raster_mask(outer, nx, ny, grid.cell), nx, ny, grid.cell);
+        let beyond: Vec<bool> = raster_mask(inner, nx, ny, grid.cell).iter().map(|m| !m).collect();
+        let to_top = inside_distance(&beyond, nx, ny, grid.cell);
+        to_edge.iter().zip(&to_top).map(|(e, t)| e / (e + t).max(NIL32)).collect()
+    });
+    let paths = inner.as_ref().map_or(&c.paths, |(outer, _)| outer);
+    let mask = raster_mask(paths, grid.nx, grid.ny, grid.cell);
+    let raw = inside_distance(&mask, grid.nx, grid.ny, grid.cell);
+    let middle: Vec<f32> = raw.iter().map(|d| (d - cell * 0.5).max(0.0)).collect();
+    let middle = soften(&middle, grid.nx, grid.ny);
+    // Near the outline the true distance is known, so the edge falls between cells where it should.
+    let edge = edge_distance(paths, grid.nx, grid.ny, grid.cell, grid.cell * 3.0);
+    let widest = middle.iter().copied().fold(0.0f32, f32::max).max(NIL32);
+    for (i, h) in grid.data.iter_mut().enumerate() {
+        let signed = match (edge[i] < f32::MAX, mask[i]) {
+            (true, true) => edge[i],
+            (true, false) => -edge[i],
+            (false, true) => middle[i],
+            (false, false) => continue,
+        };
+        // A sloped rim two cells wide, centred on the outline, instead of a jump from cell to cell.
+        let cover = ((signed + cell) / (2.0 * cell)).clamp(0.0, 1.0);
+        if cover <= 0.0 {
+            continue;
+        }
+        let t = up.as_ref().map_or(signed / widest, |up| up[i]).clamp(0.0, 1.0);
+        let shape = match (shaping.and_then(|s| s.curve.as_ref()), c.profile) {
+            (Some(curve), _) => curve.share(t),
+            (None, Profile::Round) => (1.0 - (1.0 - t) * (1.0 - t)).max(0.0).sqrt(),
+            (None, Profile::Angular) => t,
+            (None, Profile::Flat) => 1.0,
+        };
+        let mut over = c.height as f32 * shape;
+        if let Some(most) = shaping.and_then(|s| s.limit) {
+            over = over.min(most as f32);
+        }
+        *h = (c.base as f32 + over) * cover;
+    }
+    grid
 }
 
 #[cfg(test)]

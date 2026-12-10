@@ -8,6 +8,25 @@ use crate::cam::toolpath::Move;
 use crate::geom::{bow_points, Path, P};
 use std::collections::HashSet;
 
+/// The kind of a stored move that is a join.
+pub const JOIN_KIND: u32 = 18;
+
+/// Follows the moves stored from `at` on, the first without its size in front of it.
+/// Returns them and where they end.
+/// The marker of a curve cut while going down, on a ramp.
+const RAMP_ARC_KIND: u32 = 20;
+
+const SMALLEST_TOOL: f64 = 1e-3;
+
+/// How many kinds of tool there are (0 ball nose ... 10 radiused flat engraving).
+const TOOL_KINDS: u8 = 11;
+
+const END: u32 = 0xFFFF_FFFC;
+
+/// How far apart lines of text are, in font sizes (estimated: on an 18-line text job of the person's the
+/// last line then sits on the text box's bottom margin to within 0.3 of 320).
+const LINE_PITCH: f64 = 1.5;
+
 /// A layer as the file has it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayerInfo {
@@ -68,84 +87,6 @@ pub struct SavedGrid {
     pub visible: bool,
     pub snap: bool,
     pub spacing: f64,
-}
-
-fn read_snap_grid(d: &[u8]) -> Option<SavedGrid> {
-    let name = b"vcSnapGrid";
-    let at = d.windows(name.len()).position(|w| w == name)? + name.len();
-    if u32_at(d, at)? > 1 {
-        return None;
-    }
-    let spacing = f64_at(d, at + 6)?;
-    Some(SavedGrid {
-        visible: *d.get(at + 4)? != 0,
-        snap: *d.get(at + 5)? != 0,
-        spacing: if spacing.is_finite() && spacing > 0.0 { spacing } else { 0.0 },
-    })
-}
-
-/// The look the model is shown with. The model's data (`ModelObjects/ObjectData`) starts with its
-/// manager, then its first level:
-/// in the user's files the level's name ("Niveau 1") is followed by the look's name, indented by
-/// three spaces ("   MDF"), or by nothing at all.
-fn read_look(d: &[u8]) -> Option<String> {
-    let guid = |t: &str| t.len() == 36 && t.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
-    let mut texts = Vec::new();
-    let mut i = 0;
-    while i + 4 < d.len() && texts.len() < 4 {
-        match text_at(d, i) {
-            Some((t, end)) => {
-                if !t.is_empty() && !guid(&t) {
-                    texts.push(t);
-                }
-                i = end;
-            }
-            None => i += 1,
-        }
-    }
-    texts.get(1).filter(|t| t.starts_with(' ')).map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
-}
-
-/// The guide lines in the document's data. The manager (`vcGuideLineManager`,
-/// version 1) writes whether they're shown, how many there are, then each as an object: the
-/// first with its class name, the others with a reference to it. Each guide (version 2 or less)
-/// is its point and direction (two numbers each), its angle, its kind, from version 2 a flag,
-/// then a 16-byte mark.
-fn read_guides(d: &[u8]) -> (bool, Vec<SavedGuide>) {
-    let name = b"vcGuideLineManager";
-    let Some(at) = d.windows(name.len()).position(|w| w == name) else { return (true, Vec::new()) };
-    let mut i = at + name.len();
-    let Some(version) = u32_at(d, i) else { return (true, Vec::new()) };
-    if version > 1 {
-        return (true, Vec::new());
-    }
-    let shown = d.get(i + 4).is_none_or(|b| *b != 0);
-    let Some(count) = u32_at(d, i + 5) else { return (shown, Vec::new()) };
-    i += 9;
-    let mut out = Vec::new();
-    for _ in 0..count.min(10_000) {
-        // A new class: 0xFFFF, its schema, its name's length and name. A known one: a tag with the top bit.
-        match u16_at(d, i) {
-            Some(0xFFFF) => {
-                let Some(len) = u16_at(d, i + 4) else { break };
-                i += 6 + len as usize;
-            }
-            Some(tag) if tag & 0x8000 != 0 => i += 2,
-            _ => break,
-        }
-        let Some(v) = u32_at(d, i) else { break };
-        if v > 2 {
-            break;
-        }
-        let (Some(px), Some(py), Some(dx), Some(dy), Some(angle), Some(kind)) =
-            (f64_at(d, i + 4), f64_at(d, i + 12), f64_at(d, i + 20), f64_at(d, i + 28), f64_at(d, i + 36), u32_at(d, i + 44))
-        else {
-            break;
-        };
-        i += 48 + if v > 1 { 1 + 16 } else { 0 };
-        out.push(SavedGuide { point: [px, py], direction: [dx, dy], angle, kind });
-    }
-    (shown, out)
 }
 
 /// A group of shapes in the drawing, on its layer if the file says which.
@@ -269,6 +210,605 @@ pub struct SavedOptions {
     pub special: bool,
 }
 
+/// What a run of stored moves holds: small straight moves, the same with true arcs, the longest pause.
+struct Stored {
+    moves: Vec<([f64; 3], bool)>,
+    steps: Vec<Step>,
+    dwell: f64,
+}
+
+/// A named value among a toolpath's settings.
+#[derive(Clone, Debug, PartialEq)]
+enum Setting {
+    Number(f64),
+    Whole(u32),
+    Flag(bool),
+    Text(String),
+}
+
+/// One group of stored moves found in the stream.
+struct Group {
+    start: usize,
+    sources: Vec<[u8; 16]>,
+    stored: Stored,
+    end: usize,
+}
+
+/// A compound document: a small file system inside one file.
+struct Compound<'a> {
+    bytes: &'a [u8],
+    sector: usize,
+    mini_sector: usize,
+    cutoff: u64,
+    fat: Vec<u32>,
+    mini_fat: Vec<u32>,
+    mini: Vec<u8>,
+    entries: Vec<Option<Entry>>,
+}
+
+impl<'a> Compound<'a> {
+    fn sector_data(bytes: &'a [u8], size: usize, index: u32) -> Option<&'a [u8]> {
+        // A sector past the end of a cut-short file reads as empty: what remains may still be whole.
+        let from = (index as usize + 1).checked_mul(size)?;
+        Some(bytes.get(from..(from + size).min(bytes.len())).unwrap_or(&[]))
+    }
+
+    /// Follows a chain of sectors, stopping at the end or at a loop in a damaged file.
+    fn chain(fat: &[u32], start: u32) -> Vec<u32> {
+        let mut out = Vec::new();
+        let mut at = start;
+        while at < END && out.len() <= fat.len() {
+            out.push(at);
+            match fat.get(at as usize) {
+                Some(next) => at = *next,
+                None => break,
+            }
+        }
+        out
+    }
+
+    fn open(bytes: &'a [u8]) -> Option<Compound<'a>> {
+        if bytes.get(..8)? != [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1] {
+            return None;
+        }
+        let sector = 1usize << u16_at(bytes, 30)?.min(16);
+        let mini_sector = 1usize << u16_at(bytes, 32)?.min(16);
+        let dir_start = u32_at(bytes, 48)?;
+        let cutoff = u32_at(bytes, 56)? as u64;
+        let mini_fat_start = u32_at(bytes, 60)?;
+        let mut difat_at = u32_at(bytes, 68)?;
+        let difat_count = u32_at(bytes, 72)?;
+        let mut fat_sectors: Vec<u32> = (0..109).filter_map(|i| u32_at(bytes, 76 + i * 4)).collect();
+        for _ in 0..difat_count {
+            let s = Self::sector_data(bytes, sector, difat_at)?;
+            let words: Vec<u32> = s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let (next, rest) = words.split_last()?;
+            fat_sectors.extend_from_slice(rest);
+            difat_at = *next;
+        }
+        let words = |s: &[u8]| s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<u32>>();
+        let mut fat = Vec::new();
+        for s in fat_sectors.into_iter().filter(|s| *s < END) {
+            fat.extend(words(Self::sector_data(bytes, sector, s)?));
+        }
+        let mut directory = Vec::new();
+        for s in Self::chain(&fat, dir_start) {
+            directory.extend_from_slice(Self::sector_data(bytes, sector, s)?);
+        }
+        let mut entries = Vec::new();
+        for e in directory.chunks_exact(128) {
+            let len = u16_at(e, 64)? as usize;
+            if !(2..=64).contains(&len) {
+                entries.push(None);
+                continue;
+            }
+            let name: Vec<u16> = e[..len - 2].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+            entries.push(Some(Entry {
+                name: String::from_utf16_lossy(&name),
+                kind: e[66],
+                left: u32_at(e, 68)?,
+                right: u32_at(e, 72)?,
+                child: u32_at(e, 76)?,
+                start: u32_at(e, 116)?,
+                size: u32_at(e, 120)? as u64,
+            }));
+        }
+        let mut mini = Vec::new();
+        if let Some(Some(root)) = entries.first() {
+            for s in Self::chain(&fat, root.start) {
+                mini.extend_from_slice(Self::sector_data(bytes, sector, s)?);
+            }
+        }
+        let mut mini_fat = Vec::new();
+        for s in Self::chain(&fat, mini_fat_start) {
+            mini_fat.extend(words(Self::sector_data(bytes, sector, s)?));
+        }
+        Some(Compound { bytes, sector, mini_sector, cutoff, fat, mini_fat, mini, entries })
+    }
+
+    /// Looks for a name among the siblings under `node`, which are kept as a tree.
+    fn find_among(&self, node: u32, name: &str, seen: &mut HashSet<u32>) -> Option<&Entry> {
+        if !seen.insert(node) {
+            return None;
+        }
+        let e = self.entries.get(node as usize)?.as_ref()?;
+        if e.name == name {
+            return Some(e);
+        }
+        self.find_among(e.left, name, seen).or_else(|| self.find_among(e.right, name, seen))
+    }
+
+    /// The contents of the stream at `folder/name`.
+    fn stream(&self, folder: &str, name: &str) -> Option<Vec<u8>> {
+        let root = self.entries.first()?.as_ref()?;
+        let dir = self.find_among(root.child, folder, &mut HashSet::new())?;
+        if !matches!(dir.kind, 1 | 5) {
+            return None;
+        }
+        let e = self.find_among(dir.child, name, &mut HashSet::new())?;
+        let size = e.size as usize;
+        let mut out = Vec::with_capacity(size);
+        if e.size < self.cutoff {
+            for s in Self::chain(&self.mini_fat, e.start) {
+                let from = s as usize * self.mini_sector;
+                out.extend_from_slice(self.mini.get(from..(from + self.mini_sector).min(self.mini.len())).unwrap_or(&[]));
+            }
+        } else {
+            for s in Self::chain(&self.fat, e.start) {
+                out.extend_from_slice(Self::sector_data(self.bytes, self.sector, s)?);
+            }
+        }
+        out.truncate(size);
+        Some(out)
+    }
+}
+
+#[derive(Clone)]
+struct Entry {
+    name: String,
+    kind: u8,
+    left: u32,
+    right: u32,
+    child: u32,
+    start: u32,
+    size: u64,
+}
+
+/// One text block: its own mark, its layer's mark, its letters' outlines, and where it starts.
+type TextBlock = ([u8; 16], [u8; 16], Vec<Path>, usize);
+
+/// A block's letters being laid along its base line, line under line. Lines go down from the
+/// base line, which is the first one's, `LINE_PITCH` times the font size apart (estimated: on an
+/// 18-line text job of the person's that puts the last line on the box's bottom margin to within
+/// 0.05 of 320).
+struct TextLayout<'a> {
+    base: &'a Path,
+    /// The 2 × 3 matrix the whole block goes through.
+    m: &'a [f64],
+    justify: u32,
+    base_len: f64,
+    /// The line being laid, how far down it is, and the font size last read.
+    line: usize,
+    drop: f64,
+    size: f64,
+    /// The pen along the line, and whether no letter of the line has been put yet.
+    s: f64,
+    fresh_line: bool,
+    /// The letters of the line being laid: where each middle stands, its outlines and how far
+    /// down; and how far the line reaches.
+    placed: Vec<(f64, Vec<Path>, f64)>,
+    reach: f64,
+    paths: Vec<Path>,
+}
+
+impl<'a> TextLayout<'a> {
+    fn new(base: &'a Path, m: &'a [f64], justify: u32) -> TextLayout<'a> {
+        let base_len: f64 = base.pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
+        TextLayout {
+            base,
+            m,
+            justify,
+            base_len,
+            line: 0,
+            drop: 0.0,
+            size: 0.0,
+            s: 0.0,
+            fresh_line: true,
+            placed: Vec::new(),
+            reach: 0.0,
+            paths: Vec::new(),
+        }
+    }
+
+    /// The place at the distance `s` along the base line, and the way it runs there.
+    fn along(&self, s: f64) -> (P, P) {
+        let base = self.base;
+        let mut left = s;
+        for w in base.pts.windows(2) {
+            let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
+            let len = dx.hypot(dy);
+            if len > crate::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
+                let u = [dx / len, dy / len];
+                return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
+            }
+            left -= len;
+        }
+        (base.pts[0], [1.0, 0.0])
+    }
+
+    /// The line being laid is done: its letters go where the block's alignment puts them.
+    fn end_line(&mut self) {
+        let offset = match self.justify {
+            1 => self.base_len - self.reach,
+            2 => (self.base_len - self.reach) / 2.0,
+            _ => 0.0,
+        };
+        let m = self.m;
+        for (centre, outlines, drop) in std::mem::take(&mut self.placed) {
+            let (at, u) = self.along(centre + offset);
+            for mut path in outlines {
+                for pt in &mut path.pts {
+                    let py = pt[1] - drop;
+                    let (x, y) = (at[0] + u[0] * pt[0] - u[1] * py, at[1] + u[1] * pt[0] + u[0] * py);
+                    *pt = [m[0] * x + m[1] * y + m[2], m[3] * x + m[4] * y + m[5]];
+                }
+                self.paths.push(path);
+            }
+        }
+        self.reach = 0.0;
+    }
+
+    /// The letters go on with the line numbered `in_line`, the pen back at its start.
+    fn new_line(&mut self, in_line: usize) {
+        self.end_line();
+        self.drop += (in_line - self.line) as f64 * LINE_PITCH * self.size;
+        self.line = in_line;
+        self.s = 0.0;
+        self.fresh_line = true;
+    }
+
+    /// A letter put at the pen: its outlines, the last of which ends at `e`, where the letter's
+    /// sizes are written.
+    fn put(&mut self, d: &[u8], outlines: Vec<Path>, e: usize) {
+        let (lo, hi) = crate::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
+        let ok = f64_at(d, e + 87) == Some(1.0);
+        if ok {
+            self.size = f64_at(d, e + 55).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(self.size);
+        }
+        let width = if ok { f64_at(d, e + 79).unwrap_or(hi[0] - lo[0]) } else { hi[0] - lo[0] };
+        // The letter's middle stands past the pen; the line starts at the first letter's left edge.
+        let middle = if ok { f64_at(d, e + 39).filter(|v| v.is_finite()).unwrap_or(width / 2.0) } else { width / 2.0 };
+        if self.fresh_line {
+            self.s -= middle - width / 2.0;
+            self.fresh_line = false;
+        }
+        self.reach = self.reach.max(self.s + middle + width / 2.0);
+        self.placed.push((self.s + middle, outlines, self.drop));
+    }
+}
+
+/// An outline, where it ends in the file, and where each of its pieces starts and ends.
+type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
+
+/// Reads what it can from a project file. An error says why nothing could be read.
+/// A drawing object as the file records it: its own mark, then its layer's, then eight zeros.
+struct Object {
+    at: usize,
+    mark: [u8; 16],
+    layer: [u8; 16],
+    /// How many objects follow that belong to this one, when it is a group.
+    children: Option<usize>,
+}
+
+/// The material as the `MaterialSize` stream gives it: its box, where the origin is, its sides.
+struct Material {
+    min: [f64; 3],
+    max: [f64; 3],
+    datum: u32,
+    job_type: u32,
+    side_flip: u32,
+}
+
+/// A layer as the drawing has it: where it is written, its mark, its name and colour.
+type FoundLayer = (usize, [u8; 16], LayerInfo);
+
+/// The shapes read so far, each with its layer, and its mark and tabs at the same place in theirs.
+#[derive(Default)]
+struct Drawn {
+    shapes: Vec<(usize, Path)>,
+    marks: Vec<[u8; 16]>,
+    tabs: Vec<Vec<P>>,
+}
+
+/// The layers that hold something, in the order they were first used, and where each of the
+/// drawing's layers went among them (`usize::MAX` for one left behind).
+struct UsedLayers {
+    layers: Vec<LayerInfo>,
+    map: Vec<usize>,
+}
+
+/// The drawing's stream, with the layers and the objects found in it.
+struct Sheet<'a> {
+    d: &'a [u8],
+    found: &'a [FoundLayer],
+    objects: &'a [Object],
+}
+
+impl Sheet<'_> {
+    /// The layer of what is written at `at`: the one whose mark comes just before, else the last
+    /// layer written before it.
+    fn layer_for(&self, at: usize) -> usize {
+        let window = &self.d[at.saturating_sub(220)..at];
+        self.found
+            .iter()
+            .position(|(_, mark, _)| window_has(window, mark))
+            .or_else(|| self.found.iter().rposition(|(place, _, _)| *place < at))
+            .unwrap_or(0)
+    }
+
+    /// The mark of the shape whose outline is at `i`, on the layer numbered `layer`.
+    fn outline_mark(&self, layer: usize, i: usize) -> [u8; 16] {
+        // A shape's own mark comes just before the mark of its layer.
+        let window = &self.d[i.saturating_sub(220)..i];
+        let by_layer = self
+            .found
+            .get(layer)
+            .and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m))
+            .and_then(|p| p.checked_sub(16))
+            .and_then(|p| window.get(p..p + 16))
+            .and_then(|m| m.try_into().ok())
+            .unwrap_or([0; 16]);
+        // The object this outline belongs to says so more surely, whatever its kind.
+        let holder = self
+            .objects
+            .partition_point(|o| o.at < i)
+            .checked_sub(1)
+            .map(|k| &self.objects[k])
+            .filter(|o| i - o.at < 220 && o.children.is_none());
+        holder.map_or(by_layer, |o| o.mark)
+    }
+
+    /// Every outline drawn on the sheet, with its layer, its mark and its tabs.
+    fn outlines(&self) -> Drawn {
+        let d = self.d;
+        let mut drawn = Drawn::default();
+        // Toolpath previews keep their own outlines in the same stream. Newer files mark each real
+        // shape with a version string just before it; older ones have no previews to confuse it with.
+        let marker = b"Vectric__Version";
+        let marked = d.windows(marker.len()).any(|w| w == marker);
+        let mut i = 0;
+        while i + 8 < d.len() {
+            let starts = d[i..i + 4] == [2, 0, 0, 0];
+            // ...the marker, a number, 36 characters of identifier, then this.
+            let good = starts && (!marked || (i >= 44 + marker.len() && &d[i - 44 - marker.len()..i - 44] == marker));
+            let outline = if good { contour_body(d, i + 4).and_then(|body| outline_spans_at(d, body)) } else { None };
+            let Some((path, end, spans)) = outline else {
+                i += 1;
+                continue;
+            };
+            drawn.tabs.push(tabs_after(d, end, &path.pts, &spans, path.closed));
+            let layer = self.layer_for(i);
+            let mark = self.outline_mark(layer, i);
+            drawn.shapes.push((layer, path));
+            drawn.marks.push(mark);
+            i = end;
+        }
+        drawn
+    }
+
+    /// Text, kept as text blocks: each letter's outlines are placed along the block's base line.
+    /// Gives the marks of the blocks taken.
+    fn texts(&self, drawn: &mut Drawn) -> Vec<[u8; 16]> {
+        let (found, objects) = (self.found, self.objects);
+        let mut texts = Vec::new();
+        for (mark, layer_mark, paths, at) in text_blocks(self.d) {
+            // A text with no layer of its own is a dimension's number (or its own words),
+            // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
+            // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
+            // One held by nothing found is left out.
+            let holder =
+                || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
+            let Some(layer) = found
+                .iter()
+                .position(|(_, m, _)| *m == layer_mark)
+                .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
+            else {
+                continue;
+            };
+            texts.push(mark);
+            for path in paths {
+                drawn.shapes.push((layer, path));
+                drawn.marks.push(mark);
+                drawn.tabs.push(Vec::new());
+            }
+        }
+        texts
+    }
+
+    /// Some shapes (holes made by some tools) have no version string before them: their mark
+    /// comes twice, with six bytes between, then the outline; others have the mark once, six
+    /// bytes, then the outline's class tag directly. Taken only when a toolpath or a group names
+    /// them (`wanted`), so the toolpath previews kept in the same stream stay out.
+    fn named_shapes(&self, wanted: std::collections::BTreeSet<[u8; 16]>, drawn: &mut Drawn, used: &mut UsedLayers) {
+        let (d, found) = (self.d, self.found);
+        for mark in wanted {
+            let mut from = 0;
+            while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
+                from = p + 16;
+                let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(d, p + 38)).flatten();
+                let Some(body) = doubled.or_else(|| contour_body(d, p + 22)) else { continue };
+                if let Some((path, _)) = outline_at(d, body) {
+                    let layer = self
+                        .objects
+                        .iter()
+                        .find(|o| o.mark == mark)
+                        .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
+                        .unwrap_or_else(|| self.layer_for(p));
+                    if used.map.get(layer).is_none_or(|l| *l == usize::MAX) {
+                        if let Some(slot) = used.map.get_mut(layer) {
+                            *slot = used.layers.len();
+                            used.layers.push(
+                                found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()),
+                            );
+                        }
+                    }
+                    drawn.shapes.push((used.map.get(layer).copied().filter(|l| *l != usize::MAX).unwrap_or(0), path));
+                    drawn.marks.push(mark);
+                    drawn.tabs.push(Vec::new());
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/// How many steps a cubic curve is drawn in: more the more it bends, and enough that each strays
+/// no more than `sag` from the curve (`geom::arc_sag` of the job's unit; steps of 1/n stray at most 3/4 × the larger second
+/// difference of its points / n²; on the foot supports a 110 mm gentle side in the old 64 steps
+/// missed the curve by 0.06 mm).
+pub fn bezier_steps(a: P, c1: P, c2: P, b: P, sag: f64) -> usize {
+    let span = (a[0] - c1[0]).hypot(a[1] - c1[1]) + (c1[0] - c2[0]).hypot(c1[1] - c2[1]) + (c2[0] - b[0]).hypot(c2[1] - b[1]);
+    let chord = (a[0] - b[0]).hypot(a[1] - b[1]);
+    let second =
+        (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
+    let by_sag = (0.75 * second / sag).sqrt().ceil() as usize;
+    (((span - chord).max(0.0) * 8.0).sqrt().ceil() as usize).min(58).saturating_add(6).max(by_sag).min(4096)
+}
+
+pub fn read(bytes: &[u8]) -> Result<Project, String> {
+    let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
+    let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;
+    let d = file
+        .stream("VectorData", "2dDataV2")
+        .ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
+    let material = read_material(&size)?;
+    // The document's own data: its notes and guide lines. Older files may not have it.
+    let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
+    let (guides_shown, guides) = read_guides(&document);
+    let snap_grid = read_snap_grid(&document);
+    let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
+    let notes = read_notes(&document);
+    let found = read_layers(&d);
+    let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
+    let objects = find_objects(&d, &layer_marks);
+    let sheet = Sheet { d: &d, found: &found, objects: &objects };
+    let mut drawn = sheet.outlines();
+    let texts = sheet.texts(&mut drawn);
+    let mut used = used_layers(&found, &mut drawn.shapes);
+    let mut toolpaths = file.stream("Toolpaths", "ToolpathData").map_or_else(Vec::new, |t| read_toolpaths(&t));
+    // A toolpath can name a whole group: it means the shapes in it.
+    let groups = group_members(&objects);
+    for t in &mut toolpaths {
+        t.sources = t.sources.iter().flat_map(|s| groups.get(s).cloned().unwrap_or_else(|| vec![*s])).collect();
+    }
+    let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
+        .iter()
+        .flat_map(|t| t.sources.iter().copied())
+        .chain(groups.values().flatten().copied())
+        .filter(|m| *m != [0; 16] && !drawn.marks.contains(m))
+        .collect();
+    sheet.named_shapes(wanted, &mut drawn, &mut used);
+    let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| used.map[p]).filter(|l| *l != usize::MAX);
+    let tree = group_tree(&objects, &layer_of);
+    Ok(Project {
+        min: material.min,
+        max: material.max,
+        datum: material.datum,
+        job_type: material.job_type,
+        side_flip: material.side_flip,
+        layers: used.layers,
+        shapes: drawn.shapes,
+        marks: drawn.marks,
+        tabs: drawn.tabs,
+        texts,
+        groups: tree,
+        toolpaths,
+        guides,
+        guides_shown,
+        snap_grid,
+        look,
+        notes,
+    })
+}
+
+fn read_snap_grid(d: &[u8]) -> Option<SavedGrid> {
+    let name = b"vcSnapGrid";
+    let at = d.windows(name.len()).position(|w| w == name)? + name.len();
+    if u32_at(d, at)? > 1 {
+        return None;
+    }
+    let spacing = f64_at(d, at + 6)?;
+    Some(SavedGrid {
+        visible: *d.get(at + 4)? != 0,
+        snap: *d.get(at + 5)? != 0,
+        spacing: if spacing.is_finite() && spacing > 0.0 { spacing } else { 0.0 },
+    })
+}
+
+/// The look the model is shown with. The model's data (`ModelObjects/ObjectData`) starts with its
+/// manager, then its first level:
+/// in the user's files the level's name ("Niveau 1") is followed by the look's name, indented by
+/// three spaces ("   MDF"), or by nothing at all.
+fn read_look(d: &[u8]) -> Option<String> {
+    let guid = |t: &str| t.len() == 36 && t.chars().all(|c| c.is_ascii_hexdigit() || c == '-');
+    let mut texts = Vec::new();
+    let mut i = 0;
+    while i + 4 < d.len() && texts.len() < 4 {
+        match text_at(d, i) {
+            Some((t, end)) => {
+                if !t.is_empty() && !guid(&t) {
+                    texts.push(t);
+                }
+                i = end;
+            }
+            None => i += 1,
+        }
+    }
+    texts.get(1).filter(|t| t.starts_with(' ')).map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+}
+
+/// The guide lines in the document's data. The manager (`vcGuideLineManager`,
+/// version 1) writes whether they're shown, how many there are, then each as an object: the
+/// first with its class name, the others with a reference to it. Each guide (version 2 or less)
+/// is its point and direction (two numbers each), its angle, its kind, from version 2 a flag,
+/// then a 16-byte mark.
+fn read_guides(d: &[u8]) -> (bool, Vec<SavedGuide>) {
+    let name = b"vcGuideLineManager";
+    let Some(at) = d.windows(name.len()).position(|w| w == name) else { return (true, Vec::new()) };
+    let mut i = at + name.len();
+    let Some(version) = u32_at(d, i) else { return (true, Vec::new()) };
+    if version > 1 {
+        return (true, Vec::new());
+    }
+    let shown = d.get(i + 4).is_none_or(|b| *b != 0);
+    let Some(count) = u32_at(d, i + 5) else { return (shown, Vec::new()) };
+    i += 9;
+    let mut out = Vec::new();
+    for _ in 0..count.min(10_000) {
+        // A new class: 0xFFFF, its schema, its name's length and name. A known one: a tag with the top bit.
+        match u16_at(d, i) {
+            Some(0xFFFF) => {
+                let Some(len) = u16_at(d, i + 4) else { break };
+                i += 6 + len as usize;
+            }
+            Some(tag) if tag & 0x8000 != 0 => i += 2,
+            _ => break,
+        }
+        let Some(v) = u32_at(d, i) else { break };
+        if v > 2 {
+            break;
+        }
+        let (Some(px), Some(py), Some(dx), Some(dy), Some(angle), Some(kind)) =
+            (f64_at(d, i + 4), f64_at(d, i + 12), f64_at(d, i + 20), f64_at(d, i + 28), f64_at(d, i + 36), u32_at(d, i + 44))
+        else {
+            break;
+        };
+        i += 48 + if v > 1 { 1 + 16 } else { 0 };
+        out.push(SavedGuide { point: [px, py], direction: [dx, dy], angle, kind });
+    }
+    (shown, out)
+}
+
 /// The ways of ordering shapes in a setting such as "V1|3|0|2|6|": a version, how many, then each.
 fn sequence_list(text: &str) -> Vec<u32> {
     let mut parts = text.split('|');
@@ -361,21 +901,6 @@ fn read_options(settings: &[(String, Setting)], kind: &str) -> SavedOptions {
     }
 }
 
-/// The kind of a stored move that is a join.
-pub const JOIN_KIND: u32 = 18;
-
-/// What a run of stored moves holds: small straight moves, the same with true arcs, the longest pause.
-struct Stored {
-    moves: Vec<([f64; 3], bool)>,
-    steps: Vec<Step>,
-    dwell: f64,
-}
-
-/// Follows the moves stored from `at` on, the first without its size in front of it.
-/// Returns them and where they end.
-/// The marker of a curve cut while going down, on a ramp.
-const RAMP_ARC_KIND: u32 = 20;
-
 fn read_moves(d: &[u8], at: usize, total: usize) -> Option<(Stored, usize)> {
     let end = at.checked_add(total)?;
     let mut out = Stored { moves: Vec::new(), steps: Vec::new(), dwell: 0.0 };
@@ -463,15 +988,6 @@ fn read_moves(d: &[u8], at: usize, total: usize) -> Option<(Stored, usize)> {
     (q == end + 28).then_some((out, q))
 }
 
-/// A named value among a toolpath's settings.
-#[derive(Clone, Debug, PartialEq)]
-enum Setting {
-    Number(f64),
-    Whole(u32),
-    Flag(bool),
-    Text(String),
-}
-
 fn text_at(d: &[u8], at: usize) -> Option<(String, usize)> {
     if d.get(at..at + 3)? != [0xFF, 0xFE, 0xFF] {
         return None;
@@ -516,11 +1032,6 @@ fn read_settings(d: &[u8]) -> Vec<(String, Setting)> {
     }
     out
 }
-
-const SMALLEST_TOOL: f64 = 1e-3;
-
-/// How many kinds of tool there are (0 ball nose ... 10 radiused flat engraving).
-const TOOL_KINDS: u8 = 11;
 
 /// The tool's record just before a toolpath's moves, the last if there are several.
 fn read_tool(d: &[u8]) -> Option<SavedTool> {
@@ -595,14 +1106,6 @@ fn read_heights(d: &[u8], at: usize, home: [f64; 3]) -> Option<(f64, f64)> {
     let place = (from + found).checked_sub(16)?;
     let (safe, gap) = (f64_at(d, place)?, f64_at(d, place + 8)?);
     (safe.is_finite() && gap.is_finite() && safe.abs() < 1e6 && gap.abs() < 1e6).then_some((safe, gap))
-}
-
-/// One group of stored moves found in the stream.
-struct Group {
-    start: usize,
-    sources: Vec<[u8; 16]>,
-    stored: Stored,
-    end: usize,
 }
 
 /// Pockets list their shapes just ahead of their settings instead. Takes the nearest list there.
@@ -796,148 +1299,6 @@ fn f64_at(d: &[u8], at: usize) -> Option<f64> {
     Some(f64::from_le_bytes(d.get(at..at + 8)?.try_into().ok()?))
 }
 
-const END: u32 = 0xFFFF_FFFC;
-
-/// A compound document: a small file system inside one file.
-struct Compound<'a> {
-    bytes: &'a [u8],
-    sector: usize,
-    mini_sector: usize,
-    cutoff: u64,
-    fat: Vec<u32>,
-    mini_fat: Vec<u32>,
-    mini: Vec<u8>,
-    entries: Vec<Option<Entry>>,
-}
-
-#[derive(Clone)]
-struct Entry {
-    name: String,
-    kind: u8,
-    left: u32,
-    right: u32,
-    child: u32,
-    start: u32,
-    size: u64,
-}
-
-impl<'a> Compound<'a> {
-    fn sector_data(bytes: &'a [u8], size: usize, index: u32) -> Option<&'a [u8]> {
-        // A sector past the end of a cut-short file reads as empty: what remains may still be whole.
-        let from = (index as usize + 1).checked_mul(size)?;
-        Some(bytes.get(from..(from + size).min(bytes.len())).unwrap_or(&[]))
-    }
-
-    /// Follows a chain of sectors, stopping at the end or at a loop in a damaged file.
-    fn chain(fat: &[u32], start: u32) -> Vec<u32> {
-        let mut out = Vec::new();
-        let mut at = start;
-        while at < END && out.len() <= fat.len() {
-            out.push(at);
-            match fat.get(at as usize) {
-                Some(next) => at = *next,
-                None => break,
-            }
-        }
-        out
-    }
-
-    fn open(bytes: &'a [u8]) -> Option<Compound<'a>> {
-        if bytes.get(..8)? != [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1] {
-            return None;
-        }
-        let sector = 1usize << u16_at(bytes, 30)?.min(16);
-        let mini_sector = 1usize << u16_at(bytes, 32)?.min(16);
-        let dir_start = u32_at(bytes, 48)?;
-        let cutoff = u32_at(bytes, 56)? as u64;
-        let mini_fat_start = u32_at(bytes, 60)?;
-        let mut difat_at = u32_at(bytes, 68)?;
-        let difat_count = u32_at(bytes, 72)?;
-        let mut fat_sectors: Vec<u32> = (0..109).filter_map(|i| u32_at(bytes, 76 + i * 4)).collect();
-        for _ in 0..difat_count {
-            let s = Self::sector_data(bytes, sector, difat_at)?;
-            let words: Vec<u32> = s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
-            let (next, rest) = words.split_last()?;
-            fat_sectors.extend_from_slice(rest);
-            difat_at = *next;
-        }
-        let words = |s: &[u8]| s.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect::<Vec<u32>>();
-        let mut fat = Vec::new();
-        for s in fat_sectors.into_iter().filter(|s| *s < END) {
-            fat.extend(words(Self::sector_data(bytes, sector, s)?));
-        }
-        let mut directory = Vec::new();
-        for s in Self::chain(&fat, dir_start) {
-            directory.extend_from_slice(Self::sector_data(bytes, sector, s)?);
-        }
-        let mut entries = Vec::new();
-        for e in directory.chunks_exact(128) {
-            let len = u16_at(e, 64)? as usize;
-            if !(2..=64).contains(&len) {
-                entries.push(None);
-                continue;
-            }
-            let name: Vec<u16> = e[..len - 2].chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-            entries.push(Some(Entry {
-                name: String::from_utf16_lossy(&name),
-                kind: e[66],
-                left: u32_at(e, 68)?,
-                right: u32_at(e, 72)?,
-                child: u32_at(e, 76)?,
-                start: u32_at(e, 116)?,
-                size: u32_at(e, 120)? as u64,
-            }));
-        }
-        let mut mini = Vec::new();
-        if let Some(Some(root)) = entries.first() {
-            for s in Self::chain(&fat, root.start) {
-                mini.extend_from_slice(Self::sector_data(bytes, sector, s)?);
-            }
-        }
-        let mut mini_fat = Vec::new();
-        for s in Self::chain(&fat, mini_fat_start) {
-            mini_fat.extend(words(Self::sector_data(bytes, sector, s)?));
-        }
-        Some(Compound { bytes, sector, mini_sector, cutoff, fat, mini_fat, mini, entries })
-    }
-
-    /// Looks for a name among the siblings under `node`, which are kept as a tree.
-    fn find_among(&self, node: u32, name: &str, seen: &mut HashSet<u32>) -> Option<&Entry> {
-        if !seen.insert(node) {
-            return None;
-        }
-        let e = self.entries.get(node as usize)?.as_ref()?;
-        if e.name == name {
-            return Some(e);
-        }
-        self.find_among(e.left, name, seen).or_else(|| self.find_among(e.right, name, seen))
-    }
-
-    /// The contents of the stream at `folder/name`.
-    fn stream(&self, folder: &str, name: &str) -> Option<Vec<u8>> {
-        let root = self.entries.first()?.as_ref()?;
-        let dir = self.find_among(root.child, folder, &mut HashSet::new())?;
-        if !matches!(dir.kind, 1 | 5) {
-            return None;
-        }
-        let e = self.find_among(dir.child, name, &mut HashSet::new())?;
-        let size = e.size as usize;
-        let mut out = Vec::with_capacity(size);
-        if e.size < self.cutoff {
-            for s in Self::chain(&self.mini_fat, e.start) {
-                let from = s as usize * self.mini_sector;
-                out.extend_from_slice(self.mini.get(from..(from + self.mini_sector).min(self.mini.len())).unwrap_or(&[]));
-            }
-        } else {
-            for s in Self::chain(&self.fat, e.start) {
-                out.extend_from_slice(Self::sector_data(self.bytes, self.sector, s)?);
-            }
-        }
-        out.truncate(size);
-        Some(out)
-    }
-}
-
 /// Where each text block starts, as `text_blocks` reads it (the class name's position; the
 /// record's header 8 bytes on). The archive names a class only the first time it
 /// writes one; every later text block is brought in by the class's number instead (`0x8000` and
@@ -975,13 +1336,6 @@ fn text_block_starts(d: &[u8]) -> Vec<usize> {
     starts.sort_unstable();
     starts
 }
-
-/// How far apart lines of text are, in font sizes (estimated: on an 18-line text job of the person's the
-/// last line then sits on the text box's bottom margin to within 0.3 of 320).
-const LINE_PITCH: f64 = 1.5;
-
-/// One text block: its own mark, its layer's mark, its letters' outlines, and where it starts.
-type TextBlock = ([u8; 16], [u8; 16], Vec<Path>, usize);
 
 /// The letters of each text block (`txtBlock`), placed where the job's moves put them, with the
 /// block's own mark and its layer's mark. The block holds lines (version
@@ -1139,116 +1493,6 @@ fn letter_outlines(d: &[u8], from: usize, to: usize) -> (Vec<Path>, usize) {
     (outlines, last)
 }
 
-/// A block's letters being laid along its base line, line under line. Lines go down from the
-/// base line, which is the first one's, `LINE_PITCH` times the font size apart (estimated: on an
-/// 18-line text job of the person's that puts the last line on the box's bottom margin to within
-/// 0.05 of 320).
-struct TextLayout<'a> {
-    base: &'a Path,
-    /// The 2 × 3 matrix the whole block goes through.
-    m: &'a [f64],
-    justify: u32,
-    base_len: f64,
-    /// The line being laid, how far down it is, and the font size last read.
-    line: usize,
-    drop: f64,
-    size: f64,
-    /// The pen along the line, and whether no letter of the line has been put yet.
-    s: f64,
-    fresh_line: bool,
-    /// The letters of the line being laid: where each middle stands, its outlines and how far
-    /// down; and how far the line reaches.
-    placed: Vec<(f64, Vec<Path>, f64)>,
-    reach: f64,
-    paths: Vec<Path>,
-}
-
-impl<'a> TextLayout<'a> {
-    fn new(base: &'a Path, m: &'a [f64], justify: u32) -> TextLayout<'a> {
-        let base_len: f64 = base.pts.windows(2).map(|w| (w[1][0] - w[0][0]).hypot(w[1][1] - w[0][1])).sum();
-        TextLayout {
-            base,
-            m,
-            justify,
-            base_len,
-            line: 0,
-            drop: 0.0,
-            size: 0.0,
-            s: 0.0,
-            fresh_line: true,
-            placed: Vec::new(),
-            reach: 0.0,
-            paths: Vec::new(),
-        }
-    }
-
-    /// The place at the distance `s` along the base line, and the way it runs there.
-    fn along(&self, s: f64) -> (P, P) {
-        let base = self.base;
-        let mut left = s;
-        for w in base.pts.windows(2) {
-            let (dx, dy) = (w[1][0] - w[0][0], w[1][1] - w[0][1]);
-            let len = dx.hypot(dy);
-            if len > crate::geom::NIL && (left <= len || std::ptr::eq(w.as_ptr(), base.pts[base.pts.len() - 2..].as_ptr())) {
-                let u = [dx / len, dy / len];
-                return ([w[0][0] + u[0] * left, w[0][1] + u[1] * left], u);
-            }
-            left -= len;
-        }
-        (base.pts[0], [1.0, 0.0])
-    }
-
-    /// The line being laid is done: its letters go where the block's alignment puts them.
-    fn end_line(&mut self) {
-        let offset = match self.justify {
-            1 => self.base_len - self.reach,
-            2 => (self.base_len - self.reach) / 2.0,
-            _ => 0.0,
-        };
-        let m = self.m;
-        for (centre, outlines, drop) in std::mem::take(&mut self.placed) {
-            let (at, u) = self.along(centre + offset);
-            for mut path in outlines {
-                for pt in &mut path.pts {
-                    let py = pt[1] - drop;
-                    let (x, y) = (at[0] + u[0] * pt[0] - u[1] * py, at[1] + u[1] * pt[0] + u[0] * py);
-                    *pt = [m[0] * x + m[1] * y + m[2], m[3] * x + m[4] * y + m[5]];
-                }
-                self.paths.push(path);
-            }
-        }
-        self.reach = 0.0;
-    }
-
-    /// The letters go on with the line numbered `in_line`, the pen back at its start.
-    fn new_line(&mut self, in_line: usize) {
-        self.end_line();
-        self.drop += (in_line - self.line) as f64 * LINE_PITCH * self.size;
-        self.line = in_line;
-        self.s = 0.0;
-        self.fresh_line = true;
-    }
-
-    /// A letter put at the pen: its outlines, the last of which ends at `e`, where the letter's
-    /// sizes are written.
-    fn put(&mut self, d: &[u8], outlines: Vec<Path>, e: usize) {
-        let (lo, hi) = crate::geom::bbox(&outlines).unwrap_or(([0.0; 2], [0.0; 2]));
-        let ok = f64_at(d, e + 87) == Some(1.0);
-        if ok {
-            self.size = f64_at(d, e + 55).filter(|v| v.is_finite() && *v > 0.0).unwrap_or(self.size);
-        }
-        let width = if ok { f64_at(d, e + 79).unwrap_or(hi[0] - lo[0]) } else { hi[0] - lo[0] };
-        // The letter's middle stands past the pen; the line starts at the first letter's left edge.
-        let middle = if ok { f64_at(d, e + 39).filter(|v| v.is_finite()).unwrap_or(width / 2.0) } else { width / 2.0 };
-        if self.fresh_line {
-            self.s -= middle - width / 2.0;
-            self.fresh_line = false;
-        }
-        self.reach = self.reach.max(self.s + middle + width / 2.0);
-        self.placed.push((self.s + middle, outlines, self.drop));
-    }
-}
-
 /// Where an outline's own data starts after its archive class tag at `at`: a class already met is
 /// `0x8000` and its number; a new one is `0xFFFF`, its version, the name's length and the name, which must be
 /// `vdContour`. A contour is written this way after the object's own header (contour version 2; header version 8: two marks of 16 bytes,
@@ -1265,27 +1509,11 @@ fn contour_body(d: &[u8], at: usize) -> Option<usize> {
     }
 }
 
-/// How many steps a cubic curve is drawn in: more the more it bends, and enough that each strays
-/// no more than `sag` from the curve (`geom::arc_sag` of the job's unit; steps of 1/n stray at most 3/4 × the larger second
-/// difference of its points / n²; on the foot supports a 110 mm gentle side in the old 64 steps
-/// missed the curve by 0.06 mm).
-pub fn bezier_steps(a: P, c1: P, c2: P, b: P, sag: f64) -> usize {
-    let span = (a[0] - c1[0]).hypot(a[1] - c1[1]) + (c1[0] - c2[0]).hypot(c1[1] - c2[1]) + (c2[0] - b[0]).hypot(c2[1] - b[1]);
-    let chord = (a[0] - b[0]).hypot(a[1] - b[1]);
-    let second =
-        (a[0] - 2.0 * c1[0] + c2[0]).hypot(a[1] - 2.0 * c1[1] + c2[1]).max((c1[0] - 2.0 * c2[0] + b[0]).hypot(c1[1] - 2.0 * c2[1] + b[1]));
-    let by_sag = (0.75 * second / sag).sqrt().ceil() as usize;
-    (((span - chord).max(0.0) * 8.0).sqrt().ceil() as usize).min(58).saturating_add(6).max(by_sag).min(4096)
-}
-
 /// Reads one outline at `at`, returning it and where it ends.
 /// Everything is checked, so that bytes that only look like an outline are turned down.
 fn outline_at(d: &[u8], at: usize) -> Option<(Path, usize)> {
     outline_spans_at(d, at).map(|(path, end, _)| (path, end))
 }
-
-/// An outline, where it ends in the file, and where each of its pieces starts and ends.
-type OutlineSpans = (Path, usize, Vec<(usize, usize)>);
 
 /// An outline as `outline_at` reads it, with where each of its pieces starts and ends among its
 /// points (counted before a closed outline's last point, its first again, is dropped).
@@ -1467,16 +1695,6 @@ fn window_has(window: &[u8], mark: &[u8; 16]) -> bool {
     window.windows(16).any(|w| w == mark)
 }
 
-/// Reads what it can from a project file. An error says why nothing could be read.
-/// A drawing object as the file records it: its own mark, then its layer's, then eight zeros.
-struct Object {
-    at: usize,
-    mark: [u8; 16],
-    layer: [u8; 16],
-    /// How many objects follow that belong to this one, when it is a group.
-    children: Option<usize>,
-}
-
 /// The place an object's record starts, given where its class is named or referred to.
 fn record_after(d: &[u8], at: usize) -> Option<usize> {
     if d.get(at..at + 4)? == [0xFF, 0xFF, 1, 0] {
@@ -1613,15 +1831,6 @@ fn group_tree(objects: &[Object], layer_of: &dyn Fn(&[u8; 16]) -> Option<usize>)
     groups
 }
 
-/// The material as the `MaterialSize` stream gives it: its box, where the origin is, its sides.
-struct Material {
-    min: [f64; 3],
-    max: [f64; 3],
-    datum: u32,
-    job_type: u32,
-    side_flip: u32,
-}
-
 fn read_material(size: &[u8]) -> Result<Material, String> {
     let number = |i: usize| f64_at(size, 6 + i * 8);
     let (Some(a), Some(b), Some(c), Some(e), Some(f), Some(g)) = (number(0), number(1), number(2), number(3), number(4), number(5)) else {
@@ -1650,24 +1859,6 @@ fn read_notes(document: &[u8]) -> String {
         .unwrap_or_default()
 }
 
-/// A layer as the drawing has it: where it is written, its mark, its name and colour.
-type FoundLayer = (usize, [u8; 16], LayerInfo);
-
-/// The shapes read so far, each with its layer, and its mark and tabs at the same place in theirs.
-#[derive(Default)]
-struct Drawn {
-    shapes: Vec<(usize, Path)>,
-    marks: Vec<[u8; 16]>,
-    tabs: Vec<Vec<P>>,
-}
-
-/// The layers that hold something, in the order they were first used, and where each of the
-/// drawing's layers went among them (`usize::MAX` for one left behind).
-struct UsedLayers {
-    layers: Vec<LayerInfo>,
-    map: Vec<usize>,
-}
-
 /// Only the layers that hold something; the file always has one for toolpath previews. Each
 /// shape's layer becomes its place among those kept.
 fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers {
@@ -1683,203 +1874,15 @@ fn used_layers(found: &[FoundLayer], shapes: &mut [(usize, Path)]) -> UsedLayers
     UsedLayers { layers, map }
 }
 
-/// The drawing's stream, with the layers and the objects found in it.
-struct Sheet<'a> {
-    d: &'a [u8],
-    found: &'a [FoundLayer],
-    objects: &'a [Object],
-}
-
-impl Sheet<'_> {
-    /// The layer of what is written at `at`: the one whose mark comes just before, else the last
-    /// layer written before it.
-    fn layer_for(&self, at: usize) -> usize {
-        let window = &self.d[at.saturating_sub(220)..at];
-        self.found
-            .iter()
-            .position(|(_, mark, _)| window_has(window, mark))
-            .or_else(|| self.found.iter().rposition(|(place, _, _)| *place < at))
-            .unwrap_or(0)
-    }
-
-    /// The mark of the shape whose outline is at `i`, on the layer numbered `layer`.
-    fn outline_mark(&self, layer: usize, i: usize) -> [u8; 16] {
-        // A shape's own mark comes just before the mark of its layer.
-        let window = &self.d[i.saturating_sub(220)..i];
-        let by_layer = self
-            .found
-            .get(layer)
-            .and_then(|(_, m, _)| window.windows(16).rposition(|w| w == m))
-            .and_then(|p| p.checked_sub(16))
-            .and_then(|p| window.get(p..p + 16))
-            .and_then(|m| m.try_into().ok())
-            .unwrap_or([0; 16]);
-        // The object this outline belongs to says so more surely, whatever its kind.
-        let holder = self
-            .objects
-            .partition_point(|o| o.at < i)
-            .checked_sub(1)
-            .map(|k| &self.objects[k])
-            .filter(|o| i - o.at < 220 && o.children.is_none());
-        holder.map_or(by_layer, |o| o.mark)
-    }
-
-    /// Every outline drawn on the sheet, with its layer, its mark and its tabs.
-    fn outlines(&self) -> Drawn {
-        let d = self.d;
-        let mut drawn = Drawn::default();
-        // Toolpath previews keep their own outlines in the same stream. Newer files mark each real
-        // shape with a version string just before it; older ones have no previews to confuse it with.
-        let marker = b"Vectric__Version";
-        let marked = d.windows(marker.len()).any(|w| w == marker);
-        let mut i = 0;
-        while i + 8 < d.len() {
-            let starts = d[i..i + 4] == [2, 0, 0, 0];
-            // ...the marker, a number, 36 characters of identifier, then this.
-            let good = starts && (!marked || (i >= 44 + marker.len() && &d[i - 44 - marker.len()..i - 44] == marker));
-            let outline = if good { contour_body(d, i + 4).and_then(|body| outline_spans_at(d, body)) } else { None };
-            let Some((path, end, spans)) = outline else {
-                i += 1;
-                continue;
-            };
-            drawn.tabs.push(tabs_after(d, end, &path.pts, &spans, path.closed));
-            let layer = self.layer_for(i);
-            let mark = self.outline_mark(layer, i);
-            drawn.shapes.push((layer, path));
-            drawn.marks.push(mark);
-            i = end;
-        }
-        drawn
-    }
-
-    /// Text, kept as text blocks: each letter's outlines are placed along the block's base line.
-    /// Gives the marks of the blocks taken.
-    fn texts(&self, drawn: &mut Drawn) -> Vec<[u8; 16]> {
-        let (found, objects) = (self.found, self.objects);
-        let mut texts = Vec::new();
-        for (mark, layer_mark, paths, at) in text_blocks(self.d) {
-            // A text with no layer of its own is a dimension's number (or its own words),
-            // written inside the dimension, whose head comes 165 to 177 bytes before (all 65 of a
-            // big job of the person's): it goes on the dimension's layer, with the dimension's lines.
-            // One held by nothing found is left out.
-            let holder =
-                || objects.partition_point(|o| o.at < at).checked_sub(1).map(|k| &objects[k]).filter(|o| at - o.at < 400).map(|o| o.layer);
-            let Some(layer) = found
-                .iter()
-                .position(|(_, m, _)| *m == layer_mark)
-                .or_else(|| holder().and_then(|l| found.iter().position(|(_, m, _)| *m == l)))
-            else {
-                continue;
-            };
-            texts.push(mark);
-            for path in paths {
-                drawn.shapes.push((layer, path));
-                drawn.marks.push(mark);
-                drawn.tabs.push(Vec::new());
-            }
-        }
-        texts
-    }
-
-    /// Some shapes (holes made by some tools) have no version string before them: their mark
-    /// comes twice, with six bytes between, then the outline; others have the mark once, six
-    /// bytes, then the outline's class tag directly. Taken only when a toolpath or a group names
-    /// them (`wanted`), so the toolpath previews kept in the same stream stay out.
-    fn named_shapes(&self, wanted: std::collections::BTreeSet<[u8; 16]>, drawn: &mut Drawn, used: &mut UsedLayers) {
-        let (d, found) = (self.d, self.found);
-        for mark in wanted {
-            let mut from = 0;
-            while let Some(p) = d[from..].windows(16).position(|w| w == mark).map(|p| p + from) {
-                from = p + 16;
-                let doubled = (d.get(p + 22..p + 38) == Some(mark.as_slice())).then(|| contour_body(d, p + 38)).flatten();
-                let Some(body) = doubled.or_else(|| contour_body(d, p + 22)) else { continue };
-                if let Some((path, _)) = outline_at(d, body) {
-                    let layer = self
-                        .objects
-                        .iter()
-                        .find(|o| o.mark == mark)
-                        .and_then(|o| found.iter().position(|(_, m, _)| *m == o.layer))
-                        .unwrap_or_else(|| self.layer_for(p));
-                    if used.map.get(layer).is_none_or(|l| *l == usize::MAX) {
-                        if let Some(slot) = used.map.get_mut(layer) {
-                            *slot = used.layers.len();
-                            used.layers.push(
-                                found.get(layer).map_or_else(|| LayerInfo { name: "Layer 1".into(), color: [0, 0, 0] }, |f| f.2.clone()),
-                            );
-                        }
-                    }
-                    drawn.shapes.push((used.map.get(layer).copied().filter(|l| *l != usize::MAX).unwrap_or(0), path));
-                    drawn.marks.push(mark);
-                    drawn.tabs.push(Vec::new());
-                    break;
-                }
-            }
-        }
-    }
-}
-
-pub fn read(bytes: &[u8]) -> Result<Project, String> {
-    let file = Compound::open(bytes).ok_or(crate::i18n::tr("This is not a project file this program can read."))?;
-    let size = file.stream("VectorData", "MaterialSize").ok_or(crate::i18n::tr("This project has no material size."))?;
-    let d = file
-        .stream("VectorData", "2dDataV2")
-        .ok_or(crate::i18n::tr("This project is in a version this program can't read: it has no drawing where expected."))?;
-    let material = read_material(&size)?;
-    // The document's own data: its notes and guide lines. Older files may not have it.
-    let document = file.stream("VectorData", "DocumentData").unwrap_or_default();
-    let (guides_shown, guides) = read_guides(&document);
-    let snap_grid = read_snap_grid(&document);
-    let look = file.stream("ModelObjects", "ObjectData").and_then(|m| read_look(&m));
-    let notes = read_notes(&document);
-    let found = read_layers(&d);
-    let layer_marks: Vec<[u8; 16]> = found.iter().map(|(_, m, _)| *m).collect();
-    let objects = find_objects(&d, &layer_marks);
-    let sheet = Sheet { d: &d, found: &found, objects: &objects };
-    let mut drawn = sheet.outlines();
-    let texts = sheet.texts(&mut drawn);
-    let mut used = used_layers(&found, &mut drawn.shapes);
-    let mut toolpaths = file.stream("Toolpaths", "ToolpathData").map_or_else(Vec::new, |t| read_toolpaths(&t));
-    // A toolpath can name a whole group: it means the shapes in it.
-    let groups = group_members(&objects);
-    for t in &mut toolpaths {
-        t.sources = t.sources.iter().flat_map(|s| groups.get(s).cloned().unwrap_or_else(|| vec![*s])).collect();
-    }
-    let wanted: std::collections::BTreeSet<[u8; 16]> = toolpaths
-        .iter()
-        .flat_map(|t| t.sources.iter().copied())
-        .chain(groups.values().flatten().copied())
-        .filter(|m| *m != [0; 16] && !drawn.marks.contains(m))
-        .collect();
-    sheet.named_shapes(wanted, &mut drawn, &mut used);
-    let layer_of = |mark: &[u8; 16]| found.iter().position(|(_, m, _)| m == mark).map(|p| used.map[p]).filter(|l| *l != usize::MAX);
-    let tree = group_tree(&objects, &layer_of);
-    Ok(Project {
-        min: material.min,
-        max: material.max,
-        datum: material.datum,
-        job_type: material.job_type,
-        side_flip: material.side_flip,
-        layers: used.layers,
-        shapes: drawn.shapes,
-        marks: drawn.marks,
-        tabs: drawn.tabs,
-        texts,
-        groups: tree,
-        toolpaths,
-        guides,
-        guides_shown,
-        snap_grid,
-        look,
-        notes,
-    })
-}
-
 /// Invented project files, built in memory. Always compiled: the program's interface tests and
 /// the whole-core tests build their files with these and live in other crates, where this
 /// crate's `#[cfg(test)]` code doesn't exist. Nothing here reads a file.
 #[doc(hidden)]
 pub mod samples {
     use super::P;
+
+    /// What a compound file writes where there is nothing to point at: no sector, no neighbour (a table entry).
+    const NONE: u32 = 0xFFFF_FFFF;
 
     pub(super) fn dir_entry(name: &str, kind: u8, left: u32, right: u32, child: u32, start: u32, size: u32) -> Vec<u8> {
         let mut e = vec![0u8; 128];
@@ -1899,7 +1902,6 @@ pub mod samples {
 
     /// A compound file with its streams in two folders, written the plain way: no small-stream area.
     pub(super) fn compound_with(material: &[u8], vectors: &[u8], toolpaths: &[u8]) -> Vec<u8> {
-        const NONE: u32 = 0xFFFF_FFFF;
         let sectors = |n: usize| n.div_ceil(512).max(1);
         let (dir, mat, vec_, tps) = (2usize, sectors(material.len()), sectors(vectors.len()), sectors(toolpaths.len()));
         let fat_sectors = 1 + (dir + mat + vec_ + tps) / 128;
@@ -2199,6 +2201,7 @@ pub mod tests {
 mod file_tests {
     use super::samples::*;
     use super::*;
+    use std::io::Write;
 
     /// A job kept on this computer only, by its name in the folder essais/ (which stays out of the
     /// repository); a folder of them too. Where it is missing, says so and gives `None`, so that
@@ -2209,7 +2212,6 @@ mod file_tests {
             return Some(file);
         }
         // Written straight to stderr: what a passing test says with eprintln! is hidden.
-        use std::io::Write;
         let _ = writeln!(std::io::stderr(), "skipped for lack of local jobs: essais/{name} is not on this computer");
         None
     }

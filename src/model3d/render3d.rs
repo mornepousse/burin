@@ -1,6 +1,9 @@
 //! The 3D picture's own sums, on plain numbers: the grain of wood, how bright a lit spot is, and
 //! the filters that soften and shrink a grid of heights before it is shaded.
 
+/// The weak light from the side away from the main one, so nothing goes black.
+pub const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
+
 /// A soft, repeatable wobble for wood grain.
 pub fn noise(v: f32) -> f32 {
     let (i, t) = (v.floor(), v.fract());
@@ -16,9 +19,6 @@ pub fn wood(a: [u8; 3], b: [u8; 3], x: f32, y: f32) -> [f32; 3] {
     let t = grain.clamp(0.0, 1.0);
     std::array::from_fn(|i| a[i] as f32 * (1.0 - t) + b[i] as f32 * t)
 }
-
-/// The weak light from the side away from the main one, so nothing goes black.
-pub const FILL_LIGHT: [f32; 3] = [0.5, 0.25, 0.45];
 
 /// Brightness from a surface direction, how open the spot is and how much it is in shadow.
 pub fn lit(n: [f32; 3], open: f32, shadow: f32, key: [f32; 3]) -> f32 {

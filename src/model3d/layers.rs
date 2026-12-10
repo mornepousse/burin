@@ -4,6 +4,9 @@
 
 use serde::{Deserialize, Serialize};
 
+/// How a screen's values stand to amounts of light.
+const SCREEN_GAMMA: f64 = 2.2;
+
 /// One layer from the top down: how thick it is, in the job's units, and its colour.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Coat {
@@ -18,23 +21,6 @@ pub struct BoardLayers {
     /// From the top down.
     pub coats: Vec<Coat>,
 }
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum LayerKind {
-    /// One material all through.
-    #[default]
-    Plain,
-    /// The coats on top, the board's own material below them.
-    Painted,
-    /// The coats over and over again, all the way down.
-    Laminated,
-    /// Lit from behind: the light that comes through what is left of the board. The one coat
-    /// holds the lamp's colour and the thickness that lets half of its light through.
-    Backlit,
-}
-
-/// How a screen's values stand to amounts of light.
-const SCREEN_GAMMA: f64 = 2.2;
 
 impl BoardLayers {
     pub fn is_plain(&self) -> bool {
@@ -96,6 +82,20 @@ impl BoardLayers {
             ],
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LayerKind {
+    /// One material all through.
+    #[default]
+    Plain,
+    /// The coats on top, the board's own material below them.
+    Painted,
+    /// The coats over and over again, all the way down.
+    Laminated,
+    /// Lit from behind: the light that comes through what is left of the board. The one coat
+    /// holds the lamp's colour and the thickness that lets half of its light through.
+    Backlit,
 }
 
 #[cfg(test)]

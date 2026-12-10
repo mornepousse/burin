@@ -21,6 +21,32 @@ pub const EMBOSS_BOX: usize = 7;
 ///.
 pub const EMBOSS_SPAN: f64 = 2.001;
 
+/// The texture's settings are percentages of the tile (100). Spacing may go down to
+/// -99.9%, the tiles then overlapping, and up to 100%; the shift of every other row
+/// or column goes from 0 to 100%. All start at 0.
+pub const TEXTURE_SPACING_LEAST: f64 = -99.9;
+pub const TEXTURE_MOST: f64 = 100.0;
+/// Burin's own limit: how many overlapping tiles one place looks at each way, so a spacing near
+/// -99.9% (a thousand tiles over each other) stays quick.
+pub const TEXTURE_MOST_OVERLAP: i64 = 16;
+
+/// The profile is sampled every cell divided by this.
+pub const TURN_SAMPLES_PER_CELL: f64 = 3.0;
+
+/// The largest draft angle worked out.
+pub const DRAFT_MOST: f64 = 65.0;
+/// How far past the model's height the draft reaches.
+pub const DRAFT_REACH: f64 = 1.01;
+
+/// What's left over must be more than this for one more slice.
+pub const SLICE_LEFT_OVER: f64 = 1e-5;
+
+/// A model isn't cut in more slices than this.
+pub const MOST_SLICES: usize = 200;
+
+/// How far the softening reaches, in model cells. **Estimated.**
+pub const SMOOTH_REACH: usize = 3;
+
 /// The Emboss form: the height as a share of the model's, and how much the detail is smoothed.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EmbossForm {
@@ -31,6 +57,33 @@ pub struct EmbossForm {
 impl Default for EmbossForm {
     fn default() -> Self {
         EmbossForm { scale: EMBOSS_SCALE, smoothness: 0.0 }
+    }
+}
+
+/// The Create Texture Area form: spacing and shift each way in percent of the tile, and how each
+/// of the four tiles in a group of two by two is mirrored (0 none, 1 left to right, 2 top to
+/// bottom, 3 both), from the lower left one, the tile itself.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextureForm {
+    pub spacing: [f64; 2],
+    pub shift: [f64; 2],
+    pub mirror: [u8; 4],
+}
+
+impl TextureForm {
+    /// Kept within the limits.
+    pub fn clamped(self) -> TextureForm {
+        TextureForm {
+            spacing: self.spacing.map(|v| v.clamp(TEXTURE_SPACING_LEAST, TEXTURE_MOST)),
+            shift: self.shift.map(|v| v.clamp(0.0, TEXTURE_MOST)),
+            mirror: self.mirror.map(|m| m % 4),
+        }
+    }
+}
+
+impl Default for TextureForm {
+    fn default() -> Self {
+        TextureForm { spacing: [0.0; 2], shift: [0.0; 2], mirror: [0; 4] }
     }
 }
 
@@ -116,42 +169,6 @@ pub fn emboss_heights(grids: &[Vec<Option<f32>>; 4], like: &Grid, form: EmbossFo
     Grid { data, ..like.clone() }
 }
 
-/// The texture's settings are percentages of the tile (100). Spacing may go down to
-/// -99.9%, the tiles then overlapping, and up to 100%; the shift of every other row
-/// or column goes from 0 to 100%. All start at 0.
-pub const TEXTURE_SPACING_LEAST: f64 = -99.9;
-pub const TEXTURE_MOST: f64 = 100.0;
-/// Burin's own limit: how many overlapping tiles one place looks at each way, so a spacing near
-/// -99.9% (a thousand tiles over each other) stays quick.
-pub const TEXTURE_MOST_OVERLAP: i64 = 16;
-
-/// The Create Texture Area form: spacing and shift each way in percent of the tile, and how each
-/// of the four tiles in a group of two by two is mirrored (0 none, 1 left to right, 2 top to
-/// bottom, 3 both), from the lower left one, the tile itself.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TextureForm {
-    pub spacing: [f64; 2],
-    pub shift: [f64; 2],
-    pub mirror: [u8; 4],
-}
-
-impl Default for TextureForm {
-    fn default() -> Self {
-        TextureForm { spacing: [0.0; 2], shift: [0.0; 2], mirror: [0; 4] }
-    }
-}
-
-impl TextureForm {
-    /// Kept within the limits.
-    pub fn clamped(self) -> TextureForm {
-        TextureForm {
-            spacing: self.spacing.map(|v| v.clamp(TEXTURE_SPACING_LEAST, TEXTURE_MOST)),
-            shift: self.shift.map(|v| v.clamp(0.0, TEXTURE_MOST)),
-            mirror: self.mirror.map(|m| m % 4),
-        }
-    }
-}
-
 /// A tile repeated over a grid like `tile`, inside `mask` (one flag per cell). The tile is the
 /// part of `tile` holding something, cut to its box first. Rows go up from `lo`,
 /// each tile `1 + spacing` of its size from the last; every other row moves along by the X shift,
@@ -208,44 +225,6 @@ pub fn texture_grid(tile: &Grid, form: TextureForm, lo: P, mask: &[bool]) -> Opt
     Some(out)
 }
 
-/// The profile is sampled every cell divided by this.
-pub const TURN_SAMPLES_PER_CELL: f64 = 3.0;
-
-/// A vector read as a profile along the line between its ends: its offset from that line every `step`.
-fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
-    let length = (end[0] - start[0]).hypot(end[1] - start[1]);
-    let (ax, ay) = ((end[0] - start[0]) / length.max(crate::geom::NIL), (end[1] - start[1]) / length.max(crate::geom::NIL));
-    let local = |p: P| ((p[0] - start[0]) * ax + (p[1] - start[1]) * ay, (p[1] - start[1]) * ax - (p[0] - start[0]) * ay);
-    let pts: Vec<(f64, f64)> = path.pts.iter().map(|p| local(*p)).collect();
-    let n = ((length / step).ceil() as usize).max(1);
-    let table = (0..=n)
-        .map(|i| {
-            let x = length * i as f64 / n as f64;
-            let mut best: Option<f64> = None;
-            for w in pts.windows(2) {
-                let ((x0, y0), (x1, y1)) = (w[0], w[1]);
-                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > crate::geom::NIL {
-                    let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-                    if best.is_none_or(|b| y.abs() > b.abs()) {
-                        best = Some(y);
-                    }
-                }
-            }
-            best.unwrap_or(0.0)
-        })
-        .collect();
-    (table, length)
-}
-
-/// The profile at a share of its length, blended between samples.
-fn profile_at(table: &[f64], t: f64) -> f64 {
-    let n = table.len() - 1;
-    let f = t.clamp(0.0, 1.0) * n as f64;
-    let i = (f as usize).min(n.saturating_sub(1));
-    let k = f - i as f64;
-    table[i] + (table[(i + 1).min(n)] - table[i]) * k
-}
-
 /// The shape made by turning a vector about the line between its ends, or spinning it about its left end.
 pub fn turned_grid(path: &Path, turn: bool, width: f64, height: f64, points: usize) -> Result<Grid, String> {
     let mut g = Grid::new(width, height, points, 0.0);
@@ -294,11 +273,6 @@ pub fn turned_grid(path: &Path, turn: bool, width: f64, height: f64, points: usi
     }
     Ok(g)
 }
-
-/// The largest draft angle worked out.
-pub const DRAFT_MOST: f64 = 65.0;
-/// How far past the model's height the draft reaches.
-pub const DRAFT_REACH: f64 = 1.01;
 
 /// The model with draft added: walls sloped `angle` degrees from upright.
 pub fn draft_grid(grid: &Grid, angle: f64) -> Grid {
@@ -351,9 +325,6 @@ pub fn draft_grid(grid: &Grid, angle: f64) -> Grid {
     out
 }
 
-/// What's left over must be more than this for one more slice.
-pub const SLICE_LEFT_OVER: f64 = 1e-5;
-
 /// Where each slice starts and ends when the boards differ: in order from the bottom, the last one
 /// over again up to the top.
 pub fn board_bands(low: f64, high: f64, boards: &[f64]) -> Vec<(f64, f64)> {
@@ -369,9 +340,6 @@ pub fn board_bands(low: f64, high: f64, boards: &[f64]) -> Vec<(f64, f64)> {
     }
     out
 }
-
-/// A model isn't cut in more slices than this.
-pub const MOST_SLICES: usize = 200;
 
 /// Where each slice starts and ends, from the model's lowest and highest points.
 pub fn slice_bands(low: f64, high: f64, thickness: f64) -> Vec<(f64, f64)> {
@@ -446,9 +414,6 @@ pub fn offset_grid(grid: &Grid, d: f64) -> Grid {
     });
     out
 }
-
-/// How far the softening reaches, in model cells. **Estimated.**
-pub const SMOOTH_REACH: usize = 3;
 
 /// Softens a height grid: each cell mixed with the average round it, by `blend` from 0 to 1.
 pub fn smoothed(grid: &Grid, blend: f64, keep_empty: bool) -> Grid {
@@ -593,6 +558,41 @@ pub fn section_path(grid: &crate::model3d::relief::Grid, a: P, b: P) -> Option<P
         })
         .collect();
     Some(Path::open(pts))
+}
+
+/// A vector read as a profile along the line between its ends: its offset from that line every `step`.
+fn profile_of(path: &Path, start: P, end: P, step: f64) -> (Vec<f64>, f64) {
+    let length = (end[0] - start[0]).hypot(end[1] - start[1]);
+    let (ax, ay) = ((end[0] - start[0]) / length.max(crate::geom::NIL), (end[1] - start[1]) / length.max(crate::geom::NIL));
+    let local = |p: P| ((p[0] - start[0]) * ax + (p[1] - start[1]) * ay, (p[1] - start[1]) * ax - (p[0] - start[0]) * ay);
+    let pts: Vec<(f64, f64)> = path.pts.iter().map(|p| local(*p)).collect();
+    let n = ((length / step).ceil() as usize).max(1);
+    let table = (0..=n)
+        .map(|i| {
+            let x = length * i as f64 / n as f64;
+            let mut best: Option<f64> = None;
+            for w in pts.windows(2) {
+                let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+                if (x0 - x) * (x1 - x) <= 0.0 && (x1 - x0).abs() > crate::geom::NIL {
+                    let y = y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+                    if best.is_none_or(|b| y.abs() > b.abs()) {
+                        best = Some(y);
+                    }
+                }
+            }
+            best.unwrap_or(0.0)
+        })
+        .collect();
+    (table, length)
+}
+
+/// The profile at a share of its length, blended between samples.
+fn profile_at(table: &[f64], t: f64) -> f64 {
+    let n = table.len() - 1;
+    let f = t.clamp(0.0, 1.0) * n as f64;
+    let i = (f as usize).min(n.saturating_sub(1));
+    let k = f - i as f64;
+    table[i] + (table[(i + 1).min(n)] - table[i]) * k
 }
 
 #[cfg(test)]
