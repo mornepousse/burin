@@ -66,6 +66,22 @@ impl App {
             || self.post_def(self.posts.index).is_some_and(|d| d.blocks.values().flatten().any(|l| l.to_uppercase().contains("[G64]")))
     }
 
+    /// Whether the chosen entry's files use arcs unless the person turns them off.
+    pub(super) fn post_prefers_arcs(&self) -> bool {
+        self.is_planetcnc() || self.post_def(self.posts.index).is_some_and(|d| d.arcs_at_first)
+    }
+
+    /// A machine file's text as the bytes the chosen entry is saved in.
+    pub(super) fn machine_file_bytes(&self, text: String) -> Vec<u8> {
+        if self.is_planetcnc() {
+            return crate::cam::planetcnc::file_bytes(&text);
+        }
+        match self.post_def(self.posts.index) {
+            Some(def) => def.file_bytes(text),
+            None => text.into_bytes(),
+        }
+    }
+
     /// Whether entry `i` is a file the person loaded (and so can take out of the list).
     pub(super) fn is_loaded_post(&self, i: usize) -> bool {
         i.checked_sub(toolpath::POSTS.len()).is_some_and(|k| k < self.posts.loaded.len())
@@ -166,7 +182,7 @@ impl App {
         }
         if let Some(i) = (0..self.post_count()).find(|i| self.post_name(*i) == chosen) {
             self.posts.index = i;
-            self.output.arcs = self.is_planetcnc();
+            self.output.arcs = self.post_prefers_arcs();
             self.posts.never_chosen = false;
         }
     }

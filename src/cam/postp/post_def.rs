@@ -27,6 +27,18 @@ pub struct PostDef {
     pub source: Option<PathBuf>,
     /// Comes down fast to just above the material. If not, the whole way down is at the plunge rate.
     pub(super) rapid_plunge: bool,
+    /// A toolpath cut with the same tool as the one before doesn't say again what hasn't changed.
+    pub(super) remembers: bool,
+    /// A move that goes nowhere once its numbers are rounded isn't written.
+    pub(super) skips_still: bool,
+    /// A tool without a number goes by its place in the list of the file's tools.
+    pub(super) numbers_tools: bool,
+    /// Files for this machine are written with arcs unless the person turns them off.
+    pub arcs_at_first: bool,
+    /// Laid out like files the machine already runs, rather than from its documentation alone.
+    pub proven: bool,
+    /// Saved with one byte for each accented letter, rather than in UTF-8.
+    one_byte_letters: bool,
 }
 
 impl PostDef {
@@ -43,6 +55,15 @@ impl PostDef {
             tokens_in(line).iter().all(|t| !matches!(t.as_str(), "I" | "J" | "IA" | "JA" | "R") || self.formats.contains_key(t))
         });
         centres_known && names[..2].iter().any(|n| self.blocks.contains_key(*n)) && names[2..].iter().any(|n| self.blocks.contains_key(*n))
+    }
+
+    /// The bytes to save a file's text as. With one byte a letter, one that has no such byte becomes `?`.
+    pub fn file_bytes(&self, text: String) -> Vec<u8> {
+        if self.one_byte_letters {
+            text.chars().map(|c| u8::try_from(u32::from(c)).unwrap_or(b'?')).collect()
+        } else {
+            text.into_bytes()
+        }
     }
 
     /// Reads a post processor. `base_loader` fetches a file named by `POST_BASE`.
@@ -76,6 +97,12 @@ impl PostDef {
             substitute: Vec::new(),
             source: None,
             rapid_plunge: true,
+            remembers: false,
+            skips_still: false,
+            numbers_tools: false,
+            arcs_at_first: false,
+            proven: false,
+            one_byte_letters: false,
         }
     }
 
@@ -158,6 +185,12 @@ impl PostDef {
             "POST_BASE" => {}
             "SUBSTITUTE" => self.substitute = parse_substitutions(&value),
             "RAPID_PLUNGE_TO_STARTZ" => self.rapid_plunge = !value.trim().eq_ignore_ascii_case("NO"),
+            "REMEMBER_BETWEEN_TOOLPATHS" => self.remembers = is_yes(&value),
+            "SKIP_STILL_MOVES" => self.skips_still = is_yes(&value),
+            "NUMBER_TOOLS" => self.numbers_tools = is_yes(&value),
+            "ARCS_AT_FIRST" => self.arcs_at_first = is_yes(&value),
+            "PROVEN" => self.proven = is_yes(&value),
+            "ENCODING" => self.one_byte_letters = value.trim().eq_ignore_ascii_case("LATIN1"),
             k if SETTINGS_WITHOUT_EFFECT.contains(&k) => self.notes.push(tf!("{k} is not applied.")),
             _ => {}
         }
@@ -253,6 +286,10 @@ fn parse_line_ending(text: &str) -> String {
     } else {
         out
     }
+}
+
+fn is_yes(text: &str) -> bool {
+    text.trim().eq_ignore_ascii_case("YES")
 }
 
 fn unquote(text: &str) -> String {

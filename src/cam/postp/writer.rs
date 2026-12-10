@@ -39,18 +39,26 @@ struct Writer<'a> {
     at: [f64; 3],
     rate: f64,
     tool: Option<&'a Tool>,
+    /// The file's tools, each once, in the order they are first used.
+    tools: Vec<&'a Tool>,
     path_name: &'a str,
     path_notes: &'a str,
     dwell: f64,
     /// While an arc is written: its centre, and how far that is from where it starts.
     arc: Option<ArcFields>,
-    /// Which line of a multi-line variable is being written.
+    /// Which line of a multi-line variable, or which tool of the list, is being written.
     note_line: usize,
 }
 
 impl<'a> Writer<'a> {
-    /// A writer at the start of a file: nothing written yet, the tool at the job's home.
-    fn new(def: &'a PostDef, job: &'a PostJob<'a>) -> Writer<'a> {
+    /// A writer at the start of the file for these paths: nothing written yet, the tool at the job's home.
+    fn new(def: &'a PostDef, job: &'a PostJob<'a>, paths: &[PostPath<'a>]) -> Writer<'a> {
+        let mut tools: Vec<&Tool> = Vec::new();
+        for path in paths {
+            if !tools.contains(&path.tool) {
+                tools.push(path.tool);
+            }
+        }
         Writer {
             wrote: Wrote::Header,
             written_rate: None,
@@ -62,6 +70,7 @@ impl<'a> Writer<'a> {
             at: job.home,
             rate: 0.0,
             tool: None,
+            tools,
             path_name: "",
             path_notes: "",
             dwell: 0.0,
@@ -88,7 +97,8 @@ impl Writer<'_> {
             "FC" => self.tool?.feed * k,
             "FP" => self.tool?.plunge * k,
             "S" => self.tool?.rpm,
-            "T" => self.tool?.number as f64,
+            "T" => self.tool_number(self.tool?),
+            "LIST_T" => self.tool_number(self.tools.get(self.note_line)?),
             "N" => self.line,
             "DWELL" => self.dwell,
             "I" => self.arc?.from_start[0] * k,
@@ -109,30 +119,39 @@ impl Writer<'_> {
         })
     }
 
+    /// The number a tool goes by: its own, or its place in the list when it has none and the file
+    /// asks for that.
+    fn tool_number(&self, tool: &Tool) -> f64 {
+        let place = self.tools.iter().position(|t| *t == tool).filter(|_| tool.number == 0 && self.def.numbers_tools);
+        place.map_or(f64::from(tool.number), |i| i as f64 + 1.0)
+    }
+
+    /// A field of a line, `[X]`, or `[X!]` to have it written even when it hasn't changed.
     fn field(&mut self, token: &str) -> String {
+        let (token, forced) = token.strip_suffix('!').map_or((token, false), |t| (t, true));
         match self.number(token) {
-            Some(value) => self.number_field(token, value),
+            Some(value) => self.number_field(token, value, forced),
             None => self.text_field(token),
         }
     }
 
     /// A field that is a number, in the file's format for it: nothing when it is one written only
-    /// when it changes, and it has not.
-    fn number_field(&mut self, token: &str, value: f64) -> String {
+    /// when it changes, it has not, and it isn't `forced`.
+    fn number_field(&mut self, token: &str, value: f64, forced: bool) -> String {
         let text = match self.def.formats.get(token) {
             Some(format) => {
                 let written = format.write(value);
                 // A missing centre would be read as zero by the machine: always write it.
                 let centre = matches!(token, "I" | "J" | "IA" | "JA" | "R");
                 if !format.always && !centre {
-                    if self.last.get(token) == Some(&written) {
+                    if !forced && self.last.get(token) == Some(&written) {
                         return String::new();
                     }
                     self.last.insert(token.to_string(), written.clone());
                 }
                 written
             }
-            None if token == "T" || token == "S" || token == "N" => format!("{value:.0}"),
+            None if token == "T" || token == "LIST_T" || token == "S" || token == "N" => format!("{value:.0}"),
             None => format!("{value:.3}"),
         };
         if token == "N" {
@@ -156,6 +175,7 @@ impl Writer<'_> {
             "TP_EXT" => self.def.extension.clone(),
             "TOOLPATH_NAME" | "TOOLPATHS_OUTPUT" => self.path_name.to_string(),
             "TOOLNAME" | "TOOL_NAME" => tool.map_or(String::new(), |t| t.name.clone()),
+            "LIST_TOOLNAME" => self.tools.get(self.note_line).map_or(String::new(), |t| t.name.clone()),
             "TOOL_DIAMETER" => tool.map_or(String::new(), |t| format!("{:.3}", t.dia * self.job.scale)),
             "DATE" => self.job.date.clone(),
             "TIME" => self.job.time.clone(),
@@ -200,7 +220,7 @@ impl Writer<'_> {
         }
     }
 
-    /// How many times a line of the file has to be written, for the notes in it.
+    /// How many times a line of the file has to be written, for the notes in it or the list of the tools.
     fn times_for(&self, line: &str) -> usize {
         let tool = self.tool.map_or("", |t| t.notes.as_str());
         tokens_in(line)
@@ -209,6 +229,7 @@ impl Writer<'_> {
                 "FILE_NOTES" => note_lines(self.job.notes).len(),
                 "TOOL_NOTES" => note_lines(tool).len(),
                 "TOOLPATH_NOTES" => note_lines(self.path_notes).len(),
+                "LIST_T" | "LIST_TOOLNAME" => self.tools.len(),
                 _ => 1,
             })
             .max()
@@ -299,6 +320,14 @@ impl Writer<'_> {
         self.wrote = Wrote::Retract;
     }
 
+    /// Whether the machine is already where the tool now is, as far as the file's numbers tell.
+    fn is_there(&self) -> bool {
+        ["X", "Y", "Z"].iter().all(|token| {
+            let (Some(format), Some(value)) = (self.def.formats.get(*token), self.number(token)) else { return false };
+            !format.always && self.last.get(*token) == Some(&format.write(value))
+        })
+    }
+
     /// Says so ahead of the move, where the file has a line for a new cutting rate.
     fn note_rate(&mut self) {
         if self.written_rate != Some(self.rate) && self.has("FEED_RATE_CHANGE") {
@@ -342,13 +371,18 @@ impl Writer<'_> {
     }
 
     /// A cutting move to where the tool now is, at the rate already set: a plunge straight down, a
-    /// retract straight up, or a cut.
+    /// retract straight up (at the rate set, where the file has a line for that), or a cut.
     fn cutting_move(&mut self, tool: &Tool, flat: f64, rise: f64) {
         self.note_rate();
         if flat < crate::geom::SAME && rise < 0.0 {
             self.plunge();
         } else if flat < crate::geom::SAME && rise > 0.0 {
-            self.retract(tool);
+            if self.has("FEED_RETRACT_MOVE") {
+                self.write_block(&["FEED_RETRACT_MOVE"]);
+                self.wrote = Wrote::Retract;
+            } else {
+                self.retract(tool);
+            }
         } else {
             self.feed();
         }
@@ -359,7 +393,7 @@ impl Writer<'_> {
 pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64>) -> String {
     let tools = crate::cam::toolpath::tools_in_job_unit(paths, job.job_metric);
     let paths = crate::cam::toolpath::with_tools(paths, &tools);
-    let mut w = Writer::new(def, job);
+    let mut w = Writer::new(def, job, &paths);
     let arcs = arcs.filter(|_| def.can_write_arcs());
     for (i, path) in paths.iter().enumerate() {
         let same_tool = w.tool == Some(path.tool);
@@ -372,8 +406,10 @@ pub fn render(def: &PostDef, paths: &[PostPath], job: &PostJob, arcs: Option<f64
             w.write_block(&["HEADER"]);
             w.wrote = Wrote::Header;
         } else {
-            // Each toolpath repeats everything rather than assume the machine remembers.
-            w.last.clear();
+            // Each toolpath repeats everything rather than assume the machine remembers, unless the file says it does.
+            if !same_tool || !def.remembers {
+                w.last.clear();
+            }
             w.wrote = Wrote::Segment;
             if !same_tool {
                 w.write_block(&["TOOLCHANGE"]);
@@ -402,16 +438,21 @@ fn write_moves(w: &mut Writer, path: &PostPath, arcs: Option<f64>) {
         let flat = (m.p[0] - before[0]).hypot(m.p[1] - before[1]);
         let rise = m.p[2] - before[2];
         // A move that goes nowhere would only write its G word (and maybe a rate) on its own line.
-        if flat < crate::geom::SAME && rise.abs() < crate::geom::SAME && i > 0 {
+        if flat < crate::geom::SAME && rise.abs() < crate::geom::SAME && i > 0 && !w.def.skips_still {
             continue;
         }
         w.at = m.p;
+        let still = w.def.skips_still && w.is_there();
         if m.rapid {
-            w.fast_move(tool, flat, rise);
+            if !still {
+                w.fast_move(tool, flat, rise);
+            }
             continue;
         }
         w.rate = crate::cam::toolpath::move_rate(tool, before, m.p, path.slow);
-        w.cutting_move(tool, flat, rise);
+        if !still {
+            w.cutting_move(tool, flat, rise);
+        }
         if path.dwell > 0.0 && flat < crate::geom::SAME && matches!(steps.get(i + 1), Some(Step::Straight(n)) if n.rapid) {
             w.write_block(&["DWELL_MOVE"]);
         }

@@ -80,7 +80,7 @@ impl App {
             let file = dir.join(format!("{stem} - {} {safe}.{ext}", k + 1));
             let name = file.file_stem().map_or_else(|| stem.to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_of(run, &name) else { continue };
-            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = self.machine_file_bytes(text);
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {
@@ -146,7 +146,7 @@ impl App {
             let path = crate::ui::pieces::with_extension(path, &ext);
             let stem = path.file_stem().map_or_else(|| "toolpaths".to_string(), |s| s.to_string_lossy().to_string());
             let Some(text) = self.gcode_text_named(only, &stem) else { return };
-            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = self.machine_file_bytes(text);
             let written = crate::platform::write(&path, bytes);
             if written.is_ok() {
                 self.note_recent_post();

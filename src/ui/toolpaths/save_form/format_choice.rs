@@ -106,8 +106,8 @@ impl App {
             self.posts.never_chosen = false;
             self.note_recent_post();
             self.remember_posts();
-            // Files for this machine use arcs; it can still be turned off below.
-            if self.is_planetcnc() {
+            // Files for some machines use arcs; it can still be turned off below.
+            if self.post_prefers_arcs() {
                 self.output.arcs = true;
             }
         }
@@ -161,7 +161,9 @@ impl App {
                 .to_string(),
             ];
             lines.extend(def.notes.iter().cloned());
-            if !self.is_loaded_post(self.posts.index) {
+            if def.proven {
+                lines.push(crate::i18n::tr("Laid out like files this machine already runs.").to_string());
+            } else if !self.is_loaded_post(self.posts.index) {
                 lines.push(
                     crate::i18n::tr(
                         "Comes with Burin, written from the controller's documentation: try the first file in the air above the material.",

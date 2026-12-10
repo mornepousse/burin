@@ -173,7 +173,7 @@ impl App {
         let stem = path.file_stem().map_or_else(|| "piece".to_string(), |s| s.to_string_lossy().to_string());
         let refs: Vec<&Toolpath> = made.iter().collect();
         let Some(text) = self.gcode_from(&refs, &stem) else { return };
-        let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+        let bytes = self.machine_file_bytes(text);
         let written = crate::platform::write(&path, bytes);
         report_written(self, &path, written);
     }

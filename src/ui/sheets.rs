@@ -380,7 +380,7 @@ impl App {
             // A sheet's name may hold characters a file name can't.
             let safe: String = name.chars().map(|c| if c.is_alphanumeric() || " -_().".contains(c) { c } else { '_' }).collect();
             let file = dir.join(format!("{stem} - {safe}.{ext}"));
-            let bytes = if self.is_planetcnc() { crate::cam::planetcnc::file_bytes(&text) } else { text.into_bytes() };
+            let bytes = self.machine_file_bytes(text);
             if crate::platform::write(&file, bytes).is_ok() {
                 written += 1;
             } else {

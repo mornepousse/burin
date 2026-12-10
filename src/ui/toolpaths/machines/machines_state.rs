@@ -83,7 +83,7 @@ impl App {
         if let Some(k) = (0..self.post_count()).find(|k| self.post_name(*k) == post) {
             self.posts.index = k;
             self.remember_posts();
-            if self.is_planetcnc() {
+            if self.post_prefers_arcs() {
                 self.output.arcs = true;
             }
             self.status = tf!("Machine in use: {}.", self.machines.list[i].name);
