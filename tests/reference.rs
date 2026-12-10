@@ -7,13 +7,15 @@
 //! cargo test --release --test reference -- --ignored --nocapture # how long each kind of toolpath takes
 //! ```
 
+use burin::arcs::Step;
 use burin::geom::{circle, polygon, rect, star, Path, P};
+use burin::photo::PhotoSource;
 use burin::planetcnc::{self, PlanetJob};
 use burin::postp::{self, PostDef, PostJob};
 use burin::relief::{Grid, ToolKind};
 use burin::toolpath::{
-    self, blank_op, default_tools, generate, Boundary, FluteEnds, JobSize, Machine, Move, Op, OpKind, PostPath, PostSettings, ProfilePass,
-    RampKind, Side, SlowMoves, Tool,
+    self, blank_op, default_tools, generate, Boundary, FluteEnds, JobSize, Machine, Move, Op, OpKind, OrderChoices, PostPath, PostSettings,
+    ProfilePass, RampKind, Side, SlowMoves, Tool,
 };
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
@@ -95,6 +97,9 @@ struct Job {
     corner_share: Option<f64>,
     model: Option<Grid>,
     ops: Vec<Op>,
+    /// Moves that don't come from a toolpath's own settings, by the toolpath's place in `ops`:
+    /// several toolpaths merged into one, or a path kept with its true arcs.
+    given: Vec<(usize, Vec<Move>, Option<Vec<Step>>)>,
 }
 
 /// Every shape of a small job, by its factor: 1 in millimetres on a 120 by 80 sheet.
@@ -151,7 +156,18 @@ impl Shapes {
 const SMALL: JobSize = JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
 
 fn small_job(name: &'static str, ops: Vec<Op>) -> Job {
-    Job { name, metric: true, size: SMALL, machine: MACHINE, origin: [0.0, 0.0], z_on_bed: false, corner_share: None, model: None, ops }
+    Job {
+        name,
+        metric: true,
+        size: SMALL,
+        machine: MACHINE,
+        origin: [0.0, 0.0],
+        z_on_bed: false,
+        corner_share: None,
+        model: None,
+        ops,
+        given: Vec::new(),
+    }
 }
 
 /// Outlines cut every way: either side, tabs, leads, the three ramps, a last pass, open lines.
@@ -301,6 +317,7 @@ fn relief() -> Job {
         corner_share: None,
         model: Some(model),
         ops,
+        given: Vec::new(),
     }
 }
 
@@ -328,11 +345,126 @@ fn inches() -> Job {
         corner_share: None,
         model: None,
         ops,
+        given: Vec::new(),
     }
 }
 
+/// An invented picture, 96 by 64: soft waves of grey with a dark ring, held as the file "waves".
+fn hold_picture() -> &'static str {
+    let picture = image::GrayImage::from_fn(96, 64, |x, y| {
+        let (x, y) = (x as f64, y as f64);
+        let waves = 0.5 + 0.5 * (x / 9.0).sin() * (y / 7.0).cos();
+        let ring = (((x - 60.0).hypot(y - 30.0) - 18.0).abs() / 4.0).min(1.0);
+        image::Luma([(255.0 * waves * ring) as u8])
+    });
+    let mut bytes = std::io::Cursor::new(Vec::new());
+    picture.write_to(&mut bytes, image::ImageFormat::Png).expect("the picture as a file");
+    burin::photo::hold("waves", &std::sync::Arc::new(bytes.into_inner()));
+    "waves"
+}
+
+/// Pictures carved with a V-bit: a picture as grooves and as pencil strokes, and the 3D model
+/// seen from above the same two ways.
+fn pictures() -> Job {
+    let s = Shapes(1.0);
+    let vee = || tool(ToolKind::VBit, 12.0);
+    let file = hold_picture();
+    let placed = |change: &dyn Fn(&mut PhotoSource)| {
+        let mut src = PhotoSource { file: file.into(), at: [14.0, 12.0], size: [90.0, 60.0], ..PhotoSource::default() };
+        change(&mut src);
+        Some(src)
+    };
+    let of_model = |sketch: bool| Some(PhotoSource { from_model: true, sketch, ..PhotoSource::default() });
+    let ops = vec![
+        make(OpKind::Photo, "Picture in grooves", vee(), 1.5, Vec::new(), |o| o.photo = placed(&|_| {})),
+        make(OpKind::Photo, "Picture turned, light parts deep, inside a shape", vee(), 1.0, vec![s.outline()], |o| {
+            o.photo = placed(&|p| (p.angle, p.light_deep, p.contrast) = (20.0, true, 1.6));
+            (o.raster_angle, o.stepover, o.start_depth) = (45.0, 2.0, 0.2);
+        }),
+        make(OpKind::Photo, "Picture as pencil strokes", vee(), 1.0, Vec::new(), |o| {
+            o.photo = placed(&|p| (p.sketch, p.detail) = (true, 0.7))
+        }),
+        make(OpKind::Photo, "Model in grooves", vee(), 1.2, vec![s.outline()], |o| o.photo = of_model(false)),
+        make(OpKind::Photo, "Model as pencil strokes", vee(), 1.0, Vec::new(), |o| o.photo = of_model(true)),
+    ];
+    let model = hills(&SMALL, 6_000, [[40.0, 40.0, 26.0, 6.0], [86.0, 44.0, 18.0, 4.0]]);
+    Job { model: Some(model), ..small_job("pictures", ops) }
+}
+
+/// Toolpaths with one tool merged into one, cut by cut: part by part in the usual order, in
+/// the order they were picked, and one toolpath taken up again from its fifth cut.
+fn merged() -> Job {
+    let s = Shapes(1.0);
+    let mill = || tool(ToolKind::EndMill, 3.0);
+    let parts = [
+        make(OpKind::Profile, "Inside", mill(), 6.0, vec![s.hole(), s.slot()], |o| o.side = Side::Inside),
+        make(OpKind::Pocket, "Pocket", mill(), 3.0, vec![s.blob()], |_| {}),
+        make(OpKind::Drill, "Holes", mill(), 5.0, s.spots(), |o| o.peck = true),
+        make(OpKind::Profile, "Outside", mill(), 12.0, vec![s.outline()], |o| {
+            (o.tabs, o.tab_length, o.tab_thickness, o.tab_count) = (true, 6.0, 2.0, 4)
+        }),
+    ];
+    let made: Vec<Vec<Move>> = parts.iter().map(|op| generate(op, MACHINE, &SMALL, None).expect("a part to merge")).collect();
+    let lists: Vec<&[Move]> = made.iter().map(|m| m.as_slice()).collect();
+    let picked = OrderChoices { selection: true, left_to_right: false, bottom_to_top: false, grid: false, shortest: false };
+    let named = |name: &str| make(OpKind::Profile, name, mill(), 12.0, Vec::new(), |_| {});
+    let ops = vec![named("Merged, part by part"), named("Merged, as picked"), named("Holes, from the fifth cut on")];
+    let given = vec![
+        (0, toolpath::merged_moves(&lists, OrderChoices::default(), true, MACHINE, true), None),
+        (1, toolpath::merged_moves(&lists, picked, false, MACHINE, true), None),
+        (2, toolpath::moves_from_cut(&made[2], 4, MACHINE, true), None),
+    ];
+    Job { given, ..small_job("merged", ops) }
+}
+
+/// A path kept with its true arcs, as a file from another program gives it: a slot with round
+/// ends and a round hole, each curve also as a few straight sides. Files written with arcs take
+/// the arcs as they are; the others follow the straight sides.
+fn kept_arcs() -> Job {
+    let (safe, z) = (MACHINE.safe_z, -2.0);
+    let fast = |x: f64, y: f64, z: f64| Move { p: [x, y, z], rapid: true, join: false };
+    let cut = |x: f64, y: f64, z: f64| Move { p: [x, y, z], rapid: false, join: false };
+    let mut moves = Vec::new();
+    let mut steps = Vec::new();
+    let straight = |moves: &mut Vec<Move>, steps: &mut Vec<Step>, m: Move| {
+        moves.push(m);
+        steps.push(Step::Straight(m));
+    };
+    // An arc about `centre` from where the path is, `turn` degrees round (anticlockwise above zero):
+    // twelve straight sides in the moves, one arc in the steps.
+    let arc = |moves: &mut Vec<Move>, steps: &mut Vec<Step>, centre: [f64; 2], turn: f64| {
+        let from = moves[moves.len() - 1].p;
+        let (r, a0) = ((from[0] - centre[0]).hypot(from[1] - centre[1]), (from[1] - centre[1]).atan2(from[0] - centre[0]));
+        let at = |k: usize| {
+            let a = a0 + turn.to_radians() * k as f64 / 12.0;
+            [centre[0] + r * a.cos(), centre[1] + r * a.sin(), from[2]]
+        };
+        moves.extend((1..=12).map(|k| Move { p: at(k), rapid: false, join: false }));
+        steps.push(Step::Arc { end: at(12), centre, counter_clockwise: turn > 0.0 });
+    };
+    let home = Move { p: MACHINE.home, rapid: true, join: false };
+    straight(&mut moves, &mut steps, home);
+    // The slot, anticlockwise.
+    straight(&mut moves, &mut steps, fast(20.0, 20.0, safe));
+    straight(&mut moves, &mut steps, cut(20.0, 20.0, z));
+    straight(&mut moves, &mut steps, cut(60.0, 20.0, z));
+    arc(&mut moves, &mut steps, [60.0, 30.0], 180.0);
+    straight(&mut moves, &mut steps, cut(20.0, 40.0, z));
+    arc(&mut moves, &mut steps, [20.0, 30.0], 180.0);
+    straight(&mut moves, &mut steps, fast(20.0, 20.0, safe));
+    // The hole, clockwise, in two halves.
+    straight(&mut moves, &mut steps, fast(98.0, 50.0, safe));
+    straight(&mut moves, &mut steps, cut(98.0, 50.0, z));
+    arc(&mut moves, &mut steps, [90.0, 50.0], -180.0);
+    arc(&mut moves, &mut steps, [90.0, 50.0], -180.0);
+    straight(&mut moves, &mut steps, fast(98.0, 50.0, safe));
+    straight(&mut moves, &mut steps, home);
+    let ops = vec![make(OpKind::Profile, "Kept with its arcs", tool(ToolKind::EndMill, 3.0), 2.0, Vec::new(), |_| {})];
+    Job { given: vec![(0, moves, Some(steps))], ..small_job("kept-arcs", ops) }
+}
+
 fn jobs() -> Vec<Job> {
-    vec![profiles(), pockets(), holes(), carving(), strokes(), relief(), inches()]
+    vec![profiles(), pockets(), holes(), carving(), strokes(), relief(), inches(), pictures(), merged(), kept_arcs()]
 }
 
 /// The ways a job is written: Burin's own G-code plain and with arcs, four of the post processor
@@ -360,31 +492,39 @@ fn scale(job_metric: bool, file_metric: bool) -> f64 {
     }
 }
 
+/// A toolpath's way through one machine file: its moves, its true arcs when they were kept, and
+/// where it slows down near corners.
+struct Route {
+    moves: Vec<Move>,
+    steps: Option<Vec<Step>>,
+    slow: Option<SlowMoves>,
+}
+
 /// One job's machine file, put together the way the program does when it saves one.
-fn written(job: &Job, made: &[Vec<Move>], writer: &str) -> String {
+fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &str) -> String {
     let z_shift = if job.z_on_bed { job.size.thickness } else { 0.0 };
     let tolerance = if job.metric { 0.012 } else { 0.0005 };
     let blend = |file_metric: bool| if file_metric { toolpath::BLEND_TOLERANCE_MM } else { toolpath::BLEND_TOLERANCE_MM / 25.4 };
     // Burin's own G-code leaves from the home position and goes back to it; a post processor
     // file says so itself; the PlanetCNC file never goes there.
     let own = writer.starts_with("own");
-    let routes: Vec<(Vec<Move>, Option<SlowMoves>)> = job
+    let routes: Vec<Route> = job
         .ops
         .iter()
         .zip(made)
         .enumerate()
         .map(|(k, (op, moves))| {
-            let moves = if writer == "planetcnc" {
-                moves.clone()
+            let (moves, steps) = if writer == "planetcnc" {
+                (moves.clone(), exact[k].clone())
             } else {
-                toolpath::route_in_file(moves, None, job.machine.home, own && k == 0, own && k + 1 == made.len()).0
+                toolpath::route_in_file(moves, exact[k].as_deref(), job.machine.home, own && k == 0, own && k + 1 == made.len())
             };
             match job.corner_share {
                 Some(share) => {
                     let (moves, slow) = toolpath::slow_corners(&moves, op.tool.dia, share, toolpath::CORNER_REACH);
-                    (moves, Some(slow))
+                    Route { moves, steps, slow: Some(slow) }
                 }
-                None => (moves, None),
+                None => Route { moves, steps, slow: None },
             }
         })
         .collect();
@@ -392,14 +532,14 @@ fn written(job: &Job, made: &[Vec<Move>], writer: &str) -> String {
         .ops
         .iter()
         .zip(&routes)
-        .map(|(op, (moves, slow))| PostPath {
+        .map(|(op, route)| PostPath {
             name: &op.name,
             tool: &op.tool,
-            moves,
+            moves: &route.moves,
             dwell: op.dwell,
-            steps: None,
+            steps: route.steps.as_deref(),
             notes: &op.notes,
-            slow: slow.as_ref(),
+            slow: route.slow.as_ref(),
         })
         .collect();
     if let Some(def) = post_of(writer) {
@@ -453,16 +593,23 @@ fn written(job: &Job, made: &[Vec<Move>], writer: &str) -> String {
 fn machine_files() -> BTreeMap<String, String> {
     let mut files = BTreeMap::new();
     for job in jobs() {
+        let given = |k: usize| job.given.iter().find(|(place, ..)| *place == k);
         let made: Vec<Vec<Move>> = job
             .ops
             .iter()
-            .map(|op| {
-                let model = job.model.as_ref().filter(|_| op.kind.uses_model() || op.project);
+            .enumerate()
+            .map(|(k, op)| {
+                if let Some((_, moves, _)) = given(k) {
+                    return moves.clone();
+                }
+                let of_model = op.photo.as_ref().is_some_and(|p| p.from_model);
+                let model = job.model.as_ref().filter(|_| op.kind.uses_model() || op.project || of_model);
                 generate(op, job.machine, &job.size, model).unwrap_or_else(|why| panic!("{}, {}: not made: {why}", job.name, op.name))
             })
             .collect();
+        let exact: Vec<Option<Vec<Step>>> = (0..job.ops.len()).map(|k| given(k).and_then(|(_, _, steps)| steps.clone())).collect();
         for writer in WRITERS {
-            files.insert(format!("{}.{writer}.txt", job.name), written(&job, &made, writer));
+            files.insert(format!("{}.{writer}.txt", job.name), written(&job, &made, &exact, writer));
         }
     }
     files
