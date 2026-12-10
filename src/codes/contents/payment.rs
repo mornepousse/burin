@@ -33,7 +33,8 @@ impl Payment {
         if !is_iban(&iban) {
             return Err(ContentError::Iban);
         }
-        if !bic.is_empty() && !(matches!(bic.len(), 8 | 11) && bic.bytes().all(|b| b.is_ascii_alphanumeric())) {
+        let bic_fits = bic.is_empty() || matches!(bic.len(), 8 | 11) && bic.bytes().all(|b| b.is_ascii_alphanumeric());
+        if !bic_fits {
             return Err(ContentError::Bic);
         }
         let cents = (self.euros * 100.0).round();
