@@ -107,49 +107,8 @@ impl App {
         if f.model.is_some() {
             self.model_laying(ui, &mut f);
         }
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            ui.add(egui::Label::new(f.name.as_str()).truncate());
-            ui.add_space(2.0);
-            bold(ui, tr("Position and Size"));
-            ui.horizontal(|ui| {
-                labelled_from(ui, "X", 10.0, &mut f.at[0], zero[0], 52.0, "");
-                labelled_from(ui, "Y", 10.0, &mut f.at[1], zero[1], 52.0, "");
-            });
-            labelled(ui, tr("Width"), 44.0, &mut f.width, 60.0, unit);
-            f.width = f.width.max(1e-3);
-            ui.label(
-                RichText::new(tf!("Depth (Y): {} {unit}", crate::cam::toolpath::trim(f.width * f.h as f64 / f.w as f64)))
-                    .color(theme::MUTED()),
-            );
-        });
-        card(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 3.0;
-            bold(ui, tr("Height"));
-            labelled(ui, tr("Height"), 44.0, &mut f.height, 60.0, unit);
-            labelled(ui, tr("Base"), 44.0, &mut f.base, 60.0, unit);
-            f.height = f.height.max(0.0);
-            f.base = f.base.max(0.0);
-            if let Some(r) = f.true_ratio {
-                let natural = r * f.width;
-                ui.label(RichText::new(tf!("True proportions: {} {unit}", crate::cam::toolpath::trim(natural))).color(theme::MUTED()));
-                if ui.button(tr("Use True Proportions")).clicked() {
-                    f.height = natural;
-                }
-            }
-            if f.is_picture {
-                ui.add_space(3.0);
-                ui.radio_value(&mut f.invert, false, tr("Light is high"));
-                ui.radio_value(&mut f.invert, true, tr("Dark is high (lithophane)"));
-            }
-            let mut smooth = f.smooth as f32;
-            ui.add_space(3.0);
-            ui.label(tr("Smoothing"));
-            ui.spacing_mut().slider_width = 130.0;
-            if ui.add(egui::Slider::new(&mut smooth, 0.0..=8.0).step_by(1.0).fixed_decimals(0)).changed() {
-                f.smooth = smooth as usize;
-            }
-        });
+        card(ui, |ui| relief_place_and_size(ui, &mut f, zero, unit));
+        card(ui, |ui| relief_height(ui, &mut f, unit));
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             crate::ui::model::shapeform::combine_choices(ui, &mut f.combine);
@@ -167,5 +126,53 @@ impl App {
         } else if matches!(self.left, LeftForm::Relief(_)) {
             self.left = LeftForm::Relief(Box::new(f));
         }
+    }
+}
+
+/// The card of the form that says where the 3D shape goes and how wide it is; `zero` is the
+/// job's origin.
+fn relief_place_and_size(ui: &mut Ui, f: &mut ReliefForm, zero: [f64; 2], unit: &str) {
+    ui.spacing_mut().item_spacing.y = 3.0;
+    ui.add(egui::Label::new(f.name.as_str()).truncate());
+    ui.add_space(2.0);
+    bold(ui, tr("Position and Size"));
+    ui.horizontal(|ui| {
+        labelled_from(ui, "X", 10.0, &mut f.at[0], zero[0], 52.0, "");
+        labelled_from(ui, "Y", 10.0, &mut f.at[1], zero[1], 52.0, "");
+    });
+    labelled(ui, tr("Width"), 44.0, &mut f.width, 60.0, unit);
+    f.width = f.width.max(1e-3);
+    ui.label(
+        RichText::new(tf!("Depth (Y): {} {unit}", crate::cam::toolpath::trim(f.width * f.h as f64 / f.w as f64))).color(theme::MUTED()),
+    );
+}
+
+/// The card of the form for the 3D shape's height: how high, on what base, which way a picture
+/// is read, and how much it is smoothed.
+fn relief_height(ui: &mut Ui, f: &mut ReliefForm, unit: &str) {
+    ui.spacing_mut().item_spacing.y = 3.0;
+    bold(ui, tr("Height"));
+    labelled(ui, tr("Height"), 44.0, &mut f.height, 60.0, unit);
+    labelled(ui, tr("Base"), 44.0, &mut f.base, 60.0, unit);
+    f.height = f.height.max(0.0);
+    f.base = f.base.max(0.0);
+    if let Some(r) = f.true_ratio {
+        let natural = r * f.width;
+        ui.label(RichText::new(tf!("True proportions: {} {unit}", crate::cam::toolpath::trim(natural))).color(theme::MUTED()));
+        if ui.button(tr("Use True Proportions")).clicked() {
+            f.height = natural;
+        }
+    }
+    if f.is_picture {
+        ui.add_space(3.0);
+        ui.radio_value(&mut f.invert, false, tr("Light is high"));
+        ui.radio_value(&mut f.invert, true, tr("Dark is high (lithophane)"));
+    }
+    let mut smooth = f.smooth as f32;
+    ui.add_space(3.0);
+    ui.label(tr("Smoothing"));
+    ui.spacing_mut().slider_width = 130.0;
+    if ui.add(egui::Slider::new(&mut smooth, 0.0..=8.0).step_by(1.0).fixed_decimals(0)).changed() {
+        f.smooth = smooth as usize;
     }
 }
