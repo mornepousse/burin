@@ -77,25 +77,30 @@ impl Constraint {
                     x.pts[p] = self.at;
                 }
             }
-            Kind::Distance => match items.as_slice() {
-                [line @ Elem::Seg { .. }] => {
-                    if let Some((a, b)) = x.seg(*line, doc) {
-                        pull(x, a, b, self.value);
-                    }
-                }
-                [p, q] => {
-                    if let (Some(a), Some(b)) = (x.point(*p), x.point(*q)) {
-                        pull(x, a, b, self.value);
-                    }
-                }
-                _ => {}
-            },
+            Kind::Distance => self.project_distance(x, doc),
             Kind::Diameter => {
                 if let Elem::Round { v } = items[0] {
                     let f = x.radius[&v].1;
                     x.radius.insert(v, (self.value / 2.0, f));
                 }
             }
+        }
+    }
+
+    /// Brings a line's two ends, or two points, to the distance wanted.
+    fn project_distance(&self, x: &mut Vars, doc: &Doc) {
+        match self.items.as_slice() {
+            [line @ Elem::Seg { .. }] => {
+                if let Some((a, b)) = x.seg(*line, doc) {
+                    pull(x, a, b, self.value);
+                }
+            }
+            [p, q] => {
+                if let (Some(a), Some(b)) = (x.point(*p), x.point(*q)) {
+                    pull(x, a, b, self.value);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -266,40 +271,18 @@ impl Constraint {
     /// How far this rule is from holding, in job units.
     pub(super) fn error(&self, x: &Vars, doc: &Doc) -> f64 {
         let items = &self.items;
-        let dist = |a: usize, b: usize| (x.pts[a][0] - x.pts[b][0]).hypot(x.pts[a][1] - x.pts[b][1]);
         match self.kind {
-            Kind::Keep => match (x.point(items[0]), x.point(items[1]), x.point(items[2])) {
-                (Some(a), Some(b), Some(edge)) => {
-                    let wanted = keep_target(x, a, edge, self.at);
-                    (x.pts[b][0] - wanted[0]).hypot(x.pts[b][1] - wanted[1])
-                }
-                _ => 0.0,
-            },
+            Kind::Keep => self.keep_error(x),
             Kind::Collinear => match (x.seg(items[0], doc), x.seg(items[1], doc)) {
                 (Some(s1), Some(s2)) => line_gap(x, s1, x.pts[s2.0]).0.abs().max(line_gap(x, s1, x.pts[s2.1]).0.abs()),
                 _ => 0.0,
             },
-            Kind::PointOnLine | Kind::LineDistance => match (x.point(items[0]), x.seg(items[1], doc)) {
-                (Some(p), Some(s)) => {
-                    let target = if self.kind == Kind::LineDistance { self.value } else { 0.0 };
-                    (line_gap(x, s, x.pts[p]).0.abs() - target).abs()
-                }
-                _ => 0.0,
-            },
+            Kind::PointOnLine | Kind::LineDistance => self.line_distance_error(x, doc),
             Kind::PointOnCircle => match (x.point(items[0]), x.point(items[1]), items[1]) {
-                (Some(p), Some(c), Elem::Round { v }) => (dist(p, c) - x.radius[&v].0).abs(),
+                (Some(p), Some(c), Elem::Round { v }) => (apart(x, p, c) - x.radius[&v].0).abs(),
                 _ => 0.0,
             },
-            Kind::Symmetric => match (x.point(items[0]), x.point(items[1]), x.seg(items[2], doc)) {
-                (Some(a), Some(b), Some(s)) => {
-                    let mid = [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0];
-                    let (gap, n) = line_gap(x, s, mid);
-                    let dir = [n[1], -n[0]];
-                    let along = (x.pts[b][0] - x.pts[a][0]) * dir[0] + (x.pts[b][1] - x.pts[a][1]) * dir[1];
-                    gap.abs() + along.abs()
-                }
-                _ => 0.0,
-            },
+            Kind::Symmetric => self.symmetric_error(x, doc),
             Kind::DistanceX | Kind::DistanceY => self.pair(x, doc).map_or(0.0, |(a, b)| {
                 let axis = usize::from(self.kind == Kind::DistanceY);
                 ((x.pts[b][axis] - x.pts[a][axis]).abs() - self.value).abs()
@@ -309,66 +292,134 @@ impl Constraint {
                 _ => 0.0,
             },
             Kind::Coincident | Kind::Concentric => match (x.point(items[0]), x.point(items[1])) {
-                (Some(a), Some(b)) => dist(a, b),
+                (Some(a), Some(b)) => apart(x, a, b),
                 _ => 0.0,
             },
             Kind::Horizontal | Kind::Vertical => self.pair(x, doc).map_or(0.0, |(a, b)| {
                 let axis = usize::from(self.kind == Kind::Horizontal);
                 (x.pts[a][axis] - x.pts[b][axis]).abs()
             }),
-            Kind::Parallel | Kind::Perpendicular | Kind::Angle => match (x.seg(items[0], doc), x.seg(items[1], doc)) {
-                (Some(s1), Some(s2)) => {
-                    let wanted = match self.kind {
-                        Kind::Parallel => 0.0,
-                        Kind::Perpendicular => std::f64::consts::FRAC_PI_2,
-                        _ => self.value.to_radians(),
-                    };
-                    wrap_half_turn(seg_angle(x, s2) - seg_angle(x, s1) - wanted).abs() * seg_len(x, s1).max(seg_len(x, s2))
-                }
-                _ => 0.0,
-            },
-            Kind::Equal => match (items[0], items[1]) {
-                (Elem::Round { v: a }, Elem::Round { v: b }) => (x.radius[&a].0 - x.radius[&b].0).abs(),
-                _ => match (x.seg(items[0], doc), x.seg(items[1], doc)) {
-                    (Some(s1), Some(s2)) => (seg_len(x, s1) - seg_len(x, s2)).abs(),
-                    _ => 0.0,
-                },
-            },
-            Kind::Tangent => match (items[0], items[1]) {
-                (Elem::Round { v: a }, Elem::Round { v: b }) => match (x.point(items[0]), x.point(items[1])) {
-                    (Some(i), Some(j)) => {
-                        let (ra, rb) = (x.radius[&a].0, x.radius[&b].0);
-                        let d = dist(i, j);
-                        (d - (ra + rb)).abs().min((d - (ra - rb).abs()).abs())
-                    }
-                    _ => 0.0,
-                },
-                (line, Elem::Round { v }) | (Elem::Round { v }, line) => match (x.seg(line, doc), x.point(Elem::Round { v })) {
-                    (Some(s), Some(c)) => (line_gap(x, s, x.pts[c]).0.abs() - x.radius[&v].0).abs(),
-                    _ => 0.0,
-                },
-                _ => 0.0,
-            },
-            Kind::Midpoint => match (x.point(items[0]), x.seg(items[1], doc)) {
-                (Some(p), Some(s)) => {
-                    let mid = [(x.pts[s.0][0] + x.pts[s.1][0]) / 2.0, (x.pts[s.0][1] + x.pts[s.1][1]) / 2.0];
-                    (x.pts[p][0] - mid[0]).hypot(x.pts[p][1] - mid[1])
-                }
-                _ => 0.0,
-            },
+            Kind::Parallel | Kind::Perpendicular | Kind::Angle => self.angle_error(x, doc),
+            Kind::Equal => self.equal_error(x, doc),
+            Kind::Tangent => self.tangent_error(x, doc),
+            Kind::Midpoint => self.midpoint_error(x, doc),
             Kind::Fixed => x.point(items[0]).map_or(0.0, |p| (x.pts[p][0] - self.at[0]).hypot(x.pts[p][1] - self.at[1])),
-            Kind::Distance => match items.as_slice() {
-                [line @ Elem::Seg { .. }] => x.seg(*line, doc).map_or(0.0, |(a, b)| (dist(a, b) - self.value).abs()),
-                [p, q] => match (x.point(*p), x.point(*q)) {
-                    (Some(a), Some(b)) => (dist(a, b) - self.value).abs(),
-                    _ => 0.0,
-                },
-                _ => 0.0,
-            },
+            Kind::Distance => self.distance_error(x, doc),
             Kind::Diameter => match items[0] {
                 Elem::Round { v } => (x.radius[&v].0 * 2.0 - self.value).abs(),
                 _ => 0.0,
             },
+        }
+    }
+
+    /// How far a fillet's far end is from where it belongs.
+    fn keep_error(&self, x: &Vars) -> f64 {
+        let items = &self.items;
+        match (x.point(items[0]), x.point(items[1]), x.point(items[2])) {
+            (Some(a), Some(b), Some(edge)) => {
+                let wanted = keep_target(x, a, edge, self.at);
+                (x.pts[b][0] - wanted[0]).hypot(x.pts[b][1] - wanted[1])
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// How far a point is from its line, or from the distance wanted from it.
+    fn line_distance_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (x.point(items[0]), x.seg(items[1], doc)) {
+            (Some(p), Some(s)) => {
+                let target = if self.kind == Kind::LineDistance { self.value } else { 0.0 };
+                (line_gap(x, s, x.pts[p]).0.abs() - target).abs()
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// How far two points are from mirroring each other across the line.
+    fn symmetric_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (x.point(items[0]), x.point(items[1]), x.seg(items[2], doc)) {
+            (Some(a), Some(b), Some(s)) => {
+                let mid = [(x.pts[a][0] + x.pts[b][0]) / 2.0, (x.pts[a][1] + x.pts[b][1]) / 2.0];
+                let (gap, n) = line_gap(x, s, mid);
+                let dir = [n[1], -n[0]];
+                let along = (x.pts[b][0] - x.pts[a][0]) * dir[0] + (x.pts[b][1] - x.pts[a][1]) * dir[1];
+                gap.abs() + along.abs()
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// How far two lines are from the angle wanted between them, as a length at the longer one's end.
+    fn angle_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (x.seg(items[0], doc), x.seg(items[1], doc)) {
+            (Some(s1), Some(s2)) => {
+                let wanted = match self.kind {
+                    Kind::Parallel => 0.0,
+                    Kind::Perpendicular => std::f64::consts::FRAC_PI_2,
+                    _ => self.value.to_radians(),
+                };
+                wrap_half_turn(seg_angle(x, s2) - seg_angle(x, s1) - wanted).abs() * seg_len(x, s1).max(seg_len(x, s2))
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// How far two circles, or two lines, are from the same size.
+    fn equal_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (items[0], items[1]) {
+            (Elem::Round { v: a }, Elem::Round { v: b }) => (x.radius[&a].0 - x.radius[&b].0).abs(),
+            _ => match (x.seg(items[0], doc), x.seg(items[1], doc)) {
+                (Some(s1), Some(s2)) => (seg_len(x, s1) - seg_len(x, s2)).abs(),
+                _ => 0.0,
+            },
+        }
+    }
+
+    /// How far a line and a circle, or two circles, are from touching.
+    fn tangent_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (items[0], items[1]) {
+            (Elem::Round { v: a }, Elem::Round { v: b }) => match (x.point(items[0]), x.point(items[1])) {
+                (Some(i), Some(j)) => {
+                    let (ra, rb) = (x.radius[&a].0, x.radius[&b].0);
+                    let d = apart(x, i, j);
+                    (d - (ra + rb)).abs().min((d - (ra - rb).abs()).abs())
+                }
+                _ => 0.0,
+            },
+            (line, Elem::Round { v }) | (Elem::Round { v }, line) => match (x.seg(line, doc), x.point(Elem::Round { v })) {
+                (Some(s), Some(c)) => (line_gap(x, s, x.pts[c]).0.abs() - x.radius[&v].0).abs(),
+                _ => 0.0,
+            },
+            _ => 0.0,
+        }
+    }
+
+    /// How far a point is from the middle of its line.
+    fn midpoint_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        let items = &self.items;
+        match (x.point(items[0]), x.seg(items[1], doc)) {
+            (Some(p), Some(s)) => {
+                let mid = [(x.pts[s.0][0] + x.pts[s.1][0]) / 2.0, (x.pts[s.0][1] + x.pts[s.1][1]) / 2.0];
+                (x.pts[p][0] - mid[0]).hypot(x.pts[p][1] - mid[1])
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// How far a line's length, or two points' distance, is from the value wanted.
+    fn distance_error(&self, x: &Vars, doc: &Doc) -> f64 {
+        match self.items.as_slice() {
+            [line @ Elem::Seg { .. }] => x.seg(*line, doc).map_or(0.0, |(a, b)| (apart(x, a, b) - self.value).abs()),
+            [p, q] => match (x.point(*p), x.point(*q)) {
+                (Some(a), Some(b)) => (apart(x, a, b) - self.value).abs(),
+                _ => 0.0,
+            },
+            _ => 0.0,
         }
     }
 
@@ -383,6 +434,11 @@ impl Constraint {
             }
         })
     }
+}
+
+/// The distance between two of the solver's points.
+fn apart(x: &Vars, a: usize, b: usize) -> f64 {
+    (x.pts[a][0] - x.pts[b][0]).hypot(x.pts[a][1] - x.pts[b][1])
 }
 
 fn wrap_half_turn(a: f64) -> f64 {
