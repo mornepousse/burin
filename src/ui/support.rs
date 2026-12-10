@@ -79,7 +79,7 @@ impl App {
             return;
         }
         let path = file.path().to_path_buf();
-        let project = |p: &std::path::Path| ["burin", "crv3d", "crv"].contains(&crate::ui::importing::ending(p).as_str());
+        let project = |p: &std::path::Path| ["burin", "crv3d", "crv"].contains(&crate::ui::files::importing::ending(p).as_str());
         if !project(&path) {
             // Anything else goes into the job open now.
             if self.screen == Screen::Work {

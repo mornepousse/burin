@@ -48,7 +48,7 @@ pub fn write(data: &Path, doc: &Doc, project: Option<&Path>) -> Result<(), Strin
 /// The copy of unsaved work, kept in case Burin stops by itself.
 #[derive(Default)]
 pub struct RecoveryState {
-    pub found: Option<crate::ui::recovery::Found>,
+    pub found: Option<crate::ui::files::recovery::Found>,
     pub at: Option<crate::platform::Instant>,
     pub every: Option<u64>,
     pub written: bool,

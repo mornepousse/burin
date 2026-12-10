@@ -443,7 +443,7 @@ impl App {
             self.crashes.checked = true;
             if let Some(data) = self.data_dir.clone() {
                 self.crashes.unseen = crash::list_in(&data.join("crashes")).into_iter().filter(|r| !r.seen).count();
-                self.unsaved.found = crate::ui::recovery::find(&data);
+                self.unsaved.found = crate::ui::files::recovery::find(&data);
             }
         }
         if self.crashes.unseen == 0 && self.unsaved.found.is_none() {
@@ -486,7 +486,7 @@ impl App {
         }
         if forget {
             if let (Some(data), Some(_)) = (self.data_dir.clone(), self.unsaved.found.take()) {
-                crate::ui::recovery::remove(&data);
+                crate::ui::files::recovery::remove(&data);
             }
         }
         if !open {

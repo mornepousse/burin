@@ -15,7 +15,7 @@ pub use crate::ui::toolpaths::toolpath_ops::*;
 #[allow(unused_imports)]
 pub use crate::ui::drawing::selection_edit::*;
 #[allow(unused_imports)]
-pub(crate) use crate::ui::project_io::*;
+pub(crate) use crate::ui::files::project_io::*;
 
 pub struct App {
     pub doc: Doc,
@@ -38,7 +38,7 @@ pub struct App {
     pub persona_seen: (u8, u8),
     /// The command search (Ctrl+K).
     pub palette: crate::ui::palette::PaletteState,
-    pub project_templates: crate::ui::projtemplates::TemplateState,
+    pub project_templates: crate::ui::files::projtemplates::TemplateState,
     /// The text on a curve whose change, still going on, is already a step of undo.
     pub curve_text_kept: Option<u64>,
     pub shape_handles: crate::ui::model::shapeform::ShapeHandles,
@@ -180,7 +180,7 @@ pub struct App {
     pub variables_form: Option<crate::ui::variables::VariablesForm>,
     pub print_setup_open: bool,
     /// Kept for the session.
-    pub print_setup: crate::ui::printing::PrintSetup,
+    pub print_setup: crate::ui::files::printing::PrintSetup,
     pub help_page: usize,
     /// Telling the author something: the form, and where what it makes goes.
     pub report: crate::ui::feedback::ReportState,
@@ -189,10 +189,10 @@ pub struct App {
     /// Where reports and the copy of unsaved work are kept. None in tests and pictures.
     pub data_dir: Option<PathBuf>,
     /// The copy of unsaved work, kept in case Burin stops by itself.
-    pub unsaved: crate::ui::recovery::RecoveryState,
+    pub unsaved: crate::ui::files::recovery::RecoveryState,
     pub notes_open: bool,
     /// Earlier versions kept beside each project, and the window that lists them.
-    pub backup_settings: crate::ui::backups::Settings,
+    pub backup_settings: crate::ui::files::backups::Settings,
     pub backups_open: bool,
     /// The look over the toolpaths before cutting.
     pub checks: crate::ui::toolpaths::checks::ChecksState,
@@ -338,7 +338,7 @@ impl Default for App {
             data_dir: None,
             unsaved: Default::default(),
             notes_open: false,
-            backup_settings: crate::ui::backups::load_settings(),
+            backup_settings: crate::ui::files::backups::load_settings(),
             backups_open: false,
             checks: Default::default(),
             curve_fit: Default::default(),

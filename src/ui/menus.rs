@@ -227,7 +227,7 @@ impl App {
             return;
         }
         let (_, points) = self.file_units();
-        let bytes = crate::ui::printing::pdf(&paths, [self.doc.job.width, self.doc.job.height], points, &self.print_setup);
+        let bytes = crate::ui::files::printing::pdf(&paths, [self.doc.job.width, self.doc.job.height], points, &self.print_setup);
         if crate::platform::WEB {
             // A page can't open a file of its own: the PDF downloads, to print from there.
             let name = format!("{}.pdf", tr("Drawing"));
@@ -713,7 +713,7 @@ impl App {
         if entry(ui, "Print...", work, Some("Ctrl+P".into())) || entry(ui, "Print Preview", work, None) {
             self.print_drawing(ui.ctx());
         }
-        let setup = ui.push_id(crate::ui::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
+        let setup = ui.push_id(crate::ui::files::printing::PRINT_SETUP_COMMAND, |ui| entry(ui, "Print Setup...", work, None)).inner;
         if setup {
             self.print_setup_open = true;
         }

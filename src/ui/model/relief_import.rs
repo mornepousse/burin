@@ -364,7 +364,7 @@ impl App {
 
     pub fn dialog_import_model(&mut self) {
         let Some(file) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::ui::importing::MODELS).pick_file()
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("3D model"), &crate::ui::files::importing::MODELS).pick_file()
         else {
             return;
         };
@@ -380,7 +380,7 @@ impl App {
 
     pub fn dialog_relief_picture(&mut self) {
         let Some(file) =
-            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES).pick_file()
+            crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file()
         else {
             return;
         };

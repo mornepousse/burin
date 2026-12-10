@@ -1010,7 +1010,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     h.state_mut().path = Some("/nowhere/wheel.burin".into());
     h.state_mut().dirty = true;
     h.run();
-    let found = crate::ui::recovery::find(&dir).expect("copied");
+    let found = crate::ui::files::recovery::find(&dir).expect("copied");
     assert_eq!(found.project.as_deref(), Some(std::path::Path::new("/nowhere/wheel.burin")));
     assert!(found.saved_at.starts_with("20"));
 
@@ -1030,10 +1030,10 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     let saved = dir.join("wheel.burin");
     next.state_mut().save_to(saved).unwrap();
     next.run();
-    assert!(crate::ui::recovery::find(&dir).is_none());
+    assert!(crate::ui::files::recovery::find(&dir).is_none());
 
     // Put off, it stays for next time and isn't written over.
-    crate::ui::recovery::write(&dir, &next.state().doc, None).unwrap();
+    crate::ui::files::recovery::write(&dir, &next.state().doc, None).unwrap();
     let before = std::fs::read(dir.join("recovery.burin")).unwrap();
     let mut later = harness();
     later.state_mut().data_dir = Some(dir.clone());
@@ -1054,7 +1054,7 @@ fn unsaved_work_is_copied_and_can_be_brought_back() {
     last.state_mut().crashes.checked = false;
     last.run();
     click(&mut last, "Delete It");
-    assert!(crate::ui::recovery::find(&dir).is_none());
+    assert!(crate::ui::files::recovery::find(&dir).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1188,10 +1188,10 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     let file = dir.join("wheel.burin");
     let mut h = job_with_square([3.0, 3.0]);
     h.state_mut().save_to(file.clone()).unwrap();
-    assert!(crate::ui::backups::list(&file).is_empty(), "nothing before the first save");
+    assert!(crate::ui::files::backups::list(&file).is_empty(), "nothing before the first save");
     let id = h.state_mut().doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([6.0, 6.0], 1.0))], Prim::Free);
     h.state_mut().save_to(file.clone()).unwrap();
-    let versions = crate::ui::backups::list(&file);
+    let versions = crate::ui::files::backups::list(&file);
     assert_eq!(versions.len(), 1);
     assert!(!std::fs::read_to_string(&versions[0].file).unwrap().contains(&format!("\"id\":{id},")), "the version before the circle");
 
@@ -1207,7 +1207,7 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
 
     // Saving it keeps the one with the circle, so nothing is lost either way.
     h.state_mut().save_to(file.clone()).unwrap();
-    let versions = crate::ui::backups::list(&file);
+    let versions = crate::ui::files::backups::list(&file);
     assert_eq!(versions.len(), 2);
     let texts: Vec<String> = versions.iter().map(|v| std::fs::read_to_string(&v.file).unwrap()).collect();
     assert!(texts.iter().any(|t| t.contains(&format!("\"id\":{id},"))));
@@ -1227,7 +1227,7 @@ fn saving_keeps_the_earlier_version_and_it_can_be_opened_again() {
     h.state_mut().backup_settings.on = false;
     h.state_mut().doc.vectors.clear();
     h.state_mut().save_to(file.clone()).unwrap();
-    assert_eq!(crate::ui::backups::list(&file).len(), 2);
+    assert_eq!(crate::ui::files::backups::list(&file).len(), 2);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1369,7 +1369,7 @@ fn print_setup_lays_the_drawing_on_the_paper_chosen() {
     h.run();
     assert!(h.state().print_setup_open);
     assert!(h.query_by_label_contains("One page the size of the job").is_some());
-    h.state_mut().print_setup.paper = crate::ui::printing::Paper::A4;
+    h.state_mut().print_setup.paper = crate::ui::files::printing::Paper::A4;
     h.run();
     // The job is 10 x 10 inches: 254 mm, over 190 x 277 mm of A4 inside the margins.
     assert!(h.query_by_label_contains("2 pages, 2 across and 1 up").is_some());

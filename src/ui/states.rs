@@ -2087,7 +2087,7 @@ fn dialog_scenes(app: &mut App, state: &str) -> bool {
             for (i, ago) in [180u64, 2400, 9000, 90000, 400000].iter().enumerate() {
                 let text = serde_json::to_string(&app.doc).unwrap_or_default() + &" ".repeat(i);
                 let _ = crate::platform::write(&file, text);
-                let _ = backups::keep_before_saving(&file, b"", now - ago, backups::Settings::default());
+                let _ = files::backups::keep_before_saving(&file, b"", now - ago, files::backups::Settings::default());
             }
             app.path = Some(file);
             app.dirty = false;
@@ -2152,7 +2152,7 @@ fn dialog_scenes(app: &mut App, state: &str) -> bool {
         "printsetup" => {
             app.load_sample();
             app.view3d = false;
-            app.print_setup.paper = printing::Paper::A4;
+            app.print_setup.paper = files::printing::Paper::A4;
             app.print_setup_open = true;
         }
         "help" => {

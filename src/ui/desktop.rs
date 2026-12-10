@@ -2,8 +2,9 @@
 //! can't open. The web version has `web.rs` in its place.
 
 use crate::ui::app::App;
+use crate::ui::files::recovery;
 use crate::ui::startup::Engine;
-use crate::ui::{app, crash, recovery, startup, states};
+use crate::ui::{app, crash, startup, states};
 use crate::{fit_scale, geom, icon, ui, write_png};
 use std::path::PathBuf;
 

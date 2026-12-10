@@ -133,8 +133,9 @@ impl App {
             if self.doc.bitmaps.is_empty() { crate::i18n::tr("Place a picture...") } else { crate::i18n::tr("Place another picture...") },
         );
         if place.clicked() {
-            if let Some(path) =
-                crate::platform::FileDialog::new().add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES).pick_file()
+            if let Some(path) = crate::platform::FileDialog::new()
+                .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
+                .pick_file()
             {
                 match self.import_bitmap(&path) {
                     Ok(()) => {

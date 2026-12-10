@@ -421,7 +421,7 @@ impl App {
                     // Beside the drawing or in a folder there, nowhere else.
                     let file = FilePath::new(file);
                     let beside = file.components().all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
-                        && crate::ui::importing::PICTURES.contains(&crate::ui::importing::ending(file).as_str());
+                        && crate::ui::files::importing::PICTURES.contains(&crate::ui::files::importing::ending(file).as_str());
                     svg.parent().filter(|_| beside).and_then(|folder| crate::platform::read(folder.join(file)).ok())
                 }
             };
@@ -577,7 +577,7 @@ impl App {
             ui.horizontal(|ui| {
                 if ui.button(crate::i18n::tr("Import Bitmap ...")).clicked() {
                     if let Some(path) = crate::platform::FileDialog::new()
-                        .add_filter(crate::i18n::tr("Picture"), &crate::ui::importing::PICTURES)
+                        .add_filter(crate::i18n::tr("Picture"), &crate::ui::files::importing::PICTURES)
                         .pick_file()
                     {
                         if let Err(e) = self.import_bitmap(&path) {

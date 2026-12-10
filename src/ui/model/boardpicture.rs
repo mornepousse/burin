@@ -77,7 +77,7 @@ fn kept() -> Vec<(String, PathBuf)> {
     let mut out: Vec<(String, PathBuf)> = entries
         .flatten()
         .map(|e| e.path())
-        .filter(|p| crate::ui::importing::ending(p) == "jpg")
+        .filter(|p| crate::ui::files::importing::ending(p) == "jpg")
         .filter_map(|p| Some((p.file_stem()?.to_string_lossy().to_string(), p)))
         .collect();
     out.sort();
@@ -140,7 +140,7 @@ impl App {
                 }
             }
             if !crate::platform::WEB && ui.selectable_label(false, tr("A picture of your own...")).clicked() {
-                chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::importing::PICTURES).pick_file();
+                chosen = crate::platform::FileDialog::new().add_filter(tr("Picture"), &crate::ui::files::importing::PICTURES).pick_file();
             }
         });
         if look.is_none() {

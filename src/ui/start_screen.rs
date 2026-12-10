@@ -56,7 +56,7 @@ impl App {
             let width = 460.0_f32.min(whole.width() - 32.0);
             let recent = self.recent.clone();
             let cards = |n: usize| if n == 0 { 0.0 } else { 34.0 + n.div_ceil(3) as f32 * 120.0 };
-            let height = 340.0 + cards(recent.len()) + cards(crate::ui::projtemplates::templates().len().min(6));
+            let height = 340.0 + cards(recent.len()) + cards(crate::ui::files::projtemplates::templates().len().min(6));
             let top = (whole.center().y - height / 2.0).max(whole.top() + 16.0);
             let column =
                 Rect::from_min_max(pos2(whole.center().x - width / 2.0, top), pos2(whole.center().x + width / 2.0, whole.bottom()));
