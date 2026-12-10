@@ -8,7 +8,7 @@
 //! off, at a height of 1.
 
 use crate::geom::{Path, P};
-use crate::relief::Grid;
+use crate::model3d::relief::Grid;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SweepForm {
@@ -190,7 +190,7 @@ pub fn sweep_grid(rail_a: &Path, rail_b: &Path, sections: &[Path], form: &SweepF
         let inner = if inner_is_a { rail_a } else { rail_b };
         let heights: Vec<f64> = edge.chunks(2).map(|c| if inner_is_a { c[1] } else { c[0] }).collect();
         let level = (heights.iter().sum::<f64>() / heights.len().max(1) as f64).max(0.0) as f32;
-        let mask = crate::relief::raster_mask(std::slice::from_ref(inner), nx, ny, cell);
+        let mask = crate::model3d::relief::raster_mask(std::slice::from_ref(inner), nx, ny, cell);
         for (h, inside) in g.data.iter_mut().zip(mask) {
             if inside && *h < level {
                 *h = level;

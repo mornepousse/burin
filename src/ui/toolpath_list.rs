@@ -277,7 +277,7 @@ impl App {
     /// The board as layers in the carve preview: plain, a painted top, or plies, each layer's
     /// thickness and colour. Burin's own extra.
     pub(crate) fn board_layers_card(&mut self, ui: &mut Ui) {
-        use crate::layers::{BoardLayers, Coat, LayerKind};
+        use crate::model3d::layers::{BoardLayers, Coat, LayerKind};
         let unit = self.doc.job.unit();
         let thickness = self.doc.job.thickness;
         let layers = &mut self.doc.job.layers;

@@ -32,7 +32,7 @@ pub struct Envelope {
     /// How far the box is turned, in degrees.
     angle: f64,
     /// A component being distorted, and its heights before.
-    component: Option<(usize, crate::relief::Grid)>,
+    component: Option<(usize, crate::model3d::relief::Grid)>,
 }
 
 fn route_of(path: &Path) -> Vec<P> {
@@ -90,10 +90,10 @@ impl Envelope {
 
     /// A component's heights carried into the envelope: each cell spread to where the envelope puts it, finely
     /// enough that a stretched envelope leaves no gaps.
-    fn warp(&self, src: &crate::relief::Grid) -> crate::relief::Grid {
+    fn warp(&self, src: &crate::model3d::relief::Grid) -> crate::model3d::relief::Grid {
         let (nx, ny, cell) = (src.nx, src.ny, src.cell);
         let (w, h) = ((self.hi[0] - self.lo[0]).max(crate::geom::SAME), (self.hi[1] - self.lo[1]).max(crate::geom::SAME));
-        let mut out = crate::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
+        let mut out = crate::model3d::relief::Grid { data: vec![0.0; nx * ny], ..src.clone() };
         // How much the envelope stretches the box, for how many samples a cell takes.
         let mut reach = [0.0f64; 2];
         for (i, j) in [(0, 1), (3, 2)] {

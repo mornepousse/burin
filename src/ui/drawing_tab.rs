@@ -345,10 +345,10 @@ impl App {
         let form = match editing.and_then(|i| Some((self.doc.components.get(i)?, i))) {
             Some((c, i)) => ShapeForm::of(c, i),
             None => ShapeForm {
-                profile: crate::relief::Profile::Round,
+                profile: crate::model3d::relief::Profile::Round,
                 height: self.doc.job.thickness * 0.5,
                 base: 0.0,
-                combine: crate::relief::Combine::Add,
+                combine: crate::model3d::relief::Combine::Add,
                 shaping: Default::default(),
                 editing: None,
             },

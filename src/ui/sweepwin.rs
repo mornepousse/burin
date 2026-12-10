@@ -5,8 +5,8 @@ use crate::app::App;
 use crate::dialog;
 use crate::geom::Path;
 use crate::i18n::tr;
-use crate::relief::{Combine, Component, Grid, Profile};
-use crate::sweep::*;
+use crate::model3d::relief::{Combine, Component, Grid, Profile};
+use crate::model3d::sweep::*;
 
 /// Model > Create Component > Two Rail Sweep.
 pub const TWO_RAIL_SWEEP_COMMAND: u32 = 33179;
@@ -222,7 +222,7 @@ impl App {
             let j = &self.doc.job;
             // Half the model's spacing: four times the points.
             let points = (j.points() as f64 / (COMPONENT_SECTION_SAMPLING * COMPONENT_SECTION_SAMPLING)) as usize;
-            let sampled = |c: usize| crate::relief::component_height(&self.doc.components[c], j.width, j.height, points);
+            let sampled = |c: usize| crate::model3d::relief::component_height(&self.doc.components[c], j.width, j.height, points);
             match self.selected_comp.filter(|c| *c < self.doc.components.len()).and_then(|c| Piece::from_grid(sampled(c))) {
                 Some(p) => Some(p),
                 None => {

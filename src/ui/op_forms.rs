@@ -3,11 +3,11 @@
 use crate::app::*;
 use crate::cam::toolpath::{self, Op, OpKind, ProfilePass, Tool};
 use crate::icons::Icon;
+use crate::model3d::relief::ToolKind;
 use crate::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
 };
 use crate::panels::note;
-use crate::relief::ToolKind;
 use crate::theme;
 use crate::ui::{bold, card, icon_button, labelled, labelled_formula, primary, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};

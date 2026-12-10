@@ -3,7 +3,7 @@
 use crate::app::*;
 use crate::cam::toolpath::{self, default_tools, Move, Op, OpKind, Tool};
 use crate::geom::{self, Path, P};
-use crate::relief::{self, Combine, Profile};
+use crate::model3d::relief::{self, Combine, Profile};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -162,7 +162,7 @@ impl App {
     /// Starts a new job from a .crv3d project file: its material, layers, shapes and toolpaths.
     pub fn open_project(&mut self, path: &std::path::Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
-        let p = crate::crv3d::read(&bytes)?;
+        let p = crate::model3d::crv3d::read(&bytes)?;
         let mut doc = Doc::default();
         let (w, h) = (p.max[0] - p.min[0], p.max[1] - p.min[1]);
         // Everything here counts from the sheet's bottom left corner.
@@ -551,7 +551,7 @@ impl App {
 }
 
 /// The tool a saved toolpath used, in a form this program knows.
-fn saved_tool(saved: &crate::crv3d::SavedToolpath) -> Tool {
+fn saved_tool(saved: &crate::model3d::crv3d::SavedToolpath) -> Tool {
     let mut tool =
         default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).unwrap_or_else(|| default_tools().remove(0));
     if let Some(t) = &saved.tool {
@@ -691,15 +691,19 @@ fn fast_descent_steps(steps: &[crate::arcs::Step], gap: f64) -> Vec<crate::arcs:
 
 /// Takes a saved group's shapes off the sheet and makes the group of them. With only one shape
 /// found there's nothing to group.
-fn saved_group(doc: &mut Doc, by_mark: &std::collections::HashMap<[u8; 16], u64>, group: &crate::crv3d::SavedGroup) -> Option<Vector> {
+fn saved_group(
+    doc: &mut Doc,
+    by_mark: &std::collections::HashMap<[u8; 16], u64>,
+    group: &crate::model3d::crv3d::SavedGroup,
+) -> Option<Vector> {
     let mut members = Vec::new();
     for item in &group.items {
         match item {
-            crate::crv3d::SavedItem::Shape(mark) => {
+            crate::model3d::crv3d::SavedItem::Shape(mark) => {
                 let at = by_mark.get(mark).and_then(|id| doc.vectors.iter().position(|v| v.id == *id));
                 members.extend(at.map(|at| doc.vectors.remove(at)));
             }
-            crate::crv3d::SavedItem::Group(inner) => members.extend(saved_group(doc, by_mark, inner)),
+            crate::model3d::crv3d::SavedItem::Group(inner) => members.extend(saved_group(doc, by_mark, inner)),
         }
     }
     if members.len() < 2 {
@@ -724,7 +728,7 @@ fn saved_group(doc: &mut Doc, by_mark: &std::collections::HashMap<[u8; 16], u64>
 }
 
 /// Sets a toolpath up the way the file says, so that working it out again gives the same cut.
-fn saved_options(op: &mut Op, o: &crate::crv3d::SavedOptions) {
+fn saved_options(op: &mut Op, o: &crate::model3d::crv3d::SavedOptions) {
     op.climb = o.climb.unwrap_or(op.climb);
     op.tabs = o.tabs;
     op.zigzag_open = o.zigzag_open;

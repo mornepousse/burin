@@ -22,7 +22,7 @@ impl App {
         if let Some(i) = self.selected_comp.filter(|_| step != 0) {
             // In the order of the list: level after level.
             let mut order: Vec<usize> = (0..self.doc.components.len()).collect();
-            order.sort_by_key(|i| crate::levels::level_of(&self.doc.components[*i], &self.doc.levels));
+            order.sort_by_key(|i| crate::model3d::levels::level_of(&self.doc.components[*i], &self.doc.levels));
             let to = order.iter().position(|o| *o == i).and_then(|at| at.checked_add_signed(step as isize));
             if let Some(j) = to.and_then(|at| order.get(at)) {
                 self.selected_comp = Some(*j);

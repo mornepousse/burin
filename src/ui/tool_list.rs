@@ -3,8 +3,8 @@
 use crate::app::*;
 use crate::cam::toolpath::{self, OpKind, Tool};
 use crate::icons::Icon;
+use crate::model3d::relief::ToolKind;
 use crate::op_cards::{rate_fields, vcarve_can_use, vcarve_clearing_can_use};
-use crate::relief::ToolKind;
 use crate::theme;
 use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};

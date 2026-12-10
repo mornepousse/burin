@@ -81,11 +81,11 @@ fn damaged_machine_files() {
 
 #[test]
 fn damaged_job_files() {
-    use burin::crv3d::tests::{material, sample_with_toolpath};
+    use burin::model3d::crv3d::tests::{material, sample_with_toolpath};
     let file = sample_with_toolpath(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3));
-    assert!(burin::crv3d::read(&file).is_ok(), "whole, it reads");
+    assert!(burin::model3d::crv3d::read(&file).is_ok(), "whole, it reads");
     survives("job", &file, false, |b| {
-        let _ = burin::crv3d::read(b);
+        let _ = burin::model3d::crv3d::read(b);
     });
 }
 

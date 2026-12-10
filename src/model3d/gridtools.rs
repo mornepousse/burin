@@ -4,7 +4,7 @@
 
 use crate::geom::{Field, Path, P};
 use crate::i18n::tr;
-use crate::relief::{self, Grid, HeightMap};
+use crate::model3d::relief::{self, Grid, HeightMap};
 use std::sync::Arc;
 
 /// The form starts at a scale of 0.1 and no smoothing; the
@@ -577,7 +577,7 @@ pub fn split_parts(grid: &Grid, vector: &[Path]) -> Option<Vec<Option<bool>>> {
 /// The model's height along the line from `a` to `b`, as an open line drawn on it: each height
 /// stands off the line to its left, so the section reads upright when the line goes left to
 /// right. Burin's choice of where to draw it.
-pub fn section_path(grid: &crate::relief::Grid, a: P, b: P) -> Option<Path> {
+pub fn section_path(grid: &crate::model3d::relief::Grid, a: P, b: P) -> Option<Path> {
     let len = (b[0] - a[0]).hypot(b[1] - a[1]);
     if len < crate::geom::SAME {
         return None;

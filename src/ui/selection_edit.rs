@@ -2,7 +2,7 @@
 
 use crate::app::*;
 use crate::geom::{self, BoolOp, Path, P};
-use crate::relief::Component;
+use crate::model3d::relief::Component;
 use std::sync::Arc;
 
 impl App {
@@ -292,7 +292,7 @@ impl App {
         let by = if outward { distance.abs() } else { -distance.abs() };
         // Rounds drawn to a two hundredth of a millimetre.
         let sag = geom::arc_sag(self.doc.job.units == Units::Mm);
-        let loops = crate::solid::grown(&loops, by, sharp, sag);
+        let loops = crate::model3d::solid::grown(&loops, by, sharp, sag);
         if loops.is_empty() {
             self.status = crate::i18n::tr("That offset leaves nothing: try a smaller distance.").into();
             return;

@@ -122,7 +122,7 @@ fn toolpaths_wait_for_recalculate_when_a_shape_is_edited_this_way() {
 
 #[test]
 fn a_zero_away_from_the_corners_is_kept_exactly() {
-    use crate::crv3d::tests::{material, sample, sample_compound};
+    use crate::model3d::crv3d::tests::{material, sample, sample_compound};
     let dir = std::env::temp_dir().join(format!("burin-crv3d-off-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for (name, min, max, datum, origin, bed) in [
@@ -1481,8 +1481,8 @@ fn a_new_vcarve_starts_with_a_carving_tool() {
 /// or a drill.
 #[test]
 fn a_vcarve_clearing_tool_is_flat_round_or_engraving() {
+    use crate::model3d::relief::ToolKind::*;
     use crate::panels::vcarve_clearing_can_use as ok;
-    use crate::relief::ToolKind::*;
     assert!(ok(EndMill) && ok(BallNose) && ok(Engraving));
     assert!(!ok(VBit) && !ok(Drill));
 }

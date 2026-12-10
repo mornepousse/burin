@@ -6,7 +6,7 @@
 //! own commands, which its command line replays into a design (`.sc`). Burin's own.
 
 use crate::geom::P;
-use crate::solid::{loops_of, overlay, ring_arcs, union_all, Removal, Shapes};
+use crate::model3d::solid::{loops_of, overlay, ring_arcs, union_all, Removal, Shapes};
 use i_overlay::core::overlay_rule::OverlayRule;
 use serde_json::{json, Value};
 use std::path::PathBuf;
@@ -345,7 +345,7 @@ impl Pieces {
 /// halfway round: only when the points go round one way, less than a whole turn. A run that
 /// turns back on itself would give three points of a circle going the other way round, nearly
 /// whole, so it stays lines.
-fn arc_or_lines(run: &[P], c: crate::solid::Circle) -> Curve {
+fn arc_or_lines(run: &[P], c: crate::model3d::solid::Circle) -> Curve {
     let angle = |p: P| (p[1] - c.c[1]).atan2(p[0] - c.c[0]);
     let steps: Vec<f64> = run
         .windows(2)
@@ -372,14 +372,14 @@ fn arc_or_lines(run: &[P], c: crate::solid::Circle) -> Curve {
 /// with every point on one circle as arcs, the rest as lines.
 fn open_curves(l: &[P]) -> Vec<Curve> {
     let n = l.len();
-    let on = |c: &crate::solid::Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= ARC_TOLERANCE;
+    let on = |c: &crate::model3d::solid::Circle, p: P| ((p[0] - c.c[0]).hypot(p[1] - c.c[1]) - c.r).abs() <= ARC_TOLERANCE;
     let turn = |i: usize| {
         let (a, b, c) = (l[i], l[i + 1], l[i + 2]);
         (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
     };
     // Points i to j on one circle, curving more than the tolerance.
-    let fits = |i: usize, j: usize| -> Option<crate::solid::Circle> {
-        let c = crate::solid::circle_through(l[i], l[(i + j) / 2], l[j])?;
+    let fits = |i: usize, j: usize| -> Option<crate::model3d::solid::Circle> {
+        let c = crate::model3d::solid::circle_through(l[i], l[(i + j) / 2], l[j])?;
         let chord = (l[j][0] - l[i][0]).hypot(l[j][1] - l[i][1]).min(2.0 * c.r);
         let sagitta = c.r - (c.r * c.r - chord * chord / 4.0).max(0.0).sqrt();
         let sign = turn(i).signum();
@@ -402,7 +402,7 @@ fn open_curves(l: &[P]) -> Vec<Curve> {
             while j + 1 < n && fits(i, j + 1).is_some() {
                 j += 1;
             }
-            let c = fits(i, j).unwrap_or(crate::solid::Circle { c: [0.0, 0.0], r: 0.0 });
+            let c = fits(i, j).unwrap_or(crate::model3d::solid::Circle { c: [0.0, 0.0], r: 0.0 });
             if lines.len() >= 2 {
                 out.push(Curve::Lines(straightened(std::mem::take(&mut lines))));
             }
@@ -422,7 +422,7 @@ fn open_curves(l: &[P]) -> Vec<Curve> {
 
 #[derive(Debug)]
 enum Curve {
-    Circle(crate::solid::Circle),
+    Circle(crate::model3d::solid::Circle),
     /// From, through, to.
     Arc(P, P, P),
     Lines(Vec<P>),

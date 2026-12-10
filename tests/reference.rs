@@ -16,7 +16,7 @@ use burin::cam::toolpath::{
     ProfilePass, RampKind, Side, SlowMoves, Tool,
 };
 use burin::geom::{circle, polygon, rect, star, Path, P};
-use burin::relief::{Grid, ToolKind};
+use burin::model3d::relief::{Grid, ToolKind};
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 

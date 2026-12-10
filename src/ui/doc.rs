@@ -3,7 +3,7 @@
 use crate::app::ShapeFormulas;
 use crate::cam::toolpath::{default_tools, Machine, Move, Op, Tool};
 use crate::geom::{self, BoolOp, Path, P};
-use crate::relief::Component;
+use crate::model3d::relief::Component;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -84,8 +84,8 @@ pub struct Job {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<crate::boardpicture::BoardPicture>,
     /// The board as layers in the carve preview: coats of paint on top, or plies.
-    #[serde(default, skip_serializing_if = "crate::layers::BoardLayers::is_plain")]
-    pub layers: crate::layers::BoardLayers,
+    #[serde(default, skip_serializing_if = "crate::model3d::layers::BoardLayers::is_plain")]
+    pub layers: crate::model3d::layers::BoardLayers,
     /// Both sides of the material are cut.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub two_sided: bool,
@@ -519,7 +519,7 @@ pub struct Doc {
     pub components: Vec<Component>,
     /// The levels of the 3D model; none while it's all on one.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub levels: Vec<crate::levels::ModelLevel>,
+    pub levels: Vec<crate::model3d::levels::ModelLevel>,
     /// The one new components go on.
     #[serde(default)]
     pub active_level: u64,

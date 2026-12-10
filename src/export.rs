@@ -198,7 +198,7 @@ pub fn pdf_bytes(paths: &[Path], width: f64, height: f64, points_per_unit: f64) 
 }
 
 /// A model's surface as a closed binary STL, with no more than about `most` squares of it.
-pub fn stl_bytes(model: &crate::relief::Grid, most: usize) -> Vec<u8> {
+pub fn stl_bytes(model: &crate::model3d::relief::Grid, most: usize) -> Vec<u8> {
     let stride = (((model.nx * model.ny) as f64 / most.max(1) as f64).sqrt().ceil() as usize).max(1);
     let columns: Vec<usize> = (0..model.nx).step_by(stride).collect();
     let rows: Vec<usize> = (0..model.ny).step_by(stride).collect();
@@ -276,7 +276,7 @@ pub fn stl_bytes(model: &crate::relief::Grid, most: usize) -> Vec<u8> {
 }
 
 /// A model's heights as a 16 bit grey picture: white is the highest. The first row of a picture is its top.
-pub fn grey_picture(model: &crate::relief::Grid) -> image::ImageBuffer<image::Luma<u16>, Vec<u16>> {
+pub fn grey_picture(model: &crate::model3d::relief::Grid) -> image::ImageBuffer<image::Luma<u16>, Vec<u16>> {
     let finite = || model.data.iter().copied().filter(|z| z.is_finite());
     let low = finite().fold(f32::INFINITY, f32::min);
     let high = finite().fold(f32::NEG_INFINITY, f32::max);

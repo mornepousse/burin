@@ -279,7 +279,7 @@ impl App {
         }
     }
 
-    fn model_for_export(&mut self) -> Option<crate::relief::Grid> {
+    fn model_for_export(&mut self) -> Option<crate::model3d::relief::Grid> {
         if self.model_dirty {
             self.refresh_model();
         }
@@ -367,16 +367,16 @@ impl App {
     /// its depth, a drilling is a round hole of the drill's size, a shallower profile a groove of
     /// the tool's width. V-carves, 3D and textures aren't shapes a CAD program models this way and
     /// are left out.
-    pub fn machined_parts(&self) -> Vec<(crate::solid::Shapes, Vec<crate::solid::Removal>)> {
+    pub fn machined_parts(&self) -> Vec<(crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
         use crate::cam::toolpath::{OpKind, Side};
-        use crate::solid::{band, loops_of, overlay, Removal};
+        use crate::model3d::solid::{band, loops_of, overlay, Removal};
         use i_overlay::core::overlay_rule::OverlayRule;
         let thickness = self.doc.job.thickness;
         let through = |d: f64| d >= thickness - crate::geom::NEAR;
         let closed = |paths: &[Path]| -> Vec<Vec<[f64; 2]>> {
             paths.iter().filter(|p| p.closed && p.pts.len() >= 3).map(|p| p.pts.clone()).collect()
         };
-        let mut parts: crate::solid::Shapes = Vec::new();
+        let mut parts: crate::model3d::solid::Shapes = Vec::new();
         let mut removals: Vec<Removal> = Vec::new();
         for tp in &self.doc.toolpaths {
             let op = &tp.op;
@@ -460,7 +460,11 @@ impl App {
         self.carved_part_solids(stem)
             .into_iter()
             .map(|(file, solid)| {
-                let bytes = if step { crate::solid::step_text(&solid, &file).into_bytes() } else { crate::solid::stl_bytes(&solid) };
+                let bytes = if step {
+                    crate::model3d::solid::step_text(&solid, &file).into_bytes()
+                } else {
+                    crate::model3d::solid::stl_bytes(&solid)
+                };
                 (file, bytes)
             })
             .collect()
@@ -470,23 +474,23 @@ impl App {
     /// open at once in a CAD program and put together. Burin's own.
     pub fn carved_assembly_step(&self, stem: &str) -> Option<Vec<u8>> {
         let parts = self.carved_part_solids(stem);
-        (!parts.is_empty()).then(|| crate::solid::step_assembly(&parts, stem).into_bytes())
+        (!parts.is_empty()).then(|| crate::model3d::solid::step_assembly(&parts, stem).into_bytes())
     }
 
     /// Each machined part as a solid in millimetres, with its file stem.
-    fn carved_part_solids(&self, stem: &str) -> Vec<(String, crate::solid::Solid)> {
+    fn carved_part_solids(&self, stem: &str) -> Vec<(String, crate::model3d::solid::Solid)> {
         let scale = if self.doc.job.units == crate::app::Units::Mm { 1.0 } else { 25.4 };
         self.named_parts(stem)
             .into_iter()
             .filter_map(|(file, _, outline, removals)| {
-                crate::solid::part_solid(&outline, &removals, self.doc.job.thickness, scale).map(|solid| (file, solid))
+                crate::model3d::solid::part_solid(&outline, &removals, self.doc.job.thickness, scale).map(|solid| (file, solid))
             })
             .collect()
     }
 
     /// Each machined part, biggest first, with its file stem (`stem-name`, or numbered) and its
     /// name: the drawing's piece it lies in, or "Part n".
-    fn named_parts(&self, stem: &str) -> Vec<(String, String, crate::solid::Shapes, Vec<crate::solid::Removal>)> {
+    fn named_parts(&self, stem: &str) -> Vec<(String, String, crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> {
         let shapes = self.doc.current_paths();
         let named: Vec<(String, Vec<Path>)> = self
             .doc
@@ -498,7 +502,7 @@ impl App {
         // Biggest first, as a person lists them.
         parts.sort_by(|a, b| crate::geom::signed_area(&b.0[0][0]).total_cmp(&crate::geom::signed_area(&a.0[0][0])));
         let count = parts.len();
-        let mut out: Vec<(String, String, crate::solid::Shapes, Vec<crate::solid::Removal>)> = Vec::new();
+        let mut out: Vec<(String, String, crate::model3d::solid::Shapes, Vec<crate::model3d::solid::Removal>)> = Vec::new();
         for (k, (outline, removals)) in parts.into_iter().enumerate() {
             let ring = &outline[0][0];
             let (a, b) = (ring[0], ring[1]);
@@ -1550,7 +1554,7 @@ mod tests {
 
     #[test]
     fn an_stl_is_closed_and_has_as_many_triangles_as_it_says() {
-        let mut model = crate::relief::Grid::new(4.0, 2.0, 64, 0.0);
+        let mut model = crate::model3d::relief::Grid::new(4.0, 2.0, 64, 0.0);
         let (nx, ny) = (model.nx, model.ny);
         model.data[nx + 1] = 0.5;
         let bytes = stl_bytes(&model, 1_000_000);
@@ -1578,7 +1582,7 @@ mod tests {
 
     #[test]
     fn the_grey_picture_is_white_at_the_highest_with_its_top_at_the_top() {
-        let mut model = crate::relief::Grid::new(4.0, 2.0, 64, 0.0);
+        let mut model = crate::model3d::relief::Grid::new(4.0, 2.0, 64, 0.0);
         let at = model.nx * (model.ny - 1);
         model.data[at] = 2.0;
         let picture = grey_picture(&model);

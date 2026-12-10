@@ -26,7 +26,7 @@ pub fn read(path: &FilePath) -> Option<Thumb> {
         }
         "crv3d" | "crv" => {
             let bytes = crate::platform::read(path).ok()?;
-            let p = crate::crv3d::read(&bytes).ok()?;
+            let p = crate::model3d::crv3d::read(&bytes).ok()?;
             ([p.min[0], p.min[1]], [p.max[0], p.max[1]], p.shapes.into_iter().map(|(_, s)| s.pts).collect())
         }
         _ => return None,

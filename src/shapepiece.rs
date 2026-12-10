@@ -83,11 +83,11 @@ pub fn piece_of(path: &Path, edge: usize) -> Option<Piece> {
     };
     // Edges first to last on one circle: through the run's first, middle and last points, each
     // point on it, each edge short against it, all turning the same way.
-    let circle_of = |first: isize, last: isize| -> Option<crate::solid::Circle> {
+    let circle_of = |first: isize, last: isize| -> Option<crate::model3d::solid::Circle> {
         if last - first < 2 {
             return None;
         }
-        let c = crate::solid::circle_through(at(first), at((first + last + 1) / 2), at(last + 1))?;
+        let c = crate::model3d::solid::circle_through(at(first), at((first + last + 1) / 2), at(last + 1))?;
         let on = (first..=last + 1).all(|k| ((at(k)[0] - c.c[0]).hypot(at(k)[1] - c.c[1]) - c.r).abs() <= ON_CIRCLE);
         // Short against the circle, and alike: an arc is drawn in even steps, where a straight
         // side between two rounded corners is one long edge.

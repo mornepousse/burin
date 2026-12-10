@@ -307,11 +307,12 @@ fn a_boards_drill_and_outline_files_come_in_on_layers_of_their_own() {
 
 #[test]
 fn a_crv3d_project_opens_as_a_new_job() {
-    use crate::crv3d::tests::{material, sample};
+    use crate::model3d::crv3d::tests::{material, sample};
     let dir = std::env::temp_dir().join(format!("burin-crv3d-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
-    std::fs::write(&file, crate::crv3d::tests::sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample())).unwrap();
+    std::fs::write(&file, crate::model3d::crv3d::tests::sample_compound(&material([0.0, -200.0, -13.0], [300.0, 0.0, 0.0], 3), &sample()))
+        .unwrap();
     let mut h = harness();
     h.state_mut().open_path(file.clone()).unwrap();
     h.run();
@@ -1705,7 +1706,7 @@ fn joins_come_in_from_saved_jobs() {
     let (mut stored, mut kept) = (0, 0);
     for file in files {
         let bytes = std::fs::read(&file).unwrap();
-        let pattern = [0x20u8, 0, 0, 0, crate::crv3d::JOIN_KIND as u8, 0, 0, 0];
+        let pattern = [0x20u8, 0, 0, 0, crate::model3d::crv3d::JOIN_KIND as u8, 0, 0, 0];
         stored += bytes.windows(8).filter(|w| *w == pattern).count();
         let mut app = App::default();
         if app.open_project(&file).is_err() {
@@ -3204,13 +3205,13 @@ fn damaged_reliefs_clipart_and_variables_are_turned_down() {
             let _ = app.borrow_mut().open_model_bytes("a.stl".into(), b);
         });
     }
-    let shape = crate::relief::Component {
+    let shape = crate::model3d::relief::Component {
         name: "Dome".into(),
         paths: vec![crate::geom::Path::closed(crate::geom::circle([5.0, 5.0], 2.0))],
-        profile: crate::relief::Profile::Round,
+        profile: crate::model3d::relief::Profile::Round,
         height: 2.0,
         base: 0.0,
-        combine: crate::relief::Combine::Add,
+        combine: crate::model3d::relief::Combine::Add,
         visible: true,
         surface: None,
         whole: false,

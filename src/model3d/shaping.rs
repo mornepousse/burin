@@ -2,7 +2,7 @@
 //! its tops, a limit to its height, a fade to one side, a tilted base.
 
 use crate::geom::{self, Path, P};
-use crate::relief::{Component, Grid};
+use crate::model3d::relief::{Component, Grid};
 use serde::{Deserialize, Serialize};
 
 /// A curve across the shape, from its outline to its middle, in place of its profile.
@@ -152,7 +152,7 @@ pub fn outer_and_inner(paths: &[Path]) -> (Vec<Path>, Vec<Path>) {
 mod tests {
     use super::*;
     use crate::geom::rect;
-    use crate::relief::{component_height, Profile};
+    use crate::model3d::relief::{component_height, Profile};
 
     fn block(shaping: Shaping) -> Component {
         Component {

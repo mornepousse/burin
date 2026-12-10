@@ -3,7 +3,7 @@
 use crate::app::*;
 use crate::cam::toolpath::Tool;
 use crate::geom::{Path, P};
-use crate::relief::Sim;
+use crate::model3d::relief::Sim;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -25,7 +25,7 @@ pub struct ClipartState {
     pub folder: usize,
     pub files: Vec<(String, Vec<Path>)>,
     /// The 3D clipart in the chosen library folder, by name.
-    pub models: Vec<(String, Vec<crate::relief::Component>)>,
+    pub models: Vec<(String, Vec<crate::model3d::relief::Component>)>,
     pub loaded: Option<PathBuf>,
 }
 

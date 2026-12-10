@@ -5,9 +5,9 @@
 
 use crate::app::{App, Prim, Tool2};
 use crate::geom::{self, P};
-use crate::gridtools::section_path;
 use crate::i18n::tr;
 use crate::icons::Icon;
+use crate::model3d::gridtools::section_path;
 use crate::shapepiece::piece_of;
 use crate::ui::{card, icon_caps, pictured_pills, Pic};
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};

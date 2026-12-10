@@ -2,7 +2,7 @@
 
 use crate::arcs::{fit_arcs, Step};
 use crate::geom::{bbox, inside_even_odd, signed_area, Field, Path, P};
-use crate::relief::{tool_surface, Grid, ToolKind};
+use crate::model3d::relief::{tool_surface, Grid, ToolKind};
 use serde::{Deserialize, Serialize};
 use std::fmt::Write;
 

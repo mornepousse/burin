@@ -745,7 +745,7 @@ impl Rings<'_> {
                     .map(|j| {
                         let level = levels[i] - (levels[i] - target) * j as f64 / EAR_LEVELS as f64;
                         let engine = tolerance * OFFSET_TOLERANCE_SHARE;
-                        crate::solid::shrunk(loops, level, (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5))
+                        crate::model3d::solid::shrunk(loops, level, (8.0 * engine / level.max(self.field.cell)).sqrt().clamp(0.02, 0.5))
                     })
                     .collect();
                 let mut pieces = leftover_pieces(self.field, loops, levels[i - 1], levels[i], self.op.tool.dia / 2.0, tolerance);

@@ -260,7 +260,7 @@ fn the_model_tools_bake_outline_trim_and_scale_the_shapes() {
     app.selected = vec![square];
     app.selected_comp = Some(1);
     app.reset_component(false);
-    let grid = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let grid = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!(grid.sample(5.0, 6.0) > 0.0, "kept inside");
     assert_eq!(grid.sample(4.0, 6.0), 0.0, "gone outside");
     // The whole model scaled to a new top.
@@ -279,18 +279,18 @@ fn a_component_is_smoothed_and_baked() {
     let app = h.state_mut();
     // The flat plaque: its sharp edge softens.
     app.selected_comp = Some(0);
-    let before = crate::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
+    let before = crate::model3d::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
     assert!(app.smooth_component(crate::modeltools::SmoothForm { blend: 1.0, keep_empty: true }));
-    let after = crate::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
+    let after = crate::model3d::relief::component_height(&app.doc.components[0], 10.0, 10.0, 40_000);
     let near_edge = [0.62, 5.0];
     assert!(after.sample(near_edge[0], near_edge[1]) < before.sample(near_edge[0], near_edge[1]), "the rim comes down");
     assert!((after.sample(5.0, 5.0) - before.sample(5.0, 5.0)).abs() < 1e-3, "the middle stays");
     // Baking keeps the round shape as it is, as heights of its own.
     app.selected_comp = Some(1);
-    let round = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let round = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     app.bake_component();
     assert!(app.doc.components[1].surface.is_some());
-    let baked = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let baked = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((baked.sample(5.0, 6.0) - round.sample(5.0, 6.0)).abs() < 1e-3);
     // With nothing selected, it says so.
     app.selected_comp = None;
@@ -309,16 +309,16 @@ fn a_component_bends_inside_an_envelope() {
     app.start_xform(crate::app::Xform::Distort);
     app.selected_comp = Some(1);
     assert!(app.envelope_check(crate::distort::EnvelopeKind::BoundingBox).is_ok());
-    let before = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let before = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!(app.apply_envelope(crate::distort::EnvelopeKind::BoundingBox));
-    let same = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let same = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((same.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "a new envelope leaves it where it was");
     // Pulling the top right corner out to the right: the disc reaches further that way.
     let corner = app.envelope.as_ref().unwrap().corners[2];
     let far = [corner[0] + 2.0, corner[1]];
     assert_eq!(before.sample(far[0] - 0.6, corner[1] - 0.3), 0.0);
     app.move_envelope_corner(2, far);
-    let bent = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let bent = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     let (lo, hi) = crate::geom::bbox(&app.doc.components[1].paths).unwrap();
     let (blo, bhi) = crate::geom::bbox(&crate::modeltools::outline_of(&before)).unwrap();
     assert!(hi[0] > bhi[0] + 0.8, "wider at the top right: {hi:?} vs {bhi:?}");
@@ -326,7 +326,7 @@ fn a_component_bends_inside_an_envelope() {
     assert!(bent.data.iter().cloned().fold(0.0f32, f32::max) > 0.0);
     app.bake_envelope();
     app.do_undo();
-    let back = crate::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
+    let back = crate::model3d::relief::component_height(&app.doc.components[1], 10.0, 10.0, 40_000);
     assert!((back.sample(5.0, 6.0) - before.sample(5.0, 6.0)).abs() < 0.02, "undone in one step");
 }
 
@@ -382,7 +382,7 @@ fn a_component_is_made_from_the_carve_preview() {
     assert!(!app.component_from_preview(), "no preview yet");
     assert!(app.message.take().is_some());
     let j = app.doc.job.clone();
-    let mut sim = crate::relief::Sim::new(j.width, j.height, j.thickness, 40_000);
+    let mut sim = crate::model3d::relief::Sim::new(j.width, j.height, j.thickness, 40_000);
     let g = &mut sim.grid;
     for iy in 0..g.ny {
         for ix in 0..g.nx {
@@ -403,7 +403,7 @@ fn a_component_is_made_from_the_carve_preview() {
     assert!(app.component_from_preview());
     let c = app.doc.components.last().unwrap();
     assert_eq!(c.name, "Toolpath Preview");
-    let grid = crate::relief::component_height(c, j.width, j.height, 40_000);
+    let grid = crate::model3d::relief::component_height(c, j.width, j.height, 40_000);
     assert!((grid.sample(3.0, 3.0) - 0.1).abs() < 1e-3, "{}", grid.sample(3.0, 3.0));
     assert_eq!(grid.sample(7.0, 7.0), 0.0, "uncut, with no model: nothing");
 }
@@ -474,7 +474,7 @@ fn a_component_is_split_in_two_by_a_vector() {
     let app = h.state_mut();
     let comps = app.doc.components.len();
     let height = |app: &crate::app::App, i: usize, at: [f64; 2]| {
-        crate::relief::component_height(&app.doc.components[i], 10.0, 10.0, 40_000).sample(at[0], at[1])
+        crate::model3d::relief::component_height(&app.doc.components[i], 10.0, 10.0, 40_000).sample(at[0], at[1])
     };
     let (left, right) = ([4.0, 6.0], [6.0, 6.0]);
     assert!(height(app, 1, left) > 0.0 && height(app, 1, right) > 0.0);
@@ -550,8 +550,8 @@ fn a_zero_plane_lets_a_dish_go_into_the_material() {
     h.state_mut().selected = vec![id];
     h.state_mut().open_shape_form(None);
     let crate::app::LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
-    f.combine = crate::relief::Combine::Subtract;
-    f.profile = crate::relief::Profile::Round;
+    f.combine = crate::model3d::relief::Combine::Subtract;
+    f.profile = crate::model3d::relief::Profile::Round;
     f.height = 0.25;
     h.state_mut().add_component(f);
     h.state_mut().refresh_model();
@@ -857,7 +857,7 @@ fn emboss_flattens_a_component() {
     h.state_mut().selected = vec![id];
     h.state_mut().open_shape_form(None);
     let LeftForm::Shape(mut f) = h.state().left.clone() else { panic!("the shape form") };
-    f.profile = crate::relief::Profile::Round;
+    f.profile = crate::model3d::relief::Profile::Round;
     h.state_mut().add_component(f);
     h.state_mut().left = LeftForm::None;
     h.state_mut().selected_comp = Some(0);
@@ -922,17 +922,17 @@ fn a_section_extruded_along_a_rail_makes_a_component() {
 #[test]
 fn extrude_checks_rails_then_section_and_uses_every_path() {
     let mut h = job_with_square([5.0, 5.0]);
-    h.state_mut().extrude(&crate::sweep::ExtrudeForm::default());
+    h.state_mut().extrude(&crate::model3d::sweep::ExtrudeForm::default());
     assert!(h.state().message.as_deref().unwrap().contains("rails"));
     let two = h.state_mut().doc.add_vector(
         vec![crate::geom::Path::open(vec![[1.0, 2.0], [9.0, 2.0]]), crate::geom::Path::open(vec![[1.0, 8.0], [9.0, 8.0]])],
         Prim::Free,
     );
-    let form = crate::sweep::ExtrudeForm { rails: vec![two], ..Default::default() };
+    let form = crate::model3d::sweep::ExtrudeForm { rails: vec![two], ..Default::default() };
     assert!(!h.state_mut().extrude(&form));
     assert!(h.state().message.as_deref().unwrap().contains("cross section"));
     let bump = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
-    assert!(h.state_mut().extrude(&crate::sweep::ExtrudeForm { sections: vec![bump], ..form }));
+    assert!(h.state_mut().extrude(&crate::model3d::sweep::ExtrudeForm { sections: vec![bump], ..form }));
     h.state_mut().refresh_model();
     let m = h.state().model.as_ref().unwrap();
     assert!(m.sample(5.0, 2.0) > 0.25 && m.sample(5.0, 8.0) > 0.25, "both paths carry the section");
@@ -943,13 +943,13 @@ fn extrude_checks_rails_then_section_and_uses_every_path() {
 fn the_chosen_component_is_extruded_along_a_rail() {
     let mut h = job_with_square([5.0, 5.0]);
     let bead = h.state().doc.components.len();
-    h.state_mut().doc.components.push(crate::relief::Component {
+    h.state_mut().doc.components.push(crate::model3d::relief::Component {
         name: "Bead".into(),
         paths: vec![crate::geom::Path::closed(crate::geom::circle([1.0, 9.0], 0.4))],
-        profile: crate::relief::Profile::Round,
+        profile: crate::model3d::relief::Profile::Round,
         height: 0.3,
         base: 0.0,
-        combine: crate::relief::Combine::Add,
+        combine: crate::model3d::relief::Combine::Add,
         visible: false,
         surface: None,
         whole: false,
@@ -979,7 +979,7 @@ fn two_rail_sweep_sweeps_every_pair_of_rails() {
     let (l1, r1) = (line(&mut h, [1.0, 1.0], [9.0, 1.0]), line(&mut h, [1.0, 2.0], [9.0, 2.0]));
     let (l2, r2) = (line(&mut h, [1.0, 7.0], [9.0, 7.0]), line(&mut h, [1.0, 8.0], [9.0, 8.0]));
     let section = h.state_mut().doc.add_vector(vec![crate::geom::Path::open(vec![[0.0, 0.0], [0.5, 0.3], [1.0, 0.0]])], Prim::Free);
-    let mut form = crate::sweep::SweepForm { rails: vec![l1, r1, l2], sections: vec![section], ..Default::default() };
+    let mut form = crate::model3d::sweep::SweepForm { rails: vec![l1, r1, l2], sections: vec![section], ..Default::default() };
     assert!(!h.state_mut().two_rail_sweep(&form));
     assert!(h.state().message.as_deref().unwrap().contains("pairs"));
     form.rails.push(r2);
@@ -1056,7 +1056,7 @@ fn two_components() -> Harness<'static, App> {
     click(&mut h, "OK");
     let a = h.state_mut();
     for (k, x) in [3.0, 7.0].into_iter().enumerate() {
-        a.doc.components.push(crate::relief::Component {
+        a.doc.components.push(crate::model3d::relief::Component {
             name: format!("Block {k}"),
             paths: vec![crate::geom::Path::closed(crate::geom::rect([x, 5.0], 3.0, 3.0, 0.0))],
             height: 0.2 + 0.1 * k as f64,
@@ -1251,7 +1251,7 @@ fn a_3d_shape_is_made_at_once_and_pulled_by_its_handles() {
     click(&mut h, "Angular");
     h.run_steps(2);
     let c = &h.state().doc.components[0];
-    assert!(c.profile == crate::relief::Profile::Angular && c.shaping.is_none());
+    assert!(c.profile == crate::model3d::relief::Profile::Angular && c.shaping.is_none());
     click(&mut h, "Undo");
     h.run_steps(2);
     assert!(h.state().doc.components[0].shaping.is_some(), "the form doesn't do it again");
@@ -1266,7 +1266,7 @@ fn a_drawn_line_gives_a_3d_shape_its_section() {
     click(&mut h, "3D Model");
     click(&mut h, "Own shape");
     let c = &h.state().doc.components[0];
-    assert!(matches!(c.shaping.as_ref().unwrap().curve, Some(crate::shaping::Curve::Own(_))));
+    assert!(matches!(c.shaping.as_ref().unwrap().curve, Some(crate::model3d::shaping::Curve::Own(_))));
     assert_eq!(c.paths.len(), 1, "the line isn't part of the shape");
     assert!(h.state().doc.to_text().unwrap().starts_with("{\"format\":2,"));
 }

@@ -2316,7 +2316,7 @@ impl App {
         }
     }
 
-    fn paint_model_outline(&self, painter: &egui::Painter, _model: &crate::relief::Grid) {
+    fn paint_model_outline(&self, painter: &egui::Painter, _model: &crate::model3d::relief::Grid) {
         let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
         for c in self.doc.components.iter().filter(|c| self.doc.is_in_model(c)) {
             for p in &c.paths {

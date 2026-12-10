@@ -3,8 +3,8 @@
 use crate::app::*;
 use crate::cam::toolpath::{self, Boundary, Op, OpKind, ProfilePass};
 use crate::icons::Icon;
+use crate::model3d::relief::ToolKind;
 use crate::panels::note;
-use crate::relief::ToolKind;
 use crate::theme;
 use crate::ui::{bold, card, count_box, labelled, labelled_formula};
 use egui::{RichText, Ui};

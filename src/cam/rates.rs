@@ -3,7 +3,7 @@
 //! router bits; a tool maker's own are better.
 
 use crate::cam::toolpath::Tool;
-use crate::relief::ToolKind;
+use crate::model3d::relief::ToolKind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Material {

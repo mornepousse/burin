@@ -943,13 +943,13 @@ fn nesting_takes_along_the_other_face_and_the_3d_shapes() {
     let back = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([4.5, 5.0], 0.5))], Prim::Free);
     a.doc.vectors.last_mut().unwrap().face = 1;
     let circle = vec![crate::geom::Path::closed(crate::geom::circle([5.5, 5.0], 0.5))];
-    a.doc.components.push(crate::relief::Component {
+    a.doc.components.push(crate::model3d::relief::Component {
         name: "Dome".into(),
         paths: circle,
-        profile: crate::relief::Profile::Flat,
+        profile: crate::model3d::relief::Profile::Flat,
         height: 0.2,
         base: 0.0,
-        combine: crate::relief::Combine::Add,
+        combine: crate::model3d::relief::Combine::Add,
         visible: true,
         surface: None,
         whole: false,

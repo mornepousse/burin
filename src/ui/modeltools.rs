@@ -43,19 +43,19 @@
 //!   Component".
 
 use crate::app::App;
-use crate::clip3d::components_bbox;
 use crate::dialog;
 use crate::geom::Path;
-use crate::gridtools::{
+use crate::i18n::tr;
+use crate::model3d::clip3d::components_bbox;
+use crate::model3d::gridtools::{
     board_bands, draft_grid, emboss_grids, emboss_heights, offset_grid, slice_bands, slice_of, smoothed, split_parts, texture_grid,
     turned_grid, DRAFT_MOST, DRAFT_REACH, EMBOSS_SCALE_LEAST, EMBOSS_SCALE_MOST, MOST_SLICES, TEXTURE_MOST, TEXTURE_SPACING_LEAST,
 };
-use crate::i18n::tr;
-use crate::relief::{self, Combine, Component, Grid, Profile};
+use crate::model3d::relief::{self, Combine, Component, Grid, Profile};
 
 // The calculations are in the core (gridtools, clip3d); the rest of the program still asks for these here.
-pub use crate::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
-pub use crate::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};
+pub use crate::model3d::clip3d::{clip3d_text, read_clip3d, shift_component, CLIP3D_EXTENSION};
+pub use crate::model3d::gridtools::{outline_of, surface_from, EmbossForm, TextureForm};
 
 pub const VISIBLE_MODEL_COMMAND: u32 = 33743;
 pub const ZERO_PLANE_COMMAND: u32 = 33643;
@@ -153,8 +153,8 @@ pub struct ModelToolsState {
     pub offset: Option<crate::modeltools::OffsetForm>,
     pub texture: Option<crate::modeltools::TextureForm>,
     pub emboss: Option<crate::modeltools::EmbossForm>,
-    pub sweep: Option<crate::sweep::SweepForm>,
-    pub extrude: Option<crate::sweep::ExtrudeForm>,
+    pub sweep: Option<crate::model3d::sweep::SweepForm>,
+    pub extrude: Option<crate::model3d::sweep::ExtrudeForm>,
     /// The texture settings last used, offered again.
     pub last_texture: Option<crate::modeltools::TextureForm>,
     pub slice: Option<crate::modeltools::SliceForm>,
@@ -622,7 +622,7 @@ impl App {
         let k = wanted / top;
         self.checkpoint();
         let crate::app::Doc { components, levels, .. } = &mut self.doc;
-        for c in components.iter_mut().filter(|c| crate::levels::is_shown(c, levels)) {
+        for c in components.iter_mut().filter(|c| crate::model3d::levels::is_shown(c, levels)) {
             c.height *= k;
             c.base *= k;
             if let Some(limit) = c.shaping.as_mut().and_then(|s| s.limit.as_mut()) {

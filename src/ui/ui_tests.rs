@@ -143,7 +143,7 @@ fn is_square(a: &App, id: u64) -> bool {
 
 /// A project with a toolpath, opened: the sheet's top left corner is the file's zero.
 fn opened_with_toolpath(dir_name: &str) -> App {
-    use crate::crv3d::tests::{material, sample_with_toolpath};
+    use crate::model3d::crv3d::tests::{material, sample_with_toolpath};
     let dir = std::env::temp_dir().join(format!("burin-{dir_name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("sample.crv3d");
@@ -528,7 +528,7 @@ fn part_with_pocket_and_hole() -> App {
     let id = a.doc.add_vector(vec![square.clone()], Prim::Free);
     a.doc.vectors.iter_mut().find(|v| v.id == id).unwrap().piece = Some(77);
     a.doc.piece_names.insert(77, "Couvercle".into());
-    let tool = default_tools().into_iter().find(|t| t.kind == crate::relief::ToolKind::EndMill && t.metric).unwrap();
+    let tool = default_tools().into_iter().find(|t| t.kind == crate::model3d::relief::ToolKind::EndMill && t.metric).unwrap();
     let mut cut = blank_op(OpKind::Profile, "Contour".into(), tool.clone(), 10.0, vec![square]);
     cut.side = Side::Outside;
     let pocket = blank_op(

@@ -2,7 +2,7 @@
 
 use crate::app::*;
 use crate::cam::toolpath::{self};
-use crate::relief::{self, Sim};
+use crate::model3d::relief::{self, Sim};
 
 impl App {
     // ----- Carve preview -----
@@ -35,7 +35,7 @@ impl App {
     /// How many points the carve preview uses: fine enough for the job's smallest tool to look like
     /// itself, however big the sheet, up to what a modest computer can hold.
     pub(crate) fn sim_points(&self) -> usize {
-        use crate::relief::ToolKind;
+        use crate::model3d::relief::ToolKind;
         let j = &self.doc.job;
         let finest = self
             .doc

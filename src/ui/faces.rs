@@ -4,8 +4,8 @@
 use crate::app::{App, Doc};
 use crate::geom::P;
 use crate::i18n::tr;
+use crate::model3d::relief::{Component, Grid};
 use crate::recalc::{Finish, Task};
-use crate::relief::{Component, Grid};
 use std::sync::Arc;
 
 /// The model's heights for toolpaths being worked out: the face worked on's, and the other's when
@@ -39,10 +39,10 @@ impl Doc {
         let j = &self.job;
         let elsewhere = |c: &Component| j.two_sided && c.face.is_some_and(|f| f != face);
         if !self.components.iter().any(elsewhere) {
-            return crate::levels::compose(&self.components, &self.levels, j.width, j.height, points);
+            return crate::model3d::levels::compose(&self.components, &self.levels, j.width, j.height, points);
         }
         let mine: Vec<Component> = self.components.iter().filter(|c| !elsewhere(c)).cloned().collect();
-        crate::levels::compose(&mine, &self.levels, j.width, j.height, points)
+        crate::model3d::levels::compose(&mine, &self.levels, j.width, j.height, points)
     }
 }
 

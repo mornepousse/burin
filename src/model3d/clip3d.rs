@@ -2,7 +2,7 @@
 
 use crate::geom::{Path, P};
 use crate::i18n::tr;
-use crate::relief::Component;
+use crate::model3d::relief::Component;
 
 /// Burin's own 3D clipart file: one component as it is, in Burin's text form.
 pub const CLIP3D_EXTENSION: &str = "3dclip";

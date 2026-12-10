@@ -2,7 +2,7 @@
 //! re-exported here, so every path through `crate::app` keeps working.
 
 use crate::geom::{Path, P};
-use crate::relief::Grid;
+use crate::model3d::relief::Grid;
 use std::path::PathBuf;
 
 pub use crate::app_state::*;

@@ -199,7 +199,7 @@ fn damaged(good: &[u8], dice: &mut Dice) -> Vec<u8> {
 
 /// Good files of every kind, by their file ending.
 fn good_files() -> Vec<(&'static str, Vec<u8>)> {
-    use crate::crv3d::tests::{material, sample, sample_compound};
+    use crate::model3d::crv3d::tests::{material, sample, sample_compound};
     let mut app = App::default();
     app.load_sample();
     let paths: Vec<crate::geom::Path> = app.doc.vectors.iter().flat_map(|v| v.paths.iter().cloned()).collect();

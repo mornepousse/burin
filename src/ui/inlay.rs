@@ -8,7 +8,7 @@ use crate::cam::toolpath::{self, OpKind};
 use crate::dialog;
 use crate::geom::{Path, P};
 use crate::i18n::tr;
-use crate::relief::ToolKind;
+use crate::model3d::relief::ToolKind;
 use egui::RichText;
 
 #[derive(Clone, Debug)]

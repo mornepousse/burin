@@ -3,9 +3,9 @@
 use crate::app::{App, LeftForm, LeftTab, ShapeForm};
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
+use crate::model3d::relief::{Combine, Component, Profile};
+use crate::model3d::shaping::{Curve, Fade, Tilt};
 use crate::panels::note;
-use crate::relief::{Combine, Component, Profile};
-use crate::shaping::{Curve, Fade, Tilt};
 use crate::theme;
 use crate::ui::{bold_sized, card, explain, icon_caps, labelled, pictured_pills, worded_button, Pic};
 use crate::view3d::Projection;
@@ -269,7 +269,7 @@ impl App {
         {
             return Vec::new();
         }
-        let Some((lo, hi)) = crate::shaping::extent(c) else { return Vec::new() };
+        let Some((lo, hi)) = crate::model3d::shaping::extent(c) else { return Vec::new() };
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         let sunk = self.model_sunk();
         let mut spots = Vec::new();
@@ -333,7 +333,7 @@ impl App {
 
     /// What dragging a handle to `p` makes of the component.
     fn pull_knob(&self, c: &mut Component, held: &Held, p: Pos2, proj: &Projection) {
-        let Some((lo, hi)) = crate::shaping::extent(c) else { return };
+        let Some((lo, hi)) = crate::model3d::shaping::extent(c) else { return };
         let mid = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
         // How far up the drag goes, in the job's unit.
         let up = rise(proj, [mid[0], mid[1], 0.0]);

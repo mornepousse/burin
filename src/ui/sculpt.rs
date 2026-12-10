@@ -11,7 +11,7 @@ use crate::app::App;
 use crate::dialog;
 use crate::geom::P;
 use crate::i18n::tr;
-use crate::relief::{Grid, Profile};
+use crate::model3d::relief::{Grid, Profile};
 use serde::{Deserialize, Serialize};
 
 /// Model > Sculpt Visible Model.

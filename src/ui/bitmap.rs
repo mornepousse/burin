@@ -993,7 +993,7 @@ mod tests {
         a.start_op(OpKind::Photo);
         let RightMode::Op { op, .. } = &a.right else { panic!("the form opens") };
         let src = op.photo.clone().expect("the placed picture is taken");
-        assert_eq!(op.tool.kind, crate::relief::ToolKind::VBit);
+        assert_eq!(op.tool.kind, crate::model3d::relief::ToolKind::VBit);
         assert!((src.size[1] / src.size[0] - 0.75).abs() < 1e-9, "its own proportions");
         a.calculate_op();
         assert_eq!(a.doc.toolpaths.len(), 1, "{:?}", a.right);
@@ -1034,10 +1034,10 @@ mod tests {
             let id = a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([at, h / 2.0], h / 6.0))], crate::app::Prim::Free);
             a.selected = vec![id];
             a.add_component(crate::app::ShapeForm {
-                profile: crate::relief::Profile::Round,
+                profile: crate::model3d::relief::Profile::Round,
                 height: 0.3,
                 base: 0.0,
-                combine: crate::relief::Combine::Add,
+                combine: crate::model3d::relief::Combine::Add,
                 shaping: Default::default(),
                 editing: None,
             });

@@ -2,7 +2,7 @@
 //! levels before it. A level can be clipped to the inside of some closed shapes.
 
 use crate::geom::Path;
-use crate::relief::{raster_mask, Combine, Combined, Component, Grid};
+use crate::model3d::relief::{raster_mask, Combine, Combined, Component, Grid};
 use serde::{Deserialize, Serialize};
 
 /// What a level is clipped by: the shapes of the drawing, and their lines when it was clipped.
@@ -41,7 +41,7 @@ pub fn is_shown(c: &Component, levels: &[ModelLevel]) -> bool {
 /// The whole model, level after level. With no levels, all the components are put together in order.
 pub fn compose(components: &[Component], levels: &[ModelLevel], width: f64, height: f64, points: usize) -> Option<Grid> {
     if levels.is_empty() {
-        return crate::relief::compose(components, width, height, points);
+        return crate::model3d::relief::compose(components, width, height, points);
     }
     let mut out: Option<Combined> = None;
     for (k, level) in levels.iter().enumerate().filter(|(_, l)| l.visible) {
@@ -68,7 +68,7 @@ pub fn compose(components: &[Component], levels: &[ModelLevel], width: f64, heig
 mod tests {
     use super::*;
     use crate::geom::rect;
-    use crate::relief::Profile;
+    use crate::model3d::relief::Profile;
 
     fn block(x: f64, height: f64, combine: Combine, level: u64) -> Component {
         Component {

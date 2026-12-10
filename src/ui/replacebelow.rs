@@ -6,7 +6,7 @@ use crate::app::App;
 use crate::dialog;
 use crate::i18n::tr;
 use crate::icons::Icon;
-use crate::relief::{Component, Grid, HeightMap};
+use crate::model3d::relief::{Component, Grid, HeightMap};
 use crate::theme;
 use crate::ui::{explain, icon_caps, pictured_pills, Pic};
 use crate::view3d::Projection;
@@ -112,7 +112,7 @@ impl App {
                 r.made = Some(surface.data.clone());
                 c.paths = crate::modeltools::outline_of(&grid);
                 (c.surface, c.height, c.base, c.shaping) = (Some(surface), top, 0.0, None);
-                c.profile = crate::relief::Profile::Flat;
+                c.profile = crate::model3d::relief::Profile::Flat;
                 c.file = None;
             }
             None => {
@@ -160,7 +160,7 @@ struct PlaneSpots {
 impl App {
     fn plane_spots(&self, proj: &Projection) -> Option<PlaneSpots> {
         let r = self.replace_below.as_ref()?;
-        let (lo, hi) = crate::shaping::extent(&r.was)?;
+        let (lo, hi) = crate::model3d::shaping::extent(&r.was)?;
         let z = r.plane - self.model_sunk();
         let corners =
             [[lo[0], lo[1]], [hi[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]]].map(|p| proj.project(p[0] as f32, p[1] as f32, z as f32));

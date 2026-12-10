@@ -19,7 +19,7 @@ pub(crate) fn tab_demo(app: &mut App, tab_length: f64) {
     let size = JobSize { width: 240.0, height: 240.0, thickness: 12.0 };
     let machine = app.doc.machine_on_job();
     let mut tool =
-        default_tools().into_iter().find(|t| t.metric && t.kind == relief::ToolKind::EndMill).expect("an end mill in millimetres");
+        default_tools().into_iter().find(|t| t.metric && t.kind == model3d::relief::ToolKind::EndMill).expect("an end mill in millimetres");
     tool.name = "End Mill (6 mm)".into();
     (tool.dia, tool.pass_depth) = (6.0, 6.0);
     let op_at = |c: [f64; 2]| {
@@ -639,10 +639,11 @@ fn drawing_scenes(app: &mut App, state: &str) -> bool {
             app.screen = app::Screen::Work;
             let oval = app.doc.add_vector(vec![geom::Path::closed(geom::ellipse([5.0, 5.0], 3.6, 2.6))], Prim::Free);
             app.selected = vec![oval];
-            app.make_shape(relief::Profile::Round, Some(shaping::Curve::Smooth));
-            let fade = Some(shaping::Fade { dir: 20.0, left: 0.35 });
+            app.make_shape(model3d::relief::Profile::Round, Some(model3d::shaping::Curve::Smooth));
+            let fade = Some(model3d::shaping::Fade { dir: 20.0, left: 0.35 });
             app.doc.components[0].height = 0.4;
-            app.doc.components[0].shaping = shaping::Shaping { curve: Some(shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
+            app.doc.components[0].shaping =
+                model3d::shaping::Shaping { curve: Some(model3d::shaping::Curve::Smooth), fade, ..Default::default() }.boxed();
             app.model_dirty = true;
             app.cam = view3d::Camera { zoom: 1.0, ..view3d::Camera::look(-30.0, 60.0) };
         }
@@ -757,13 +758,13 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
         "modelimport" => {
             app.new_file();
             // Two steps of stairs, the second apart from the first.
-            let step = |x: f64, high: f64| relief::Component {
+            let step = |x: f64, high: f64| model3d::relief::Component {
                 paths: vec![geom::Path::closed(geom::rect([x, 5.0], 3.0, 6.0, 0.0))],
                 height: high,
                 ..Default::default()
             };
-            let grid = relief::compose(&[step(2.5, 0.5), step(7.0, 1.0)], 10.0, 10.0, 10_000)
-                .unwrap_or_else(|| relief::Grid::new(1.0, 1.0, 4, 0.0));
+            let grid = model3d::relief::compose(&[step(2.5, 0.5), step(7.0, 1.0)], 10.0, 10.0, 10_000)
+                .unwrap_or_else(|| model3d::relief::Grid::new(1.0, 1.0, 4, 0.0));
             if let Err(why) = app.open_model_bytes("escalier.stl".into(), &export::stl_bytes(&grid, 20_000)) {
                 app.message = Some(why);
             }
@@ -845,20 +846,20 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.screen = app::Screen::Work;
             app.left_tab = app::LeftTab::Modeling;
             app.view3d = true;
-            let block = |name: &str, x: f64, w: f64, profile| relief::Component {
+            let block = |name: &str, x: f64, w: f64, profile| model3d::relief::Component {
                 name: name.into(),
                 paths: vec![geom::Path::closed(geom::rect([x, 5.0], w, 6.0, 0.0))],
                 profile,
                 height: 0.2,
                 ..Default::default()
             };
-            app.doc.components = vec![block("Plaque", 5.0, 8.0, relief::Profile::Flat)];
+            app.doc.components = vec![block("Plaque", 5.0, 8.0, model3d::relief::Profile::Flat)];
             app.add_level();
-            app.doc.components.push(block("Tuile", 3.0, 3.0, relief::Profile::Round));
-            app.doc.components.push(block("Tuile 2", 7.0, 3.0, relief::Profile::Round));
+            app.doc.components.push(block("Tuile", 3.0, 3.0, model3d::relief::Profile::Round));
+            app.doc.components.push(block("Tuile 2", 7.0, 3.0, model3d::relief::Profile::Round));
             app.doc.put_on_levels();
             let ring = vec![geom::Path::closed(geom::circle([5.0, 5.0], 2.8)), geom::Path::closed(geom::circle([5.0, 5.0], 1.0))];
-            app.doc.levels[1].clip = Some(levels::Clip { shapes: vec![], paths: ring });
+            app.doc.levels[1].clip = Some(model3d::levels::Clip { shapes: vec![], paths: ring });
             app.selected_comp = Some(1);
             app.model_dirty = true;
         }
@@ -866,13 +867,13 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.new_file();
             app.left = LeftForm::None;
             // A rounded bead, used as the cross section and repeated along a wave.
-            app.doc.components.push(relief::Component {
+            app.doc.components.push(model3d::relief::Component {
                 name: "Bead".into(),
                 paths: vec![geom::Path::closed(geom::circle([1.0, 9.0], 0.45))],
-                profile: relief::Profile::Round,
+                profile: model3d::relief::Profile::Round,
                 height: 0.35,
                 base: 0.0,
-                combine: relief::Combine::Add,
+                combine: model3d::relief::Combine::Add,
                 visible: false,
                 surface: None,
                 whole: false,
@@ -924,7 +925,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.selected = vec![disc];
             app.open_shape_form(None);
             if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.profile = relief::Profile::Round;
+                f.profile = model3d::relief::Profile::Round;
                 f.height = 0.3;
                 app.add_component(f);
             }
@@ -1016,11 +1017,11 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
                 app.calculate_op();
                 // The same carving on a painted board, or on plies.
                 if state == "painted3d" {
-                    app.doc.job.layers = layers::BoardLayers::painted(app.doc.job.thickness);
+                    app.doc.job.layers = model3d::layers::BoardLayers::painted(app.doc.job.thickness);
                 } else if state == "plies3d" {
-                    app.doc.job.layers = layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
+                    app.doc.job.layers = model3d::layers::BoardLayers::laminated(app.doc.job.thickness / 2.0);
                 } else if state == "lithophane3d" {
-                    app.doc.job.layers = layers::BoardLayers::backlit(app.doc.job.thickness);
+                    app.doc.job.layers = model3d::layers::BoardLayers::backlit(app.doc.job.thickness);
                 }
                 if state != "photo" && state != "engraving" {
                     app.right_open = true;
@@ -1121,7 +1122,7 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             app.selected = vec![star];
             app.open_shape_form(None);
             if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.profile = relief::Profile::Round;
+                f.profile = model3d::relief::Profile::Round;
                 f.height = 0.2;
                 app.add_component(f);
             }
@@ -1140,8 +1141,8 @@ fn model_scenes(app: &mut App, state: &str) -> bool {
             circle(app);
             app.open_shape_form(None);
             if let LeftForm::Shape(mut f) = app.left.clone() {
-                f.combine = relief::Combine::Subtract;
-                f.profile = relief::Profile::Round;
+                f.combine = model3d::relief::Combine::Subtract;
+                f.profile = model3d::relief::Profile::Round;
                 f.height = 0.3;
                 app.add_component(f);
             }
@@ -1262,7 +1263,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
             let tool = cam::toolpath::default_tools()
                 .into_iter()
-                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
             let mut op = cam::toolpath::blank_op(cam::toolpath::OpKind::Pocket, "Adaptive Pocket".into(), tool, 0.25, vec![shape]);
             op.adaptive = true;
@@ -1284,7 +1285,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
             let mut small = cam::toolpath::default_tools()
                 .into_iter()
-                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
             small.dia = 0.125;
             small.name = "End Mill (1/8 inch)".into();
@@ -1330,7 +1331,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
             let mut small = cam::toolpath::default_tools()
                 .into_iter()
-                .find(|t| !t.metric && t.kind == relief::ToolKind::EndMill)
+                .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
                 .expect("an end mill in inches");
             small.dia = 0.125;
             small.name = "End Mill (1/8 inch)".into();
@@ -1575,7 +1576,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             app.view3d = false;
             app.set_persona(app::Persona::Machining);
             app.start_op(cam::toolpath::OpKind::Finish3D);
-            let big = app.doc.tools.iter().find(|t| t.kind == relief::ToolKind::BallNose).cloned();
+            let big = app.doc.tools.iter().find(|t| t.kind == model3d::relief::ToolKind::BallNose).cloned();
             if let (RightMode::Op { op, .. }, Some(mut big)) = (&mut app.right, big) {
                 big.dia = op.tool.dia * 4.0;
                 big.name = format!("Ball Nose ({} inch)", cam::toolpath::trim(big.dia));

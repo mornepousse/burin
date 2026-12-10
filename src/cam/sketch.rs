@@ -4,7 +4,7 @@
 
 use crate::cam::photo::{PhotoSource, Run, Shades};
 use crate::geom::P;
-use crate::relief::Grid;
+use crate::model3d::relief::Grid;
 
 /// The largest side of the picture the strokes are looked for in, in pixels.
 const LARGEST: usize = 700;

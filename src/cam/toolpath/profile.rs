@@ -43,7 +43,7 @@ pub(super) fn profile_like(e: &mut Emit, op: &Op, side: Side) {
     // starts on a span's start. Grown or shrunk by `inset` (positive inward).
     let exact_offset = |loops: &[Vec<P>], inset: f64| -> Vec<Vec<P>> {
         let engine = toolpath_tolerance(op) * OFFSET_TOLERANCE_SHARE;
-        crate::solid::shrunk(loops, inset, (8.0 * engine / inset.abs().max(1e-3)).sqrt().clamp(0.02, 0.5))
+        crate::model3d::solid::shrunk(loops, inset, (8.0 * engine / inset.abs().max(1e-3)).sqrt().clamp(0.02, 0.5))
     };
     // Square corners are worked out shape by shape, which only suits shapes not inside each other.
     let closed: Vec<&Path> = op.paths.iter().filter(|p| p.closed).collect();

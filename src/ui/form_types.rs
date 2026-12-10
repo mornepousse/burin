@@ -3,7 +3,7 @@
 use crate::app::*;
 use crate::cam::toolpath::Op;
 use crate::geom::{self, P};
-use crate::relief::{Combine, Profile};
+use crate::model3d::relief::{Combine, Profile};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -522,7 +522,7 @@ pub struct ShapeForm {
     pub height: f64,
     pub base: f64,
     pub combine: Combine,
-    pub shaping: crate::shaping::Shaping,
+    pub shaping: crate::model3d::shaping::Shaping,
     pub editing: Option<usize>,
 }
 

@@ -5,7 +5,7 @@ use crate::bitmap::Image;
 use crate::geom::{rect, Path as Outline};
 use crate::icons::Icon;
 use crate::import::mesh::{self, ModelFile, Triangle, Up};
-use crate::relief::{Combine, Component, HeightMap, Profile};
+use crate::model3d::relief::{Combine, Component, HeightMap, Profile};
 use crate::theme;
 use crate::ui::{bold, card, labelled, labelled_from, pictured_pills, title_card, worded_button, Pic};
 use egui::{vec2, Color32, RichText, Ui};
@@ -622,7 +622,7 @@ pub(crate) fn short_name(file: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::relief::compose;
+    use crate::model3d::relief::compose;
     use crate::ui_tests::new_job as app;
 
     /// A square pyramid: base 10 by 10 at z = 0, top at z = 5.

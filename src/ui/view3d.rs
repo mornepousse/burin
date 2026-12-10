@@ -1,8 +1,8 @@
 //! The 3D view: draws the material, the model or the carve result as a shaded surface.
 
 use crate::app::{App, Machined, Quality3d, MATERIALS};
-use crate::relief::Grid;
-use crate::render3d::{box_blur, lit, par_rows, shrunk, wood};
+use crate::model3d::relief::Grid;
+use crate::model3d::render3d::{box_blur, lit, par_rows, shrunk, wood};
 use egui::epaint::{Mesh, Vertex};
 use egui::{pos2, vec2, Color32, Pos2, Rect, Sense, Shape, Stroke};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -107,7 +107,7 @@ impl Projection {
 
     /// Where the line of sight through a screen point first meets a model whose base is `sunk`
     /// under the material's top.
-    pub fn meets(&self, at: Pos2, model: &crate::relief::Grid, sunk: f64) -> Option<[f64; 3]> {
+    pub fn meets(&self, at: Pos2, model: &crate::model3d::relief::Grid, sunk: f64) -> Option<[f64; 3]> {
         let (eye, dir) = self.ray(at);
         let sunk = sunk as f32;
         let (low, high) = model.data.iter().fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(*v), h.max(*v)));
@@ -154,7 +154,7 @@ struct ImageKey {
     material: Option<usize>,
     picture: crate::boardpicture::BoardKey,
     solid: [u8; 3],
-    layers: crate::layers::BoardLayers,
+    layers: crate::model3d::layers::BoardLayers,
     machined: Machined,
     fill: [u8; 3],
     colours: Vec<[u8; 3]>,
@@ -217,7 +217,7 @@ enum Source {
 }
 
 enum WholeSource {
-    Carved(crate::relief::Sim),
+    Carved(crate::model3d::relief::Sim),
     Grid(Grid),
 }
 
@@ -243,7 +243,7 @@ struct Order {
     palette: Vec<[f32; 3]>,
     machined: Machined,
     quick_pixels: f32,
-    layers: crate::layers::BoardLayers,
+    layers: crate::model3d::layers::BoardLayers,
     light: [f32; 3],
     /// The light that casts shadows, when they are on.
     shadow_light: Option<[f32; 3]>,
@@ -589,7 +589,7 @@ pub struct Baked {
     shade_cell: f32,
     /// The cells where the true surface is worked out from the tool's moves, not read from the grid.
     walls: Vec<bool>,
-    cuts: Option<crate::relief::CutIndex>,
+    cuts: Option<crate::model3d::relief::CutIndex>,
     z_max: f32,
     floor: f32,
 }
@@ -598,14 +598,14 @@ impl Baked {
     /// `top` is the height of the material's top in the grid; heights end up 0 there. `walls` marks
     /// the cells whose slope only stands for an upright wall.
     #[cfg(test)]
-    pub fn new(g: &Grid, carved: Option<&crate::relief::Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
+    pub fn new(g: &Grid, carved: Option<&crate::model3d::relief::Sim>, top: f32, thick: f32, w: f32, h: f32) -> Baked {
         Baked::lit_by(g, carved, top, thick, w, h, Some(KEY_LIGHT))
     }
 
     /// `shadow_light` is the light that casts shadows; none when shadows are off.
     pub fn lit_by(
         g: &Grid,
-        carved: Option<&crate::relief::Sim>,
+        carved: Option<&crate::model3d::relief::Sim>,
         top: f32,
         thick: f32,
         w: f32,
@@ -615,15 +615,19 @@ impl Baked {
         let (nx, ny, cell) = (g.nx, g.ny, g.cell as f32);
         let floor = -thick;
         let z: Vec<f32> = g.data.iter().map(|v| (v - top).max(floor)).collect();
-        let cuts = carved.and_then(crate::relief::CutIndex::build);
+        let cuts = carved.and_then(crate::model3d::relief::CutIndex::build);
         let walls = match (&cuts, carved) {
             (Some(c), Some(s)) => {
                 // Worked out only where a picture stays quick; the grid does for the rest.
                 let share = |kind: u8| s.walls.iter().filter(|w| **w == kind).count() as f32 / s.walls.len().max(1) as f32;
-                let (walls_work, shapes_work) = (share(crate::relief::WALL) * c.crowding, share(crate::relief::SHAPED) * c.crowding);
+                let (walls_work, shapes_work) =
+                    (share(crate::model3d::relief::WALL) * c.crowding, share(crate::model3d::relief::SHAPED) * c.crowding);
                 let walls = walls_work <= MOST_WALL_WORK && c.crowding <= MOST_CROWDING;
                 let shapes = walls && walls_work + shapes_work <= MOST_SHAPE_WORK;
-                s.walls.iter().map(|w| (walls && *w == crate::relief::WALL) || (shapes && *w == crate::relief::SHAPED)).collect()
+                s.walls
+                    .iter()
+                    .map(|w| (walls && *w == crate::model3d::relief::WALL) || (shapes && *w == crate::model3d::relief::SHAPED))
+                    .collect()
             }
             _ => Vec::new(),
         };
@@ -847,7 +851,7 @@ struct Scene<'a> {
     wood: Option<&'a WoodTable>,
     solid: [f32; 3],
     /// The board's layers, coloured by depth.
-    layers: &'a crate::layers::BoardLayers,
+    layers: &'a crate::model3d::layers::BoardLayers,
     /// Which toolpath cut each cell, when the machined area is coloured.
     tags: Option<&'a [u8]>,
     machined: Machined,
@@ -1745,7 +1749,8 @@ mod tests {
         Baked::new(&g, None, 0.0, 0.5, 10.0, 10.0)
     }
 
-    static PLAIN: crate::layers::BoardLayers = crate::layers::BoardLayers { kind: crate::layers::LayerKind::Plain, coats: Vec::new() };
+    static PLAIN: crate::model3d::layers::BoardLayers =
+        crate::model3d::layers::BoardLayers { kind: crate::model3d::layers::LayerKind::Plain, coats: Vec::new() };
 
     fn scene(baked: &Baked) -> Scene<'_> {
         Scene {
@@ -2010,8 +2015,8 @@ mod tests {
     #[test]
     fn a_round_hole_has_a_smooth_edge_on_screen() {
         // Cut as the simulation does, then seen from straight above at a high zoom.
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
-        let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
+        let cutter = crate::model3d::relief::Cutter::new(crate::model3d::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
         let pts: Vec<[f64; 2]> = (0..=1440)
             .map(|i| {
                 let a = i as f64 / 1440.0 * std::f64::consts::TAU;
@@ -2054,8 +2059,8 @@ mod tests {
 
     #[test]
     fn walls_are_shaded_without_stripes_around_a_curve() {
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
-        let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 1_000_000);
+        let cutter = crate::model3d::relief::Cutter::new(crate::model3d::relief::ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
         let pts: Vec<[f64; 2]> = (0..=2880)
             .map(|i| {
                 let a = i as f64 / 2880.0 * std::f64::consts::TAU;
@@ -2084,7 +2089,7 @@ mod tests {
     #[test]
     fn lit_from_behind_the_thin_floor_of_a_pocket_glows_brighter_than_the_top() {
         let baked = surface(40_000, |x, y| inside(x, y, 3.0, 7.0).then_some(-0.4));
-        let lamp = crate::layers::BoardLayers::backlit(0.5);
+        let lamp = crate::model3d::layers::BoardLayers::backlit(0.5);
         let mut s = scene(&baked);
         s.layers = &lamp;
         let floor = s.colour(s.trace(s.proj.project(5.0, 5.0, -0.4)).unwrap());
@@ -2117,9 +2122,9 @@ mod tests {
     }
 
     /// A square cut with its walls along the grid, at a place that falls between the cells.
-    fn cut_pocket(kind: crate::relief::ToolKind, dia: f64, angle: f64, depth: f64) -> crate::relief::Sim {
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
-        let cutter = crate::relief::Cutter::new(kind, dia, angle, sim.grid.cell);
+    fn cut_pocket(kind: crate::model3d::relief::ToolKind, dia: f64, angle: f64, depth: f64) -> crate::model3d::relief::Sim {
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
+        let cutter = crate::model3d::relief::Cutter::new(kind, dia, angle, sim.grid.cell);
         // Rows that land exactly on y = 5, where the tests look, so that no scallop is in the way.
         let mut y = 3.0;
         while y < 7.0 {
@@ -2131,7 +2136,7 @@ mod tests {
 
     #[test]
     fn walls_stand_upright_and_stay_where_the_tool_left_them() {
-        use crate::relief::ToolKind;
+        use crate::model3d::relief::ToolKind;
         let sim = cut_pocket(ToolKind::EndMill, 0.5, 0.0, 0.2);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         let cell = baked.cell;
@@ -2154,7 +2159,7 @@ mod tests {
 
     #[test]
     fn the_flat_beside_a_wall_is_lit_like_any_other_flat() {
-        use crate::relief::ToolKind;
+        use crate::model3d::relief::ToolKind;
         let sim = cut_pocket(ToolKind::EndMill, 0.5, 0.0, 0.2);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         let wall = 3.037 - 0.25;
@@ -2166,12 +2171,12 @@ mod tests {
 
     #[test]
     fn the_real_slope_of_a_tool_stays_a_slope() {
-        use crate::relief::ToolKind;
+        use crate::model3d::relief::ToolKind;
         // A groove from a 90 degree V-bit, not as deep as its cone: its sides are true slopes, not walls.
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
-        let cutter = crate::relief::Cutter::new(ToolKind::VBit, 1.0, 90.0, sim.grid.cell);
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 250_000);
+        let cutter = crate::model3d::relief::Cutter::new(ToolKind::VBit, 1.0, 90.0, sim.grid.cell);
         sim.cut_move(&cutter, &mut [], [2.0, 5.03, -0.2], [8.0, 5.03, -0.2], 0);
-        assert!(!sim.walls.contains(&crate::relief::WALL), "nothing here stands for a wall");
+        assert!(!sim.walls.contains(&crate::model3d::relief::WALL), "nothing here stands for a wall");
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         // Coming down its side the height is exactly the tool's, however finely it is looked at.
         for k in 0..2000 {
@@ -2186,7 +2191,7 @@ mod tests {
 
     #[test]
     fn a_ball_nose_groove_has_the_tools_true_curve() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 8.0, 0.0, sim.grid.cell);
         sim.cut_move(&ball, &mut [], [20.0, 50.03, -2.0], [80.0, 50.03, -2.0], 0);
@@ -2202,7 +2207,7 @@ mod tests {
 
     #[test]
     fn a_pointed_tool_only_counts_as_far_as_it_reaches() {
-        use crate::relief::{CutIndex, Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{CutIndex, Cutter, Sim, ToolKind};
         // A wide V-bit barely touching: moves far from a point are not gone through for it.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let bit = Cutter::new(ToolKind::VBit, 60.0, 90.0, sim.grid.cell);
@@ -2216,7 +2221,7 @@ mod tests {
 
     #[test]
     fn a_surface_too_crowded_with_moves_is_drawn_from_the_grid_and_stays_quick() {
-        use crate::relief::{Cutter, Sim, ToolKind, WALL};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind, WALL};
         // A thick raster of a round tool over a small sheet, beside an upright cut.
         let mut sim = Sim::new(20.0, 20.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 8.0, 0.0, sim.grid.cell);
@@ -2228,7 +2233,7 @@ mod tests {
         }
         sim.cut_move(&mill, &mut [], [16.03, 3.0, -5.0], [16.03, 18.0, -5.0], 1);
         assert!(sim.walls.contains(&WALL));
-        let index = crate::relief::CutIndex::build(&sim).unwrap();
+        let index = crate::model3d::relief::CutIndex::build(&sim).unwrap();
         assert!(index.crowding > MOST_CROWDING, "{}", index.crowding);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 20.0, 20.0);
         assert!(!baked.walls.iter().any(|w| *w), "nothing is looked up");
@@ -2238,7 +2243,7 @@ mod tests {
 
     #[test]
     fn a_wall_beside_a_light_cut_is_still_exact_when_a_shape_costs_too_much() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         // Round cuts over much of the sheet, not very crowded, beside a wall.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 250_000);
         let ball = Cutter::new(ToolKind::BallNose, 10.0, 0.0, sim.grid.cell);
@@ -2252,7 +2257,7 @@ mod tests {
         }
         sim.cut_move(&mill, &mut [], [50.03, 92.0, -5.0], [90.03, 92.0, -5.0], 1);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 100.0, 100.0);
-        let shaped = (0..sim.walls.len()).filter(|i| sim.walls[*i] == crate::relief::SHAPED);
+        let shaped = (0..sim.walls.len()).filter(|i| sim.walls[*i] == crate::model3d::relief::SHAPED);
         assert!(shaped.clone().count() > 1000 && shaped.clone().all(|i| !baked.walls[i]), "these come from the grid");
         assert_eq!(baked.height(70.0, 93.53), 0.0);
         assert!((baked.height(70.0, 93.47) + 5.0).abs() < 1e-3, "{}", baked.height(70.0, 93.47));
@@ -2267,9 +2272,9 @@ mod tests {
 
     #[test]
     fn a_fine_surface_keeps_its_detail_but_a_small_lighting_grid() {
-        use crate::relief::ToolKind;
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 4_000_000);
-        let cutter = crate::relief::Cutter::new(ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
+        use crate::model3d::relief::ToolKind;
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 4_000_000);
+        let cutter = crate::model3d::relief::Cutter::new(ToolKind::EndMill, 0.25, 0.0, sim.grid.cell);
         sim.cut_move(&cutter, &mut [], [5.0, 5.0, -0.5], [5.0, 5.0, -0.5], 0);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 0.5, 10.0, 10.0);
         assert_eq!(baked.nx * baked.ny, sim.grid.data.len());
@@ -2283,10 +2288,10 @@ mod tests {
 
     #[test]
     fn the_flat_all_around_a_hole_is_lit_evenly_with_no_collar() {
-        use crate::relief::ToolKind;
+        use crate::model3d::relief::ToolKind;
         // Drilled like a real hole: one plunge, deep, on a fine grid.
-        let mut sim = crate::relief::Sim::new(100.0, 100.0, 13.0, 4_000_000);
-        let cutter = crate::relief::Cutter::new(ToolKind::EndMill, 3.175, 0.0, sim.grid.cell);
+        let mut sim = crate::model3d::relief::Sim::new(100.0, 100.0, 13.0, 4_000_000);
+        let cutter = crate::model3d::relief::Cutter::new(ToolKind::EndMill, 3.175, 0.0, sim.grid.cell);
         sim.cut_move(&cutter, &mut [], [50.013, 50.007, -10.0], [50.013, 50.007, -10.0], 0);
         let baked = Baked::new(&sim.grid, Some(&sim), 0.0, 13.0, 100.0, 100.0);
         let far = baked.brightness(20.0, 20.0, 0.0);
@@ -2305,9 +2310,9 @@ mod tests {
     }
 
     /// A straight wall running at an angle, its true place known at every point.
-    fn slanted_cut(depth: f32) -> (crate::relief::Sim, [f32; 2], [f32; 2]) {
-        let mut sim = crate::relief::Sim::new(100.0, 100.0, 13.0, 1_000_000);
-        let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
+    fn slanted_cut(depth: f32) -> (crate::model3d::relief::Sim, [f32; 2], [f32; 2]) {
+        let mut sim = crate::model3d::relief::Sim::new(100.0, 100.0, 13.0, 1_000_000);
+        let cutter = crate::model3d::relief::Cutter::new(crate::model3d::relief::ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
         let (a, b) = ([20.03f32, 31.07f32], [80.11f32, 57.41f32]);
         sim.cut_move(&cutter, &mut [], [a[0] as f64, a[1] as f64, depth as f64], [b[0] as f64, b[1] as f64, depth as f64], 0);
         (sim, a, b)
@@ -2350,7 +2355,7 @@ mod tests {
 
     #[test]
     fn a_step_between_two_depths_is_as_clean_as_a_wall_to_the_top() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let wide = Cutter::new(ToolKind::EndMill, 12.0, 0.0, sim.grid.cell);
         let thin = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
@@ -2374,7 +2379,7 @@ mod tests {
 
     #[test]
     fn a_round_tool_keeps_its_round_shape_near_its_edge() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let ball = Cutter::new(ToolKind::BallNose, 6.0, 0.0, sim.grid.cell);
         sim.cut_move(&ball, &mut [], [20.0, 50.0, -8.0], [80.0, 50.0, -8.0], 0);
@@ -2388,12 +2393,12 @@ mod tests {
 
     #[test]
     fn with_too_many_moves_the_grid_alone_draws_the_surface() {
-        let mut sim = crate::relief::Sim::new(10.0, 10.0, 0.5, 40_000);
-        let cutter = crate::relief::Cutter::new(crate::relief::ToolKind::EndMill, 1.0, 0.0, sim.grid.cell);
+        let mut sim = crate::model3d::relief::Sim::new(10.0, 10.0, 0.5, 40_000);
+        let cutter = crate::model3d::relief::Cutter::new(crate::model3d::relief::ToolKind::EndMill, 1.0, 0.0, sim.grid.cell);
         // Nothing has cut yet: no moves to look at.
-        assert!(crate::relief::CutIndex::build(&sim).is_none());
+        assert!(crate::model3d::relief::CutIndex::build(&sim).is_none());
         sim.cut_move(&cutter, &mut [], [5.0, 5.0, -0.2], [6.0, 5.0, -0.2], 0);
-        assert!(crate::relief::CutIndex::build(&sim).is_some());
+        assert!(crate::model3d::relief::CutIndex::build(&sim).is_some());
         // A move above the material is not a cut at all.
         let count = sim.moves.len();
         sim.cut_move(&cutter, &mut [], [1.0, 1.0, 0.5], [2.0, 2.0, 0.5], 0);
@@ -2402,7 +2407,7 @@ mod tests {
 
     #[test]
     fn a_removed_piece_stays_removed_on_screen() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let cutter = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
         let corners = [[30.0, 30.0], [70.0, 30.0], [70.0, 70.0], [30.0, 70.0], [30.0, 30.0]];
@@ -2423,7 +2428,7 @@ mod tests {
 
     #[test]
     fn a_small_step_at_an_angle_is_as_clean_as_a_big_one() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let wide = Cutter::new(ToolKind::EndMill, 12.0, 0.0, sim.grid.cell);
         let thin = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);
@@ -2467,7 +2472,7 @@ mod tests {
 
     #[test]
     fn nothing_is_left_of_a_removed_piece_all_around_it() {
-        use crate::relief::{Cutter, Sim, ToolKind};
+        use crate::model3d::relief::{Cutter, Sim, ToolKind};
         // A part cut out of the sheet with a rounded, slanted outline, nothing lining up with the grid.
         let mut sim = Sim::new(100.0, 100.0, 13.0, 1_000_000);
         let cutter = Cutter::new(ToolKind::EndMill, 3.0, 0.0, sim.grid.cell);

@@ -3,10 +3,10 @@
 use crate::app::{App, Doc};
 use crate::i18n::tr;
 use crate::icons::{self, Icon};
-use crate::levels::{self, Clip, ModelLevel};
 use crate::menus::pictured_row;
+use crate::model3d::levels::{self, Clip, ModelLevel};
+use crate::model3d::relief::{Combine, Grid};
 use crate::panels::note;
-use crate::relief::{Combine, Grid};
 use crate::theme;
 use crate::ui::{bold, icon_button, icon_caps, pictured_pills, worded_button, Pic};
 use egui::{vec2, Sense, Stroke, TextEdit, Ui};
@@ -54,7 +54,7 @@ impl Doc {
     }
 
     /// Whether a component is part of the model: shown, on a level that's shown.
-    pub fn is_in_model(&self, c: &crate::relief::Component) -> bool {
+    pub fn is_in_model(&self, c: &crate::model3d::relief::Component) -> bool {
         levels::is_shown(c, &self.levels) && self.component_on_side(c)
     }
 
