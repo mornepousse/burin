@@ -51,7 +51,18 @@ impl PostDef {
     }
 
     fn parse_inner(text: &str, base_loader: &dyn Fn(&str) -> Option<String>, depth: usize) -> Result<PostDef, String> {
-        let mut def = PostDef {
+        // A file can build on another one: start from that, then let this file override it.
+        let mut def = Self::base(text, base_loader, depth)?.unwrap_or_else(Self::blank);
+        def.read_own(text);
+        if depth == 0 {
+            def.check_whole()?;
+        }
+        Ok(def)
+    }
+
+    /// A post processor with nothing read yet: what a file that leaves a setting out gets.
+    fn blank() -> PostDef {
+        PostDef {
             name: String::new(),
             extension: "nc".into(),
             metric: None,
@@ -65,20 +76,27 @@ impl PostDef {
             substitute: Vec::new(),
             source: None,
             rapid_plunge: true,
-        };
-        // A file can build on another one: start from that, then let this file override it.
+        }
+    }
+
+    /// The file named by `POST_BASE`, read in, without its name; None when the file builds on no other.
+    fn base(text: &str, base_loader: &dyn Fn(&str) -> Option<String>, depth: usize) -> Result<Option<PostDef>, String> {
         let base_name = text.lines().find_map(|l| {
             let (key, value) = l.split_once('=')?;
             key.trim().eq_ignore_ascii_case("POST_BASE").then(|| unquote(value))
         });
-        if let Some(name) = base_name {
-            if depth >= 5 {
-                return Err(crate::i18n::tr("It builds on too many other files in a row.").into());
-            }
-            let base_text = base_loader(&name).ok_or_else(|| tf!("It builds on \"{name}\", which isn't next to it."))?;
-            def = Self::parse_inner(&base_text, base_loader, depth + 1)?;
-            def.name = String::new();
+        let Some(name) = base_name else { return Ok(None) };
+        if depth >= 5 {
+            return Err(crate::i18n::tr("It builds on too many other files in a row.").into());
         }
+        let base_text = base_loader(&name).ok_or_else(|| tf!("It builds on \"{name}\", which isn't next to it."))?;
+        let mut def = Self::parse_inner(&base_text, base_loader, depth + 1)?;
+        def.name = String::new();
+        Ok(Some(def))
+    }
+
+    /// Takes the file's own lines: its blocks, number formats and settings, over what is there already.
+    fn read_own(&mut self, text: &str) {
         let mut block: Option<String> = None;
         let mut own: Vec<(String, Vec<String>)> = Vec::new();
         for raw in text.lines() {
@@ -104,53 +122,61 @@ impl PostDef {
                 let Some((_, body)) = rest.split_once('=') else { continue };
                 // The prefix may start with a space, so only the outer edge is trimmed.
                 if let Some((token, format)) = parse_format(body) {
-                    def.formats.insert(token, format);
+                    self.formats.insert(token, format);
                 }
                 continue;
             }
             let Some((key, value)) = line.split_once('=') else { continue };
             block = None;
             let (key, value) = (key.trim().to_uppercase(), unquote(value));
-            match key.as_str() {
-                "POST_NAME" => def.name = value,
-                "FILE_EXTENSION" => def.extension = value.trim_start_matches('.').to_string(),
-                "UNITS" => {
-                    let v = value.to_uppercase();
-                    def.metric = if v.contains("MM") || v.contains("METRIC") {
-                        Some(true)
-                    } else if v.contains("INCH") {
-                        Some(false)
-                    } else {
-                        None
-                    };
-                }
-                "LINE_ENDING" => def.line_ending = parse_line_ending(&value),
-                "LINE_NUMBER_START" => def.line_start = value.trim().parse().unwrap_or(0.0),
-                "LINE_NUMBER_INCREMENT" => def.line_step = value.trim().parse().unwrap_or(1.0),
-                "LINE_NUMBER_MAXIMUM" => def.line_max = value.trim().parse().unwrap_or(999_999.0),
-                "POST_BASE" => {}
-                "SUBSTITUTE" => def.substitute = parse_substitutions(&value),
-                "RAPID_PLUNGE_TO_STARTZ" => def.rapid_plunge = !value.trim().eq_ignore_ascii_case("NO"),
-                k if SETTINGS_WITHOUT_EFFECT.contains(&k) => def.notes.push(tf!("{k} is not applied.")),
-                _ => {}
-            }
+            self.set(&key, value);
         }
         for (name, lines) in own {
-            def.blocks.insert(name, lines);
+            self.blocks.insert(name, lines);
         }
-        if depth == 0 {
-            if def.name.trim().is_empty() {
-                return Err(crate::i18n::tr("It has no POST_NAME, so it isn't a post processor.").into());
+    }
+
+    /// Takes one setting of the file, `key = value`.
+    fn set(&mut self, key: &str, value: String) {
+        match key {
+            "POST_NAME" => self.name = value,
+            "FILE_EXTENSION" => self.extension = value.trim_start_matches('.').to_string(),
+            "UNITS" => {
+                let v = value.to_uppercase();
+                self.metric = if v.contains("MM") || v.contains("METRIC") {
+                    Some(true)
+                } else if v.contains("INCH") {
+                    Some(false)
+                } else {
+                    None
+                };
             }
-            let has_rapid = ["INITIAL_RAPID_MOVE", "FIRST_RAPID_MOVE", "RAPID_MOVE"].iter().any(|b| def.blocks.contains_key(*b));
-            if !has_rapid || !(def.blocks.contains_key("FEED_MOVE") || def.blocks.contains_key("FIRST_FEED_MOVE")) {
-                return Err(crate::i18n::tr("It has no blocks for fast moves and cutting moves.").into());
-            }
-            def.note_unknown_fields();
-            def.notes.sort();
-            def.notes.dedup();
+            "LINE_ENDING" => self.line_ending = parse_line_ending(&value),
+            "LINE_NUMBER_START" => self.line_start = value.trim().parse().unwrap_or(0.0),
+            "LINE_NUMBER_INCREMENT" => self.line_step = value.trim().parse().unwrap_or(1.0),
+            "LINE_NUMBER_MAXIMUM" => self.line_max = value.trim().parse().unwrap_or(999_999.0),
+            "POST_BASE" => {}
+            "SUBSTITUTE" => self.substitute = parse_substitutions(&value),
+            "RAPID_PLUNGE_TO_STARTZ" => self.rapid_plunge = !value.trim().eq_ignore_ascii_case("NO"),
+            k if SETTINGS_WITHOUT_EFFECT.contains(&k) => self.notes.push(tf!("{k} is not applied.")),
+            _ => {}
         }
-        Ok(def)
+    }
+
+    /// What only the file asked for is held to, not those it builds on: a name, the blocks no file
+    /// can do without, and the list of what Burin leaves blank.
+    fn check_whole(&mut self) -> Result<(), String> {
+        if self.name.trim().is_empty() {
+            return Err(crate::i18n::tr("It has no POST_NAME, so it isn't a post processor.").into());
+        }
+        let has_rapid = ["INITIAL_RAPID_MOVE", "FIRST_RAPID_MOVE", "RAPID_MOVE"].iter().any(|b| self.blocks.contains_key(*b));
+        if !has_rapid || !(self.blocks.contains_key("FEED_MOVE") || self.blocks.contains_key("FIRST_FEED_MOVE")) {
+            return Err(crate::i18n::tr("It has no blocks for fast moves and cutting moves.").into());
+        }
+        self.note_unknown_fields();
+        self.notes.sort();
+        self.notes.dedup();
+        Ok(())
     }
 
     fn note_unknown_fields(&mut self) {
