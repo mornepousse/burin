@@ -9,7 +9,7 @@ use std::sync::Arc;
 pub const TOOLPATH_COLOURS: [[u8; 3]; 6] = [[226, 92, 72], [72, 134, 226], [86, 176, 96], [226, 176, 62], [160, 96, 206], [62, 184, 190]];
 
 impl App {
-    pub fn start_op(&mut self, kind: OpKind) {
+    pub(crate) fn start_op(&mut self, kind: OpKind) {
         let n = self.doc.toolpaths.iter().filter(|t| t.op.kind == kind).count() + 1;
         let name = format!("{} {n}", kind.base_name());
         let metric = self.doc.job.units == Units::Mm;
@@ -69,7 +69,7 @@ impl App {
         self.right_open = true;
     }
 
-    pub fn edit_toolpath(&mut self) {
+    pub(crate) fn edit_toolpath(&mut self) {
         let Some(i) = self.selected_tp else {
             self.status = crate::i18n::tr("Select a toolpath to edit.").into();
             return;
@@ -127,17 +127,17 @@ impl App {
     }
 
     /// The selected shapes that can be cut: construction geometry is left out.
-    pub fn cut_ids(&self) -> Vec<u64> {
+    pub(crate) fn cut_ids(&self) -> Vec<u64> {
         self.selected.iter().copied().filter(|id| self.doc.vectors.iter().any(|v| v.id == *id && !v.construction)).collect()
     }
 
     /// Calculates at once, for what has more to do right after it.
-    pub fn calculate_op(&mut self) {
+    pub(crate) fn calculate_op(&mut self) {
         self.start_calculate(false);
     }
 
     /// The form's Calculate button, with the progress bar when it takes a while.
-    pub fn calculate_from_form(&mut self) {
+    pub(crate) fn calculate_from_form(&mut self) {
         self.start_calculate(self.background_recalc);
     }
 
@@ -249,7 +249,7 @@ impl App {
         self.status = crate::i18n::tr("Ready").into();
     }
 
-    pub fn recalculate_all(&mut self) {
+    pub(crate) fn recalculate_all(&mut self) {
         self.recalculate(true);
     }
 
@@ -300,7 +300,7 @@ impl App {
         self.run_tasks(tasks, crate::ui::toolpaths::recalc::Finish::All { unchanged, no_shapes, warn, queued }, self.background_recalc);
     }
 
-    pub fn duplicate_toolpath(&mut self) {
+    pub(super) fn duplicate_toolpath(&mut self) {
         let Some(i) = self.selected_tp else { return };
         self.checkpoint();
         let mut copy = self.doc.toolpaths[i].clone();
@@ -309,20 +309,20 @@ impl App {
         self.selected_tp = Some(i + 1);
     }
 
-    pub fn delete_toolpath(&mut self) {
+    pub(super) fn delete_toolpath(&mut self) {
         let Some(i) = self.selected_tp else { return };
         self.checkpoint();
         self.doc.toolpaths.remove(i);
         self.selected_tp = (!self.doc.toolpaths.is_empty()).then(|| i.min(self.doc.toolpaths.len() - 1));
     }
 
-    pub fn is_planetcnc(&self) -> bool {
+    pub(crate) fn is_planetcnc(&self) -> bool {
         toolpath::POSTS.get(self.posts.index).is_some_and(|p| p.0 == crate::cam::planetcnc::NAME)
     }
 
     /// After the material's settings were accepted: whether what they changed affects the toolpaths.
     /// If so asks about working them out again; otherwise only looks at how deep they go.
-    pub fn material_accepted(&mut self, before: &Doc) {
+    pub(crate) fn material_accepted(&mut self, before: &Doc) {
         let sizes = |d: &Doc| (d.job.width, d.job.height, d.job.thickness, d.job.z_on_bed);
         let heights = |d: &Doc| serde_json::to_string(&d.machine).ok();
         let changed = sizes(before) != sizes(&self.doc) || heights(before) != heights(&self.doc);
@@ -338,7 +338,7 @@ impl App {
     }
 
     /// Why this machine file must not be written: it would cut something other than what's on screen.
-    pub fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
+    pub(crate) fn output_problem(&mut self, only: Option<usize>) -> Option<String> {
         if self.stale.all {
             return Some(
                 crate::i18n::tr("The material's settings have changed since the toolpaths were calculated.\n\nUse Recalculate, then save.")
@@ -397,12 +397,12 @@ impl App {
         self.keep_calculated(vec![(op, Arc::new(moves))], None);
     }
 
-    pub fn gcode_text(&self, only: Option<usize>) -> Option<String> {
+    pub(crate) fn gcode_text(&self, only: Option<usize>) -> Option<String> {
         self.gcode_text_named(only, "toolpaths")
     }
 
     /// The machine file's text. `file_name` is what a post processor file can print in it.
-    pub fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
+    pub(crate) fn gcode_text_named(&self, only: Option<usize>, file_name: &str) -> Option<String> {
         let chosen: Vec<&Toolpath> = self
             .doc
             .toolpaths

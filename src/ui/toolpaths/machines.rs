@@ -73,7 +73,7 @@ pub struct MachinesState {
 /// What a machine finds wrong with the job and its toolpaths, in words.
 /// `clear` is the clearance height above the material, in the job's units: the material and it
 /// together have to fit under the machine's Z travel.
-pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
+fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpath]) -> Vec<String> {
     let mut out = Vec::new();
     let mm = |v: f64| if job.units == Units::Mm { v } else { v * 25.4 };
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
@@ -107,7 +107,7 @@ pub fn job_fits(m: &MachineProfile, job: &Job, clear: f64, toolpaths: &[&Toolpat
 
 /// What a machine finds past it in one tool's rates: its feed and its spindle speed. The same
 /// words in a toolpath's form and in the checks.
-pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
+pub(super) fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<String> {
     let mut out = Vec::new();
     let trim = |v: f64| crate::cam::toolpath::trim((v * 10.0).round() / 10.0);
     let per_min = |v: f64| if tool.metric { v } else { v * 25.4 };
@@ -126,7 +126,7 @@ pub fn tool_fits(m: &MachineProfile, tool: &crate::cam::toolpath::Tool) -> Vec<S
 }
 
 /// What doesn't hold together in a machine's own numbers.
-pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
+pub(super) fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
     let mut out = Vec::new();
     if m.spindle[0] > 0.0 && m.spindle[1] > 0.0 && m.spindle[0] > m.spindle[1] {
         out.push(tr("The spindle's slowest speed is above its fastest."));
@@ -140,7 +140,7 @@ pub fn profile_problems(m: &MachineProfile) -> Vec<&'static str> {
 impl App {
     /// What the machine in use finds past it in what goes in the file: every visible toolpath of
     /// the side shown (`only` None) or one toolpath. Empty without a machine.
-    pub(crate) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
+    pub(super) fn machine_problems(&self, only: Option<usize>) -> Vec<String> {
         let Some(m) = self.machine_in_use() else { return Vec::new() };
         let chosen: Vec<&Toolpath> = self
             .doc
@@ -159,7 +159,7 @@ impl App {
     }
 
     /// Brings back the machines kept last time.
-    pub fn restore_machines(&mut self) {
+    pub(crate) fn restore_machines(&mut self) {
         let Some(kept) = crate::ui::settings::read_json::<Kept>("machines.json") else { return };
         self.machines.list = kept.machines;
         self.machines.chosen = kept.in_use.and_then(|n| self.machines.list.iter().position(|m| m.name == n));
@@ -173,7 +173,7 @@ impl App {
     }
 
     /// `name`, or with a number after it when another machine has it already.
-    pub(crate) fn unused_machine_name(&self, name: &str) -> String {
+    pub(super) fn unused_machine_name(&self, name: &str) -> String {
         let taken = |n: &str| self.machines.list.iter().any(|m| m.name == n);
         if !taken(name) {
             return name.to_string();
@@ -181,7 +181,7 @@ impl App {
         (2..1000).map(|k| format!("{name} {k}")).find(|n| !taken(n)).unwrap_or_else(|| name.to_string())
     }
 
-    pub fn remember_machines(&self) {
+    pub(super) fn remember_machines(&self) {
         let kept = Kept { machines: self.machines.list.clone(), in_use: self.machine_in_use().map(|m| m.name.clone()) };
         crate::ui::settings::write_json("machines.json", &kept);
     }
@@ -213,7 +213,7 @@ impl App {
         self.machines.edit.filter(|i| *i < self.machines.list.len())
     }
 
-    pub(crate) fn machines_panel(&mut self, ui: &mut Ui) {
+    pub(super) fn machines_panel(&mut self, ui: &mut Ui) {
         let width = ui.available_width();
         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {

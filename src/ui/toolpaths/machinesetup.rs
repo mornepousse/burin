@@ -12,7 +12,7 @@ use egui::RichText;
 
 /// The window, while open.
 #[derive(Default)]
-pub struct MachineSetup {
+pub(crate) struct MachineSetup {
     /// Words typed to find a machine.
     pub typed: String,
     /// The machine as it will be added, once one is picked.
@@ -20,7 +20,7 @@ pub struct MachineSetup {
 }
 
 /// A machine's settings, from a model of the list.
-pub fn profile_of(m: &MachineModel) -> MachineProfile {
+pub(crate) fn profile_of(m: &MachineModel) -> MachineProfile {
     MachineProfile {
         name: m.name(),
         post: m.post.into(),
@@ -35,12 +35,12 @@ pub fn profile_of(m: &MachineModel) -> MachineProfile {
 }
 
 impl App {
-    pub fn open_machine_setup(&mut self) {
+    pub(crate) fn open_machine_setup(&mut self) {
         self.machines.setup = Some(MachineSetup::default());
     }
 
     /// Adds a machine and puts it in use.
-    pub(crate) fn add_machine(&mut self, mut m: MachineProfile) {
+    fn add_machine(&mut self, mut m: MachineProfile) {
         m.name = self.unused_machine_name(m.name.trim());
         self.machines.list.push(m);
         let i = self.machines.list.len() - 1;

@@ -10,7 +10,7 @@ use egui::{vec2, RichText, Sense, Ui};
 
 impl App {
     /// The panel's material summary and toolpath tools.
-    pub fn toolpath_ops(&mut self, ui: &mut Ui) {
+    pub(super) fn toolpath_ops(&mut self, ui: &mut Ui) {
         let width = ui.available_width();
         egui::Frame::new().inner_margin(egui::Margin { left: 14, right: 8, top: 10, bottom: 8 }).show(ui, |ui| {
             ui.set_width(width - 22.0);

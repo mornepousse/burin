@@ -9,7 +9,7 @@ use crate::ui::wide;
 use egui::{vec2, RichText, Ui};
 
 impl App {
-    pub fn save_form(&mut self, ui: &mut Ui) {
+    pub(super) fn save_form(&mut self, ui: &mut Ui) {
         // Burin's own layout: what goes in, for which machine, a few options, then one button.
         let width = ui.available_width();
         egui::Frame::new().inner_margin(egui::Margin::symmetric(12, 8)).show(ui, |ui| {
@@ -354,7 +354,7 @@ impl App {
     /// Loads post processor files and says plainly how it went.
     /// Writes the post processor that comes with Burin, chosen in the list, as a file of the
     /// person's own under another name, and loads it.
-    pub(crate) fn save_post_copy(&mut self) {
+    fn save_post_copy(&mut self) {
         let name = self.post_name(self.posts.index);
         let Some(text) = crate::cam::postlib::text_of(&name) else { return };
         let ext = self.post_extension(self.posts.index);
@@ -410,7 +410,7 @@ impl App {
     }
 
     /// The machine file of some toolpaths, as if only they were visible.
-    pub(crate) fn gcode_text_of(&mut self, chosen: &[usize], file_name: &str) -> Option<String> {
+    fn gcode_text_of(&mut self, chosen: &[usize], file_name: &str) -> Option<String> {
         let shown: Vec<bool> = self.doc.toolpaths.iter().map(|t| t.visible).collect();
         for (i, t) in self.doc.toolpaths.iter_mut().enumerate() {
             t.visible = chosen.contains(&i);
@@ -424,7 +424,7 @@ impl App {
 
     /// A file for each run of visible toolpaths with the same tool, named after the file chosen,
     /// its number and the run's first toolpath.
-    pub(crate) fn save_per_tool_dialog(&mut self) {
+    fn save_per_tool_dialog(&mut self) {
         if self.format_missing() {
             return;
         }
@@ -492,7 +492,7 @@ impl App {
         missing
     }
 
-    pub fn save_gcode_dialog(&mut self) {
+    pub(crate) fn save_gcode_dialog(&mut self) {
         // Never a file for a machine nobody chose: the form, where the format is picked, instead.
         if self.format_missing() {
             return;

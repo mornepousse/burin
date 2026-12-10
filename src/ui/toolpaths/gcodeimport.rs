@@ -8,7 +8,7 @@ use crate::ui::app::*;
 use std::sync::Arc;
 
 impl App {
-    pub fn import_toolpath_dialog(&mut self) {
+    pub(crate) fn import_toolpath_dialog(&mut self) {
         let Some(path) =
             crate::platform::FileDialog::new().add_filter(tr("Machine file"), &["nc", "gcode", "ngc", "tap", "txt", "cnc"]).pick_file()
         else {
@@ -27,7 +27,7 @@ impl App {
     }
 
     /// Adds the file's moves as a toolpath of their own, in the job's unit, from the job's zero.
-    pub fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
+    pub(crate) fn import_toolpath(&mut self, name: &str, text: &str) -> Result<(), String> {
         let read = read(text);
         if !read.moves.iter().any(|m| !m.rapid) {
             return Err(tr("There are no cutting moves in this file.").into());

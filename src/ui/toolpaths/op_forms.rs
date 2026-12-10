@@ -7,6 +7,7 @@ use crate::ui::drawing::types::Class;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
+use crate::ui::toolpaths::allowance::allowance_box;
 use crate::ui::toolpaths::op_cards::{
     drill_cards, engrave_cards, flute_cards, model_cards, moulding_cards, op_icon, rate_fields, texture_cards, thread_cards,
 };
@@ -81,7 +82,7 @@ impl App {
         ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
     }
 
-    pub fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
+    pub(super) fn op_form(&mut self, ui: &mut Ui, mut op: Op, editing: Option<usize>, mut tab: usize, mut error: Option<String>) {
         let full = ui.available_rect_before_wrap();
         let unit = self.doc.job.unit();
         if let Some((target, mut tool)) = self.tool_list.picked.take() {
@@ -610,7 +611,7 @@ impl App {
                     );
                 }
             }
-            crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
+            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Pocket, unit);
             ui.checkbox(&mut op.ramp, crate::i18n::tr("Ramp down instead of plunging"));
             let tooltip = crate::i18n::tr(
                 "When the way to the next depth's start runs through what was just cleared, \

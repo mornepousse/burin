@@ -14,7 +14,7 @@ use std::borrow::Cow;
 
 /// The zones grown by `by`: the outlines the tool's centre has to stay outside of. Zones that
 /// overlap become one.
-pub fn grown(zones: &[Path], by: f64) -> Vec<Vec<P>> {
+fn grown(zones: &[Path], by: f64) -> Vec<Vec<P>> {
     let closed: Vec<Path> = zones.iter().filter(|z| z.closed && z.pts.len() >= 3).cloned().collect();
     if closed.is_empty() {
         return Vec::new();
@@ -26,7 +26,7 @@ pub fn grown(zones: &[Path], by: f64) -> Vec<Vec<P>> {
 
 /// The way from `a` to `b` in the plan, round every loop in its way: the points in between.
 /// Ends inside a loop can't go round it and are left straight.
-pub fn way_round(a: P, b: P, loops: &[Vec<P>]) -> Vec<P> {
+pub(crate) fn way_round(a: P, b: P, loops: &[Vec<P>]) -> Vec<P> {
     if loops.is_empty() || inside(loops, a) || inside(loops, b) {
         return Vec::new();
     }
@@ -57,7 +57,7 @@ pub fn way_round(a: P, b: P, loops: &[Vec<P>]) -> Vec<P> {
 
 /// The moves with every fast move that would cross a zone sent round it, at the height of the
 /// higher of its two ends.
-pub fn detour(moves: &[Move], loops: &[Vec<P>]) -> Vec<Move> {
+pub(crate) fn detour(moves: &[Move], loops: &[Vec<P>]) -> Vec<Move> {
     let mut out = Vec::with_capacity(moves.len());
     for (i, m) in moves.iter().enumerate() {
         if i > 0 && m.rapid {
@@ -73,7 +73,7 @@ pub fn detour(moves: &[Move], loops: &[Vec<P>]) -> Vec<Move> {
 }
 
 /// The cutting moves that go into a zone, counted.
-pub fn cuts_inside(moves: &[Move], zones: &[Path]) -> usize {
+pub(super) fn cuts_inside(moves: &[Move], zones: &[Path]) -> usize {
     if zones.is_empty() {
         return 0;
     }
@@ -95,7 +95,7 @@ impl App {
     }
 
     /// Makes the selected closed shapes no-go zones, in place of any there were.
-    pub(crate) fn zones_from_selection(&mut self) {
+    fn zones_from_selection(&mut self) {
         let paths: Vec<Path> = self.selected_paths().into_iter().filter(|p| p.closed && p.pts.len() >= 3).collect();
         if paths.is_empty() {
             self.status = tr("Select closed shapes first: the outlines of the clamps or fixtures.").into();

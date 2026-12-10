@@ -5,11 +5,12 @@ use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::theme::{ACCENT, INPUT, LINE, MUTED};
+use crate::ui::toolpaths::allowance::allowance_box;
 use crate::ui::*;
 use egui::{pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind, Ui};
 
 impl App {
-    pub(crate) fn profile_cards(&mut self, ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str, tab: &mut usize) {
+    pub(super) fn profile_cards(&mut self, ui: &mut Ui, op: &mut crate::cam::toolpath::Op, unit: &str, tab: &mut usize) {
         // Burin's own layout: pills for the side and the direction, then what to leave on the wall.
         profile_side_card(ui, op, unit);
         if !self.show_advanced {

@@ -130,7 +130,7 @@ pub(crate) fn allowance_says(v: f64, on: AllowanceOn, unit: &str) -> String {
 }
 
 /// The allowance box: its value (a number or a sum), and what it does, with a picture.
-pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, on: AllowanceOn, unit: &str) -> bool {
+pub(super) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, on: AllowanceOn, unit: &str) -> bool {
     let says = allowance_says(*value, on, unit);
     let boxed = ui.scope(|ui| labelled_formula(ui, crate::i18n::tr("Allowance"), 0.0, value, formula, 50.0, unit));
     let changed = boxed.inner;
@@ -151,7 +151,7 @@ pub(crate) fn allowance_box(ui: &mut Ui, value: &mut f64, formula: &mut String, 
 }
 
 /// What a toolpath's allowance is left on, for the kinds that have one.
-pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
+pub(super) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
     Some(match op.kind {
         OpKind::Profile => match op.side {
             Side::Outside => AllowanceOn::Part,
@@ -165,7 +165,7 @@ pub(crate) fn allowance_on(op: &toolpath::Op) -> Option<AllowanceOn> {
 }
 
 /// An allowance as a short signed value: "+0.5 mm", "-0.2 mm".
-pub(crate) fn allowance_short(v: f64, unit: &str) -> String {
+pub(super) fn allowance_short(v: f64, unit: &str) -> String {
     format!("{}{} {}", if v > 0.0 { "+" } else { "-" }, toolpath::trim((v.abs() * 10_000.0).round() / 10_000.0), unit)
 }
 

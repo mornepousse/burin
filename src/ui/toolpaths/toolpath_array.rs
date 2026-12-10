@@ -18,7 +18,7 @@ use std::sync::Arc;
 const MOST: u32 = 100;
 
 #[derive(Clone, Debug)]
-pub struct ArrayForm {
+pub(crate) struct ArrayForm {
     pub rows: u32,
     pub columns: u32,
     /// The step measured as the gap between copies, rather than from one copy to the next.
@@ -60,7 +60,7 @@ impl App {
             .unwrap_or_else(|| named(99))
     }
 
-    pub fn open_array_form(&mut self) {
+    pub(crate) fn open_array_form(&mut self) {
         // A gap of a tenth of the part (10 mm at least, or half an inch) between copies to begin with.
         let least = if self.doc.job.units == Units::Mm { 10.0 } else { 0.5 };
         let (x, y) = self.array_box().map_or((least * 10.0, least * 10.0), |(lo, hi)| {
@@ -82,7 +82,7 @@ impl App {
 
     /// Where each copy goes, in the order they are cut: row by row from the bottom, along each row
     /// one way then back the other, so the tool doesn't run back across the sheet between rows.
-    pub(crate) fn array_offsets(&self, form: &ArrayForm) -> Vec<P> {
+    fn array_offsets(&self, form: &ArrayForm) -> Vec<P> {
         let (w, h) = self.array_box().map_or((0.0, 0.0), |(lo, hi)| (hi[0] - lo[0], hi[1] - lo[1]));
         let (dx, dy) = if form.gap { (w + form.x, h + form.y) } else { (form.x, form.y) };
         let mut out = Vec::new();
@@ -97,7 +97,7 @@ impl App {
     }
 
     /// Makes the copies, or says why it can't.
-    pub fn make_toolpath_array(&mut self, form: &ArrayForm) -> Result<(), String> {
+    fn make_toolpath_array(&mut self, form: &ArrayForm) -> Result<(), String> {
         let sources = self.array_sources();
         if sources.is_empty() {
             return Err(tr("No visible toolpaths!").into());

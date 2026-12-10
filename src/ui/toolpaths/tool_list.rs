@@ -10,11 +10,11 @@ use crate::ui::{bold, count_box, labelled, number, wide};
 use egui::{vec2, RichText, Sense, TextEdit, Ui};
 
 /// Between a group and the group it's in, in a tool's group: `Roughing/Big` is Big inside Roughing.
-pub const GROUP_SEP: char = '/';
+const GROUP_SEP: char = '/';
 
 /// A group being dragged in the tool list.
 #[derive(Clone)]
-pub struct GroupDrag(pub String);
+struct GroupDrag(String);
 
 /// Draws the user's groups in the tool list, each holding its own groups and tools.
 struct GroupTree<'a> {
@@ -29,7 +29,7 @@ struct GroupTree<'a> {
 }
 
 impl GroupTree<'_> {
-    pub(crate) fn show(&mut self, ui: &mut Ui, group: &str) {
+    fn show(&mut self, ui: &mut Ui, group: &str) {
         let name = group.rsplit(GROUP_SEP).next().unwrap_or(group);
         let id = ui.make_persistent_id(("tool-group", group));
         let state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, true);
@@ -70,7 +70,7 @@ impl GroupTree<'_> {
 }
 
 impl App {
-    pub fn open_tool_list(&mut self, target: Option<u8>) {
+    pub(crate) fn open_tool_list(&mut self, target: Option<u8>) {
         self.tool_list.edit = Some(self.doc.tools.clone());
         self.tool_list.groups_edit = self.doc.tool_groups.clone();
         self.tool_list.group_picked = None;
@@ -78,7 +78,7 @@ impl App {
         self.tool_list.open = true;
     }
 
-    pub fn tool_list(&mut self, ctx: &egui::Context) {
+    pub(crate) fn tool_list(&mut self, ctx: &egui::Context) {
         let Some(mut tools) = self.tool_list.edit.clone() else { return };
         // The material being cut, the job's: chosen in the tool's form, kept with the job.
         let mut chosen = self
@@ -408,7 +408,7 @@ pub(crate) fn web_links(text: &str) -> Vec<String> {
 }
 
 /// Every group, with the groups holding them, sorted so each comes before what's inside it.
-pub fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
+pub(crate) fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
     let mut all: Vec<String> = Vec::new();
     for g in empty.iter().chain(tools.iter().map(|t| &t.group)).filter(|g| !g.is_empty()) {
         let mut at = 0;
@@ -425,7 +425,7 @@ pub fn group_paths(empty: &[String], tools: &[Tool]) -> Vec<String> {
 
 /// Puts `group`, with everything inside it, into `into` (the top when empty). Refused into itself
 /// or into a group inside it. Gives the group's new name.
-pub fn move_group(groups: &mut Vec<String>, tools: &mut [Tool], group: &str, into: &str) -> Option<String> {
+pub(crate) fn move_group(groups: &mut Vec<String>, tools: &mut [Tool], group: &str, into: &str) -> Option<String> {
     let inside = |g: &str, of: &str| g == of || g.strip_prefix(of).is_some_and(|rest| rest.starts_with(GROUP_SEP));
     if inside(into, group) {
         return None;

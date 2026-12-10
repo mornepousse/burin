@@ -9,7 +9,7 @@ use crate::ui::{card, labelled, primary, wide};
 use egui::{pos2, vec2, Rect, Sense, Ui};
 
 impl App {
-    pub fn material_form(&mut self, ui: &mut Ui, backup: Box<Doc>) {
+    pub(super) fn material_form(&mut self, ui: &mut Ui, backup: Box<Doc>) {
         let width = ui.available_width();
         let unit = self.doc.job.unit();
         let mut close: Option<bool> = None;

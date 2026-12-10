@@ -16,11 +16,11 @@ use std::time::Duration;
 const SHOW_AFTER: Duration = Duration::from_millis(250);
 
 /// One toolpath to work out: its place in the list, and its settings.
-pub type Task = (usize, Op);
+pub(crate) type Task = (usize, Op);
 type Outcome = (usize, Op, Result<Vec<Move>, String>);
 
 /// What the results are for.
-pub enum Finish {
+pub(crate) enum Finish {
     /// The Recalculate button, and how many toolpaths it left as they were. `queued` names the
     /// toolpaths being worked out, in order, for telling which were left when it's stopped.
     All { unchanged: usize, no_shapes: usize, warn: bool, queued: Vec<String> },
@@ -28,12 +28,12 @@ pub enum Finish {
     Calculate { form: Box<Op>, editing: Option<usize>, tab: usize },
 }
 
-pub enum Message {
+pub(crate) enum Message {
     Starting(String),
     Done(Box<Outcome>),
 }
 
-pub struct Running {
+pub(crate) struct Running {
     pub total: usize,
     pub results: Vec<Outcome>,
     pub current: String,
@@ -193,7 +193,7 @@ impl App {
         }
     }
 
-    pub(crate) fn stop_recalc(&mut self) {
+    fn stop_recalc(&mut self) {
         let Some(mut running) = self.recalc.take() else { return };
         let results = std::mem::take(&mut running.results);
         if let Some(finish) = running.finish.take() {

@@ -13,7 +13,7 @@ const VERSION: u32 = 1;
 
 /// One toolpath's settings, and the layers that say which shapes it is for.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Item {
+pub(crate) struct Item {
     pub op: Op,
     /// The one layer its shapes were all on.
     pub layer: Option<String>,
@@ -23,7 +23,7 @@ pub struct Item {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct TemplateFile {
+pub(crate) struct TemplateFile {
     pub version: u32,
     pub metric: bool,
     pub toolpaths: Vec<Item>,
@@ -31,7 +31,7 @@ pub struct TemplateFile {
 
 /// A template needing an answer before its toolpaths are added.
 #[derive(Clone, Debug)]
-pub struct Waiting {
+pub(crate) struct Waiting {
     pub items: Vec<Item>,
     pub missing: Vec<String>,
 }
@@ -78,7 +78,7 @@ impl App {
 
     /// The template for the selected toolpath, or for all that are visible. Merged toolpaths have no
     /// settings that could make them again.
-    pub fn template_of(&self, only_selected: bool) -> Result<TemplateFile, String> {
+    pub(crate) fn template_of(&self, only_selected: bool) -> Result<TemplateFile, String> {
         let chosen: Vec<&Toolpath> = self
             .doc
             .toolpaths
@@ -97,7 +97,7 @@ impl App {
         Ok(TemplateFile { version: VERSION, metric: self.doc.job.units == Units::Mm, toolpaths })
     }
 
-    pub fn save_template_dialog(&mut self, only_selected: bool) {
+    pub(crate) fn save_template_dialog(&mut self, only_selected: bool) {
         let template = match self.template_of(only_selected) {
             Ok(t) => t,
             Err(why) => {
@@ -127,7 +127,7 @@ impl App {
         }
     }
 
-    pub fn load_template_dialog(&mut self) {
+    pub(crate) fn load_template_dialog(&mut self) {
         let Some(path) = crate::platform::FileDialog::new().add_filter(tr("Toolpath template"), &[EXTENSION]).pick_file() else { return };
         let read = crate::platform::read_to_string(&path).map_err(|e| e.to_string());
         if let Err(why) = read.and_then(|text| self.load_template(&text)) {
@@ -136,7 +136,7 @@ impl App {
     }
 
     /// Reads a template's text. If it wants layers this job lacks, that gets asked about first.
-    pub fn load_template(&mut self, text: &str) -> Result<(), String> {
+    pub(crate) fn load_template(&mut self, text: &str) -> Result<(), String> {
         let mut template: TemplateFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
         if template.version > VERSION {
             return Err(tr("This template was made by a newer version of Burin.").into());
@@ -165,7 +165,7 @@ impl App {
     /// Adds the toolpaths, each with the shapes its layers now hold. None is calculated yet: the user
     /// may still be moving shapes onto those layers. With several sheets, asks first whether they
     /// go on every sheet or only this one.
-    pub fn add_template_items(&mut self, items: Vec<Item>) {
+    fn add_template_items(&mut self, items: Vec<Item>) {
         if items.is_empty() {
             self.message = Some(tr("No toolpaths were left once those for the missing layers were removed.").into());
             return;
@@ -179,7 +179,7 @@ impl App {
 
     /// The template's toolpaths on every sheet: on each, the same toolpaths with that sheet's shapes,
     /// named after the sheet.
-    pub fn add_template_items_everywhere(&mut self, items: Vec<Item>) {
+    fn add_template_items_everywhere(&mut self, items: Vec<Item>) {
         let shown = self.doc.active_sheet as usize;
         let before = self.doc.toolpaths.len();
         let undo_from = self.undo.len();
@@ -242,7 +242,7 @@ impl App {
         self.status = tf!("{} toolpaths loaded from the template. Edit them to choose their shapes, or Recalculate.", count);
     }
 
-    pub fn create_template_layers(&mut self, waiting: Waiting) {
+    fn create_template_layers(&mut self, waiting: Waiting) {
         self.checkpoint();
         for name in &waiting.missing {
             self.doc.layers.push(Layer::named(name));
@@ -250,13 +250,13 @@ impl App {
         self.add_template_items(waiting.items);
     }
 
-    pub fn drop_template_items_without_layers(&mut self, waiting: Waiting) {
+    fn drop_template_items_without_layers(&mut self, waiting: Waiting) {
         let items = waiting.items.into_iter().filter(|item| !layers_wanted(item).any(|name| waiting.missing.contains(name))).collect();
         self.add_template_items(items);
     }
 
     /// With several sheets: every sheet, or only the one showing.
-    pub(crate) fn template_sheets_window(&mut self, ctx: &egui::Context) {
+    fn template_sheets_window(&mut self, ctx: &egui::Context) {
         let Some(items) = self.tp_tools.template_sheets.take() else { return };
         let mut open = true;
         let mut answer = 0;

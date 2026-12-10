@@ -13,7 +13,7 @@ const SHOWN: usize = 12;
 
 /// The Edit Passes window while it is open.
 #[derive(Clone, Debug)]
-pub struct PassesDialog {
+pub(crate) struct PassesDialog {
     /// Depth of each pass, shallowest first; the last is always the full depth.
     pub list: Vec<f64>,
     pub selected: usize,
@@ -25,7 +25,7 @@ pub struct PassesDialog {
 }
 
 /// What a list of passes looks like after a change: in order, none repeated, ending at full depth.
-pub fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
+fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
     list.retain(|d| *d > start + crate::geom::SAME && *d < total - crate::geom::SAME);
     list.push(total);
     list.sort_by(f64::total_cmp);
@@ -33,17 +33,17 @@ pub fn tidy_passes(list: &mut Vec<f64>, start: f64, total: f64) {
 }
 
 /// Passes from the tool's pass depth: evenly shared, or exact with a shorter last one.
-pub fn passes_by_depth(start: f64, total: f64, pass: f64, exact: bool) -> Vec<f64> {
+fn passes_by_depth(start: f64, total: f64, pass: f64, exact: bool) -> Vec<f64> {
     toolpath::passes_for(total - start, pass, exact).into_iter().map(|d| start + d).collect()
 }
 
-pub fn passes_by_count(start: f64, total: f64, count: usize) -> Vec<f64> {
+fn passes_by_count(start: f64, total: f64, count: usize) -> Vec<f64> {
     let count = count.max(1);
     (1..=count).map(|i| start + (total - start) * i as f64 / count as f64).collect()
 }
 
 impl App {
-    pub fn open_passes(&mut self, op: &toolpath::Op) {
+    pub(crate) fn open_passes(&mut self, op: &toolpath::Op) {
         let list = toolpath::pass_list(op);
         let count = list.len();
         let depth = list.first().copied().unwrap_or(op.cut_depth);
@@ -59,7 +59,7 @@ impl App {
     }
 
     /// Shapes that pass a set of filters, in drawing order.
-    pub fn filter_ids(&self, f: &VectorFilter, tool_dia: f64) -> Vec<u64> {
+    pub(crate) fn filter_ids(&self, f: &VectorFilter, tool_dia: f64) -> Vec<u64> {
         self.doc
             .vectors
             .iter()
@@ -93,7 +93,7 @@ impl App {
     }
 
     /// Asks before calculating a cut deeper than the material.
-    pub fn confirm_depth_then_calculate(&mut self) {
+    pub(crate) fn confirm_depth_then_calculate(&mut self) {
         let RightMode::Op { op, .. } = &self.right else { return };
         let deepest = toolpath::deepest_cut_in(op, self.doc.job.thickness);
         // With nothing to cut there is only the form's own message to give.
@@ -110,7 +110,7 @@ impl App {
     /// the depth the carving reached, below its start depth, is compared with the
     /// flat depth. Reached: the flats are all too narrow for the clearing tool. Not reached: the
     /// flat depth is never got to, with both depths, to 3 decimals in millimetres and 4 in inches.
-    pub fn empty_flat_clearing(
+    pub(super) fn empty_flat_clearing(
         &self,
         form: &toolpath::Op,
         made: &mut Vec<(toolpath::Op, std::sync::Arc<Vec<toolpath::Move>>)>,
@@ -135,7 +135,7 @@ impl App {
     }
 
     /// The toolpaths that would go through the material as it is now.
-    pub fn too_deep_toolpaths(&self, queue: &[usize]) -> Vec<(String, f64)> {
+    fn too_deep_toolpaths(&self, queue: &[usize]) -> Vec<(String, f64)> {
         let (allowed, thickness) = (self.doc.job.deepest_allowed(), self.doc.job.thickness);
         queue
             .iter()
@@ -148,7 +148,7 @@ impl App {
 
     /// Says so when any of these toolpaths goes through the material. Often that is wanted, to be
     /// sure a part comes free, so it only warns: what is under the material has to be able to take it.
-    pub fn warn_if_too_deep(&mut self, queue: &[usize]) {
+    pub(crate) fn warn_if_too_deep(&mut self, queue: &[usize]) {
         let deep = self.too_deep_toolpaths(queue);
         if deep.is_empty() {
             return;
@@ -380,7 +380,7 @@ impl App {
         }
     }
 
-    pub fn open_selector(&mut self, op: &toolpath::Op) {
+    pub(crate) fn open_selector(&mut self, op: &toolpath::Op) {
         let metric = self.doc.job.unit() == "mm";
         let mut f = op.selector.clone().unwrap_or_else(|| VectorFilter {
             diameter: op.tool.dia,

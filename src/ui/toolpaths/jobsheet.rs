@@ -4,12 +4,13 @@
 use crate::i18n::tr;
 use crate::ui::app::*;
 use crate::ui::duration;
+use crate::ui::toolpaths::allowance::{allowance_on, allowance_short};
 
 const STYLE: &str = "body{font:15px/1.4 system-ui,sans-serif;color:#1b1d21;margin:24px auto;max-width:900px;padding:0 16px}h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:26px 0 8px;border-bottom:2px solid #e04a00;padding-bottom:3px}h3{font-size:15px;margin:14px 0 4px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:3px 8px 3px 0;border-bottom:1px solid #e4e4e0;font-weight:normal}th{color:#5b6068;width:38%}table.list th{width:auto;font-weight:600;color:#1b1d21}svg{display:block;width:100%;max-height:420px;background:#f9f8f5;border:1px solid #c8c8c2}.note{color:#5b6068;font-size:13px;margin-top:8px}section{break-inside:avoid}";
 
 impl App {
     /// The whole page.
-    pub fn job_sheet_html(&self, title: &str) -> String {
+    pub(crate) fn job_sheet_html(&self, title: &str) -> String {
         let job = &self.doc.job;
         let inches = job.units == Units::Inches;
         let unit = if inches { "\"" } else { " mm" };
@@ -103,11 +104,11 @@ impl App {
             row(&mut out, tr("Spindle speed"), &format!("{}", tool.rpm));
             row(&mut out, tr("Pass depth"), &length(tool.pass_depth));
             row(&mut out, tr("Stepover"), &length(op.stepover));
-            if let Some(on) = crate::ui::allowance_on(op) {
+            if let Some(on) = allowance_on(op) {
                 let unit = self.doc.job.unit();
                 let says = crate::ui::allowance_says(op.allowance, on, unit);
                 let value = if op.allowance.abs() > crate::geom::NIL {
-                    format!("{} ({})", crate::ui::allowance_short(op.allowance, unit), says)
+                    format!("{} ({})", allowance_short(op.allowance, unit), says)
                 } else {
                     says
                 };
@@ -127,7 +128,7 @@ impl App {
     }
 
     /// Asks where to put the page. With Ctrl held on the menu, it opens straight away.
-    pub fn save_job_sheet_dialog(&mut self, ctx: &egui::Context, open_after: bool) {
+    pub(crate) fn save_job_sheet_dialog(&mut self, ctx: &egui::Context, open_after: bool) {
         let stem =
             self.path.as_ref().and_then(|p| p.file_stem()).map_or_else(|| tr("Job sheet").to_string(), |s| s.to_string_lossy().to_string());
         let mut dialog = crate::platform::FileDialog::new()

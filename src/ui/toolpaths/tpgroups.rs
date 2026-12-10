@@ -15,7 +15,7 @@ const IMPROVING_ROUNDS: usize = 6;
 
 /// Where a toolpath dragged in the list was dropped.
 #[derive(Clone, Debug, PartialEq)]
-pub enum TpDrop {
+pub(crate) enum TpDrop {
     /// Before or after another toolpath: it goes there, in that toolpath's group (or none).
     Row { target: usize, after: bool },
     /// On a group's line: it goes at the end of that group.
@@ -73,7 +73,7 @@ impl App {
     }
 
     /// The groups of the toolpaths on the side being worked on, in list order.
-    pub(crate) fn toolpath_groups(&self) -> Vec<String> {
+    fn toolpath_groups(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for t in self.doc.toolpaths.iter().filter(|t| self.doc.toolpath_on_side(t)) {
             if let Some(g) = &t.group {
@@ -95,7 +95,7 @@ impl App {
     }
 
     /// Brings each group's toolpaths together, where its first one is, keeping their order.
-    pub(crate) fn tidy_toolpath_groups(&mut self) {
+    pub(super) fn tidy_toolpath_groups(&mut self) {
         let selected = self.selected_tp.map(|i| self.doc.toolpaths[i].op.name.clone());
         let list = std::mem::take(&mut self.doc.toolpaths);
         let mut out: Vec<Toolpath> = Vec::with_capacity(list.len());
@@ -121,7 +121,7 @@ impl App {
     }
 
     /// The tool of a group: its first toolpath's (but `leaving`'s, which is on its way out).
-    pub(crate) fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::cam::toolpath::Tool> {
+    fn group_tool(&self, name: &str, leaving: Option<usize>) -> Option<crate::cam::toolpath::Tool> {
         self.group_members(name).into_iter().find(|i| Some(*i) != leaving).map(|i| self.doc.toolpaths[i].op.tool.clone())
     }
 
@@ -282,7 +282,7 @@ impl App {
 
     /// A group's line in the toolpath list: fold arrow, show/hide all, its name (renamed in place)
     /// and how many it holds, with its menu on a right click. Says whether its toolpaths show.
-    pub(crate) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
+    pub(super) fn group_header(&mut self, ui: &mut Ui, name: &str) -> bool {
         let members = self.group_members(name);
         let folded = self.tp_list.folded.iter().any(|f| f == name);
         let mut open = !folded;
@@ -374,7 +374,7 @@ impl App {
     }
 
     /// The right-click menu of a toolpath in the list: groups to put it in, or take it out.
-    pub(crate) fn toolpath_group_menu(&mut self, ui: &mut Ui, i: usize) {
+    pub(super) fn toolpath_group_menu(&mut self, ui: &mut Ui, i: usize) {
         ui.set_min_width(220.0);
         let current = self.doc.toolpaths.get(i).and_then(|t| t.group.clone());
         if crate::ui::worded_button(ui, true, Icon::TpGroup, tr("Put in a new group")).clicked() {
@@ -445,7 +445,7 @@ impl App {
     }
 
     /// The same, each with where its first toolpath is in `chosen`.
-    pub(crate) fn optimized_with_origin(&self, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
+    pub(super) fn optimized_with_origin(&self, chosen: &[&Toolpath]) -> Option<Vec<(usize, Toolpath)>> {
         if !chosen.iter().any(|t| t.group.as_deref().is_some_and(|g| self.group_optimized(g))) {
             return None;
         }
@@ -536,7 +536,7 @@ impl App {
 /// (a pocket's passes, the holes and pockets inside an outline and the outline itself); its cuts go
 /// in the order of the list, so a pocket listed before its outline is cut first, each pass before
 /// the deeper one. The parts go in the shortest way found, starting from `from`.
-pub(crate) fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Vec<crate::cam::toolpath::Cut> {
+fn parts_in_order(lists: &[&[crate::cam::toolpath::Move]], from: [f64; 3]) -> Vec<crate::cam::toolpath::Cut> {
     let cuts: Vec<crate::cam::toolpath::Cut> = lists.iter().enumerate().flat_map(|(t, m)| crate::cam::toolpath::cuts_of(m, t)).collect();
     if cuts.is_empty() {
         return cuts;
@@ -675,7 +675,7 @@ pub(crate) fn route(starts: &[[f64; 2]], ends: &[[f64; 2]], from: [f64; 2]) -> V
 }
 
 /// Whether two tools are the same cutter: kind, diameter, angle and units.
-pub(crate) fn same_tool(a: &crate::cam::toolpath::Tool, b: &crate::cam::toolpath::Tool) -> bool {
+fn same_tool(a: &crate::cam::toolpath::Tool, b: &crate::cam::toolpath::Tool) -> bool {
     a.same_cutter(b)
 }
 

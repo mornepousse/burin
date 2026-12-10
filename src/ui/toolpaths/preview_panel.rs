@@ -8,7 +8,7 @@ use crate::ui::*;
 use egui::{pos2, vec2, Frame, Margin, Rect, RichText, Sense, Shape, Stroke, Ui};
 
 impl App {
-    pub(crate) fn preview_panel(&mut self, ui: &mut Ui) {
+    pub(super) fn preview_panel(&mut self, ui: &mut Ui) {
         // Burin's own layout: say what to carve, carve it, then a player bar; the looks of the
         // carving come last.
         let width = ui.available_width();

@@ -6,6 +6,7 @@ use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
+use crate::ui::toolpaths::allowance::allowance_box;
 use crate::ui::{bold, card, count_box, labelled, labelled_formula};
 use egui::{RichText, Ui};
 
@@ -20,7 +21,7 @@ pub(crate) fn vcarve_clearing_can_use(kind: ToolKind) -> bool {
     matches!(kind, ToolKind::EndMill | ToolKind::BallNose | ToolKind::Engraving)
 }
 
-pub(crate) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpDrill, crate::i18n::tr("Drilling"));
@@ -47,7 +48,7 @@ pub(crate) fn drill_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
 }
 
-pub(crate) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpEngrave, crate::i18n::tr("Engraving"));
@@ -79,7 +80,7 @@ pub(crate) fn engrave_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
 }
 
-pub(crate) fn flute_cards(ui: &mut Ui, op: &mut Op) {
+pub(super) fn flute_cards(ui: &mut Ui, op: &mut Op) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpFlute, crate::i18n::tr("Ramps at"));
@@ -162,7 +163,7 @@ impl App {
     }
 
     /// Photo V-carve: which picture, which parts go deep, the lines' direction and spacing.
-    pub(crate) fn photo_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
+    pub(super) fn photo_cards(&mut self, ui: &mut Ui, op: &mut Op, unit: &str) {
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             crate::ui::icon_caps(ui, Icon::TpPhoto, crate::i18n::tr("Picture"));
@@ -299,7 +300,7 @@ impl App {
     }
 }
 
-pub(crate) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpThread, crate::i18n::tr("Thread"));
@@ -330,7 +331,7 @@ pub(crate) fn thread_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
 }
 
-pub(crate) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         bold(ui, crate::i18n::tr("Texture"));
@@ -384,7 +385,7 @@ pub(crate) fn texture_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
 }
 
-pub(crate) fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 4.0;
         crate::ui::icon_caps(ui, Icon::TpMoulding, crate::i18n::tr("Drive Rail"));
@@ -410,7 +411,7 @@ pub(crate) fn moulding_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     });
 }
 
-pub(crate) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
+pub(super) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     card(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 3.0;
         bold(ui, crate::i18n::tr("Machining Limit Boundary"));
@@ -422,7 +423,7 @@ pub(crate) fn model_cards(ui: &mut Ui, op: &mut Op, unit: &str) {
     if op.kind == OpKind::Rough3D {
         card(ui, |ui| {
             bold(ui, crate::i18n::tr("Machining Allowance"));
-            crate::ui::allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Model, unit);
+            allowance_box(ui, &mut op.allowance, &mut op.formulas.allowance, crate::ui::AllowanceOn::Model, unit);
         });
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
@@ -498,7 +499,7 @@ pub(crate) fn op_icon(kind: OpKind) -> Icon {
 }
 
 /// The feed and plunge rates of a tool, per minute or per second as chosen.
-pub(crate) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
+pub(super) fn rate_fields(ui: &mut Ui, tool: &mut crate::cam::toolpath::Tool, unit: &str, label_width: f32, field_width: f32) {
     ui.horizontal(|ui| {
         ui.label(crate::i18n::tr("Rates in"));
         ui.radio_value(&mut tool.per_second, false, format!("{unit}/min"));

@@ -7,7 +7,7 @@ use crate::ui::app::*;
 impl App {
     // ----- Carve preview -----
 
-    pub fn preview(&mut self, queue: Vec<usize>) {
+    pub(crate) fn preview(&mut self, queue: Vec<usize>) {
         if queue.is_empty() {
             self.status = crate::i18n::tr("Create a toolpath first.").into();
             return;
@@ -64,12 +64,12 @@ impl App {
 
     /// Chooses how much the 3D view may use, and remembers it for next time. A carve already made
     /// keeps its points until it's reset; only its picture changes.
-    pub fn set_quality3d(&mut self, quality: Quality3d) {
+    pub(crate) fn set_quality3d(&mut self, quality: Quality3d) {
         self.surface.quality = quality;
         crate::ui::settings::write("3d-quality.txt", quality.name());
     }
 
-    pub fn reset_preview(&mut self) {
+    pub(crate) fn reset_preview(&mut self) {
         self.carve.sim = None;
         self.carve.undo = None;
         self.carve.floor = None;
@@ -77,13 +77,13 @@ impl App {
         self.bump_surface();
     }
 
-    pub fn undo_preview(&mut self) {
+    pub(crate) fn undo_preview(&mut self) {
         self.carve.sim = self.carve.undo.take();
         self.carve.anim = Anim::default();
         self.bump_surface();
     }
 
-    pub fn rewind_preview(&mut self) {
+    pub(super) fn rewind_preview(&mut self) {
         let queue = std::mem::take(&mut self.carve.anim.queue);
         let staged = std::mem::take(&mut self.carve.anim.staged);
         self.carve.sim = self.carve.undo.clone();
@@ -97,7 +97,7 @@ impl App {
     }
 
     /// Goes to the end of the carve: at once for the tests, otherwise a little at each frame.
-    pub fn rush_preview(&mut self) {
+    pub(crate) fn rush_preview(&mut self) {
         if self.surface.in_background {
             self.carve.anim.playing = true;
             self.carve.anim.rush = true;
@@ -108,7 +108,7 @@ impl App {
 
     /// Carves only this share (0 to 1) of the moves of the preview just started, and stops there
     /// with the tool where it got to: for pictures of the carving under way (the website's).
-    pub fn carve_share(&mut self, share: f64) {
+    pub(crate) fn carve_share(&mut self, share: f64) {
         let total: usize =
             self.carve.anim.queue.iter().filter_map(|i| self.queued(*i)).map(|t| toolpath::working_moves(&t.moves).len()).sum();
         let target = ((total as f64) * share.clamp(0.0, 1.0)).round() as usize;
@@ -123,7 +123,7 @@ impl App {
     #[cfg(not(target_arch = "wasm32"))]
     /// Carries the preview on to this share (0 to 1) of its moves, from wherever it is, and stops
     /// there with the tool shown: for a series of pictures of the carving under way.
-    pub fn carve_to(&mut self, share: f64) {
+    pub(crate) fn carve_to(&mut self, share: f64) {
         let counts: Vec<usize> =
             self.carve.anim.queue.iter().map(|i| self.queued(*i).map_or(0, |t| toolpath::working_moves(&t.moves).len())).collect();
         let total: usize = counts.iter().sum();
@@ -137,7 +137,7 @@ impl App {
         }
     }
 
-    pub fn finish_preview(&mut self) {
+    pub(crate) fn finish_preview(&mut self) {
         self.carve.anim.playing = true;
         while self.advance_preview(usize::MAX) {}
         self.bump_surface();
@@ -148,7 +148,7 @@ impl App {
     /// side's toolpaths carve as usual and the other side's carve a block of their own, as seen from
     /// that side. Turned over the way the job flips, wherever the two meet the material is gone, so
     /// what shows is the active side with every hole that goes right through.
-    pub fn preview_all_sides(&mut self) {
+    pub(crate) fn preview_all_sides(&mut self) {
         let face = self.doc.active_face;
         let top: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|&i| self.doc.toolpaths[i].face == face).collect();
         let bottom: Vec<usize> = (0..self.doc.toolpaths.len()).filter(|&i| self.doc.toolpaths[i].face != face).collect();
@@ -207,7 +207,7 @@ impl App {
     }
 
     /// Cuts up to `budget` moves; returns true while more remain.
-    pub fn advance_preview(&mut self, budget: usize) -> bool {
+    pub(crate) fn advance_preview(&mut self, budget: usize) -> bool {
         if self.carve.sim.is_none() {
             return false;
         }

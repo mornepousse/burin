@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 /// How the cuts are put in order. Kept from one merge to the next.
 #[derive(Clone, Copy, Debug)]
-pub struct MergeChoices {
+pub(crate) struct MergeChoices {
     pub left_to_right: bool,
     pub bottom_to_top: bool,
     pub grid: bool,
@@ -25,7 +25,7 @@ impl Default for MergeChoices {
 }
 
 #[derive(Clone, Debug)]
-pub struct MergeForm {
+pub(crate) struct MergeForm {
     pub name: String,
     pub problem: Option<String>,
 }
@@ -37,7 +37,7 @@ impl App {
         (1..100).map(named).find(|name| !self.doc.toolpaths.iter().any(|t| t.op.name == *name)).unwrap_or_else(|| named(99))
     }
 
-    pub fn open_merge_form(&mut self) {
+    pub(crate) fn open_merge_form(&mut self) {
         self.tp_tools.merge = Some(MergeForm { name: self.next_merged_name(), problem: None });
     }
 
@@ -49,7 +49,7 @@ impl App {
     }
 
     /// Makes the merged toolpath, or says why it can't.
-    pub fn merge_visible(&mut self, name: &str) -> Result<(), String> {
+    fn merge_visible(&mut self, name: &str) -> Result<(), String> {
         if self.doc.toolpaths.is_empty() {
             return Err(tr("No Toolpaths").into());
         }

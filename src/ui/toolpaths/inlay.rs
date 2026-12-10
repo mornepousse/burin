@@ -12,7 +12,7 @@ use crate::ui::dialog;
 use egui::RichText;
 
 #[derive(Clone, Debug)]
-pub struct InlayForm {
+pub(crate) struct InlayForm {
     /// How deep the pocket's flat bottom is.
     pub pocket_depth: f64,
     /// The plug's start depth: what is left between the plug and the pocket's bottom for glue.
@@ -26,7 +26,7 @@ pub struct InlayForm {
 }
 
 impl InlayForm {
-    pub fn new(doc: &Doc) -> Self {
+    fn new(doc: &Doc) -> Self {
         let mm = doc.job.units == Units::Mm;
         let tool = doc.tools.iter().position(|t| t.kind == ToolKind::VBit).unwrap_or(0);
         InlayForm {
@@ -40,7 +40,7 @@ impl InlayForm {
 }
 
 /// The shapes turned over side to side about the middle of their box, each still a closed loop.
-pub fn mirrored(paths: &[Path]) -> Vec<Path> {
+fn mirrored(paths: &[Path]) -> Vec<Path> {
     let Some((lo, hi)) = crate::geom::bbox(paths) else { return Vec::new() };
     let middle = (lo[0] + hi[0]) / 2.0;
     paths

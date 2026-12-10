@@ -24,7 +24,7 @@ const DEEPEST_PASS_IN_DIAMETERS: f64 = 2.0;
 const FILE_STRAY_MM: f64 = 0.2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Level {
+pub(crate) enum Level {
     /// Likely to break a tool, ruin the work or hit something.
     Danger,
     /// Often meant, but worth a look.
@@ -32,7 +32,7 @@ pub enum Level {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Finding {
+pub(crate) struct Finding {
     pub level: Level,
     pub toolpath: String,
     pub text: String,
@@ -63,7 +63,7 @@ impl Default for ResumeState {
 }
 
 /// Everything worth saying about one toolpath. `top` is the material's top, where Z is 0.
-pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> Vec<Finding> {
+pub(crate) fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> Vec<Finding> {
     let mut out = Vec::new();
     let name = tp.op.name.clone();
     let mut say = |level: Level, text: String| out.push(Finding { level, toolpath: name.clone(), text });
@@ -161,7 +161,7 @@ pub fn check_toolpath(tp: &Toolpath, job: &Job, machine: &toolpath::Machine) -> 
 }
 
 /// The visible toolpaths, or the one chosen, the most serious first.
-pub fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
+pub(crate) fn check_all(app: &App, only: Option<usize>) -> Vec<Finding> {
     let machine = app.doc.machine_on_job();
     let mut out: Vec<Finding> = app
         .doc
