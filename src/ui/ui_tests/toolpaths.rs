@@ -1332,7 +1332,7 @@ fn one_toolpath_moves() {
     let mut app = App::default();
     app.open_project(std::path::Path::new(&file)).unwrap();
     let t = app.doc.toolpaths.iter().find(|t| t.op.name == name).unwrap();
-    let job = crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+    let job = crate::cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
     let mine = crate::cam::toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None).unwrap();
     println!("home on job {:?}", app.doc.machine_on_job().home);
     for (k, path) in t.op.paths.iter().enumerate() {
@@ -1389,7 +1389,7 @@ fn a_vcarve_clearing_pocket_keeps_off_the_letters_by_the_flat() {
     let mine = crate::cam::toolpath::generate(
         &t.op,
         app.doc.machine_on_job(),
-        &crate::cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        &crate::cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
         None,
     )
     .unwrap();

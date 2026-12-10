@@ -276,7 +276,7 @@ mod tests {
             6.9,
             vec![Path::closed(circle([100.0, 100.0], 40.0)), Path::closed(rect([220.0, 60.0], 50.0, 30.0, 0.0))],
         );
-        let moves = generate(&o, machine(), &JobSize { width: 300.0, height: 200.0, thickness: 13.0 }, None).unwrap();
+        let moves = generate(&o, machine(), &JobSize::new(300.0, 200.0, 13.0), None).unwrap();
         (moves, t)
     }
 

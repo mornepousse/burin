@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::fmt::Write;
 
 pub use cuts::*;
+pub use job::JobSize;
 use leads::*;
 use model::*;
 pub use ops::*;
@@ -20,6 +21,7 @@ pub use vcarve::*;
 
 // Each kind of cut in a file of its own; what they share stays here.
 mod cuts;
+mod job;
 mod leads;
 mod model;
 mod ops;
@@ -976,12 +978,6 @@ impl Emit<'_> {
     }
 }
 
-pub struct JobSize {
-    pub width: f64,
-    pub height: f64,
-    pub thickness: f64,
-}
-
 /// The sums a toolpath's depths were typed as; empty for a plain number.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Formulas {
@@ -1234,7 +1230,7 @@ pub fn generate(op: &Op, machine: Machine, job: &JobSize, model: Option<&Grid>) 
     if op.kind == OpKind::Drill && op.cut_depth <= op.start_depth {
         return Err(crate::i18n::tr("Cut depth must be deeper than start depth.").into());
     }
-    let top = model.map_or(0.0, |g| machine.model_top(job.thickness, g.max() as f64));
+    let top = model.map_or(0.0, |g| machine.model_top(job.thickness(), g.max() as f64));
     let project = if op.project && !op.kind.uses_model() { model } else { None };
     let same_spot = if op.tool.metric { SAME_SPOT_MM } else { SAME_SPOT_MM / 25.4 };
     let mut e = Emit { moves: Vec::new(), m: machine, project, top, same_spot };

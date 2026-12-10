@@ -312,11 +312,11 @@ pub fn widest_inside(paths: &[Path]) -> f64 {
 /// Short tool marks in rows, of varying depth and length, for a hand-carved surface.
 pub(super) fn texture(e: &mut Emit, op: &Op, job: &JobSize) {
     let field = Field::build(&op.paths, op.tool.dia, 700);
-    let (lo, hi) = bbox(&op.paths).unwrap_or(([0.0, 0.0], [job.width, job.height]));
+    let (lo, hi) = bbox(&op.paths).unwrap_or(([0.0, 0.0], [job.width(), job.height()]));
     let inset = op.boundary_offset;
     let inside = |x: f64, y: f64| match &field {
         Some(f) => f.sample(x, y) >= inset,
-        None => x >= inset && y >= inset && x <= job.width - inset && y <= job.height - inset,
+        None => x >= inset && y >= inset && x <= job.width() - inset && y <= job.height() - inset,
     };
     let mut seed = 0x2545_F491u64;
     let mut random = move || {

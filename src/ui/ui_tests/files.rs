@@ -593,7 +593,7 @@ fn a_machine_file_is_refused_when_it_would_cut_the_wrong_thing() {
     let id =
         a.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::circle([3.0, 3.0], 1.0))], Prim::Circle { c: [3.0, 3.0], r: 1.0 });
     let paths = a.doc.vectors[0].paths.clone();
-    let (machine, job) = (a.doc.machine_on_job(), JobSize { width: 10.0, height: 10.0, thickness: 1.0 });
+    let (machine, job) = (a.doc.machine_on_job(), JobSize::new(10.0, 10.0, 1.0));
     let add = |a: &mut App, tool: toolpath::Tool, name: &str| {
         let mut op = blank_op(OpKind::Profile, name.to_string(), tool, 0.1, paths.clone());
         op.source = vec![id];
@@ -724,7 +724,7 @@ fn merging_real_toolpaths_keeps_every_cut_and_makes_a_machine_file() {
     let squares = |size: f64| vec![Path::closed(rect([2.5, 2.5], size, size, 0.0)), Path::closed(rect([7.5, 2.5], size, size, 0.0))];
     let (machine, job) = {
         let d = &h.state().doc;
-        (d.machine_on_job(), JobSize { width: d.job.width, height: d.job.height, thickness: d.job.thickness })
+        (d.machine_on_job(), JobSize::new(d.job.width, d.job.height, d.job.thickness))
     };
     for (kind, name, depth, paths) in [(OpKind::Pocket, "Inside", 0.1, squares(1.0)), (OpKind::Profile, "Around", 0.4, squares(3.0))] {
         let op = toolpath::blank_op(kind, name.into(), tool.clone(), depth, paths);
@@ -1463,7 +1463,7 @@ fn raster_rows_against_saved_jobs() {
             let mine = toolpath::generate(
                 &t.op,
                 app.doc.machine_on_job(),
-                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
                 None,
             )
             .unwrap_or_default();
@@ -1542,7 +1542,7 @@ fn shortest_travel_against_saved_jobs() {
                 continue;
             }
             let Some(saved) = &t.kept_moves else { continue };
-            let job = toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let job = toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
             let Ok(mine) = toolpath::generate(&t.op, app.doc.machine_on_job(), &job, None) else { continue };
             let (a, b) = (travel(saved), travel(&mine));
             total_saved += a;
@@ -1777,7 +1777,7 @@ fn vcarve_flat_against_saved_jobs() {
             let mine = match toolpath::generate(
                 &op,
                 app.doc.machine_on_job(),
-                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
                 None,
             ) {
                 Ok(m) => m,
@@ -2092,7 +2092,7 @@ fn series_against_saved_projects() {
             let mine = match toolpath::generate(
                 o,
                 app.doc.machine_on_job(),
-                &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+                &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
                 None,
             ) {
                 Ok(m) => m,
@@ -2320,7 +2320,7 @@ fn a_centred_text_is_cut_where_the_saved_job_cut_it() {
     let mine = toolpath::generate(
         &t.op,
         app.doc.machine_on_job(),
-        &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
         None,
     )
     .unwrap();
@@ -2360,7 +2360,7 @@ fn grouped_holes_are_found_and_led_into_as_in_the_saved_job() {
     let mine = toolpath::generate(
         &t.op,
         app.doc.machine_on_job(),
-        &toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness },
+        &toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness),
         None,
     )
     .unwrap();

@@ -5,9 +5,9 @@ use crate::geom::{circle, rect};
 use serde_json::Value;
 
 const M: Machine = Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.2, gap_above: 0.0, gap_below: None };
-const J: JobSize = JobSize { width: 10.0, height: 10.0, thickness: 0.5 };
+const J: JobSize = JobSize::new(10.0, 10.0, 0.5);
 /// Material thick enough for a carving never to reach its bottom.
-const THICK: JobSize = JobSize { width: 10.0, height: 10.0, thickness: 50.0 };
+const THICK: JobSize = JobSize::new(10.0, 10.0, 50.0);
 
 /// The fields of a toolpath's settings that are lengths or places on the job, and nothing else.
 const LENGTHS: [&str; 26] = [
@@ -145,7 +145,7 @@ fn wide_carving(paths: Vec<Path>, dia: f64, angle: f64) -> Op {
 fn with_flat_depth(o: &Op, flat: f64) -> Vec<Move> {
     let mut asked = o.clone();
     asked.flat_depth = flat;
-    let moves = generate(&asked, M, &JobSize { thickness: 1e6, ..THICK }, None).unwrap();
+    let moves = generate(&asked, M, &THICK.with_thickness(1e6), None).unwrap();
     assert_eq!(carve_held(&asked, &moves, 1e6), None, "a depth the person asked for is nothing to tell them");
     assert_eq!(
         carve_below_point(&asked, &moves).is_some(),
@@ -487,9 +487,9 @@ fn deepest_cut(op: &Op) -> f64 {
 /// shapes asks of the bit, held by the flat depth, a ball's radius and the material.
 fn deepest_allowed(o: &Op, job: &JobSize) -> f64 {
     match o.kind {
-        OpKind::Rough3D | OpKind::Finish3D => job.thickness,
-        _ if o.project => job.thickness,
-        OpKind::VCarve => carve_depth(o, job.thickness),
+        OpKind::Rough3D | OpKind::Finish3D => job.thickness(),
+        _ if o.project => job.thickness(),
+        OpKind::VCarve => carve_depth(o, job.thickness()),
         OpKind::Moulding => o.cut_depth,
         _ => deepest_cut(o),
     }
@@ -703,7 +703,7 @@ fn make(kind: OpKind, name: &str, tool: Tool, depth: f64, paths: Vec<Path>, chan
 /// of cutting an outline, a pocket, a hole, a carving, a stroke and a 3D model, and a job in inches.
 fn invented_jobs() -> Vec<InventedJob> {
     let machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
-    let small = || JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
+    let small = || JobSize::new(120.0, 80.0, 12.0);
     let s = Shapes(1.0);
     let mill = || tool_near(ToolKind::EndMill, 3.0, true);
     let big = || tool_near(ToolKind::EndMill, 6.0, true);
@@ -804,8 +804,8 @@ fn invented_jobs() -> Vec<InventedJob> {
         make(OpKind::Profile, "Outline following the model", mill(), 1.0, vec![half.outline()], |o| o.project = true),
     ];
     // Two rounded hills on a flat ground.
-    let relief_size = JobSize { width: 60.0, height: 40.0, thickness: 8.0 };
-    let mut hills = Grid::new(relief_size.width, relief_size.height, 3_000, 0.0);
+    let relief_size = JobSize::new(60.0, 40.0, 8.0);
+    let mut hills = Grid::new(relief_size.width(), relief_size.height(), 3_000, 0.0);
     for j in 0..hills.ny {
         for i in 0..hills.nx {
             let (x, y) = (i as f64 * hills.cell, j as f64 * hills.cell);
@@ -836,13 +836,7 @@ fn invented_jobs() -> Vec<InventedJob> {
         InventedJob { name: "carving", machine, size: small(), model: None, ops: carving },
         InventedJob { name: "strokes", machine, size: small(), model: None, ops: strokes },
         InventedJob { name: "relief", machine, size: relief_size, model: Some(hills), ops: relief },
-        InventedJob {
-            name: "inches",
-            machine: inch_machine,
-            size: JobSize { width: 4.8, height: 3.2, thickness: 0.5 },
-            model: None,
-            ops: inches,
-        },
+        InventedJob { name: "inches", machine: inch_machine, size: JobSize::new(4.8, 3.2, 0.5), model: None, ops: inches },
     ]
 }
 
@@ -1225,7 +1219,7 @@ fn a_vbit_carves_a_wide_hole_in_passes_then_plunges_in_its_middle() {
     // the depth the program tells of is the depth cut, to the grid's fineness.
     let (depth, cone) = carve_below_point(&o, &moves).expect("deeper than the cone");
     assert!((depth + deepest).abs() < 1e-9 && (cone - 3.175 / 2.0 / half).abs() < 1e-9, "{depth} deep, a cone {cone} high");
-    assert_eq!(carve_held(&o, &moves, THICK.thickness), None, "the material didn't hold it back");
+    assert_eq!(carve_held(&o, &moves, THICK.thickness()), None, "the material didn't hold it back");
     assert!((deepest_cut(&o) + deepest).abs() < 0.05, "{} told, {deepest} cut", deepest_cut(&o));
 }
 
@@ -1234,7 +1228,7 @@ fn a_vbit_carves_a_wide_hole_in_passes_then_plunges_in_its_middle() {
 #[test]
 fn a_v_carve_never_goes_through_the_material() {
     let o = wide_carving(vec![Path::closed(rect([15.0, 15.0], 10.0, 10.0, 0.0))], 12.0, 60.0);
-    let thin = JobSize { thickness: 6.0, ..THICK };
+    let thin = THICK.with_thickness(6.0);
     // Left alone it would go 5 / tan 30 = 8.66 deep.
     assert!((deepest_move(&generate(&o, M, &THICK, None).unwrap()) - 5.0 / 30f64.to_radians().tan()).abs() < 0.3);
     let moves = generate(&o, M, &thin, None).unwrap();
@@ -1270,8 +1264,8 @@ fn a_v_carve_never_goes_through_the_material() {
 fn a_narrow_v_carve_is_left_as_it_was() {
     let shapes = vec![Path::closed(rect([15.0, 15.0], 4.0, 12.0, 0.0)), Path::closed(circle([30.0, 15.0], 3.0))];
     let o = wide_carving(shapes, 12.0, 60.0);
-    let moves = generate(&o, M, &JobSize { thickness: 6.0, ..THICK }, None).unwrap();
-    assert!(moves == generate(&o, M, &JobSize { thickness: 1e6, ..THICK }, None).unwrap());
+    let moves = generate(&o, M, &THICK.with_thickness(6.0), None).unwrap();
+    assert!(moves == generate(&o, M, &THICK.with_thickness(1e6), None).unwrap());
     let deepest = deepest_move(&moves);
     assert!((deepest - 3.0 / 30f64.to_radians().tan()).abs() < 0.3, "{deepest}");
     assert_eq!(carve_held(&o, &moves, 6.0), None);
@@ -1288,7 +1282,7 @@ fn a_v_carve_in_inches_keeps_to_its_material() {
     o.tool.angle = 90.0;
     o.flat_depth = 0.0;
     assert!(!o.tool.metric);
-    let thick = JobSize { thickness: 0.75, ..J };
+    let thick = J.with_thickness(0.75);
     let moves = generate(&o, M, &thick, None).unwrap();
     assert!((deepest_move(&moves) - 0.6).abs() < 0.01, "{}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 0.75), None);
@@ -1318,7 +1312,7 @@ fn a_v_carve_with_a_clearing_tool_never_goes_through_the_material() {
     let mut clear = o.tool.clone();
     (clear.kind, clear.angle, clear.dia) = (ToolKind::EndMill, 0.0, 3.175);
     o.clearance_tool = Some(clear);
-    let moves = generate(&o, M, &JobSize { thickness: 3.0, ..THICK }, None).unwrap();
+    let moves = generate(&o, M, &THICK.with_thickness(3.0), None).unwrap();
     assert!((deepest_move(&moves) - 3.0).abs() < 1e-9, "{}", deepest_move(&moves));
     assert_eq!(carve_held(&o, &moves, 3.0), Some(3.0));
     assert!(moves == with_flat_depth(&o, 3.0), "cut as with that flat depth");
@@ -1351,7 +1345,7 @@ fn a_ball_nose_carves_down_to_its_radius_and_clears_the_rest_there() {
     let cuts: Vec<[f64; 3]> = generate(&o, M, &THICK, None).unwrap().iter().filter(|m| !m.rapid && m.p[2] < 0.0).map(|m| m.p).collect();
     let deepest = cuts.iter().map(|p| p[2]).fold(0.0, f64::min);
     assert!((deepest + 1.0).abs() < 1e-6, "no deeper than the ball: {deepest}");
-    assert_eq!(carve_limit(&o, THICK.thickness), (1.0, CarveStop::Ball));
+    assert_eq!(carve_limit(&o, THICK.thickness()), (1.0, CarveStop::Ball));
     // Rings 0.2 apart at the full depth: a square ring a step inside the first.
     let ring = |inset: f64| {
         cuts.iter().any(|p| (p[2] + 1.0).abs() < 1e-6 && ((p[0] - 15.0).abs().max((p[1] - 15.0).abs()) - (3.0 - inset)).abs() < 0.05)
@@ -4392,7 +4386,7 @@ fn time_many_shapes() {
         let c = [0.25 + (i % side) as f64 * 0.5, 0.25 + (i / side) as f64 * 0.5];
         shapes.push(Path::closed(circle(c, 0.2)));
     }
-    let big = JobSize { width: side as f64 * 0.5, height: side as f64 * 0.5, thickness: 0.5 };
+    let big = JobSize::new(side as f64 * 0.5, side as f64 * 0.5, 0.5);
     for kind in [OpKind::Profile, OpKind::Pocket, OpKind::VCarve, OpKind::Drill] {
         let mut o = op(kind, shapes.clone());
         o.tool.dia = 0.125;
@@ -5188,13 +5182,13 @@ fn a_v_carve_with_no_flat_depth_keeps_to_its_material() {
     let moves = generate(o, job.machine, &job.size, None).unwrap();
     let deepest = deepest_move(&moves);
     let cone = o.tool.dia / 2.0 / (o.tool.angle.to_radians() / 2.0).tan();
-    assert!(deepest <= job.size.thickness + 1e-6, "{deepest} deep in material {} thick", job.size.thickness);
+    assert!(deepest <= job.size.thickness() + 1e-6, "{deepest} deep in material {} thick", job.size.thickness());
     // To the grid's fineness: the widest place lies between the points the tool walks through.
-    let told = deepest_cut_in(o, job.size.thickness);
-    assert!(told >= deepest && told - deepest < 0.05 && told <= job.size.thickness, "the depth the program tells of is {told}");
-    assert_eq!(carve_held(o, &moves, job.size.thickness), None);
+    let told = deepest_cut_in(o, job.size.thickness());
+    assert!(told >= deepest && told - deepest < 0.05 && told <= job.size.thickness(), "the depth the program tells of is {told}");
+    assert_eq!(carve_held(o, &moves, job.size.thickness()), None);
     assert!(carve_below_point(o, &moves).is_some_and(|(d, c)| d == deepest && (c - cone).abs() < 1e-9), "past the cone, {cone} high");
-    let thin = JobSize { thickness: 8.0, ..job.size };
+    let thin = job.size.with_thickness(8.0);
     let moves = generate(o, job.machine, &thin, None).unwrap();
     assert!((deepest_move(&moves) - 8.0).abs() < 1e-6, "{} deep in material 8 thick", deepest_move(&moves));
     assert!((deepest_cut_in(o, 8.0) - 8.0).abs() < 1e-9);

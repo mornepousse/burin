@@ -22,7 +22,7 @@ pub(super) fn tab_demo(app: &mut App, tab_length: f64) {
     app.doc.set_units(app::Units::Mm);
     let job = &mut app.doc.job;
     (job.width, job.height, job.thickness) = (240.0, 240.0, 12.0);
-    let size = JobSize { width: 240.0, height: 240.0, thickness: 12.0 };
+    let size = JobSize::new(240.0, 240.0, 12.0);
     let machine = app.doc.machine_on_job();
     let mut tool =
         default_tools().into_iter().find(|t| t.metric && t.kind == model3d::relief::ToolKind::EndMill).expect("an end mill in millimetres");
@@ -1267,7 +1267,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             let shape = geom::Path::closed(vec![[2.0, 2.0], [8.0, 2.0], [8.0, 4.5], [4.5, 4.5], [4.5, 8.0], [2.0, 8.0]]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
             let tool = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -1289,7 +1289,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
                 geom::Path::closed(vec![[2.0, 2.0], [7.0, 2.0], [7.0, 6.0], [4.8, 6.0], [4.8, 8.5], [4.2, 8.5], [4.2, 6.0], [2.0, 6.0]]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
             let mut small = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)
@@ -1336,7 +1336,7 @@ fn toolpath_scenes(app: &mut App, state: &str) -> bool {
             ]);
             app.doc.add_vector(vec![shape.clone()], Prim::Free);
             let machine = app.doc.machine_on_job();
-            let size = cam::toolpath::JobSize { width: app.doc.job.width, height: app.doc.job.height, thickness: app.doc.job.thickness };
+            let size = cam::toolpath::JobSize::new(app.doc.job.width, app.doc.job.height, app.doc.job.thickness);
             let mut small = cam::toolpath::default_tools()
                 .into_iter()
                 .find(|t| !t.metric && t.kind == model3d::relief::ToolKind::EndMill)

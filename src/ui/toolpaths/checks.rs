@@ -465,7 +465,7 @@ mod tests {
             crate::geom::Path::closed(crate::geom::circle([80.0, 50.0], 6.0)),
         ];
         let op = toolpath::blank_op(OpKind::Pocket, "Pocket".into(), tool, 2.0, shapes);
-        let size = toolpath::JobSize { width: 100.0, height: 100.0, thickness: 18.0 };
+        let size = toolpath::JobSize::new(100.0, 100.0, 18.0);
         let moves = toolpath::generate(&op, machine(), &size, None).unwrap();
         let _ = units;
         Toolpath {
@@ -594,7 +594,7 @@ mod tests {
         let shapes = vec![crate::geom::Path::closed(crate::geom::rect([50.0, 50.0], 30.0, 30.0, 0.0))];
         tp.op = toolpath::blank_op(OpKind::VCarve, "Carving".into(), tool, 0.0, shapes);
         tp.op.flat_depth = flat_depth;
-        let size = toolpath::JobSize { width: 100.0, height: 100.0, thickness };
+        let size = toolpath::JobSize::new(100.0, 100.0, thickness);
         tp.moves = std::sync::Arc::new(toolpath::generate(&tp.op, machine(), &size, None).unwrap());
         (tp, Job { thickness, ..job() })
     }

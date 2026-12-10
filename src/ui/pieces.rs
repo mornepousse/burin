@@ -232,7 +232,7 @@ impl App {
             self.refresh_model();
         }
         let machine = self.doc.machine_on_job();
-        let job = JobSize { width: self.doc.job.width, height: self.doc.job.height, thickness: self.doc.job.thickness };
+        let job = JobSize::new(self.doc.job.width, self.doc.job.height, self.doc.job.thickness);
         let mut made = Vec::with_capacity(ops.len());
         for (op, color) in ops {
             match toolpath::generate(&op, machine, &job, self.model.as_ref()) {

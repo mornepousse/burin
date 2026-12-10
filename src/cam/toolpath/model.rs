@@ -8,12 +8,12 @@ pub(super) fn machine_model(e: &mut Emit, op: &Op, surface: &Grid, top: f64, job
     let allow = op.allowance;
     let along = surface.cell;
     let at = |x: f64, y: f64| tip.sample(x, y) as f64 - top + allow;
-    let rect = [Path::closed(crate::geom::rect([job.width / 2.0, job.height / 2.0], job.width, job.height, 0.0))];
+    let rect = [Path::closed(crate::geom::rect([job.width() / 2.0, job.height() / 2.0], job.width(), job.height(), 0.0))];
     let limits: &[Path] = if op.paths.is_empty() || op.boundary == Boundary::Material { &rect } else { &op.paths };
     let margin = op.boundary_offset.max(0.0) + op.tool.dia;
     let Some(field) = Field::build(limits, margin, 800) else { return };
     let offset = op.boundary_offset;
-    let inside = |x: f64, y: f64| field.sample(x, y) >= -offset && (0.0..=job.width).contains(&x) && (0.0..=job.height).contains(&y);
+    let inside = |x: f64, y: f64| field.sample(x, y) >= -offset && (0.0..=job.width()).contains(&x) && (0.0..=job.height()).contains(&y);
     // The field was built from these limits, so they have a box.
     let (lo, hi) = bbox(limits).unwrap();
     let lo = [lo[0] - offset, lo[1] - offset];

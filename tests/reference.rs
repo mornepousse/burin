@@ -21,7 +21,7 @@ use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
 const MACHINE: Machine = Machine { safe_z: 5.0, home: [0.0, 0.0, 20.0], plunge_gap: 2.0, gap_above: 0.0, gap_below: None };
-const JOB: JobSize = JobSize { width: 300.0, height: 200.0, thickness: 18.0 };
+const JOB: JobSize = JobSize::new(300.0, 200.0, 18.0);
 
 /// The tool of this kind nearest this diameter, in millimetres.
 fn tool(kind: ToolKind, dia: f64) -> Tool {
@@ -64,7 +64,7 @@ fn plate() -> Vec<Path> {
 
 /// Two rounded hills on a flat ground: each hill's centre, radius and height.
 fn hills(job: &JobSize, points: usize, two: [[f64; 4]; 2]) -> Grid {
-    let mut g = Grid::new(job.width, job.height, points, 0.0);
+    let mut g = Grid::new(job.width(), job.height(), points, 0.0);
     for j in 0..g.ny {
         for i in 0..g.nx {
             let (x, y) = (i as f64 * g.cell, j as f64 * g.cell);
@@ -153,7 +153,7 @@ impl Shapes {
     }
 }
 
-const SMALL: JobSize = JobSize { width: 120.0, height: 80.0, thickness: 12.0 };
+const SMALL: JobSize = JobSize::new(120.0, 80.0, 12.0);
 
 fn small_job(name: &'static str, ops: Vec<Op>) -> Job {
     Job {
@@ -287,7 +287,7 @@ fn strokes() -> Job {
 /// A small 3D model roughed and finished every way, and an outline following its surface.
 fn relief() -> Job {
     let s = Shapes(0.5);
-    let size = JobSize { width: 60.0, height: 40.0, thickness: 8.0 };
+    let size = JobSize::new(60.0, 40.0, 8.0);
     let mill = || tool(ToolKind::EndMill, 3.0);
     let ball = || tool(ToolKind::BallNose, 3.0);
     let ops = vec![
@@ -341,7 +341,7 @@ fn inches() -> Job {
     Job {
         name: "inches",
         metric: false,
-        size: JobSize { width: 4.8, height: 3.2, thickness: 0.5 },
+        size: JobSize::new(4.8, 3.2, 0.5),
         machine: Machine { safe_z: 0.2, home: [0.0, 0.0, 0.8], plunge_gap: 0.08, gap_above: 0.0, gap_below: None },
         origin: [0.0, 0.0],
         z_on_bed: false,
@@ -505,7 +505,7 @@ struct Route {
 
 /// One job's machine file, put together the way the program does when it saves one.
 fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &str) -> String {
-    let z_shift = if job.z_on_bed { job.size.thickness } else { 0.0 };
+    let z_shift = if job.z_on_bed { job.size.thickness() } else { 0.0 };
     let tolerance = if job.metric { 0.012 } else { 0.0005 };
     let blend = |file_metric: bool| if file_metric { toolpath::BLEND_TOLERANCE_MM } else { toolpath::BLEND_TOLERANCE_MM / 25.4 };
     // Burin's own G-code leaves from the home position and goes back to it; a post processor
@@ -554,7 +554,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
             metric: file_metric,
             job_metric: job.metric,
             blend: (writer == "linuxcnc").then(|| blend(file_metric)),
-            size: [job.size.width, job.size.height, job.size.thickness],
+            size: [job.size.width(), job.size.height(), job.size.thickness()],
             home: job.machine.home,
             safe_z: job.machine.safe_z,
             file_name: job.name,
@@ -569,7 +569,7 @@ fn written(job: &Job, made: &[Vec<Move>], exact: &[Option<Vec<Step>>], writer: &
         let info = PlanetJob {
             name: job.name,
             created: "2026-01-02 03:04".into(),
-            material: [job.size.width * k, job.size.height * k, job.size.thickness * k],
+            material: [job.size.width() * k, job.size.height() * k, job.size.thickness() * k],
             origin: job.origin,
             z_shift,
             scale: k,

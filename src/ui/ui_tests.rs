@@ -449,8 +449,7 @@ fn a_layer_and_a_toolpath(h: &mut Harness<'static, App>) -> usize {
     let mut op = toolpath::blank_op(OpKind::Profile, "Around".into(), toolpath::default_tools().remove(0), 0.25, paths);
     op.source = vec![id];
     let doc = &h.state().doc;
-    let (machine, job) =
-        (doc.machine_on_job(), toolpath::JobSize { width: doc.job.width, height: doc.job.height, thickness: doc.job.thickness });
+    let (machine, job) = (doc.machine_on_job(), toolpath::JobSize::new(doc.job.width, doc.job.height, doc.job.thickness));
     let moves = toolpath::generate(&op, machine, &job, None).unwrap();
     h.state_mut().doc.toolpaths.push(crate::ui::app::Toolpath {
         group: None,

@@ -501,7 +501,7 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
     let reach = op.tool.dia / 2.0;
     // A ball nose carves by its own profile, as a V-bit does by its angle.
     if op.kind == OpKind::VCarve && op.tool.kind == ToolKind::BallNose && op.clearance_tool.is_none() {
-        profile_carve(e, op, job.thickness);
+        profile_carve(e, op, job.thickness());
         return;
     }
     if op.tool.angle < FLAT_TOOL_ANGLE && op.kind == OpKind::VCarve {
@@ -509,7 +509,7 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
         // flat depth, as the saved jobs show (a 2 mm end mill: every cut 1.0 mm inside the letters,
         // at the flat depth, one trace per outline). Passes by the tool's pass depth are Burin's.
         // Never below the bottom of the material.
-        let (depth, _) = carve_limit(op, job.thickness);
+        let (depth, _) = carve_limit(op, job.thickness());
         if depth <= 0.0 {
             return;
         }
@@ -559,7 +559,7 @@ pub(super) fn vcarve(e: &mut Emit, op: &Op, job: &JobSize) {
         return;
     }
     if op.kind == OpKind::VCarve {
-        profile_carve(e, op, job.thickness);
+        profile_carve(e, op, job.thickness());
         return;
     }
     // Fine enough to trace the middle of thin strokes, which set how deep the V goes.
