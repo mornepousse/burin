@@ -3,7 +3,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::platform::Instant;
-use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -11,120 +10,50 @@ use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::OnceLock;
 
-/// What every crash report says it is, so that whoever reads it knows how it is laid out.
+mod report;
+#[cfg(test)]
+mod tests;
+
+pub(super) use report::Report;
 #[cfg(not(target_arch = "wasm32"))]
-const REPORT_FORMAT: &str = "burin-crash/1";
+use report::REPORT_FORMAT;
+
 /// The most crash reports kept (a count): past it the oldest go.
 const MOST_REPORTS_KEPT: usize = 20;
+
 /// How long a crash report is kept, in days.
 const MOST_DAYS_KEPT: u64 = 90;
+
 /// The most crash reports one run writes (a count), so a crash that repeats doesn't fill the folder.
 #[cfg(not(target_arch = "wasm32"))]
 const MOST_REPORTS_PER_RUN: usize = 5;
+
 /// How many of the last commands used are remembered for a report (a count).
 const RECENT_ACTIONS: usize = 32;
+
 /// The most lines of the call stack kept in a report (a count).
 #[cfg(not(target_arch = "wasm32"))]
 const MOST_FRAMES: usize = 40;
 
 /// The names of the last commands the person used, oldest first.
 static RECENT_ACTION_NAMES: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+
 /// When this run started.
 #[cfg(not(target_arch = "wasm32"))]
 static STARTED_AT: OnceLock<Instant> = OnceLock::new();
+
 /// How many shapes the open job has, as last told by `set_job` (a count).
 static SHAPE_COUNT: AtomicUsize = AtomicUsize::new(0);
+
 /// How many toolpaths the open job has (a count).
 static TOOLPATH_COUNT: AtomicUsize = AtomicUsize::new(0);
+
 /// How many moves its toolpaths hold (a count).
 static MOVE_COUNT: AtomicU64 = AtomicU64::new(0);
+
 /// How many crash reports this run has written (a count).
 #[cfg(not(target_arch = "wasm32"))]
 static REPORTS_WRITTEN: AtomicUsize = AtomicUsize::new(0);
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub(super) struct Report {
-    pub format: String,
-    /// `panic`, `unclean_exit` or `no_window`.
-    pub kind: String,
-    pub message: String,
-    #[serde(default)]
-    pub location: String,
-    #[serde(default)]
-    pub thread: String,
-    #[serde(default)]
-    pub backtrace: Vec<String>,
-    pub version: String,
-    pub system: String,
-    #[serde(default)]
-    pub graphics: String,
-    /// The last thing the program had got to, from its log.
-    #[serde(default)]
-    pub last_step: String,
-    #[serde(default)]
-    pub seconds_running: u64,
-    #[serde(default)]
-    pub recent_actions: Vec<String>,
-    /// How big the job was. Never what's in it.
-    #[serde(default)]
-    pub job: String,
-    pub signature: String,
-    pub count: u32,
-    pub first_seen: String,
-    pub last_seen: String,
-    /// Has the person been told about it?
-    #[serde(default)]
-    pub seen: bool,
-    /// The file it's kept in.
-    #[serde(skip)]
-    pub file: PathBuf,
-}
-
-impl Report {
-    /// What it was in a few words, for a list or a title.
-    pub(super) fn headline(&self) -> String {
-        let first = self.message.lines().next().unwrap_or("");
-        let short: String = first.chars().take(90).collect();
-        if short.chars().count() < first.chars().count() {
-            format!("{short}...")
-        } else {
-            short
-        }
-    }
-
-    /// The report as text a person can read and check.
-    pub(super) fn text(&self) -> String {
-        let mut out = format!("{}\nKind: {}\nVersion: {}\nSystem: {}\n", self.message, self.kind, self.version, self.system);
-        for (label, value) in [
-            ("Where", &self.location),
-            ("Thread", &self.thread),
-            ("Graphics", &self.graphics),
-            ("Last step", &self.last_step),
-            ("Job", &self.job),
-        ] {
-            if !value.is_empty() {
-                out.push_str(&format!("{label}: {value}\n"));
-            }
-        }
-        out.push_str(&format!(
-            "Running for: {} s\nTimes seen: {} (first {}, last {})\n",
-            self.seconds_running, self.count, self.first_seen, self.last_seen
-        ));
-        if !self.recent_actions.is_empty() {
-            out.push_str("\nLast actions:\n");
-            for a in &self.recent_actions {
-                out.push_str(&format!("  {a}\n"));
-            }
-        }
-        if !self.backtrace.is_empty() {
-            out.push_str("\nBacktrace:\n");
-            for f in &self.backtrace {
-                out.push_str(&format!("  {f}\n"));
-            }
-        }
-        out
-    }
-}
 
 /// The reports of Burin stopping by itself, and the window that lists them.
 #[derive(Default)]
@@ -399,115 +328,5 @@ fn died_last_time(log: &str, version: &str) -> Option<Report> {
 pub(super) fn check_last_run(log: &str) {
     if let (Some(dir), Some(report)) = (folder(), died_last_time(log, env!("CARGO_PKG_VERSION"))) {
         save_in(&dir, report, crate::platform::seconds_now());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("burin-crash-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        dir
-    }
-
-    fn report(message: &str) -> Report {
-        Report {
-            format: REPORT_FORMAT.into(),
-            kind: "panic".into(),
-            message: message.into(),
-            signature: signature("panic", "here", message),
-            version: "1".into(),
-            ..Default::default()
-        }
-    }
-
-    #[test]
-    fn dates_come_out_right() {
-        assert_eq!(stamp(0), "1970-01-01 00:00:00");
-        assert_eq!(stamp(951782400), "2000-02-29 00:00:00");
-        assert_eq!(stamp(1794041400), "2026-11-07 08:50:00");
-    }
-
-    #[test]
-    fn the_same_fault_counts_up_whatever_its_numbers() {
-        assert_eq!(signature("panic", "a.rs:1", "index 5 out of range"), signature("panic", "a.rs:1", "index 77 out of range"));
-        assert_ne!(signature("panic", "a.rs:1", "index"), signature("panic", "b.rs:1", "index"));
-        let dir = scratch("count");
-        save_in(&dir, report("index 5"), 1000);
-        save_in(&dir, report("index 6"), 2000);
-        save_in(&dir, report("something else"), 3000);
-        let all = list_in(&dir);
-        assert_eq!(all.len(), 2);
-        assert_eq!(all[0].message, "something else", "the newest comes first");
-        assert_eq!(all[1].count, 2);
-        assert_eq!(all[1].first_seen, stamp(1000));
-        assert_eq!(all[1].last_seen, stamp(2000));
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn old_and_extra_reports_go() {
-        let dir = scratch("tidy");
-        let now = 200 * 86400;
-        for i in 0..25 {
-            save_in(&dir, report(&format!("fault {}", "x".repeat(i))), now + i as u64);
-        }
-        assert_eq!(list_in(&dir).len(), MOST_REPORTS_KEPT);
-        assert!(list_in(&dir).iter().all(|r| r.message.len() >= 11), "the oldest went");
-        tidy_in(&dir, now + (MOST_DAYS_KEPT + 1) * 86400);
-        assert!(list_in(&dir).is_empty());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn a_log_tells_how_the_last_run_ended() {
-        let closed =
-            format!("Burin 1.0 on linux x86_64\nSystem: linux\nTrying: graphics\nDrawing: graphics\n{}\n", crate::ui::startup::CLOSED);
-        assert!(died_last_time(&closed, "1.0").is_none());
-        assert!(died_last_time("", "1.0").is_none());
-        // A panic has its own report already, and another version's log says nothing about this one.
-        assert!(died_last_time("Burin 1.0 on linux\nDrawing: graphics\nCrash: boom\n", "1.0").is_none());
-        assert!(died_last_time("Burin 0.9 on linux\nDrawing: graphics\n", "1.0").is_none());
-
-        let running = died_last_time("Burin 1.0 on linux\nSystem: 8 threads\nTrying: graphics\nGraphics card: Some Card\nThe window is showing.\nDrawing: graphics\n", "1.0").unwrap();
-        assert_eq!(running.kind, "unclean_exit");
-        assert_eq!(running.location, "while running");
-        assert_eq!(running.graphics, "Some Card");
-        assert_eq!(running.system, "8 threads");
-
-        let opening = died_last_time("Burin 1.0 on linux\nTrying: opengl\n", "1.0").unwrap();
-        assert_eq!(opening.location, "opening: Trying: opengl");
-        assert!(opening.message.contains("opening"));
-
-        let native = died_last_time(
-            "Burin 1.0 on windows\nTrying: graphics\nCrash outside the program's code: 0xc0000005 at 0x1 in driver.dll\n",
-            "1.0",
-        )
-        .unwrap();
-        assert!(native.message.contains("driver.dll"));
-    }
-
-    #[test]
-    fn a_backtrace_keeps_what_matters_and_not_the_home_folder() {
-        let home = std::env::var("HOME").or_else(|_| std::env::var("USERPROFILE")).unwrap();
-        let raw = format!("   0: std::backtrace_rs::backtrace::trace\n             at /rustc/abc/x.rs:1:2\n   1: std::panicking::begin_panic\n   2: core::panicking::panic_fmt\n   3: burin::toolpath::generate\n             at {home}/code/src/toolpath.rs:12:3\n   4: burin::main\n");
-        let frames = clean_frames(&raw);
-        assert_eq!(frames, ["burin::toolpath::generate (~/code/src/toolpath.rs:12:3)", "burin::main"]);
-        assert_eq!(without_home(&format!("open {home}/job.burin failed")), "open ~/job.burin failed");
-    }
-
-    #[test]
-    fn the_text_of_a_report_is_readable() {
-        let mut r = report("boom");
-        r.location = "a.rs:1:2".into();
-        r.recent_actions = vec!["Save".into()];
-        r.backtrace = vec!["burin::main".into()];
-        let text = r.text();
-        for part in ["boom", "Where: a.rs:1:2", "Last actions:", "  Save", "Backtrace:", "  burin::main"] {
-            assert!(text.contains(part), "{part}: {text}");
-        }
-        assert_eq!(report(&"long ".repeat(50)).headline().chars().count(), 93);
     }
 }
