@@ -47,7 +47,7 @@ impl App {
             self.delete_several_menu(ui, count, &holds, &mut wanted);
         }
         note(ui, tr("Drag a layer by its dots to move it in the list. A right click on it duplicates or deletes it."));
-        self.do_wanted(wanted);
+        self.do_wanted_of_layer(wanted);
         self.pieces_section(ui);
     }
 
@@ -103,7 +103,7 @@ impl App {
     }
 
     /// Does what was asked of a layer while the list was drawn.
-    fn do_wanted(&mut self, wanted: Option<Wanted>) {
+    fn do_wanted_of_layer(&mut self, wanted: Option<Wanted>) {
         match wanted {
             Some(Wanted::Move(from, to)) => self.move_layer(from, to),
             Some(Wanted::Duplicate(i)) => self.duplicate_layer(i),

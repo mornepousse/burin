@@ -66,7 +66,7 @@ impl App {
         if !self.doc.levels.is_empty() {
             note(ui, tr("Drag a component by its dots to another place or level; with Ctrl held, a copy goes there. A right click on a level or a component shows what can be done with it."));
         }
-        self.do_wanted(wanted);
+        self.do_wanted_of_component(wanted);
     }
 
     /// The top of the list: showing or hiding everything, and moving the chosen component.
@@ -110,7 +110,7 @@ impl App {
     }
 
     /// Does what a click in the list asked for.
-    fn do_wanted(&mut self, wanted: Option<Wanted>) {
+    fn do_wanted_of_component(&mut self, wanted: Option<Wanted>) {
         match wanted {
             Some(Wanted::Move(i, before, level, copy)) => self.put_component(i, before, level, copy),
             Some(Wanted::Edit(i)) => {
