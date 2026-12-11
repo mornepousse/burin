@@ -27,8 +27,8 @@ msgstr "Formes à usiner"
 
 msgid "{} shape picked"
 msgid_plural "{} shapes picked"
-msgstr[0] "{} forme choisie"
-msgstr[1] "{} formes choisies"
+msgstr[0] "{} choisie"
+msgstr[1] "{} choisies"
 
 msgid "Pick by groups of shapes alike"
 msgstr "Par groupes de formes semblables"
