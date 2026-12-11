@@ -35,7 +35,7 @@ impl App {
         if response.drag_stopped() {
             if let Drag::Box(start) = self.drawing.view2d.drag {
                 self.work.selection.handles_on = None;
-                let ids = self.box_picks(self.to_world(start), self.to_world(p), box_touches(start, p));
+                let ids = self.box_picks(self.drawing.view2d.to_world(start), self.drawing.view2d.to_world(p), box_touches(start, p));
                 if !shift {
                     self.work.selection.shapes.clear();
                 }
@@ -53,12 +53,14 @@ impl App {
     fn select_cursor(&mut self, response: &egui::Response, p: Pos2) {
         // By the way the handle goes: across, up to the right, up, up to the left.
         let icons = [ResizeHorizontal, ResizeNeSw, ResizeVertical, ResizeNwSe];
-        if let Some(h) = self.handle_points().iter().find(|h| (self.to_screen(h.place) + h.out - p).length() < 7.0) {
+        if let Some(h) = self.handle_points().iter().find(|h| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0) {
             let way = (-h.out.y).atan2(h.out.x).to_degrees().rem_euclid(180.0);
             response.ctx.set_cursor_icon(icons[(way / 45.0).round() as usize % 4]);
         } else if self.rotate_handles().iter().any(|h| (*h - p).length() < 7.0) {
             response.ctx.set_cursor_icon(egui::CursorIcon::Alias);
-        } else if !self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+        } else if !self.rotate_handles().is_empty()
+            && self.work.rotation_centre().is_some_and(|c| (self.drawing.view2d.to_screen(c) - p).length() < 7.0)
+        {
             response.ctx.set_cursor_icon(egui::CursorIcon::Crosshair);
         } else if let Some((_, gap)) = self.text_gap_under(p) {
             // Between letters or lines of the chosen text: a click there moves them.
@@ -136,7 +138,8 @@ impl App {
     fn begin_select_drag(&mut self, p: Pos2) {
         // The handle's own place, not its place on screen turned back: the screen rounds it, and a side
         // handle a hair off its anchor would be taken for a corner and stretch the shape a million times.
-        let handle = self.handle_points().into_iter().enumerate().find(|(_, h)| (self.to_screen(h.place) + h.out - p).length() < 7.0);
+        let handle =
+            self.handle_points().into_iter().enumerate().find(|(_, h)| (self.drawing.view2d.to_screen(h.place) + h.out - p).length() < 7.0);
         if let Some((index, BoxHandle { start, anchor, out, .. })) = handle {
             self.work.checkpoint();
             let orig = self.work.chosen_vectors().cloned().collect();
@@ -147,8 +150,10 @@ impl App {
             self.work.checkpoint();
             let moving = self.work.moving_ids();
             let orig = self.work.doc.vectors.iter().filter(|v| moving.contains(&v.id)).cloned().collect();
-            self.drawing.view2d.drag = Drag::Rotate { centre, start: self.to_world(p), orig };
-        } else if !self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| (self.to_screen(c) - p).length() < 7.0) {
+            self.drawing.view2d.drag = Drag::Rotate { centre, start: self.drawing.view2d.to_world(p), orig };
+        } else if !self.rotate_handles().is_empty()
+            && self.work.rotation_centre().is_some_and(|c| (self.drawing.view2d.to_screen(c) - p).length() < 7.0)
+        {
             self.drawing.view2d.drag = Drag::RotateCentre;
         } else {
             self.press_off_the_handles(p);
@@ -178,7 +183,7 @@ impl App {
             Some(_) => {
                 self.work.checkpoint();
                 // Where it was grabbed, as it is: the selection's own points do the catching.
-                let at = self.to_world(p);
+                let at = self.drawing.view2d.to_world(p);
                 self.drawing.view2d.drag = Drag::Move { last: at, start: at };
             }
             None => self.drawing.view2d.drag = Drag::Box(p),
@@ -189,7 +194,7 @@ impl App {
     fn follow_select_drag(&mut self, response: &egui::Response, p: Pos2, shift: bool) {
         match self.drawing.view2d.drag.clone() {
             Drag::Move { last, start } => {
-                let raw = self.to_world(p);
+                let raw = self.drawing.view2d.to_world(p);
                 let wanted = [raw[0] - start[0], raw[1] - start[1]];
                 let applied = [last[0] - start[0], last[1] - start[1]];
                 let (delta, caught) = self.move_snapped_saying(wanted, applied);
@@ -203,7 +208,7 @@ impl App {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
                 // With Shift it grows from its middle.
                 let anchor = if shift { middle } else { anchor };
-                let now = spun(self.snapped(self.to_world(p - out)), -angle);
+                let now = spun(self.snapped(self.drawing.view2d.to_world(p - out)), -angle);
                 let now = if corner && !alt { geom::keep_proportions(start, now, anchor) } else { now };
                 // Each way stretches by how far the handle has gone from what stays put; a handle level with it
                 // (exactly: both are the drawing's own numbers) leaves that way alone.
@@ -213,13 +218,13 @@ impl App {
             }
             Drag::Rotate { centre, start, orig } => {
                 let alt = response.ctx.input(|i| i.modifiers.alt);
-                let now = self.to_world(p);
+                let now = self.drawing.view2d.to_world(p);
                 let degrees = geom::turned_degrees(centre, start, now, alt);
                 self.turn_from(&orig, centre, degrees);
                 self.work.notices.status = tf!("Turned {:.1} degrees", degrees);
             }
             Drag::RotateCentre => {
-                let at = self.snapped(self.to_world(p));
+                let at = self.snapped(self.drawing.view2d.to_world(p));
                 self.work.selection.set_rotation_centre(Some(at));
             }
             _ => {}
@@ -322,7 +327,7 @@ impl App {
         }
         let reach = (TEXT_GAP_REACH / self.drawing.view2d.scale) as f64;
         // Where that is in the text as it would be written straight.
-        let p = by.undone()?.about(at, self.to_world(p));
+        let p = by.undone()?.about(at, self.drawing.view2d.to_world(p));
         crate::fonts::gap_at(&text, height, at, &style, p, reach / by.stretch()[0]).map(|g| (v.id, g))
     }
 

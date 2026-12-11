@@ -73,7 +73,7 @@ fn a_click_between_letters_moves_them() {
     h.run();
     let carets = crate::fonts::letter_carets("WAV", 1.0, [2.0, 5.0], &crate::fonts::TextStyle::default());
     let a = carets[1];
-    let gap = h.state().to_screen([a.x, a.base + 0.5]);
+    let gap = h.state().drawing.view2d.to_screen([a.x, a.base + 0.5]);
     assert!(h.state().text_gap_under(gap).is_some());
     click_at(&mut h, gap);
     let gaps = |h: &Harness<'static, App>| match &h.state().work.doc.vectors.iter().find(|v| v.id == id).unwrap().prim {
@@ -205,7 +205,7 @@ fn welding_a_text_joins_its_letters_and_keeps_their_insides() {
 fn a_text_on_a_curve_slides_by_its_handle_and_comes_off() {
     let (mut h, id, _) = text_on_a_line();
     assert!((middle_of(&h, id)[0] - 6.0).abs() < 0.2);
-    let (from, to) = (h.state().to_screen([6.0, 6.0]), h.state().to_screen([8.0, 6.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([6.0, 6.0]), h.state().drawing.view2d.to_screen([8.0, 6.0]));
     drag(&mut h, from, to);
     assert!((middle_of(&h, id)[0] - 8.0).abs() < 0.2, "{:?}", middle_of(&h, id));
     h.run_steps(3);

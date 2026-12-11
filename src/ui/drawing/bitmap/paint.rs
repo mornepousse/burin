@@ -28,7 +28,10 @@ impl App {
             }
             let Some(img) = self.drawing.pictures.pixels.get(&b.file) else { continue };
             let height = b.width * img.h as f64 / img.w as f64;
-            let rect = Rect::from_two_pos(self.to_screen(b.at), self.to_screen([b.at[0] + b.width, b.at[1] + height]));
+            let rect = Rect::from_two_pos(
+                self.drawing.view2d.to_screen(b.at),
+                self.drawing.view2d.to_screen([b.at[0] + b.width, b.at[1] + height]),
+            );
             if let Some(tex) = self.drawing.pictures.textures.get(&b.file) {
                 let tint = Color32::WHITE.gamma_multiply(overlay.unwrap_or(1.0 - b.fade));
                 if self.drawing.view2d.lens.is_some() || b.angle != 0.0 {
@@ -41,7 +44,11 @@ impl App {
                             let (u, v) = (i as f32 / n as f32, j as f32 / n as f32);
                             let at = [b.at[0] + b.width * u as f64, b.at[1] + height * (1.0 - v as f64)];
                             let at = crate::cam::photo::turned(at, middle, b.angle);
-                            sheet.vertices.push(egui::epaint::Vertex { pos: self.to_screen(at), uv: egui::pos2(u, v), color: tint });
+                            sheet.vertices.push(egui::epaint::Vertex {
+                                pos: self.drawing.view2d.to_screen(at),
+                                uv: egui::pos2(u, v),
+                                color: tint,
+                            });
                             if i < n && j < n {
                                 let k = j * (n + 1) + i;
                                 sheet.add_triangle(k, k + 1, k + n + 1);

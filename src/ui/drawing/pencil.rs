@@ -69,7 +69,7 @@ impl App {
         let down = response.is_pointer_button_down_on() && response.ctx.input(|i| i.pointer.primary_down());
         if down {
             let Some(p) = pointer else { return };
-            let w = self.to_world(p);
+            let w = self.drawing.view2d.to_world(p);
             if self.drawing.pencil.stroke.is_empty() {
                 // It starts on a point or line it catches, else where the pen went down.
                 let start = self.smart_snap(w).map_or(w, |h| h.at);
@@ -77,7 +77,7 @@ impl App {
                 return;
             }
             let last = self.drawing.pencil.stroke[self.drawing.pencil.stroke.len() - 1];
-            let (far, string) = ((self.to_screen(last) - p).length() as f64, self.drawing.pencil.string_px);
+            let (far, string) = ((self.drawing.view2d.to_screen(last) - p).length() as f64, self.drawing.pencil.string_px);
             if far >= string + 1.5 {
                 // Pulled just near enough for the string to be straight.
                 let k = 1.0 - string / far;
@@ -187,19 +187,19 @@ impl App {
         }
         let accent = crate::ui::theme::ACCENT;
         if let Some((anchors, path)) = self.pencil_fitted() {
-            let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| self.to_screen(*q)).collect();
+            let pts: Vec<egui::Pos2> = path.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts, Stroke::new(2.0, accent)));
             // The string, from the pen to the hand.
             if let (Some(pen), Some(hand)) =
                 (self.drawing.pencil.stroke.last(), self.drawing.view2d.cursor.filter(|_| self.drawing.pencil.string_px > 0.0))
             {
-                let (pen, hand) = (self.to_screen(*pen), self.to_screen(hand));
+                let (pen, hand) = (self.drawing.view2d.to_screen(*pen), self.drawing.view2d.to_screen(hand));
                 painter.line_segment([pen, hand], Stroke::new(1.0, accent.gamma_multiply(0.5)));
                 painter.circle_filled(pen, 3.0, accent);
             }
             // Its anchors as they will be.
             for a in &anchors {
-                let at = self.to_screen(a.at);
+                let at = self.drawing.view2d.to_screen(a.at);
                 painter.rect_filled(egui::Rect::from_center_size(at, vec2(5.0, 5.0)), 0.0, Color32::WHITE);
                 painter.rect_stroke(
                     egui::Rect::from_center_size(at, vec2(5.0, 5.0)),
@@ -211,16 +211,16 @@ impl App {
             let (start, end) = (self.drawing.pencil.stroke[0], self.drawing.pencil.stroke[self.drawing.pencil.stroke.len() - 1]);
             let close_reach = self.drawing.pencil.close_px / self.drawing.view2d.scale as f64;
             if (start[0] - end[0]).hypot(start[1] - end[1]) <= close_reach && self.drawing.pencil.stroke.len() > 8 {
-                painter.circle_stroke(self.to_screen(start), self.drawing.pencil.close_px as f32, Stroke::new(1.5, accent));
+                painter.circle_stroke(self.drawing.view2d.to_screen(start), self.drawing.pencil.close_px as f32, Stroke::new(1.5, accent));
             }
         } else if let Some(w) = self.drawing.view2d.cursor {
             // Before drawing: a small pen point, and a ring on a selected line's end it would carry on.
-            let at = self.to_screen(w);
+            let at = self.drawing.view2d.to_screen(w);
             painter.circle_filled(at, 2.0, accent);
             if let Some((id, pi, from_start)) = self.pencil_continues(w) {
                 if let Some(p) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(|v| v.paths.get(pi)) {
                     let end = if from_start { p.pts[0] } else { p.pts[p.pts.len() - 1] };
-                    painter.circle_stroke(self.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
+                    painter.circle_stroke(self.drawing.view2d.to_screen(end), 7.0, Stroke::new(1.5, Color32::from_rgb(40, 150, 90)));
                 }
             }
         }

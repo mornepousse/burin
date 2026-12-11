@@ -54,7 +54,7 @@ fn a_bar_shows_how_far_it_has_gone_and_nothing_else_can_be_touched() {
     // The drawing can't be moved meanwhile, with the mouse or the keys.
     let (from, to) = {
         let a = h.state();
-        (a.to_screen([4.0, 3.0]), a.to_screen([7.0, 3.0]))
+        (a.drawing.view2d.to_screen([4.0, 3.0]), a.drawing.view2d.to_screen([7.0, 3.0]))
     };
     h.hover_at(from);
     h.step();

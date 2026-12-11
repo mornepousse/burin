@@ -1,44 +1,11 @@
-//! Where the view looks: from the sheet to the screen and back, fitting, zooming and panning.
+//! Where the view looks: fitting, zooming and panning. From the sheet to the screen and back is `View2dState`'s.
 
-use crate::geom::{self, Path, P};
+use crate::geom;
 use crate::ui::app::{App, Tool2};
 use crate::ui::drawing::types::Drag;
 use egui::{pos2, vec2, Pos2, Rect};
 
 impl App {
-    pub(crate) fn to_screen(&self, p: P) -> Pos2 {
-        if let Some(lens) = &self.drawing.view2d.lens {
-            return lens.project(p[0] as f32, p[1] as f32, 0.0);
-        }
-        pos2(
-            self.drawing.view2d.origin.x + p[0] as f32 * self.drawing.view2d.scale,
-            self.drawing.view2d.origin.y - p[1] as f32 * self.drawing.view2d.scale,
-        )
-    }
-
-    /// A path's points on the screen, less those that fall on the same spot as the one before.
-    pub(super) fn on_screen(&self, path: &Path) -> Vec<Pos2> {
-        let mut out: Vec<Pos2> = Vec::with_capacity(path.pts.len());
-        let last = path.pts.len().saturating_sub(1);
-        for (k, q) in path.pts.iter().enumerate() {
-            let at = self.to_screen(*q);
-            if k == last || out.last().is_none_or(|o| (o.x - at.x).abs() > 0.4 || (o.y - at.y).abs() > 0.4) {
-                out.push(at);
-            }
-        }
-        out
-    }
-
-    pub(in crate::ui::drawing) fn to_world(&self, p: Pos2) -> P {
-        if let Some(lens) = &self.drawing.view2d.lens {
-            return lens.unproject(p);
-        }
-        [
-            ((p.x - self.drawing.view2d.origin.x) / self.drawing.view2d.scale) as f64,
-            ((self.drawing.view2d.origin.y - p.y) / self.drawing.view2d.scale) as f64,
-        ]
-    }
-
     /// Fits the whole sheet in `rect`, with the same small margin as the pictures.
     pub(crate) fn fit_view(&mut self, rect: Rect) {
         // Never from a size of nothing or less (a value being typed): the view would have no scale.
@@ -93,9 +60,9 @@ impl App {
     }
 
     pub(super) fn zoom_about(&mut self, at: Pos2, factor: f32) {
-        let world = self.to_world(at);
+        let world = self.drawing.view2d.to_world(at);
         self.drawing.view2d.scale = (self.drawing.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
-        let now = self.to_screen(world);
+        let now = self.drawing.view2d.to_screen(world);
         self.drawing.view2d.origin += at - now;
     }
 
@@ -147,9 +114,9 @@ impl App {
                 let bounds = Rect::from_two_pos(*start, p);
                 if bounds.width() > 4.0 && bounds.height() > 4.0 {
                     let factor = (rect.width() / bounds.width()).min(rect.height() / bounds.height());
-                    let world = self.to_world(bounds.center());
+                    let world = self.drawing.view2d.to_world(bounds.center());
                     self.drawing.view2d.scale = (self.drawing.view2d.scale * factor).clamp(self.least_scale(), 100_000.0);
-                    let now = self.to_screen(world);
+                    let now = self.drawing.view2d.to_screen(world);
                     self.drawing.view2d.origin += rect.center() - now;
                     self.drawing.view2d.auto_fit = false;
                 }

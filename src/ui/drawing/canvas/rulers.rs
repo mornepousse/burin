@@ -69,7 +69,7 @@ impl App {
         self.paint_top_ruler_marks(&painter, top, &marks);
         self.paint_left_ruler_marks(&painter, left, &marks);
         if let Some(c) = self.drawing.view2d.cursor {
-            let p = self.to_screen(c);
+            let p = self.drawing.view2d.to_screen(c);
             let mark = Stroke::new(1.0, theme::ACCENT);
             painter.line_segment([pos2(p.x, top.top()), pos2(p.x, top.bottom())], mark);
             painter.line_segment([pos2(left.left(), p.y), pos2(left.right(), p.y)], mark);
@@ -81,11 +81,12 @@ impl App {
         let minor = marks.minor;
         // The numbers count from the job's origin.
         let zero = self.work.doc.job.origin();
-        let (x0, x1) = (self.to_world(top.left_bottom())[0] - zero[0], self.to_world(top.right_bottom())[0] - zero[0]);
+        let (x0, x1) =
+            (self.drawing.view2d.to_world(top.left_bottom())[0] - zero[0], self.drawing.view2d.to_world(top.right_bottom())[0] - zero[0]);
         let mut i = (x0 / minor).floor() as i64;
         while i as f64 * minor <= x1 {
             let x = i as f64 * minor;
-            let sx = self.to_screen([x + zero[0], 0.0]).x;
+            let sx = self.drawing.view2d.to_screen([x + zero[0], 0.0]).x;
             if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(sx, top.bottom() - tick_len(i)), pos2(sx, top.bottom())], marks.tick);
             }
@@ -100,11 +101,12 @@ impl App {
     fn paint_left_ruler_marks(&self, painter: &egui::Painter, left: Rect, marks: &RulerMarks) {
         let minor = marks.minor;
         let zero = self.work.doc.job.origin();
-        let (y0, y1) = (self.to_world(left.right_bottom())[1] - zero[1], self.to_world(left.right_top())[1] - zero[1]);
+        let (y0, y1) =
+            (self.drawing.view2d.to_world(left.right_bottom())[1] - zero[1], self.drawing.view2d.to_world(left.right_top())[1] - zero[1]);
         let mut i = (y0 / minor).floor() as i64;
         while i as f64 * minor <= y1 {
             let y = i as f64 * minor;
-            let sy = self.to_screen([0.0, y + zero[1]]).y;
+            let sy = self.drawing.view2d.to_screen([0.0, y + zero[1]]).y;
             if self.drawing.view2d.scale as f64 * minor >= 3.0 || i % 16 == 0 {
                 painter.line_segment([pos2(left.right() - tick_len(i), sy), pos2(left.right(), sy)], marks.tick);
             }

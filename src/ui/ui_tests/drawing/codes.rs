@@ -149,7 +149,7 @@ fn a_code_is_drawn_as_wide_as_dragged() {
     click(&mut h, "Draw a QR code or a bar code");
     let (from, to) = {
         let a = h.state();
-        (a.to_screen([2.0, 2.0]), a.to_screen([5.0, 5.0]))
+        (a.drawing.view2d.to_screen([2.0, 2.0]), a.drawing.view2d.to_screen([5.0, 5.0]))
     };
     drag(&mut h, from, to);
     let Prim::Code { at, code } = &h.state().work.doc.vectors[0].prim else { panic!("a code") };

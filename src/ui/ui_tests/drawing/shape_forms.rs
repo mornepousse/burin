@@ -182,7 +182,7 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
     }
     h.run();
     for at in [[50.0, 50.0], [150.0, 50.0]] {
-        let p = h.state().to_screen(at);
+        let p = h.state().drawing.view2d.to_screen(at);
         click_at(&mut h, p);
     }
     assert_eq!(h.state().work.doc.vectors.len(), 2, "a circle per click");
@@ -191,7 +191,7 @@ fn circles_keep_the_diameter_go_down_with_a_click_and_drag_to_whole_sizes() {
         assert!(((lo[0] + hi[0]) / 2.0 - at[0]).abs() < 0.5 && (hi[0] - lo[0] - 5.0).abs() < 0.01, "{lo:?} {hi:?}");
     }
     // A dragged one: 2.3 out makes 4.6 across, taken as 5.
-    let (a, b) = (h.state().to_screen([100.0, 150.0]), h.state().to_screen([102.3, 150.0]));
+    let (a, b) = (h.state().drawing.view2d.to_screen([100.0, 150.0]), h.state().drawing.view2d.to_screen([102.3, 150.0]));
     drag(&mut h, a, b);
     let v = h.state().work.doc.vectors.last().unwrap();
     let (lo, hi) = crate::geom::bbox(&v.paths).unwrap();

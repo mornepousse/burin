@@ -10,7 +10,7 @@ fn smart_dimension_with_clicks_then_type_a_value() {
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[2.0, 5.0], [6.0, 5.0]])], Prim::Free);
     h.run();
     click(&mut h, "Smart dimension");
-    let (on, off) = (h.state().to_screen([4.0, 5.0]), h.state().to_screen([4.0, 8.0]));
+    let (on, off) = (h.state().drawing.view2d.to_screen([4.0, 5.0]), h.state().drawing.view2d.to_screen([4.0, 8.0]));
     click_at(&mut h, on);
     assert_eq!(h.state().drawing.rules.picks.len(), 1);
     click_at(&mut h, off);
@@ -106,7 +106,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     let id = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 2.0, 0.0))], Prim::Free);
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
     h.run();
-    let (a, b) = (h.state().to_screen([1.0, 1.0]), h.state().to_screen([4.0, 5.0]));
+    let (a, b) = (h.state().drawing.view2d.to_screen([1.0, 1.0]), h.state().drawing.view2d.to_screen([4.0, 5.0]));
     drag(&mut h, a, b);
     let (p, q) = h.state().drawing.measure.line.unwrap();
     let d = (q[0] - p[0]).hypot(q[1] - p[1]);
@@ -115,7 +115,7 @@ fn the_measure_tool_measures_two_points_and_a_shape() {
     h.get_by_label("A shape").click();
     h.run();
     // The top side of the rectangle, from (3, 6) to (7, 6).
-    let at = h.state().to_screen([5.0, 6.0]);
+    let at = h.state().drawing.view2d.to_screen([5.0, 6.0]);
     click_at(&mut h, at);
     let piece = h.state().inspected_piece().expect("a piece clicked");
     assert_eq!(h.state().drawing.measure.inspected.as_ref().unwrap().vector, id);
@@ -135,7 +135,7 @@ fn the_measure_tool_shows_where_its_point_catches() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
     h.run();
     // Two pixels off the corner at (3, 4).
-    let near = h.state().to_screen([3.0, 4.0]) + egui::vec2(2.0, -2.0);
+    let near = h.state().drawing.view2d.to_screen([3.0, 4.0]) + egui::vec2(2.0, -2.0);
     h.hover_at(near);
     h.run();
     let at = h.state().drawing.measure.cursor.expect("the pointer's point");
@@ -153,7 +153,7 @@ fn the_measure_takes_two_clicks() {
     h.state_mut().drawing.view2d.snap = false;
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Measure;
     h.run();
-    let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
+    let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().drawing.view2d.to_screen(p);
     let a = at(&h, [1.0, 1.0]);
     click_at(&mut h, a);
     assert!(h.state().drawing.measure.pending, "the first point is placed");
@@ -309,7 +309,7 @@ fn an_angle_arc_sits_between_its_lines() {
         let c = h.state().work.doc.constraints[0].clone();
         assert!((c.shown_value(&h.state().work.doc) - 90.0).abs() < 1e-6, "{}", c.value);
         let parts = h.state().dim_parts(&c).unwrap();
-        let corner = h.state().to_screen([100.0, 100.0]);
+        let corner = h.state().drawing.view2d.to_screen([100.0, 100.0]);
         // Every point of the arc to the right of the corner and below it on the screen.
         for (p, q) in &parts.lines {
             for pt in [p, q] {
@@ -368,7 +368,7 @@ fn a_dimensions_handles_move_its_ends_its_line_and_its_text() {
     let after = line(&h);
     assert!((after[0][1] - before[0][1] - 1.0).abs() < 0.1, "{before:?} {after:?}");
     // An end, caught on the rectangle's top left corner from its right one.
-    let (at, to) = (grip(&h, Grip::To), h.state().to_screen([5.0, 6.0]));
+    let (at, to) = (grip(&h, Grip::To), h.state().drawing.view2d.to_screen([5.0, 6.0]));
     drag(&mut h, at, to);
     let pts = line(&h);
     assert!((pts[1][0] - 5.0).abs() < 0.05, "{pts:?}");

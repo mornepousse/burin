@@ -85,7 +85,7 @@ pub(super) fn read(a: &App) -> Vec<(&'static str, String)> {
         ("soon", format!("{:?}", a.shape_forms.busy_apply)),
         ("model", if a.work.model_dirty { "old" } else { "made" }.to_string()),
         ("carved", format!("{} at {} {}", a.model3d.carve.sim.is_some(), a.model3d.carve.anim.at, a.model3d.carve.anim.step)),
-        ("from", format!("{:.0?} to {:.0?}", a.to_screen([0.0, 0.0]), a.to_screen([1.0, 1.0]))),
+        ("from", format!("{:.0?} to {:.0?}", a.drawing.view2d.to_screen([0.0, 0.0]), a.drawing.view2d.to_screen([1.0, 1.0]))),
         ("status", format!("{:?}", a.work.notices.status)),
         ("message", format!("{:?}", a.work.notices.message)),
         ("undo", format!("{}/{}", a.work.undo.len(), a.work.redo.len())),
@@ -125,7 +125,7 @@ pub(super) fn set_up(a: &mut App, start: Start) {
 
 /// Where a point of the job is on the screen.
 pub(super) fn on_screen(a: &App, at: [f64; 2]) -> Pos2 {
-    a.to_screen(at)
+    a.drawing.view2d.to_screen(at)
 }
 
 /// Where the drawing is on the screen.

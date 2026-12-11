@@ -32,7 +32,7 @@ impl App {
                     LeftForm::Draw(f) => f.points.last().copied(),
                     _ => None,
                 };
-                let world = self.line_point(self.to_world(p), last).0;
+                let world = self.line_point(self.drawing.view2d.to_world(p), last).0;
                 let first = match &self.drawing.left {
                     LeftForm::Draw(f) => f.points.first().copied(),
                     _ => None,
@@ -41,7 +41,7 @@ impl App {
                     LeftForm::Draw(f) => f.points.len(),
                     _ => 0,
                 };
-                let closes = first.is_some_and(|f| count >= 3 && (self.to_screen(f) - p).length() < 8.0);
+                let closes = first.is_some_and(|f| count >= 3 && (self.drawing.view2d.to_screen(f) - p).length() < 8.0);
                 if closes {
                     self.finish_line(true);
                 } else {
@@ -73,7 +73,7 @@ impl App {
             return;
         }
         if let Some(p) = press {
-            let start = self.snapped(self.to_world(p));
+            let start = self.snapped(self.drawing.view2d.to_world(p));
             self.drawing.view2d.drag = Drag::Draw { start };
             if let LeftForm::Draw(f) = &mut self.drawing.left {
                 (f.editing, f.by) = (None, geom::Linear::NONE);
@@ -83,7 +83,7 @@ impl App {
         }
         if let (Drag::Draw { start }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let start = *start;
-            let now = self.snapped(self.to_world(p));
+            let now = self.snapped(self.drawing.view2d.to_world(p));
             self.size_form_by_drag(start, now);
             if response.drag_stopped() {
                 self.drawing.view2d.drag = Drag::None;
@@ -108,7 +108,7 @@ impl App {
     /// (its middle unless another is chosen): holes on a square's corners take one click each.
     fn place_drawn_shape(&mut self, pointer: Option<Pos2>) {
         if let (Some(p), LeftForm::Draw(f)) = (pointer, &self.drawing.left) {
-            let world = self.snapped(self.to_world(p));
+            let world = self.snapped(self.drawing.view2d.to_world(p));
             let off = if f.kind == DrawKind::Text {
                 [0.0, 0.0]
             } else {

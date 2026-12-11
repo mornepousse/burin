@@ -77,7 +77,7 @@ fn a_piece_keeps_each_shape_selectable_alone_but_moves_together() {
     // Clicking the hole takes the hole alone, as a toolpath needs.
     h.state_mut().work.selection.shapes.clear();
     h.run();
-    let at = h.state().to_screen([3.25, 3.0]);
+    let at = h.state().drawing.view2d.to_screen([3.25, 3.0]);
     click_at(&mut h, at);
     assert_eq!(h.state().work.selection.shapes, [hole]);
     // Moving it brings the rest of the piece, and nothing else.
@@ -307,7 +307,7 @@ fn a_double_click_selects_the_whole_piece_and_keys_work_too() {
     h.state_mut().work.selection.shapes.clear();
     h.run();
     let (a, b) = box_of(&h, hole);
-    let at = h.state().to_screen([b[0], (a[1] + b[1]) / 2.0]);
+    let at = h.state().drawing.view2d.to_screen([b[0], (a[1] + b[1]) / 2.0]);
     // The test's clock takes big steps, so a double click has to be allowed more time here. The
     // wait keeps the click on the button before out of it, or this would count as a triple click.
     h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
@@ -399,7 +399,7 @@ fn a_piece_turns_as_one_from_the_handles() {
     h.run();
     let other = |h: &Harness<'static, App>| h.state().work.doc.vectors.iter().find(|v| v.id == second).unwrap().paths[0].pts[0];
     let before = other(&h);
-    let c = h.state().to_screen(h.state().work.rotation_centre().unwrap());
+    let c = h.state().drawing.view2d.to_screen(h.state().work.rotation_centre().unwrap());
     let start = h.state().rotate_handles()[2];
     drag(&mut h, start, c + egui::vec2(start.y - c.y, c.x - start.x));
     assert!((other(&h)[0] - before[0]).abs() > 0.5, "the rest of the piece went round too");

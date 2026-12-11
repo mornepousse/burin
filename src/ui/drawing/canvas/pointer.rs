@@ -16,7 +16,7 @@ impl App {
     pub(super) fn handle_pointer(&mut self, ui: &mut egui::Ui, response: &egui::Response, rect: Rect) {
         let (modifiers, scroll) = ui.input(|i| (i.modifiers, i.smooth_scroll_delta.y));
         let hover = response.hover_pos();
-        self.drawing.view2d.cursor = hover.map(|p| self.to_world(p));
+        self.drawing.view2d.cursor = hover.map(|p| self.drawing.view2d.to_world(p));
         self.zoom_with_wheel(hover, scroll);
         if self.pan_with_drag(response) {
             return;

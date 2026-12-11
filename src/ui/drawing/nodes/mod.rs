@@ -126,7 +126,7 @@ impl App {
             self.work.selection.picked_nodes.clear();
         }
         let found: Vec<(u64, usize)> =
-            self.pickable_points().filter(|(_, _, at)| r.contains(self.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
+            self.pickable_points().filter(|(_, _, at)| r.contains(self.drawing.view2d.to_screen(*at))).map(|(id, k, _)| (id, k)).collect();
         for n in found {
             if !self.work.selection.picked_nodes.contains(&n) {
                 self.work.selection.picked_nodes.push(n);

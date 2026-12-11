@@ -33,7 +33,7 @@ impl App {
             if let Some(c) =
                 self.drawing.measure.cursor.filter(|_| self.drawing.view2d.cursor.is_some_and(|w| self.smart_snap(w).is_none()))
             {
-                let at = self.to_screen(c);
+                let at = self.drawing.view2d.to_screen(c);
                 let ink = Stroke::new(1.2, red);
                 painter.line_segment([at - vec2(9.0, 0.0), at - vec2(3.0, 0.0)], ink);
                 painter.line_segment([at + vec2(3.0, 0.0), at + vec2(9.0, 0.0)], ink);
@@ -48,7 +48,7 @@ impl App {
             if let Some(piece) = hover
                 .and_then(|h| self.work.doc.vectors.iter().find(|v| v.id == h.vector).and_then(|v| piece_of(v.paths.get(h.path)?, h.edge)))
             {
-                let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
+                let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                 painter.add(egui::Shape::line(pts, Stroke::new(2.5, crate::ui::theme::ACCENT.gamma_multiply(0.55))));
             }
         }
@@ -57,11 +57,11 @@ impl App {
     /// The line measured between two points, with its two legs and its length.
     fn paint_measured_line(&self, painter: &egui::Painter, red: Color32) {
         if let Some((a, b)) = self.drawing.measure.line {
-            let (pa, pb) = (self.to_screen(a), self.to_screen(b));
+            let (pa, pb) = (self.drawing.view2d.to_screen(a), self.drawing.view2d.to_screen(b));
             painter.line_segment([pa, pb], Stroke::new(1.5, red));
             if self.drawing.measure.mode == MeasureMode::Points {
                 // The two legs, faint: across then up.
-                let corner = self.to_screen([b[0], a[1]]);
+                let corner = self.drawing.view2d.to_screen([b[0], a[1]]);
                 let faint = Stroke::new(1.0, Color32::from_rgba_unmultiplied(210, 40, 40, 110));
                 painter.line_segment([pa, corner], faint);
                 painter.line_segment([corner, pb], faint);
@@ -83,13 +83,13 @@ impl App {
     /// The piece clicked, thick, with its ends and, for an arc, its centre.
     fn paint_inspected_piece(&self, painter: &egui::Painter) {
         if let Some(piece) = self.inspected_piece() {
-            let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.to_screen(*q)).collect();
+            let pts: Vec<egui::Pos2> = piece.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
             painter.add(egui::Shape::line(pts.clone(), Stroke::new(3.0, crate::ui::theme::ACCENT)));
             for q in [pts[0], pts[pts.len() - 1]] {
                 painter.circle_filled(q, 3.5, crate::ui::theme::ACCENT);
             }
             if let PieceKind::Arc { c, .. } = piece.kind {
-                let cc = self.to_screen(c);
+                let cc = self.drawing.view2d.to_screen(c);
                 painter.line_segment([cc - vec2(5.0, 0.0), cc + vec2(5.0, 0.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
                 painter.line_segment([cc - vec2(0.0, 5.0), cc + vec2(0.0, 5.0)], Stroke::new(1.5, crate::ui::theme::ACCENT));
             }

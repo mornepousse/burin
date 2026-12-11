@@ -18,7 +18,7 @@ impl App {
     pub(super) fn continue_trim_stroke(&mut self, at: Pos2, shift: bool) {
         let Some(stroke) = &self.drawing.trim_stroke else {
             self.drawing.trim_stroke = Some(TrimStroke { last: at, undo_mark: self.work.undo.len(), trail: vec![at], trimmed: 0 });
-            let world = self.to_world(at);
+            let world = self.drawing.view2d.to_world(at);
             let hit = self.trim_at(world, (8.0 / self.drawing.view2d.scale) as f64, shift);
             if let Some(s) = &mut self.drawing.trim_stroke {
                 s.trimmed += usize::from(hit);
@@ -32,7 +32,7 @@ impl App {
         }
         // A sweep takes only the lines it really crosses, each where it crosses: passing close to a
         // line (or along the one just cut, near where it was crossed) takes nothing.
-        let (from, to) = (self.to_world(last), self.to_world(at));
+        let (from, to) = (self.drawing.view2d.to_world(last), self.drawing.view2d.to_world(at));
         let mut crossed: Vec<(f64, P)> = Vec::new();
         for v in self.work.doc.vectors.iter().filter(|v| self.work.doc.sight().can_pick(v)) {
             for path in &v.paths {

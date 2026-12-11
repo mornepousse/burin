@@ -9,10 +9,10 @@ fn lines_tool_builds_a_closed_shape() {
     click(&mut h, "OK");
     click(&mut h, "Draw lines");
     for p in [[2.0, 2.0], [5.0, 2.0], [5.0, 5.0]] {
-        let at = h.state().to_screen(p);
+        let at = h.state().drawing.view2d.to_screen(p);
         click_at(&mut h, at);
     }
-    let start = h.state().to_screen([2.0, 2.0]);
+    let start = h.state().drawing.view2d.to_screen([2.0, 2.0]);
     click_at(&mut h, start);
     let a = h.state();
     assert_eq!(a.work.doc.vectors.len(), 1, "clicking the first point closes the shape");
@@ -28,7 +28,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Draw lines");
-    let at = h.state().to_screen([2.0, 2.0]);
+    let at = h.state().drawing.view2d.to_screen([2.0, 2.0]);
     click_at(&mut h, at);
     let start = h.state().line_points().unwrap()[0];
     let type_in = |h: &mut Harness<'static, App>, text: &str| {
@@ -43,7 +43,7 @@ fn a_lines_next_point_is_typed_at_the_pointer() {
     };
     let close = |a: [f64; 2], b: [f64; 2]| (a[0] - b[0]).hypot(a[1] - b[1]) < 1e-6;
     // Toward the pointer, held level to the right.
-    let to = h.state().to_screen([6.0, 2.02]);
+    let to = h.state().drawing.view2d.to_screen([6.0, 2.02]);
     h.hover_at(to);
     h.run();
     type_in(&mut h, "3");
@@ -80,11 +80,11 @@ fn pulling_a_point_bends_the_line() {
     click(&mut h, "Start a new project");
     click(&mut h, "OK");
     click(&mut h, "Draw lines");
-    let at = h.state().to_screen([2.0, 2.0]);
+    let at = h.state().drawing.view2d.to_screen([2.0, 2.0]);
     click_at(&mut h, at);
-    let (from, to) = (h.state().to_screen([5.0, 4.0]), h.state().to_screen([6.0, 4.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([5.0, 4.0]), h.state().drawing.view2d.to_screen([6.0, 4.0]));
     drag(&mut h, from, to);
-    let at = h.state().to_screen([8.0, 2.0]);
+    let at = h.state().drawing.view2d.to_screen([8.0, 2.0]);
     click_at(&mut h, at);
     assert_eq!(h.state().line_points().unwrap().len(), 3);
     h.key_press(egui::Key::Enter);
@@ -94,7 +94,7 @@ fn pulling_a_point_bends_the_line() {
     assert!(anchors[1].smooth && (anchors[1].on[0] - anchors[1].at[0] - 1.0).abs() < 0.1, "{:?}", anchors[1]);
     assert!(!anchors[0].smooth && !anchors[2].smooth);
     // The next line starts straight.
-    let at = h.state().to_screen([1.0, 1.0]);
+    let at = h.state().drawing.view2d.to_screen([1.0, 1.0]);
     click_at(&mut h, at);
     assert!(h.state().drawing.line_tool.bends.is_empty());
 }
@@ -152,7 +152,7 @@ fn the_pencil_draws_closes_and_carries_on_lines() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
     h.run();
     let stroke = |h: &mut Harness<'static, App>, pts: &[[f64; 2]]| {
-        let screen: Vec<Pos2> = pts.iter().map(|p| h.state().to_screen(*p)).collect();
+        let screen: Vec<Pos2> = pts.iter().map(|p| h.state().drawing.view2d.to_screen(*p)).collect();
         h.hover_at(screen[0]);
         h.run();
         h.drag_at(screen[0]);
@@ -205,8 +205,9 @@ fn the_pencil_on_a_string_draws_a_steady_line() {
         h.state_mut().drawing.tool = crate::ui::app::Tool2::Pencil;
         (h.state_mut().drawing.pencil.fidelity, h.state_mut().drawing.pencil.string_px) = (0.5, string);
         h.run();
-        let shaky: Vec<Pos2> =
-            (0..=60).map(|i| h.state().to_screen([2.0 + i as f64 * 0.1, 5.0]) + vec2(0.0, if i % 2 == 0 { 5.0 } else { -5.0 })).collect();
+        let shaky: Vec<Pos2> = (0..=60)
+            .map(|i| h.state().drawing.view2d.to_screen([2.0 + i as f64 * 0.1, 5.0]) + vec2(0.0, if i % 2 == 0 { 5.0 } else { -5.0 }))
+            .collect();
         h.hover_at(shaky[0]);
         h.run();
         h.drag_at(shaky[0]);

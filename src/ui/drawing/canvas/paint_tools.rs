@@ -17,13 +17,13 @@ impl App {
         // Where an imported relief will land.
         if let LeftForm::Relief(f) = &self.drawing.left {
             let far = [f.at[0] + f.width, f.at[1] + f.width * f.h as f64 / f.w as f64];
-            let (lo, hi) = (self.to_screen(f.at), self.to_screen(far));
+            let (lo, hi) = (self.drawing.view2d.to_screen(f.at), self.drawing.view2d.to_screen(far));
             let outline = [lo, pos2(hi.x, lo.y), hi, pos2(lo.x, hi.y), lo];
             painter.extend(dashed_within(&outline, Stroke::new(1.5, Color32::from_rgb(30, 80, 200)), 6.0, 4.0, painter.clip_rect()));
         }
         // What Trace Bitmap would make.
         for p in self.drawing.pictures.trace_preview.iter() {
-            let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+            let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
             if let Some(first) = pts.first().copied() {
                 pts.push(first);
             }
@@ -31,11 +31,11 @@ impl App {
         }
         // The corners of a distortion.
         if let Some(env) = self.drawing.envelope.as_ref().filter(|e| e.has_handles()) {
-            let mut outline: Vec<Pos2> = env.corners.iter().map(|c| self.to_screen(*c)).collect();
+            let mut outline: Vec<Pos2> = env.corners.iter().map(|c| self.drawing.view2d.to_screen(*c)).collect();
             outline.push(outline[0]);
             painter.extend(dashed_within(&outline, Stroke::new(1.0, Color32::from_rgb(30, 80, 200)), 5.0, 4.0, painter.clip_rect()));
             for c in &env.corners {
-                let r = Rect::from_center_size(self.to_screen(*c), vec2(9.0, 9.0));
+                let r = Rect::from_center_size(self.drawing.view2d.to_screen(*c), vec2(9.0, 9.0));
                 painter.rect_filled(r, 0.0, Color32::from_rgb(30, 80, 200));
                 painter.rect_stroke(r, 0.0, Stroke::new(1.0, Color32::WHITE), StrokeKind::Inside);
             }
@@ -49,7 +49,7 @@ impl App {
     pub(super) fn paint_selection_handles(&self, ui: &egui::Ui, painter: &egui::Painter) {
         // A turned box is drawn, as its handles alone don't tell how far it's turned.
         if let Some(b) = self.handle_box().filter(TurnedBox::is_turned) {
-            let mut edge = b.corners().map(|c| self.to_screen(c)).to_vec();
+            let mut edge = b.corners().map(|c| self.drawing.view2d.to_screen(c)).to_vec();
             edge.push(edge[0]);
             painter.extend(Shape::dashed_line(&edge, Stroke::new(1.0, theme::PICK.gamma_multiply(0.6)), 3.0, 4.0));
         }
@@ -85,7 +85,7 @@ impl App {
             painter.circle(*h, 4.5, Color32::WHITE, Stroke::new(1.0, theme::PICK));
         }
         if let (false, Some(c)) = (turning.is_empty(), self.work.rotation_centre()) {
-            let c = self.to_screen(c);
+            let c = self.drawing.view2d.to_screen(c);
             let line = Stroke::new(1.5, theme::PICK);
             painter.circle_stroke(c, 5.0, line);
             painter.line_segment([c - vec2(8.0, 0.0), c + vec2(8.0, 0.0)], line);
@@ -101,10 +101,10 @@ impl App {
             if let Prim::Bezier { anchors, .. } = &v.prim {
                 // A curve: its anchors, each with its handles on thin lines.
                 for a in anchors {
-                    let at = self.to_screen(a.at);
+                    let at = self.drawing.view2d.to_screen(a.at);
                     for h in [a.back, a.on] {
                         if h != a.at {
-                            let hs = self.to_screen(h);
+                            let hs = self.drawing.view2d.to_screen(h);
                             painter.line_segment([at, hs], Stroke::new(1.0, Color32::from_rgb(120, 130, 150)));
                             painter.circle_filled(hs, 3.5, Color32::WHITE);
                             painter.circle_stroke(hs, 3.5, Stroke::new(1.2, blue));
@@ -118,7 +118,7 @@ impl App {
                 continue;
             }
             for n in v.paths.iter().flat_map(|p| p.pts.iter()) {
-                let r = Rect::from_center_size(self.to_screen(*n), vec2(6.0, 6.0));
+                let r = Rect::from_center_size(self.drawing.view2d.to_screen(*n), vec2(6.0, 6.0));
                 painter.rect_filled(r, CornerRadius::ZERO, blue);
             }
             for (id, k) in self.live_picked_nodes() {
@@ -132,13 +132,13 @@ impl App {
     /// The parts of lines between the picked points, which the point tool can make arcs or smooth.
     fn paint_picked_parts(&self, painter: &egui::Painter) {
         for part in self.picked_part_lines() {
-            let pts: Vec<Pos2> = part.iter().map(|q| self.to_screen(*q)).collect();
+            let pts: Vec<Pos2> = part.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
             painter.add(Shape::line(pts, Stroke::new(3.0, theme::ACCENT.gamma_multiply(0.6))));
         }
     }
 
     fn paint_anchor(&self, painter: &egui::Painter, a: &crate::bezier::Anchor, picked: bool, blue: Color32) {
-        let at = self.to_screen(a.at);
+        let at = self.drawing.view2d.to_screen(a.at);
         // Picked points are drawn hollow and larger, in the accent colour.
         let (size, colour) = if picked { (5.5, theme::ACCENT) } else { (4.0, blue) };
         let ring = Stroke::new(2.0, colour);
@@ -178,7 +178,7 @@ impl App {
         {
             if let Some(prim) = f.prim() {
                 for p in prim.paths() {
-                    let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                    let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                     if p.closed && !pts.is_empty() {
                         pts.push(pts[0]);
                     }
@@ -190,7 +190,7 @@ impl App {
             self.paint_line_so_far(painter, f, preview);
         }
         if let Some(c) = self.drawing.view2d.cursor {
-            let at = self.to_screen(c) + vec2(14.0, 14.0);
+            let at = self.drawing.view2d.to_screen(c) + vec2(14.0, 14.0);
             let zero = self.work.doc.job.origin();
             let ink = if self.drawing.view2d.lens.is_some() { theme::TEXT() } else { Color32::BLACK };
             let text = format!("X:{:.4}\nY:{:.4}", c[0] - zero[0], c[1] - zero[1]);
@@ -208,7 +208,7 @@ impl App {
             let (at, held) = self.line_point(c, f.points.last().copied());
             pts.push(at);
             if let Some(a) = held {
-                let label = self.to_screen(at) + vec2(14.0, -18.0);
+                let label = self.drawing.view2d.to_screen(at) + vec2(14.0, -18.0);
                 painter.text(
                     label,
                     Align2::LEFT_BOTTOM,
@@ -223,9 +223,9 @@ impl App {
             anchors.extend(pts.iter().skip(f.points.len()).map(|p| crate::bezier::Anchor::corner(*p)));
             pts = crate::bezier::sample(&anchors, false);
         }
-        painter.add(Shape::line(pts.iter().map(|q| self.to_screen(*q)).collect(), preview));
+        painter.add(Shape::line(pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect(), preview));
         for q in &f.points {
-            painter.circle_filled(self.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
+            painter.circle_filled(self.drawing.view2d.to_screen(*q), 3.0, Color32::from_rgb(0, 110, 230));
         }
     }
 
@@ -269,7 +269,7 @@ impl App {
             let pink = Color32::from_rgb(220, 0, 200);
             let ink = Stroke::new(1.4, pink);
             for p in preview.result.shapes.iter().flat_map(|s| &s.1.paths) {
-                let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                 if p.closed {
                     if let Some(first) = pts.first().copied() {
                         pts.push(first);
@@ -279,7 +279,7 @@ impl App {
             }
             // The few points the line now has.
             for at in preview.result.anchors() {
-                painter.rect_filled(Rect::from_center_size(self.to_screen(at), vec2(5.0, 5.0)), CornerRadius::ZERO, pink);
+                painter.rect_filled(Rect::from_center_size(self.drawing.view2d.to_screen(at), vec2(5.0, 5.0)), CornerRadius::ZERO, pink);
             }
         }
     }
@@ -292,7 +292,7 @@ impl App {
             if let Some((_, lines)) = &self.drawing.wave_preview {
                 let ink = Stroke::new(1.0, Color32::from_rgb(40, 130, 210));
                 for l in lines {
-                    painter.add(egui::Shape::line(l.pts.iter().map(|q| self.to_screen(*q)).collect(), ink));
+                    painter.add(egui::Shape::line(l.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect(), ink));
                 }
             }
             return;
@@ -313,10 +313,10 @@ impl App {
                 if let Some((stretch, on, crossed)) =
                     TrimTarget::at(&self.work.doc.vectors, self.work.doc.sight(), w, reach).map(|t| t.preview())
                 {
-                    let pts: Vec<Pos2> = stretch.iter().map(|q| self.to_screen(*q)).collect();
+                    let pts: Vec<Pos2> = stretch.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                     let ink = if crossed { red } else { red.gamma_multiply(0.45) };
                     painter.add(egui::Shape::line(pts, Stroke::new(3.0, ink)));
-                    reticle(self.to_screen(on), red);
+                    reticle(self.drawing.view2d.to_screen(on), red);
                 }
             }
             Xform::Fillet => {
@@ -324,10 +324,10 @@ impl App {
                     fillet_preview(&self.work.doc.vectors, self.work.doc.sight(), &self.work.doc.fillets, (w, reach), f.distance, f.fillet)
                 {
                     if let Some(arc) = arc {
-                        let pts: Vec<Pos2> = arc.iter().map(|q| self.to_screen(*q)).collect();
+                        let pts: Vec<Pos2> = arc.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                         painter.add(egui::Shape::line(pts, Stroke::new(2.5, theme::ACCENT)));
                     }
-                    reticle(self.to_screen(corner), theme::ACCENT);
+                    reticle(self.drawing.view2d.to_screen(corner), theme::ACCENT);
                 }
             }
             _ => {}

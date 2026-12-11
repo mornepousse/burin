@@ -115,7 +115,7 @@ fn time_a_frame_with_a_big_drawing() {
         }
         let start = std::time::Instant::now();
         for k in 0..20 {
-            let at = h.state().to_screen([3.0 + k as f64 * 0.1, 5.0]);
+            let at = h.state().drawing.view2d.to_screen([3.0 + k as f64 * 0.1, 5.0]);
             h.hover_at(at);
             h.step();
         }

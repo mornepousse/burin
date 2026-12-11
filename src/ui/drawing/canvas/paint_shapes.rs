@@ -48,7 +48,7 @@ impl App {
     }
 
     fn paint_vector_path(&self, painter: &egui::Painter, sheet: Rect, p: &Path, look: PathLook, line: Stroke) {
-        let mut pts = self.on_screen(p);
+        let mut pts = self.drawing.view2d.on_screen(p);
         match look {
             PathLook::Chosen => {
                 let dash = Stroke::new(1.2, theme::PICK);
@@ -107,7 +107,7 @@ impl App {
         for piece in pieces {
             let lines = self.work.doc.vectors.iter().filter(|v| v.piece == Some(piece)).flat_map(|v| v.paths.iter());
             let Some((lo, hi)) = geom::bbox(lines) else { continue };
-            let (a, b) = (self.to_screen(lo), self.to_screen(hi));
+            let (a, b) = (self.drawing.view2d.to_screen(lo), self.drawing.view2d.to_screen(hi));
             let frame = Rect::from_two_pos(a, b).expand(7.0);
             let corners = [frame.left_top(), frame.right_top(), frame.right_bottom(), frame.left_bottom(), frame.left_top()];
             painter.extend(dashed_within(&corners, Stroke::new(1.2, theme::PIECE), 7.0, 4.0, painter.clip_rect()));
@@ -125,7 +125,7 @@ impl App {
                 crate::project::shapes::IssueKind::Overlap => theme::WARNING,
                 crate::project::shapes::IssueKind::Intersection => Color32::from_rgb(30, 120, 220),
             };
-            let at = self.to_screen(issue.at);
+            let at = self.drawing.view2d.to_screen(issue.at);
             painter.rect_stroke(Rect::from_center_size(at, vec2(9.0, 9.0)), 1.0, Stroke::new(1.6, colour), StrokeKind::Inside);
         }
     }
@@ -134,7 +134,7 @@ impl App {
         let line = Stroke::new(1.0, Color32::from_rgb(120, 160, 110));
         for c in self.work.doc.components.iter().filter(|c| self.work.doc.model().has(c)) {
             for p in &c.paths {
-                let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.to_screen(*q)).collect();
+                let mut pts: Vec<Pos2> = p.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                 if p.closed && !pts.is_empty() {
                     pts.push(pts[0]);
                 }

@@ -36,13 +36,13 @@ impl App {
         let (p, q) = span.line();
         let mut out = Vec::new();
         if matches!(self.drawing.left, LeftForm::None) {
-            out.push((Grip::From, self.to_screen(span.a)));
-            out.push((Grip::To, self.to_screen(span.b)));
+            out.push((Grip::From, self.drawing.view2d.to_screen(span.a)));
+            out.push((Grip::To, self.drawing.view2d.to_screen(span.b)));
         }
-        out.push((Grip::Line, self.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
+        out.push((Grip::Line, self.drawing.view2d.to_screen([(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0])));
         let v = self.work.doc.vectors.iter().find(|v| v.id == id);
         if let Some((lo, hi)) = v.and_then(|v| geom::bbox(v.paths.get(5..)?)) {
-            out.push((Grip::Text, self.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
+            out.push((Grip::Text, self.drawing.view2d.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0])));
         }
         out
     }
@@ -56,14 +56,14 @@ impl App {
         }
         if let Some((at, grip)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some((id, mark, span)) = self.chosen_dimension() {
-                let pull = Pull { id, grip, start: self.to_world(at), span, place: mark.place, changed: false };
+                let pull = Pull { id, grip, start: self.drawing.view2d.to_world(at), span, place: mark.place, changed: false };
                 self.drawing.view2d.drag = Drag::Dimension(Box::new(pull));
             }
         }
         let Drag::Dimension(pull) = &self.drawing.view2d.drag else { return false };
         let pull = Pull::clone(pull);
         if let Some(p) = pointer {
-            let raw = self.to_world(p);
+            let raw = self.drawing.view2d.to_world(p);
             let to = if pull.grip == Grip::Text { raw } else { self.snapped(raw) };
             if self.pull_dimension(&pull, to) && !pull.changed {
                 self.drawing.view2d.drag = Drag::Dimension(Box::new(Pull { changed: true, ..pull }));

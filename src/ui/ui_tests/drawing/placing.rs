@@ -288,7 +288,7 @@ fn a_text_resized_by_its_handles_opens_again_on_a_double_click() {
         h.state_mut().work.selection.shapes.clear();
         h.run();
         let letter = h.state().work.doc.vectors[0].paths[0].pts[0];
-        let p = h.state().to_screen(letter);
+        let p = h.state().drawing.view2d.to_screen(letter);
         // The test's clock takes big steps.
         h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
         for _ in 0..20 {
@@ -337,7 +337,7 @@ fn letters_of_a_turned_text_are_spaced_by_clicking() {
     let (a, b) = gap(&h);
     let found = (0..=100).any(|k| {
         let p = geom::lerp(a, b, f64::from(k) / 100.0);
-        h.state().text_gap_under(h.state().to_screen(p)).is_some_and(|(v, _)| v == id)
+        h.state().text_gap_under(h.state().drawing.view2d.to_screen(p)).is_some_and(|(v, _)| v == id)
     });
     assert!(found, "between its letters");
 }

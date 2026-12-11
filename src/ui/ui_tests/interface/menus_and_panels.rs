@@ -239,7 +239,7 @@ fn a_right_click_opens_a_menu_of_what_the_shape_can_do() {
         h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([12.0, 5.0], 2.0, 2.0, 0.0))], Prim::Free);
     h.run();
     // On the other square: it becomes the one chosen.
-    let at = h.state().to_screen([13.0, 5.0]);
+    let at = h.state().drawing.view2d.to_screen([13.0, 5.0]);
     right_click_at(&mut h, at);
     assert_eq!(h.state().work.selection.shapes, [other], "the shape under the pointer is picked");
     // The toolbar has a Copy button too: the menu's is drawn last, on top.

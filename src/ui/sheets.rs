@@ -14,7 +14,7 @@ impl App {
     pub(super) fn sheet_rect(&self, k: usize) -> Rect {
         let job = self.work.doc.sheets().job(k);
         let dx = self.work.doc.sheets().shift(k);
-        Rect::from_two_pos(self.to_screen([dx, 0.0]), self.to_screen([dx + job.width, job.height]))
+        Rect::from_two_pos(self.drawing.view2d.to_screen([dx, 0.0]), self.drawing.view2d.to_screen([dx + job.width, job.height]))
     }
 
     /// The greyed sheet under the pointer, if any.
@@ -74,7 +74,7 @@ impl App {
     fn paint_sheet_shapes(&self, painter: &egui::Painter, k: usize, lit: bool) {
         let job = self.work.doc.sheets().job(k);
         let dx = self.work.doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
+        let at = |p: [f64; 2]| self.drawing.view2d.to_screen([p[0] + dx, p[1]]);
         let ink = Stroke::new(1.0, Color32::from_rgba_unmultiplied(40, 44, 52, if lit { 230 } else { 170 }));
         let shown = |v: &&Vector| {
             v.sheet as usize == k && (!job.two_sided || v.face == 0) && self.work.doc.layers.get(v.layer).is_none_or(|l| l.visible)
@@ -91,7 +91,7 @@ impl App {
     fn paint_sheet_cuts(&self, painter: &egui::Painter, k: usize, lit: bool) {
         let job = self.work.doc.sheets().job(k);
         let dx = self.work.doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
+        let at = |p: [f64; 2]| self.drawing.view2d.to_screen([p[0] + dx, p[1]]);
         for t in self.work.doc.toolpaths.iter().filter(|t| t.sheet as usize == k && t.visible && (!job.two_sided || t.face == 0)) {
             let c = Color32::from_rgba_unmultiplied(t.color[0], t.color[1], t.color[2], if lit { 170 } else { 110 });
             let mut run: Vec<Pos2> = Vec::new();
@@ -117,7 +117,7 @@ impl App {
     /// A greyed sheet's origin, faded.
     fn paint_sheet_origin(&self, painter: &egui::Painter, k: usize) {
         let dx = self.work.doc.sheets().shift(k);
-        let at = |p: [f64; 2]| self.to_screen([p[0] + dx, p[1]]);
+        let at = |p: [f64; 2]| self.drawing.view2d.to_screen([p[0] + dx, p[1]]);
         let o = at(self.work.doc.sheets().job(k).origin());
         let mark = Stroke::new(1.4, Color32::from_rgba_unmultiplied(255, 138, 40, 130));
         painter.line_segment([o, o + vec2(12.0, 0.0)], mark);

@@ -9,10 +9,10 @@ impl App {
         let painter = ui.painter_at(rect);
         painter.rect_filled(rect, 0.0, theme::WORKSPACE());
         let (w, h) = (self.work.doc.job.width, self.work.doc.job.height);
-        let sheet = Rect::from_two_pos(self.to_screen([0.0, 0.0]), self.to_screen([w, h]));
+        let sheet = Rect::from_two_pos(self.drawing.view2d.to_screen([0.0, 0.0]), self.drawing.view2d.to_screen([w, h]));
         // Faint lines through the origin, as in the pictures.
         let axis = Stroke::new(1.0, theme::CARD());
-        let zero = self.to_screen([0.0, 0.0]);
+        let zero = self.drawing.view2d.to_screen([0.0, 0.0]);
         painter.line_segment([pos2(rect.left(), zero.y), pos2(rect.right(), zero.y)], axis);
         painter.line_segment([pos2(zero.x, rect.top()), pos2(zero.x, rect.bottom())], axis);
         // The other sheets, greyed beside it.
@@ -35,7 +35,7 @@ impl App {
         // The machine's zero: Burin's own mark, a ring on two short axes, X along and Y up, in the
         // orange of its other zero marks.
         let origin = self.work.doc.job.origin();
-        let datum = self.to_screen(origin);
+        let datum = self.drawing.view2d.to_screen(origin);
         let ink = Stroke::new(1.8, theme::ACCENT);
         let halo = Stroke::new(4.0, Color32::from_white_alpha(200));
         for stroke in [halo, ink] {

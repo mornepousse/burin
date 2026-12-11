@@ -51,23 +51,23 @@ fn curve_anchors_and_handles_are_edited_with_the_node_tool() {
     };
     // The middle anchor dragged up: its handles come with it, and the line follows.
     let before = curve(&h)[1];
-    let from = h.state().to_screen([4.0, 4.0]);
-    let to = h.state().to_screen([4.0, 5.0]);
+    let from = h.state().drawing.view2d.to_screen([4.0, 4.0]);
+    let to = h.state().drawing.view2d.to_screen([4.0, 5.0]);
     drag(&mut h, from, to);
     let a = curve(&h)[1];
     assert!((a.at[1] - 5.0).abs() < 0.05 && (a.on[1] - before.on[1] - 1.0).abs() < 0.05, "{a:?}");
     let top = h.state().work.doc.vectors[0].paths[0].pts.iter().map(|p| p[1]).fold(f64::MIN, f64::max);
     assert!((top - 5.0).abs() < 0.05, "{top}");
     // Its handle turned: the other one turns too, staying in line.
-    let from = h.state().to_screen(a.on);
-    let to = h.state().to_screen([a.on[0], a.on[1] + 0.6]);
+    let from = h.state().drawing.view2d.to_screen(a.on);
+    let to = h.state().drawing.view2d.to_screen([a.on[0], a.on[1] + 0.6]);
     drag(&mut h, from, to);
     let b = curve(&h)[1];
     let (u, w) = ([b.at[0] - b.back[0], b.at[1] - b.back[1]], [b.on[0] - b.at[0], b.on[1] - b.at[1]]);
     assert!((u[0] * w[1] - u[1] * w[0]).abs() < 1e-6, "smooth: in line {b:?}");
     assert!(b.on[1] > a.on[1] + 0.3);
     // A double click makes it a corner.
-    let at = h.state().to_screen(b.at);
+    let at = h.state().drawing.view2d.to_screen(b.at);
     h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
     for _ in 0..20 {
         h.step();
@@ -99,10 +99,10 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
     // Nothing picked: the kinds can't be chosen yet.
     assert!(h.query_by_label("No point picked.").is_some());
     // Two points picked, the second with Shift: both become sharp, then smart.
-    let a = h.state().to_screen([4.0, 4.0]);
+    let a = h.state().drawing.view2d.to_screen([4.0, 4.0]);
     click_at(&mut h, a);
     assert_eq!(h.state().work.selection.picked_nodes, [(id, 1)]);
-    let b = h.state().to_screen([6.0, 2.0]);
+    let b = h.state().drawing.view2d.to_screen([6.0, 2.0]);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
     h.run();
     click_at(&mut h, b);
@@ -119,8 +119,8 @@ fn the_node_panel_shows_and_changes_the_kind_of_point_and_closes() {
         _ => unreachable!(),
     };
     h.state_mut().work.selection.picked_nodes.clear();
-    let end = h.state().to_screen([8.0, 4.0]);
-    let up = h.state().to_screen([8.0, 7.0]);
+    let end = h.state().drawing.view2d.to_screen([8.0, 4.0]);
+    let up = h.state().drawing.view2d.to_screen([8.0, 7.0]);
     drag(&mut h, end, up);
     let after = match &h.state().work.doc.vectors[0].prim {
         Prim::Bezier { anchors, .. } => anchors[2],
@@ -162,7 +162,7 @@ fn points_are_added_and_taken_away_on_a_curve() {
     // A double click in the middle of its bottom side adds a point there.
     let (lo, hi) = box_of(&h, id);
     let mid = [(lo[0] + hi[0]) / 2.0, lo[1]];
-    let at = h.state().to_screen(mid);
+    let at = h.state().drawing.view2d.to_screen(mid);
     h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
     for _ in 0..20 {
         h.step();
@@ -198,8 +198,8 @@ fn points_picked_with_a_box_nudged_cut_and_lines_closed() {
     };
     // A box around the two bottom corners picks them.
     let (lo, hi) = box_of(&h, id);
-    let a = h.state().to_screen([lo[0] - 0.3, lo[1] - 0.3]);
-    let b = h.state().to_screen([hi[0] + 0.3, lo[1] + 0.3]);
+    let a = h.state().drawing.view2d.to_screen([lo[0] - 0.3, lo[1] - 0.3]);
+    let b = h.state().drawing.view2d.to_screen([hi[0] + 0.3, lo[1] + 0.3]);
     drag(&mut h, a, b);
     assert_eq!(h.state().live_picked_nodes().len(), 2, "{:?}", h.state().work.selection.picked_nodes);
     // The right arrow moves them, and only them.
@@ -238,7 +238,7 @@ fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The right side of the rectangle, one unit to the right: the two others stretch with it.
-    let (from, to) = (h.state().to_screen([8.0, 5.5]), h.state().to_screen([9.0, 5.5]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([8.0, 5.5]), h.state().drawing.view2d.to_screen([9.0, 5.5]));
     drag(&mut h, from, to);
     let (lo, hi) = box_of(&h, id);
     assert!((lo[0] - 2.0).abs() < 1e-9 && (hi[0] - 9.0).abs() < 0.02 && is_square(h.state(), id), "{lo:?} {hi:?}");
@@ -246,7 +246,7 @@ fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
     assert!((box_of(&h, id).1[0] - 8.0).abs() < 1e-9);
     // As a curve with points: the same, and Alt bends it, its ends staying.
     click(&mut h, "Make it a curve with points");
-    let (from, to) = (h.state().to_screen([5.0, 7.0]), h.state().to_screen([5.0, 8.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([5.0, 7.0]), h.state().drawing.view2d.to_screen([5.0, 8.0]));
     drag(&mut h, from, to);
     assert!((box_of(&h, id).1[1] - 8.0).abs() < 0.02);
     let ends = |h: &Harness<'static, App>| match &h.state().work.doc.vectors[0].prim {
@@ -255,7 +255,7 @@ fn a_stretch_of_line_is_dragged_whole_with_the_node_tool() {
     };
     let before = ends(&h);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::ALT));
-    let (from, to) = (h.state().to_screen([5.0, 8.0]), h.state().to_screen([5.0, 9.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([5.0, 8.0]), h.state().drawing.view2d.to_screen([5.0, 9.0]));
     drag(&mut h, from, to);
     assert_eq!(ends(&h), before, "bent, its ends stay");
     let top = box_of(&h, id).1[1];
@@ -279,10 +279,10 @@ fn two_ends_picked_join_into_one_line() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // The right end of the first, then (Shift) the other line and its right end.
-    let at = h.state().to_screen([6.0, 2.0]);
+    let at = h.state().drawing.view2d.to_screen([6.0, 2.0]);
     click_at(&mut h, at);
     let shift_click = |h: &mut Harness<'static, App>, p: [f64; 2]| {
-        let at = h.state().to_screen(p);
+        let at = h.state().drawing.view2d.to_screen(p);
         h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
         click_at(h, at);
         h.event(egui::Event::ModifiersChanged(egui::Modifiers::NONE));

@@ -10,7 +10,7 @@ fn the_grid_button_turns_on_a_grid_with_real_contrast() {
     assert!(!h.state().drawing.view2d.grid);
     click(&mut h, "Show grid");
     assert!(h.state().drawing.view2d.grid);
-    let (fine, bold) = h.state().grid_steps();
+    let (fine, bold) = h.state().drawing.view2d.grid_steps();
     assert!(fine > 0.0 && (bold / fine - 5.0).abs() < 1e-9);
     assert!(fine * h.state().drawing.view2d.scale as f64 >= 16.0, "fine lines are far enough apart to see");
     let gap = |a: egui::Color32, b: egui::Color32| (a.r() as i32 - b.r() as i32).abs();
@@ -30,7 +30,7 @@ fn a_line_drawn_from_a_corner_starts_exactly_on_it() {
     h.run();
     click(&mut h, "Draw circle");
     // Press a few pixels off the square's corner.
-    let at = h.state().to_screen([2.3, 2.3]) + vec2(3.0, -3.0);
+    let at = h.state().drawing.view2d.to_screen([2.3, 2.3]) + vec2(3.0, -3.0);
     let to = at + vec2(120.0, -40.0);
     drag(&mut h, at, to);
     let LeftForm::Draw(f) = &h.state().drawing.left else { panic!("the form stays open") };
@@ -52,8 +52,8 @@ fn a_shape_dragged_by_its_corner_lands_on_another_shapes_corner() {
     let sel = h.state().work.selection.shapes.clone();
     h.state_mut().work.selection.handles_on = Some(sel);
     h.run();
-    let from = h.state().to_screen([4.3, 4.3]) + vec2(-2.0, 2.0);
-    let to = h.state().to_screen([7.2, 7.2]) + vec2(3.0, -3.0);
+    let from = h.state().drawing.view2d.to_screen([4.3, 4.3]) + vec2(-2.0, 2.0);
+    let to = h.state().drawing.view2d.to_screen([7.2, 7.2]) + vec2(3.0, -3.0);
     drag(&mut h, from, to);
     let (_, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - 7.2).abs() < 1e-3 && (hi[1] - 7.2).abs() < 1e-3, "{hi:?}");
@@ -66,7 +66,7 @@ fn guides_come_out_of_the_rulers_and_go_back_in() {
     h.state_mut().work.selection.shapes.clear();
     h.run();
     let steps = h.state().work.undo.len();
-    let at = h.state().to_screen([7.0, 7.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 7.0]);
     let ruler = egui::pos2(at.x, h.state().layout.view_rect.top() - 10.0);
     drag(&mut h, ruler, at);
     assert_eq!(h.state().work.doc.guides.len(), 1);
@@ -75,13 +75,13 @@ fn guides_come_out_of_the_rulers_and_go_back_in() {
     assert!((g.at - 7.0).abs() < 0.03, "{g:?}");
     assert_eq!(h.state().work.undo.len(), steps + 1);
     // Picked up again, moved.
-    let on = h.state().to_screen([8.5, g.at]);
-    let to = h.state().to_screen([8.5, 8.0]);
+    let on = h.state().drawing.view2d.to_screen([8.5, g.at]);
+    let to = h.state().drawing.view2d.to_screen([8.5, 8.0]);
     drag(&mut h, on, to);
     assert_eq!(h.state().work.doc.guides.len(), 1);
     assert!((h.state().work.doc.guides[0].at - 8.0).abs() < 0.03);
     // Dropped back on the ruler, gone; undo brings it back.
-    let on = h.state().to_screen([8.5, 8.0]);
+    let on = h.state().drawing.view2d.to_screen([8.5, 8.0]);
     let off = egui::pos2(on.x, h.state().layout.view_rect.top() - 10.0);
     drag(&mut h, on, off);
     assert!(h.state().work.doc.guides.is_empty());
@@ -94,7 +94,7 @@ fn the_side_ruler_gives_an_upright_guide_and_the_toolbar_switch_works() {
     let mut h = job_with_square([3.3, 3.3]);
     h.state_mut().drawing.view2d.snap = false;
     h.run();
-    let at = h.state().to_screen([7.0, 6.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 6.0]);
     let ruler = egui::pos2(h.state().layout.view_rect.left() - 10.0, at.y);
     drag(&mut h, ruler, at);
     assert!(h.state().work.doc.guides[0].vertical);
@@ -111,7 +111,7 @@ fn the_grid_and_the_snap_count_from_the_moved_zero() {
     h.state_mut().drawing.view2d.snap_shapes = false;
     h.state_mut().layout.shown.guides = false;
     h.run();
-    let step = h.state().grid_steps().0;
+    let step = h.state().drawing.view2d.grid_steps().0;
     let got = h.state().snapped([6.0, 7.0]);
     for (value, zero) in [(got[0], 3.137), (got[1], 2.271)] {
         let lines = (value - zero) / step;
@@ -128,7 +128,7 @@ fn locked_guides_stay_where_they_are() {
     let mut h = job_with_square([1.0, 1.0]);
     h.state_mut().work.doc.guides.push(crate::project::Guide::straight(true, 6.0));
     h.run();
-    let at = h.state().to_screen([6.0, 6.0]);
+    let at = h.state().drawing.view2d.to_screen([6.0, 6.0]);
     assert_eq!(h.state().guide_at(at), Some(0));
     h.state_mut().drawing.view2d.guides_locked = true;
     assert_eq!(h.state().guide_at(at), None);
@@ -148,7 +148,7 @@ fn a_set_grid_spacing_is_snapped_to() {
     let on = |v: f64, z: f64| (((v - z) / 0.75).round() * 0.75 + z - v).abs() < 1e-9;
     assert!(on(p[0], zero[0]) && on(p[1], zero[1]), "{p:?}");
     h.state_mut().drawing.view2d.grid_spacing = 0.0;
-    assert!(h.state().grid_steps().0 > 0.0);
+    assert!(h.state().drawing.view2d.grid_steps().0 > 0.0);
 }
 
 /// The person's requests about guides: they catch on shapes while dragged, have a window with
@@ -167,13 +167,13 @@ fn guides_catch_on_shapes_turn_and_are_edited_and_deleted() {
     // Dragged, a guide catches on the shape's corner as it goes near it.
     h.state_mut().work.doc.guides.push(crate::project::Guide::straight(true, w * 0.1));
     h.state_mut().drawing.view2d.drag = crate::ui::drawing::types::Drag::Guide(0);
-    let near = h.state().to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
+    let near = h.state().drawing.view2d.to_screen([corner[0] + 3.0 * px, corner[1] + 2.0 * px]);
     let view = h.state().drawing.view2d.rect;
     h.state_mut().drag_guide(0, Some(near), true, view);
     assert!((h.state().work.doc.guides[0].at - corner[0]).abs() < 1e-9, "{:?} {corner:?}", h.state().work.doc.guides[0]);
     h.state_mut().drag_guide(0, Some(near), false, view);
     // Its window: a double click on it, away from the shape.
-    let on = h.state().to_screen([corner[0], ht * 0.92]);
+    let on = h.state().drawing.view2d.to_screen([corner[0], ht * 0.92]);
     h.ctx.options_mut(|o| o.input_options.max_double_click_delay = 3.0);
     for _ in 0..20 {
         h.step();
@@ -246,7 +246,7 @@ fn a_moved_shape_catches_by_its_centre_wherever_it_was_grabbed() {
     let c0 = centre(&h);
     let grab = [c0[0] + unit / 2.0 - 1.0 * px, c0[1]];
     let drop = [grab[0] + (target[0] - c0[0]) + 3.0 * px, grab[1] + (target[1] - c0[1]) - 2.0 * px];
-    let (from, to) = (h.state().to_screen(grab), h.state().to_screen(drop));
+    let (from, to) = (h.state().drawing.view2d.to_screen(grab), h.state().drawing.view2d.to_screen(drop));
     drag(&mut h, from, to);
     let c = centre(&h);
     assert!((c[0] - target[0]).abs() < 1e-9 && (c[1] - target[1]).abs() < 1e-9, "{c:?} vs {target:?}");

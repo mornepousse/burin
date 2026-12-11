@@ -220,7 +220,7 @@ impl App {
             p.text(
                 pos2(y + 186.0, rect.center().y),
                 Align2::LEFT_CENTER,
-                tf!("Grid {} {unit}", toolpath::trim(self.grid_steps().0)),
+                tf!("Grid {} {unit}", toolpath::trim(self.drawing.view2d.grid_steps().0)),
                 font.clone(),
                 MUTED(),
             );

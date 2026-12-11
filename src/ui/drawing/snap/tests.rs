@@ -146,7 +146,7 @@ fn guides_catch_alone_and_where_they_cross() {
 fn the_grid_only_decides_what_nothing_else_has() {
     let mut a = app();
     a.drawing.view2d.snap = true;
-    let step = a.grid_steps().0;
+    let step = a.drawing.view2d.grid_steps().0;
     a.work.doc.guides.push(Guide::straight(true, 2.3));
     let p = a.snapped([2.33, 7.77]);
     assert!((p[0] - 2.3).abs() < 1e-9, "the guide decides X: {p:?}");

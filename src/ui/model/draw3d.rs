@@ -33,7 +33,7 @@ impl App {
             || self.pick(p).is_some_and(|id| self.work.selection.shapes.contains(&id))
             || self.handle_rects().iter().any(|(at, _)| near(*at))
             || self.rotate_handles().into_iter().any(near)
-            || (!self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| near(self.to_screen(c))))
+            || (!self.rotate_handles().is_empty() && self.work.rotation_centre().is_some_and(|c| near(self.drawing.view2d.to_screen(c))))
             || self.corner_handles().into_iter().any(near)
             || self.dimension_handles().iter().any(|(_, at)| near(*at))
             || self.curve_text_handle().is_some_and(|(_, at)| near(at))

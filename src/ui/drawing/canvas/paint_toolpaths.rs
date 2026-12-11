@@ -34,7 +34,7 @@ impl App {
             }
             if let Some(i) = tp.moves.iter().position(|m| !m.rapid) {
                 let start = tp.moves[i.saturating_sub(1)].p;
-                let r = Rect::from_center_size(self.to_screen([start[0], start[1]]), vec2(8.0, 8.0));
+                let r = Rect::from_center_size(self.drawing.view2d.to_screen([start[0], start[1]]), vec2(8.0, 8.0));
                 painter.rect_filled(r, 0.0, Color32::from_rgb(46, 160, 72));
                 painter.rect_stroke(r, 0.0, Stroke::new(1.0, theme::SHEET_INK), StrokeKind::Inside);
             }
@@ -48,7 +48,7 @@ impl App {
             let fill = Color32::from_rgba_unmultiplied(196, 96, 96, 70);
             let mut run: Vec<Pos2> = Vec::new();
             for m in crate::cam::toolpath::working_moves(&tp.moves) {
-                let q = self.to_screen([m.p[0], m.p[1]]);
+                let q = self.drawing.view2d.to_screen([m.p[0], m.p[1]]);
                 if m.rapid {
                     if run.len() >= 2 {
                         painter.add(egui::Shape::line(std::mem::take(&mut run), Stroke::new(width, fill)));
@@ -72,12 +72,12 @@ impl App {
         let edge = egui::Stroke::new(1.2, theme::HUE_AMBER());
         for band in crate::cam::toolpath::moulding_band(&shaped) {
             for side in band {
-                let pts: Vec<Pos2> = side.iter().map(|q| self.to_screen(*q)).collect();
+                let pts: Vec<Pos2> = side.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
                 painter.add(egui::Shape::dashed_line(&pts, edge, 6.0, 4.0));
             }
         }
         if let Some((profile, _)) = crate::cam::toolpath::moulding_parts(&shaped) {
-            let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.to_screen(*q)).collect();
+            let mut pts: Vec<Pos2> = profile.pts.iter().map(|q| self.drawing.view2d.to_screen(*q)).collect();
             if profile.closed {
                 pts.extend(pts.first().copied());
             }
@@ -100,7 +100,7 @@ impl App {
             }
         };
         for m in crate::cam::toolpath::working_moves(&tp.moves) {
-            let q = self.to_screen([m.p[0], m.p[1]]);
+            let q = self.drawing.view2d.to_screen([m.p[0], m.p[1]]);
             if m.rapid {
                 flush(&mut line_points);
                 run = ARROW_SPACING / 2.0;

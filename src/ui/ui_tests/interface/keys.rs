@@ -170,7 +170,7 @@ fn page_keys_show_both_views_at_once() {
     assert!(left.width() < whole.width() * 0.6, "{left:?} {whole:?}");
     assert!((left.height() - whole.height()).abs() < 1.0);
     // The square is still drawn where the 2D view says it is, inside the left half.
-    let at = h.state().to_screen([5.0, 5.0]);
+    let at = h.state().drawing.view2d.to_screen([5.0, 5.0]);
     assert!(left.contains(at), "{at:?} {left:?}");
     // A click in the right half makes the 3D view the one in use.
     click_at(&mut h, egui::pos2(whole.right() - 40.0, whole.center().y));

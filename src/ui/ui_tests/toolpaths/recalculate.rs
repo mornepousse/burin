@@ -37,7 +37,7 @@ fn a_toolpath_stays_as_it_is_when_its_shape_is_dragged_until_recalculate() {
     h.run();
     let (from, to) = {
         let a = h.state();
-        (a.to_screen([4.0, 3.0]), a.to_screen([6.0, 3.0]))
+        (a.drawing.view2d.to_screen([4.0, 3.0]), a.drawing.view2d.to_screen([6.0, 3.0]))
     };
     h.hover_at(from);
     h.run();

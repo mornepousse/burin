@@ -52,7 +52,7 @@ impl App {
             return Vec::new();
         }
         let inset = corner.clamp(HANDLE_INSET as f64 / scale, hw.min(hh));
-        INWARDS.iter().map(|[x, y]| self.to_screen([c[0] - x * (hw - inset), c[1] - y * (hh - inset)])).collect()
+        INWARDS.iter().map(|[x, y]| self.drawing.view2d.to_screen([c[0] - x * (hw - inset), c[1] - y * (hh - inset)])).collect()
     }
 
     /// Rounds the chosen rectangle's corners by dragging one of their handles: whether the pointer
@@ -65,13 +65,13 @@ impl App {
         if let Some((p, corner)) = press.and_then(|p| Some((p, under(self, p)?))) {
             if let Some(id) = self.rounding_rect() {
                 if let Some(Prim::Rect { corner: radius, .. }) = self.work.doc.vectors.iter().find(|v| v.id == id).and_then(upright_rect) {
-                    self.drawing.view2d.drag = Drag::Corner { id, corner, start: self.to_world(p), radius, changed: false };
+                    self.drawing.view2d.drag = Drag::Corner { id, corner, start: self.drawing.view2d.to_world(p), radius, changed: false };
                 }
             }
         }
         let Drag::Corner { id, corner, start, radius, changed } = self.drawing.view2d.drag else { return false };
         if let Some(p) = pointer {
-            let now: P = self.to_world(p);
+            let now: P = self.drawing.view2d.to_world(p);
             let [x, y] = INWARDS[corner];
             let wanted = radius + ((now[0] - start[0]) * x + (now[1] - start[1]) * y) / 2.0;
             // Neat sizes, as when drawing; Alt lets it go free.

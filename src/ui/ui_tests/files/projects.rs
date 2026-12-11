@@ -16,7 +16,7 @@ fn from_start_screen_to_a_carved_ring() {
     assert!(matches!(h.state().drawing.left, LeftForm::Draw(_)));
     let (from, to) = {
         let a = h.state();
-        (a.to_screen([5.0, 5.0]), a.to_screen([6.0, 5.0]))
+        (a.drawing.view2d.to_screen([5.0, 5.0]), a.drawing.view2d.to_screen([6.0, 5.0]))
     };
     drag(&mut h, from, to);
     {

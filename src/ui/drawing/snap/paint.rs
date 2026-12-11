@@ -30,10 +30,10 @@ impl App {
         let Some(hit) = self.smart_snap(cursor) else { return };
         let colour = Color32::from_rgb(235, 120, 20);
         let stroke = Stroke::new(1.6, colour);
-        let at = self.to_screen(hit.at);
+        let at = self.drawing.view2d.to_screen(hit.at);
         for from in hit.along.iter().flatten() {
             painter.extend(crate::ui::drawing::canvas::dashed_within(
-                &[self.to_screen(*from), at],
+                &[self.drawing.view2d.to_screen(*from), at],
                 Stroke::new(1.0, colour),
                 4.0,
                 3.0,

@@ -16,13 +16,13 @@ impl App {
         match e {
             Elem::Seg { .. } => {
                 let (a, b) = e.line_in(&self.work.doc)?;
-                let (pa, pb) = (self.to_screen(a), self.to_screen(b));
+                let (pa, pb) = (self.drawing.view2d.to_screen(a), self.drawing.view2d.to_screen(b));
                 let mid = pa + (pb - pa) * 0.5;
                 let along = (pb - pa).normalized();
                 let mut out = vec2(along.y, -along.x);
                 // Off to the outside of the shape, away from what is drawn inside it.
                 if let Some((lo, hi)) = geom::bbox(&v.paths) {
-                    let centre = self.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
+                    let centre = self.drawing.view2d.to_screen([(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0]);
                     if (mid - centre).dot(out) < 0.0 {
                         out = -out;
                     }
@@ -31,12 +31,12 @@ impl App {
             }
             Elem::Round { .. } => {
                 let (c, r) = round_shape(v)?;
-                let at = self.to_screen([c[0] + r * 0.707, c[1] - r * 0.707]);
+                let at = self.drawing.view2d.to_screen([c[0] + r * 0.707, c[1] - r * 0.707]);
                 Some((at + vec2(11.0, 11.0), vec2(1.0, 0.0)))
             }
             Elem::Node { .. } | Elem::Centre { .. } => {
                 let p = e.point_in(&self.work.doc)?;
-                Some((self.to_screen(p) + vec2(12.0, -12.0), vec2(1.0, 0.0)))
+                Some((self.drawing.view2d.to_screen(p) + vec2(12.0, -12.0), vec2(1.0, 0.0)))
             }
         }
     }
@@ -112,17 +112,17 @@ impl App {
         match e {
             Elem::Node { .. } | Elem::Centre { .. } => {
                 if let Some(p) = e.point_in(&self.work.doc) {
-                    painter.circle_filled(self.to_screen(p), 5.0, stroke.color);
+                    painter.circle_filled(self.drawing.view2d.to_screen(p), 5.0, stroke.color);
                 }
             }
             Elem::Seg { .. } => {
                 if let Some((a, b)) = e.line_in(&self.work.doc) {
-                    painter.line_segment([self.to_screen(a), self.to_screen(b)], stroke);
+                    painter.line_segment([self.drawing.view2d.to_screen(a), self.drawing.view2d.to_screen(b)], stroke);
                 }
             }
             Elem::Round { v } => {
                 if let Some((c, r)) = self.work.doc.vectors.iter().find(|x| x.id == v).and_then(round_shape) {
-                    painter.circle_stroke(self.to_screen(c), r as f32 * self.drawing.view2d.scale, stroke);
+                    painter.circle_stroke(self.drawing.view2d.to_screen(c), r as f32 * self.drawing.view2d.scale, stroke);
                 }
             }
         }

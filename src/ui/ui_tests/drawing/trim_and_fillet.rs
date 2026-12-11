@@ -11,7 +11,7 @@ fn fillet_form_rounds_the_clicked_corner() {
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
     h.run();
     click(&mut h, "Create fillets");
-    let corner = h.state().to_screen([3.0, 3.0]);
+    let corner = h.state().drawing.view2d.to_screen([3.0, 3.0]);
     click_at(&mut h, corner);
     assert!(h.state().work.doc.vectors[0].paths[0].pts.len() > 10);
 }
@@ -34,7 +34,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
     h.run();
     click(&mut h, "Trim lines");
     // Click the top side, right of the crossing line, away from any dimension label.
-    let at = h.state().to_screen([7.0, 7.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 7.0]);
     click_at(&mut h, at);
     h.get_all_by_label("Close").next().unwrap().click();
     h.run();
@@ -55,7 +55,7 @@ fn trimming_a_ruled_shape_with_the_mouse_leaves_it_in_place() {
 #[test]
 fn holding_the_button_down_on_a_line_trims_it_straight_away() {
     let mut h = trim_setup();
-    let at = h.state().to_screen([7.0, 5.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 5.0]);
     h.hover_at(at);
     h.run();
     h.drag_at(at);
@@ -73,7 +73,7 @@ fn holding_the_button_down_on_a_line_trims_it_straight_away() {
 #[test]
 fn sweeping_with_the_button_down_trims_every_line_crossed_and_undoes_as_one() {
     let mut h = trim_setup();
-    let (from, to) = (h.state().to_screen([7.0, 2.0]), h.state().to_screen([7.0, 8.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([7.0, 2.0]), h.state().drawing.view2d.to_screen([7.0, 8.0]));
     let before = h.state().work.undo.len();
     drag(&mut h, from, to);
     assert_eq!(right_ends(&h), vec![5.0, 5.0, 5.0], "all three were swept");
@@ -86,12 +86,12 @@ fn sweeping_with_the_button_down_trims_every_line_crossed_and_undoes_as_one() {
 #[test]
 fn a_quick_click_still_trims_exactly_once() {
     let mut h = trim_setup();
-    let at = h.state().to_screen([7.0, 5.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 5.0]);
     click_at(&mut h, at);
     assert_eq!(right_ends(&h), vec![9.0, 5.0, 9.0]);
     assert_eq!(h.state().work.undo.len(), 1);
     // The piece that is left isn't touched by a click on empty sheet.
-    let empty = h.state().to_screen([7.0, 6.0]);
+    let empty = h.state().drawing.view2d.to_screen([7.0, 6.0]);
     click_at(&mut h, empty);
     assert_eq!(right_ends(&h), vec![9.0, 5.0, 9.0]);
 }
@@ -104,7 +104,7 @@ fn a_sweep_that_starts_on_a_dimension_label_still_trims() {
     h.state_mut().drawing.dim.edit = None;
     h.run();
     let label = h.state().dim_parts(&h.state().work.doc.constraints[0]).unwrap().label;
-    let to = h.state().to_screen([5.0 + 3.0, 5.0 - 3.0]);
+    let to = h.state().drawing.view2d.to_screen([5.0 + 3.0, 5.0 - 3.0]);
     let place_before = h.state().work.doc.constraints[0].place;
     drag(&mut h, label, to);
     assert_eq!(h.state().work.doc.constraints[0].place, place_before, "the label didn't move");
@@ -119,7 +119,7 @@ fn a_long_press_counts_as_a_click_for_the_other_sheet_tools() {
     h.state_mut().work.doc.add_vector(vec![crate::geom::Path::closed(crate::geom::rect([5.0, 5.0], 4.0, 4.0, 0.0))], Prim::Free);
     h.run();
     click(&mut h, "Create fillets");
-    let corner = h.state().to_screen([3.0, 3.0]);
+    let corner = h.state().drawing.view2d.to_screen([3.0, 3.0]);
     h.hover_at(corner);
     h.run();
     h.drag_at(corner);
@@ -136,7 +136,7 @@ fn a_long_press_counts_as_a_click_for_the_other_sheet_tools() {
 #[test]
 fn trim_and_fillet_show_what_a_click_would_take() {
     let mut h = trim_setup();
-    let at = h.state().to_screen([7.0, 5.02]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 5.02]);
     h.hover_at(at);
     h.run();
     let (stretch, on, crossed) = TrimTarget::at(&h.state().work.doc.vectors, h.state().work.doc.sight(), [7.0, 5.02], 0.2)
@@ -165,7 +165,7 @@ fn trim_and_fillet_show_what_a_click_would_take() {
     .expect("a corner");
     assert_eq!(corner, [13.0, 13.0]);
     assert!(arc.is_some_and(|a| a.len() > 3));
-    h.hover_at(h.state().to_screen([13.1, 13.05]));
+    h.hover_at(h.state().drawing.view2d.to_screen([13.1, 13.05]));
     h.run();
     assert!(h.state().work.doc.vectors.iter().any(|v| v.id == sq && v.paths[0].pts.len() == 4), "nothing changed yet");
 }

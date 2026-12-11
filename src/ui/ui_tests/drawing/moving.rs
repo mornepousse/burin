@@ -143,7 +143,7 @@ fn clicking_what_is_selected_changes_between_moving_and_resizing() {
     h.run();
     let edge = {
         let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
-        h.state().to_screen([hi[0], (lo[1] + hi[1]) / 2.0])
+        h.state().drawing.view2d.to_screen([hi[0], (lo[1] + hi[1]) / 2.0])
     };
     click_at(&mut h, edge);
     assert_eq!(h.state().work.selection.shapes, [id]);
@@ -160,7 +160,7 @@ fn clicking_what_is_selected_changes_between_moving_and_resizing() {
     h.run();
     assert!(h.state().handle_rects().is_empty());
     click_at(&mut h, edge);
-    let empty = h.state().to_screen([0.2, 0.2]);
+    let empty = h.state().drawing.view2d.to_screen([0.2, 0.2]);
     click_at(&mut h, empty);
     assert!(h.state().work.selection.shapes.is_empty());
     click_at(&mut h, edge);
@@ -177,7 +177,7 @@ fn a_turned_square_can_be_resized_by_its_handles() {
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
     let turn = h.state().rotate_handles()[2];
-    let centre = h.state().to_screen(h.state().work.rotation_centre().unwrap());
+    let centre = h.state().drawing.view2d.to_screen(h.state().work.rotation_centre().unwrap());
     drag(&mut h, turn, centre + (turn - centre).rot90() * 0.3 + (turn - centre) * 0.7);
     let size = |h: &Harness<'static, App>| {
         // Its own width and height: the handles follow its turn.
@@ -219,8 +219,8 @@ fn with_handles_a_side_stretches_one_way_and_without_them_nothing_moves() {
     let mut h = job_with_square([5.0, 5.0]);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let (w, tall) = (hi[0] - lo[0], hi[1] - lo[1]);
-    let side = h.state().to_screen([hi[0], (lo[1] + hi[1]) / 2.0]);
-    let further = h.state().to_screen([hi[0] + 1.0, (lo[1] + hi[1]) / 2.0]);
+    let side = h.state().drawing.view2d.to_screen([hi[0], (lo[1] + hi[1]) / 2.0]);
+    let further = h.state().drawing.view2d.to_screen([hi[0] + 1.0, (lo[1] + hi[1]) / 2.0]);
     let size = |h: &Harness<'static, App>| {
         let (a, b) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
         (a, b[0] - a[0], b[1] - a[1])
@@ -295,11 +295,11 @@ fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
     assert_eq!(handles.len(), 4);
     assert_eq!(h.state().handle_rects().len(), 8, "the resizing handles are still there");
     // Beyond the corner, on the outside.
-    assert!(handles[0].x < h.state().to_screen(lo).x && handles[0].y > h.state().to_screen(lo).y);
+    assert!(handles[0].x < h.state().drawing.view2d.to_screen(lo).x && handles[0].y > h.state().drawing.view2d.to_screen(lo).y);
 
     // A quarter turn round the middle.
     let start = handles[2];
-    let c = h.state().to_screen(middle);
+    let c = h.state().drawing.view2d.to_screen(middle);
     let turned = c + egui::vec2(start.y - c.y, c.x - start.x);
     drag(&mut h, start, turned);
     let (a, b) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
@@ -314,14 +314,14 @@ fn dragging_a_turning_handle_turns_the_selection_about_its_centre() {
     h.state_mut().work.selection.shapes = vec![id];
     h.state_mut().work.selection.handles_on = Some(vec![id]);
     h.run();
-    let c = h.state().to_screen(h.state().work.rotation_centre().unwrap());
-    let elsewhere = h.state().to_screen([lo[0] - 1.0, lo[1] - 1.0]);
+    let c = h.state().drawing.view2d.to_screen(h.state().work.rotation_centre().unwrap());
+    let elsewhere = h.state().drawing.view2d.to_screen([lo[0] - 1.0, lo[1] - 1.0]);
     drag(&mut h, c, elsewhere);
     let moved = h.state().work.rotation_centre().unwrap();
     assert!((moved[0] - (lo[0] - 1.0)).abs() < 0.2 && (moved[1] - (lo[1] - 1.0)).abs() < 0.2, "{moved:?}");
     assert!(crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap().0[0] == lo[0], "moving the centre moves nothing else");
     let start = h.state().rotate_handles()[2];
-    let c = h.state().to_screen(moved);
+    let c = h.state().drawing.view2d.to_screen(moved);
     drag(&mut h, start, c + egui::vec2(start.y - c.y, c.x - start.x));
     let (a, _) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((a[0] - lo[0]).abs() > 0.5, "it swung round the new centre: {a:?}");
@@ -402,7 +402,7 @@ fn a_picture_is_moved_sized_and_turned_by_its_handles() {
     h.state_mut().work.doc.bitmaps[0].width = 4.0;
     h.state_mut().work.doc.bitmaps[0].at = [3.0, 4.0];
     h.run();
-    let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().to_screen(p);
+    let at = |h: &Harness<'static, App>, p: [f64; 2]| h.state().drawing.view2d.to_screen(p);
     let p = at(&h, [3.5, 4.5]);
     click_at(&mut h, p);
     assert_eq!(h.state().drawing.pictures.chosen, Some(0));

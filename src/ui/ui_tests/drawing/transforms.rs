@@ -86,7 +86,7 @@ fn dragging_a_distort_corner_reshapes_the_object() {
     h.get_by_label("Selected vectors are valid.");
     click(&mut h, "Apply");
     assert!(h.state().drawing.envelope.is_some());
-    let (from, to) = (h.state().to_screen([7.0, 7.0]), h.state().to_screen([9.0, 8.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([7.0, 7.0]), h.state().drawing.view2d.to_screen([9.0, 8.0]));
     drag(&mut h, from, to);
     let (_, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - 9.0).abs() < 0.05 && (hi[1] - 8.0).abs() < 0.05, "{hi:?}");

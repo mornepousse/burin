@@ -162,7 +162,7 @@ fn tabs_are_put_on_taken_off_and_slid_by_hand() {
     assert_eq!(start.len(), 2, "two tabs spread evenly to start from");
     // A place on the shape away from both tabs: a corner.
     let corner = paths[0].pts[0];
-    let at = h.state().to_screen(corner);
+    let at = h.state().drawing.view2d.to_screen(corner);
     click_at(&mut h, at);
     let (now, _) = spots(&h);
     assert_eq!(now.len(), 3, "a tab put at the corner");
@@ -171,9 +171,9 @@ fn tabs_are_put_on_taken_off_and_slid_by_hand() {
     click_at(&mut h, at);
     assert_eq!(spots(&h).0.len(), 2);
     // Dragged, the first tab slides to the place on the shape nearest the pointer.
-    let from = h.state().to_screen(start[0]);
+    let from = h.state().drawing.view2d.to_screen(start[0]);
     let target = paths[0].pts[1];
-    let to = h.state().to_screen([target[0] + 0.3, target[1] + 0.3]);
+    let to = h.state().drawing.view2d.to_screen([target[0] + 0.3, target[1] + 0.3]);
     drag(&mut h, from, to);
     let (moved, _) = spots(&h);
     assert!((moved[0][0] - target[0]).hypot(moved[0][1] - target[1]) < 0.35, "{:?} against {target:?}", moved[0]);

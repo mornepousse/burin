@@ -20,7 +20,7 @@ impl App {
     /// moves no more than 4 pixels, as egui tells clicks from drags.
     pub(super) fn place_tabs(&mut self, response: &egui::Response, press: Option<Pos2>, pointer: Option<Pos2>) {
         let reach = (TAB_PICK_PIXELS / self.drawing.view2d.scale) as f64;
-        let (press, pointer) = (press.map(|p| self.to_world(p)), pointer.map(|p| self.to_world(p)));
+        let (press, pointer) = (press.map(|p| self.drawing.view2d.to_world(p)), pointer.map(|p| self.drawing.view2d.to_world(p)));
         let drag = std::mem::take(&mut self.drawing.view2d.drag);
         let crate::ui::app::RightMode::Op { op, .. } = &mut self.machining.right else {
             self.drawing.view2d.drag = drag;
@@ -70,7 +70,7 @@ impl App {
     pub(super) fn paint_tabs(&self, painter: &egui::Painter, op: &crate::cam::toolpath::Op, view: Rect) {
         let half = (op.tab_length / 2.0) as f32 * self.drawing.view2d.scale;
         for spot in &op.tab_spots {
-            let c = self.to_screen(*spot);
+            let c = self.drawing.view2d.to_screen(*spot);
             if !view.contains(c) {
                 continue;
             }

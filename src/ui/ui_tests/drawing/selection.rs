@@ -10,17 +10,17 @@ fn select_move_and_undo_with_the_mouse() {
     click(&mut h, "Draw rectangle");
     let (a, b) = {
         let s = h.state();
-        (s.to_screen([2.0, 2.0]), s.to_screen([4.0, 3.0]))
+        (s.drawing.view2d.to_screen([2.0, 2.0]), s.drawing.view2d.to_screen([4.0, 3.0]))
     };
     drag(&mut h, a, b);
     assert_eq!(h.state().work.doc.vectors.len(), 1);
     click(&mut h, "Close");
 
     // Click on empty sheet clears, click on the edge selects.
-    let empty = h.state().to_screen([8.0, 8.0]);
+    let empty = h.state().drawing.view2d.to_screen([8.0, 8.0]);
     click_at(&mut h, empty);
     assert!(h.state().work.selection.shapes.is_empty());
-    let edge = h.state().to_screen([3.0, 2.0]);
+    let edge = h.state().drawing.view2d.to_screen([3.0, 2.0]);
     click_at(&mut h, edge);
     assert_eq!(h.state().work.selection.shapes.len(), 1);
     // A second click shows its handles: only then can it be dragged.
@@ -30,7 +30,7 @@ fn select_move_and_undo_with_the_mouse() {
     // Drag it by one unit to the right.
     let (from, to) = {
         let s = h.state();
-        (s.to_screen([2.5, 2.0]), s.to_screen([3.5, 2.0]))
+        (s.drawing.view2d.to_screen([2.5, 2.0]), s.drawing.view2d.to_screen([3.5, 2.0]))
     };
     drag(&mut h, from, to);
     let (lo, _) = h.state().work.selected_bbox().unwrap();
@@ -121,7 +121,7 @@ fn locked_and_hidden_layers_stay_out_and_shift_adds_without_repeating() {
     h.state_mut().work.doc.layers[0].visible = true;
     h.state_mut().work.selection.shapes = vec![square];
     h.run();
-    let (a, b) = (h.state().to_screen([3.5, 3.5]), h.state().to_screen([6.5, 6.5]));
+    let (a, b) = (h.state().drawing.view2d.to_screen([3.5, 3.5]), h.state().drawing.view2d.to_screen([6.5, 6.5]));
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
     h.run();
     drag(&mut h, a, b);
@@ -149,7 +149,7 @@ fn a_click_on_one_of_several_selected_shapes_keeps_them_all() {
     h.run();
     let edge = {
         let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
-        h.state().to_screen([hi[0], (lo[1] + hi[1]) / 2.0])
+        h.state().drawing.view2d.to_screen([hi[0], (lo[1] + hi[1]) / 2.0])
     };
     click_at(&mut h, edge);
     assert_eq!(h.state().work.selection.shapes, [first, second]);
@@ -205,7 +205,7 @@ fn the_first_press_on_a_shape_only_selects_it() {
     let box_of = |h: &Harness<'static, App>| crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     let before = box_of(&h);
     // From the square's left edge, 2 inches to the right.
-    let (from, to) = (h.state().to_screen([4.0, 5.0]), h.state().to_screen([6.0, 5.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([4.0, 5.0]), h.state().drawing.view2d.to_screen([6.0, 5.0]));
     drag(&mut h, from, to);
     assert_eq!(h.state().work.selection.shapes, vec![id], "the first drag selects it");
     assert_eq!(box_of(&h), before, "and doesn't move it");
@@ -237,7 +237,7 @@ fn a_pasted_copy_is_ready_to_move() {
     let original = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert_eq!(before, original, "pasted in place");
     let edge = [before.0[0], (before.0[1] + before.1[1]) / 2.0];
-    let (from, to) = (h.state().to_screen(edge), h.state().to_screen([edge[0], edge[1] - 2.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen(edge), h.state().drawing.view2d.to_screen([edge[0], edge[1] - 2.0]));
     drag(&mut h, from, to);
     let after = box_of(&h);
     assert!((before.0[1] - after.0[1] - 2.0).abs() < 0.05, "the first drag moves the copy: {before:?} → {after:?}");

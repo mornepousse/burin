@@ -135,7 +135,7 @@ fn box_setup() -> (Harness<'static, App>, u64, u64) {
 }
 
 fn box_drag(h: &mut Harness<'static, App>, from: [f64; 2], to: [f64; 2]) {
-    let (a, b) = (h.state().to_screen(from), h.state().to_screen(to));
+    let (a, b) = (h.state().drawing.view2d.to_screen(from), h.state().drawing.view2d.to_screen(to));
     drag(h, a, b);
 }
 

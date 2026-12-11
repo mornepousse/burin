@@ -59,11 +59,11 @@ impl App {
         let Some(i) = self.picture_chosen() else { return Vec::new() };
         let Some(tall) = self.picture_tall(i) else { return Vec::new() };
         let b = &self.work.doc.bitmaps[i];
-        let corners = b.corners(tall).map(|p| self.to_screen(p));
+        let corners = b.corners(tall).map(|p| self.drawing.view2d.to_screen(p));
         let mut out: Vec<(Part, Pos2)> = corners.iter().enumerate().map(|(k, p)| (Part::Corner(k), *p)).collect();
         let (top, low) = (corners[2].lerp(corners[3], 0.5), corners[0].lerp(corners[1], 0.5));
         out.push((Part::Turn, top + (top - low).normalized() * TURN_HANDLE_RISE));
-        out.push((Part::Whole, self.to_screen(b.middle(tall))));
+        out.push((Part::Whole, self.drawing.view2d.to_screen(b.middle(tall))));
         out
     }
 
@@ -72,7 +72,7 @@ impl App {
         if !self.layout.shown.pictures || self.drawing.view2d.lens.is_some() {
             return None;
         }
-        let at = self.to_world(p);
+        let at = self.drawing.view2d.to_world(p);
         (0..self.work.doc.bitmaps.len()).rev().find(|i| {
             let b = &self.work.doc.bitmaps[*i];
             let outline = self.picture_tall(*i).map(|tall| Path::closed(b.corners(tall).to_vec()));
@@ -89,7 +89,7 @@ impl App {
         }
         if let (Some(p), Some(part), Some(i)) = (press, press.and_then(near), self.picture_chosen()) {
             if let Some(tall) = self.picture_tall(i) {
-                let held = Held { part, from: self.to_world(p), was: self.work.doc.bitmaps[i].clone(), tall };
+                let held = Held { part, from: self.drawing.view2d.to_world(p), was: self.work.doc.bitmaps[i].clone(), tall };
                 self.work.checkpoint();
                 self.drawing.pictures.held = Some(held);
             }
@@ -97,7 +97,7 @@ impl App {
         if let (Some(held), Some(i)) = (self.drawing.pictures.held.clone(), self.picture_chosen()) {
             if let Some(p) = pointer {
                 let (shift, alt) = response.ctx.input(|i| (i.modifiers.shift, i.modifiers.alt));
-                let now = self.to_world(p);
+                let now = self.drawing.view2d.to_world(p);
                 self.work.doc.bitmaps[i] = self.pulled(&held, now, shift, alt);
                 self.work.dirty = true;
                 // What was traced from it no longer lies over it.

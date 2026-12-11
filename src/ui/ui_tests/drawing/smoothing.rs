@@ -111,7 +111,7 @@ fn part_of_a_line_is_made_an_arc_with_the_node_tool() {
     h.run();
     let pts = plate();
     // The two ends of the top right rounding clicked, the second with Shift.
-    let (a, b) = (h.state().to_screen(pts[7]), h.state().to_screen(pts[13]));
+    let (a, b) = (h.state().drawing.view2d.to_screen(pts[7]), h.state().drawing.view2d.to_screen(pts[13]));
     click_at(&mut h, a);
     h.event(egui::Event::ModifiersChanged(egui::Modifiers::SHIFT));
     h.run();
@@ -136,10 +136,10 @@ fn part_of_a_line_is_smoothed_from_the_right_click_menu() {
     h.state_mut().drawing.tool = crate::ui::app::Tool2::Nodes;
     h.run();
     // A box around the top right rounding picks its points.
-    let (a, b) = (h.state().to_screen([6.8, 7.3]), h.state().to_screen([8.3, 5.8]));
+    let (a, b) = (h.state().drawing.view2d.to_screen([6.8, 7.3]), h.state().drawing.view2d.to_screen([8.3, 5.8]));
     drag(&mut h, a, b);
     assert_eq!(h.state().work.selection.picked_nodes.len(), 7, "{:?}", h.state().work.selection.picked_nodes);
-    let at = h.state().to_screen([8.0, 6.0]);
+    let at = h.state().drawing.view2d.to_screen([8.0, 6.0]);
     h.hover_at(at);
     h.run();
     for pressed in [true, false] {

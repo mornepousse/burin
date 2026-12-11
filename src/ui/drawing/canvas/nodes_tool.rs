@@ -16,7 +16,7 @@ impl App {
                     if part > 0 && q == a.at {
                         continue;
                     }
-                    let d = (self.to_screen(q) - p).length();
+                    let d = (self.drawing.view2d.to_screen(q) - p).length();
                     // Anchors win a tie with their own handles.
                     let d = if part == 0 { d - 0.5 } else { d };
                     if d < 8.0 && best.is_none_or(|b| d < b.0) {
@@ -91,7 +91,7 @@ impl App {
         }
         if let (Drag::Node { id, path, index, .. }, Some(p)) = (&self.drawing.view2d.drag, pointer) {
             let (id, path, index) = (*id, *path, *index);
-            let world = self.snapped(self.to_world(p));
+            let world = self.snapped(self.drawing.view2d.to_world(p));
             // The other points picked on the same shape move along with the one held.
             let along: Vec<usize> = if self.work.selection.picked_nodes.contains(&(id, index)) {
                 self.live_picked_nodes().iter().filter(|n| n.0 == id && n.1 != index).map(|n| n.1).collect()
@@ -120,7 +120,7 @@ impl App {
         if on_part.is_none() {
             if let Some(p) = pointer {
                 let reach = (8.0 / self.drawing.view2d.scale) as f64;
-                if self.add_node_at(self.to_world(p), reach) {
+                if self.add_node_at(self.drawing.view2d.to_world(p), reach) {
                     return true;
                 }
             }
@@ -190,7 +190,7 @@ impl App {
         // A stretch of line dragged whole; Alt bends it, Shift keeps it going straight across or up.
         if let (Drag::Stretch { stretch, start, from }, Some(p)) = (self.drawing.view2d.drag.clone(), pointer) {
             let keys = response.ctx.input(|i| i.modifiers);
-            let now = self.to_world(p);
+            let now = self.drawing.view2d.to_world(p);
             let mut d = [now[0] - start[0], now[1] - start[1]];
             if keys.shift {
                 d[if d[0].abs() > d[1].abs() { 1 } else { 0 }] = 0.0;
@@ -206,7 +206,7 @@ impl App {
 
     /// Moves the held part (shape, anchor, which part of it) of a curve to the pointer.
     fn drag_curve_part(&mut self, response: &egui::Response, (id, k, part): (u64, usize, u8), p: Pos2) {
-        let world = self.snapped(self.to_world(p));
+        let world = self.snapped(self.drawing.view2d.to_world(p));
         // Alt breaks a smooth anchor's handles apart.
         let alt = response.ctx.input(|i| i.modifiers.alt);
         // The other points picked on the same curve move along with the one held.
@@ -238,7 +238,7 @@ impl App {
         let is_curve = |id: u64| self.work.chosen_vectors().any(|v| v.id == id && matches!(v.prim, Prim::Bezier { .. }));
         self.pickable_points()
             .filter(|(id, _, _)| !is_curve(*id))
-            .map(|(id, k, at)| ((self.to_screen(at) - p).length(), id, k))
+            .map(|(id, k, at)| ((self.drawing.view2d.to_screen(at) - p).length(), id, k))
             .filter(|(d, _, _)| *d < 8.0)
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map(|(_, id, k)| (id, k))
@@ -249,7 +249,7 @@ impl App {
         self.work
             .chosen_vectors()
             .filter(|v| !matches!(v.prim, Prim::Bezier { .. }))
-            .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.to_screen(*q) - p).length() < 8.0))
+            .any(|v| v.paths.iter().flat_map(|q| &q.pts).any(|q| (self.drawing.view2d.to_screen(*q) - p).length() < 8.0))
     }
 
     /// A press on a stretch of line, away from its points, starts dragging it whole. True when it did.
@@ -258,7 +258,7 @@ impl App {
             let from = self.work.chosen_vectors().find(|v| v.id == stretch.id).map(|v| (v.prim.clone(), v.paths.clone()));
             if let Some(from) = from {
                 self.work.checkpoint();
-                self.drawing.view2d.drag = Drag::Stretch { stretch, start: self.to_world(p), from: Box::new(from) };
+                self.drawing.view2d.drag = Drag::Stretch { stretch, start: self.drawing.view2d.to_world(p), from: Box::new(from) };
                 return true;
             }
         }
@@ -272,7 +272,7 @@ impl App {
         for v in self.work.chosen_vectors().filter(|v| !matches!(v.prim, Prim::Bezier { .. })) {
             for (pi, path) in v.paths.iter().enumerate() {
                 for (ni, n) in path.pts.iter().enumerate() {
-                    let d = (self.to_screen(*n) - p).length();
+                    let d = (self.drawing.view2d.to_screen(*n) - p).length();
                     if d < 8.0 && best.is_none_or(|b| d < b.0) {
                         best = Some((d, v.id, pi, ni));
                     }

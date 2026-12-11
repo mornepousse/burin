@@ -163,7 +163,7 @@ impl App {
             return None;
         }
         let id = self.chosen_curve_text()?;
-        Some((id, self.to_screen(self.curve_text(id)?.anchor())))
+        Some((id, self.drawing.view2d.to_screen(self.curve_text(id)?.anchor())))
     }
 
     /// Slides a text along its curve by its handle: whether the pointer was taken up by that.
@@ -179,7 +179,7 @@ impl App {
         }
         let Drag::CurveText(id) = self.drawing.view2d.drag else { return false };
         if let (Some(p), Some(mut on)) = (pointer, self.curve_text(id).cloned()) {
-            let share = on.share_at(self.to_world(p));
+            let share = on.share_at(self.drawing.view2d.to_world(p));
             on.place = Place::At(share);
             self.put_on_curve(id, on);
             if let LeftForm::Xform(f) = &mut self.drawing.left {

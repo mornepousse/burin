@@ -128,7 +128,7 @@ fn without_threads_the_sharp_picture_comes_a_slice_at_a_time() {
 fn moving_the_view_shows_a_quick_picture_and_the_sharp_one_comes_after() {
     let mut h = carved_square();
     wait_for_picture(&mut h);
-    let centre = h.state().to_screen([0.0, 0.0]);
+    let centre = h.state().drawing.view2d.to_screen([0.0, 0.0]);
     let _ = centre;
     let at = egui::pos2(900.0, 500.0);
     h.hover_at(at);

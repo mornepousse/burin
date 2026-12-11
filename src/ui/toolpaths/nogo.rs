@@ -168,7 +168,7 @@ impl App {
     pub(crate) fn paint_zones(&self, painter: &egui::Painter) {
         let red = egui::Color32::from_rgb(220, 60, 60);
         for z in &self.work.doc.no_go {
-            let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.to_screen(*p)).collect();
+            let pts: Vec<egui::Pos2> = z.pts.iter().map(|p| self.drawing.view2d.to_screen(*p)).collect();
             if pts.len() < 3 {
                 continue;
             }

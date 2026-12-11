@@ -222,8 +222,8 @@ impl App {
         let Some((lo, hi)) = self.array_box() else { return };
         let accent = theme::ACCENT;
         for (k, at) in self.array_offsets(form).iter().enumerate() {
-            let a = self.to_screen([lo[0] + at[0], lo[1] + at[1]]);
-            let b = self.to_screen([hi[0] + at[0], hi[1] + at[1]]);
+            let a = self.drawing.view2d.to_screen([lo[0] + at[0], lo[1] + at[1]]);
+            let b = self.drawing.view2d.to_screen([hi[0] + at[0], hi[1] + at[1]]);
             let r = egui::Rect::from_two_pos(a, b);
             let colour = if k == 0 { accent } else { Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 160) };
             painter.add(egui::Shape::dashed_line(

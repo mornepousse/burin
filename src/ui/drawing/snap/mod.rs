@@ -169,7 +169,7 @@ impl App {
         }
         if self.drawing.view2d.snap {
             // On the grid, which counts from the X/Y zero.
-            let (step, zero) = (self.grid_steps().0, self.work.doc.job.origin());
+            let (step, zero) = (self.drawing.view2d.grid_steps().0, self.work.doc.job.origin());
             for axis in 0..2 {
                 if free[axis] {
                     p[axis] = zero[axis] + ((p[axis] - zero[axis]) / step).round() * step;

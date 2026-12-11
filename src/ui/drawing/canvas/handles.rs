@@ -36,7 +36,7 @@ impl App {
     /// The handles for resizing, each with the point that stays put: the corners, then the middles
     /// of the sides. Only once a click on the selection has asked for them.
     pub(crate) fn handle_rects(&self) -> Vec<(Pos2, P)> {
-        self.handle_points().into_iter().map(|h| (self.to_screen(h.place) + h.out, h.anchor)).collect()
+        self.handle_points().into_iter().map(|h| (self.drawing.view2d.to_screen(h.place) + h.out, h.anchor)).collect()
     }
 
     /// The box the handles are on: turned, when the chosen shapes are.
@@ -76,7 +76,7 @@ impl App {
         let Some(b) = self.handle_box() else { return Vec::new() };
         let beyond = 17.0;
         let aways = [vec2(-beyond, beyond), vec2(beyond, beyond), vec2(beyond, -beyond), vec2(-beyond, -beyond)];
-        b.corners().into_iter().zip(aways).map(|(corner, away)| self.to_screen(corner) + spun_out(away, b.angle)).collect()
+        b.corners().into_iter().zip(aways).map(|(corner, away)| self.drawing.view2d.to_screen(corner) + spun_out(away, b.angle)).collect()
     }
 }
 

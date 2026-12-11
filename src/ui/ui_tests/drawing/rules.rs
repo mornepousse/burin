@@ -14,7 +14,7 @@ fn a_rule_is_added_by_clicking_on_the_sheet() {
     h.run();
     click(&mut h, "Drawing constraints");
     click(&mut h, "Concentric");
-    let (a, b) = (h.state().to_screen([3.0, 5.0]), h.state().to_screen([7.0, 5.0]));
+    let (a, b) = (h.state().drawing.view2d.to_screen([3.0, 5.0]), h.state().drawing.view2d.to_screen([7.0, 5.0]));
     click_at(&mut h, a);
     assert_eq!(h.state().drawing.rules.picks.len(), 1);
     click_at(&mut h, b);
@@ -41,7 +41,10 @@ fn dragging_a_shape_keeps_its_rule() {
     h.run();
     let centre = crate::geom::as_circle(&h.state().work.doc.vectors[1].paths[0]).unwrap().0;
     let (r, _) = (crate::geom::as_circle(&h.state().work.doc.vectors[1].paths[0]).unwrap().1, 0);
-    let (from, to) = (h.state().to_screen([centre[0] + r, centre[1]]), h.state().to_screen([centre[0] + r + 2.0, centre[1] - 1.0]));
+    let (from, to) = (
+        h.state().drawing.view2d.to_screen([centre[0] + r, centre[1]]),
+        h.state().drawing.view2d.to_screen([centre[0] + r + 2.0, centre[1] - 1.0]),
+    );
     click_at(&mut h, from);
     h.state_mut().work.selection.shapes = vec![ids[1]];
     h.state_mut().work.selection.handles_on = Some(vec![ids[1]]);
@@ -60,7 +63,7 @@ fn pick_things_first_then_only_fitting_relations_apply() {
     let b = h.state_mut().work.doc.add_vector(vec![crate::geom::Path::open(vec![[1.0, 6.0], [5.0, 8.0]])], Prim::Free);
     h.run();
     click(&mut h, "Drawing constraints");
-    let (p, q) = (h.state().to_screen([3.0, 2.0]), h.state().to_screen([3.0, 7.0]));
+    let (p, q) = (h.state().drawing.view2d.to_screen([3.0, 2.0]), h.state().drawing.view2d.to_screen([3.0, 7.0]));
     click_at(&mut h, p);
     click_at(&mut h, q);
     assert_eq!(h.state().drawing.rules.picks.len(), 2);
@@ -145,7 +148,7 @@ fn a_rule_that_would_crush_a_line_is_refused() {
 fn dragging_a_corner_in_the_rules_form_keeps_the_rectangle_square() {
     let (mut h, id) = sketch_rect();
     click(&mut h, "Drawing constraints");
-    let (from, to) = (h.state().to_screen([7.0, 6.0]), h.state().to_screen([8.0, 8.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([7.0, 6.0]), h.state().drawing.view2d.to_screen([8.0, 8.0]));
     let steps = h.state().work.undo.len();
     drag(&mut h, from, to);
     assert!(is_square(h.state(), id), "{:?}", h.state().work.doc.vectors[0].paths[0].pts);
@@ -162,7 +165,7 @@ fn dragging_a_side_moves_it_and_a_dimension_stops_it() {
     let (mut h, id) = sketch_rect();
     click(&mut h, "Drawing constraints");
     // The right side, by its middle.
-    let (from, to) = (h.state().to_screen([7.0, 5.0]), h.state().to_screen([8.0, 5.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([7.0, 5.0]), h.state().drawing.view2d.to_screen([8.0, 5.0]));
     drag(&mut h, from, to);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - 8.0).abs() < 0.05 && (lo[0] - 3.0).abs() < 0.05, "{lo:?} {hi:?}");
@@ -171,7 +174,7 @@ fn dragging_a_side_moves_it_and_a_dimension_stops_it() {
     assert!(h.state_mut().make_dimension(&[Elem::Seg { v: id, path: 0, seg: 0 }], DimMode::Smart));
     h.state_mut().drawing.dim.edit = None;
     h.run();
-    let (from, to) = (h.state().to_screen([8.0, 5.0]), h.state().to_screen([9.0, 5.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([8.0, 5.0]), h.state().drawing.view2d.to_screen([9.0, 5.0]));
     drag(&mut h, from, to);
     let (lo, hi) = crate::geom::bbox(&h.state().work.doc.vectors[0].paths).unwrap();
     assert!((hi[0] - lo[0] - 5.0).abs() < 1e-2, "the width holds: {lo:?} {hi:?}");
@@ -189,19 +192,19 @@ fn a_fixed_shape_will_not_be_dragged_and_a_circle_drags_by_centre_or_edge() {
     h.run();
     click(&mut h, "Drawing constraints");
     // By the edge: the size changes, the centre stays.
-    let (from, to) = (h.state().to_screen([6.0, 5.0]), h.state().to_screen([7.0, 5.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([6.0, 5.0]), h.state().drawing.view2d.to_screen([7.0, 5.0]));
     drag(&mut h, from, to);
     let (c, r) = crate::geom::as_circle(&h.state().work.doc.vectors[0].paths[0]).unwrap();
     assert!((r - 2.0).abs() < 0.05 && (c[0] - 5.0).abs() < 0.01, "{c:?} {r}");
     // By the centre: it moves, at the same size.
-    let (from, to) = (h.state().to_screen([5.0, 5.0]), h.state().to_screen([6.0, 6.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([5.0, 5.0]), h.state().drawing.view2d.to_screen([6.0, 6.0]));
     drag(&mut h, from, to);
     let (c, r2) = crate::geom::as_circle(&h.state().work.doc.vectors[0].paths[0]).unwrap();
     assert!((c[0] - 6.0).abs() < 0.05 && (r2 - r).abs() < 0.01, "{c:?} {r2}");
     // Locked in place, the centre no longer follows.
     assert!(h.state_mut().add_constraint(Kind::Fixed, vec![Elem::Centre { v: id }]));
     h.run();
-    let (from, to) = (h.state().to_screen([6.0, 6.0]), h.state().to_screen([8.0, 8.0]));
+    let (from, to) = (h.state().drawing.view2d.to_screen([6.0, 6.0]), h.state().drawing.view2d.to_screen([8.0, 8.0]));
     drag(&mut h, from, to);
     let (c, _) = crate::geom::as_circle(&h.state().work.doc.vectors[0].paths[0]).unwrap();
     assert!((c[0] - 6.0).abs() < 0.05, "{c:?}");
@@ -212,7 +215,7 @@ fn a_click_without_moving_still_only_picks_and_leaves_no_undo_step() {
     let (mut h, _) = sketch_rect();
     click(&mut h, "Drawing constraints");
     let steps = h.state().work.undo.len();
-    let at = h.state().to_screen([7.0, 5.0]);
+    let at = h.state().drawing.view2d.to_screen([7.0, 5.0]);
     click_at(&mut h, at);
     assert_eq!(h.state().drawing.rules.picks.len(), 1);
     assert_eq!(h.state().work.undo.len(), steps);
@@ -257,7 +260,7 @@ fn the_form_tells_what_to_do_and_why_a_rule_was_refused() {
     h.run();
     h.get_by_label("This horizontal rule is already there.");
     // Moving on clears it.
-    let empty = h.state().to_screen([0.5, 9.5]);
+    let empty = h.state().drawing.view2d.to_screen([0.5, 9.5]);
     click_at(&mut h, empty);
     assert!(h.state().drawing.rules.note.is_none());
 }
