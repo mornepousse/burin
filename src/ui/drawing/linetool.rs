@@ -5,6 +5,7 @@ use crate::bezier::Anchor;
 use crate::geom::P;
 use crate::i18n::tr;
 use crate::project::DrawKind;
+use crate::ui::app::DrawingBoard;
 use crate::ui::app::{App, LeftForm};
 use crate::ui::theme;
 use egui::{vec2, Align2, Color32, FontId, Key, Painter, Stroke};
@@ -133,22 +134,10 @@ impl App {
         }
         let typed = std::mem::take(&mut self.drawing.typed);
         match crate::ui::drawing::canvas::typed_numbers(&typed).and_then(|v| self.typed_line_point(&v)) {
-            Some(p) => self.add_line_point(p),
+            Some(p) => self.drawing.add_line_point(p),
             None => self.work.notices.status = tf!("Can't read {} as: {}.", typed, self.drawing.line_tool.mode.name()),
         }
         true
-    }
-
-    /// Adds a point to the line being drawn.
-    pub(super) fn add_line_point(&mut self, at: P) {
-        if let LeftForm::Draw(f) = &mut self.drawing.left {
-            // One taken back at this place may have been bent.
-            self.drawing.line_tool.bends.remove(&f.points.len());
-            f.points.push(at);
-            f.next = at;
-            f.delta = [0.0, 0.0];
-            f.step = [0.0, 0.0];
-        }
     }
 
     /// A point of the lines tool placed with the button held is pulled: its handles follow the
@@ -164,7 +153,7 @@ impl App {
         if let Some(p) = press.filter(|_| lines) {
             let last = self.drawing.line_points().and_then(|q| q.last().copied());
             let at = self.line_point(self.drawing.view2d.to_world(p), last).0;
-            self.add_line_point(at);
+            self.drawing.add_line_point(at);
             self.drawing.line_tool.pulling = true;
         }
         if !self.drawing.line_tool.pulling {
@@ -180,23 +169,6 @@ impl App {
             self.drawing.line_tool.pulling = false;
         }
         true
-    }
-
-    /// The line being drawn as points with handles, when some were pulled.
-    pub(super) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
-        let bent = self.drawing.line_tool.bends.keys().any(|k| *k < points.len());
-        bent.then(|| {
-            points
-                .iter()
-                .enumerate()
-                .map(|(k, p)| match self.drawing.line_tool.bends.get(&k) {
-                    Some(h) => {
-                        Anchor { at: *p, back: [p[0] - h[0], p[1] - h[1]], on: [p[0] + h[0], p[1] + h[1]], smooth: true, smart: false }
-                    }
-                    None => Anchor::corner(*p),
-                })
-                .collect()
-        })
     }
 
     /// Beside the pointer: what the numbers say, and those typed, or what they'd be as it is.
@@ -216,7 +188,7 @@ impl App {
         let round = |v: f64| trim((v * 1000.0).round() / 1000.0);
         let Some(last) = points.last().copied().filter(|_| !self.drawing.line_tool.pulling) else {
             if !self.drawing.typed.is_empty() {
-                self.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), self.drawing.typed));
+                self.drawing.paint_typed(painter, c, &format!("{} : {}", LineMode::Place.name(), self.drawing.typed));
             }
             return;
         };
@@ -233,12 +205,43 @@ impl App {
                 LineMode::Offset => format!("{}, {}", round(dx), round(dy)),
             }
         };
-        self.paint_typed(painter, c, &format!("{} : {shown}", self.drawing.line_tool.mode.name()));
+        self.drawing.paint_typed(painter, c, &format!("{} : {shown}", self.drawing.line_tool.mode.name()));
+    }
+}
+
+impl DrawingBoard {
+    /// Adds a point to the line being drawn.
+    pub(in crate::ui) fn add_line_point(&mut self, at: P) {
+        if let LeftForm::Draw(f) = &mut self.left {
+            // One taken back at this place may have been bent.
+            self.line_tool.bends.remove(&f.points.len());
+            f.points.push(at);
+            f.next = at;
+            f.delta = [0.0, 0.0];
+            f.step = [0.0, 0.0];
+        }
+    }
+
+    /// The line being drawn as points with handles, when some were pulled.
+    pub(in crate::ui) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
+        let bent = self.line_tool.bends.keys().any(|k| *k < points.len());
+        bent.then(|| {
+            points
+                .iter()
+                .enumerate()
+                .map(|(k, p)| match self.line_tool.bends.get(&k) {
+                    Some(h) => {
+                        Anchor { at: *p, back: [p[0] - h[0], p[1] - h[1]], on: [p[0] + h[0], p[1] + h[1]], smooth: true, smart: false }
+                    }
+                    None => Anchor::corner(*p),
+                })
+                .collect()
+        })
     }
 
     fn paint_typed(&self, painter: &Painter, cursor: P, text: &str) {
-        let at = self.drawing.view2d.to_screen(cursor) + vec2(14.0, 46.0);
-        let colour = if self.drawing.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
+        let at = self.view2d.to_screen(cursor) + vec2(14.0, 46.0);
+        let colour = if self.typed.is_empty() { theme::MUTED() } else { theme::TEXT() };
         let galley = painter.layout_no_wrap(text.to_string(), FontId::proportional(12.5), colour);
         // Two small arrows before the words: Up and Down change them.
         let words = at + vec2(13.0, 0.0);

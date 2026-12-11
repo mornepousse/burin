@@ -1,0 +1,208 @@
+//! What the rest of the program still asks of `App` about changing shapes, passed on to what does it.
+
+use super::*;
+use crate::bezier::Anchor;
+use crate::geom::BoolOp;
+use crate::geom::FilletKind;
+use crate::geom::Path;
+use crate::geom::P;
+
+use crate::project::TurnedBox;
+use crate::ui::drawing::types::DimKind;
+use crate::ui::drawing::types::Edge;
+
+impl App {
+    pub(in crate::ui) fn select_similar(&mut self, tol: f64) {
+        crate::ui::drawing::bulk::select_similar(&mut self.work, tol)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn resize_each(
+        &mut self,
+        d: Option<f64>,
+        w: Option<f64>,
+        h: Option<f64>,
+        anchor: crate::project::Datum,
+        in_proportion: bool,
+    ) -> usize {
+        crate::ui::drawing::bulk::resize_each(&mut self.work, d, w, h, anchor, in_proportion)
+    }
+
+    pub(in crate::ui) fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
+        crate::ui::drawing::edit::arranging::mirror(&mut self.work, horizontal, edge, about_job, copy)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
+        crate::ui::drawing::edit::arranging::mirror_in_box(&mut self.work, b, horizontal, edge, copy)
+    }
+
+    pub(in crate::ui) fn turn_selected(&mut self, degrees: f64) {
+        crate::ui::drawing::edit::arranging::turn_selected(&mut self.work, degrees)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn align_to_last_center(&mut self, x: bool, y: bool) {
+        crate::ui::drawing::edit::arranging::align_to_last_center(&mut self.work, x, y)
+    }
+
+    pub(in crate::ui) fn align_to_last_center_as(&mut self, x: bool, y: bool, together: bool) {
+        crate::ui::drawing::edit::arranging::align_to_last_center_as(&mut self.work, x, y, together)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn align_to_last_edge(&mut self, edge: Edge, inside: bool) {
+        crate::ui::drawing::edit::arranging::align_to_last_edge(&mut self.work, edge, inside)
+    }
+
+    pub(in crate::ui) fn align_to_last_edge_as(&mut self, edge: Edge, inside: bool, together: bool) {
+        crate::ui::drawing::edit::arranging::align_to_last_edge_as(&mut self.work, edge, inside, together)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn space_selection(&mut self, horizontal: bool) {
+        crate::ui::drawing::edit::arranging::space_selection(&mut self.work, horizontal)
+    }
+
+    pub(in crate::ui) fn add_dimension(&mut self, a: P, b: P, kind: DimKind, f: &XformForm) {
+        crate::ui::drawing::edit::dimensions::add_dimension(&mut self.work, a, b, kind, f)
+    }
+
+    pub(in crate::ui) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+        crate::ui::drawing::edit::fillets::fillet_at(&mut self.work, &mut self.drawing.rules, at, reach, radius, kind)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn join_counts(&self, tolerance: f64) -> ([usize; 2], [usize; 2]) {
+        crate::ui::drawing::edit::joining::join_counts(&self.work, tolerance)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn join_with(&mut self, tolerance: f64) {
+        crate::ui::drawing::edit::joining::join_with(&mut self.work, &mut self.drawing.rules, tolerance)
+    }
+
+    pub(in crate::ui) fn text_to_curves(&mut self) {
+        crate::ui::drawing::edit::text_to_curves::text_to_curves(&mut self.work)
+    }
+
+    pub(in crate::ui) fn wave_preview_lines(&mut self) -> Vec<Path> {
+        self.drawing.wave_preview_lines(&self.work)
+    }
+
+    pub(in crate::ui) fn trim_at(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
+        crate::ui::drawing::edit::trimming::trim_at(&mut self.work, &mut self.drawing.rules, at, reach, delete_whole)
+    }
+
+    pub(in crate::ui) fn validate(&mut self) {
+        self.drawing.validate(&mut self.work)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn fix_zero_length(&mut self) {
+        self.drawing.fix_zero_length(&mut self.work)
+    }
+
+    pub(in crate::ui) fn refillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+        crate::ui::drawing::filletmarks::refillet_at(&mut self.work, &mut self.drawing.rules, at, reach, radius, kind)
+    }
+
+    pub(in crate::ui) fn add_line_point(&mut self, at: P) {
+        self.drawing.add_line_point(at)
+    }
+
+    pub(in crate::ui) fn bent_line(&self, points: &[P]) -> Option<Vec<Anchor>> {
+        self.drawing.bent_line(points)
+    }
+
+    pub(in crate::ui) fn copy_selected(&mut self) {
+        self.clipboard.copy_selected(&self.work)
+    }
+
+    pub(in crate::ui) fn paste_from(&mut self, text: Option<String>) {
+        self.clipboard.paste_from(&mut self.work, &mut self.layout, text)
+    }
+
+    pub(in crate::ui) fn paste(&mut self) {
+        self.clipboard.paste(&mut self.work)
+    }
+
+    pub(in crate::ui) fn boolean_selected(&mut self, op: BoolOp) {
+        crate::ui::drawing::selection_edit::combine::boolean_selected(&mut self.work, &mut self.drawing.rules, op)
+    }
+
+    pub(in crate::ui) fn group_selected(&mut self) {
+        crate::ui::drawing::selection_edit::groups::group_selected(&mut self.work, &mut self.drawing.rules)
+    }
+
+    pub(in crate::ui) fn make_piece(&mut self) {
+        crate::ui::drawing::selection_edit::groups::make_piece(&mut self.work, &mut self.drawing.rules)
+    }
+
+    pub(in crate::ui) fn can_make_piece(&self) -> bool {
+        crate::ui::drawing::selection_edit::groups::can_make_piece(&self.work)
+    }
+
+    pub(in crate::ui) fn selection_in_piece(&self) -> bool {
+        crate::ui::drawing::selection_edit::groups::selection_in_piece(&self.work)
+    }
+
+    pub(in crate::ui) fn release_piece(&mut self) {
+        crate::ui::drawing::selection_edit::groups::release_piece(&mut self.work)
+    }
+
+    pub(in crate::ui) fn select_piece(&mut self) {
+        crate::ui::drawing::selection_edit::groups::select_piece(&mut self.work)
+    }
+
+    pub(in crate::ui) fn can_ungroup(&self) -> bool {
+        crate::ui::drawing::selection_edit::groups::can_ungroup(&self.work)
+    }
+
+    pub(in crate::ui) fn ungroup_selected(&mut self) {
+        crate::ui::drawing::selection_edit::groups::ungroup_selected(&mut self.work, &mut self.drawing.rules)
+    }
+
+    pub(in crate::ui) fn ungroup_with(&mut self, deep: bool, own_layers: bool) {
+        crate::ui::drawing::selection_edit::groups::ungroup_with(&mut self.work, &mut self.drawing.rules, deep, own_layers)
+    }
+
+    pub(in crate::ui) fn finish_line(&mut self, close: bool) {
+        self.drawing.finish_line(&mut self.work, close)
+    }
+
+    pub(in crate::ui) fn add_component(&mut self, form: ShapeForm) {
+        self.model3d.add_component(&mut self.work, &mut self.layout, form)
+    }
+
+    pub(in crate::ui) fn align_selected(&mut self, ax: Option<i32>, ay: Option<i32>) {
+        crate::ui::drawing::selection_edit::align_selected(&mut self.work, ax, ay)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn offset_selected(&mut self, distance: f64, outward: bool, sharp: bool) {
+        crate::ui::drawing::selection_edit::offset_selected(&mut self.work, distance, outward, sharp)
+    }
+
+    pub(in crate::ui) fn close_selected(&mut self) {
+        crate::ui::drawing::selection_edit::close_selected(&mut self.work)
+    }
+
+    pub(in crate::ui) fn turned_box(&self) -> Option<TurnedBox> {
+        crate::ui::drawing::turnedbox::turned_box(&self.work)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn box_turned(&self) -> Option<TurnedBox> {
+        crate::ui::drawing::turnedbox::box_turned(&self.work)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn straighten_box(&mut self) {
+        crate::ui::drawing::turnedbox::straighten_box(&mut self.work)
+    }
+
+    pub(in crate::ui) fn can_combine(&self, op: BoolOp) -> bool {
+        crate::ui::drawing::selection_edit::combine::can_combine(&self.work, op)
+    }
+}

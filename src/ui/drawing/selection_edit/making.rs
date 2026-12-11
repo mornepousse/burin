@@ -10,7 +10,7 @@ impl App {
         let LeftForm::Draw(form) = &self.drawing.left else { return };
         let form = form.clone();
         if matches!(form.kind, DrawKind::Polyline | DrawKind::Curve) {
-            self.finish_line(false);
+            self.drawing.finish_line(&mut self.work, false);
             return;
         }
         let Some(prim) = form.prim() else { return };
@@ -62,41 +62,44 @@ impl App {
                 crate::i18n::tr("A rule on this shape kept its size. Change the rule's dimension, or remove the rule.").into();
         }
     }
+}
 
+impl DrawingBoard {
     /// Turns the clicked points of the line tools into a shape.
-    pub(crate) fn finish_line(&mut self, close: bool) {
-        let LeftForm::Draw(form) = &mut self.drawing.left else { return };
+    pub(in crate::ui) fn finish_line(&mut self, work: &mut Work, close: bool) {
+        let LeftForm::Draw(form) = &mut self.left else { return };
         let pts = std::mem::take(&mut form.points);
         let curve = form.kind == DrawKind::Curve;
         let bent = self.bent_line(&pts).filter(|_| !curve);
-        self.drawing.line_tool.bends.clear();
-        self.drawing.line_tool.pulling = false;
+        self.line_tool.bends.clear();
+        self.line_tool.pulling = false;
         if pts.len() < 2 {
             return;
         }
-        self.work.checkpoint();
+        work.checkpoint();
         let id = if let Some(anchors) = bent {
             let prim = Prim::Bezier { anchors, closed: close };
-            self.work.doc.add_vector(prim.paths(), prim)
+            work.doc.add_vector(prim.paths(), prim)
         } else if curve {
             // A curve keeps its clicked points as anchors with handles, for the node tool.
             let prim = Prim::Bezier { anchors: crate::bezier::through(&pts, close), closed: close };
-            self.work.doc.add_vector(prim.paths(), prim)
+            work.doc.add_vector(prim.paths(), prim)
         } else {
-            self.work.doc.add_vector(vec![Path { pts, closed: close }], Prim::Free)
+            work.doc.add_vector(vec![Path { pts, closed: close }], Prim::Free)
         };
-        self.work.selection.shapes = vec![id];
+        work.selection.shapes = vec![id];
     }
+}
 
-    pub(crate) fn add_component(&mut self, form: ShapeForm) {
-        if let Some(i) = form.editing.filter(|i| *i < self.work.doc.components.len()) {
-            self.work.checkpoint();
-            let c = &mut self.work.doc.components[i];
+impl Model3d {
+    pub(in crate::ui) fn add_component(&mut self, work: &mut Work, layout: &mut WindowLayout, form: ShapeForm) {
+        if let Some(i) = form.editing.filter(|i| *i < work.doc.components.len()) {
+            work.checkpoint();
+            let c = &mut work.doc.components[i];
             form.give(c);
         } else {
-            let cut = self.work.doc.vectors.cut_ids(&self.work.selection.shapes);
-            let paths: Vec<Path> = self
-                .work
+            let cut = work.doc.vectors.cut_ids(&work.selection.shapes);
+            let paths: Vec<Path> = work
                 .doc
                 .vectors
                 .iter()
@@ -105,12 +108,12 @@ impl App {
                 .filter(|p| p.closed)
                 .collect();
             if paths.is_empty() {
-                self.work.notices.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
+                work.notices.status = crate::i18n::tr("Select a closed shape in the 2D view first.").into();
                 return;
             }
-            self.work.checkpoint();
-            let n = self.work.doc.components.len() + 1;
-            self.work.doc.components.push(Component {
+            work.checkpoint();
+            let n = work.doc.components.len() + 1;
+            work.doc.components.push(Component {
                 name: tf!("Shape {n}"),
                 paths,
                 profile: form.profile,
@@ -123,10 +126,10 @@ impl App {
                 shaping: form.shaping.boxed(),
                 ..Default::default()
             });
-            self.work.selection.component = Some(n - 1);
+            work.selection.component = Some(n - 1);
         }
-        self.work.model_dirty = true;
-        self.model3d.carve.sim = None;
-        self.layout.view3d = true;
+        work.model_dirty = true;
+        self.carve.sim = None;
+        layout.view3d = true;
     }
 }

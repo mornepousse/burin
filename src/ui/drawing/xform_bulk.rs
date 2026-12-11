@@ -2,6 +2,7 @@
 
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
+use crate::ui::drawing::bulk::resize_each;
 use crate::ui::drawing::types::EnvelopeKind;
 use crate::ui::drawing::xform_forms::prefill_bulk;
 use crate::ui::icons::Icon;
@@ -188,7 +189,7 @@ impl App {
                 let d = (circles > 0 && f.set_d).then_some(f.bulk_d);
                 let w = (others > 0 && f.set_w).then_some(f.bulk_w);
                 let h = (others > 0 && f.set_h).then_some(f.bulk_h);
-                self.resize_each(d, w, h, f.anchor, f.bulk_ratio);
+                resize_each(&mut self.work, d, w, h, f.anchor, f.bulk_ratio);
             }
         });
     }

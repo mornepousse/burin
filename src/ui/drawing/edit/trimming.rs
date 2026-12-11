@@ -4,15 +4,14 @@ use crate::geom::P;
 use crate::project::constraints::TrimEnd;
 use crate::project::shapes::TrimTarget;
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::RulesState;
 
-impl App {
-    /// Removes the stretch of line under `at` between its crossings with other lines.
-    pub(crate) fn trim_at(&mut self, at: P, reach: f64, delete_whole: bool) -> bool {
-        let trimmed = self.drawing.rules.keep(&mut self.work, |work| trim(work, at, reach, delete_whole));
-        let done = trimmed.is_some();
-        self.drawing.rules.attach_trim_ends(&mut self.work, trimmed.unwrap_or_default());
-        done
-    }
+/// Removes the stretch of line under `at` between its crossings with other lines.
+pub(in crate::ui) fn trim_at(work: &mut Work, rules: &mut RulesState, at: P, reach: f64, delete_whole: bool) -> bool {
+    let trimmed = rules.keep(work, |work| trim(work, at, reach, delete_whole));
+    let done = trimmed.is_some();
+    rules.attach_trim_ends(work, trimmed.unwrap_or_default());
+    done
 }
 
 /// Trims the line under `at`: the ends that made, or none when nothing was trimmed.

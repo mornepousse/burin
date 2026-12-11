@@ -4,6 +4,7 @@
 use crate::bezier::Anchor;
 use crate::project::{Prim, Vector};
 use crate::ui::app::*;
+use crate::ui::drawing::curvefit::smoothing::has_rules;
 
 /// The part of a shape's line between two picked points.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +40,7 @@ impl App {
     fn nodes_to_pick(&self, v: &Vector) -> usize {
         match &v.prim {
             Prim::Bezier { anchors, .. } => anchors.len(),
-            _ if is_plain(v) && !self.has_rules(v.id) => v.paths[0].pts.len(),
+            _ if is_plain(v) && !has_rules(&self.work, v.id) => v.paths[0].pts.len(),
             _ => 0,
         }
     }
@@ -124,7 +125,7 @@ impl App {
             let mut mine: Vec<usize> = picked.iter().filter(|n| n.0 == v.id).map(|n| n.1).collect();
             mine.sort_unstable();
             mine.dedup();
-            if mine.len() < 2 || self.has_rules(v.id) {
+            if mine.len() < 2 || has_rules(&self.work, v.id) {
                 continue;
             }
             if let Some((anchors, closed)) = anchors_of(v) {

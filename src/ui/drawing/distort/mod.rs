@@ -8,6 +8,7 @@ use crate::geom::{self, Path, P};
 use crate::project::shapes::Envelope;
 use crate::project::Prim;
 use crate::ui::app::*;
+use crate::ui::drawing::turnedbox::box_turned;
 use crate::ui::drawing::types::EnvelopeKind;
 
 #[cfg(test)]
@@ -93,7 +94,7 @@ impl App {
         // Round turned shapes, their own box.
         let straight = crate::project::TurnedBox { angle: 0.0, lo, hi };
         let own = matches!(&self.drawing.left, LeftForm::Xform(f) if f.own_box) && kind == EnvelopeKind::BoundingBox && component.is_none();
-        let round = self.box_turned().filter(|_| own).unwrap_or(straight);
+        let round = box_turned(&self.work).filter(|_| own).unwrap_or(straight);
         let (lo, hi, corners) = (round.lo, round.hi, round.corners());
         let envelope = Envelope { orig, lo, hi, corners, curves: curve_routes, angle: round.angle, component };
         self.drawing.envelope = Some(envelope.clone());

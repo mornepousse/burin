@@ -4,15 +4,10 @@ use crate::geom::BoolOp;
 use crate::project::shapes::combined;
 use crate::project::{Prim, Vector};
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::RulesState;
 
-impl App {
-    pub(in crate::ui::drawing) fn can_combine(&self, op: BoolOp) -> bool {
-        can_combine(&self.work, op)
-    }
-
-    pub(crate) fn boolean_selected(&mut self, op: BoolOp) {
-        self.drawing.rules.keep(&mut self.work, |work| combine(work, op));
-    }
+pub(in crate::ui) fn boolean_selected(work: &mut Work, rules: &mut RulesState, op: BoolOp) {
+    rules.keep(work, |work| combine(work, op));
 }
 
 fn combine(work: &mut Work, op: BoolOp) {
@@ -36,7 +31,7 @@ fn combine(work: &mut Work, op: BoolOp) {
 
 /// Whether the selection can be welded, subtracted or kept where it overlaps: two shapes, or
 /// to weld, one text or group whose own letters or shapes become one.
-fn can_combine(work: &Work, op: BoolOp) -> bool {
+pub(in crate::ui) fn can_combine(work: &Work, op: BoolOp) -> bool {
     match work.selection.shapes.as_slice() {
         [] => false,
         [one] => op == BoolOp::Weld && work.doc.vectors.iter().any(|v| v.id == *one && (v.is_group() || v.prim.is_text())),

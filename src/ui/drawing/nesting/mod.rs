@@ -4,6 +4,7 @@ use crate::cam::nest::{Settings, INCH_PER_MM, RESOLUTION_MM};
 use crate::project::nesting::{NestPlan, Nesting};
 use crate::project::{Datum, Units};
 use crate::ui::app::{App, XformForm};
+use crate::ui::drawing::edit::arranging::selection_in_click_order;
 
 mod preview;
 
@@ -14,7 +15,7 @@ pub(crate) const NEST_FORM_STEP: f64 = 45.0;
 impl App {
     /// Nests the chosen parts as the form says.
     pub(super) fn nest_selected(&mut self, f: &XformForm) {
-        let items = self.selection_in_click_order();
+        let items = selection_in_click_order(&self.work);
         if items.is_empty() {
             return;
         }

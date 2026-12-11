@@ -1,6 +1,10 @@
 //! The forms that put shapes elsewhere: move, the machine's zero, size, rotate, mirror and line up.
 
 use crate::ui::app::*;
+use crate::ui::drawing::edit::arranging::{align_to_last_center, align_to_last_edge, mirror, mirror_in_box, space_selection};
+use crate::ui::drawing::edit::box_for;
+use crate::ui::drawing::selection_edit::align_selected;
+use crate::ui::drawing::turnedbox::{box_turned, straighten_box};
 use crate::ui::drawing::types::Edge;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
@@ -78,7 +82,7 @@ impl App {
 
     /// With turned shapes chosen: whether the form follows their own box, or the sheet.
     pub(in crate::ui::drawing) fn own_box_choice(&mut self, ui: &mut Ui, f: &mut XformForm) {
-        let Some(b) = self.box_turned() else { return };
+        let Some(b) = box_turned(&self.work) else { return };
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             icon_caps(ui, Icon::Rotate, crate::i18n::tr("Turned shape"));
@@ -88,7 +92,7 @@ impl App {
                 .on_hover_text(crate::i18n::tr("The shape stays as it is; its handles are straight on the sheet again."))
                 .clicked()
             {
-                self.straighten_box();
+                straighten_box(&mut self.work);
             }
         });
     }
@@ -96,7 +100,7 @@ impl App {
     /// The settings of Xform::Scale.
     pub(super) fn xform_scale(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str) {
         self.own_box_choice(ui, f);
-        let size = self.box_for(f).map_or([0.0, 0.0], |b| [b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]]);
+        let size = box_for(&self.work, f).map_or([0.0, 0.0], |b| [b.hi[0] - b.lo[0], b.hi[1] - b.lo[1]]);
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             ui.horizontal(|ui| {
@@ -199,9 +203,9 @@ impl App {
             ui.checkbox(&mut f.copy, crate::i18n::tr("Keep the original and flip a copy"));
         });
         if let Some((h, edge, job)) = go {
-            match self.box_turned().filter(|_| f.own_box && !job) {
-                Some(b) => self.mirror_in_box(b, h, edge, f.copy),
-                None => self.mirror(h, edge, job, f.copy),
+            match box_turned(&self.work).filter(|_| f.own_box && !job) {
+                Some(b) => mirror_in_box(&mut self.work, b, h, edge, f.copy),
+                None => mirror(&mut self.work, h, edge, job, f.copy),
             }
         }
     }
@@ -230,7 +234,7 @@ impl App {
                     (Pic::AlignCentre, crate::i18n::tr("Center"), Some(0), Some(0)),
                 ] {
                     if pic_button(ui, pic, label).clicked() {
-                        self.align_selected(x, y);
+                        align_selected(&mut self.work, x, y);
                     }
                 }
             });
@@ -244,13 +248,13 @@ impl App {
             icon_caps(ui, Icon::Select, crate::i18n::tr("On the last shape picked"));
             ui.horizontal_wrapped(|ui| {
                 if pic_button(ui, Pic::AlignCentreX, "X").clicked() {
-                    self.align_to_last_center(true, false);
+                    align_to_last_center(&mut self.work, true, false);
                 }
                 if pic_button(ui, Pic::AlignCentre, crate::i18n::tr("Both")).clicked() {
-                    self.align_to_last_center(true, true);
+                    align_to_last_center(&mut self.work, true, true);
                 }
                 if pic_button(ui, Pic::AlignCentreY, "Y").clicked() {
-                    self.align_to_last_center(false, true);
+                    align_to_last_center(&mut self.work, false, true);
                 }
             });
             for (label, inside) in [(crate::i18n::tr("Inside Edge"), true), (crate::i18n::tr("Outside Edge"), false)] {
@@ -265,7 +269,7 @@ impl App {
                         let response = pic_button(ui, pic, name);
                         label_widget(&response, &format!("{label} {name}"));
                         if response.clicked() {
-                            self.align_to_last_edge(edge, inside);
+                            align_to_last_edge(&mut self.work, edge, inside);
                         }
                     }
                 });
@@ -279,10 +283,10 @@ impl App {
             icon_caps(ui, Icon::BlockCopy, crate::i18n::tr("Even gaps between them"));
             ui.horizontal_wrapped(|ui| {
                 if pic_button(ui, Pic::SpaceAcross, crate::i18n::tr("Across")).clicked() {
-                    self.space_selection(true);
+                    space_selection(&mut self.work, true);
                 }
                 if pic_button(ui, Pic::SpaceUpDown, crate::i18n::tr("Up and Down")).clicked() {
-                    self.space_selection(false);
+                    space_selection(&mut self.work, false);
                 }
             });
         });

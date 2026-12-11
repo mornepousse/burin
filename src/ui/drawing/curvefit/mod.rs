@@ -12,7 +12,7 @@ use crate::ui::theme;
 use egui::{vec2, RichText, Sense};
 pub(crate) use state::CurveFitState;
 
-mod smoothing;
+pub(in crate::ui::drawing) mod smoothing;
 mod state;
 
 impl App {

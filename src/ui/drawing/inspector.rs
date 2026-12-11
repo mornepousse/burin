@@ -5,6 +5,7 @@
 use crate::i18n::tr;
 use crate::project::TurnedBox;
 use crate::ui::app::*;
+use crate::ui::drawing::turnedbox::box_turned;
 use crate::ui::theme;
 use egui::{pos2, RichText};
 
@@ -72,7 +73,7 @@ impl App {
         let zero = self.work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
         let alone = self.work.moving_ids().len() == self.work.selection.shapes.len();
-        let sides = self.box_turned().filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
+        let sides = box_turned(&self.work).filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
         let layers: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
         let shared_layer = self.shared_layer();

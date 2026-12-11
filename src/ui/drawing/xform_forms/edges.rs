@@ -2,6 +2,7 @@
 
 use crate::geom::FilletKind;
 use crate::ui::app::*;
+use crate::ui::drawing::edit::joining::join_counts;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
 use crate::ui::theme;
@@ -38,7 +39,7 @@ impl App {
     /// The settings of Xform::Join.
     pub(super) fn xform_join(&mut self, ui: &mut Ui, f: &mut XformForm, unit: &'static str, apply_label: &mut Option<&'static str>) {
         *apply_label = Some(crate::i18n::tr("Join"));
-        let (before, after) = self.join_counts(f.distance);
+        let (before, after) = join_counts(&self.work, f.distance);
         card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 4.0;
             explain(ui, Pic::JoinEnds, crate::i18n::tr("Ends closer than the gap below are joined into one line or a closed shape."));
@@ -152,10 +153,10 @@ impl App {
                 });
             }
             if worded_button(ui, true, Icon::Validate, crate::i18n::tr("Look for problems")).clicked() {
-                self.validate();
+                self.drawing.validate(&mut self.work);
             }
             if worded_button(ui, zero > 0, Icon::Delete, crate::i18n::tr("Remove the spans with no length")).clicked() {
-                self.fix_zero_length();
+                self.drawing.fix_zero_length(&mut self.work);
             }
         });
     }

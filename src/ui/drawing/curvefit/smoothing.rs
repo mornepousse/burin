@@ -55,7 +55,7 @@ impl App {
     fn smoothing(&self) -> Smoothing {
         let how = self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm);
         let chosen: Vec<&Vector> = self.work.chosen_vectors().collect();
-        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !self.has_rules(v.id) && can_smooth(v)).collect();
+        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !has_rules(&self.work, v.id) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
         let shapes = if self.shape_windows.curve_fit.join {
             joined_shapes(&usable, how.tol)
@@ -82,11 +82,6 @@ impl App {
             }
         }
         out
-    }
-
-    /// Whether a drawing rule holds on to this shape.
-    pub(in crate::ui::drawing) fn has_rules(&self, id: u64) -> bool {
-        self.work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id))
     }
 
     /// Puts the smoothed shapes in the place of the chosen ones, or beside them.
@@ -141,6 +136,11 @@ impl App {
         }
         self.work.doc.fillets.retain(|m| !from.contains(&m.vector));
     }
+}
+
+/// Whether a drawing rule holds on to this shape.
+pub(in crate::ui::drawing) fn has_rules(work: &Work, id: u64) -> bool {
+    work.doc.constraints.iter().any(|c| c.items.iter().any(|e| e.vector() == id))
 }
 
 /// A shape smoothed, how many points it is edited by, and how far it strays from what it was.

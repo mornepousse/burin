@@ -5,38 +5,6 @@ use crate::project::Datum;
 use crate::ui::app::*;
 
 impl App {
-    /// Adds to the selection every shape alike one that is already selected.
-    pub(crate) fn select_similar(&mut self, tol: f64) {
-        let seeds: Vec<Class> = self.work.chosen_vectors().filter_map(classify).collect();
-        if seeds.is_empty() {
-            self.work.notices.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
-            return;
-        }
-        let matches: Vec<u64> = self
-            .work
-            .doc
-            .vectors
-            .iter()
-            .filter(|v| self.work.doc.sight().can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
-            .map(|v| v.id)
-            .collect();
-        self.work.notices.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
-        self.work.selection.shapes = matches;
-    }
-
-    /// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
-    /// A value of `None` leaves that size as it is, or has it follow the other with `in_proportion`.
-    pub(crate) fn resize_each(&mut self, d: Option<f64>, w: Option<f64>, h: Option<f64>, anchor: Datum, in_proportion: bool) -> usize {
-        if d.is_some_and(|v| v <= 0.0) || w.is_some_and(|v| v <= 0.0) || h.is_some_and(|v| v <= 0.0) {
-            self.work.notices.status = crate::i18n::tr("Sizes must be above zero.").into();
-            return 0;
-        }
-        self.work.checkpoint();
-        let changed = self.work.doc.vectors.resize_each(&self.work.selection.shapes, d, w, h, anchor, in_proportion);
-        self.work.notices.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
-        changed
-    }
-
     /// Toolpaths stay as they are until Recalculate is pressed: this only notes which are out of date,
     /// once the change is over, and says so.
     pub(crate) fn note_changed_shapes(&mut self) {
@@ -81,6 +49,44 @@ impl App {
             );
         }
     }
+}
+
+/// Adds to the selection every shape alike one that is already selected.
+pub(in crate::ui) fn select_similar(work: &mut Work, tol: f64) {
+    let seeds: Vec<Class> = work.chosen_vectors().filter_map(classify).collect();
+    if seeds.is_empty() {
+        work.notices.status = crate::i18n::tr("Select one shape first, then its look-alikes can be found.").into();
+        return;
+    }
+    let matches: Vec<u64> = work
+        .doc
+        .vectors
+        .iter()
+        .filter(|v| work.doc.sight().can_pick(v) && classify(v).is_some_and(|c| seeds.iter().any(|s| s.same_as(&c, tol))))
+        .map(|v| v.id)
+        .collect();
+    work.notices.status = tn!(matches.len(), "{} similar shape selected.", "{} similar shapes selected.", matches.len());
+    work.selection.shapes = matches;
+}
+
+/// Resizes each selected shape on its own: circles to `d`, the others to `w` by `h`.
+/// A value of `None` leaves that size as it is, or has it follow the other with `in_proportion`.
+pub(in crate::ui) fn resize_each(
+    work: &mut Work,
+    d: Option<f64>,
+    w: Option<f64>,
+    h: Option<f64>,
+    anchor: Datum,
+    in_proportion: bool,
+) -> usize {
+    if d.is_some_and(|v| v <= 0.0) || w.is_some_and(|v| v <= 0.0) || h.is_some_and(|v| v <= 0.0) {
+        work.notices.status = crate::i18n::tr("Sizes must be above zero.").into();
+        return 0;
+    }
+    work.checkpoint();
+    let changed = work.doc.vectors.resize_each(&work.selection.shapes, d, w, h, anchor, in_proportion);
+    work.notices.status = tn!(changed, "Changed {changed} shape.", "Changed {changed} shapes.");
+    changed
 }
 
 #[cfg(test)]

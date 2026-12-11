@@ -4,148 +4,147 @@ use crate::geom::{self, P};
 use crate::project::shapes::Block;
 use crate::project::{TurnedBox, Vector};
 use crate::ui::app::*;
+use crate::ui::drawing::edit::copies::copy_selection;
 use crate::ui::drawing::types::Edge;
 
-impl App {
-    pub(in crate::ui::drawing) fn selection_in_click_order(&self) -> Vec<Vector> {
-        self.work.doc.vectors.in_order(&self.work.selection.shapes)
-    }
+pub(in crate::ui::drawing) fn selection_in_click_order(work: &Work) -> Vec<Vector> {
+    work.doc.vectors.in_order(&work.selection.shapes)
+}
 
-    /// What these shapes move as (`Shapes::blocks`), each alone when adjusting within a piece.
-    pub(in crate::ui::drawing) fn blocks(&self, items: &[Vector], within: Option<u64>) -> Vec<Block> {
-        self.work.doc.vectors.blocks(items, within, self.work.selection.adjust_piece)
-    }
+/// What these shapes move as (`Shapes::blocks`), each alone when adjusting within a piece.
+pub(super) fn blocks(work: &Work, items: &[Vector], within: Option<u64>) -> Vec<Block> {
+    work.doc.vectors.blocks(items, within, work.selection.adjust_piece)
+}
 
-    fn blocks_to_align(&self, items: &[Vector], together: bool) -> Vec<Block> {
-        self.work.doc.vectors.blocks_to_align(items, together, self.work.selection.adjust_piece)
-    }
+fn blocks_to_align(work: &Work, items: &[Vector], together: bool) -> Vec<Block> {
+    work.doc.vectors.blocks_to_align(items, together, work.selection.adjust_piece)
+}
 
-    /// Mirrors about the selection's own centre, the job's centre, or one of its edges.
-    pub(crate) fn mirror(&mut self, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
-        let Some((lo, hi)) = self.work.moving_bbox() else { return };
-        self.work.checkpoint();
-        let line = match edge {
-            Some(Edge::Left) => lo[0],
-            Some(Edge::Right) => hi[0],
-            Some(Edge::Top) => hi[1],
-            Some(Edge::Bottom) => lo[1],
-            None if about_job && horizontal => self.work.doc.job.width / 2.0,
-            None if about_job => self.work.doc.job.height / 2.0,
-            None if horizontal => (lo[0] + hi[0]) / 2.0,
-            None => (lo[1] + hi[1]) / 2.0,
+/// Mirrors about the selection's own centre, the job's centre, or one of its edges.
+pub(in crate::ui) fn mirror(work: &mut Work, horizontal: bool, edge: Option<Edge>, about_job: bool, copy: bool) {
+    let Some((lo, hi)) = work.moving_bbox() else { return };
+    work.checkpoint();
+    let line = match edge {
+        Some(Edge::Left) => lo[0],
+        Some(Edge::Right) => hi[0],
+        Some(Edge::Top) => hi[1],
+        Some(Edge::Bottom) => lo[1],
+        None if about_job && horizontal => work.doc.job.width / 2.0,
+        None if about_job => work.doc.job.height / 2.0,
+        None if horizontal => (lo[0] + hi[0]) / 2.0,
+        None => (lo[1] + hi[1]) / 2.0,
+    };
+    let flip = move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] };
+    if copy {
+        let made = copy_selection(work, flip);
+        work.selection.shapes = made;
+    } else {
+        work.map_moving(flip);
+    }
+}
+
+/// Mirrors the chosen shapes within their own turned box, about its middle or one of its edges.
+pub(in crate::ui) fn mirror_in_box(work: &mut Work, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
+    work.checkpoint();
+    let line = match edge {
+        Some(Edge::Left) => b.lo[0],
+        Some(Edge::Right) => b.hi[0],
+        Some(Edge::Top) => b.hi[1],
+        Some(Edge::Bottom) => b.lo[1],
+        None if horizontal => b.middle()[0],
+        None => b.middle()[1],
+    };
+    let flip = b.along(move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] });
+    if copy {
+        work.selection.shapes = copy_selection(work, flip);
+    } else {
+        work.map_moving(flip);
+    }
+}
+
+/// Turns the selection about the middle of its box. A positive angle goes anticlockwise.
+pub(in crate::ui) fn turn_selected(work: &mut Work, degrees: f64) {
+    let Some((lo, hi)) = work.moving_bbox() else { return };
+    work.checkpoint();
+    let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
+    let (s, k) = degrees.to_radians().sin_cos();
+    work.map_moving(|p| {
+        let (x, y) = (p[0] - c[0], p[1] - c[1]);
+        [c[0] + x * k - y * s, c[1] + x * s + y * k]
+    });
+}
+
+/// Lines up the other selected shapes with the last one selected. `axis` picks which directions.
+pub(in crate::ui) fn align_to_last_center(work: &mut Work, x: bool, y: bool) {
+    align_to_last_center_as(work, x, y, false);
+}
+
+pub(in crate::ui) fn align_to_last_center_as(work: &mut Work, x: bool, y: bool, together: bool) {
+    let items = selection_in_click_order(work);
+    let Some(target) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
+    if items.len() < 2 {
+        work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
+        return;
+    }
+    work.checkpoint();
+    let c = [(target.0[0] + target.1[0]) / 2.0, (target.0[1] + target.1[1]) / 2.0];
+    for Block { ids, lo, hi } in blocks_to_align(work, &items, together) {
+        let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
+        let dy = if y { c[1] - (lo[1] + hi[1]) / 2.0 } else { 0.0 };
+        work.doc.vectors.translate(&ids, dx, dy);
+    }
+}
+
+/// Moves the others to an edge of the last selected shape, inside it or just outside it.
+pub(in crate::ui) fn align_to_last_edge(work: &mut Work, edge: Edge, inside: bool) {
+    align_to_last_edge_as(work, edge, inside, false);
+}
+
+pub(in crate::ui) fn align_to_last_edge_as(work: &mut Work, edge: Edge, inside: bool, together: bool) {
+    let items = selection_in_click_order(work);
+    let Some((tlo, thi)) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
+    if items.len() < 2 {
+        work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
+        return;
+    }
+    work.checkpoint();
+    for Block { ids, lo, hi } in blocks_to_align(work, &items, together) {
+        let (dx, dy) = match (edge, inside) {
+            (Edge::Left, true) => (tlo[0] - lo[0], 0.0),
+            (Edge::Left, false) => (tlo[0] - hi[0], 0.0),
+            (Edge::Right, true) => (thi[0] - hi[0], 0.0),
+            (Edge::Right, false) => (thi[0] - lo[0], 0.0),
+            (Edge::Top, true) => (0.0, thi[1] - hi[1]),
+            (Edge::Top, false) => (0.0, thi[1] - lo[1]),
+            (Edge::Bottom, true) => (0.0, tlo[1] - lo[1]),
+            (Edge::Bottom, false) => (0.0, tlo[1] - hi[1]),
         };
-        let flip = move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] };
-        if copy {
-            let made = self.copy_selection(flip);
-            self.work.selection.shapes = made;
+        work.doc.vectors.translate(&ids, dx, dy);
+    }
+}
+
+/// Spaces the selected shapes evenly between the outermost two.
+pub(in crate::ui) fn space_selection(work: &mut Work, horizontal: bool) {
+    // Shapes all in one piece are arranged inside it.
+    let within = work.doc.vectors.shared_piece(&work.selection.shapes);
+    let items = selection_in_click_order(work);
+    let mut blocks = blocks(work, &items, within);
+    if blocks.len() < 3 {
+        work.notices.status = crate::i18n::tr("Select three or more shapes to space them.").into();
+        return;
+    }
+    let axis = if horizontal { 0 } else { 1 };
+    blocks.sort_by(|a, b| (a.lo[axis] + a.hi[axis]).total_cmp(&(b.lo[axis] + b.hi[axis])));
+    let first = (blocks[0].lo[axis] + blocks[0].hi[axis]) / 2.0;
+    let last = (blocks[blocks.len() - 1].lo[axis] + blocks[blocks.len() - 1].hi[axis]) / 2.0;
+    let gap = (last - first) / (blocks.len() - 1) as f64;
+    work.checkpoint();
+    for (i, block) in blocks.iter().enumerate() {
+        let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
+        if horizontal {
+            work.doc.vectors.translate(&block.ids, shift, 0.0);
         } else {
-            self.work.map_moving(flip);
-        }
-    }
-
-    /// Mirrors the chosen shapes within their own turned box, about its middle or one of its edges.
-    pub(crate) fn mirror_in_box(&mut self, b: TurnedBox, horizontal: bool, edge: Option<Edge>, copy: bool) {
-        self.work.checkpoint();
-        let line = match edge {
-            Some(Edge::Left) => b.lo[0],
-            Some(Edge::Right) => b.hi[0],
-            Some(Edge::Top) => b.hi[1],
-            Some(Edge::Bottom) => b.lo[1],
-            None if horizontal => b.middle()[0],
-            None => b.middle()[1],
-        };
-        let flip = b.along(move |p: P| if horizontal { [2.0 * line - p[0], p[1]] } else { [p[0], 2.0 * line - p[1]] });
-        if copy {
-            self.work.selection.shapes = self.copy_selection(flip);
-        } else {
-            self.work.map_moving(flip);
-        }
-    }
-
-    /// Turns the selection about the middle of its box. A positive angle goes anticlockwise.
-    pub(crate) fn turn_selected(&mut self, degrees: f64) {
-        let Some((lo, hi)) = self.work.moving_bbox() else { return };
-        self.work.checkpoint();
-        let c = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let (s, k) = degrees.to_radians().sin_cos();
-        self.work.map_moving(|p| {
-            let (x, y) = (p[0] - c[0], p[1] - c[1]);
-            [c[0] + x * k - y * s, c[1] + x * s + y * k]
-        });
-    }
-
-    /// Lines up the other selected shapes with the last one selected. `axis` picks which directions.
-    pub(in crate::ui::drawing) fn align_to_last_center(&mut self, x: bool, y: bool) {
-        self.align_to_last_center_as(x, y, false);
-    }
-
-    pub(crate) fn align_to_last_center_as(&mut self, x: bool, y: bool, together: bool) {
-        let items = self.selection_in_click_order();
-        let Some(target) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
-        if items.len() < 2 {
-            self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
-            return;
-        }
-        self.work.checkpoint();
-        let c = [(target.0[0] + target.1[0]) / 2.0, (target.0[1] + target.1[1]) / 2.0];
-        for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
-            let dx = if x { c[0] - (lo[0] + hi[0]) / 2.0 } else { 0.0 };
-            let dy = if y { c[1] - (lo[1] + hi[1]) / 2.0 } else { 0.0 };
-            self.work.doc.vectors.translate(&ids, dx, dy);
-        }
-    }
-
-    /// Moves the others to an edge of the last selected shape, inside it or just outside it.
-    pub(crate) fn align_to_last_edge(&mut self, edge: Edge, inside: bool) {
-        self.align_to_last_edge_as(edge, inside, false);
-    }
-
-    pub(crate) fn align_to_last_edge_as(&mut self, edge: Edge, inside: bool, together: bool) {
-        let items = self.selection_in_click_order();
-        let Some((tlo, thi)) = items.last().and_then(|v| geom::bbox(&v.paths)) else { return };
-        if items.len() < 2 {
-            self.work.notices.status = crate::i18n::tr("Select the shapes to move, then the one to align to.").into();
-            return;
-        }
-        self.work.checkpoint();
-        for Block { ids, lo, hi } in self.blocks_to_align(&items, together) {
-            let (dx, dy) = match (edge, inside) {
-                (Edge::Left, true) => (tlo[0] - lo[0], 0.0),
-                (Edge::Left, false) => (tlo[0] - hi[0], 0.0),
-                (Edge::Right, true) => (thi[0] - hi[0], 0.0),
-                (Edge::Right, false) => (thi[0] - lo[0], 0.0),
-                (Edge::Top, true) => (0.0, thi[1] - hi[1]),
-                (Edge::Top, false) => (0.0, thi[1] - lo[1]),
-                (Edge::Bottom, true) => (0.0, tlo[1] - lo[1]),
-                (Edge::Bottom, false) => (0.0, tlo[1] - hi[1]),
-            };
-            self.work.doc.vectors.translate(&ids, dx, dy);
-        }
-    }
-
-    /// Spaces the selected shapes evenly between the outermost two.
-    pub(crate) fn space_selection(&mut self, horizontal: bool) {
-        // Shapes all in one piece are arranged inside it.
-        let within = self.work.doc.vectors.shared_piece(&self.work.selection.shapes);
-        let items = self.selection_in_click_order();
-        let mut blocks = self.blocks(&items, within);
-        if blocks.len() < 3 {
-            self.work.notices.status = crate::i18n::tr("Select three or more shapes to space them.").into();
-            return;
-        }
-        let axis = if horizontal { 0 } else { 1 };
-        blocks.sort_by(|a, b| (a.lo[axis] + a.hi[axis]).total_cmp(&(b.lo[axis] + b.hi[axis])));
-        let first = (blocks[0].lo[axis] + blocks[0].hi[axis]) / 2.0;
-        let last = (blocks[blocks.len() - 1].lo[axis] + blocks[blocks.len() - 1].hi[axis]) / 2.0;
-        let gap = (last - first) / (blocks.len() - 1) as f64;
-        self.work.checkpoint();
-        for (i, block) in blocks.iter().enumerate() {
-            let shift = first + gap * i as f64 - (block.lo[axis] + block.hi[axis]) / 2.0;
-            if horizontal {
-                self.work.doc.vectors.translate(&block.ids, shift, 0.0);
-            } else {
-                self.work.doc.vectors.translate(&block.ids, 0.0, shift);
-            }
+            work.doc.vectors.translate(&block.ids, 0.0, shift);
         }
     }
 }

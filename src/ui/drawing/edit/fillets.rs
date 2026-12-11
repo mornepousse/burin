@@ -4,16 +4,15 @@ use crate::geom::{FilletKind, P};
 use crate::project::constraints::hold_fillet;
 use crate::project::shapes::FilletPlan;
 use crate::ui::app::*;
+use crate::ui::drawing::constraints::RulesState;
 
-impl App {
-    /// Rounds the sharp corner nearest to `at`, within `reach`.
-    pub(crate) fn fillet_at(&mut self, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
-        let made = self.drawing.rules.keep(&mut self.work, |work| fillet(work, at, reach, radius, kind));
-        if let Some((id, start, end)) = made.filter(|_| kind == FilletKind::Normal) {
-            hold_fillet(&mut self.work.doc, id, start, end);
-        }
-        made.is_some()
+/// Rounds the sharp corner nearest to `at`, within `reach`.
+pub(in crate::ui) fn fillet_at(work: &mut Work, rules: &mut RulesState, at: P, reach: f64, radius: f64, kind: FilletKind) -> bool {
+    let made = rules.keep(work, |work| fillet(work, at, reach, radius, kind));
+    if let Some((id, start, end)) = made.filter(|_| kind == FilletKind::Normal) {
+        hold_fillet(&mut work.doc, id, start, end);
     }
+    made.is_some()
 }
 
 /// Rounds the corner nearest to `at`: the shape it is of, and the ends of what was drawn there. None

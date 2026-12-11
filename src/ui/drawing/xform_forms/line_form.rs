@@ -52,7 +52,7 @@ impl App {
             }
             if ui.add_enabled(f.points.len() >= 2, egui::Button::new(crate::i18n::tr("Finish")).min_size(vec2(56.0, 20.0))).clicked() {
                 self.drawing.left = LeftForm::Draw(f.clone());
-                self.finish_line(false);
+                self.drawing.finish_line(&mut self.work, false);
                 f.points.clear();
             }
         });
