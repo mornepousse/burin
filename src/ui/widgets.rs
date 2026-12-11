@@ -21,10 +21,10 @@ const SLIDER_VALUE_W: f32 = 70.0;
 /// How tall a section's title is without its words, in points.
 const NARROW_TITLE_H: f32 = 12.0;
 
-impl App {
+impl WindowLayout {
     /// A section's title, which folds it away when clicked. Says whether what's under it is showing.
     pub(super) fn section_open(&mut self, ui: &mut Ui, title: &str) -> bool {
-        let mut open = !self.layout.folded.iter().any(|f| f == title);
+        let mut open = !self.folded.iter().any(|f| f == title);
         let narrow = ui.available_width() < ICONS_ALONE_BELOW;
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if narrow { NARROW_TITLE_H } else { 22.0 }), Sense::click());
         if resp.hovered() {
@@ -52,11 +52,11 @@ impl App {
         label_widget(&resp, title);
         if resp.clicked() {
             open = !open;
-            self.layout.folded.retain(|f| f != title);
+            self.folded.retain(|f| f != title);
             if !open {
-                self.layout.folded.push(title.to_string());
+                self.folded.push(title.to_string());
             }
-            crate::ui::app::save_folded(&self.layout.folded);
+            crate::ui::app::save_folded(&self.folded);
         }
         open
     }

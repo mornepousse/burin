@@ -1,6 +1,6 @@
 //! `ProjectFiles`: what surrounds the project's file.
 
-use super::{load_recent, Leave};
+use super::{load_recent, Leave, RECENT_FILES};
 use std::path::PathBuf;
 
 /// What surrounds the project's file: the recent projects and the start screen, templates, the copies
@@ -68,5 +68,16 @@ impl Default for ProjectFiles {
             data_dir: None,
             metric_by_default: !cfg!(test),
         }
+    }
+}
+
+impl ProjectFiles {
+    /// Puts a project first among the recent ones.
+    pub(in crate::ui) fn remember(&mut self, path: PathBuf) {
+        self.recent.retain(|p| *p != path);
+        self.recent.insert(0, path);
+        self.recent.truncate(RECENT_FILES);
+        let lines: Vec<String> = self.recent.iter().map(|p| p.display().to_string()).collect();
+        crate::ui::settings::write("recent.txt", lines.join("\n"));
     }
 }

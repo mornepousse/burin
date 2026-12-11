@@ -19,7 +19,7 @@ impl App {
             ui.add_space(2.0);
             self.heights_note(ui);
             ui.add_space(theme::GAP_SECTION);
-            if self.section_open(ui, crate::i18n::tr("New Toolpath")) {
+            if self.layout.section_open(ui, crate::i18n::tr("New Toolpath")) {
                 self.new_toolpath_icons(ui);
             }
             // The tools for toolpaths already made, in blue.

@@ -27,7 +27,7 @@ impl App {
     }
 
     fn shapes_section(&mut self, ui: &mut Ui) {
-        if self.section_open(ui, crate::i18n::tr("Shapes")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Shapes")) {
             icon_row(ui, |ui| {
                 for (icon, tip, kind) in [
                     (Icon::Circle, crate::i18n::tr("Draw circle"), DrawKind::Circle),
@@ -80,7 +80,7 @@ impl App {
     }
 
     fn edit_shapes_section(&mut self, ui: &mut Ui, some: bool, many: bool) {
-        if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             icon_row(ui, |ui| {
                 self.edit_buttons(ui, some, many);
                 let weldable = self.can_combine(BoolOp::Weld);
@@ -133,7 +133,7 @@ impl App {
     }
 
     fn offset_section(&mut self, ui: &mut Ui, some: bool) {
-        if self.section_open(ui, crate::i18n::tr("Offset and Repeat")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Offset and Repeat")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Offset, crate::i18n::tr("Offset"), some, false).clicked() {
                     self.drawing.start_xform(&self.work, &mut self.layout, Xform::Offset);
@@ -150,7 +150,7 @@ impl App {
     }
 
     fn sketch_section(&mut self, ui: &mut Ui, some: bool) {
-        if self.section_open(ui, crate::i18n::tr("Sketch")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Sketch")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::RDimension, crate::i18n::tr("Smart dimension"), true, false).clicked() {
                     self.start_sketch_tool(None, true);
@@ -199,7 +199,7 @@ impl App {
     }
 
     fn transform_section(&mut self, ui: &mut Ui, some: bool) {
-        if self.section_open(ui, crate::i18n::tr("Move and Size")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Move and Size")) {
             icon_row(ui, |ui| {
                 for (icon, tip, kind) in [
                     (Icon::Move, crate::i18n::tr("Move"), Xform::Move),
@@ -365,7 +365,7 @@ impl App {
         let some = !self.work.selection.shapes.is_empty();
         let many = self.work.selection.shapes.len() >= 2;
         let comp = self.work.selection.component.is_some();
-        if self.section_open(ui, crate::i18n::tr("3D Shapes")) {
+        if self.layout.section_open(ui, crate::i18n::tr("3D Shapes")) {
             icon_row(ui, |ui| {
                 if icon_button(ui, Icon::Dome, crate::i18n::tr("Create shape from selection"), true, false).clicked() {
                     self.open_shape_form(None);
@@ -396,11 +396,11 @@ impl App {
         ui.add_space(theme::GAP_SECTION);
         self.transform_section(ui, some);
         ui.add_space(theme::GAP_SECTION);
-        if self.section_open(ui, crate::i18n::tr("Edit Shapes")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Edit Shapes")) {
             icon_row(ui, |ui| self.edit_buttons(ui, some, many));
         }
         ui.add_space(theme::GAP_SECTION);
-        if self.section_open(ui, crate::i18n::tr("Repeat")) {
+        if self.layout.section_open(ui, crate::i18n::tr("Repeat")) {
             icon_row(ui, |ui| self.array_buttons(ui, some));
         }
         ui.add_space(8.0);

@@ -16,7 +16,7 @@ impl App {
         self.files.import_notice.clear();
         let notice = FileNotice { said: not_read(&p), ..FileNotice::of(path) };
         self.files.import_notice.add(notice, true);
-        self.remember(path.to_path_buf());
+        self.files.remember(path.to_path_buf());
         Ok(())
     }
 

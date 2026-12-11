@@ -32,7 +32,7 @@ impl App {
         if let Some(why) = no_backup {
             self.work.notices.status = format!("{}. {why}", self.work.notices.status);
         }
-        self.remember(path.clone());
+        self.files.remember(path.clone());
         self.work.path = Some(path);
         self.work.dirty = false;
         Ok(())
@@ -65,16 +65,8 @@ impl App {
                 )
             );
         }
-        self.remember(path.clone());
+        self.files.remember(path.clone());
         self.work.path = Some(path);
         Ok(())
-    }
-
-    fn remember(&mut self, path: PathBuf) {
-        self.files.recent.retain(|p| *p != path);
-        self.files.recent.insert(0, path);
-        self.files.recent.truncate(RECENT_FILES);
-        let lines: Vec<String> = self.files.recent.iter().map(|p| p.display().to_string()).collect();
-        crate::ui::settings::write("recent.txt", lines.join("\n"));
     }
 }
