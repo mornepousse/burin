@@ -1,6 +1,7 @@
 //! Painting the sheet and, over it, the drawing with everything that goes on top.
 
 use crate::ui::app::{App, LeftForm, Tool2};
+use crate::ui::drawing::snap::{paint_guides, paint_snap};
 use crate::ui::theme;
 use egui::{pos2, vec2, Color32, Rect, Stroke};
 
@@ -62,9 +63,9 @@ impl App {
         }
         self.paint_issues(painter);
         self.paint_constraints(painter);
-        self.paint_guides(painter, rect);
+        paint_guides(&self.drawing.view2d, &self.work.doc, &self.layout.shown, painter, rect);
         self.paint_zones(painter);
-        self.paint_snap(painter);
+        paint_snap(&self.drawing, &self.work, &self.layout.shown, painter);
         self.paint_tool_previews(painter);
 
         // Handles of the current tool.

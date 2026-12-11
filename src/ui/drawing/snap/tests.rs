@@ -3,6 +3,7 @@
 use super::*;
 use crate::geom::{rect, Path};
 use crate::project::{Doc, Guide, Prim, Units};
+use crate::ui::app::App;
 
 fn app() -> App {
     let mut a = crate::ui::ui_tests::new_job();
