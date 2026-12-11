@@ -305,7 +305,7 @@ impl App {
             (false, true) => 25.4,
             _ => 1.0,
         };
-        let (date, time) = crate::cam::postp::now_strings();
+        let (date, time) = crate::platform::now_strings();
         let info = crate::cam::postp::PostJob {
             origin: j.origin(),
             z_shift: if j.z_on_bed { j.thickness } else { 0.0 },

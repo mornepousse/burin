@@ -11,7 +11,7 @@ const MONTHS: [&str; 12] =
 
 /// Today as these files write it ("%A, %B %d, %Y": "Sunday, November 08, 2026").
 pub(super) fn long_date() -> String {
-    let (date, _) = crate::cam::postp::now_strings();
+    let (date, _) = crate::platform::now_strings();
     let parts: Vec<i64> = date.split('-').filter_map(|p| p.parse().ok()).collect();
     let [y, m, d] = parts[..] else { return date };
     // Sakamoto's day of the week.

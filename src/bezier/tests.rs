@@ -174,3 +174,27 @@ fn a_curve_through_points_passes_through_them() {
         assert!(line.iter().any(|q| len(sub(*q, p)) < SAME));
     }
 }
+
+/// A long, gentle cubic (110 mm, bowing 2 mm) is drawn in steps that stay within
+/// `geom::ARC_SAG_MM` of it.
+#[test]
+fn a_long_gentle_curve_is_drawn_close_to_it() {
+    let (a, c1, c2, b) = ([0.0, 0.0], [36.0, 2.6], [74.0, 2.6], [110.0, 0.0]);
+    let n = steps_within(a, c1, c2, b, crate::geom::ARC_SAG_MM);
+    let at = |t: f64| {
+        let u = 1.0 - t;
+        [
+            u * u * u * a[0] + 3.0 * u * u * t * c1[0] + 3.0 * u * t * t * c2[0] + t * t * t * b[0],
+            u * u * u * a[1] + 3.0 * u * u * t * c1[1] + 3.0 * u * t * t * c2[1] + t * t * t * b[1],
+        ]
+    };
+    let mut worst = 0f64;
+    for i in 0..n {
+        let (p, q) = (at(i as f64 / n as f64), at((i + 1) as f64 / n as f64));
+        for k in 1..10 {
+            let m = at((i as f64 + k as f64 / 10.0) / n as f64);
+            worst = worst.max(crate::geom::dist2_seg(m, p, q).sqrt());
+        }
+    }
+    assert!(worst <= crate::geom::ARC_SAG_MM + crate::geom::NEAR, "{n} steps stray {worst:.4}");
+}

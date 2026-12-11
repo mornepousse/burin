@@ -132,7 +132,7 @@ impl Painter {
         }
         let (a, b, c, d) =
             (self.place(self.pen.at[0], self.pen.at[1]), self.place(c1[0], c1[1]), self.place(c2[0], c2[1]), self.place(end[0], end[1]));
-        let n = crate::model3d::crv3d::bezier_steps(a, b, c, d, self.sag).clamp(2, 400);
+        let n = crate::bezier::steps_within(a, b, c, d, self.sag).clamp(2, 400);
         for k in 1..=n {
             let t = k as f64 / n as f64;
             let u = 1.0 - t;

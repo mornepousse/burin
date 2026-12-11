@@ -42,7 +42,6 @@ pub use document::{SavedGrid, SavedGuide};
 pub use groups::{SavedGroup, SavedItem};
 pub use layers::LayerInfo;
 pub use moves::JOIN_KIND;
-pub(crate) use outline::bezier_steps;
 pub use project::Project;
 pub use saved_options::SavedOptions;
 pub use saved_tool::SavedTool;

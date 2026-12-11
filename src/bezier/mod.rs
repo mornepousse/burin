@@ -11,8 +11,8 @@ pub use fitting::{fit, from_points, through};
 pub use joining::{close, join, reversed, Joint};
 pub use part::part_points;
 pub(crate) use part::put_part;
-pub(crate) use sampling::at;
 pub use sampling::sample;
+pub(crate) use sampling::{at, steps_within};
 
 mod anchor;
 mod editing;

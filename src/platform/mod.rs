@@ -4,6 +4,7 @@
 //! no clock from the system, so: files chosen to open come from the browser's own picker, files
 //! saved go to its downloads, work is done in turn instead of side by side, and time comes from the page.
 
+pub use clock::{now_strings, seconds_now};
 pub use file_dialog::FileDialog;
 pub use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -12,6 +13,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+mod clock;
 mod file_dialog;
 pub mod places;
 #[cfg(target_arch = "wasm32")]
@@ -34,11 +36,6 @@ impl InTurn {
     pub fn spawn<F: FnOnce()>(&self, f: F) {
         f()
     }
-}
-
-/// Seconds since 1970, by the computer's clock or, in a browser, the page's.
-pub fn seconds_now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// How many threads to share work between. Always one in a browser, where none can be started.

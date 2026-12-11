@@ -323,14 +323,6 @@ fn old_style_text_and_windows_line_ends_are_read() {
     assert!(decode(&with_bom).starts_with("POST_NAME"));
 }
 
-#[test]
-fn today_is_written_as_a_real_date() {
-    let (date, time) = now_strings();
-    assert_eq!(date.len(), 10);
-    assert!(date.starts_with("20"), "{date}");
-    assert_eq!(time.len(), 5);
-}
-
 fn circle_moves() -> Vec<Move> {
     let mut m = vec![Move { p: [7.0, 5.0, 5.0], rapid: true, join: false }];
     for i in 0..=256 {
