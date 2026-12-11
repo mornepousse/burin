@@ -3,7 +3,7 @@
 
 use crate::fonts;
 use crate::i18n::tr;
-use crate::ui::app::{App, LeftForm};
+use crate::ui::app::{App, DrawingBoard, LeftForm, Work};
 use crate::ui::files::importing::FONTS;
 use std::path::{Path, PathBuf};
 
@@ -31,17 +31,19 @@ impl App {
         let Some(files) = crate::platform::FileDialog::new().add_filter(tr("Fonts"), &FONTS).pick_files() else { return };
         self.import_files(&files);
     }
+}
 
+impl DrawingBoard {
     /// Adds a font's file to the list of fonts, and writes the text being drawn in it.
-    pub(in crate::ui) fn import_font(&mut self, path: &Path) -> Result<(), String> {
+    pub(in crate::ui) fn import_font(&mut self, work: &mut Work, path: &Path) -> Result<(), String> {
         let bytes = crate::platform::read(path).map_err(|e| tf!("Could not open {}: {e}", path.display()))?;
         let name = path.file_name().map_or_else(String::new, |n| n.to_string_lossy().to_string());
         use_added_fonts();
         let family = fonts::add_font(&name, bytes)?;
-        if let LeftForm::Draw(f) = &mut self.drawing.left {
+        if let LeftForm::Draw(f) = &mut self.left {
             f.text_style.font = family.clone();
         }
-        self.work.notices.status = tf!("The font {} is in the list of fonts.", family);
+        work.notices.status = tf!("The font {} is in the list of fonts.", family);
         Ok(())
     }
 }

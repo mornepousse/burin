@@ -8,9 +8,8 @@ use crate::ui::drawing::turnedbox::{box_turned, straighten_box};
 use crate::ui::drawing::types::Edge;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
-use crate::ui::theme;
 use crate::ui::{
-    card, explain, icon_caps, label_widget, labelled, labelled_from, number, pic_button, pictured_pills, pills, worded_button, Pic,
+    card, explain, icon_caps, label_widget, labelled, labelled_from, number, pic_button, pictured_pills, pills, theme, worded_button, Pic,
 };
 use egui::{RichText, Ui};
 

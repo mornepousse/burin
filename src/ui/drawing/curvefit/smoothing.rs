@@ -1,6 +1,7 @@
 //! What smoothing makes of the chosen shapes, shown first, then put in their place.
 
 use super::state::Preview;
+use super::CurveFitState;
 use crate::fit::{fitted, gap, FitHow, FitKind, Fitted, Whole};
 use crate::geom::{Path, P};
 use crate::project::shapes::joined_shapes;
@@ -36,32 +37,28 @@ impl Smoothing {
     }
 }
 
-impl App {
+impl CurveFitState {
     /// Works the preview out again if the shapes or the settings changed.
-    pub(super) fn refresh_smoothing(&mut self) {
-        let how = (self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm), self.shape_windows.curve_fit.join);
-        let same = self.shape_windows.curve_fit.preview.as_ref().is_some_and(|p| {
+    pub(super) fn refresh_smoothing(&mut self, work: &Work) {
+        let how = (self.how(work.doc.job.units == Units::Mm), self.join);
+        let same = self.preview.as_ref().is_some_and(|p| {
             p.how == how
-                && p.of.len() == self.work.chosen_vectors().count()
-                && p.of.iter().zip(self.work.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
+                && p.of.len() == work.chosen_vectors().count()
+                && p.of.iter().zip(work.chosen_vectors()).all(|(a, v)| a.0 == v.id && a.1 == v.paths)
         });
         if !same {
-            let of = self.work.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
-            self.shape_windows.curve_fit.preview = Some(Preview { how, of, result: self.smoothing() });
+            let of = work.chosen_vectors().map(|v| (v.id, v.paths.clone())).collect();
+            self.preview = Some(Preview { how, of, result: self.smoothing(work) });
         }
     }
 
     /// What smoothing the chosen shapes would make, as the window's settings are now.
-    fn smoothing(&self) -> Smoothing {
-        let how = self.shape_windows.curve_fit.how(self.work.doc.job.units == Units::Mm);
-        let chosen: Vec<&Vector> = self.work.chosen_vectors().collect();
-        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !has_rules(&self.work, v.id) && can_smooth(v)).collect();
+    pub(in crate::ui::drawing) fn smoothing(&self, work: &Work) -> Smoothing {
+        let how = self.how(work.doc.job.units == Units::Mm);
+        let chosen: Vec<&Vector> = work.chosen_vectors().collect();
+        let usable: Vec<&Vector> = chosen.iter().copied().filter(|v| !has_rules(work, v.id) && can_smooth(v)).collect();
         let mut out = Smoothing { left: chosen.len() - usable.len(), ..Smoothing::default() };
-        let shapes = if self.shape_windows.curve_fit.join {
-            joined_shapes(&usable, how.tol)
-        } else {
-            usable.iter().map(|v| (vec![v.id], (*v).clone())).collect()
-        };
+        let shapes = if self.join { joined_shapes(&usable, how.tol) } else { usable.iter().map(|v| (vec![v.id], (*v).clone())).collect() };
         for (from, shape) in shapes {
             let points = |v: &Vector| v.paths.iter().map(|p| p.pts.len()).sum::<usize>();
             match smoothed(&shape, how) {
@@ -85,57 +82,58 @@ impl App {
     }
 
     /// Puts the smoothed shapes in the place of the chosen ones, or beside them.
-    pub(crate) fn apply_smoothing(&mut self) {
-        self.refresh_smoothing();
-        let Some(Preview { result, .. }) = self.shape_windows.curve_fit.preview.take() else { return };
+    /// False when there is nothing to smooth.
+    pub(super) fn put_smoothing(&mut self, work: &mut Work) -> bool {
+        self.refresh_smoothing(work);
+        let Some(Preview { result, .. }) = self.preview.take() else { return false };
         if result.shapes.is_empty() {
-            return;
+            return false;
         }
-        self.work.checkpoint();
-        if self.shape_windows.curve_fit.replace {
+        work.checkpoint();
+        if self.replace {
             for (from, shape) in result.shapes {
-                self.replace_shapes(&from, shape);
+                replace_shapes(work, &from, shape);
             }
         } else {
-            self.work.selection.shapes = result
+            work.selection.shapes = result
                 .shapes
                 .into_iter()
                 .map(|(_, mut shape)| {
-                    shape.each_mut(&mut |v| v.id = self.work.doc.new_id());
+                    shape.each_mut(&mut |v| v.id = work.doc.new_id());
                     let id = shape.id;
-                    self.work.doc.vectors.push(shape);
+                    work.doc.vectors.push(shape);
                     id
                 })
                 .collect();
         }
-        self.work.selection.picked_nodes.clear();
-        self.work.notices.status = tf!("Smoothed: {} points before, {} now.", result.before, result.after);
-        self.note_changed_shapes();
+        work.selection.picked_nodes.clear();
+        work.notices.status = tf!("Smoothed: {} points before, {} now.", result.before, result.after);
+        true
     }
+}
 
-    /// Puts a shape in the place of those it is made of: it goes by the first one's number, so it
-    /// stays in the toolpaths they are in.
-    fn replace_shapes(&mut self, from: &[u64], shape: Vector) {
-        let id = shape.id;
-        let gone = |v: u64| from.contains(&v) && v != id;
-        if let Some(v) = self.work.doc.vectors.iter_mut().find(|v| v.id == id) {
-            *v = shape;
-        }
-        self.work.doc.vectors.retain(|v| !gone(v.id));
-        self.work.selection.shapes.retain(|v| !gone(*v));
-        for t in &mut self.work.doc.toolpaths {
-            if t.op.source.iter().any(|v| gone(*v)) {
-                let here = t.op.source.iter().position(|v| from.contains(v)).unwrap_or(0);
-                t.op.source.retain(|v| !from.contains(v));
-                t.op.source.insert(here.min(t.op.source.len()), id);
-            }
-        }
-        // What they were drawn with no longer applies.
-        for v in from {
-            self.work.doc.shape_formulas.remove(v);
-        }
-        self.work.doc.fillets.retain(|m| !from.contains(&m.vector));
+/// Puts a shape in the place of those it is made of: it goes by the first one's number, so it
+/// stays in the toolpaths they are in.
+fn replace_shapes(work: &mut Work, from: &[u64], shape: Vector) {
+    let id = shape.id;
+    let gone = |v: u64| from.contains(&v) && v != id;
+    if let Some(v) = work.doc.vectors.iter_mut().find(|v| v.id == id) {
+        *v = shape;
     }
+    work.doc.vectors.retain(|v| !gone(v.id));
+    work.selection.shapes.retain(|v| !gone(*v));
+    for t in &mut work.doc.toolpaths {
+        if t.op.source.iter().any(|v| gone(*v)) {
+            let here = t.op.source.iter().position(|v| from.contains(v)).unwrap_or(0);
+            t.op.source.retain(|v| !from.contains(v));
+            t.op.source.insert(here.min(t.op.source.len()), id);
+        }
+    }
+    // What they were drawn with no longer applies.
+    for v in from {
+        work.doc.shape_formulas.remove(v);
+    }
+    work.doc.fillets.retain(|m| !from.contains(&m.vector));
 }
 
 /// Whether a drawing rule holds on to this shape.

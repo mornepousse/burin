@@ -1,12 +1,11 @@
 //! Breaking a shape at a node, and joining two ends.
 
-use super::anchors_of;
+use super::picks::live_picked_nodes;
+use super::{anchors_of, the_picked_node};
 use crate::bezier::Joint;
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
-use crate::ui::drawing::nodes::picks::live_picked_nodes;
-use crate::ui::drawing::nodes::the_picked_node;
 use crate::ui::icons::Icon;
 
 /// The ways of joining two ends, with their pictures and names.

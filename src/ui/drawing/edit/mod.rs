@@ -1,13 +1,14 @@
 //! Shape editing behind the Drawing tab's forms: transforms, copies, fillets, trimming and more.
 
+use super::curvetextform::set_text_on_curve;
+use super::selection_edit::offset_selected;
+use super::turnedbox::turned_box;
 use crate::project::TurnedBox;
 use crate::ui::app::*;
-use crate::ui::drawing::edit::arranging::{blocks, selection_in_click_order};
-use crate::ui::drawing::edit::copies::{array_copy, circular_copy, copy_along};
-use crate::ui::drawing::edit::joining::join_with;
-use crate::ui::drawing::edit::textures::make_wave_texture;
-use crate::ui::drawing::selection_edit::offset_selected;
-use crate::ui::drawing::turnedbox::turned_box;
+use arranging::{blocks, selection_in_click_order};
+use copies::{array_copy, circular_copy, copy_along};
+use joining::join_with;
+use textures::make_wave_texture;
 
 pub(in crate::ui) mod arranging;
 pub(in crate::ui) mod copies;
@@ -52,7 +53,7 @@ impl App {
             Xform::CopyAlong => copy_along(&mut self.work, &f),
             Xform::Join => join_with(&mut self.work, &mut self.drawing.rules, f.distance),
             Xform::Nest => self.nest_selected(&f),
-            Xform::TextOnCurve => self.set_text_on_curve(&f),
+            Xform::TextOnCurve => set_text_on_curve(&mut self.work, &f),
             Xform::WaveTexture => make_wave_texture(&mut self.work, &f),
             _ => {}
         }

@@ -1,20 +1,14 @@
 //! What the rest of the program still asks of `App` about changing shapes, passed on to what does it.
 
 use super::*;
-use crate::bezier::Anchor;
-use crate::bezier::Joint;
-use crate::geom::BoolOp;
-use crate::geom::FilletKind;
-use crate::geom::Path;
-use crate::geom::P;
-use crate::project::DrawForm;
-use crate::project::Prim;
-use crate::ui::drawing::nodes::Become;
-use crate::ui::drawing::nodes::Stretch;
-
-use crate::project::TurnedBox;
-use crate::ui::drawing::types::DimKind;
-use crate::ui::drawing::types::Edge;
+use crate::bezier::{Anchor, Joint};
+use crate::codes::Code;
+use crate::geom::{BoolOp, FilletKind, Path, P};
+use crate::project::{DrawForm, Prim, TurnedBox};
+use crate::ui::drawing::dimhandle::Grip;
+use crate::ui::drawing::nodes::{Become, Stretch};
+use crate::ui::drawing::types::{DimKind, Edge};
+use egui::Ui;
 
 impl App {
     pub(in crate::ui) fn select_similar(&mut self, tol: f64) {
@@ -303,5 +297,132 @@ impl App {
 
     pub(in crate::ui) fn line_form(&mut self, ui: &mut egui::Ui, f: DrawForm) {
         self.drawing.line_form(&mut self.work, ui, f)
+    }
+
+    pub(in crate::ui) fn code_text_fields(&mut self, ui: &mut Ui, code: &mut Code) {
+        self.shape_windows.codes.code_text_fields(ui, code)
+    }
+
+    pub(in crate::ui) fn code_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+        crate::ui::drawing::codes::code_size_fields(&self.work, ui, f, unit)
+    }
+
+    pub(in crate::ui) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
+        self.shape_windows.codes.code_preview(ui, code)
+    }
+
+    pub(in crate::ui) fn corner_handles(&self) -> Vec<egui::Pos2> {
+        self.drawing.corner_handles(&self.work)
+    }
+
+    pub(in crate::ui) fn drag_corners(
+        &mut self,
+        response: &egui::Response,
+        pointer: Option<egui::Pos2>,
+        press: Option<egui::Pos2>,
+    ) -> bool {
+        self.drawing.drag_corners(&mut self.work, response, pointer, press)
+    }
+
+    pub(in crate::ui) fn paint_corner_handles(&self, painter: &egui::Painter) {
+        self.drawing.paint_corner_handles(&self.work, painter)
+    }
+
+    pub(in crate::ui) fn open_curve_fit(&mut self) {
+        self.shape_windows.curve_fit.open_curve_fit(&mut self.layout)
+    }
+
+    pub(in crate::ui) fn chosen_curve_text(&self) -> Option<u64> {
+        crate::ui::drawing::curvetextform::chosen_curve_text(&self.work)
+    }
+
+    pub(in crate::ui) fn curve_text_handle(&self) -> Option<(u64, egui::Pos2)> {
+        self.drawing.curve_text_handle(&self.work)
+    }
+
+    pub(in crate::ui) fn drag_curve_text(
+        &mut self,
+        response: &egui::Response,
+        pointer: Option<egui::Pos2>,
+        press: Option<egui::Pos2>,
+    ) -> bool {
+        self.drawing.drag_curve_text(&mut self.work, response, pointer, press)
+    }
+
+    pub(in crate::ui) fn paint_curve_text_handle(&self, painter: &egui::Painter) {
+        self.drawing.paint_curve_text_handle(&self.work, painter)
+    }
+
+    pub(in crate::ui) fn follow_curves(&mut self) {
+        self.drawing.follow_curves(&mut self.work)
+    }
+
+    pub(in crate::ui) fn dimension_handles(&self) -> Vec<(Grip, egui::Pos2)> {
+        self.drawing.dimension_handles(&self.work)
+    }
+
+    pub(in crate::ui) fn paint_dimension_handles(&self, painter: &egui::Painter) {
+        self.drawing.paint_dimension_handles(&self.work, painter)
+    }
+
+    pub(in crate::ui) fn import_font(&mut self, path: &std::path::Path) -> Result<(), String> {
+        self.drawing.import_font(&mut self.work, path)
+    }
+
+    pub(in crate::ui) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
+        self.layout.beside_card(ctx)
+    }
+
+    pub(in crate::ui) fn inspector(&mut self, ctx: &egui::Context) {
+        self.shape_forms.inspector(&mut self.work, &self.layout, ctx)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn move_layer(&mut self, from: usize, to: usize) {
+        crate::ui::drawing::layerlist::move_layer(&mut self.work, from, to)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn remove_layer(&mut self, gone: usize) {
+        crate::ui::drawing::layerlist::remove_layer(&mut self.work, gone)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn delete_layers(&mut self, which: &[usize]) {
+        crate::ui::drawing::layerlist::delete_layers(&mut self.work, which)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn duplicate_layer(&mut self, i: usize) {
+        crate::ui::drawing::layerlist::duplicate_layer(&mut self.work, i)
+    }
+
+    pub(in crate::ui) fn notice_missing_fonts(&mut self) {
+        self.shape_windows.notice_missing_fonts(&self.work)
+    }
+
+    pub(in crate::ui) fn ask_for_its_font(&mut self, id: u64) -> bool {
+        self.shape_windows.ask_for_its_font(&self.work, id)
+    }
+
+    pub(in crate::ui) fn missing_fonts_window(&mut self, ctx: &egui::Context) {
+        self.shape_windows.missing_fonts_window(&mut self.work, ctx)
+    }
+
+    #[cfg(test)]
+    pub(in crate::ui) fn replace_font(&mut self, from: &str, to: &str) {
+        crate::ui::drawing::missingfonts::replace_font(&mut self.work, from, to)
+    }
+
+    pub(in crate::ui) fn open_plates(&mut self) {
+        self.shape_windows.open_plates(&mut self.work)
+    }
+
+    pub(in crate::ui) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
+        self.shape_windows.spelling.check_spelling(ui, text)
+    }
+
+    pub(in crate::ui) fn open_var_copy(&mut self) {
+        self.shape_windows.open_var_copy(&mut self.work)
     }
 }

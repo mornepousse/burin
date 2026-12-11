@@ -5,8 +5,7 @@ use crate::ui::app::*;
 use crate::ui::drawing::edit::joining::join_counts;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::theme;
-use crate::ui::{card, draw_pic, explain, icon_caps, labelled, pictured_pills, worded_button, Pic};
+use crate::ui::{card, draw_pic, explain, icon_caps, labelled, pictured_pills, theme, worded_button, Pic};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl DrawingBoard {

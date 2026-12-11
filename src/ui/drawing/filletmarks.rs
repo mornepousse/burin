@@ -1,10 +1,10 @@
 //! A click on a corner rounded before: it comes back as it was, or is rounded another way.
 
+use super::constraints::RulesState;
+use super::edit::fillets::fillet_at;
 use crate::geom::{FilletKind, P};
 use crate::i18n::tr;
 use crate::ui::app::*;
-use crate::ui::drawing::constraints::RulesState;
-use crate::ui::drawing::edit::fillets::fillet_at;
 
 /// A click on a corner rounded before: with the same kind and radius set, the corner comes back
 /// as it was; with another, it's rounded again that way. False when no rounded corner is there.

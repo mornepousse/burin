@@ -1,17 +1,15 @@
 //! The form that opens for a transform (move, scale, rotate, mirror, align, join, fillet, trim...), and the line form.
 
+use super::xform_bulk::rejoin_all;
+use super::xform_copies::{xform_block_copy, xform_circular_copy, xform_copy_along};
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
-use crate::ui::drawing::xform_bulk::rejoin_all;
-use crate::ui::drawing::xform_copies::{xform_block_copy, xform_circular_copy, xform_copy_along};
-use crate::ui::drawing::xform_forms::edges::{xform_fillet, xform_join, xform_trim};
-use crate::ui::drawing::xform_forms::marks::{xform_dimension, xform_wave_texture};
-use crate::ui::drawing::xform_forms::placing::{xform_align, xform_mirror, xform_move, xform_rotate, xform_scale};
 use crate::ui::icons::Icon;
-use crate::ui::theme;
-use crate::ui::wide;
-use edges::xform_offset;
+use crate::ui::{theme, wide};
+use edges::{xform_fillet, xform_join, xform_offset, xform_trim};
 use egui::{vec2, RichText, Sense, Ui};
+use marks::{xform_dimension, xform_wave_texture};
+use placing::{xform_align, xform_mirror, xform_move, xform_rotate, xform_scale};
 
 pub(in crate::ui::drawing) mod edges;
 pub(in crate::ui::drawing) mod line_form;
@@ -88,7 +86,7 @@ impl App {
                 self.constraint_form(ui, &mut f);
             }
             Xform::Distort => self.xform_distort(ui, &mut f, &mut apply_label),
-            Xform::TextOnCurve => self.xform_text_on_curve(ui, &mut f, unit, &mut apply_label),
+            Xform::TextOnCurve => self.shape_forms.xform_text_on_curve(&mut self.work, ui, &mut f, unit, &mut apply_label),
         }
         if matches!(self.drawing.left, LeftForm::Xform(_)) {
             self.drawing.left = LeftForm::Xform(f.clone());

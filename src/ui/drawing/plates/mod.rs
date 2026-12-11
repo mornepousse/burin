@@ -14,14 +14,6 @@ mod window;
 pub(crate) use plates_form::PlatesForm;
 
 impl App {
-    pub(crate) fn open_plates(&mut self) {
-        if self.work.selection.shapes.is_empty() {
-            self.work.notices.status = tr("Select the design of one plate first.").into();
-            return;
-        }
-        self.shape_windows.plates = Some(PlatesForm::new(self.work.chosen_vectors()));
-    }
-
     /// Lays the plates out and fills their texts, or says why it can't.
     pub(crate) fn make_plates(&mut self, f: &PlatesForm) -> Result<(), String> {
         let template: Vec<Vector> = self.work.chosen_vectors().cloned().collect();
@@ -33,10 +25,20 @@ impl App {
         self.note_changed_shapes();
         Ok(())
     }
+}
 
-    /// The size of the design chosen: the plate.
-    fn plate_size(&self) -> [f64; 2] {
-        let template: Vec<&Vector> = self.work.chosen_vectors().collect();
-        geom::bbox(template.iter().flat_map(|v| v.paths.iter())).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])
+impl ShapeWindows {
+    pub(in crate::ui) fn open_plates(&mut self, work: &mut Work) {
+        if work.selection.shapes.is_empty() {
+            work.notices.status = tr("Select the design of one plate first.").into();
+            return;
+        }
+        self.plates = Some(PlatesForm::new(work.chosen_vectors()));
     }
+}
+
+/// The size of the design chosen: the plate.
+fn plate_size(work: &Work) -> [f64; 2] {
+    let template: Vec<&Vector> = work.chosen_vectors().collect();
+    geom::bbox(template.iter().flat_map(|v| v.paths.iter())).map_or([0.0; 2], |(lo, hi)| [hi[0] - lo[0], hi[1] - lo[1]])
 }

@@ -5,19 +5,17 @@ use crate::codes::CodeRemark;
 use crate::i18n::tr;
 use crate::project::series::can_be_one_size;
 use crate::project::Vector;
-use crate::ui::app::App;
+use crate::ui::app::Work;
 
-impl App {
-    /// Whether one of the chosen shapes, or of those in them, is a code.
-    pub(in crate::ui::drawing) fn codes_are_chosen(&self) -> bool {
-        self.work.chosen_vectors().any(Vector::holds_a_code)
-    }
+/// Whether one of the chosen shapes, or of those in them, is a code.
+pub(in crate::ui::drawing) fn codes_are_chosen(work: &Work) -> bool {
+    work.chosen_vectors().any(Vector::holds_a_code)
+}
 
-    /// Whether one of the chosen shapes, or of those in them, is a code whose size can be that of
-    /// a longer text.
-    pub(in crate::ui::drawing) fn codes_can_be_one_size(&self) -> bool {
-        self.work.chosen_vectors().any(can_be_one_size)
-    }
+/// Whether one of the chosen shapes, or of those in them, is a code whose size can be that of
+/// a longer text.
+pub(in crate::ui::drawing) fn codes_can_be_one_size(work: &Work) -> bool {
+    work.chosen_vectors().any(can_be_one_size)
 }
 
 /// A quiet line for a series of codes, to try one first.

@@ -2,9 +2,7 @@
 
 use crate::geom::Path;
 use crate::project::nesting::NestParts;
-use crate::ui::app::DrawingBoard;
-use crate::ui::app::Work;
-use crate::ui::app::{LeftForm, Xform};
+use crate::ui::app::{DrawingBoard, LeftForm, Work, Xform};
 
 impl DrawingBoard {
     /// What nesting would lay out, for showing before it's done: each part's outlines and its holes,

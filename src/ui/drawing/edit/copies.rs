@@ -1,11 +1,11 @@
 //! Copies of the chosen shapes: in rows and columns, round a centre, along a line.
 
+use super::arranging::selection_in_click_order;
 use crate::geom::{self, P};
 use crate::project::shapes::along;
 use crate::project::{Layer, Vector};
 use crate::ui::app::*;
 use crate::ui::drawing::constraints::RulesState;
-use crate::ui::drawing::edit::arranging::selection_in_click_order;
 use crate::ui::drawing::selection_edit::groups::group_now;
 
 pub(super) fn copy_selection(work: &mut Work, f: impl Fn(P) -> P) -> Vec<u64> {

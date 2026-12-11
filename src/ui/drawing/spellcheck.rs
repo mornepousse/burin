@@ -2,7 +2,6 @@
 
 use crate::i18n::{language, tr, Lang};
 use crate::spelling::{self, Speller};
-use crate::ui::app::App;
 use crate::ui::theme;
 use egui::{RichText, Ui};
 use serde::{Deserialize, Serialize};
@@ -88,31 +87,28 @@ impl Spelling {
         }
         out
     }
-}
 
-impl App {
     /// The wrong words of a text in its form, put right by a click.
-    pub(super) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
+    pub(in crate::ui) fn check_spelling(&mut self, ui: &mut Ui, text: &mut String) {
         // A browser has no dictionary files, and checks nothing drawn in a canvas.
         if crate::platform::WEB {
             return;
         }
-        let spelling = &mut self.shape_windows.spelling;
-        spelling.get_ready();
-        let mut on = !spelling.kept.off;
+        self.get_ready();
+        let mut on = !self.kept.off;
         ui.horizontal(|ui| {
             if ui.checkbox(&mut on, tr("Spelling")).changed() {
-                spelling.kept.off = !on;
-                spelling.keep();
+                self.kept.off = !on;
+                self.keep();
             }
             if on {
-                Self::dictionary_choice(spelling, ui);
+                self.dictionary_choice(ui);
             }
         });
         if !on {
             return;
         }
-        match &spelling.book {
+        match &self.book {
             Some((_, Err(why))) => {
                 ui.add(egui::Label::new(RichText::new(why).size(11.5).color(theme::ERROR)).wrap());
             }
@@ -122,7 +118,7 @@ impl App {
             }
             _ => {}
         }
-        for (at, word, meant) in spelling.wrong(text) {
+        for (at, word, meant) in self.wrong(text) {
             ui.push_id(("wrong word", at), |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 4.0;
@@ -135,8 +131,8 @@ impl App {
                     }
                     let keep = ui.small_button(tr("It is right")).on_hover_text(tr("Keeps this word: it won't be marked again."));
                     if keep.clicked() {
-                        spelling.kept.own.push(word.clone());
-                        spelling.keep();
+                        self.kept.own.push(word.clone());
+                        self.keep();
                     }
                 });
             });
@@ -144,14 +140,14 @@ impl App {
     }
 
     /// Which dictionary checks the spelling.
-    fn dictionary_choice(spelling: &mut Spelling, ui: &mut Ui) {
+    fn dictionary_choice(&mut self, ui: &mut Ui) {
         let name = |p: &std::path::Path| p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-        let shown = spelling.book.as_ref().map_or_else(|| tr("None").to_string(), |(p, _)| name(p));
-        let found = spelling.dictionaries().to_vec();
+        let shown = self.book.as_ref().map_or_else(|| tr("None").to_string(), |(p, _)| name(p));
+        let found = self.dictionaries().to_vec();
         egui::ComboBox::from_id_salt("dictionary").width(90.0).selected_text(shown).show_ui(ui, |ui| {
             let mut chosen = None;
             for (n, path) in &found {
-                let on = spelling.book.as_ref().is_some_and(|(p, _)| p == path);
+                let on = self.book.as_ref().is_some_and(|(p, _)| p == path);
                 if ui.selectable_label(on, n).clicked() {
                     chosen = Some(path.clone());
                 }
@@ -160,8 +156,8 @@ impl App {
                 chosen = crate::platform::FileDialog::new().add_filter(tr("Dictionary"), &["dic"]).pick_file();
             }
             if chosen.is_some() {
-                spelling.kept.dictionary = chosen;
-                spelling.keep();
+                self.kept.dictionary = chosen;
+                self.keep();
                 ui.close();
             }
         });

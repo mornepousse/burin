@@ -1,15 +1,14 @@
 //! The panel of the node tool.
 
-use super::{becomes, joints};
+use super::curves::{convert_to_curves, convertible_to_curves, toggle_closed_curves};
+use super::joining::break_at_picked_node;
+use super::picks::live_picked_nodes;
+use super::{becomes, delete_picked_nodes, joints, picked_kind, set_picked_kind};
 use crate::bezier::Kind;
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
 use crate::ui::drawing::curvefit::CurveFitState;
-use crate::ui::drawing::nodes::curves::{convert_to_curves, convertible_to_curves, toggle_closed_curves};
-use crate::ui::drawing::nodes::joining::break_at_picked_node;
-use crate::ui::drawing::nodes::picks::live_picked_nodes;
-use crate::ui::drawing::nodes::{delete_picked_nodes, picked_kind, set_picked_kind};
 use crate::ui::icons::Icon;
 use egui::{vec2, Align2, FontId, Sense, Stroke, StrokeKind, Ui};
 

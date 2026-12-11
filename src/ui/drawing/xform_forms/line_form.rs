@@ -5,8 +5,7 @@ use crate::ui::app::*;
 use crate::ui::drawing::canvas::View2dState;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::theme;
-use crate::ui::{card, draw_pic, explain, icon_caps, number, number_from, wide, worded_button, Pic};
+use crate::ui::{card, draw_pic, explain, icon_caps, number, number_from, theme, wide, worded_button, Pic};
 use egui::{vec2, Sense, Ui};
 
 impl DrawingBoard {

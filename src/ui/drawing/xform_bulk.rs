@@ -1,17 +1,16 @@
 //! The distort and bulk transform forms, and joining open paths back together.
 
+use super::bulk::resize_each;
+use super::constraints::RulesState;
+use super::distort::envelope_check;
+use super::types::EnvelopeKind;
+use super::xform_forms::placing::own_box_choice;
+use super::xform_forms::prefill_bulk;
 use crate::project::shapes::{classify, Class};
 use crate::ui::app::*;
-use crate::ui::drawing::bulk::resize_each;
-use crate::ui::drawing::constraints::RulesState;
-use crate::ui::drawing::distort::envelope_check;
-use crate::ui::drawing::types::EnvelopeKind;
-use crate::ui::drawing::xform_forms::placing::own_box_choice;
-use crate::ui::drawing::xform_forms::prefill_bulk;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid, note};
-use crate::ui::theme;
-use crate::ui::{card, labelled};
+use crate::ui::{card, labelled, theme};
 use egui::{vec2, Sense, Ui};
 
 impl App {
@@ -21,12 +20,18 @@ impl App {
         if f.envelope_kind == EnvelopeKind::BoundingBox && self.drawing.envelope.is_none() {
             own_box_choice(&mut self.work, ui, f);
         }
-        self.create_envelope_card(ui, f);
+        if self.drawing.create_envelope_card(&self.work, ui, f) {
+            self.apply_envelope(f.envelope_kind);
+        }
         self.drawing.edit_envelope_card(ui);
     }
+}
 
+impl DrawingBoard {
     /// Making the envelope: which kind, whether the selection suits it, and the button that applies it.
-    fn create_envelope_card(&mut self, ui: &mut Ui, f: &mut XformForm) {
+    /// Says whether that one was clicked.
+    fn create_envelope_card(&self, work: &Work, ui: &mut Ui, f: &mut XformForm) -> bool {
+        let mut apply = false;
         card(ui, |ui| {
             crate::ui::icon_caps(ui, Icon::Distort, crate::i18n::tr("Create Envelope"));
             let wording = crate::i18n::tr(
@@ -49,7 +54,7 @@ impl App {
                 f.envelope_kind = kinds[k];
             }
             ui.add_space(theme::GAP_GROUP);
-            let check = envelope_check(&self.work, f.envelope_kind);
+            let check = envelope_check(work, f.envelope_kind);
             match &check {
                 Ok(()) => {
                     ui.colored_label(egui::Color32::from_rgb(120, 214, 140), crate::i18n::tr("Selected vectors are valid."));
@@ -60,16 +65,14 @@ impl App {
             }
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let active = self.drawing.envelope.is_some();
-                    if ui
+                    let active = self.envelope.is_some();
+                    apply = ui
                         .add_enabled(check.is_ok() && !active, egui::Button::new(crate::i18n::tr("Apply")).min_size(vec2(74.0, 20.0)))
-                        .clicked()
-                    {
-                        self.apply_envelope(f.envelope_kind);
-                    }
+                        .clicked();
                 });
             });
         });
+        apply
     }
 }
 

@@ -2,7 +2,6 @@
 
 use super::codes_state::CodesState;
 use crate::codes::{Code, CodeKind, Picture};
-use crate::ui::app::App;
 use crate::ui::theme::{CARD, MUTED};
 use egui::{vec2, Align2, Color32, ColorImage, Context, CornerRadius, FontId, Rect, Sense, TextureHandle, Ui, Vec2};
 
@@ -23,13 +22,13 @@ impl CodesState {
     }
 }
 
-impl App {
+impl CodesState {
     /// The code being made, as it will look.
-    pub(in crate::ui::drawing) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
+    pub(in crate::ui) fn code_preview(&mut self, ui: &mut Ui, code: &Code) {
         let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), PREVIEW_HEIGHT), Sense::hover());
         ui.painter().rect_filled(area, 8.0, CARD());
         let room = area.size() - vec2(16.0, 16.0);
-        let seen = &mut self.shape_windows.codes.preview;
+        let seen = &mut self.preview;
         if seen.as_ref().is_none_or(|(of, size, _)| of != code || *size != room) {
             *seen = Some((code.clone(), room, texture(ui.ctx(), code, room - Vec2::splat(2.0 * RIM))));
         }

@@ -1,10 +1,10 @@
 //! Mirroring, turning, lining up and spacing the chosen shapes, each piece moving as one block.
 
+use super::copies::copy_selection;
 use crate::geom::{self, P};
 use crate::project::shapes::Block;
 use crate::project::{TurnedBox, Vector};
 use crate::ui::app::*;
-use crate::ui::drawing::edit::copies::copy_selection;
 use crate::ui::drawing::types::Edge;
 
 pub(in crate::ui::drawing) fn selection_in_click_order(work: &Work) -> Vec<Vector> {

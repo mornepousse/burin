@@ -6,8 +6,7 @@ use crate::project::Datum;
 use crate::ui::app::*;
 use crate::ui::icons::Icon;
 use crate::ui::panels::{anchor_grid_with, copies_grid_preview, copies_round_preview, note};
-use crate::ui::theme;
-use crate::ui::{card, count_box, explain, icon_caps, labelled, pictured_pills, Pic};
+use crate::ui::{card, count_box, explain, icon_caps, labelled, pictured_pills, theme, Pic};
 use egui::{vec2, RichText, Sense, Ui};
 
 impl DrawingBoard {

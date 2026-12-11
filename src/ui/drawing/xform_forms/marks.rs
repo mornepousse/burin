@@ -4,8 +4,7 @@ use crate::ui::app::*;
 use crate::ui::drawing::types::DimKind;
 use crate::ui::icons::Icon;
 use crate::ui::panels::note;
-use crate::ui::theme;
-use crate::ui::{card, count_box, explain, icon_caps, labelled, number, pictured_pills, Pic};
+use crate::ui::{card, count_box, explain, icon_caps, labelled, number, pictured_pills, theme, Pic};
 use egui::{TextEdit, Ui};
 
 /// The settings of Xform::Dimension.

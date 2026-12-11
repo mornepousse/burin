@@ -4,12 +4,12 @@
 //! form): with one component selected and, for an envelope on curves, the curves as the only
 //! vectors, its heights follow the envelope, in one step to undo ("Envelope Distort Component").
 
+use super::turnedbox::box_turned;
+use super::types::EnvelopeKind;
 use crate::geom::{self, Path, P};
 use crate::project::shapes::Envelope;
 use crate::project::Prim;
 use crate::ui::app::*;
-use crate::ui::drawing::turnedbox::box_turned;
-use crate::ui::drawing::types::EnvelopeKind;
 
 #[cfg(test)]
 mod tests;

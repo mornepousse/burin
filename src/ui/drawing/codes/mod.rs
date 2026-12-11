@@ -6,6 +6,7 @@ use crate::project::DrawForm;
 use crate::ui::theme::{ERROR, MUTED, WARNING};
 use crate::ui::*;
 use egui::{RichText, TextEdit, Ui};
+use tool_row::tool_row;
 
 mod codes_state;
 mod contents;
@@ -16,9 +17,9 @@ mod tool_row;
 
 pub(crate) use codes_state::CodesState;
 
-impl App {
+impl CodesState {
     /// The kind of the code and its text.
-    pub(super) fn code_text_fields(&mut self, ui: &mut Ui, code: &mut Code) {
+    pub(in crate::ui) fn code_text_fields(&mut self, ui: &mut Ui, code: &mut Code) {
         ui.spacing_mut().item_spacing.y = 4.0;
         self.kind_button(ui, code);
         icon_caps(ui, icons::Icon::Text, tr("Text"));
@@ -31,17 +32,17 @@ impl App {
             _ => note(ui, code.kind.accepts(), MUTED()),
         }
     }
+}
 
-    /// The size of the code, how it is drawn, and the tool to cut it with.
-    pub(super) fn code_size_fields(&mut self, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
-        size_fields(ui, f, unit);
-        if let Ok(shapes) = f.code.shapes() {
-            sizes_note(ui, &shapes, f.code.kind, unit);
-        }
-        self.tool_row(ui, f);
-        remarks(ui, f);
-        look_fields(ui, &mut f.code);
+/// The size of the code, how it is drawn, and the tool to cut it with.
+pub(in crate::ui) fn code_size_fields(work: &Work, ui: &mut Ui, f: &mut DrawForm, unit: &str) {
+    size_fields(ui, f, unit);
+    if let Ok(shapes) = f.code.shapes() {
+        sizes_note(ui, &shapes, f.code.kind, unit);
     }
+    tool_row(work, ui, f);
+    remarks(ui, f);
+    look_fields(ui, &mut f.code);
 }
 
 /// A small line that says something about the code.

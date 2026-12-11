@@ -2,10 +2,10 @@
 //! card at the top right of the 2D view, as drawing programs such as Affinity show it. Typing a new
 //! value moves or resizes the selection at once. Burin's own.
 
+use super::turnedbox::box_turned;
 use crate::i18n::tr;
 use crate::project::TurnedBox;
 use crate::ui::app::*;
-use crate::ui::drawing::turnedbox::box_turned;
 use crate::ui::theme;
 use egui::{pos2, RichText};
 
@@ -41,80 +41,80 @@ struct CardChanges {
     to_middle: bool,
 }
 
-impl App {
+impl WindowLayout {
     /// Where the windows that open at the top right of the drawing go: just left of this card, so
     /// it stays in sight beside them (their right edge, top).
-    pub(crate) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
-        let view = self.layout.view_rect;
+    pub(in crate::ui) fn beside_card(&self, ctx: &egui::Context) -> egui::Pos2 {
+        let view = self.view_rect;
         if view.is_positive() && view.is_finite() && view.width() > 2.0 * CARD_WIDTH {
             pos2(view.right() - CARD_WIDTH - 20.0, view.top() + 10.0)
         } else {
             ctx.content_rect().right_top() + egui::vec2(-CARD_WIDTH - 40.0, 90.0)
         }
     }
+}
 
-    pub(crate) fn inspector(&mut self, ctx: &egui::Context) {
-        if self.layout.screen != Screen::Work
-            || !self.layout.drawing_here()
-            || self.layout.persona == Persona::Machining
-            || self.work.selection.shapes.is_empty()
-            || self.layout.view_rect.width() < 2.0 * CARD_WIDTH
+impl ShapeForms {
+    pub(in crate::ui) fn inspector(&mut self, work: &mut Work, layout: &WindowLayout, ctx: &egui::Context) {
+        if layout.screen != Screen::Work
+            || !layout.drawing_here()
+            || layout.persona == Persona::Machining
+            || work.selection.shapes.is_empty()
+            || layout.view_rect.width() < 2.0 * CARD_WIDTH
         {
-            self.shape_forms.inspector_editing = false;
+            self.inspector_editing = false;
             return;
         }
-        let Some((lo, hi)) = self.work.moving_bbox() else { return };
-        let unit = self.work.doc.job.unit();
-        let at = pos2(
-            self.layout.view_rect.right() - CARD_WIDTH - 10.0,
-            self.layout.view_rect.top() + if self.layout.view3d { 138.0 } else { 10.0 },
-        );
+        let Some((lo, hi)) = work.moving_bbox() else { return };
+        let unit = work.doc.job.unit();
+        let at = pos2(layout.view_rect.right() - CARD_WIDTH - 10.0, layout.view_rect.top() + if layout.view3d { 138.0 } else { 10.0 });
         // Places counted from the job's zero, as on the rulers.
-        let zero = self.work.doc.job.origin();
+        let zero = work.doc.job.origin();
         // The size is a turned shape's own, unless it brings the rest of a piece along.
-        let alone = self.work.moving_ids().len() == self.work.selection.shapes.len();
-        let sides = box_turned(&self.work).filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
+        let alone = work.moving_ids().len() == work.selection.shapes.len();
+        let sides = box_turned(work).filter(|_| alone).unwrap_or(TurnedBox { angle: 0.0, lo, hi });
         let (long, tall) = (sides.hi[0] - sides.lo[0], sides.hi[1] - sides.lo[1]);
-        let layers: Vec<String> = self.work.doc.layers.iter().map(|l| l.name.clone()).collect();
-        let shared_layer = self.shared_layer();
-        let mut card = self.card_values((lo, hi), zero, [long, tall], shared_layer);
+        let layers: Vec<String> = work.doc.layers.iter().map(|l| l.name.clone()).collect();
+        let shared_layer = shared_layer(work);
+        let mut card = self.card_values(work, (lo, hi), zero, [long, tall], shared_layer);
         let mut typed = CardChanges::default();
-        let count = self.work.selection.shapes.len();
+        let count = work.selection.shapes.len();
         egui::Area::new(egui::Id::unique("inspector")).fixed_pos(at).order(egui::Order::Foreground).show(ctx, |ui| {
             let frame = egui::Frame::new().fill(theme::CARD()).stroke(egui::Stroke::new(1.0, theme::LINE())).corner_radius(10.0);
             frame.inner_margin(egui::Margin::same(10)).show(ui, |ui| typed = inspector_card(ui, count, unit, &mut card, &layers));
         });
-        self.shape_forms.inspector_keep_ratio = card.keep_ratio;
-        self.work.selection.keep_rotate_centre = card.keep_centre;
+        self.inspector_keep_ratio = card.keep_ratio;
+        work.selection.keep_rotate_centre = card.keep_centre;
         if typed.centre {
-            self.work.selection.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
+            work.selection.set_rotation_centre(Some([card.pivot[0] + zero[0], card.pivot[1] + zero[1]]));
         }
         if typed.to_middle {
-            self.work.selection.set_rotation_centre(None);
+            work.selection.set_rotation_centre(None);
         }
         let changed = typed.moved || typed.sized || card.layer != shared_layer;
-        if changed && !self.shape_forms.inspector_editing {
+        if changed && !self.inspector_editing {
             // One step to undo for the whole edit, however many keys it took.
-            self.work.checkpoint();
-            self.shape_forms.inspector_editing = true;
+            work.checkpoint();
+            self.inspector_editing = true;
         } else if !changed && !ctx.egui_wants_keyboard_input() {
-            self.shape_forms.inspector_editing = false;
+            self.inspector_editing = false;
         }
         if typed.moved {
-            self.work.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
-            self.work.dirty = true;
+            work.translate_selected(card.place[0] + zero[0] - lo[0], card.place[1] + zero[1] - lo[1]);
+            work.dirty = true;
         }
         if typed.sized {
-            self.size_from_card(&sides, card.size_before, card.size);
+            size_from_card(work, &sides, card.size_before, card.size);
         }
         if let Some(l) = card.layer.filter(|l| Some(*l) != shared_layer) {
-            self.selection_to_layer(l);
+            selection_to_layer(work, l);
         }
     }
 
     /// What the card shows of a selection in the box `lo` to `hi`, its own sides `size` long.
     fn card_values(
         &self,
+        work: &Work,
         (lo, hi): ([f64; 2], [f64; 2]),
         zero: [f64; 2],
         [long, tall]: [f64; 2],
@@ -122,43 +122,43 @@ impl App {
     ) -> CardValues {
         // The rotation centre: where it is (from the job's zero), whether it's kept, and back to the middle.
         let middle = [(lo[0] + hi[0]) / 2.0, (lo[1] + hi[1]) / 2.0];
-        let centre = self.work.rotation_centre().unwrap_or(middle);
+        let centre = work.rotation_centre().unwrap_or(middle);
         CardValues {
             place: [lo[0] - zero[0], lo[1] - zero[1]],
             size: [long, tall],
             size_before: [long, tall],
-            keep_ratio: self.shape_forms.inspector_keep_ratio,
+            keep_ratio: self.inspector_keep_ratio,
             pivot: [centre[0] - zero[0], centre[1] - zero[1]],
             moved_centre: (centre[0] - middle[0]).hypot(centre[1] - middle[1]) > crate::geom::SAME,
-            keep_centre: self.work.selection.keep_rotate_centre,
+            keep_centre: work.selection.keep_rotate_centre,
             layer: shared_layer,
         }
     }
+}
 
-    /// The layer all the selected shapes are on, when they share one.
-    fn shared_layer(&self) -> Option<usize> {
-        let mut found = self.work.chosen_vectors().map(|v| v.layer);
-        let first = found.next();
-        first.filter(|f| found.all(|l| l == *f))
-    }
+/// The layer all the selected shapes are on, when they share one.
+fn shared_layer(work: &Work) -> Option<usize> {
+    let mut found = work.chosen_vectors().map(|v| v.layer);
+    let first = found.next();
+    first.filter(|f| found.all(|l| l == *f))
+}
 
-    /// Gives the selection the size typed in the card, from its own box's corner.
-    fn size_from_card(&mut self, sides: &TurnedBox, [long, tall]: [f64; 2], [w, h]: [f64; 2]) {
-        let sx = if long > crate::geom::SAME && w > crate::geom::SAME { w / long } else { 1.0 };
-        let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
-        let at = sides.lo;
-        self.work.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
-        self.work.dirty = true;
-    }
+/// Gives the selection the size typed in the card, from its own box's corner.
+fn size_from_card(work: &mut Work, sides: &TurnedBox, [long, tall]: [f64; 2], [w, h]: [f64; 2]) {
+    let sx = if long > crate::geom::SAME && w > crate::geom::SAME { w / long } else { 1.0 };
+    let sy = if tall > crate::geom::SAME && h > crate::geom::SAME { h / tall } else { 1.0 };
+    let at = sides.lo;
+    work.map_moving(sides.along(|p| [at[0] + (p[0] - at[0]) * sx, at[1] + (p[1] - at[1]) * sy]));
+    work.dirty = true;
+}
 
-    /// Puts the selected shapes on the layer chosen in the card.
-    fn selection_to_layer(&mut self, l: usize) {
-        let ids = self.work.selection.shapes.clone();
-        for v in self.work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
-            v.layer = l;
-        }
-        self.work.dirty = true;
+/// Puts the selected shapes on the layer chosen in the card.
+fn selection_to_layer(work: &mut Work, l: usize) {
+    let ids = work.selection.shapes.clone();
+    for v in work.doc.vectors.iter_mut().filter(|v| ids.contains(&v.id)) {
+        v.layer = l;
     }
+    work.dirty = true;
 }
 
 /// The selection's card: its place and size, its rotation centre, and its layer. Says what was typed or clicked.

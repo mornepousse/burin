@@ -4,7 +4,6 @@ use super::codes_state::{CodesState, COMMON};
 use super::pictures::{paint, IN_LIST};
 use crate::codes::{Code, CodeFamily, CodeKind, CodeShape};
 use crate::i18n::tr;
-use crate::ui::app::App;
 use crate::ui::palette::plain;
 use crate::ui::theme::{self, MUTED, TEXT};
 use egui::{pos2, vec2, FontId, Popup, PopupCloseBehavior, Rect, RichText, Sense, Ui};
@@ -16,7 +15,7 @@ const LINE_HEIGHT: f32 = 46.0;
 /// The room right of the button's words, for the little arrow.
 const ARROW: f32 = 16.0;
 
-impl App {
+impl CodesState {
     /// The kind the code is of, in a button that opens the list of kinds.
     pub(super) fn kind_button(&mut self, ui: &mut Ui, code: &mut Code) {
         let (place, button) = ui.allocate_exact_size(vec2(ui.available_width(), LINE_HEIGHT), Sense::click());
@@ -25,17 +24,17 @@ impl App {
         let button = button.on_hover_text(code.kind.used_for());
         let fill = if button.hovered() { theme::BUTTON_HOVER() } else { theme::BUTTON() };
         ui.painter().rect_filled(place, 6.0, fill);
-        paint_kind(ui, &mut self.shape_windows.codes, place.with_max_x(place.right() - ARROW), code.kind);
+        paint_kind(ui, self, place.with_max_x(place.right() - ARROW), code.kind);
         let tip = pos2(place.right() - ARROW / 2.0 - 2.0, place.center().y);
         let arrow = [tip + vec2(-4.0, -2.0), tip + vec2(4.0, -2.0), tip + vec2(0.0, 3.0)];
         ui.painter().add(egui::Shape::convex_polygon(arrow.to_vec(), TEXT(), egui::Stroke::NONE));
-        if std::mem::take(&mut self.shape_windows.codes.open_list) {
+        if std::mem::take(&mut self.open_list) {
             Popup::open_id(ui.ctx(), Popup::default_response_id(&button));
         } else if button.clicked() {
-            self.shape_windows.codes.search.clear();
+            self.search.clear();
         }
         let list = Popup::menu(&button).width(LIST_WIDTH).close_behavior(PopupCloseBehavior::CloseOnClickOutside);
-        let chosen = list.show(|ui| kind_list(ui, &mut self.shape_windows.codes, code.kind)).and_then(|shown| shown.inner);
+        let chosen = list.show(|ui| kind_list(ui, self, code.kind)).and_then(|shown| shown.inner);
         if let Some(kind) = chosen {
             change_kind(code, kind);
             Popup::close_id(ui.ctx(), Popup::default_response_id(&button));

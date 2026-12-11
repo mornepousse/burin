@@ -1,13 +1,13 @@
 //! The node tool's panel: what kind of point the picked curve points are (sharp, smooth or smart),
 //! with a button for each kind to change them, and a button to leave the tool.
 
+use super::canvas::View2dState;
 use crate::bezier::Kind;
 use crate::i18n::tr;
 use crate::project::Prim;
 use crate::ui::app::*;
-use crate::ui::drawing::canvas::View2dState;
-use crate::ui::drawing::nodes::curves::{convert_to_curves, convertible_to_curves};
-use crate::ui::drawing::nodes::picks::{delete_plain_points, live_picked_nodes, move_picked_nodes, pickable_points};
+use curves::{convert_to_curves, convertible_to_curves};
+use picks::{delete_plain_points, live_picked_nodes, move_picked_nodes, pickable_points};
 
 pub(in crate::ui) mod curves;
 pub(in crate::ui) mod joining;

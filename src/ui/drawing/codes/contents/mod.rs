@@ -1,10 +1,9 @@
 //! Ready-made contents for a square code: forms that write the text a phone understands as a web
 //! address, a Wi-Fi network, a person to keep.
 
-use super::note;
+use super::{note, CodesState};
 use crate::codes::Code;
 use crate::i18n::tr;
-use crate::ui::app::App;
 use crate::ui::icons;
 use crate::ui::theme::ERROR;
 use egui::{vec2, Sense, Ui};
@@ -16,14 +15,14 @@ mod fields;
 pub(super) use content_kind::ContentKind;
 pub(super) use contents_form::ContentsForm;
 
-impl App {
+impl CodesState {
     /// What the code is to hold, and what to fill in for it. False for a text typed as it is, or
     /// in a code too small for the rest.
     pub(super) fn contents_fields(&mut self, ui: &mut Ui, code: &mut Code) -> bool {
         if !code.kind.holds_any_text() {
             return false;
         }
-        let form = &mut self.shape_windows.codes.contents;
+        let form = &mut self.contents;
         form.follow(&code.text);
         if let Some(kind) = kind_choice(ui, form.kind()) {
             form.choose(kind, &code.text);

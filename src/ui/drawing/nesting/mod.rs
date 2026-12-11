@@ -1,11 +1,10 @@
 //! The form that nests the chosen parts, and what it would lay out.
 
+use super::edit::arranging::selection_in_click_order;
 use crate::cam::nest::{Settings, INCH_PER_MM, RESOLUTION_MM};
 use crate::project::nesting::{NestPlan, Nesting};
 use crate::project::{Datum, Units};
-use crate::ui::app::Work;
-use crate::ui::app::{App, XformForm};
-use crate::ui::drawing::edit::arranging::selection_in_click_order;
+use crate::ui::app::{App, Work, XformForm};
 
 mod preview;
 
